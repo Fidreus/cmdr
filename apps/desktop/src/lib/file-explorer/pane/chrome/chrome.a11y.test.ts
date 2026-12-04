@@ -26,6 +26,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
 vi.mock('#lib/stores/volume-store.svelte.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getVolumes: () => [{ id: 'root', name: 'Macintosh HD', path: '/', category: 'main_volume', isEjectable: false }],
+  getRowShortcuts: () => ({}),
   getVolumesTimedOut: () => false,
   isVolumesRefreshing: () => false,
   isVolumeRetryFailed: () => false,

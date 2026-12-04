@@ -17,6 +17,7 @@ const addFavorite = vi.fn(() => Promise.resolve())
 const removeFavorite = vi.fn(() => Promise.resolve())
 const renameFavorite = vi.fn(() => Promise.resolve())
 const setFavoriteShortcut = vi.fn(() => Promise.resolve())
+const setVolumeShortcut = vi.fn(() => Promise.resolve())
 const reorderFavorites = vi.fn<(ids: string[]) => Promise<void>>(() => Promise.resolve())
 const resolvePathVolume = vi.fn<(path: string) => Promise<{ volume: VolumeInfo | null; timedOut: boolean }>>()
 const trackEvent = vi.fn()
@@ -25,6 +26,7 @@ const addToast = vi.fn<(message: string, options: { level: string }) => void>()
 /** The volume list the store mock answers with: the favorites, plus the disk they sit on. */
 const stubs = vi.hoisted(() => ({
   volumes: [] as unknown[],
+  letters: Object.fromEntries<string>([]),
   showVirtualGitPortal: false,
 }))
 
@@ -33,6 +35,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   removeFavorite: (...args: unknown[]) => removeFavorite(...(args as [])),
   renameFavorite: (...args: unknown[]) => renameFavorite(...(args as [])),
   setFavoriteShortcut: (...args: unknown[]) => setFavoriteShortcut(...(args as [])),
+  setVolumeShortcut: (...args: unknown[]) => setVolumeShortcut(...(args as [])),
   reorderFavorites: (ids: string[]) => reorderFavorites(ids),
   stripFavoritePrefix: (id: string) => (id.startsWith('fav-') ? id.slice(4) : id),
   resolvePathVolume: (path: string) => resolvePathVolume(path),
@@ -65,6 +68,7 @@ vi.mock('#lib/settings/reactive-settings.svelte.js', () => ({
 vi.mock('#lib/logging/logger.js', () => ({ getAppLogger: () => ({ warn: vi.fn(), info: vi.fn() }) }))
 
 import { createFavoritesMenu, ADD_ROW_VALUE, FAVORITES_SECTION_ID } from './favorites-menu.svelte'
+import { createRowLetters } from './row-letters.svelte'
 
 const DISK: VolumeInfo = { id: 'root', name: 'Macintosh HD', path: '/', category: 'main_volume', isEjectable: false }
 
@@ -103,7 +107,7 @@ function harness(paneCurrentPath = '/Users/test/elsewhere', paneVolumeId = 'root
       getPaneCurrentPath: () => paneCurrentPath,
       getDirIconFallback: () => '/icons/dir.png',
       getRenameInputRef: () => renameInput,
-      getShortcutInputRef: () => renameInput,
+      letters: createRowLetters({ getLetters: () => stubs.letters, getInputRef: () => renameInput }),
       go: (target) => {
         went.push(target)
       },
@@ -126,6 +130,7 @@ function favoriteRows(menu: ReturnType<typeof createFavoritesMenu>) {
 
 beforeEach(() => {
   stubs.volumes = [...THREE_FAVORITES, DISK]
+  stubs.letters = {}
   stubs.showVirtualGitPortal = false
   addFavorite.mockClear()
   removeFavorite.mockClear()
@@ -146,7 +151,7 @@ afterEach(() => {
 
 describe('the number column', () => {
   it('keeps a letter shortcut separate from the numbered accelerator', () => {
-    stubs.volumes = [{ ...THREE_FAVORITES[0], favoriteShortcut: 'P' }, ...THREE_FAVORITES.slice(1), DISK]
+    stubs.letters = { 'fav-1': 'P' }
     const { menu } = harness()
     expect(favoriteRows(menu)[0]).toMatchObject({ accelerator: '1', shortcut: 'P' })
   })

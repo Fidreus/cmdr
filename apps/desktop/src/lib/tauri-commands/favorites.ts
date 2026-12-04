@@ -41,8 +41,14 @@ export const removeFavorite = unwrapVoidIpc(() => commands.removeFavorite)
 /** Renames a favorite by its bare id. */
 export const renameFavorite = unwrapVoidIpc(() => commands.renameFavorite)
 
-/** Sets or clears a favorite's unmodified A–Z menu shortcut. */
+/** Sets or clears a favorite's picker letter, by its bare id. A taken letter moves over. */
 export const setFavoriteShortcut = unwrapVoidIpc(() => commands.setFavoriteShortcut)
+
+/**
+ * Sets or clears the picker letter of any row that isn't a favorite (a drive, a cloud drive, the
+ * Servers row, a saved place, a phone), by its volume id. A taken letter moves over.
+ */
+export const setVolumeShortcut = unwrapVoidIpc(() => commands.setVolumeShortcut)
 
 /** Persists the full favorites order. Pass bare ids in the desired display order. */
 export const reorderFavorites = unwrapVoidIpc(() => commands.reorderFavorites)

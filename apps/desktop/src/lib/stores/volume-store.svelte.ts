@@ -27,6 +27,7 @@ const duplicateWarnings = new LogOnceGate()
 
 let volumes = $state<VolumeInfo[]>([])
 let timedOut = $state(false)
+let rowShortcuts = $state<Record<string, string>>({})
 let refreshing = $state(false)
 let retryFailed = $state(false)
 let retryFailedTimer: ReturnType<typeof setTimeout> | null = null
@@ -41,6 +42,15 @@ const namedVolumes = $derived(withUnnamedPhonesNamed(volumes))
 /** Returns the current volume list. Reactive. */
 export function getVolumes(): VolumeInfo[] {
   return namedVolumes
+}
+
+/**
+ * The location picker's letters by row id: `fav-<id>` for a favorite, the volume id for every
+ * other row (`network` for Servers). Published beside the list (`src-tauri/src/favorites/letters.rs`).
+ * Reactive.
+ */
+export function getRowShortcuts(): Record<string, string> {
+  return rowShortcuts
 }
 
 /** Returns whether the last volume listing timed out (some volumes may be missing). Reactive. */
@@ -267,6 +277,7 @@ export async function initVolumeStore(): Promise<void> {
     const published = dedupeById(payload.data)
     volumes = published
     timedOut = payload.timedOut
+    rowShortcuts = payload.shortcuts
 
     // Detect retry failure: we were refreshing and it's still timed out. ❗ Only
     // on a SETTLED event: a pending one carries the cached local part while the
@@ -313,6 +324,7 @@ export async function initVolumeStore(): Promise<void> {
     const published = dedupeById(result.data)
     volumes = published
     timedOut = result.timedOut
+    rowShortcuts = result.shortcuts
     logger.debug('Bootstrap: {count} {volumesNoun}', {
       count: published.length,
       volumesNoun: pluralize(published.length, 'volume'),
@@ -332,6 +344,7 @@ export function cleanupVolumeStore(): void {
   unlistenVolumeConnectionChanged = undefined
   volumes = []
   timedOut = false
+  rowShortcuts = {}
   refreshing = false
   retryFailed = false
   if (retryFailedTimer) clearTimeout(retryFailedTimer)

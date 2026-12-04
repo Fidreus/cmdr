@@ -7,6 +7,8 @@ each favorite row tells the frontend about where it points. Full depth in `DETAI
 
 - `store.rs`: the `favorites.json` store (`Favorite { id, path, name, shortcut, volume }`): pure
   mutations (tested in `store_tests.rs`), disk I/O, the cache, seed-once, `claim_volumes`.
+- `letters.rs`: the location picker's ONE A–Z letter space, favorites and every other row (by
+  volume id, in the same file), plus the versioned default letters.
 - `platform/`: which folders a first launch seeds and what each OS calls them (Windows' first row
   is "User folder", ❌ never "Home").
 - `target.rs`: what a favorite row publishes (`FavoriteTarget`, `FavoriteReach`) and discovery's
@@ -41,5 +43,8 @@ each favorite row tells the frontend about where it points. Full depth in `DETAI
 - **Data dir resolves WITHOUT an `AppHandle`** (`config::standalone_app_data_dir()`, a scratch dir
   under `cfg(test)`): discovery reads the store from a sync, handle-less path, so `store::list()`
   stays no-arg.
+- **❗ Default letters never take a user's letter**: `apply_default_letters` runs once per
+  `CURRENT_DEFAULT_LETTERS`, filling only a free letter on a letterless row. It's its own step after
+  load, ❌ not part of the seed, so existing stores get it too. `DETAILS.md` § Picker letters.
 - **Mutations re-emit `volumes-changed`** after persisting (claims excepted: the row already shows
   them). Don't add a polling path.

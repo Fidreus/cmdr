@@ -231,7 +231,7 @@ describe('runServerRowAction', () => {
   })
 
   it('leaves eject and the favorite actions to their owners', async () => {
-    for (const action of ['eject', 'rename-favorite', 'edit-favorite-shortcut', 'remove-favorite']) {
+    for (const action of ['eject', 'rename-favorite', 'edit-shortcut', 'remove-favorite']) {
       await runServerRowAction(payload(action))
     }
     expect(disconnectPlace).not.toHaveBeenCalled()

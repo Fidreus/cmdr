@@ -2862,19 +2862,19 @@
   },
   "fileExplorer.navigation.favoriteShortcutPrompt": "A–Z or Delete",
   "@fileExplorer.navigation.favoriteShortcutPrompt": {
-    "description": "Prompt in the inline one-key capture field on a favorite row. A–Z assigns a letter; Delete removes the existing shortcut."
+    "description": "Prompt in the inline one-key capture field on a row of the volume switcher or the Favorites menu (a favorite, a drive, iCloud Drive, Servers, a saved server). A–Z assigns a letter; Delete removes the existing shortcut."
   },
   "fileExplorer.navigation.favoriteShortcutAriaLabel": "Shortcut key for {name}. Press A–Z, or Delete to clear.",
   "@fileExplorer.navigation.favoriteShortcutAriaLabel": {
-    "description": "Accessibility label for the inline field that captures a favorite's shortcut key (opened by menu.volume.editFavoriteShortcut, “Set shortcut key…”). Use the same words for “shortcut key” as that menu item.",
+    "description": "Accessibility label for the inline field that captures a row's shortcut key in the volume switcher or the Favorites menu (opened by menu.volume.editFavoriteShortcut, “Set shortcut key…”). The row can be a favorite, a drive, iCloud Drive, Servers, or a saved server. Use the same words for “shortcut key” as that menu item.",
     "placeholders": {
-      "name": "the favorite's display name"
+      "name": "the row's display name, like a favorite's name or “Macintosh HD”"
     },
     "visibility": "screenReader"
   },
   "fileExplorer.navigation.favoriteShortcutSaveFailed": "Couldn’t save that shortcut key. Try again?",
   "@fileExplorer.navigation.favoriteShortcutSaveFailed": {
-    "description": "Toast when a favorite's shortcut key could not be saved. Use the same words for “shortcut key” as menu.volume.editFavoriteShortcut (“Set shortcut key…”)."
+    "description": "Toast when a row's shortcut key (a favorite's, a drive's, or a server's, in the volume switcher or the Favorites menu) could not be saved. Use the same words for “shortcut key” as menu.volume.editFavoriteShortcut (“Set shortcut key…”)."
   },
   "fileExplorer.navigation.removeFavoriteFailed": "Couldn’t remove that favorite. Try again?",
   "@fileExplorer.navigation.removeFavoriteFailed": {

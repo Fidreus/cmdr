@@ -25,7 +25,9 @@ Favorites used to be a hardcoded `Vec<LocationInfo>` of four folders, computed f
       "volume": { "id": "root", "root": "/", "name": "Macintosh HD" } },
     { "id": "a83e…", "path": "/Volumes/testshare/docs", "name": "docs",
       "volume": { "id": "smb-testshare-…", "root": "/Volumes/testshare", "name": "testshare on testnas.local" } }
-  ]
+  ],
+  "volumeShortcuts": { "root": "C", "network": "S", "smb-testshare-…": "T" },
+  "defaultLetters": 1
 }
 ```
 
@@ -35,7 +37,8 @@ Favorites used to be a hardcoded `Vec<LocationInfo>` of four folders, computed f
   mounted volume, a `scheme://` path for a server or a phone.
 - `name`: the display label. Defaults to the path's filename on add; the user can override via
   rename.
-- `shortcut`: an optional uppercase ASCII letter. Omitted for unassigned and older entries.
+- `shortcut`: an optional uppercase ASCII letter, the favorite's picker letter (§ Picker letters).
+  Omitted for unassigned and older entries.
 - `volume`: which volume the folder lives on (`FavoriteVolume { id, root, name }`), as it was when
   the favorite was added or last claimed. The id is the registry id, the same identity a tab's
   `volumeId` carries, so a saved share, server, or phone names its row even while offline. `root` is
@@ -44,6 +47,10 @@ Favorites used to be a hardcoded `Vec<LocationInfo>` of four folders, computed f
   before the field existed until a listing claims it (§ Claiming legacy entries).
 
 Order in the array is the display order.
+
+Beside the list: `volumeShortcuts`, the picker letters of every row that isn't a favorite, by
+volume id (omitted while empty), and `defaultLetters`, which set of default letters the store was
+offered (absent reads `0`). Both additive, so no schema bump.
 
 **No schema bump for `volume`** (stays 1): the field is additive and optional, exactly like
 `shortcut`. A bump would be actively harmful: `read_store_from_path` QUARANTINES a version mismatch,
@@ -106,9 +113,8 @@ All in `store.rs`, unit-tested without disk or an `AppHandle`:
 - `reorder(ordered_ids)`: reorders to match the given id list. Unknown ids are ignored; favorites
   whose ids are missing from the list are appended in their current relative order, so a partial or
   stale order from the frontend never drops an entry.
-- `set_shortcut(id, shortcut)`: accepts one ASCII letter or `None` to clear. Letters are stored
-  uppercase. Assigning one already owned by another favorite transfers it, keeping keyboard picks
-  unambiguous. No-op if the id is absent.
+- `set_shortcut(id, shortcut)` / `set_volume_shortcut(volume_id, shortcut)`: a favorite's or any
+  other row's picker letter (§ Picker letters).
 - `follow_share_move(old_id, moved)`: an SMB share whose server moved, at its first mount at the new
   address (`../server_move_smb.rs`). Re-keyed BY VOLUME ID, with the path rebased from the favorite's
   own root onto the new mount path. ❌ Never by path prefix: a share's paths are OS paths, and another
@@ -119,7 +125,8 @@ All in `store.rs`, unit-tested without disk or an `AppHandle`:
   (id and name), and every `root` and `path` spelled under the old app prefix is respelled under the
   new one, by whole segments (`cmdr_fs::volume::app_paths::rebase`). A legacy entry with no volume
   yet moves its path too, so the claim pass finds the place. The favorite's own id, label,
-  shortcut, and position stay. `StoreChange::FollowedServerMove`, so it reports nothing to
+  shortcut, and position stay. A moved place's own picker letter follows it to the new id, as does a
+  moved share's in `follow_share_move`. `StoreChange::FollowedServerMove`, so it reports nothing to
   analytics: the person edited a server, not their list.
 
 `normalize_for_dedup` strips a single trailing `/` (but keeps root `/`), so `sftp://u@h:22/` and
@@ -127,6 +134,40 @@ All in `store.rs`, unit-tested without disk or an `AppHandle`:
 limitation, same as `go_to_path/history.rs`: on case-insensitive APFS `/Users/x/Foo` and
 `/Users/x/foo` compare unequal (worst case: a duplicate-looking row). We don't `canonicalize()` (it
 would resolve symlinks and require the path to exist).
+
+## Picker letters
+
+`letters.rs`. Any row of the location picker (⌥F1 / ⌥F2) can carry an A–Z letter, like drive
+letters in Total Commander: a favorite, a drive, a cloud drive, the Servers row, a saved place, a
+phone (getcmdr/cmdr#560, a user with ~10 SMB shares jumping between them all day).
+
+- **One letter space.** A favorite's letter is its `shortcut`; every other row's is in
+  `volumeShortcuts`. Assigning a letter takes it off whichever row held it, favorite or not, so a
+  keypress is never ambiguous.
+- **By volume id**, the same identity a tab carries, so a row's letter survives its share
+  disconnecting, a restart, and an update. A saved place that isn't connected keeps its row and its
+  letter, and pressing it dials the place like a click does. The setter takes any id, a row that
+  isn't listed right now included. A place whose server moves takes its letter to the new id.
+- **Published as one map beside the rows**: `volumes-changed` and `list_volumes` carry
+  `shortcuts`, row id → letter (`fav-<id>` for a favorite, the volume id otherwise), built by
+  `store::row_shortcuts` and read off the async runtime (`letters::published`). ❌ Not a field on
+  each row: the Servers row (`network`) is the frontend's own, synthesized in
+  `navigation/volume-grouping.ts`, so no listed row could carry its letter.
+- **Default letters** (`platform/`): `C` for the boot disk (`root`, the Windows drive letter
+  people from Total Commander expect), `S` for Servers, `I` for iCloud Drive on macOS, and each
+  seeded favorite's own (macOS: Applications `A`, Desktop `D`, Documents `O`, Downloads `W`; Linux
+  Home `H`, Windows User folder `U`).
+- **❗ Defaults are their own, versioned step**, ❌ not part of the seed, because the seed only
+  reaches a new install (§ Seed-once contract). `load_or_seed` runs `apply_default_letters` on
+  every load, and it acts once per `CURRENT_DEFAULT_LETTERS`: a default lands only where its
+  letter is free AND its row has none (a favorite counts as the default row when its path is the
+  seeded path). So a letter the user set always wins, and a default the user cleared stays
+  cleared. Bump the constant to offer a new set once. (A downgrade drops `defaultLetters` with the
+  rest of the unknown fields, so the next upgrade offers the set again; the free-letter rule keeps
+  that harmless.)
+- **IPC**: `set_favorite_shortcut(id)` and `set_volume_shortcut(volume_id)` both answer
+  `SetShortcutError`. The frontend's one door to both is
+  `src/lib/file-explorer/navigation/row-letters.svelte.ts`.
 
 ## Persistence and concurrency
 
@@ -159,7 +200,8 @@ there's no `list_favorites` command.
 - `remove_favorite(id: String) -> Result<(), DeadlineError>`
 - `rename_favorite(id: String, name: String) -> Result<(), DeadlineError>`
 - `reorder_favorites(ordered_ids: Vec<String>) -> Result<(), DeadlineError>`
-- `set_favorite_shortcut(id: String, shortcut: Option<String>) -> Result<(), SetFavoriteShortcutError>`
+- `set_favorite_shortcut(id: String, shortcut: Option<String>) -> Result<(), SetShortcutError>`
+- `set_volume_shortcut(volume_id: String, shortcut: Option<String>) -> Result<(), SetShortcutError>`
 
 Remove, rename, and reorder answer in `DeadlineError` (`cmdr_fs::deadline`) rather than a vocabulary of their own,
 because the store swallows its own write errors: a favorite that doesn't reach disk still applies in
@@ -167,8 +209,9 @@ memory, so a missed deadline (or a panicked blocking task) is the only thing the
 `add_favorite` can also REFUSE (§ The add gate), so it owns `AddFavoriteError`: the same two
 deadline variants plus `NotAPlace` and `PlaceNotConnected`. The error-type map is
 `docs/guides/error-handling.md`.
-`set_favorite_shortcut` owns `SetFavoriteShortcutError` because it also rejects anything other than
-one ASCII letter (or `None`), including untrusted IPC callers.
+The two letter setters own `SetShortcutError` because they also reject anything other than
+one ASCII letter (or `None`), including untrusted IPC callers, and `set_volume_shortcut` refuses a
+favorite's row id (`NotAVolumeRow`).
 
 Registered in the `ipc.rs` manifest, which feeds both runtime dispatch and the specta types.
 

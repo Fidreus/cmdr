@@ -4475,9 +4475,20 @@ export const commands = {
    */
   renameFavorite: (id: string, name: string) =>
     typedError<null, DeadlineError>(__TAURI_INVOKE('rename_favorite', { id, name })),
-  // Assigns or clears the letter that opens a favorite from its menu. Reusing a letter transfers it.
+  /**
+   *  Assigns or clears a favorite's picker letter. Reusing a letter transfers it from whichever row
+   *  held it (`favorites/letters.rs`).
+   */
   setFavoriteShortcut: (id: string, shortcut: string | null) =>
-    typedError<null, SetFavoriteShortcutError>(__TAURI_INVOKE('set_favorite_shortcut', { id, shortcut })),
+    typedError<null, SetShortcutError>(__TAURI_INVOKE('set_favorite_shortcut', { id, shortcut })),
+  /**
+   *  Assigns or clears the picker letter of a row that isn't a favorite (a drive, a cloud drive, the
+   *  Servers row, a saved place, a phone), by its volume id. The id needn't be listed right now: a
+   *  saved share keeps its letter while it's away. Reusing a letter transfers it from whichever row
+   *  held it (`favorites/letters.rs`).
+   */
+  setVolumeShortcut: (volumeId: string, shortcut: string | null) =>
+    typedError<null, SetShortcutError>(__TAURI_INVOKE('set_volume_shortcut', { volumeId, shortcut })),
   /**
    *  Reorders the favorites to match `ordered_ids`. Unknown ids are ignored; favorites missing from
    *  the list are appended in their current order, so a stale order never drops an entry.
@@ -5246,9 +5257,9 @@ export const commands = {
   recheckAdbInstall: () => __TAURI_INVOKE<AdbInstallStatus>('recheck_adb_install'),
   /**
    *  Lists all mounted volumes, including connected MTP devices, each enriched
-   *  with what its registered backend can do.
+   *  with what its registered backend can do, plus the picker's letters.
    */
-  listVolumes: () => __TAURI_INVOKE<TimedOut<LocationInfo[]>>('list_volumes'),
+  listVolumes: () => __TAURI_INVOKE<VolumeList>('list_volumes'),
   /**
    *  Resolves a path to its containing volume without enumerating all volumes.
    *  Reads the mount table for filesystem paths (`statfs` on macOS,
@@ -15074,8 +15085,6 @@ export type LocationInfo = {
    *  discovery constructor.
    */
   capabilities: VolumeCapabilities | null
-  // Single-letter menu shortcut, present only on favorite rows.
-  favoriteShortcut: string | null
   /**
    *  Present only on a favorite row: which volume it lives on and whether a pick can get there
    *  (`favorites/target.rs`). `None` on every other row.
@@ -22621,8 +22630,13 @@ export type SessionStartedEvent = {
 }
 
 // A shortcut must be one ASCII letter; deadline variants match the other favorite edits.
-export type SetFavoriteShortcutError =
+export type SetShortcutError =
   | { type: 'invalidLetter' }
+  /**
+   *  `set_volume_shortcut` named a favorite's row (`fav-…`) or no row at all: a favorite's letter
+   *  goes through `set_favorite_shortcut`.
+   */
+  | { type: 'notAVolumeRow' }
   | { type: 'timedOut' }
   | { type: 'unexpected'; detail: string }
 
@@ -26443,8 +26457,8 @@ export type VolumeContextActionKind =
   | 'forget-server'
   // Rename a favorite row.
   | 'rename-favorite'
-  // Assign or change a favorite's single-letter menu shortcut.
-  | 'edit-favorite-shortcut'
+  // Assign, change, or clear a row's picker letter (a favorite's or any other row's).
+  | 'edit-shortcut'
   // Remove a favorite row.
   | 'remove-favorite'
 
@@ -27024,6 +27038,17 @@ export type VolumeLimit =
   | 'unreachable'
 
 /**
+ *  The volume list as `list_volumes` answers it: the rows, whether the local listing timed out
+ *  (`TimedOut`'s meaning), and every picker row's letter, as `volumes-changed` carries them.
+ */
+export type VolumeList = {
+  data: LocationInfo[]
+  timedOut: boolean
+  // The location picker's letters by row id (`favorites/letters.rs`).
+  shortcuts: { [key in string]: string }
+}
+
+/**
  *  Typed `volume-mounted` Tauri event (per-volume, carries the mount path).
  *  Emitted by both the macOS (`NSWorkspace`) and Linux (`/proc/mounts` + GVFS)
  *  watchers. The struct name kebab-cases to `volume-mounted`.
@@ -27190,6 +27215,13 @@ export type VolumesChanged = {
    *  "may be missing" state and a pending retry until a non-pending event.
    */
   discoveryPending: boolean
+  /**
+   *  The location picker's letters by row id: `fav-<id>` for a favorite, the volume id for
+   *  every other row, the Servers row's `network` included (`favorites/letters.rs`). A map
+   *  beside the rows, ❌ not a field on them: the Servers row is the frontend's own, and a
+   *  saved place keeps its letter while no row stands for it.
+   */
+  shortcuts: { [key in string]: string }
 }
 
 /**

@@ -85,6 +85,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   listVolumes: vi.fn().mockResolvedValue({
     data: [{ id: 'root', name: 'Macintosh HD', path: '/', category: 'main_volume', isEjectable: false }],
     timedOut: false,
+    shortcuts: {},
   }),
   getBusyVolumeIds: vi.fn().mockResolvedValue([]),
   getEjectingVolumeIds: vi.fn().mockResolvedValue([]),

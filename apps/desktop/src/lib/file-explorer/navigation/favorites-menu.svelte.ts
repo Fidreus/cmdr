@@ -1,7 +1,7 @@
 /**
  * Everything the favorites menu is, minus its DOM: the rows it offers, the `0` row's
- * three states, what a pick does, and its per-item edits (rename, remove, reorder,
- * and assign a letter shortcut).
+ * three states, what a pick does, and its per-item edits (rename, remove, reorder, and
+ * assign a letter, through the surface's shared `RowLetters`, `row-letters.svelte.ts`).
  *
  * `FavoritesMenu.svelte` builds the house `Menu` around this and renders it. ❗ The
  * reorder MECHANICS (the drag threshold, the drop-line cue, ⌥↑/⌥↓, carrying the cursor
@@ -11,13 +11,7 @@
  */
 
 import { tick } from 'svelte'
-import {
-  removeFavorite,
-  renameFavorite,
-  reorderFavorites,
-  setFavoriteShortcut,
-  stripFavoritePrefix,
-} from '#lib/tauri-commands/index.js'
+import { removeFavorite, renameFavorite, reorderFavorites, stripFavoritePrefix } from '#lib/tauri-commands/index.js'
 import { addToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { isMacOS } from '#lib/platform/index.js'
@@ -34,6 +28,7 @@ import { favoriteFallbackGlyph, favoriteIsDimmed, favoriteReachStatus } from './
 import { openFavorite } from './open-favorite'
 import { favoriteRowMenu, rowMenuItems, type RowMenuPick } from './row-menu'
 import type { FavoriteRowVia } from './favorites-analytics'
+import type { RowLetters } from './row-letters.svelte'
 
 /**
  * What a row carries back on a pick. A discriminated union rather than an optional
@@ -66,7 +61,12 @@ export interface FavoritesMenuDeps {
   getDirIconFallback: () => string | undefined
   /** The inline rename `<input>`, focused + selected when a rename starts. */
   getRenameInputRef: () => HTMLInputElement | undefined
-  getShortcutInputRef: () => HTMLInputElement | undefined
+  /**
+   * The surface's letters (`row-letters.svelte.ts`): which letter each favorite shows and its
+   * "Set shortcut key…" capture. Shared with the surface's other rows, so a letter moving between
+   * a favorite and a drive shows on both at once.
+   */
+  letters: RowLetters
   /** The last mile of opening a favorite: put the pane on the containing volume. */
   go: (target: VolumeChangePayload) => void
   /**
@@ -87,7 +87,6 @@ export interface FavoritesMenuController {
   get renamingFavoriteId(): string | null
   get renameDraft(): string
   set renameDraft(value: string)
-  get editingShortcutId(): string | null
   /** True while the inline editor owns every keystroke, so the primitive handles none. */
   isEditing: () => boolean
   /** Whether a favorite's row reads dimmed: a pick can't open it right away (`favorite-reach.ts`). */
@@ -105,8 +104,6 @@ export interface FavoritesMenuController {
   cancelRename: () => void
   commitRename: (volume: VolumeInfo) => Promise<void>
   handleRenameKeyDown: (event: KeyboardEvent, volume: VolumeInfo) => void
-  handleShortcutKeyDown: (event: KeyboardEvent, volume: VolumeInfo) => void
-  cancelShortcutEdit: () => void
 }
 
 /** Trailing slashes aside, the same folder. Matches how the store dedupes an add. */
@@ -166,8 +163,6 @@ export function createFavoritesMenu(deps: FavoritesMenuDeps): FavoritesMenuContr
   // ── Inline rename ────────────────────────────────────────────────────
   let renamingFavoriteId = $state<string | null>(null)
   let renameDraft = $state('')
-  let editingShortcutId = $state<string | null>(null)
-  let shortcutOverride = $state<{ id: string; shortcut: string | null } | null>(null)
 
   const storeFavorites = $derived(deps.getVolumes().filter((volume) => volume.category === 'favorite'))
 
@@ -193,12 +188,6 @@ export function createFavoritesMenu(deps: FavoritesMenuDeps): FavoritesMenuContr
     const sameSet = storeFavIds.length === order.length && storeFavIds.every((id) => order.includes(id))
     const sameOrder = sameSet && storeFavIds.every((id, index) => id === order[index])
     if (sameOrder || !sameSet) optimisticFavoriteIds = null
-  })
-
-  $effect(() => {
-    if (!shortcutOverride) return
-    const saved = storeFavorites.find((favorite) => favorite.id === shortcutOverride?.id)
-    if (saved?.favoriteShortcut === shortcutOverride.shortcut) shortcutOverride = null
   })
 
   /**
@@ -238,19 +227,13 @@ export function createFavoritesMenu(deps: FavoritesMenuDeps): FavoritesMenuContr
   }
 
   function favoriteItem(volume: VolumeInfo, index: number): MenuItem<FavoritesRow> {
-    const shortcut =
-      shortcutOverride?.id === volume.id
-        ? shortcutOverride.shortcut
-        : shortcutOverride?.shortcut && volume.favoriteShortcut === shortcutOverride.shortcut
-          ? null
-          : volume.favoriteShortcut
     return {
       value: volume.id,
       label: volume.name,
       icon: favoriteIcon(volume),
       // 1-indexed, and only while a single digit is left to give.
       accelerator: numbered && index < NUMBERED_FAVORITES ? String(index + 1) : undefined,
-      shortcut: editingShortcutId === volume.id ? undefined : (shortcut ?? undefined),
+      shortcut: deps.letters.menuShortcutOf(volume.id),
       // The PATH leads, so a renamed favorite still reveals where it points. A dimmed row
       // says why right under it; it stays pickable, since a pick is what dials a saved place.
       tooltip: buildFavoriteTooltip(volume.path, isMacOS(), favoriteReachStatus(volume)),
@@ -360,48 +343,17 @@ export function createFavoritesMenu(deps: FavoritesMenuDeps): FavoritesMenuContr
     }
   }
 
-  function startShortcutEdit(volume: VolumeInfo): void {
-    editingShortcutId = volume.id
-    void tick().then(() => deps.getShortcutInputRef()?.focus())
-  }
-
-  function cancelShortcutEdit(): void {
-    editingShortcutId = null
-  }
-
-  function handleShortcutKeyDown(event: KeyboardEvent, volume: VolumeInfo): void {
-    event.stopPropagation()
-    if (event.metaKey || event.ctrlKey || event.altKey) return
-    event.preventDefault()
-    if (event.key === 'Escape') {
-      cancelShortcutEdit()
-      return
-    }
-    const shortcut = /^[a-z]$/i.test(event.key)
-      ? event.key.toUpperCase()
-      : event.key === 'Backspace' || event.key === 'Delete'
-        ? null
-        : undefined
-    if (shortcut === undefined) return
-    cancelShortcutEdit()
-    shortcutOverride = { id: volume.id, shortcut }
-    void setFavoriteShortcut(stripFavoritePrefix(volume.id), shortcut).catch(() => {
-      shortcutOverride = null
-      addToast(tString('fileExplorer.navigation.favoriteShortcutSaveFailed'), { level: 'error' })
-    })
-  }
-
   function handleContextAction(payload: { action: VolumeContextActionKind; volumeId: string }): void {
     if (
       payload.action !== 'rename-favorite' &&
       payload.action !== 'remove-favorite' &&
-      payload.action !== 'edit-favorite-shortcut'
+      payload.action !== 'edit-shortcut'
     )
       return
     const volume = favorites.find((favorite) => favorite.id === payload.volumeId)
     if (!volume) return
     if (payload.action === 'rename-favorite') startRename(volume)
-    else if (payload.action === 'edit-favorite-shortcut') startShortcutEdit(volume)
+    else if (payload.action === 'edit-shortcut') deps.letters.startEdit(volume.id)
     else void remove(volume)
   }
 
@@ -434,13 +386,10 @@ export function createFavoritesMenu(deps: FavoritesMenuDeps): FavoritesMenuContr
     get renameDraft() {
       return renameDraft
     },
-    get editingShortcutId() {
-      return editingShortcutId
-    },
     set renameDraft(value: string) {
       renameDraft = value
     },
-    isEditing: () => renamingFavoriteId !== null || editingShortcutId !== null,
+    isEditing: () => renamingFavoriteId !== null || deps.letters.isEditing(),
     isDimmed: favoriteIsDimmed,
     select,
     applyReorder,
@@ -448,7 +397,5 @@ export function createFavoritesMenu(deps: FavoritesMenuDeps): FavoritesMenuContr
     cancelRename,
     commitRename,
     handleRenameKeyDown,
-    handleShortcutKeyDown,
-    cancelShortcutEdit,
   }
 }

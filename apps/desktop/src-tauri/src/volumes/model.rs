@@ -117,8 +117,6 @@ pub struct LocationInfo {
     /// per-kind defaults. Filled by `enrich_from_volume_registry`, never by a
     /// discovery constructor.
     pub capabilities: Option<cmdr_fs::volume::VolumeCapabilities>,
-    /// Single-letter menu shortcut, present only on favorite rows.
-    pub favorite_shortcut: Option<String>,
     /// Present only on a favorite row: which volume it lives on and whether a pick can get there
     /// (`favorites/target.rs`). `None` on every other row.
     pub favorite_target: Option<crate::favorites::target::FavoriteTarget>,

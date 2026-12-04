@@ -290,6 +290,8 @@ export function createServerRowActions(deps: ServerRowActionDeps): ServerRowActi
       directConnection: undefined,
       autoReconnect: placeAutoReconnect(row) ?? undefined,
       shareParentRow: undefined,
+      // The Servers list shows no picker letters; the switcher row is where one is set.
+      canSetShortcut: false,
     })
   }
 

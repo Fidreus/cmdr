@@ -1,12 +1,13 @@
 /**
- * The demo's favorites, in memory: the volume list's favorite rows (`volumes.ts` lists them), and
- * the five commands that edit them, with the desktop store's rules
- * (`src-tauri/src/favorites/store.rs`: a re-add of the same folder moves it to the end, a letter
- * has one owner, a reorder never drops an entry). Gone on reload, like the rest of the demo.
+ * The demo's favorites and picker letters, in memory: the volume list's favorite rows (`volumes.ts`
+ * lists them), the letters published beside them, and the six commands that edit them, with the
+ * desktop store's rules (`src-tauri/src/favorites/store.rs` and `letters.rs`: a re-add of the
+ * same folder moves it to the end, a letter has one owner across favorites and every other row,
+ * a reorder never drops an entry). Gone on reload, like the rest of the demo.
  * Every edit tells the windows the list changed, as the desktop's `emit_volumes_changed` does.
  */
 import { refuse, type AnswerTable, type CommandName, type Payload } from './answer-types.js'
-import { DEMO_HOME } from './demo-tree.js'
+import { DEMO_HOME, DEMO_VOLUME_ID } from './demo-tree.js'
 
 /** One favorite row's own facts; `volumes.ts` dresses it as a `LocationInfo`. */
 export interface DemoFavorite {
@@ -23,7 +24,11 @@ const seeded = (): DemoFavorite[] => [
   { id: 'fav-downloads', name: 'Downloads', path: `${DEMO_HOME}/Downloads`, shortcut: 'w' },
 ]
 
+/** The demo disk's default letter, as `C` is the boot disk's on the desktop. */
+const seededVolumeLetters = (): Map<string, string> => new Map([[DEMO_VOLUME_ID, 'C']])
+
 let favorites = seeded()
+let volumeLetters = seededVolumeLetters()
 let nextId = 1
 
 /** The favorites in order. */
@@ -31,9 +36,18 @@ export function demoFavorites(): readonly DemoFavorite[] {
   return favorites
 }
 
-/** Back to the seeded four (tests). */
+/** Back to the seeded four and their letters (tests). */
 export function resetDemoFavorites(): void {
   favorites = seeded()
+  volumeLetters = seededVolumeLetters()
+}
+
+/** Every picker row's letter by row id, as the desktop's listing publishes them. */
+export function demoRowShortcuts(): Record<string, string> {
+  const letters: Record<string, string> = {}
+  for (const favorite of favorites) if (favorite.shortcut) letters[favorite.id] = favorite.shortcut.toUpperCase()
+  for (const [volumeId, letter] of volumeLetters) letters[volumeId] = letter
+  return letters
 }
 
 /** `at` is a pane's own path (the app favorites the folder a pane shows or its cursor names): absolute, no `~`. */
@@ -48,15 +62,32 @@ function add(at: string, name: string | null): void {
   favorites.push({ id: `fav-added-${String(nextId++)}`, name: name ?? fallback, path: at, shortcut: null })
 }
 
+/** Takes `letter` off whichever row holds it: one owner per letter. */
+function release(letter: string): void {
+  favorites = favorites.map((favorite) =>
+    favorite.shortcut?.toUpperCase() === letter ? { ...favorite, shortcut: null } : favorite,
+  )
+  for (const [volumeId, held] of volumeLetters) if (held === letter) volumeLetters.delete(volumeId)
+}
+
 function setShortcut(id: string, letter: string | null): void {
   if (letter !== null && !/^[A-Za-z]$/.test(letter)) refuse('setFavoriteShortcut', { type: 'invalidLetter' })
   const shortcut = letter?.toUpperCase() ?? null
-  const owns = (favorite: DemoFavorite) => favorite.shortcut?.toUpperCase() === shortcut
   if (!favorites.some((favorite) => favorite.id === id)) return
-  favorites = favorites.map((favorite) => {
-    if (favorite.id === id) return { ...favorite, shortcut }
-    return shortcut !== null && owns(favorite) ? { ...favorite, shortcut: null } : favorite
-  })
+  if (shortcut !== null) release(shortcut)
+  favorites = favorites.map((favorite) => (favorite.id === id ? { ...favorite, shortcut } : favorite))
+}
+
+function setVolumeShortcut(volumeId: string, letter: string | null): void {
+  if (letter !== null && !/^[A-Za-z]$/.test(letter)) refuse('setVolumeShortcut', { type: 'invalidLetter' })
+  if (volumeId === '' || volumeId.startsWith('fav-')) refuse('setVolumeShortcut', { type: 'notAVolumeRow' })
+  const shortcut = letter?.toUpperCase() ?? null
+  if (shortcut === null) {
+    volumeLetters.delete(volumeId)
+    return
+  }
+  release(shortcut)
+  volumeLetters.set(volumeId, shortcut)
 }
 
 function reorder(orderedIds: string[]): void {
@@ -87,6 +118,9 @@ export function favoriteAnswers(changed: () => void): AnswerTable {
     setFavoriteShortcut: editing((p) => {
       setShortcut(String(p.id), (p.shortcut as string | null) ?? null)
     }),
+    setVolumeShortcut: editing((p) => {
+      setVolumeShortcut(String(p.volumeId), (p.shortcut as string | null) ?? null)
+    }),
     reorderFavorites: editing((p) => {
       reorder(p.orderedIds as string[])
     }),
@@ -99,5 +133,6 @@ export const FAVORITE_COMMANDS = [
   'removeFavorite',
   'renameFavorite',
   'setFavoriteShortcut',
+  'setVolumeShortcut',
   'reorderFavorites',
 ] as const satisfies readonly CommandName[]

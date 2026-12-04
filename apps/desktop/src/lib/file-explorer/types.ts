@@ -338,8 +338,6 @@ export interface VolumeInfo {
   path: string
   /** Category of this location */
   category: LocationCategory
-  /** Unmodified A–Z key that opens this favorite while the favorites menu is visible. */
-  favoriteShortcut?: string | null
   /**
    * Present only on a favorite row: which volume it lives on (`volumeId`, `volumeRoot`) and whether a
    * pick can get there (`reach`). Decided by Rust's `favorites/reach.rs`.

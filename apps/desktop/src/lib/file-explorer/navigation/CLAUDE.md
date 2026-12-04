@@ -11,6 +11,7 @@ Back/forward history, path resolution, paged keyboard shortcuts, and the pane's 
   `favorites-menu.svelte.ts` (⌃D). Plus a helper per concern (grouping, disk space, connection state, eject, labels,
   badges) and the shared dots (`ConnectionDot`, `UsbSpeedDot`, `DetachButton`).
 - `row-menu.ts`: the ONE list of a row's actions, whatever door opens it. `server-row-actions.ts` runs the server ones.
+- `row-letters.svelte.ts` + `RowShortcutField.svelte`: every row's A–Z letter and its capture.
 
 ## Must-knows
 
@@ -26,11 +27,10 @@ Back/forward history, path resolution, paged keyboard shortcuts, and the pane's 
 - **The pane's volume is `pane-volume.ts::paneVolumeOf`** (DETAILS § The switcher). ❌ Never the path alone for a share.
 - **Read `connectionState` through `connection-state.ts`'s predicates, ❌ never `!= null`**: four backends carry one,
   plus a `saved` row. `showsDisconnect` means REGISTERED, so both sign-in states are IN and only `saved` isn't.
-- **`detachControlFor` decides EVERY detach control**: whether there is one, its word, its glyph, and the action it runs
-  via `runDetach`. ❌ Never re-decide in a component: the chip once offered an Eject the backend can only refuse, on a
-  server the switcher was disconnecting fine. It reads a SERVER by volume ID (`isServerPlaceRow`, ❌ never
+- **`detachControlFor` decides EVERY detach control** (whether, word, glyph, `runDetach` action); ❌ never re-decide in
+  a component (DETAILS § Eject button). It reads a SERVER by volume ID (`isServerPlaceRow`, ❌ never
   `category === 'network'`: a mounted SMB share is one) and a PHONE by `deviceReadiness`, ❌ never `isEjectable` or
-  `connectionState`, carried unconditionally and not at all, else a greyed `unavailable` phone offers a live Disconnect.
+  `connectionState`.
 - **`wordEjectRefusal(e)` words every eject refusal** from `errors.eject.*`; ❌ never `String(e)` or `diskutil` stderr.
   `wordUnmountRefusal` names holders (`Unclassified` as processes, ❌ never apps); empty scans word "something" or
   macOS, ❌ never "nothing is using this drive". Precedence: `DETAILS.md`.
@@ -41,6 +41,8 @@ Back/forward history, path resolution, paged keyboard shortcuts, and the pane's 
   `#lib/tauri-commands/favorites.ts` (bare ids: `stripFavoritePrefix`).
 - **❗ The chip holds ONE `openMenu`**, so its two can't both be up: each reports through `onOpenChange`, and
   `isHeaderMenuOpen()` is the single answer the panes suppress keys on. ❌ No second source of truth.
+- **❗ ONE `createRowLetters` per surface**, shared with its favorites controller. Read `getRowShortcuts()` by row id,
+  ❌ never a row field (DETAILS § Picker letters).
 - **Favorite inline editors own keystrokes**: preserve `isEditing()` and input `stopPropagation()` or pane shortcuts
   fire. The rename `<input>` holds four guards against leaking keystrokes to the panes; drop any one and it leaks again.
 - **❗ EVERY menu here is the house `Menu`** (`#lib/ui/DETAILS.md` § Menu), row actions included: it owns keys, cursor,

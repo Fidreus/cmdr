@@ -25,13 +25,29 @@ pub struct PathVolumeResolution {
     pub timed_out: bool,
 }
 
+/// The volume list as `list_volumes` answers it: the rows, whether the local listing timed out
+/// (`TimedOut`'s meaning), and every picker row's letter, as `volumes-changed` carries them.
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct VolumeList {
+    pub data: Vec<VolumeInfo>,
+    pub timed_out: bool,
+    /// The location picker's letters by row id (`favorites/letters.rs`).
+    pub shortcuts: std::collections::BTreeMap<String, String>,
+}
+
 /// Lists all mounted volumes, including connected MTP devices, each enriched
-/// with what its registered backend can do.
+/// with what its registered backend can do, plus the picker's letters.
 #[tauri::command]
 #[specta::specta]
-pub async fn list_volumes() -> TimedOut<Vec<VolumeInfo>> {
+pub async fn list_volumes() -> VolumeList {
     let (data, timed_out) = volume_listing::list_with_timeout(VOLUME_TIMEOUT).await;
-    TimedOut { data, timed_out }
+    let shortcuts = crate::favorites::letters::published().await;
+    VolumeList {
+        data,
+        timed_out,
+        shortcuts,
+    }
 }
 
 /// Gets the default volume ID (root filesystem).
@@ -175,7 +191,6 @@ async fn resolve_path_to_volume(path: String, fs_timeout: Duration) -> (Option<V
                 device_readiness: None,
                 usb_speed: None,
                 capabilities: None,
-                favorite_shortcut: None,
                 favorite_target: None,
                 root_label: None,
                 mount_account: None,

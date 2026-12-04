@@ -66,7 +66,9 @@ commands, and notable non-obvious placements.
   resolves to its typed refusal, which only reaches a log.
 - **`favorites.ts`**: user-editable switcher favorites: `addFavorite`, `removeFavorite`, `renameFavorite`,
   `reorderFavorites`, plus `stripFavoritePrefix` (recover the bare id from a `fav-…` switcher id). Listing rides
-  `listVolumes` / `volumes-changed`; there's no `listFavorites`.
+  `listVolumes` / `volumes-changed`; there's no `listFavorites`. Also the picker letters' two setters,
+  `setFavoriteShortcut` and `setVolumeShortcut` (any non-favorite row, by volume id); the letters themselves ride the
+  same listing as its `shortcuts` map.
 - **`icons.ts`**: icon fetching (`getIcons`, `getCustomFolderIconIds`, `refreshDirectoryIcons`) and cache invalidation.
 - **`app-state.ts`**: MCP pane state, dialog open/close tracking, menu context, view settings, `showMainWindow`,
   child-window rect persistence (`get/setChildWindowRect`), `updateMenuAccelerator`.

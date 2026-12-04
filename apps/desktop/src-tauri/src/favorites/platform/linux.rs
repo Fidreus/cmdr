@@ -7,19 +7,21 @@ use std::path::{Path, PathBuf};
 
 use crate::platform::xdg_user_dirs::{self, UserDir, UserDirs};
 
-pub(crate) fn default_seed(home: &Path) -> Vec<(PathBuf, &'static str)> {
+pub(crate) fn default_seed(home: &Path) -> Vec<(PathBuf, &'static str, char)> {
     seed_from(home, &xdg_user_dirs::of_this_user(home))
 }
 
-fn seed_from(home: &Path, dirs: &UserDirs) -> Vec<(PathBuf, &'static str)> {
+fn seed_from(home: &Path, dirs: &UserDirs) -> Vec<(PathBuf, &'static str, char)> {
     let seeded = [
-        (UserDir::Desktop, "Desktop"),
-        (UserDir::Documents, "Documents"),
-        (UserDir::Downloads, "Downloads"),
+        (UserDir::Desktop, "Desktop", 'D'),
+        (UserDir::Documents, "Documents", 'O'),
+        (UserDir::Downloads, "Downloads", 'W'),
     ]
     .into_iter()
-    .filter_map(|(dir, name)| Some((dirs.get(dir)?.to_path_buf(), name)));
-    std::iter::once((home.to_path_buf(), "Home")).chain(seeded).collect()
+    .filter_map(|(dir, name, letter)| Some((dirs.get(dir)?.to_path_buf(), name, letter)));
+    std::iter::once((home.to_path_buf(), "Home", 'H'))
+        .chain(seeded)
+        .collect()
 }
 
 #[cfg(test)]
@@ -30,8 +32,8 @@ mod tests {
     fn seeds_the_home_folder_first() {
         let home = Path::new("/home/me");
         let seed = seed_from(home, &UserDirs::english(home));
-        assert_eq!(seed[0], (PathBuf::from("/home/me"), "Home"));
-        let names: Vec<&str> = seed.iter().map(|(_, name)| *name).collect();
+        assert_eq!(seed[0], (PathBuf::from("/home/me"), "Home", 'H'));
+        let names: Vec<&str> = seed.iter().map(|(_, name, _)| *name).collect();
         assert_eq!(names, vec!["Home", "Desktop", "Documents", "Downloads"]);
         assert_eq!(seed[3].0, PathBuf::from("/home/me/Downloads"));
     }
@@ -48,9 +50,9 @@ mod tests {
         assert_eq!(
             seed_from(home, &dirs),
             vec![
-                (PathBuf::from("/home/me"), "Home"),
-                (PathBuf::from("/home/me/Dokumente"), "Documents"),
-                (PathBuf::from("/data/Downloads"), "Downloads"),
+                (PathBuf::from("/home/me"), "Home", 'H'),
+                (PathBuf::from("/home/me/Dokumente"), "Documents", 'O'),
+                (PathBuf::from("/data/Downloads"), "Downloads", 'W'),
             ]
         );
     }

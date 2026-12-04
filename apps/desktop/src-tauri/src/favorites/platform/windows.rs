@@ -24,19 +24,19 @@ impl KnownFolders {
     }
 }
 
-pub(crate) fn default_seed(home: &Path) -> Vec<(PathBuf, &'static str)> {
+pub(crate) fn default_seed(home: &Path) -> Vec<(PathBuf, &'static str, char)> {
     seed_from(home, KnownFolders::of_this_user())
 }
 
 /// The first row is "User folder", ❌ never "Home": on Windows 11 "Home" is File Explorer's
 /// landing page, a different place (`docs/notes/windows-port/copy-decisions.md` § Glossary).
-fn seed_from(home: &Path, known: KnownFolders) -> Vec<(PathBuf, &'static str)> {
+fn seed_from(home: &Path, known: KnownFolders) -> Vec<(PathBuf, &'static str, char)> {
     let or_under_home = |found: Option<PathBuf>, name: &str| found.unwrap_or_else(|| home.join(name));
     vec![
-        (home.to_path_buf(), "User folder"),
-        (or_under_home(known.desktop, "Desktop"), "Desktop"),
-        (or_under_home(known.documents, "Documents"), "Documents"),
-        (or_under_home(known.downloads, "Downloads"), "Downloads"),
+        (home.to_path_buf(), "User folder", 'U'),
+        (or_under_home(known.desktop, "Desktop"), "Desktop", 'D'),
+        (or_under_home(known.documents, "Documents"), "Documents", 'O'),
+        (or_under_home(known.downloads, "Downloads"), "Downloads", 'W'),
     ]
 }
 
@@ -55,8 +55,8 @@ mod tests {
     #[test]
     fn names_the_user_folder_in_windows_own_words() {
         let seed = seed_from(Path::new(r"C:\Users\test_user_1"), nothing_known());
-        assert_eq!(seed[0], (PathBuf::from(r"C:\Users\test_user_1"), "User folder"));
-        let names: Vec<&str> = seed.iter().map(|(_, name)| *name).collect();
+        assert_eq!(seed[0], (PathBuf::from(r"C:\Users\test_user_1"), "User folder", 'U'));
+        let names: Vec<&str> = seed.iter().map(|(_, name, _)| *name).collect();
         assert_eq!(names, vec!["User folder", "Desktop", "Documents", "Downloads"]);
         assert_eq!(seed[3].0, Path::new(r"C:\Users\test_user_1").join("Downloads"));
     }
@@ -84,7 +84,7 @@ mod tests {
     fn this_users_known_folders_resolve_and_exist() {
         let home = dirs::home_dir().expect("a user profile");
         let seed = default_seed(&home);
-        for (path, name) in &seed[1..] {
+        for (path, name, _) in &seed[1..] {
             assert!(path.is_absolute(), "{name}: {}", path.display());
             assert!(path.is_dir(), "{name}: {} isn't a folder", path.display());
         }

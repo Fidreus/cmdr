@@ -6,7 +6,7 @@ import type { LocationCategory, LocationInfo } from '#lib/ipc/bindings.js'
 import type { Platform } from '#lib/platform/index.js'
 import type { AnswerTable } from './answer-types.js'
 import { DEMO_HOME, DEMO_VOLUME_ID } from './demo-tree.js'
-import { demoFavorites } from './favorites.js'
+import { demoFavorites, demoRowShortcuts } from './favorites.js'
 import { visitorPlatform } from './platform.js'
 
 /**
@@ -33,7 +33,6 @@ function location(
   name: string,
   path: string,
   category: LocationCategory,
-  favoriteShortcut: string | null = null,
 ): LocationInfo {
   return {
     id,
@@ -59,7 +58,6 @@ function location(
     deviceReadiness: null,
     usbSpeed: null,
     capabilities: null,
-    favoriteShortcut,
     favoriteTarget:
       category === 'favorite'
         ? {
@@ -87,7 +85,7 @@ const visitor = (): Platform => visitorPlatform(navigator.userAgent)
  */
 export function demoLocations(platform: Platform = visitor()): LocationInfo[] {
   return [
-    ...demoFavorites().map(({ id, name, path, shortcut }) => location(platform, id, name, path, 'favorite', shortcut)),
+    ...demoFavorites().map(({ id, name, path }) => location(platform, id, name, path, 'favorite')),
     mainVolumeOf(platform),
   ]
 }
@@ -99,7 +97,7 @@ export function demoPath(raw: string): string {
 }
 
 export const volumeAnswers = {
-  listVolumes: () => ({ data: demoLocations(), timedOut: false }),
+  listVolumes: () => ({ data: demoLocations(), timedOut: false, shortcuts: demoRowShortcuts() }),
   getDefaultVolumeId: () => DEMO_VOLUME_ID,
   getE2eStartPath: () => null,
   resolvePathVolume: () => ({ volume: mainVolumeOf(visitor()), timedOut: false }),

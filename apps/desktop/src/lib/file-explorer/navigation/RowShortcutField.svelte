@@ -1,41 +1,43 @@
 <script lang="ts">
     /**
-     * A favorite row's "Set shortcut key" capture, at the right of the row, wherever the row is
-     * shown (the ⌃D menu, the switcher's favorites section). Renders nothing unless this
-     * favorite's shortcut is being set.
+     * A picker row's "Set shortcut key" capture, at the right of the row, wherever the row is
+     * shown (the ⌃D menu, the switcher's favorites and volume rows). Renders nothing unless this
+     * row's letter is being set. The keys are `row-letters.svelte.ts`'s.
      */
     import { tString } from '#lib/intl/messages.svelte.js'
-    import type { VolumeInfo } from '../types'
-    import type { FavoritesMenuController } from './favorites-menu.svelte'
+    import type { RowLetters } from './row-letters.svelte'
 
     interface Props {
-        favorites: FavoritesMenuController
-        volume: VolumeInfo
+        letters: RowLetters
+        /** The row's picker id: `fav-<id>` for a favorite, the volume id otherwise. */
+        rowId: string
+        /** What the row is called, for the screen reader's label. */
+        name: string
         /** The capture `<input>`, which the controller focuses when the edit starts. */
         shortcutInput?: HTMLInputElement
     }
 
     /* eslint-disable prefer-const -- $bindable() requires `let` destructuring */
-    let { favorites, volume, shortcutInput = $bindable() }: Props = $props()
+    let { letters, rowId, name, shortcutInput = $bindable() }: Props = $props()
     /* eslint-enable prefer-const */
 </script>
 
-{#if favorites.editingShortcutId === volume.id}
+{#if letters.editingRowId === rowId}
     <!-- eslint-disable-next-line cmdr/prefer-ui-primitive -- This read-only, one-key capture sits inside a menu row, not a framed text field. -->
     <input
-        class="favorite-shortcut-input"
+        class="row-shortcut-input"
         bind:this={shortcutInput}
         readonly
-        value={volume.favoriteShortcut ?? ''}
+        value={letters.letterOf(rowId) ?? ''}
         placeholder={tString('fileExplorer.navigation.favoriteShortcutPrompt')}
-        aria-label={tString('fileExplorer.navigation.favoriteShortcutAriaLabel', { name: volume.name })}
-        onkeydown={(event: KeyboardEvent) => { favorites.handleShortcutKeyDown(event, volume) }}
-        onblur={favorites.cancelShortcutEdit}
+        aria-label={tString('fileExplorer.navigation.favoriteShortcutAriaLabel', { name })}
+        onkeydown={(event: KeyboardEvent) => { letters.handleKeyDown(event, rowId) }}
+        onblur={letters.cancelEdit}
     />
 {/if}
 
 <style>
-    .favorite-shortcut-input {
+    .row-shortcut-input {
         width: 112px;
         margin-left: auto;
         font: inherit;
@@ -47,7 +49,7 @@
         padding: 0 var(--spacing-xxs);
     }
 
-    .favorite-shortcut-input:focus {
+    .row-shortcut-input:focus {
         outline: none; /* allowed-focus-ring: the accent border is the focus indicator */
     }
 </style>

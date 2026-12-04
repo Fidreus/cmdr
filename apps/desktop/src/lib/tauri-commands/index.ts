@@ -186,6 +186,7 @@ export {
   renameFavorite,
   reorderFavorites,
   setFavoriteShortcut,
+  setVolumeShortcut,
   stripFavoritePrefix,
   favoriteLocationId,
 } from './favorites'

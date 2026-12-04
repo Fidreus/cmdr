@@ -13,6 +13,7 @@ fn store_with(paths: &[(&str, &str)]) -> FavoritesStore {
                 volume: None,
             })
             .collect(),
+        ..FavoritesStore::default()
     }
 }
 
@@ -50,32 +51,6 @@ fn add_dedups_by_normalized_path_and_keeps_id() {
     // The re-added entry moves to the end.
     assert_eq!(store.favorites[0].path, "/Users/x/b");
     assert_eq!(store.favorites[1].path, "/Users/x/a");
-}
-
-#[test]
-fn shortcuts_are_unique_case_insensitive_and_survive_readd() {
-    let mut store = store_with(&[("/a", "A"), ("/b", "B")]);
-    let first = store.favorites[0].id.clone();
-    let second = store.favorites[1].id.clone();
-    assert!(set_shortcut_in_store(&mut store, &first, Some("p")));
-    assert_eq!(store.favorites[0].shortcut.as_deref(), Some("P"));
-    assert!(set_shortcut_in_store(&mut store, &second, Some("P")));
-    assert_eq!(store.favorites[0].shortcut, None);
-    assert_eq!(store.favorites[1].shortcut.as_deref(), Some("P"));
-    add_to_store(&mut store, "/b", None, None);
-    assert_eq!(store.favorites[1].shortcut.as_deref(), Some("P"));
-    assert!(set_shortcut_in_store(&mut store, &second, None));
-    assert_eq!(store.favorites[1].shortcut, None);
-}
-
-#[test]
-fn invalid_shortcut_and_unknown_id_do_not_mutate() {
-    let mut store = store_with(&[("/a", "A")]);
-    let id = store.favorites[0].id.clone();
-    assert!(!set_shortcut_in_store(&mut store, &id, Some("1")));
-    assert!(!set_shortcut_in_store(&mut store, &id, Some("AB")));
-    assert!(!set_shortcut_in_store(&mut store, "missing", Some("A")));
-    assert_eq!(store.favorites[0].shortcut, None);
 }
 
 #[test]
@@ -207,8 +182,8 @@ fn seed_then_load_round_trip() {
     let path = dir.path().join(FAVORITES_FILE_NAME);
 
     let seeded = FavoritesStore {
-        schema_version: CURRENT_SCHEMA_VERSION,
         favorites: default_favorites(),
+        ..FavoritesStore::default()
     };
     write_store_to_path(&path, &seeded).expect("write");
 
@@ -227,10 +202,7 @@ fn present_empty_file_stays_empty_no_reseed() {
     let dir = tempfile::tempdir().expect("tempdir");
     let path = dir.path().join(FAVORITES_FILE_NAME);
     // A user who removed every favorite: file present, empty list.
-    let empty = FavoritesStore {
-        schema_version: CURRENT_SCHEMA_VERSION,
-        favorites: Vec::new(),
-    };
+    let empty = FavoritesStore::default();
     write_store_to_path(&path, &empty).expect("write");
 
     let loaded = read_store_from_path(&path).expect("present, not None");
@@ -247,7 +219,8 @@ fn persistence_round_trip_after_mutations() {
     let removed_id = add_to_store(&mut store, "/Users/x/b", None, None);
     let shortcut_id = add_to_store(&mut store, "/Users/x/c", Some("See".to_string()), None);
     remove_from_store(&mut store, &removed_id);
-    assert!(set_shortcut_in_store(&mut store, &shortcut_id, Some("p")));
+    assert!(letters::set_favorite_letter(&mut store, &shortcut_id, Some("p")));
+    assert!(letters::set_volume_letter(&mut store, "smb-testshare", Some("t")));
     write_store_to_path(&path, &store).expect("write");
 
     let loaded = read_store_from_path(&path).expect("present");
@@ -255,6 +228,10 @@ fn persistence_round_trip_after_mutations() {
     assert_eq!(paths, vec!["/Users/x/a", "/Users/x/c"]);
     assert_eq!(loaded.favorites[1].name, "See");
     assert_eq!(loaded.favorites[1].shortcut.as_deref(), Some("P"));
+    assert_eq!(
+        loaded.volume_shortcuts.get("smb-testshare").map(String::as_str),
+        Some("T")
+    );
 }
 
 #[test]
@@ -775,4 +752,23 @@ fn a_local_favorite_crosses_to_its_plain_native_folder() {
         Some(plain)
     );
     assert_eq!(favorite("sftp://testnas.local:22/docs".to_string()).native_path(), None);
+}
+
+/// A place's picker letter is stored by volume id, so it follows the place to its new id.
+#[test]
+fn a_server_move_carries_the_places_letter() {
+    let mut store = FavoritesStore::default();
+    letters::set_volume_letter(&mut store, "sftp-old", Some("N"));
+    let moved = FavoriteVolume {
+        id: "sftp-new".to_string(),
+        root: "sftp://test_user_1@10.0.0.5:22/srv".to_string(),
+        name: "testnas".to_string(),
+    };
+    assert!(follow_server_move_in_store(
+        &mut store,
+        "sftp://test_user_1@testnas.local:22",
+        "sftp://test_user_1@10.0.0.5:22",
+        &[("sftp-old".to_string(), moved)],
+    ));
+    assert_eq!(store.volume_shortcuts.get("sftp-new").map(String::as_str), Some("N"));
 }
