@@ -1264,7 +1264,14 @@ interrupts fired, six failures, all one family (item 8), present on `8ce09e5e82`
    `010d00000053ddeb80cc3b020221207616010000c3ca26080427c4631303080803e609120816081b3a01070da3fb1e02081f23825f133107`,
    `010f0000004b92b780c7180a041525d92a001116a88e0513081c86500108061e05ce1d00000083631f020606a21d190c0312211b3b030511`,
    `0053000000333276005658110520c2c424110000036a2f01022686f71b03310440841d02060906eb17090110a3325a12030ac26d4c09041d`.
-   Untriaged.
+   **Harness bug, fixed (`af0177893f`)**: the moved copy rides inside as the entry `box (1).zip`, byte for byte, but the
+   snapshot expanded only top-level archives, so its entries read as gone. It now expands a `.zip` entry inside an
+   archive too (`<archive>!/<inner>!/<its inner>`, four levels), and the plan matches an entry to its innermost archive
+   (`snapshot::archive_of`). All six inputs pass. Shrunk to two steps (`010100000053ddeb201216010000c38226080000`: a
+   copy of `/box.zip` on one SMB share, then a move of `/album` and `/box (1).zip` into it), pinned as
+   `fuzzing/judge_tests.rs::an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_they_go` (a new
+   `Tamper` change, `Change::ReplaceEntry`, breaks the landed entry inside a still-whole archive to prove clause 5 still
+   bites) and a committed seed.
 
 9. **A move out of an S3-held zip whose session goes for good mid-swap leaves the archive's name empty, its original
    whole only at its aside** (M6a seeded hunt, newly reachable once S3 renames; one step with an interrupt). Shrunk
@@ -1272,12 +1279,39 @@ interrupts fired, six failures, all one family (item 8), present on `8ce09e5e82`
    seed 63032; one step, `MoveOutOfZip` of three entries to `/album/inner`, `OverwriteSmaller`, `SessionGone` at
    call 36. The swap renamed the original aside (`/box.zip.cmdr-temp-…`), then the landing met the dropped session: the
    step fails `ServerConnectionLost` on `/box.zip`, the upload temp and the aside stay, `/box.zip` is gone. Message:
-   `user bytes lost: z005|… (held at [("test_side_a", "/box.zip!/café.txt")]) is gone from every volume`. My read:
-   `archive_edit/DETAILS.md` § "Remote edit: the data-safety contract" sanctions this shape (a crash leaves the aside
-   record, whose sweep puts the original back), and clause 1 can't see it because the snapshot expands no archive under
-   a scratch name and the failure names no aside; so likely an oracle gap (a contract question under loud rule 2: does a
-   session gone excuse an unreported aside from clause 1, as it does from clause 8?), unless the failure owes the person
-   the aside's path. Untriaged.
+   `user bytes lost: z005|… (held at [("test_side_a", "/box.zip!/café.txt")]) is gone from every volume`. **Engine bug
+   (lead's call), fixed (#1697, `9e9195d5fa`)**: a dropped session doesn't excuse a failure that never says where the
+   original went (the same rule as `NewDataKeptAt` and `SourceNotRemoved`). `DisplacedDestination::keep_for_arrival`
+   notes every original left at its aside on `WriteOperationState::kept_originals`, and every terminal names them: a
+   failure wraps its cause in `OriginalsKeptAside`, a cancel lists them in `recovered` (archive edits through
+   `EditLeftovers`, the volume copy and move through `DisplacedLedger`). That covers every aside swap, so a copy's
+   Overwrite onto SFTP, WebDAV, MTP, ADB, or S3 gets it too, and a cross-type Overwrite's aside the share took away
+   (which only logged its kept original). The oracle stays strict: the snapshot expands an archive's scratch sibling,
+   whose entries wear the scratch class, and clause 1 counts them kept only when the outcome names their file. Replayed,
+   the step fails `SourceNotRemoved` around `OriginalsKeptAside` naming `/box.zip.cmdr-temp-…`. Pinned as
+   `fuzzing/judge_tests.rs::a_move_out_of_a_zip_whose_session_goes_mid_swap_names_the_original_at_its_aside` and a
+   committed seed, plus
+   `step_archive_tests.rs::clause_1_an_original_whole_only_at_its_aside_needs_the_failure_to_name_it`.
+
+After the three fixes, a hand sweep of 5,000 random programs (`SplitMix` seed `0x16971692`, `k` drawn below 40) settles
+every program, about 0.06 s each: one failure, item 10.
+
+10. **A move into a zip whose session goes mid-swap: clause 2 reads the archive's dest-only entries as changed** (the
+    item 8 and 9 sweep, round 1153; multi-step, one step with an interrupt). Input bytes (hex):
+    `15eaec25665520bff58d5986030e5d2c8b9b1a0a140deab2b90b3e7546b4c60a59f0db873a1cdbf77c9835224ca93175371eade9bba8150d`.
+    Shrunk to six steps (`01420000005320bf44000b03110804050a12000025344614000040305b020000c2801c00000043813110071e`):
+    one SFTP server behind an outage, Nested layout, seed 48928, the zip on it; the last step a `MoveIntoZip` of `/a`
+    and `/inbox` into `/box.zip!/inbox` under Rename, `SessionGone` at call 30. The swap set `/box.zip` aside and the
+    session stayed gone, so the name is empty and the original whole at `/box.zip.cmdr-temp-…`; the failure names it
+    (`OriginalsKeptAside` around `ServerConnectionLost`, #1697). Message:
+    `dest-only file changed: test_side_a:/box.zip!/inbox/album was a folder, is gone`. Clause 6 already accepts the
+    aside shape (with the session gone), clause 1 the reported aside, but clause 2 still looks for the dest-only entries
+    at the archive's own name. Not caused by #1697's fix: clause 2 runs before clause 1 and saw the same empty name
+    before it. Untriaged (likely an oracle gap: clause 2 owes the reported aside what clause 6 grants it).
+
+Also fixed on this branch, filed while fixing item 1: #1692 (`7d37e3e5c9`), a local cross-FS move of one name from two
+folders under Rename stopped with `SourceNotFound`; each top-level source now stages under a root of its own
+(`named_destination.rs::Landings::apart`), so the repeat meets the final destination's conflict step.
 
 Finding 5 also reproduced with no interrupt at all (fixed by the same commit): a side whose session starts down fails
 the destination's stat, so `OverwriteOlder` skips (`00d102cb026c1d27249b5a080000`: `CopyOutOfZip` onto a starts-down
