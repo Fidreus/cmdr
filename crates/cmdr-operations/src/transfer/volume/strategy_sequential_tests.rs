@@ -812,12 +812,12 @@ async fn a_late_corrupt_rar_member_lands_no_partial_file() {
     )
     .await;
 
-    // `Corrupt` reaches the engine as a source-side I/O error, never retried.
+    // `Corrupt` reaches the engine as a typed damaged archive, never retried.
     assert!(
         matches!(
             result,
             Err(PathedVolumeError {
-                error: VolumeError::IoError { raw_os_error: None, .. },
+                error: VolumeError::ArchiveDamaged(_),
                 ..
             })
         ),

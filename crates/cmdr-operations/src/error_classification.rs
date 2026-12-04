@@ -270,6 +270,7 @@ impl WriteOperationError {
             | Self::FilesTooLargeForFilesystem { .. }
             | Self::ArchiveNeedsPassword { .. }
             | Self::ArchiveMissingPart { .. }
+            | Self::ArchiveEntryDamaged { .. }
             | Self::NewDataKeptAt { .. }
             | Self::LandingNotRecorded { .. }
             | Self::LinksNotSupported { .. }

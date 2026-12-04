@@ -500,6 +500,16 @@ pub enum WriteOperationError {
         path: String,
         part: String,
     },
+    /// Reading a copy/move source out of an archive hit damaged data: the entry's
+    /// compressed bytes don't decode, or the archive's structure doesn't parse
+    /// (`VolumeError::ArchiveDamaged`). `path` is the entry being read; `message`
+    /// is what the decoder said, for the technical details. ❌ No Retry: reading
+    /// again decodes the same bytes. An expected refusal, so no auto-sent report
+    /// (cmdr-reports#142).
+    ArchiveEntryDamaged {
+        path: String,
+        message: cmdr_fs::error_detail::ErrorDetail,
+    },
     /// A cross-volume Overwrite wrote the new file completely, then couldn't give
     /// it the destination's name, and the destination it was replacing is
     /// already gone (the safe-replace deletes it between the last byte and the
@@ -628,6 +638,7 @@ macro_rules! item_path_of {
         match $error {
             WriteOperationError::IoError { path, .. }
             | WriteOperationError::ReadError { path, .. }
+            | WriteOperationError::ArchiveEntryDamaged { path, .. }
             | WriteOperationError::WriteError { path, .. }
             | WriteOperationError::SourceNotFound { path }
             | WriteOperationError::SourceAlreadyAtDestination { path, .. }

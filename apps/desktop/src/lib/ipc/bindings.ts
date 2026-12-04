@@ -1613,6 +1613,15 @@ export const commands = {
        */
       | { type: 'archive_missing_part'; path: string; part: string }
       /**
+       *  Reading a copy/move source out of an archive hit damaged data: the entry's
+       *  compressed bytes don't decode, or the archive's structure doesn't parse
+       *  (`VolumeError::ArchiveDamaged`). `path` is the entry being read; `message`
+       *  is what the decoder said, for the technical details. ❌ No Retry: reading
+       *  again decodes the same bytes. An expected refusal, so no auto-sent report
+       *  (cmdr-reports#142).
+       */
+      | { type: 'archive_entry_damaged'; path: string; message: string }
+      /**
        *  A cross-volume Overwrite wrote the new file completely, then couldn't give
        *  it the destination's name, and the destination it was replacing is
        *  already gone (the safe-replace deletes it between the last byte and the
@@ -26681,6 +26690,16 @@ export type VolumeError =
    */
   | { type: 'missingArchivePart'; data: string }
   /**
+   *  The archive itself is damaged: its structure doesn't parse, or an entry's
+   *  compressed bytes don't decode (a truncated download, a bad sector). Carries
+   *  what the decoder said, for the technical-details panel and the log.
+   *
+   *  A fact about the data, ❌ never an [`IoError`](Self::IoError): that one
+   *  offers a Retry and counts toward an auto-sent error report, and reading
+   *  the same bytes again decodes them the same way (cmdr-reports#142).
+   */
+  | { type: 'archiveDamaged'; data: string }
+  /**
    *  The destination can't hold this name, whatever it's asked to do with it.
    *
    *  Distinct from [`NotFound`](Self::NotFound): the backend never got as far as
@@ -28185,6 +28204,15 @@ export type WriteOperationError =
    *  once the part is back.
    */
   | { type: 'archive_missing_part'; path: string; part: string }
+  /**
+   *  Reading a copy/move source out of an archive hit damaged data: the entry's
+   *  compressed bytes don't decode, or the archive's structure doesn't parse
+   *  (`VolumeError::ArchiveDamaged`). `path` is the entry being read; `message`
+   *  is what the decoder said, for the technical details. ❌ No Retry: reading
+   *  again decodes the same bytes. An expected refusal, so no auto-sent report
+   *  (cmdr-reports#142).
+   */
+  | { type: 'archive_entry_damaged'; path: string; message: string }
   /**
    *  A cross-volume Overwrite wrote the new file completely, then couldn't give
    *  it the destination's name, and the destination it was replacing is

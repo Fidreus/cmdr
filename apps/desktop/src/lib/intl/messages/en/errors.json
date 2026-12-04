@@ -2059,8 +2059,7 @@
   "errors.write.deviceDisconnected.sided.source.move": "{total, plural, one {{volumeName} was disconnected after Cmdr moved {done} of # file to {counterpart}. The file is still on {volumeName}.} other {{volumeName} was disconnected after Cmdr moved {done} of # files to {counterpart}. The rest are still on {volumeName}.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
     "description": "Body of the copy error dialog when the drive files were being copied TO was disconnected mid-copy. Plain text. This is a raw errors.* string with a plural block on {total}, how many files the copy set out to bring: write one whole sentence per plural category your language uses, with # where that total goes (Cmdr formats it), so \"1 of 1 file\" and \"12 of 40 files\" both read right. The literals {volumeName} (the drive) and {done} (how many files were copied, already formatted) are do-not-translate placeholders. The reassurance at the end is the point of the sentence: the user's own files were never touched.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+    "screenshot": "transfer-error-device_disconnected.png"
   },
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "description": "Body of the move error dialog when the drive files were being moved TO was disconnected before the move finished. Plain text. This is a raw errors.* string (no ICU). The literals {volumeName} (the drive that was disconnected) and {counterpart} (the drive or disk the files came from, where they all still are) are do-not-translate placeholders. No counts here on purpose: a move that stops keeps every original, so there is nothing partial to report.",
@@ -2536,8 +2535,7 @@
     "placeholders": {
       "count": "how many top-level items the OS turned down, a raw number that picks the plural branch and shows as # (for example 7)"
     },
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+    "screenshot": "transfer-error-trash_refused.png"
   },
   "errors.write.trashRefused.message.locked": "{count, plural, one {macOS won’t move locked items, so # item stayed where it was.} other {macOS won’t move locked items, so # items stayed where they were.}}",
   "errors.write.trashRefused.message.folderNotWritable": "{count, plural, one {Cmdr isn’t allowed to change the folder holding # item, so it stayed where it was.} other {Cmdr isn’t allowed to change the folder holding # items, so they stayed where they were.}}",
@@ -3048,6 +3046,29 @@
       }
     },
     "screenshot": "transfer-error-archive_missing_part.png"
+  },
+  "errors.write.archiveEntryDamaged.title": "A file in this archive is damaged",
+  "errors.write.archiveEntryDamaged.message": "Cmdr couldn’t unpack {path}, because its data inside the archive is damaged.",
+  "errors.write.archiveEntryDamaged.suggestion": "Trying again won’t change it. Get a fresh copy of the archive: download it again, or ask whoever sent it for a new one. A download that was cut short is the usual cause.",
+  "@errors.write.archiveEntryDamaged.title": {
+    "description": "Title of the copy/move error dialog when a file being copied out of an archive (like a .zip) can’t be unpacked, because the archive’s data for it is damaged. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.archiveEntryDamaged.message": {
+    "description": "Body of the copy/move error dialog for a damaged file inside an archive. Plain text. Names the file, because one damaged file in a large archive is the whole problem. \"Unpack\" means extracting the file out of the archive. \"Cmdr\" is the app name; do NOT translate.",
+    "placeholders": {
+      "path": {
+        "description": "The full path of the file inside the archive that couldn't be unpacked, inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "description": "Recovery suggestion for a damaged file inside an archive. Plain text. Reading the same archive again gives the same result, so the fix is a new copy of the whole archive: downloading it again, or asking the person who sent it. A partial (interrupted) download is the most common cause.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.sourceInColdStorage.title": "This file is archived",
   "errors.write.sourceInColdStorage.message": "The file at {path} is archived, so it can’t be read until it’s restored.",
@@ -3717,6 +3738,12 @@
     "placeholders": {
       "part": "the missing part’s filename, for example backup.part2.rar (keep it verbatim in quotes)"
     },
+    "screenshot": "mkdir-confirmation-too-long.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
+  },
+  "errors.volume.archiveDamaged": "This archive is damaged, so Cmdr can’t read what’s inside. Try a fresh copy of it.",
+  "@errors.volume.archiveDamaged": {
+    "description": "Shown when a file operation reads from an archive (like a .zip) whose data is damaged: its contents don’t unpack, often because a download was cut short. Reading it again gives the same result, so the fix is getting a new copy of the archive (downloading it again, or asking whoever sent it). Inline one-line message or a brief toast. Plain text, one or two short sentences, no markdown. \"Cmdr\" is the app name; do NOT translate. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
     "screenshot": "mkdir-confirmation-too-long.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
   },

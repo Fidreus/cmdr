@@ -109,6 +109,24 @@ describe('TransferErrorDialog: typed-error rendering', () => {
     expect(buttons).not.toContain('Retry')
   })
 
+  // Reading the archive again decodes the same damaged bytes, so the dialog names
+  // the entry and offers no Retry (cmdr-reports#142).
+  it('names a damaged archive entry and offers no Retry', async () => {
+    const target = mountDialog({
+      error: {
+        type: 'archive_entry_damaged',
+        path: '/Users/test_user_1/Downloads/test-album.zip/03 Track.flac',
+        message: 'Deflate: Failed to decompress due to invalid data.',
+      },
+      onRetry: () => {},
+      operationType: 'copy',
+    })
+    await tick()
+    expect(target.textContent).toContain('A file in this archive is damaged')
+    expect(target.textContent).toContain('/Users/test_user_1/Downloads/test-album.zip/03 Track.flac')
+    expect(Array.from(target.querySelectorAll('button')).map(buttonLabel)).not.toContain('Retry')
+  })
+
   // The connection to a server ended the copy: the dialog leads with the server, words
   // the wait, and offers a Retry for once it's back.
   it('renders a lost server connection with the server as the cause, and a Retry', async () => {
