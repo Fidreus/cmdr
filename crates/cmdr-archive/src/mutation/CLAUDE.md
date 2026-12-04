@@ -19,7 +19,8 @@ and error types both speak; `plan.rs` decides which original entries an edit kee
 - **A rewrite keeps the comment, any bytes before the zip data (an SFX stub), and a symlink's target as the file it
   replaces** (`apply` resolves a linked archive first). An archive with a duplicate entry name is refused: the `zip`
   crate folds the twins into one. DETAILS § "The rewrite keeps the archive's own shape". So is an edit that would write
-  an entry under a FILE entry, which every reader hides (`EntryUnderFile`).
+  an entry under a FILE entry, which every reader hides (`EntryUnderFile`). A replaced FILE (`replaced_files`) takes
+  that entry alone, ❌ never what it hid beneath it.
 - **A kept ZipCrypto or WinZip AES entry raw-copies byte-identical and still decrypts**: `zip` 9.5.1+ keeps its
   encrypted and data-descriptor flags (bit 3 picks ZipCrypto's check byte). A scheme it can't carry (Strong Encryption,
   masked headers, bit 3 with an unparseable DOS time) refuses the edit (`carries_its_encryption`). DETAILS § "Encrypted

@@ -97,7 +97,7 @@ pub(super) fn plan_retained(
             // never goes. A sidecar isn't in the tree; it goes with its item.
             Some(tree_path) if is_item => tree_path.as_deref().is_some_and(|path| is_deleted(path, &deletes)),
             _ => is_deleted(&original_name, &deletes),
-        };
+        } || (is_item && !is_dir && is_replaced(&original_name, changeset));
         match (!deleted).then(|| renamed_name(&original_name, &renames)) {
             Some(new_name) => {
                 // Refuse before creating any temp: keeping an encrypted entry whose
@@ -158,9 +158,21 @@ fn carries_its_encryption<R: Read>(file: &ZipFile<'_, R>) -> bool {
     aes || !flags.is_using_data_descriptor() || file.last_modified().is_some()
 }
 
+/// Whether `name` is one of the FILE entries `changeset` replaces: that exact
+/// name, ❌ never anything beneath it (`Changeset::replaced_files`).
+fn is_replaced(name: &str, changeset: &Changeset) -> bool {
+    let logical = name.trim_end_matches('/');
+    changeset
+        .replaced_files
+        .iter()
+        .any(|replaced| replaced.trim_matches('/') == logical)
+}
+
 /// Refuses an edit that would write an entry under a FILE entry: an add or
 /// mkdir under a file the archive keeps or adds, or a file added where kept
-/// entries sit beneath its name. Every reader drops such an entry (a file can't
+/// entries sit beneath its name. Kept entries beneath a REPLACED file don't
+/// count against the file replacing it: they were under a file already, and
+/// stay exactly as hidden as they were (`Changeset::replaced_files`). Every reader drops such an entry (a file can't
 /// be a folder too), so it would sit in the zip unseen and unextractable, which
 /// is how a move once lost the files it "added". The planner above resolves
 /// that clash with the user first; this is the backstop for any route that
@@ -200,9 +212,17 @@ fn refuse_an_entry_under_a_file(kept: &[KeptName], changeset: &Changeset) -> Res
     }
 
     let files: HashSet<&str> = names.iter().filter(|n| !n.is_dir).map(|n| n.name).collect();
+    let hidden_by_a_replaced_file = |n: &Name<'_>| {
+        !n.written
+            && changeset.replaced_files.iter().any(|replaced| {
+                n.name
+                    .strip_prefix(replaced.trim_matches('/'))
+                    .is_some_and(|rest| rest.starts_with('/'))
+            })
+    };
     // Each folder path any entry implies, with one entry beneath it.
     let mut beneath: HashMap<&str, &str> = HashMap::new();
-    for n in &names {
+    for n in names.iter().filter(|n| !hidden_by_a_replaced_file(n)) {
         for (slash, _) in n.name.match_indices('/') {
             beneath.entry(&n.name[..slash]).or_insert(n.name);
         }
@@ -335,6 +355,14 @@ fn with_sidecar_deletes(changeset: &Changeset) -> Vec<String> {
             deletes.push(apple_double::sidecar_entry_name(item));
         }
     }
+    // A replaced file's own sidecar goes with it; the sidecars of what was
+    // hidden beneath it (`__MACOSX/<file>/…`) stay with their entries.
+    deletes.extend(
+        changeset
+            .replaced_files
+            .iter()
+            .map(|file| apple_double::sidecar_entry_name(file)),
+    );
     let written = changeset
         .adds
         .iter()

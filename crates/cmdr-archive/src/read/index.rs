@@ -408,6 +408,21 @@ impl ArchiveIndex {
         self.nodes.get(normalize_lookup(inner_path)).map(|n| n.is_dir)
     }
 
+    /// This zip's tree as it reads once the FILE entries at `files` are gone,
+    /// parsed again from `source`, the bytes this index came from: what the
+    /// tree hid beneath them (an entry under a file) shows. It's what an edit
+    /// that replaces such a file with a folder will hold, since that edit keeps
+    /// those entries (`Changeset::replaced_files`), so the edit plans against
+    /// it. A path that isn't a zip file node here is ignored.
+    pub fn zip_without_files(&self, source: &dyn ArchiveByteSource, files: &[String]) -> Result<Self, ArchiveError> {
+        let gone: HashSet<u64> = files.iter().filter_map(|file| self.zip_header_offset(file)).collect();
+        let entries = super::zip::parse(source)?
+            .into_iter()
+            .filter(|(_, handle)| !gone.contains(&handle.header_offset()))
+            .collect();
+        Ok(build_index(entries, SidecarLayout::MacosxFolder)?.into_index(EntryStore::Zip))
+    }
+
     /// Where the local header of the zip entry behind the FILE node at
     /// `inner_path` starts, or `None` when there's no such zip file node.
     pub(super) fn zip_header_offset(&self, inner_path: &str) -> Option<u64> {

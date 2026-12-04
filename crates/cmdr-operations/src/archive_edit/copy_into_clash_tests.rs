@@ -446,3 +446,125 @@ async fn two_files_of_one_name_in_one_batch_overwrite_to_the_later_one() {
         "the move keeps what never landed"
     );
 }
+
+/// The archive's `notes` is a FILE with an entry stored under it, which every
+/// reader hides (a hand-made or damaged zip).
+fn an_archive_file_hiding_an_entry(archive: &Path) {
+    write_multi_zip(
+        archive,
+        &[
+            ("notes", b"the file"),
+            ("notes/hidden.txt", b"hidden"),
+            ("keep.txt", b"k"),
+        ],
+    );
+}
+
+/// Answers the next prompt, the `nth` (from 0) this op raised.
+async fn answer_prompt(engine: &TestOperations, events: &CollectorEventSink, nth: usize, answer: ConflictResolution) {
+    wait_until_async(Duration::from_secs(5), "the next write-conflict event", || {
+        events.conflicts.lock_ignore_poison().len() > nth
+    })
+    .await;
+    let (op_id, conflict_id) = {
+        let conflicts = events.conflicts.lock_ignore_poison();
+        (
+            OperationId::from(conflicts[nth].operation_id.as_str()),
+            conflicts[nth].conflict_id,
+        )
+    };
+    engine.resolve_write_conflict(&op_id, conflict_id, answer, false);
+}
+
+/// ❗ #591: a folder answered Overwrite onto an archive FILE takes that file,
+/// ❌ never the entry hidden under it: it surfaces in the folder, beside what
+/// the folder brought.
+#[tokio::test]
+async fn a_folder_replacing_an_archive_file_keeps_what_was_hidden_under_it() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("a.zip");
+    an_archive_file_hiding_an_entry(&archive);
+    let src_root = tmp.path().join("src");
+    notes_folder(&src_root);
+
+    let events = run_into(&engine, &archive, &src_root, "notes", ConflictResolution::Stop, false).await;
+    answer_prompt(&engine, &events, 0, ConflictResolution::Overwrite).await;
+    assert_eq!(wait_complete(&events).await, 0);
+
+    assert_eq!(read_entry(&archive, "notes"), None, "the file is replaced");
+    assert_eq!(
+        read_entry(&archive, "notes/hidden.txt").as_deref(),
+        Some(b"hidden".as_slice()),
+        "❗ what it hid is kept"
+    );
+    assert_eq!(read_entry(&archive, "notes/a.txt").as_deref(), Some(b"aaa".as_slice()));
+    assert_eq!(read_entry(&archive, "keep.txt").as_deref(), Some(b"k".as_slice()));
+}
+
+/// What surfaces is an ordinary entry of the folder now: the folder's own file
+/// of that name meets it as a file clash, asked like any other, ❌ never two
+/// entries at one name.
+#[tokio::test]
+async fn an_entry_surfacing_under_a_replaced_file_meets_the_folders_own_as_a_clash() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("a.zip");
+    an_archive_file_hiding_an_entry(&archive);
+    let src_root = tmp.path().join("src");
+    notes_folder(&src_root);
+    std::fs::write(src_root.join("notes/hidden.txt"), b"brought along").expect("w hidden");
+
+    let events = run_into(&engine, &archive, &src_root, "notes", ConflictResolution::Stop, false).await;
+    answer_prompt(&engine, &events, 0, ConflictResolution::Overwrite).await;
+    answer_prompt(&engine, &events, 1, ConflictResolution::Skip).await;
+    let skipped = wait_complete(&events).await;
+
+    {
+        let conflicts = events.conflicts.lock_ignore_poison();
+        assert_eq!(conflicts.len(), 2, "the folder, then the surfaced file");
+        assert!(!conflicts[1].source_is_directory && !conflicts[1].destination_is_directory);
+    }
+    assert!(
+        events.errors.lock_ignore_poison().is_empty(),
+        "no duplicate-name failure"
+    );
+    assert_eq!(skipped, 1);
+    assert_eq!(
+        read_entry(&archive, "notes/hidden.txt").as_deref(),
+        Some(b"hidden".as_slice()),
+        "the skip kept what was there"
+    );
+    assert_eq!(read_entry(&archive, "notes/a.txt").as_deref(), Some(b"aaa".as_slice()));
+}
+
+/// A FILE replacing the file keeps the hidden entry too, exactly as hidden as
+/// it was: nothing is deleted that nobody saw.
+#[tokio::test]
+async fn a_file_replacing_an_archive_file_keeps_what_was_hidden_under_it() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("a.zip");
+    an_archive_file_hiding_an_entry(&archive);
+    let src_root = tmp.path().join("src");
+    std::fs::create_dir_all(&src_root).expect("mkdir src");
+    std::fs::write(src_root.join("notes"), b"new notes").expect("w notes");
+
+    let events = run_into(
+        &engine,
+        &archive,
+        &src_root,
+        "notes",
+        ConflictResolution::Overwrite,
+        false,
+    )
+    .await;
+    assert_eq!(wait_complete(&events).await, 0);
+
+    assert_eq!(read_entry(&archive, "notes").as_deref(), Some(b"new notes".as_slice()));
+    assert_eq!(
+        read_entry(&archive, "notes/hidden.txt").as_deref(),
+        Some(b"hidden".as_slice()),
+        "❗ the hidden entry stays"
+    );
+}

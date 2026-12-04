@@ -651,3 +651,20 @@ fn cache_reports_a_typed_error_for_a_non_archive_file() {
     let err = cache.index_for_local(&path, ArchiveFormat::Zip, None).unwrap_err();
     assert!(matches!(err, ArchiveError::NotAnArchive), "got {err:?}");
 }
+
+/// The view an edit replacing a hiding FILE plans against: without that file,
+/// what it hid shows as a folder's contents; with it, the tree hides them.
+#[test]
+fn a_zip_without_a_file_shows_what_the_file_hid() {
+    let bytes = build_zip(&[stored("notes", "the file"), stored("notes/hidden.txt", "hidden")]);
+    let index = parse(&bytes).expect("parses");
+    assert_eq!(index.is_directory("notes"), Some(false));
+    assert!(!index.exists("notes/hidden.txt"));
+
+    let revealed = index
+        .zip_without_files(&BytesSource::new(bytes), &["notes".to_string()])
+        .expect("parses again");
+
+    assert_eq!(revealed.is_directory("notes"), Some(true));
+    assert!(revealed.exists("notes/hidden.txt"));
+}

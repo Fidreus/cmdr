@@ -15,7 +15,7 @@ use super::super::types::{ConflictResolution, TransferLeaves, WriteOperationErro
 use super::conflicts::{ArchiveClash, ConflictMode, conditional_overwrites, find_unique_inner, resolve_effective};
 use super::edit_error::EditError;
 use cmdr_archive::mutator::{self, AddEntry, AddSource, Changeset};
-use cmdr_archive::{ArchiveFormat, ArchiveIndex, LocalFileSource};
+use cmdr_archive::{ArchiveByteSource, ArchiveFormat, ArchiveIndex, LocalFileSource};
 
 /// The planned changeset for a copy/move-into, plus how many source entries were
 /// skipped (a conflict resolved to Skip, or a symlink / special file a zip can't
@@ -87,12 +87,14 @@ fn build_copy_into_changeset_inner(
             message: cmdr_fs::error_detail::ErrorDetail::from_io(&e),
         })
     })?;
-    let index = ArchiveIndex::parse(Arc::new(source), ArchiveFormat::Zip, None).map_err(|e| {
-        EditError::Op(WriteOperationError::WriteError {
-            path: archive_path.display().to_string(),
-            message: cmdr_fs::error_detail::ErrorDetail::of(e),
-        })
-    })?;
+    let source: Arc<dyn ArchiveByteSource> = Arc::new(source);
+    let base = ArchiveIndex::parse(Arc::clone(&source), ArchiveFormat::Zip, None)
+        .map_err(|e| unreadable_archive(archive_path, e))?;
+    let mut index = Views {
+        base,
+        revealed: None,
+        source,
+    };
 
     let mut plan = Planned::default();
 
@@ -145,7 +147,7 @@ fn build_copy_into_changeset_inner(
                     src_path: entry.path(),
                 };
                 if file_type.is_dir() {
-                    match plan_dir(at, archive_path, &index, mode, &mut plan)? {
+                    match plan_dir(at, archive_path, &mut index, mode, &mut plan)? {
                         Some(landed) => {
                             landed_dirs.insert(entry.path().to_path_buf(), landed);
                         }
@@ -155,7 +157,7 @@ fn build_copy_into_changeset_inner(
                         }
                     }
                 } else if file_type.is_file() {
-                    plan_file_add(at, archive_path, &index, mode, &mut plan)?;
+                    plan_file_add(at, archive_path, index.current(), mode, &mut plan)?;
                 } else {
                     // A symlink or special file (fifo/socket/device) inside the
                     // tree: a zip can't represent it, so it can't be added. Count
@@ -171,7 +173,7 @@ fn build_copy_into_changeset_inner(
                 inner: base_inner,
                 src_path: src,
             };
-            plan_file_add(at, archive_path, &index, mode, &mut plan)?;
+            plan_file_add(at, archive_path, index.current(), mode, &mut plan)?;
         } else {
             // A top-level symlink or special file, same reasoning as above: it
             // can't be archived, so it's skipped (never silently deleted on a
@@ -186,7 +188,9 @@ fn build_copy_into_changeset_inner(
             mkdirs: plan.mkdirs,
             mkdir_sources: plan.mkdir_sources,
             deletes: plan.deletes,
-            // An overwrite replaces what's at the name, hidden entries included.
+            replaced_files: plan.replaced_files,
+            // A replaced FOLDER goes whole (`deletes`); a replaced FILE keeps
+            // what it hid (`replaced_files`).
             deletes_spare_hidden: false,
             renames: Vec::new(),
             // The per-edit level is set on this changeset later, in
@@ -194,6 +198,42 @@ fn build_copy_into_changeset_inner(
             compression_level: None,
         },
         skipped_count: plan.skipped_count,
+    })
+}
+
+/// The archive's tree as the plan sees it: as it reads now, or, once a folder
+/// replaced a FILE that hid entries beneath it, as it will read with those
+/// files gone (`ArchiveIndex::zip_without_files`). Those entries stay in the
+/// zip (`Changeset::replaced_files`), so they surface in the folder, and the
+/// folder's own items have to meet them as the clashes they are.
+struct Views {
+    base: ArchiveIndex,
+    revealed: Option<ArchiveIndex>,
+    source: Arc<dyn ArchiveByteSource>,
+}
+
+impl Views {
+    fn current(&self) -> &ArchiveIndex {
+        self.revealed.as_ref().unwrap_or(&self.base)
+    }
+
+    /// The tree once every file in `replaced_by_folders` is gone, read from the
+    /// archive as it stands (the base view still names those files).
+    fn reveal(&mut self, replaced_by_folders: &[String], archive_path: &Path) -> Result<(), EditError> {
+        let revealed = self
+            .base
+            .zip_without_files(self.source.as_ref(), replaced_by_folders)
+            .map_err(|e| unreadable_archive(archive_path, e))?;
+        self.revealed = Some(revealed);
+        Ok(())
+    }
+}
+
+/// The archive couldn't be read to plan against.
+fn unreadable_archive(archive_path: &Path, error: cmdr_archive::ArchiveError) -> EditError {
+    EditError::Op(WriteOperationError::WriteError {
+        path: archive_path.display().to_string(),
+        message: cmdr_fs::error_detail::ErrorDetail::of(error),
     })
 }
 
@@ -223,6 +263,11 @@ struct Planned {
     /// The local folder each mkdir comes from, whose xattrs ride its sidecar.
     mkdir_sources: HashMap<String, PathBuf>,
     deletes: Vec<String>,
+    /// Archive FILES an Overwrite replaces: each takes that entry alone, ❌ never
+    /// what's hidden beneath it (`Changeset::replaced_files`).
+    replaced_files: Vec<String>,
+    /// The ones a FOLDER replaces, whose hidden entries surface in it.
+    replaced_by_folders: Vec<String>,
     /// Every inner path an add or a mkdir claims (dedup, Rename uniqueness,
     /// and the clash an earlier item of the batch makes).
     claimed: HashMap<String, Claim>,
@@ -271,6 +316,13 @@ impl Planned {
     /// everything planned under it, comes out of the changeset. It never
     /// reaches the zip, so it counts as skipped, and a move then keeps every
     /// source rather than delete one whose bytes went nowhere.
+    /// An Overwrite replaces the archive FILE at `inner`.
+    fn replace_file(&mut self, inner: &str) {
+        if !self.replaced_files.iter().any(|replaced| replaced == inner) {
+            self.replaced_files.push(inner.to_string());
+        }
+    }
+
     fn supersede(&mut self, inner: &str) {
         let under = |path: &str| path == inner || path.strip_prefix(inner).is_some_and(|rest| rest.starts_with('/'));
         let files_before = self.adds.len();
@@ -337,8 +389,12 @@ fn plan_file_add(
     if planned.is_some() {
         plan.supersede(&inner);
     }
-    if in_index {
-        plan.deletes.push(inner.clone());
+    match index.is_directory(&inner) {
+        // A folder the person answered Overwrite for goes whole, the raw subtree
+        // with it: they saw it named, contents and all.
+        Some(true) => plan.deletes.push(inner.clone()),
+        Some(false) => plan.replace_file(&inner),
+        None => {}
     }
     plan.add_file(inner, src_path);
     Ok(())
@@ -356,11 +412,12 @@ fn plan_file_add(
 fn plan_dir(
     at: Arriving<'_>,
     archive_path: &Path,
-    index: &ArchiveIndex,
+    views: &mut Views,
     mode: &mut ConflictMode<'_>,
     plan: &mut Planned,
 ) -> Result<Option<String>, EditError> {
     let Arriving { inner, src_path } = at;
+    let index = views.current();
     let planned_file = match plan.claim(&inner) {
         // A folder this batch already planned: merge into it.
         Some(Claim { is_dir: true, .. }) => return Ok(Some(inner)),
@@ -388,8 +445,17 @@ fn plan_dir(
             if planned_file.is_some() {
                 plan.supersede(&inner);
             }
-            if index.exists(&inner) {
-                plan.deletes.push(inner.clone());
+            if index.is_directory(&inner) == Some(false) {
+                // The archive's file goes alone, and what it hid beneath it
+                // surfaces in this folder: plan the rest against that view.
+                plan.replace_file(&inner);
+                plan.replaced_by_folders.push(inner.clone());
+                views.reveal(&plan.replaced_by_folders, archive_path)?;
+                if views.current().is_directory(&inner) == Some(true) {
+                    // Entries surfaced: their folder is already there, so the
+                    // incoming one merges into it, as into any archive folder.
+                    return Ok(Some(inner));
+                }
             }
             plan.add_dir(inner.clone(), src_path);
             Ok(Some(inner))

@@ -472,12 +472,14 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   against the archive path would break a REMOTE edit (`LocalFileSource::open` on a direct-SMB / MTP path fails, or opens
   the OS mount the design routes around); planning inside the op is what keeps a remote plan on the pulled bytes. A
   pre-resolved policy resolves each collision non-interactively (`build_copy_into_changeset`): Skip drops the add;
-  Overwrite deletes the existing entry then adds (a clean replace); Rename picks a unique ` (n)` name;
-  OverwriteSmaller/Older compare size/mtime (strict). **Crossing types takes a person's consent**: an incoming FILE
-  landing on an archive DIRECTORY of that name reduces to Skip under the pre-resolved policy and under a same-kind
-  latched "* all", so neither can delete the directory and everything under it. What does replace is a plain Overwrite
-  answered on the prompt for that shape, and the "* all" it latched into the file-over-folder bucket — the person saw
-  both kinds named. `conflicts.rs::resolve_effective` routes every arm through the shared
+  Overwrite replaces the existing entry then adds: a FOLDER goes whole (`deletes`), a FILE goes alone
+  (`replaced_files`), keeping any entry hidden beneath it, which a folder replacing it then shows and plans against
+  (`copy_into_plan.rs::Views`, mutation DETAILS § "an Overwrite of a FILE takes that entry alone"); Rename picks a
+  unique ` (n)` name; OverwriteSmaller/Older compare size/mtime (strict). **Crossing types takes a person's consent**:
+  an incoming FILE landing on an archive DIRECTORY of that name reduces to Skip under the pre-resolved policy and under
+  a same-kind latched "* all", so neither can delete the directory and everything under it. What does replace is a plain
+  Overwrite answered on the prompt for that shape, and the "* all" it latched into the file-over-folder bucket — the
+  person saw both kinds named. `conflicts.rs::resolve_effective` routes every arm through the shared
   `../conflict.rs::resolution_for_clash`, which the local-FS and cross-volume engines answer with too; the conditional
   variants stay refused whoever asked, having no honest question to ask here anyway (a directory node carries no size
   and no mtime). The mirror direction is the same clash: a source FOLDER meeting a same-named FILE goes through

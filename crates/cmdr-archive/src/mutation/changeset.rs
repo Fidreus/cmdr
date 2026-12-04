@@ -53,6 +53,14 @@ pub struct Changeset {
     /// it stays. `false` (an F8) takes the whole raw subtree, hidden entries
     /// included, since the user asked for the folder gone.
     pub deletes_spare_hidden: bool,
+    /// FILE entries an Overwrite replaces (with a folder or a file of the same
+    /// name): each drops exactly the entry at that name, plus its own sidecar,
+    /// ❌ never what's stored beneath it. A file holds nothing, so an entry
+    /// named under one is one every reader hides; a replacing folder shows it
+    /// (it merges like any folder's contents), and a replacing file keeps it as
+    /// hidden as it was. Either way it's never deleted without anyone seeing
+    /// it, which a `deletes` entry (the raw subtree) would do.
+    pub replaced_files: Vec<String>,
     /// `(from, to)` inner-path renames. A directory target rewrites every descendant's prefix.
     pub renames: Vec<(String, String)>,
     /// Deflate level (1..=9) for NEWLY added entries; `None` = the `zip` crate

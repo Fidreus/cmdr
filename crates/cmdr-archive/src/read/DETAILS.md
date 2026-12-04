@@ -76,6 +76,12 @@ last-writer-wins instead — the later entry replaces the earlier node. A droppe
 map, so it can never be read via `open_read` even though its handle was parsed. Pinned by
 `file_shadowing_a_directory_path_*` (both orders, unit and integration).
 
+**`ArchiveIndex::zip_without_files` is the tree an edit will leave** when it replaces such a FILE with a folder: the
+same bytes parsed again with those file entries left out (by local header offset), so what they dropped shows as the
+folder's contents. The write side keeps those entries (`../mutation/DETAILS.md`, "an Overwrite of a FILE takes that
+entry alone"), and the copy-into planner plans the folder's items against this view. Pinned by
+`archive_test.rs::a_zip_without_a_file_shows_what_the_file_hid`.
+
 **The recorded unix mode (`ArchiveNode::mode`), and why it is an `Option`.** A `run.sh` inside a release archive is
 executable, and this module is the only layer that can read what the archive recorded — the copy engine puts it on what
 an extract writes (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "What mode a landed file wears"). Each

@@ -171,8 +171,17 @@ sink, pause gate, cancel intent via the `MutationHooks` seam, and the remote pul
   depth, a file under a file, a file at a folder's path) never extracted, so it stays; one whose raw name differs from
   its tree path (`dir\a.txt`, `./dir/a.txt`) is matched by the tree path it extracted from. Sidecars aren't in the tree,
   so they still go by raw name with their item. If the tree can't be built the edit stops (`OpenOriginal`), since
-  there's no telling what extracted. Without the flag (F8, an overwrite) a delete takes the raw subtree, hidden entries
-  included.
+  there's no telling what extracted. Without the flag (F8, a folder an Overwrite replaces) a delete takes the raw
+  subtree, hidden entries included.
+- **Decision: an Overwrite of a FILE takes that entry alone (`Changeset::replaced_files`), ❌ never what's stored
+  beneath it.** A file holds nothing, so an entry named under one is one every reader hides (a hand-made or damaged
+  zip), and a raw-subtree delete would remove it without anyone having seen it. A folder replacing the file shows those
+  entries (they merge like any folder's contents; the planner plans against that view,
+  `ArchiveIndex::zip_without_files`), and a file replacing it keeps them exactly as hidden as they were: the
+  `EntryUnderFile` backstop lets kept entries beneath a replaced name through, since the edit makes nothing newly
+  unseen. The replaced file's own sidecar goes; the sidecars of what it hid stay with their entries. Pinned by
+  `mutator_archive_shape_test.rs` (`a_folder_replacing_a_file_keeps_the_entries_hidden_under_it` and its siblings), end
+  to end by `cmdr-operations`' `copy_into_clash_tests.rs` (#591).
 
 ## Testing
 
