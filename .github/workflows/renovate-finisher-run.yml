@@ -6,9 +6,11 @@ name: Renovate finisher (one head)
 # that touches a lockfile is red in CI without this, since CI only VERIFIES what a local run
 # regenerates. `docs/guides/update-dependencies.md` § The Renovate finisher.
 #
-# - Only `renovate-finisher.yml` calls it, once per head it picked: the head Renovate just pushed,
-#   or each red head its daily sweep finds. That caller decides WHICH heads (only Renovate's own
-#   commits); this file decides what may land on one.
+# - Only `renovate-finisher.yml` calls it, on the head Renovate just pushed, and only from a push:
+#   that keeps this run in the Renovate branch's own cache scope. ❌ Never call it from a
+#   `schedule`, `workflow_dispatch`, or anything else that runs in `main`'s context: `regenerate`
+#   runs code the bump brought in, which could poison `main`'s Actions cache. The caller decides
+#   WHICH head (only Renovate's own commits); this file decides what may land on one.
 # - The commit goes through GraphQL `createCommitOnBranch`, so GitHub signs it (`main` requires
 #   signed commits; Renovate squash-merges anyway, but the branch stays verified too).
 # - An App token, never `GITHUB_TOKEN`: a push with the built-in token starts no workflow, so CI
@@ -128,7 +130,7 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          # Per head: a sweep finishes several heads in one run, and artifacts are per run.
+          # Named by head, so the artifact a run uploads is the one its own commit job takes.
           name: renovate-finisher-changes-${{ inputs.sha }}
           path: ${{ runner.temp }}/finisher/
           retention-days: 1
@@ -263,8 +265,8 @@ jobs:
   # The loud half. Runs no repo code and holds no secret, so its `GITHUB_TOKEN` is the only one
   # here that may write, and only to issues and PRs (the App has Contents only, and stays that way).
   # It reads the other jobs' results and the refused list as data, and puts each path in a code
-  # span. One comment per head (a hidden marker holds the SHA), so the daily sweep retrying a
-  # stuck head doesn't repeat it.
+  # span. One comment per head (a hidden marker holds the SHA), so a rerun on the same head
+  # doesn't repeat it.
   report:
     name: Flag the PR when it needs a human
     needs: [regenerate, commit]

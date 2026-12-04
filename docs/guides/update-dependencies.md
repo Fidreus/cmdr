@@ -53,14 +53,20 @@ bump can go green unattended. The checks REGENERATE these files on a local run a
 run the regeneration itself (`postUpgradeTasks` needs `allowedCommands`, self-hosted admin config the Mend-hosted app
 doesn't expose).
 
-- **Two files**: `renovate-finisher.yml` picks the heads (no checkout, no write permission) and calls
-  `renovate-finisher-run.yml` once per head, a matrix over the picks; the run file holds the two jobs below.
-- **Trigger**: a push to `renovate/**` by `renovate[bot]` (user 29139614) whose newest commit Renovate authored.
-- **Daily sweep** (06:41 UTC, plus `workflow_dispatch`, both from `main` only): every open Renovate PR whose head is
-  still Renovate's own commit and whose `CI OK` isn't green gets the same run, unless a push run on that head succeeded
-  (it found nothing stale, so the fixers can't help) or is still going. Why: a finisher fix that lands otherwise helps a
-  red PR only after Renovate pushes again (#1599 sat red on a `rustfmt.toml` refusal the fix had since allowed). A
-  scheduled run carries `main`'s SHA, so a sweep that fails on a head retries it daily until the head moves.
+- **Three files**: `renovate-finisher.yml` takes the push and calls `renovate-finisher-run.yml`, which holds the two
+  jobs below; `renovate-finisher-sweep.yml` retries red heads.
+- **Trigger**: a push to `renovate/**` by `renovate[bot]` (user 29139614) whose newest commit Renovate authored. ❗ Push
+  only: a push runs in the Renovate branch's own cache scope. The run executes code the bump brought in, so from a
+  `schedule` or `workflow_dispatch` (which run in `main`'s scope) an install script could plant an Actions cache entry
+  that `main`'s CI or a release build later restores. CodeQL flags that (`actions/cache-poisoning/poisonable-step`), and
+  its high alerts block a release: they stopped 0.63.0's first `release-finish.sh` on 2026-12-05.
+- **Daily sweep** (`renovate-finisher-sweep.yml`, 06:41 UTC, plus `workflow_dispatch`, both from `main` only): every
+  open Renovate PR whose head is still Renovate's own commit and whose `CI OK` isn't green gets its "rebase/retry" box
+  ticked, unless a push run on that head succeeded (it found nothing stale, so a retry can't help) or is still going.
+  Renovate then rebases onto `main` and pushes, and the push run finishes the new head with `main`'s current fixers.
+  Why: a finisher fix that lands otherwise helps a red PR only after Renovate pushes again (#1599 sat red on a
+  `rustfmt.toml` refusal the fix had since allowed). The sweep checks out and runs no repo code; it reads PRs and checks
+  and edits a PR body (`pull-requests: write`). A head still red after its retry gets ticked again the next day.
 - **What it regenerates** (the check runner without `--ci`): `third-party-notices` (`THIRD-PARTY-NOTICES.md` and
   `third-party-packages.gen.json`, stale on every lockfile change), `fuzz-lock-in-step` (`fuzz/Cargo.lock`, which a
   local run now brings in step itself, one `cargo update --precise` per drift), and the formatters a formatter or
@@ -85,8 +91,9 @@ doesn't expose).
 - **Loud when stuck**: the run's `report` job comments on the PR and adds the `needs-human` label (creating it if
   missing) when `commit` refuses (naming each path and why), the change list is malformed, a fixer couldn't finish (even
   with nothing to commit), the regenerate job stopped in setup, or GitHub turned the commit down; then it reds the run.
-  One comment per head (a hidden `<!-- renovate-finisher: <sha> -->` marker), so the daily retry doesn't repeat it. A
-  later clean finish of the branch takes the label off. A head that moved meanwhile stays quiet: its own run reports.
+  One comment per head (a hidden `<!-- renovate-finisher: <sha> -->` marker), so a rerun on the same head doesn't repeat
+  it. A later clean finish of the branch takes the label off. A head that moved meanwhile stays quiet: its own run
+  reports.
 - **Which token labels and comments**: the job's `GITHUB_TOKEN` with `issues: write` and `pull-requests: write`, granted
   to `report` alone (the caller's `finish` job caps the run at that; `regenerate` and `commit` ask for
   `contents: read`). `report` runs no repo code and holds no secret. The App stays Contents-only on purpose: it holds

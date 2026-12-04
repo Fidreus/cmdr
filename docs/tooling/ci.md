@@ -22,7 +22,8 @@ How the GitHub workflows fit together, and the invariants that keep them honest.
 | `codeql.yml`                  | PRs, push to main, weekly, manual       | CodeQL (Actions, JS/TS, Rust); a high or critical finding fails it and blocks releases. § below      |
 | `gradle-wrapper.yml`          | Push to main, wrapper PRs, weekly       | Checks the IntelliJ plugin's `gradle-wrapper.jar` against Gradle's published checksums. § Scorecard  |
 | `sensitive-path-approval.yml` | David approves a PR                     | Reruns `CI OK` where the sensitive-path gate waited for that approval. § Branch protection           |
-| `renovate-finisher.yml`       | Renovate's push, daily sweep, manual    | Picks Renovate heads to finish (the pushed one, or each red one) and calls the run file on each.     |
+| `renovate-finisher.yml`       | Renovate's push to `renovate/**`        | Finishes the head Renovate just pushed (push only, so the run stays in that branch's cache).         |
+| `renovate-finisher-sweep.yml` | Daily (6:41 AM UTC), manual             | Ticks rebase/retry on red Renovate PRs, so the fresh push gets finished. Runs no repo code.          |
 | `renovate-finisher-run.yml`   | Called by `renovate-finisher.yml`       | Regenerates the notices, fuzz lock, and formatting; commits them signed. `update-dependencies.md`    |
 
 `deny.toml`'s `[graph] targets` includes `x86_64-pc-windows-msvc` (since the Store channel's prep, task 53a of the

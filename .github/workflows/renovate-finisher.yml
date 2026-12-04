@@ -1,114 +1,41 @@
 name: Renovate finisher
 
-# Picks the Renovate heads to finish and calls `renovate-finisher-run.yml` on each, which reruns
+# Finishes the Renovate head that was just pushed: calls `renovate-finisher-run.yml`, which reruns
 # the auto-fixers a bump leaves stale and commits their rewrites back, signed.
 # `docs/guides/update-dependencies.md` § The Renovate finisher.
 #
-# - On a push: the head Renovate just pushed, if Renovate pushed it and authored it. The
-#   finisher's own commit is a push by the `cmdr-renovate-finisher` App, which starts this workflow
-#   again and stops at that test, so it can't loop. Renovate lists the App in `gitIgnoredAuthors`,
-#   so it still treats the branch as its own and keeps rebasing and merging it.
-# - Daily and on demand (from `main` only): a sweep over every open Renovate PR whose head is
-#   still Renovate's own commit and whose `CI OK` isn't green, minus the heads a push run already
-#   finished or is finishing. A finisher fix that lands then reaches the PRs it would have saved
-#   without waiting for Renovate's next push (#1599 sat red on a refusal the fix had since allowed).
-# - Every head goes through the same run, with the same trust split and path lists; this file
-#   only picks heads, never checks out or runs repo code, and its picker job only reads.
+# - Push only, on purpose. The run executes code the bump brought in, and a push to `renovate/**`
+#   runs in that branch's own cache scope, so nothing it does can reach `main`'s Actions cache. A
+#   `schedule` or `workflow_dispatch` caller would run it in `main`'s scope, where an install script
+#   could plant a cache entry that `main`'s CI or a release build later restores (CodeQL
+#   `actions/cache-poisoning/poisonable-step`). Red heads get retried by
+#   `renovate-finisher-sweep.yml`, which asks Renovate to push again instead of running anything.
+# - The head counts only if Renovate pushed it and authored it. The finisher's own commit is a push
+#   by the `cmdr-renovate-finisher` App, which starts this workflow again and stops at that test,
+#   so it can't loop. Renovate lists the App in `gitIgnoredAuthors`, so it still treats the branch
+#   as its own and keeps rebasing and merging it.
 
 on:
   push:
     branches:
       - 'renovate/**'
-  schedule:
-    - cron: '41 6 * * *' # 06:41 UTC daily, off the hour
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 # A newer Renovate push makes this run's work moot: its commit would fail on the moved head anyway.
-# Sweeps share `main`'s group, so a manual one replaces a scheduled one still going.
 concurrency:
   group: renovate-finisher-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  targets:
-    name: Pick the heads to finish
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # A push: Renovate (`renovate[bot]`, user 29139614) pushed it, and its newest commit is
-    # Renovate's own. The finisher's commit fails the second half, which is what ends the loop.
-    # A sweep: only from `main`, so a dispatch on another branch can't run that branch's copy.
-    if: >-
-      github.event_name == 'push' && !github.event.deleted && github.event.sender.id == 29139614 &&
-      github.event.head_commit.author.email == '29139614+renovate[bot]@users.noreply.github.com' || github.event_name !=
-      'push' && github.ref == 'refs/heads/main'
-    permissions:
-      contents: read # each head's commit author
-      pull-requests: read # the open Renovate PRs
-      checks: read # each head's `CI OK`
-      actions: read # each head's push-triggered finisher runs
-    outputs:
-      targets: ${{ steps.pick.outputs.targets }}
-    steps:
-      - name: Pick the heads
-        id: pick
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          EVENT: ${{ github.event_name }}
-          PUSHED_BRANCH: ${{ github.ref_name }}
-          PUSHED_SHA: ${{ github.sha }}
-          RENOVATE_EMAIL: 29139614+renovate[bot]@users.noreply.github.com
-        run: |
-          if [[ "$EVENT" == "push" ]]; then
-            targets=$(jq -cn --arg branch "$PUSHED_BRANCH" --arg sha "$PUSHED_SHA" '[{branch: $branch, sha: $sha}]')
-            echo "targets=$targets" >>"$GITHUB_OUTPUT"
-            exit 0
-          fi
-          targets='[]'
-          prs=$(gh pr list -R "$REPO" --author app/renovate --state open --limit 200 \
-            --json number,headRefName,headRefOid,isCrossRepository)
-          while IFS=$'\t' read -r number branch sha; do
-            if [[ "$branch" != renovate/* ]]; then
-              echo "#$number: $branch isn't a renovate/ branch; skipping."
-              continue
-            fi
-            email=$(gh api "repos/$REPO/commits/$sha" --jq .commit.author.email)
-            if [[ "$email" != "$RENOVATE_EMAIL" ]]; then
-              echo "#$number: the head $sha isn't Renovate's own commit (the finisher's or a person's); skipping."
-              continue
-            fi
-            ci=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=CI%20OK&filter=latest" \
-              --jq '[.check_runs[] | .conclusion // .status] | first // "missing"')
-            if [[ "$ci" == "success" ]]; then
-              echo "#$number: CI OK is green on $sha; nothing to finish."
-              continue
-            fi
-            # A push run that succeeded found nothing stale (a commit would have moved the head),
-            # so rerunning the fixers can't help; one still going will finish it. Scheduled runs
-            # carry `main`'s SHA, so a sweep that failed on this head retries it every day.
-            if gh api "repos/$REPO/actions/workflows/renovate-finisher.yml/runs?head_sha=$sha&event=push" \
-              --jq '[.workflow_runs[] | .conclusion // .status]' |
-              jq -e 'any(.[]; . == "success" or . == "queued" or . == "in_progress" or . == "waiting" or . == "pending" or . == "requested")' >/dev/null; then
-              echo "#$number: a push run already finished $sha or is finishing it; skipping."
-              continue
-            fi
-            echo "#$number: CI OK is $ci on $sha and no push run finished it; sweeping."
-            targets=$(jq -c --arg branch "$branch" --arg sha "$sha" '. + [{branch: $branch, sha: $sha}]' <<<"$targets")
-          done < <(jq -r '.[] | select(.isCrossRepository | not) | [.number, .headRefName, .headRefOid] | @tsv' <<<"$prs")
-          echo "targets=$targets" >>"$GITHUB_OUTPUT"
-
   finish:
-    name: Finish ${{ matrix.target.branch }}
-    needs: targets
-    if: needs.targets.outputs.targets != '[]'
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        target: ${{ fromJSON(needs.targets.outputs.targets) }}
+    name: Finish ${{ github.ref_name }}
+    # Renovate (`renovate[bot]`, user 29139614) pushed it, and its newest commit is Renovate's own.
+    # The finisher's commit fails the second half, which is what ends the loop.
+    if: >-
+      !github.event.deleted && github.event.sender.id == 29139614 && github.event.head_commit.author.email ==
+      '29139614+renovate[bot]@users.noreply.github.com'
     # The cap for every job of the called run; each job there asks for less, and only its `report`
     # job (no repo code, no secret) takes the two writes, to label and comment on the PR.
     permissions:
@@ -117,7 +44,7 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/renovate-finisher-run.yml
     with:
-      branch: ${{ matrix.target.branch }}
-      sha: ${{ matrix.target.sha }}
+      branch: ${{ github.ref_name }}
+      sha: ${{ github.sha }}
     secrets:
       RENOVATE_FINISHER_PRIVATE_KEY: ${{ secrets.RENOVATE_FINISHER_PRIVATE_KEY }}
