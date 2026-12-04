@@ -95,7 +95,10 @@ Each step is six bytes:
 - **b3**: bits 0–2 the Stop answer (the five non-Stop policies), bits 3–4 the zip edit (delete, rename, mkdir).
 - **b4**: bits 0–3 the interrupt kind (none, fail, cancel, cancel with rollback, pause then resume, pause then cancel,
   session blip, session gone, late landing), bits 4–5 the fault for a fail (I/O, permission, full, disconnected).
-- **b5**: the interrupt's call index `k` (zero when the kind is none).
+- **b5**: the interrupt's call index `k` (zero when the kind is none), leaning toward a step's first calls
+  (`program.rs::decode_k`): bytes 0–191 fold onto `k` 0–47 (a byte below 48 reads as itself, so every listed seed kept
+  its bytes), and 192–255 reach 48–237 in steps of three. Why: a step makes 20–60 calls, and with `k` uniform over a
+  byte under 2% of drawn interrupts fired; three bytes in four now land where most calls are.
 
 The layout is fixed for every step kind and interrupt, so a harness part fills in behavior without re-framing a seed.
 For a zip step, b0's side bit names the end outside the archive (a transfer's source into it, its destination out of

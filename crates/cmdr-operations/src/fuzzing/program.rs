@@ -243,6 +243,43 @@ impl InterruptKind {
     }
 }
 
+/// The call indexes three bytes in four read as: `0..K_NEAR`, where most of a
+/// step's calls are (a step makes 20–60), so most drawn interrupts fire.
+pub(crate) const K_NEAR: u8 = 48;
+/// The bytes from here up read as the far calls, `K_NEAR` on in steps of
+/// [`K_FAR_STEP`].
+const K_FAR_FROM: u8 = 192;
+const K_FAR_STEP: u8 = 3;
+
+/// The call index byte `b5` reads as: bytes below [`K_FAR_FROM`] fold onto
+/// `0..K_NEAR` (so a byte below `K_NEAR` reads as itself), the rest spread
+/// over `K_NEAR..=237`. libFuzzer mutates bytes uniformly; uniform `k` fired
+/// under 2% of drawn interrupts.
+pub(crate) fn decode_k(byte: u8) -> u8 {
+    if byte < K_FAR_FROM {
+        byte % K_NEAR
+    } else {
+        K_NEAR + (byte - K_FAR_FROM) * K_FAR_STEP
+    }
+}
+
+/// The byte [`decode_k`] reads back as `k`.
+///
+/// # Panics
+///
+/// On a far `k` the byte can't carry (past `K_NEAR`, off its step).
+pub(crate) fn encode_k(k: u8) -> u8 {
+    if k < K_NEAR {
+        return k;
+    }
+    let far = k - K_NEAR;
+    assert!(
+        far.is_multiple_of(K_FAR_STEP) && far / K_FAR_STEP < u8::MAX - K_FAR_FROM + 1,
+        "call index {k} isn't one the byte format carries"
+    );
+    K_FAR_FROM + far / K_FAR_STEP
+}
+
 /// One step's interrupt: a kind, fired at the step's `k`th volume call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Interrupt {
@@ -294,7 +331,7 @@ impl Step {
             zip_edit: pick(&ZipEditKind::ALL, (b3 >> 3) & 0b11),
             interrupt: Interrupt {
                 kind,
-                k: if kind == InterruptKind::None { 0 } else { b5 },
+                k: if kind == InterruptKind::None { 0 } else { decode_k(b5) },
             },
         }
     }
@@ -310,7 +347,14 @@ impl Step {
             | u8::from(self.apply_to_all) << 7;
         let b2 = (self.to & 0x0f) | index_of(&POLICIES, &self.policy) << 4;
         let b3 = index_of(&ANSWERS, &self.answer) | index_of(&ZipEditKind::ALL, &self.zip_edit) << 3;
-        [b0, self.sources, b2, b3, self.interrupt.kind.encode(), self.interrupt.k]
+        [
+            b0,
+            self.sources,
+            b2,
+            b3,
+            self.interrupt.kind.encode(),
+            encode_k(self.interrupt.k),
+        ]
     }
 }
 

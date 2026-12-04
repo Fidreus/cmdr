@@ -65,3 +65,22 @@ fn an_interrupt_that_fires_nothing_carries_no_call_index() {
         }
     }
 }
+
+/// Most drawn interrupts land inside a step (one makes 20–60 calls): three
+/// bytes in four read as a call below `K_NEAR`, and the rest still reach far
+/// calls. Every byte a listed seed uses reads as itself.
+#[test]
+fn the_call_index_byte_leans_toward_the_first_calls() {
+    use super::{K_NEAR, decode_k, encode_k};
+    let near = (0..=u8::MAX).filter(|&byte| decode_k(byte) < K_NEAR).count();
+    assert_eq!(near, 192);
+    for byte in 0..K_NEAR {
+        assert_eq!(decode_k(byte), byte, "a seed's small call index reads as itself");
+    }
+    let farthest = (0..=u8::MAX).map(decode_k).max().unwrap();
+    assert!(farthest >= 200, "far calls stay reachable: {farthest}");
+    for byte in 0..=u8::MAX {
+        let k = decode_k(byte);
+        assert_eq!(decode_k(encode_k(k)), k, "byte {byte}");
+    }
+}
