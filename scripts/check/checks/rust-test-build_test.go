@@ -2,6 +2,7 @@ package checks
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -98,5 +99,41 @@ func TestTheLaneBuildIsTheOnlyCargoQuestionAndListsBinariesOnly(t *testing.T) {
 		"--workspace", "--features", "cmdr/virtual-mtp"}
 	if !slices.Equal(argv, want) {
 		t.Errorf("build argv = %q, want %q", argv, want)
+	}
+}
+
+// Trimmed from a real `cargo nextest list --list-type binaries-only --message-format json`
+// on macOS (cargo-nextest, 2026-12-04): the app's lib and bin test binaries plus a member's.
+const nextestBinaryListFixture = `{
+  "rust-build-meta": {"target-directory": "/repo/target"},
+  "rust-binaries": {
+    "cmdr": {"binary-id": "cmdr", "binary-name": "cmdr_lib", "kind": "lib", "binary-path": "/repo/target/debug/build/cmdr/2c9b/out/cmdr_lib-2c9b"},
+    "cmdr::bin/Cmdr": {"binary-id": "cmdr::bin/Cmdr", "binary-name": "Cmdr", "kind": "bin", "binary-path": "/repo/target/debug/build/cmdr/ace8/out/Cmdr-ace8"},
+    "cmdr-fs": {"binary-id": "cmdr-fs", "binary-name": "cmdr_fs", "kind": "lib", "binary-path": "/repo/target/debug/deps/cmdr_fs-1234"}
+  }
+}`
+
+func TestDesktopTestBinaryFromPicksTheAppsBinTarget(t *testing.T) {
+	got, err := desktopTestBinaryFrom([]byte(nextestBinaryListFixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The lib's test binary would carry the frameworks but not build.rs's bin-only link args.
+	if want := "/repo/target/debug/build/cmdr/ace8/out/Cmdr-ace8"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestDesktopTestBinaryFromRefusesToGuess(t *testing.T) {
+	none := strings.Replace(nextestBinaryListFixture, `"binary-name": "Cmdr"`, `"binary-name": "Renamed"`, 1)
+	if _, err := desktopTestBinaryFrom([]byte(none)); err == nil {
+		t.Error("a list without the app's bin target passed; the gate would read nothing")
+	}
+	two := strings.Replace(nextestBinaryListFixture, `"binary-name": "cmdr_fs", "kind": "lib"`, `"binary-name": "Cmdr", "kind": "bin"`, 1)
+	if _, err := desktopTestBinaryFrom([]byte(two)); err == nil {
+		t.Error("a list with two `Cmdr` bin targets passed; the gate would read an arbitrary one")
+	}
+	if _, err := desktopTestBinaryFrom([]byte("not json")); err == nil {
+		t.Error("an unparseable list passed")
 	}
 }

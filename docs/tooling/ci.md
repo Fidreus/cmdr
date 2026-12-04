@@ -596,8 +596,11 @@ Every other `ci.yml` job runs on ubuntu, so code under `cfg(target_os = "macos")
 Mac last ran `pnpm check`. This job runs on an idle slot of David's M1 when it can (§ The M1 runner), else on hosted
 `macos-26` (the release builder's image, so it lints against the shipping SDK; free for a public repo), and asks the
 three questions Linux can't answer for that code: `desktop-rust-clippy`, `desktop-rust-rustdoc`, and
-`desktop-rust-tests`, in that order. The other platform-blind scanners stay in `desktop-rust` alone. Gated on the
-`rust-macos` filter (the Rust lanes' shared inputs plus its own lane file), so it runs in parallel with `desktop-rust`.
+`desktop-rust-tests`, in that order. Then it runs `desktop-macos-framework-floor` on the test build of the app's
+`[[bin]] Cmdr`, which carries the same load commands as the shipped binary, so a framework newer than the macOS floor
+fails the land instead of the Catalina smoke test (`scripts/check/checks/DETAILS.md` § macOS framework floor). The other
+platform-blind scanners stay in `desktop-rust` alone. Gated on the `rust-macos` filter (the Rust lanes' shared inputs
+plus its own lane file), so it runs in parallel with `desktop-rust`.
 
 Its steps live in the reusable `macos-lane.yml`, called by `ci.yml`'s `desktop-rust-macos` (§ Lane files).
 

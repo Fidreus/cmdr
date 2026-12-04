@@ -83,10 +83,11 @@ Where the note goes:
 - **Fixes in the app** go in the `### Security` section of the [changelog](CHANGELOG.md), in the release that fixes
   them. Hardening that fixes no flaw goes under "Changed", so every Security line is a fixed vulnerability.
 - **A [GitHub security advisory](https://github.com/getcmdr/cmdr/security/advisories) with a CVE ID** comes on top for a
-  flaw in Cmdr's own code when someone can exploit it without already running code on the user's Mac (for example
-  through a file, a network server, a web page, or the update channel), or when it exposes passwords, keys, or user data
-  to someone other than the user. Fixes that only guard against an attacker who already runs code on the Mac get the
-  changelog note alone.
+  flaw in Cmdr's own code that's rated medium or higher, when someone can exploit it without already running code on the
+  user's Mac (for example through a file, a network server, a web page, or the update channel), or when it exposes
+  passwords, keys, or user data to someone other than the user. Low-rated flaws, and fixes that only guard against an
+  attacker who already runs code on the Mac, get the changelog note alone, which still carries the score, rating, and
+  affected versions.
 - **Flaws on Cmdr's servers** (`api.getcmdr.com`, its older alias `license.getcmdr.com`, and `getcmdr.com`, including
   `latest.json`) are part of Cmdr too, so they get a GitHub security advisory on this repository once fixed. There's no
   app version to update, so the advisory gets no CVE ID. If the flaw exposed user data, we also tell the people affected

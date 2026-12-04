@@ -336,12 +336,14 @@ check.
    gate). A commit landing after this sync ships too, unlisted in the changelog unless you add it.
    - **Then start the Catalina smoke test right away**, as a background command, so it finishes while steps 3–6 run. CI
      has no Catalina runner, and Catalina breaks without any check failing (0.59.0 shipped a blank window there), so the
-     Catalina test Mac (`ssh air`) is the only gate for the macOS floor. Use the real-app recipe in
+     Catalina test Mac (`ssh air`) is the only runtime gate for the macOS floor. Use the real-app recipe in
      `docs/notes/system-requirements-and-es2025.md` § Testing the frontend on the Catalina Mac, built from the synced
-     `main`. It passes when the log shows `FE:` lines, both panes list a folder, and there's no "Nothing showed the main
-     window" line and no crash report. A failure gets fixed and landed like any bug, then `main` is synced again and the
-     smoke test re-run, all before step 7. If the Air doesn't answer, tell David and ask whether to release without it;
-     don't skip it silently.
+     `main`. Before copying the build to the Air, run
+     `CMDR_MACOS_BINARY=<the smoke binary> pnpm check -m macos-framework-floor`, so a too-new framework shows up as a
+     clear message instead of a dyld error over ssh. It passes when the log shows `FE:` lines, both panes list a folder,
+     and there's no "Nothing showed the main window" line and no crash report. A failure gets fixed and landed like any
+     bug, then `main` is synced again and the smoke test re-run, all before step 7. If the Air doesn't answer, tell
+     David and ask whether to release without it; don't skip it silently.
 3. **Draft the CHANGELOG** from the git commits since the last release, per § Writing the CHANGELOG, and present the
    draft for review.
    - **Draft the Security section from both sources**: the fix commits since the last release (our own flaws and
