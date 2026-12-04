@@ -26,7 +26,7 @@ const toc = [
 <LegalLayout
     title="Accessibility guide"
     description="Cmdr's accessibility features and how to turn them on: keyboard-only use, VoiceOver, text size and zoom, light and dark mode, Increase contrast, Differentiate without color, Show borders, Reduce motion, and Reduce transparency. Plus the known gaps, and how to get help."
-    lastUpdated="2026-11-28"
+    lastUpdated="2026-12-04"
 >
     <DevTodo>
         Draft copy, written by an agent: review all of it. Also decide whether to promise a reply time in "Get help".
@@ -65,7 +65,8 @@ const toc = [
         <li>
             <strong>Typing in a text field is safe</strong>: while a text field has focus, like the path bar or a
             rename, the keys that trash, delete, or move files do nothing to your files, and ⌘⌫ deletes text. ⌘↑ and ⌘↓
-            move the caret to the start and end of the field.
+            move the caret to the start and end of the field. While you rename a file, Home and Page Up move it to the
+            start of the name, End and Page Down to the end, and Shift with any of them selects as it goes.
         </li>
         <li>
             <strong>Go back and forward</strong>: ⌘[ and ⌘], or ⌥← and ⌥→ (Option-arrow), in the file list and the file
@@ -86,6 +87,11 @@ const toc = [
         <li>
             <strong>Reach the notifications</strong>: press ⌃F6 (Control-F6) to move focus to the notifications and
             their buttons, like Undo. Arrow keys and Tab move between them, and Escape takes you back.
+        </li>
+        <li>
+            <strong>Jump to a location by letter</strong>: in the location picker (⌥F1 and ⌥F2), every row can have a
+            letter, so pressing it opens that drive, server, phone, or favorite. The startup disk is C and Servers is S
+            out of the box, and "Set shortcut key…" on a row's menu sets or changes its letter.
         </li>
         <li>
             <strong>Quick filter</strong>: while you type a filter, Space, -, and * go into the pattern. Pause for a
@@ -215,7 +221,8 @@ const toc = [
     <p>
         Notifications go away after a few seconds by default. To keep them up until you close them, turn on Settings
         &gt; Behavior &gt; Notifications &gt; "Keep notifications until I close them". A notification
-        also stays while your pointer or keyboard focus is on it. Missed a one-time tip? Each one has a switch in
+        also stays while your pointer or keyboard focus is on it. One-time tips stay up until you close them, and say
+        "You'll only see this once." Want one back? Each one has a switch in
         Settings &gt; Advanced &gt; Hints and warnings: turn it off, and the tip shows again the next time it applies.
     </p>
 

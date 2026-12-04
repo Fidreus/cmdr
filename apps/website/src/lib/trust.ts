@@ -18,7 +18,7 @@
  */
 
 /** The release and date the page's claims were checked against. */
-export const verifiedAgainst = { version: '0.62.0', date: '2026-11-28' }
+export const verifiedAgainst = { version: '0.63.0', date: '2026-12-04' }
 
 export interface NetworkConnection {
   id: string
@@ -65,7 +65,7 @@ export const networkConnections: NetworkConnection[] = [
     destination: '<code>api.getcmdr.com/crash-report</code>',
     when: 'On the next launch after a crash.',
     sends:
-      "App version, operating system and its version, where in Cmdr's code the crash happened, the crash message after it's cleaned of personal data on the Mac (at most 2,000 characters), memory addresses of the crashing code, how long the app ran, the Mac's model, CPU, memory, language, and free disk space, four settings (indexing, AI provider, MCP server, verbose logging), a random report id, and a random diagnostics id that groups reports from the same Mac. That id never goes with usage stats. From macOS's own crash report, only the one-line reason and the function names of the crashing thread. An email address only if the user ticks a box.",
+      "App version, operating system and its version, where in Cmdr's code the crash happened, the crash message after it's cleaned of personal data on the Mac (at most 2,000 characters), memory addresses of the crashing code and of what it tried to reach, whether it crashed on the main thread, how long the app ran, the Mac's model, CPU, memory, language, and free disk space, four settings (indexing, AI provider, MCP server, verbose logging), a random report id, and a random diagnostics id that groups reports from the same Mac. That id never goes with usage stats. From macOS's own crash report, only the one-line reason and the function names of the crashing thread. An email address only if the user ticks a box.",
     control:
       '<strong>On by default.</strong> Turn off with Settings &gt; Updates &amp; privacy &gt; "Send crash reports". IT can turn it off for everyone with <code>DisableCrashAndErrorReports</code>.',
   },
@@ -75,7 +75,7 @@ export const networkConnections: NetworkConnection[] = [
     destination: '<code>api.getcmdr.com/error-report</code>',
     when: 'When the user picks Help &gt; Send error report, which shows a preview first. Automatic sending exists but is off by default.',
     sends:
-      "A zip with the recent part of the app's log, the app version, the operating system and its version, the Mac's model, CPU, memory, and free disk space, the same diagnostics id as crash reports, about 20 settings that change what Cmdr does (like how it handles name conflicts, whether SMB encryption is required, the language, and light or dark mode), as on/off values, numbers, and fixed choices only, so none can hold a path or a name, and the user's note. Before it leaves the Mac, Cmdr replaces file and folder names in every path with placeholders, keeping only the extension and common folder names like Documents. A name repeated on the same log line as its path is replaced too, and so are server names, share names, and user names. Each placeholder is the same throughout one report, so the logs still show which lines are about the same file, but it can't be matched across reports. Error codes (errno, SMB, and SFTP status codes) stay as they are; an error message from another system is cleaned the same way and cut at 200 characters. Cmdr's own state (open panes, running operations, connected volumes) goes as structured fields, not free text. <strong>Known gap</strong>: a filename that macOS, a server, or a third-party library writes on its own, with no path on the same line, can get through. Names in Cmdr's own log lines are always replaced.",
+      "A zip with the recent part of the app's log, the app version, the operating system and its version, the Mac's model, CPU, memory, and free disk space, the same diagnostics id as crash reports, about 20 settings that change what Cmdr does (like how it handles name conflicts, whether SMB encryption is required, the language, and light or dark mode), as on/off values, numbers, and fixed choices only, so none can hold a path or a name, which places in Cmdr's code kept logging the same line over and over, how many errors the libraries Cmdr builds on logged (counts and code locations only, never their text), and the user's note. Before it leaves the Mac, Cmdr replaces file and folder names in every path with placeholders, keeping only the extension and common folder names like Documents. A name repeated on the same log line as its path is replaced too, and so are server names, share names, and user names. Each placeholder is the same throughout one report, so the logs still show which lines are about the same file, but it can't be matched across reports. Error codes (errno, SMB, and SFTP status codes) stay as they are; an error message from another system is cleaned the same way and cut at 200 characters. Cmdr's own state (open panes, running operations, connected volumes) goes as structured fields, not free text. <strong>Known gap</strong>: a filename that macOS, a server, or a third-party library writes on its own, with no path on the same line, can get through. Names in Cmdr's own log lines are always replaced.",
     control:
       'Sent by hand only, by default. Automatic sending is Settings &gt; Updates &amp; privacy &gt; "Send error reports automatically", off by default. IT can turn off both kinds for everyone with <code>DisableCrashAndErrorReports</code>.',
     devTodo:
@@ -114,10 +114,11 @@ export const networkConnections: NetworkConnection[] = [
     id: 'models',
     name: 'Local AI model and image-search model downloads (optional)',
     destination: '<code>huggingface.co</code> and its download servers',
-    when: 'Only when the user chooses local AI, or turns on semantic image search.',
+    when: 'Only when the user chooses local AI, or turns on semantic image search. While image search stays on, Cmdr also downloads a newer image-search model in the background at launch, after a Cmdr update moves to one.',
     sends:
       'A normal file download. The image-search model is checked against a fixed SHA-256 hash. The local AI model is checked by file size only.',
-    control: 'Nothing is downloaded unless the user asks for it.',
+    control:
+      'Nothing is downloaded until the user turns on local AI or image search. Turning image search off stops its updates.',
   },
   {
     id: 'file-access',
