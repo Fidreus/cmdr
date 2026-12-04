@@ -995,8 +995,8 @@ the digest mode", "Shrinking", and "Determinism". Calls made against the plan:
    `rust` filter lists it (the Go test demands both).
 7. **For M6b**: the fuzz target is `cmdr_operations::fuzzing::write_sequences(data)`; the lane filters, the per-target
    `RUSTFLAGS` (its own `--target-dir` under `fuzz/target/rustflags/`), and `fuzzTargetMaxLen` are in. A zip-heavy hunt
-   now reaches Yield 8 within a few hundred programs, and Yield 6 (#1695) in many: the target will find both until
-   they're triaged.
+   now reaches Yield 9 within a few hundred programs: the target will find it until it's triaged. (Yield 6, #1695, which
+   it also reached, is fixed.)
 
 ### M6b: the fuzz target and its mutants, with its CI jobs
 
@@ -1177,7 +1177,7 @@ fired, 938 of them on same-volume transfers.
    reports what it left. Input bytes (hex): `024a0203001cc1e6234a2a0c0705`: SFTP (renames fail, outage) on A, WebDAV on
    B with the zip, Deep layout, seed 59073; one step, `MoveIntoZip` from A, `Overwrite`, `SessionGone` at call 5.
    Message: `approved delivery missing: a completed move left ["/a/notes.txt"] on test_side_a and reported 0 left`.
-   **Engine bug, fixed (#1695, `1b04936f9e`)**: a source the sweep can't remove (after it waited out the share) stops
+   **Engine bug, fixed (#1695, `45eeeac58a`)**: a source the sweep can't remove (after it waited out the share) stops
    the sweep with `SourceNotRemoved`, as a plain cross-volume move's does, naming the leaf and the archive its copy
    landed in. The move-out direction had the same shape: a rewrite refused after a clean extract reported its bare
    refusal ("nothing moved"); it's now `SourceNotRemoved` too, unless the extract failed as well
@@ -1191,7 +1191,7 @@ fired, 938 of them on same-volume transfers.
    `SessionBlip` at call 26. The edit fails (`IoError` "does not support this operation": S3's rename, M5's As built
    call 6) and `/box.zip.cmdr-tmp-…` stays. Message:
    `a temp was left unreported: ["/box.zip.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. Without the blip the
-   same refusal cleans its temp. **Engine bug, fixed (#1696, `57b3b14629`)**: the blip hit the one stat that reads what
+   same refusal cleans its temp. **Engine bug, fixed (#1696, `b79c174183`)**: the blip hit the one stat that reads what
    the swap's refused move aside left (call 26, after the refused `rename` at 25), and a failed stat read as "can't
    tell", whose arm left the spare temp listed, and the move-out never handed it to any cleanup. That stat now waits a
    transport fault out (the swap is cut off at the move aside, and the resume asks the aside again, which settles it),
@@ -1202,8 +1202,11 @@ fired, 938 of them on same-volume transfers.
    `EditLeftovers`, so its rewrite's temps went unreported and waited for the next launch; it now hands them off and
    names them as every edit does (`archive_edit/DETAILS.md` § "An upload temp the abandon couldn't delete"). Replayed,
    the blip is waited out, the temp goes, and the step fails with `SourceNotRemoved` (#1695's move-out arm) over the
-   rename's refusal. Pinned as
-   `fuzzing/judge_tests.rs::a_zip_edit_whose_swap_is_refused_after_a_blip_takes_its_temp_away`.
+   rename's refusal. Since M6a's S3 renames as S3 does, this input's swap lands, so the pin replays the same shape on
+   SFTP (renames refused, behind the outage) moving out to SMB (`02420201004a9f24355a0e11061c`, the blip at call 28) and
+   checks the resumed aside in the trace:
+   `fuzzing/judge_tests.rs::a_zip_edit_whose_swap_is_refused_after_a_blip_takes_its_temp_away`. Both pinned inputs are
+   committed seeds too.
 
 After both fixes: items 6 and 7's inputs replay clean, and a hand sweep of 5,000 random programs (`SplitMix` seed
 `0x16951696`, `k` drawn below 40, the random cells' zip-move skip gone) settles every program in under 0.4 s: 7,115
