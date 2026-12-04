@@ -11,8 +11,8 @@ below and the one file left out:
 ## The change
 
 Only `src/backend/macos/file_dialog/panel_ffi.rs`, marked `CMDR-PATCH`: the Save panel's filters go through a new
-`set_allowed_types`. When the `UTType` class exists (macOS 11+), it sets `allowedContentTypes` exactly as 0.18.0 did.
-When it doesn't (macOS 10.15), it sets the extensions through the older `allowedFileTypes`, which is what every Open
+`set_allowed_types`. On macOS 11+ (`objc2::available!`, a constant `true` for an arm64 build), it sets
+`allowedContentTypes` exactly as 0.18.0 did. On 10.15 it sets the extensions through the older `allowedFileTypes`, which is what every Open
 panel in 0.18.0 already uses. The format picker's options keep their `Filter` and go through the same function.
 
 ## Why

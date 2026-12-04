@@ -4,8 +4,10 @@ use std::path::PathBuf;
 
 use block2::Block;
 use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, NSObject, NSObjectProtocol};
-use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
+use objc2::runtime::{NSObject, NSObjectProtocol};
+use objc2::{
+    available, define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly,
+};
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSModalResponse, NSOpenPanel, NSPopUpButton, NSSavePanel,
     NSTextField, NSView, NSWindow, NSWindowLevel,
@@ -124,12 +126,8 @@ fn utypes_for_filter(filter: &Filter) -> Retained<NSArray<UTType>> {
 // CMDR-PATCH: `UTType` and `allowedContentTypes` arrived in macOS 11. An app that runs on
 // 10.15 weak-links UniformTypeIdentifiers, so there the class is missing and looking it up
 // would panic; filter by extension through the older `allowedFileTypes` instead.
-fn uttype_available() -> bool {
-    AnyClass::get(c"UTType").is_some()
-}
-
 fn set_allowed_types(panel: &NSSavePanel, filter: &Filter) {
-    if uttype_available() {
+    if available!(macos = 11.0) {
         unsafe { panel.setAllowedContentTypes(&utypes_for_filter(filter)) };
     } else {
         let exts: Vec<_> = filter
