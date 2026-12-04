@@ -409,3 +409,54 @@ fn a_replaced_file_still_refuses_a_new_entry_under_it() {
     );
     assert_eq!(std::fs::read(&path).expect("reread"), before);
 }
+
+/// ❗ An F8 of the FILE takes that entry and its own sidecar alone, ❌ never
+/// what it hid: nobody could see those, so nobody asked for them gone. They
+/// show as a folder of that name afterwards. A move out (`deletes_spare_hidden`)
+/// keeps them the same way, sidecars included.
+#[test]
+fn deleting_a_file_keeps_the_entries_hidden_under_it() {
+    for spare_hidden in [false, true] {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let path = a_file_hiding_entries(tmp.path());
+        let changeset = Changeset {
+            deletes: vec!["notes".to_string()],
+            deletes_spare_hidden: spare_hidden,
+            ..Default::default()
+        };
+
+        apply(&path, &changeset, &NoHooks).expect("the edit applies");
+
+        assert_eq!(
+            entry_names(&path),
+            ["__MACOSX/notes/._hidden.txt", "keep.txt", "notes/hidden.txt"],
+            "spare hidden: {spare_hidden}"
+        );
+        let source = crate::read::LocalFileSource::open(&path).expect("open the result");
+        let index =
+            crate::read::ArchiveIndex::parse(std::sync::Arc::new(source), crate::read::ArchiveFormat::Zip, None)
+                .expect("the result parses");
+        assert_eq!(index.is_directory("notes"), Some(true), "what it hid shows as a folder");
+        assert!(index.exists("notes/hidden.txt"));
+    }
+}
+
+/// An F8 of a FOLDER still takes its whole raw subtree, what a file inside it
+/// hid included: the user asked for the folder gone.
+#[test]
+fn deleting_a_folder_takes_what_a_file_inside_it_hid() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let path = write_zip(
+        tmp.path(),
+        "folder.zip",
+        &build_zip(&[
+            stored("dir/notes", "the file"),
+            stored("dir/notes/hidden.txt", "hidden"),
+            stored("keep.txt", "k"),
+        ]),
+    );
+
+    delete(&path, "dir").expect("the edit applies");
+
+    assert_eq!(entry_names(&path), ["keep.txt"]);
+}

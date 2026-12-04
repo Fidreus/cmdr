@@ -60,7 +60,8 @@ pub(super) fn plan_retained(
 ) -> Result<RetainedPlan, MutationError> {
     // Every delete and rename takes the item's AppleDouble sidecar along, and
     // every add drops a stale one at its name (§ `with_sidecar_deletes`).
-    let deletes = with_sidecar_deletes(changeset);
+    let removals = removals(archive_path, changeset)?;
+    let deletes = with_sidecar_deletes(changeset, &removals);
     let renames = with_sidecar_renames(&changeset.renames);
     let shown = shown_names(archive_path);
     refuse_a_folded_duplicate(src, &shown)?;
@@ -92,12 +93,15 @@ pub(super) fn plan_retained(
         drop(file);
         // A sidecar is metadata, never an item the user counts.
         let is_item = !apple_double::is_in_macosx_folder(&original_name);
-        let deleted = match &tree_path {
+        let matched_name = match &tree_path {
             // An item matches by where the tree shows it, so one the tree hides
             // never goes. A sidecar isn't in the tree; it goes with its item.
-            Some(tree_path) if is_item => tree_path.as_deref().is_some_and(|path| is_deleted(path, &deletes)),
-            _ => is_deleted(&original_name, &deletes),
-        } || (is_item && !is_dir && is_replaced(&original_name, changeset));
+            Some(tree_path) if is_item => tree_path.as_deref(),
+            _ => Some(original_name.as_str()),
+        };
+        let deleted = matched_name.is_some_and(|name| {
+            is_deleted(name, &deletes) || (is_item && !is_dir && is_replaced(name, &removals.replaced_files))
+        });
         match (!deleted).then(|| renamed_name(&original_name, &renames)) {
             Some(new_name) => {
                 // Refuse before creating any temp: keeping an encrypted entry whose
@@ -126,8 +130,45 @@ pub(super) fn plan_retained(
             None => {}
         }
     }
-    refuse_an_entry_under_a_file(&kept, changeset)?;
+    refuse_an_entry_under_a_file(&kept, changeset, &removals.replaced_files)?;
     Ok(plan)
+}
+
+/// What an edit removes of the original archive.
+struct Removals {
+    /// Each takes its whole raw subtree (a folder, and what's stored under it).
+    deletes: Vec<String>,
+    /// Each takes that FILE entry alone (`Changeset::replaced_files`).
+    replaced_files: Vec<String>,
+}
+
+/// Splits `changeset`'s removals by what the reader's tree shows at each
+/// delete: a FILE goes alone, like a replaced one, ❌ never with the entries
+/// stored beneath it. A file holds nothing, so those are entries every reader
+/// hid (a hand-made or damaged zip) and nobody asked for them gone; once the
+/// file is gone they show as a folder of that name. A folder (or a name the
+/// tree doesn't show) takes its raw subtree. Without the tree there's no
+/// telling a file from a folder, so the edit stops, the archive untouched.
+fn removals(archive_path: &Path, changeset: &Changeset) -> Result<Removals, MutationError> {
+    let mut removals = Removals {
+        deletes: Vec::with_capacity(changeset.deletes.len()),
+        replaced_files: changeset.replaced_files.clone(),
+    };
+    if changeset.deletes.is_empty() {
+        return Ok(removals);
+    }
+    let source = crate::read::LocalFileSource::open(archive_path).map_err(MutationError::OpenOriginal)?;
+    let tree = crate::read::ArchiveIndex::parse(std::sync::Arc::new(source), crate::read::ArchiveFormat::Zip, None)
+        .map_err(|err| MutationError::OpenOriginal(std::io::Error::other(err)))?;
+    for delete in &changeset.deletes {
+        let item = delete.trim_matches('/');
+        let is_file = !item.is_empty() && tree.is_directory(item) == Some(false);
+        match is_file {
+            true => removals.replaced_files.push(item.to_string()),
+            false => removals.deletes.push(delete.clone()),
+        }
+    }
+    Ok(removals)
 }
 
 /// General-purpose bit 6: PKWARE Strong Encryption.
@@ -158,12 +199,11 @@ fn carries_its_encryption<R: Read>(file: &ZipFile<'_, R>) -> bool {
     aes || !flags.is_using_data_descriptor() || file.last_modified().is_some()
 }
 
-/// Whether `name` is one of the FILE entries `changeset` replaces: that exact
-/// name, ❌ never anything beneath it (`Changeset::replaced_files`).
-fn is_replaced(name: &str, changeset: &Changeset) -> bool {
+/// Whether `name` is one of the FILE entries an edit removes alone: that
+/// exact name, ❌ never anything beneath it ([`Removals::replaced_files`]).
+fn is_replaced(name: &str, replaced_files: &[String]) -> bool {
     let logical = name.trim_end_matches('/');
-    changeset
-        .replaced_files
+    replaced_files
         .iter()
         .any(|replaced| replaced.trim_matches('/') == logical)
 }
@@ -172,8 +212,8 @@ fn is_replaced(name: &str, changeset: &Changeset) -> bool {
 /// mkdir under a file the archive keeps or adds, or a file added where kept
 /// entries sit beneath its name. Kept entries beneath a REPLACED file don't
 /// count against the file replacing it: they were under a file already, and
-/// stay exactly as hidden as they were (`Changeset::replaced_files`). Every reader drops such an entry (a file can't
-/// be a folder too), so it would sit in the zip unseen and unextractable, which
+/// stay exactly as hidden as they were (`replaced_files`). Every reader drops
+/// such an entry (a file can't be a folder too), so it would sit in the zip unseen and unextractable, which
 /// is how a move once lost the files it "added". The planner above resolves
 /// that clash with the user first; this is the backstop for any route that
 /// didn't.
@@ -181,7 +221,11 @@ fn is_replaced(name: &str, changeset: &Changeset) -> bool {
 /// Only entries the edit WRITES (adds, mkdirs, and renamed kept entries) are
 /// checked, so a zip that already holds such an entry stays editable, deletes
 /// included. Sidecars live in their own tree and never count.
-fn refuse_an_entry_under_a_file(kept: &[KeptName], changeset: &Changeset) -> Result<(), MutationError> {
+fn refuse_an_entry_under_a_file(
+    kept: &[KeptName],
+    changeset: &Changeset,
+    replaced_files: &[String],
+) -> Result<(), MutationError> {
     struct Name<'a> {
         name: &'a str,
         is_dir: bool,
@@ -214,7 +258,7 @@ fn refuse_an_entry_under_a_file(kept: &[KeptName], changeset: &Changeset) -> Res
     let files: HashSet<&str> = names.iter().filter(|n| !n.is_dir).map(|n| n.name).collect();
     let hidden_by_a_replaced_file = |n: &Name<'_>| {
         !n.written
-            && changeset.replaced_files.iter().any(|replaced| {
+            && replaced_files.iter().any(|replaced| {
                 n.name
                     .strip_prefix(replaced.trim_matches('/'))
                     .is_some_and(|rest| rest.starts_with('/'))
@@ -340,14 +384,15 @@ impl<T> ByHeaderOffset<T> {
     }
 }
 
-/// The deletes `changeset` asks for, each with its item's sidecars: the item's
+/// The subtree deletes in `removals`, each with its item's sidecars: the item's
 /// own (`__MACOSX/<parent>/._<name>`) and, for a folder, every one inside it
-/// (`__MACOSX/<item>/…`). Plus the sidecar name of every add and sourced mkdir:
+/// (`__MACOSX/<item>/…`). A file removed alone takes only its own. Plus the sidecar name of every add and sourced mkdir:
 /// what's there is stale (the new item writes its own, or carries nothing), and
 /// leaving it would put two entries at one name, which the writer refuses.
-fn with_sidecar_deletes(changeset: &Changeset) -> Vec<String> {
-    let mut deletes = Vec::with_capacity(changeset.deletes.len() * 3 + changeset.adds.len());
-    for delete in &changeset.deletes {
+fn with_sidecar_deletes(changeset: &Changeset, removals: &Removals) -> Vec<String> {
+    let mut deletes =
+        Vec::with_capacity(removals.deletes.len() * 3 + removals.replaced_files.len() + changeset.adds.len());
+    for delete in &removals.deletes {
         let item = delete.trim_matches('/');
         deletes.push(item.to_string());
         if !item.is_empty() && !apple_double::is_in_macosx_folder(item) {
@@ -358,7 +403,7 @@ fn with_sidecar_deletes(changeset: &Changeset) -> Vec<String> {
     // A replaced file's own sidecar goes with it; the sidecars of what was
     // hidden beneath it (`__MACOSX/<file>/…`) stay with their entries.
     deletes.extend(
-        changeset
+        removals
             .replaced_files
             .iter()
             .map(|file| apple_double::sidecar_entry_name(file)),

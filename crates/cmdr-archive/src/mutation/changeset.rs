@@ -44,14 +44,17 @@ pub struct Changeset {
     /// sidecar (see `mutator::local_folder_sidecar`). A mkdir with no entry here has
     /// no source to carry.
     pub mkdir_sources: HashMap<String, PathBuf>,
-    /// Inner paths to drop. A directory target drops its whole subtree.
+    /// Inner paths to drop. A directory target drops its whole subtree. A
+    /// target the reader's tree shows as a FILE drops that entry alone, like a
+    /// `replaced_files` one: what's stored beneath it was hidden from everyone,
+    /// so it stays, and shows as a folder of that name afterwards.
     pub deletes: Vec<String>,
     /// `true` for a move out: a delete takes only the entries the reader's tree
     /// shows, by where it shows them, which are exactly the ones the extract
     /// wrote out. What the tree hides under a moved folder (a `..` component, a
     /// file under a file, a file at a folder's path) never landed anywhere, so
-    /// it stays. `false` (an F8) takes the whole raw subtree, hidden entries
-    /// included, since the user asked for the folder gone.
+    /// it stays. `false` (an F8) takes a folder's whole raw subtree, hidden
+    /// entries included, since the user asked for the folder gone.
     pub deletes_spare_hidden: bool,
     /// FILE entries an Overwrite replaces (with a folder or a file of the same
     /// name): each drops exactly the entry at that name, plus its own sidecar,
