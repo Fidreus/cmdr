@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Připojení spadlo, zatímco Cmdr nahrazoval soubor {path}, takže váš původní soubor je teď na cestě {keptAt}. Nic se nezahodilo.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {Připojení spadlo, zatímco Cmdr nahrazoval # soubor, takže původní soubor má teď dočasný název. Nic se nezahodilo a v technických podrobnostech níže najdete, kde je.} few {Připojení spadlo, zatímco Cmdr nahrazoval # soubory, takže původní soubory mají teď dočasné názvy. Nic se nezahodilo a seznam všech souborů najdete v technických podrobnostech níže.} many {Připojení spadlo, zatímco Cmdr nahrazoval # souboru, takže původní soubory mají teď dočasné názvy. Nic se nezahodilo a seznam všech souborů najdete v technických podrobnostech níže.} other {Připojení spadlo, zatímco Cmdr nahrazoval # souborů, takže původní soubory mají teď dočasné názvy. Nic se nezahodilo a seznam všech souborů najdete v technických podrobnostech níže.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr původní soubor sám vrátí na místo, až se příště připojí ke sdílené složce. Pokud ho chcete zkontrolovat hned, otevřete soubor {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr původní soubory sám vrátí na místo, až se příště připojí ke sdílené složce. Pokud je chcete zkontrolovat hned, v technických podrobnostech níže najdete, kde je který soubor.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "Kopie dorazila, ale původní položka zůstala",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

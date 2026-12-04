@@ -130,3 +130,6 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 - "No concept yet": the brief lists 15 keys hitting "header" but doesn't say whether to create the concept; this run
   added `http-header` plus 13 rulings, which took 13 `apply-terms` calls (no shell loop allowed). An
   `apply-terms --lang all --patch <file keyed by tag>` would make it one. (all, batch four)
+- Stem accepts and spelling alternations: fr `replace` accepted `remplace`/`remplacé` but not the imperfect `remplaçait`
+  (c → ç before a/o), so the first imperfect in the catalog drifted; added `remplaç`. The matcher could fold `ç`/`c`
+  (and similar orthographic alternations) when matching a ruling's stems. (fr, #881 batch)

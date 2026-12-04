@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Cmdr 取代 {path} 時連線中斷了，所以你原本的檔案現在在 {keptAt}。什麼都沒被丟掉。",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, other {Cmdr 取代 # 個檔案時連線中斷了，所以原本的檔案現在用的是暫時的名稱。什麼都沒被丟掉，下面的技術詳細資訊裡每一個都列出來了。}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "下次連上共享資料夾時，Cmdr 會自己把原本的檔案放回原處。想現在就看看的話，可以開啟 {keptAt}。",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "下次連上共享資料夾時，Cmdr 會自己把原本的檔案放回原處。想現在就看看的話，下面的技術詳細資訊裡寫了每個檔案在哪裡。",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "副本已經送達，但原本的檔案還在原處",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

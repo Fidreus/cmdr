@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "A conexão foi perdida enquanto o Cmdr substituía {path}, então seu arquivo original agora está em {keptAt}. Nada foi descartado.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {A conexão foi perdida enquanto o Cmdr substituía # arquivo, então o original agora está com um nome temporário. Nada foi descartado; os detalhes técnicos abaixo dizem onde ele está.} many {A conexão foi perdida enquanto o Cmdr substituía # arquivos, então os originais agora estão com nomes temporários. Nada foi descartado; os detalhes técnicos abaixo listam todos eles.} other {A conexão foi perdida enquanto o Cmdr substituía # arquivos, então os originais agora estão com nomes temporários. Nada foi descartado; os detalhes técnicos abaixo listam todos eles.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "O Cmdr coloca o original de volta sozinho na próxima vez que conseguir acessar o compartilhamento. Para conferir agora, abra {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "O Cmdr coloca os originais de volta sozinho na próxima vez que conseguir acessar o compartilhamento. Para conferir agora, veja nos detalhes técnicos abaixo onde está cada arquivo.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "A cópia chegou, mas o original continua lá",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

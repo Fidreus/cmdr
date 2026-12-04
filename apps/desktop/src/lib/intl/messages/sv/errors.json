@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Anslutningen bröts medan Cmdr ersatte {path}, så din originalfil ligger nu på {keptAt}. Ingenting slängdes.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {Anslutningen bröts medan Cmdr ersatte # fil, så originalet ligger nu under ett tillfälligt namn. Ingenting slängdes; de tekniska detaljerna nedan visar var det ligger.} other {Anslutningen bröts medan Cmdr ersatte # filer, så originalen ligger nu under tillfälliga namn. Ingenting slängdes; de tekniska detaljerna nedan listar vartenda ett.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr lägger tillbaka originalet automatiskt nästa gång den delade mappen går att nå. Vill du kolla det nu, öppna {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr lägger tillbaka originalen automatiskt nästa gång den delade mappen går att nå. Vill du kolla dem nu visar de tekniska detaljerna nedan var varje fil ligger.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "Kopian kom fram, men originalet ligger kvar",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

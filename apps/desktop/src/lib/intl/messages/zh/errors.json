@@ -2224,6 +2224,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Cmdr 替换 {path} 时连接断开了，所以你的原文件现在在 {keptAt}。什么都没被扔掉。",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, other {Cmdr 替换 # 个文件时连接断开了，所以原文件现在用的是临时名字。什么都没被扔掉；下面的技术详情里每一个都列出来了。}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "下次连上这个共享时，Cmdr 会自己把原文件放回原处。现在就想看看的话，打开 {keptAt}。",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "下次连上这个共享时，Cmdr 会自己把原文件放回原处。现在就想看看的话，下面的技术详情里写了每个文件在哪儿。",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "副本已经到了，但原文件还在原处",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

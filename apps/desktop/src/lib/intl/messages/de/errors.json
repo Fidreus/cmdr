@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Die Verbindung ist abgebrochen, während Cmdr {path} ersetzt hat, deshalb liegt deine Originaldatei jetzt unter {keptAt}. Weggeworfen wurde nichts.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {Die Verbindung ist abgebrochen, während Cmdr # Datei ersetzt hat, deshalb liegt das Original jetzt unter einem temporären Namen. Weggeworfen wurde nichts; die technischen Details unten zeigen, wo es liegt.} other {Die Verbindung ist abgebrochen, während Cmdr # Dateien ersetzt hat, deshalb liegen die Originale jetzt unter temporären Namen. Weggeworfen wurde nichts; die technischen Details unten führen jedes einzelne auf.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr legt das Original von selbst zurück, sobald die Freigabe wieder erreichbar ist. Wenn du es jetzt prüfen willst, öffne {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr legt die Originale von selbst zurück, sobald die Freigabe wieder erreichbar ist. Wenn du sie jetzt prüfen willst: In den technischen Details unten steht, wo jede Datei liegt.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "Die Kopie ist am Ziel, aber das Original ist noch da",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

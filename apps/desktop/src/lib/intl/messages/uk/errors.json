@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Підʼєднання обірвалося, коли Cmdr замінював файл «{path}», тож ваш оригінал тепер тут: {keptAt}. Нічого не втрачено.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, =1 {Підʼєднання обірвалося, коли Cmdr замінював # файл, тож його оригінал тепер має тимчасову назву. Нічого не втрачено: у розділі «Технічні деталі» нижче вказано, де він.} one {Підʼєднання обірвалося, коли Cmdr замінював # файл, тож оригінали тепер мають тимчасові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен файл.} few {Підʼєднання обірвалося, коли Cmdr замінював # файли, тож оригінали тепер мають тимчасові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен файл.} many {Підʼєднання обірвалося, коли Cmdr замінював # файлів, тож оригінали тепер мають тимчасові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен файл.} other {Підʼєднання обірвалося, коли Cmdr замінював # файлу, тож оригінали тепер мають тимчасові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен файл.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr сам поверне оригінал на місце, коли наступного разу зможе підʼєднатися до спільної папки. Щоб перевірити його зараз, відкрийте {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr сам поверне оригінали на місце, коли наступного разу зможе підʼєднатися до спільної папки. Щоб перевірити їх зараз, подивіться в розділі «Технічні деталі» нижче, де тепер кожен файл.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "Копія на місці, але оригінал залишився",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

@@ -2858,7 +2858,7 @@
     "sources": "macOS Finder; Nautilus"
   },
   "replace": {
-    "accept": ["remplacé", "remplace"],
+    "accept": ["remplacé", "remplace", "remplaç"],
     "chosen": "Remplacer",
     "confidence": "high",
     "sources": "macOS Finder (« Souhaitez-vous le remplacer… »)"

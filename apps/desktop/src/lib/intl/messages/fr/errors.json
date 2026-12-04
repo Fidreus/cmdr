@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "La connexion s’est interrompue pendant que Cmdr remplaçait {path}, votre fichier original se trouve donc maintenant dans {keptAt}. Rien n’a été jeté.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {La connexion s’est interrompue pendant que Cmdr remplaçait # fichier, donc son original porte maintenant un nom temporaire. Rien n’a été jeté ; les détails techniques ci-dessous indiquent où il se trouve.} many {La connexion s’est interrompue pendant que Cmdr remplaçait # fichiers, donc leurs originaux portent maintenant des noms temporaires. Rien n’a été jeté ; les détails techniques ci-dessous les listent tous.} other {La connexion s’est interrompue pendant que Cmdr remplaçait # fichiers, donc leurs originaux portent maintenant des noms temporaires. Rien n’a été jeté ; les détails techniques ci-dessous les listent tous.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr remet l’original en place tout seul dès que le partage est de nouveau accessible. Pour le vérifier dès maintenant, ouvrez {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr remet les originaux en place tout seul dès que le partage est de nouveau accessible. Pour les vérifier dès maintenant, consultez les détails techniques ci-dessous : ils indiquent où se trouve chaque fichier.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "La copie est arrivée, mais l’original est toujours là",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

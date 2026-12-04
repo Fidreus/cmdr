@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Se ha cortado la conexión mientras Cmdr reemplazaba {path}, así que tu archivo original ahora está en {keptAt}. No se ha descartado nada.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {Se ha cortado la conexión mientras Cmdr reemplazaba # archivo, así que su original ahora tiene un nombre temporal. No se ha descartado nada; los detalles técnicos de abajo dicen dónde está.} many {Se ha cortado la conexión mientras Cmdr reemplazaba # archivos, así que sus originales ahora tienen nombres temporales. No se ha descartado nada; los detalles técnicos de abajo los enumeran todos.} other {Se ha cortado la conexión mientras Cmdr reemplazaba # archivos, así que sus originales ahora tienen nombres temporales. No se ha descartado nada; los detalles técnicos de abajo los enumeran todos.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr lo devuelve a su lugar por sí solo la próxima vez que pueda acceder al recurso compartido. Para revisarlo ahora, abre {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr los devuelve a su lugar por sí solo la próxima vez que pueda acceder al recurso compartido. Para revisarlos ahora, mira en los detalles técnicos de abajo dónde está cada archivo.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "La copia ha llegado, pero el original sigue ahí",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

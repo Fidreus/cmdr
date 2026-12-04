@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Đã mất kết nối trong lúc Cmdr đang thay thế {path}, nên tệp gốc của bạn giờ nằm ở {keptAt}. Không có gì bị bỏ đi cả.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, other {Đã mất kết nối trong lúc Cmdr đang thay thế # tệp, nên bản gốc giờ mang tên tạm. Không có gì bị bỏ đi cả; phần chi tiết kỹ thuật bên dưới liệt kê từng tệp một.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Lần tới khi kết nối được với mục chia sẻ, Cmdr sẽ tự đặt bản gốc về chỗ cũ. Để xem ngay bây giờ, hãy mở {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Lần tới khi kết nối được với mục chia sẻ, Cmdr sẽ tự đặt các bản gốc về chỗ cũ. Để xem ngay bây giờ, phần chi tiết kỹ thuật bên dưới cho biết từng tệp đang ở đâu.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "Bản sao đã tới đích, nhưng bản gốc vẫn ở chỗ cũ",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

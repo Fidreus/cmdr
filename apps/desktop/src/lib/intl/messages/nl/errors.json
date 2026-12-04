@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "De verbinding werd verbroken terwijl Cmdr {path} aan het vervangen was, dus je originele bestand staat nu op {keptAt}. Er is niets weggegooid.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {De verbinding werd verbroken terwijl Cmdr # bestand aan het vervangen was, dus het origineel staat nu onder een tijdelijke naam. Er is niets weggegooid; de technische details hieronder laten zien waar het staat.} other {De verbinding werd verbroken terwijl Cmdr # bestanden aan het vervangen was, dus de originelen staan nu onder tijdelijke namen. Er is niets weggegooid; de technische details hieronder noemen ze allemaal.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr zet het origineel vanzelf terug zodra de gedeelde map weer bereikbaar is. Wil je het nu controleren, open dan {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr zet de originelen vanzelf terug zodra de gedeelde map weer bereikbaar is. Wil je ze nu controleren, kijk dan in de technische details hieronder waar elk bestand staat.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "De kopie is aangekomen, maar het origineel staat er nog",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

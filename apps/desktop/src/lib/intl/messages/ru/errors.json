@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Соединение прервалось, пока Cmdr заменял файл {path}, поэтому оригинал теперь находится по пути {keptAt}. Ничего не удалено.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, =1 {Соединение прервалось, пока Cmdr заменял # файл, поэтому его оригинал теперь под временным именем. Ничего не удалено, а где он теперь, указано в разделе «Технические подробности» ниже.} one {Соединение прервалось, пока Cmdr заменял # файл, поэтому оригиналы теперь под временными именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} few {Соединение прервалось, пока Cmdr заменял # файла, поэтому оригиналы теперь под временными именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} many {Соединение прервалось, пока Cmdr заменял # файлов, поэтому оригиналы теперь под временными именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} other {Соединение прервалось, пока Cmdr заменял # файла, поэтому оригиналы теперь под временными именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr сам вернет оригинал на место, когда снова сможет подключиться к общей папке. Чтобы проверить его сейчас, откройте {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr сам вернет оригиналы на место, когда снова сможет подключиться к общей папке. Чтобы проверить их сейчас, посмотрите в разделе «Технические подробности» ниже, где теперь каждый файл.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "Копия доставлена, но оригинал остался",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

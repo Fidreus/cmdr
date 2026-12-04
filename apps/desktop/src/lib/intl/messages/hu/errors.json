@@ -2225,6 +2225,22 @@
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Megszakadt a kapcsolat, miközben a Cmdr épp ezt a fájlt cserélte le: {path}, így az eredeti fájlod most itt van: {keptAt}. Semmi nem veszett el.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {Megszakadt a kapcsolat, miközben a Cmdr # fájlt cserélt le, így az eredeti most ideiglenes néven van meg. Semmi nem veszett el; az alábbi technikai részletek megmutatják, hol van.} other {Megszakadt a kapcsolat, miközben a Cmdr # fájlt cserélt le, így az eredetiek most ideiglenes néven vannak meg. Semmi nem veszett el; az alábbi technikai részletek mindegyiket felsorolják.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "A Cmdr magától visszateszi az eredetit a helyére, amikor legközelebb eléri a megosztást. Ha most ellenőriznéd, nyisd meg: {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "A Cmdr magától visszateszi az eredetieket a helyükre, amikor legközelebb eléri a megosztást. Ha most ellenőriznéd őket, az alábbi technikai részletekben látod, melyik fájl hol van.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
+  },
   "errors.write.sourceNotRemoved.title": "A másolat célba ért, de az eredeti a helyén maradt",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"

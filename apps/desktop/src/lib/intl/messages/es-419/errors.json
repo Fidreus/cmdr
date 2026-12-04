@@ -747,6 +747,14 @@
   "@errors.write.newDataKeptAt.message": {
     "sourceHash": "80cc63c"
   },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Se cortó la conexión mientras Cmdr reemplazaba {path}, así que tu archivo original ahora está en {keptAt}. No se descartó nada.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "af8a99a"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {Se cortó la conexión mientras Cmdr reemplazaba # archivo, así que su original ahora tiene un nombre temporal. No se descartó nada; los detalles técnicos de abajo dicen dónde está.} many {Se cortó la conexión mientras Cmdr reemplazaba # archivos, así que sus originales ahora tienen nombres temporales. No se descartó nada; los detalles técnicos de abajo los enumeran todos.} other {Se cortó la conexión mientras Cmdr reemplazaba # archivos, así que sus originales ahora tienen nombres temporales. No se descartó nada; los detalles técnicos de abajo los enumeran todos.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "cf06ca7"
+  },
   "errors.write.newFilesKept.rescued.one": "Cmdr guardó un archivo nuevo completo en {volumeName} como {name}, porque el archivo no pudo recibir su nombre definitivo. Compruébalo y después ponle el nombre que quieras.",
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "fcd51f6"
