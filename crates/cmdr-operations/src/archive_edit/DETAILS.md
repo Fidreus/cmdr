@@ -90,10 +90,10 @@ The remote ORIGINAL is byte-for-byte untouched until the very last swap:
   aside, its refusal rules, and its outage settle instead of keeping a third copy of them. The ledger records each
   aside's destination, so nothing parses aside names back, and the next launch's (or arrival's) sweep restores an
   orphaned original instead of the next edit in that folder. So does the next listing of its folder, once per session
-  (`Operations::on_folder_listed`, `../in_flight_sweep.rs` § "a listing settles a waiting aside"): the share never left,
-  so no arrival comes, and the folder the user opened is missing the archive. The sweep asks the server itself (a stat,
-  then a no-clobber rename) whether the name is free, ❌ never a listing compared byte for byte, so a case-insensitive
-  server answers in its own case rules.
+  (`OperationVolumes::on_folder_listed`, `../in_flight_listeners.rs`): the share never left, so no arrival comes, and
+  the folder the user opened is missing the archive. The sweep asks the server itself (a stat, then a no-clobber rename)
+  whether the name is free, ❌ never a listing compared byte for byte, so a case-insensitive server answers in its own
+  case rules.
 
 **The swap's ledger home is the parent's id** (`pull_apply_upload_swap`'s `parent_volume_id`). An archive edit's state
 names no destination volume (a move out extracts onto one volume and rewrites the archive on another), so the swap names
@@ -480,12 +480,19 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   both kinds named. `conflicts.rs::resolve_effective` routes every arm through the shared
   `../conflict.rs::resolution_for_clash`, which the local-FS and cross-volume engines answer with too; the conditional
   variants stay refused whoever asked, having no honest question to ask here anyway (a directory node carries no size
-  and no mtime). The mirror direction never consults the policy at all: a source DIRECTORY meeting a same-named FILE
-  entry just skips its `mkdir` and adds its children under the name. Pinned by
-  `copy_into_tests.rs::a_blanket_overwrite_never_replaces_an_archive_directory_with_a_file`. **The Stop policy prompts
-  interactively** (`build_copy_into_changeset_interactive`): the op is registered so `resolve_write_conflict(op_id)` can
-  reach the oneshot, and each FILE collision emits a `write-conflict` and blocks on the answer, reusing the pure
-  `ApplyToAll` latch
+  and no mtime). The mirror direction is the same clash: a source FOLDER meeting a same-named FILE goes through
+  `resolve_effective` too (the zip can't hold both: every reader drops an entry whose parent is a file), so only an
+  answered Overwrite replaces the file, Rename moves the folder, and everything else skips it
+  (`copy_into_clash_tests.rs`). Pinned by
+  `copy_into_tests.rs::a_blanket_overwrite_never_replaces_an_archive_directory_with_a_file`. **An earlier item of the
+  same batch is a destination too** (`copy_into_plan.rs::Planned`): every planned add and mkdir records its kind and
+  local source, so a file and a folder of one name in one batch meet as the folder-vs-file clash they are (the prompt
+  names both kinds and shows the earlier item's facts), ❌ never a file-vs-file prompt or the mutator's `EntryUnderFile`
+  backstop, and two files of one name meet as a file clash, ❌ never two adds at one name. An Overwrite there supersedes
+  the earlier item (a folder with everything planned under it); it never reaches the zip, so it counts as skipped and a
+  move keeps every source (#591). **The Stop policy prompts interactively** (`build_copy_into_changeset_interactive`):
+  the op is registered so `resolve_write_conflict(op_id)` can reach the oneshot, and each FILE collision emits a
+  `write-conflict` and blocks on the answer, reusing the pure `ApplyToAll` latch
   - the oneshot plumbing (store the sender BEFORE the emit). Dir-vs-dir collisions merge silently — only files prompt
     (the app-wide rule). A cancel during a pending prompt drops the sender → the planner bails → the archive is
     untouched. Every Skip (a conflict resolved to Skip, a conditional policy that declines to overwrite, or an

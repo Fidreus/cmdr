@@ -4,7 +4,6 @@
 //! `ApplyToAll` latch). Also the conflict-policy comparison helpers the planner
 //! enacts a resolution with (strict conditional overwrite, unique-name generation).
 
-use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -48,9 +47,13 @@ pub(super) struct ArchiveClash<'a> {
     /// The local source arriving there.
     pub(super) src_path: &'a Path,
     pub(super) incoming: IncomingItem,
-    /// Whether the archive entry at `inner` is a folder. `false` for a name
-    /// only this changeset claims (a planned add is always a file).
+    /// Whether what's at `inner` is a folder: the item this batch already
+    /// planned there when there is one, else the archive entry.
     pub(super) destination_is_directory: bool,
+    /// The local source this batch already planned at `inner`, when an earlier
+    /// item in it claimed the name: that's what the archive will hold there,
+    /// so the prompt shows its facts and a conditional compares against it.
+    pub(super) planned_source: Option<&'a Path>,
 }
 
 /// Produces the concrete resolution for a collision. `Policy` returns its fixed
@@ -115,23 +118,11 @@ fn prompt_archive_conflict(
         src_path,
         incoming,
         destination_is_directory,
+        planned_source,
     } = clash;
     let source_is_directory = incoming == IncomingItem::Directory;
-    let node = index.get(inner);
-    let dest_size = node.as_ref().and_then(|n| n.size);
-    let dest_modified = node.as_ref().and_then(|n| n.modified);
-    let src_meta = std::fs::metadata(src_path).ok();
-    // A folder's `len()` is its inode's own size, which says nothing about
-    // what's in it, so the prompt shows no size rather than a wrong one.
-    let source_size = src_meta
-        .as_ref()
-        .filter(|_| !source_is_directory)
-        .map(std::fs::Metadata::len);
-    let source_modified = src_meta
-        .as_ref()
-        .and_then(|m| m.modified().ok())
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs() as i64);
+    let (dest_size, dest_modified) = destination_facts(index, inner, planned_source, destination_is_directory);
+    let (source_size, source_modified) = local_facts(src_path, source_is_directory);
     let destination_is_newer = matches!((source_modified, dest_modified), (Some(s), Some(d)) if d > s);
     let size_difference = match (dest_size, source_size) {
         (Some(d), Some(s)) => Some(d as i64 - s as i64),
@@ -177,39 +168,64 @@ fn prompt_archive_conflict(
     Ok(response)
 }
 
-/// Whether a conditional policy overwrites the existing entry: `OverwriteSmaller`
-/// only when the destination is strictly smaller than the source, `OverwriteOlder`
-/// only when the destination is strictly older. Missing metadata never overwrites
+/// A local item's size and modified time (Unix seconds). A folder's `len()`
+/// is its inode's own size, which says nothing about what's in it, so a folder
+/// has no size rather than a wrong one.
+fn local_facts(path: &Path, is_directory: bool) -> (Option<u64>, Option<i64>) {
+    let meta = std::fs::metadata(path).ok();
+    let size = meta.as_ref().filter(|_| !is_directory).map(std::fs::Metadata::len);
+    let modified = meta
+        .as_ref()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs() as i64);
+    (size, modified)
+}
+
+/// The size and modified time of what's at `inner`: the item this batch
+/// planned there when there is one (what the archive will hold), else the
+/// archive entry.
+fn destination_facts(
+    index: &ArchiveIndex,
+    inner: &str,
+    planned_source: Option<&Path>,
+    is_directory: bool,
+) -> (Option<u64>, Option<i64>) {
+    match planned_source {
+        Some(planned) => local_facts(planned, is_directory),
+        None => {
+            let node = index.get(inner);
+            (
+                node.as_ref().and_then(|n| n.size),
+                node.as_ref().and_then(|n| n.modified),
+            )
+        }
+    }
+}
+
+/// Whether a conditional policy overwrites what's at `inner` (the batch's
+/// planned file there, else the archive entry): `OverwriteSmaller` only when
+/// the destination is strictly smaller than the source, `OverwriteOlder` only
+/// when the destination is strictly older. Missing metadata never overwrites
 /// (strict comparison, matching the local-FS conflict reducer).
 pub(super) fn conditional_overwrites(
     conflict: ConflictResolution,
     index: &ArchiveIndex,
     inner: &str,
     src_path: &Path,
+    planned_source: Option<&Path>,
 ) -> bool {
-    let Some(node) = index.get(inner) else {
-        return false;
-    };
-    let Ok(src_meta) = std::fs::metadata(src_path) else {
-        return false;
-    };
+    let (dest_size, dest_modified) = destination_facts(index, inner, planned_source, false);
+    let (src_size, src_modified) = local_facts(src_path, false);
     match conflict {
-        ConflictResolution::OverwriteSmaller => node.size.is_some_and(|dest_size| dest_size < src_meta.len()),
-        ConflictResolution::OverwriteOlder => {
-            let (Some(dest_mtime), Ok(src_mtime)) = (node.modified, src_meta.modified()) else {
-                return false;
-            };
-            let Ok(src_secs) = src_mtime.duration_since(std::time::UNIX_EPOCH) else {
-                return false;
-            };
-            dest_mtime < src_secs.as_secs() as i64
-        }
+        ConflictResolution::OverwriteSmaller => matches!((dest_size, src_size), (Some(d), Some(s)) if d < s),
+        ConflictResolution::OverwriteOlder => matches!((dest_modified, src_modified), (Some(d), Some(s)) if d < s),
         _ => false,
     }
 }
 
 /// Finds a unique inner path by appending ` (1)`, ` (2)`, … before the extension,
-/// avoiding both existing archive entries and already-planned paths.
+/// avoiding both existing archive entries and the paths `is_planned` claims.
 ///
 /// Deliberately its own numbering rather than `unique_name::NameCandidates`: that
 /// walks candidates as a `Path` on a filesystem, this works
@@ -218,7 +234,7 @@ pub(super) fn conditional_overwrites(
 /// continue a trailing ` (N)` sequence. Sharing would mean widening the shared
 /// helpers to a string-and-index shape for one caller; if archive numbering ever
 /// needs to match the filesystem's, `split_sequence` is the piece to reach for.
-pub(super) fn find_unique_inner(inner: &str, index: &ArchiveIndex, planned: &HashSet<String>) -> String {
+pub(super) fn find_unique_inner(inner: &str, index: &ArchiveIndex, is_planned: impl Fn(&str) -> bool) -> String {
     let (stem, ext) = match inner.rsplit_once('.') {
         // Keep an extension only when there's a stem before the dot (not a dotfile).
         Some((stem, ext)) if !stem.rsplit('/').next().unwrap_or(stem).is_empty() => {
@@ -228,7 +244,7 @@ pub(super) fn find_unique_inner(inner: &str, index: &ArchiveIndex, planned: &Has
     };
     for n in 1..=9999 {
         let candidate = format!("{stem} ({n}){ext}");
-        if !index.exists(&candidate) && !planned.contains(&candidate) {
+        if !index.exists(&candidate) && !is_planned(&candidate) {
             return candidate;
         }
     }

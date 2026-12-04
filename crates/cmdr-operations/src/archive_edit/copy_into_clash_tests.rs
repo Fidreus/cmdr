@@ -239,27 +239,21 @@ async fn an_answered_overwrite_on_a_move_lands_the_folder_and_removes_the_source
     assert!(!src_root.join("notes").exists(), "the move removes what it moved");
 }
 
-/// Two sources in one batch: a FILE `notes` and a FOLDER `notes`, neither in the
-/// archive yet. The zip can't hold both, so the mutator refuses the whole edit:
-/// the archive keeps its bytes, nothing is written, and the move keeps both
-/// sources.
-#[tokio::test]
-async fn a_file_and_a_folder_of_one_name_in_one_move_are_refused_whole() {
+/// Runs a copy/move INTO `archive` of several local sources under `src_root`,
+/// in the order given, landing at the archive root.
+async fn run_batch_into(
+    engine: &TestOperations,
+    archive: &Path,
+    src_root: &Path,
+    sources: Vec<PathBuf>,
+    policy: ConflictResolution,
+    is_move: bool,
+) -> Arc<CollectorEventSink> {
     use cmdr_local::LocalVolume;
-
-    let engine = TestOperations::new();
-    let tmp = tempfile::tempdir().expect("tempdir");
-    let archive = tmp.path().join("a.zip");
-    write_multi_zip(&archive, &[("keep.txt", b"k")]);
-    let before = std::fs::read(&archive).expect("read the archive");
-    let src_root = tmp.path().join("src");
-    std::fs::create_dir_all(src_root.join("f")).expect("mkdir f");
-    std::fs::write(src_root.join("f/notes"), b"the file").expect("w file");
-    notes_folder(&src_root.join("d"));
 
     let source_volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
         "src",
-        src_root.clone(),
+        src_root.to_path_buf(),
         crate::host::testing::pane_order_host(),
     ));
     let events = Arc::new(CollectorEventSink::new());
@@ -267,34 +261,188 @@ async fn a_file_and_a_folder_of_one_name_in_one_move_are_refused_whole() {
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("f/notes"), PathBuf::from("d/notes")],
-            archive.clone(),
+            sources,
+            archive.to_path_buf(),
             unique_lane_id(),
-            ConflictResolution::Skip,
+            policy,
             0,
-            true,
+            is_move,
             None,
             None,
         )
         .await
         .expect("start copy-into");
-    wait_until_async(Duration::from_secs(5), "the write-error event", || {
-        !events.errors.lock_ignore_poison().is_empty()
+    events
+}
+
+/// `src/f/notes` is a FILE and `src/d/notes` a FOLDER with two files: one name,
+/// two kinds, both new to the archive.
+fn a_file_and_a_folder_named_notes(src_root: &Path) {
+    std::fs::create_dir_all(src_root.join("f")).expect("mkdir f");
+    std::fs::write(src_root.join("f/notes"), b"the file").expect("w file");
+    notes_folder(&src_root.join("d"));
+}
+
+/// The one pending prompt, its kinds, and the ids to answer it by.
+async fn the_prompt(events: &CollectorEventSink) -> (OperationId, ConflictId, bool, bool) {
+    wait_until_async(Duration::from_secs(5), "the write-conflict event", || {
+        !events.conflicts.lock_ignore_poison().is_empty()
     })
     .await;
+    let conflicts = events.conflicts.lock_ignore_poison();
+    let conflict = &conflicts[0];
+    (
+        OperationId::from(conflict.operation_id.as_str()),
+        conflict.conflict_id,
+        conflict.source_is_directory,
+        conflict.destination_is_directory,
+    )
+}
+
+/// ❗ #591: a file and a folder of one name in ONE batch get the folder-vs-file
+/// question the rest of the app asks, naming the folder arriving and the file
+/// the batch already put there, ❌ not a file-vs-file prompt or the mutator's
+/// `ArchiveEntryUnderFile` backstop. Skip keeps the file and the folder's
+/// source.
+#[tokio::test]
+async fn a_folder_meeting_a_file_of_its_name_earlier_in_the_batch_asks_folder_vs_file() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("a.zip");
+    write_multi_zip(&archive, &[("keep.txt", b"k")]);
+    let src_root = tmp.path().join("src");
+    a_file_and_a_folder_named_notes(&src_root);
+
+    let events = run_batch_into(
+        &engine,
+        &archive,
+        &src_root,
+        vec![PathBuf::from("f/notes"), PathBuf::from("d/notes")],
+        ConflictResolution::Stop,
+        true,
+    )
+    .await;
+    let (op_id, conflict_id, source_is_directory, destination_is_directory) = the_prompt(&events).await;
+    assert!(source_is_directory, "the prompt names the incoming folder");
+    assert!(!destination_is_directory, "and the file this batch put at its name");
+    engine.resolve_write_conflict(&op_id, conflict_id, ConflictResolution::Skip, false);
+    let skipped = wait_complete(&events).await;
+
+    assert!(events.errors.lock_ignore_poison().is_empty(), "no backstop refusal");
+    assert_eq!(read_entry(&archive, "notes").as_deref(), Some(b"the file".as_slice()));
+    assert_eq!(read_entry(&archive, "notes/a.txt"), None);
+    assert!(skipped >= 1, "the skipped folder counts");
+    assert!(
+        src_root.join("d/notes/a.txt").exists(),
+        "a skip keeps the folder's source"
+    );
+}
+
+/// The other order: the folder came first, so the FILE meets a folder. The
+/// prompt says so, and an answered Overwrite lands the file in the folder's
+/// place. The folder never reaches the zip, so it counts as skipped, and the
+/// move keeps every source.
+#[tokio::test]
+async fn a_file_meeting_a_folder_of_its_name_earlier_in_the_batch_asks_file_vs_folder() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("a.zip");
+    write_multi_zip(&archive, &[("keep.txt", b"k")]);
+    let src_root = tmp.path().join("src");
+    a_file_and_a_folder_named_notes(&src_root);
+
+    let events = run_batch_into(
+        &engine,
+        &archive,
+        &src_root,
+        vec![PathBuf::from("d/notes"), PathBuf::from("f/notes")],
+        ConflictResolution::Stop,
+        true,
+    )
+    .await;
+    let (op_id, conflict_id, source_is_directory, destination_is_directory) = the_prompt(&events).await;
+    assert!(!source_is_directory, "the prompt names the incoming file");
+    assert!(destination_is_directory, "and the folder this batch put at its name");
+    engine.resolve_write_conflict(&op_id, conflict_id, ConflictResolution::Overwrite, false);
+    let skipped = wait_complete(&events).await;
+
+    assert!(events.errors.lock_ignore_poison().is_empty(), "no backstop refusal");
+    assert_eq!(read_entry(&archive, "notes").as_deref(), Some(b"the file".as_slice()));
+    assert_eq!(read_entry(&archive, "notes/a.txt"), None);
+    assert_eq!(read_entry(&archive, "notes/"), None);
+    assert!(skipped >= 1, "the folder the file replaced never reached the zip");
+    assert!(src_root.join("d/notes/a.txt").exists(), "so the move keeps its source");
+    assert!(src_root.join("f/notes").exists(), "and, with a skip, every source");
+}
+
+/// A blanket Skip never crosses types: the file lands, the folder is skipped,
+/// and the move keeps the folder's source. No prompt, no refusal.
+#[tokio::test]
+async fn a_blanket_skip_lands_the_file_and_skips_the_folder_of_its_name() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("a.zip");
+    write_multi_zip(&archive, &[("keep.txt", b"k")]);
+    let src_root = tmp.path().join("src");
+    a_file_and_a_folder_named_notes(&src_root);
+
+    let events = run_batch_into(
+        &engine,
+        &archive,
+        &src_root,
+        vec![PathBuf::from("f/notes"), PathBuf::from("d/notes")],
+        ConflictResolution::Skip,
+        true,
+    )
+    .await;
+    let skipped = wait_complete(&events).await;
+
+    assert!(events.errors.lock_ignore_poison().is_empty(), "no backstop refusal");
+    assert!(events.conflicts.lock_ignore_poison().is_empty(), "and no prompt");
+    assert_eq!(read_entry(&archive, "notes").as_deref(), Some(b"the file".as_slice()));
+    assert_eq!(read_entry(&archive, "notes/a.txt"), None);
+    assert!(skipped >= 1);
+    assert!(
+        src_root.join("d/notes/a.txt").exists(),
+        "the skipped folder's source stays"
+    );
+}
+
+/// Two FILES of one name in one batch under a blanket Overwrite: the later
+/// one wins, as on a disk, ❌ never two entries at one name (which the zip
+/// writer refuses mid-edit). The earlier one never reaches the zip, so it
+/// counts as skipped and the move keeps it.
+#[tokio::test]
+async fn two_files_of_one_name_in_one_batch_overwrite_to_the_later_one() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("a.zip");
+    write_multi_zip(&archive, &[("keep.txt", b"k")]);
+    let src_root = tmp.path().join("src");
+    for (dir, bytes) in [("one", b"first".as_slice()), ("two", b"second".as_slice())] {
+        std::fs::create_dir_all(src_root.join(dir)).expect("mkdir");
+        std::fs::write(src_root.join(dir).join("notes.txt"), bytes).expect("w");
+    }
+
+    let events = run_batch_into(
+        &engine,
+        &archive,
+        &src_root,
+        vec![PathBuf::from("one/notes.txt"), PathBuf::from("two/notes.txt")],
+        ConflictResolution::Overwrite,
+        true,
+    )
+    .await;
+    let skipped = wait_complete(&events).await;
 
     assert!(
-        matches!(
-            events.errors.lock_ignore_poison()[0].error,
-            WriteOperationError::ArchiveEntryUnderFile { .. }
-        ),
-        "a typed refusal"
+        events.errors.lock_ignore_poison().is_empty(),
+        "no duplicate-name failure"
     );
-    assert_eq!(
-        std::fs::read(&archive).expect("reread"),
-        before,
-        "the archive is untouched"
+    assert_eq!(read_entry(&archive, "notes.txt").as_deref(), Some(b"second".as_slice()));
+    assert_eq!(skipped, 1, "the replaced earlier file");
+    assert!(
+        src_root.join("one/notes.txt").exists(),
+        "the move keeps what never landed"
     );
-    assert!(src_root.join("f/notes").exists(), "the file source stays");
-    assert!(src_root.join("d/notes/a.txt").exists(), "the folder source stays");
 }
