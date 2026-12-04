@@ -39,12 +39,40 @@ the sibling repos, infra, and the Mac itself).
 
 Two attempts proved it: PR #41 closed unmerged, PR #97 red for five days, zero desktop-group PRs ever merged.
 
+### Lock file maintenance
+
+Every Monday Renovate opens one "Lock file maintenance" PR that refreshes `Cargo.lock`, `fuzz/Cargo.lock`, and
+`pnpm-lock.yaml` (Go has no lock maintenance, and needs none: MVS never moves a version that `go.mod` doesn't name). It
+exists for transitive deps that a manifest range already admits, where no update PR ever comes: `tauri = "2"` let `wry`
+sit two weeks behind a crash fix until 2026-12-04.
+
+- **Age gate**: `minimumReleaseAgePackageManagerSync` (experimental in Renovate) passes the 3-day window to the package
+  managers, which apply it to every resolved package: cargo through `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE` (honored
+  from Rust 1.100, our pin), pnpm through `pnpm-workspace.yaml`'s `minimumReleaseAge` (pnpm 12.3+). Without the flag,
+  the branch has no release timestamp and Renovate holds it forever. Verified against the Renovate docs' "Minimum
+  Release Age" page, 2026-12-04.
+- **Dedupe**: the top-level `postUpdateOptions: ["pnpmDedupe"]` runs `pnpm dedupe` on every pnpm update Renovate makes,
+  this one included. It's a built-in option, so the Mend app runs it; `postUpgradeTasks` it can't.
+- **`fuzz/Cargo.lock`**: its own package file, refreshed in the same run against the same registry snapshot, so it lands
+  in step with the root lock. If `fuzz-lock-in-step` still flags a crate (a root-only upper bound can hold a line back),
+  its message names the `cargo update -p … --precise` fix.
+- **Pins hold**: the lock refresh stays inside each manifest range, so exact pins like the specta trio's `=2.0.0-rc.24`
+  don't move. `renovate.json`'s `enabled: false` rules match packages, not lock refreshes; the `benchmarks/smb/**` rule
+  matches by file and so skips that lock too.
+- **No automerge**: the refresh moves shipped crates, so the PR is red on the stale third-party notices until a human
+  finishes it. The weekly pass does (step 1 below).
+
 ## The pass
 
 Work in a worktree. Take npm and Cargo in **separate commits**, so a bisect can tell them apart.
 
 1. **Read the dashboard** (`gh issue view 11`) for the outstanding list. It names packages, not target versions; it's
    the cross-check that you didn't miss a lane, not the source of versions.
+   - **Take the open "Lock file maintenance" PR first**, as its own commit:
+     `git checkout origin/<its branch> -- Cargo.lock fuzz/Cargo.lock pnpm-lock.yaml`, then `pnpm install`. Your own
+     bumps then resolve on top of it, and step 5 regenerates the notices for both. Once `main` holds the same locks,
+     Renovate closes its PR on its next run (or rebuilds it if the registry moved meanwhile). Skim the diff for a crate
+     that jumped a lot; it's still age-gated, not reviewed.
 2. **npm**: `ncu -u && pnpm install && pnpm dedupe`. The 3-day safety window is automatic here:
    `minimumReleaseAge: 4320` in `pnpm-workspace.yaml` means pnpm won't resolve anything younger. Without `dedupe`,
    nested transitive deps stay pinned to old versions and cause false-positive failures (stylelint/postcss misparsing
