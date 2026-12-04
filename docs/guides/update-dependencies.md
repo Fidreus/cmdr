@@ -14,8 +14,12 @@ each). The finisher (below) regenerates what a bump leaves stale, so a clean bum
 What's left for a human:
 
 - **A red Renovate PR**: a bump that needs code changes (a semver-minor Rust crate can break compilation for real:
-  `russh` 0.62.7 → 0.63.0 changed `check_server_key` and broke `cmdr-sftp`, 2026-09-19). Fix it on the branch, or take
-  it in the weekly pass.
+  `russh` 0.62.7 → 0.63.0 changed `check_server_key` and broke `cmdr-sftp`, 2026-09-19). The M1 fixer tries it first, up
+  to two times per PR (never the `tauri` group or the specta pin): it pushes a fix labeled `sensitive-path` with
+  auto-merge on, so David's approval of the new head is the one click that merges it, or it labels the PR `needs-human`
+  with its notes in a comment. A `needs-human` PR, or one the fixer hasn't reached, is yours: fix it on the branch, or
+  take it in the weekly pass. Pushing to the branch yourself, or commenting, keeps the fixer off it.
+  `scripts/slow-checks-fixer/DETAILS.md` § Red Renovate PRs.
 - **The self-update path** waits on the Dependency Dashboard (issue #11) for a ticked box, because a broken self-update
   can't be fixed by a later release: every Tauri-family update (the `tauri*` crates, `@tauri-apps/*`, and `muda`, in
   their own `tauri` group, patches included), and majors of the updater's signature check and of
@@ -44,7 +48,8 @@ What's left for a human:
   every push to `main`, and a red one re-ran the full CI on each landing: #486 burned about 15 runs in two days on a
   fixture change no rebase could fix. `main` doesn't require up-to-date branches, so automerge works without it. The
   accepted cost: two automerged PRs can land without CI ever seeing them together, which the lanes' disjoint files make
-  unlikely to matter. A red Renovate PR needs a human fix (or a ticked "rebase" box on the PR once `main` holds one).
+  unlikely to matter. A red Renovate PR needs a fix (the M1 fixer's, above, or a human's), or a ticked "rebase" box on
+  the PR once `main` holds one.
 
 ### The Renovate finisher
 

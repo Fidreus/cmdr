@@ -1,0 +1,92 @@
+{
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "network": {
+      "allowedDomains": [
+        "crates.io",
+        "index.crates.io",
+        "static.crates.io",
+        "static.rust-lang.org",
+        "registry.npmjs.org",
+        "proxy.golang.org",
+        "sum.golang.org",
+        "github.com",
+        "api.github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+      ]
+    },
+    "filesystem": {
+      "denyRead": ["~/"],
+      "allowRead": [
+        "{{RUN_DIR}}",
+        "~/slow-checks-fixer/cmdr/.git",
+        "~/.cargo",
+        "~/.rustup",
+        "~/.local/share/mise",
+        "~/.local/state/mise",
+        "~/.config/mise",
+        "~/Library/pnpm",
+        "~/Library/Caches",
+        "~/.cache",
+        "~/go"
+      ],
+      "allowWrite": [
+        "{{RUN_DIR}}/out",
+        "{{RUN_DIR}}/tmp",
+        "~/.cargo/registry",
+        "~/.cargo/git",
+        "~/.rustup",
+        "~/.local/share/mise",
+        "~/.local/state/mise",
+        "~/Library/pnpm",
+        "~/Library/Caches",
+        "~/.cache",
+        "~/go"
+      ],
+      "denyWrite": ["{{RUN_DIR}}/in", "{{WORKTREE}}/.git", "{{WORKTREE}}/.claude", "{{WORKTREE}}/.mcp.json"]
+    },
+    "credentials": {
+      "envVars": [
+        { "name": "CLAUDE_CODE_OAUTH_TOKEN", "mode": "deny" },
+        { "name": "SOPS_AGE_KEY_FILE", "mode": "deny" }
+      ]
+    }
+  },
+  "permissions": {
+    "allow": [
+      "Bash",
+      "Read(./**)",
+      "Read(/{{RUN_DIR}}/in/**)",
+      "Read(/{{RUN_DIR}}/out/**)",
+      "Read(~/.cargo/registry/**)",
+      "Read(~/.cargo/git/**)",
+      "Read(~/.rustup/toolchains/**)",
+      "Edit(./**)",
+      "Write(./**)",
+      "Write(/{{RUN_DIR}}/out/**)",
+      "Edit(/{{RUN_DIR}}/out/**)"
+    ],
+    "deny": [
+      "WebFetch",
+      "WebSearch",
+      "Edit(./.git)",
+      "Write(./.git)",
+      "Edit(./.claude/**)",
+      "Write(./.claude/**)",
+      "Edit(./.mcp.json)",
+      "Write(./.mcp.json)",
+      "Read(~/.ssh/**)",
+      "Read(~/.config/sops/**)",
+      "Read(~/.zshenv*)",
+      "Read(~/Library/Keychains/**)",
+      "Read(~/.claude/**)",
+      "Read(~/.local/bin/**)",
+      "Read(~/.local/state/slow-checks-fixer/**)",
+      "Read(~/tmp/**)"
+    ]
+  }
+}

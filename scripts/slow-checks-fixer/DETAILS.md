@@ -17,10 +17,11 @@ the agent makes that call, fixes or reruns, and David hears about it only when a
    `~/.local/state/slow-checks-fixer/handled-runs`. It looks at two labels in order, each filed by
    `.github/actions/red-run-issue`: `slow-checks` (the nightly) and `codeql` (CodeQL on `main`, which comments only when
    its alert list changes, so an unchanged red push names no new run). The first issue with an unhandled run is the
-   hour's work. The run id is the body's first `actions/runs/<id>` link, or the newest `github-actions[bot]` comment
-   that says "went red"; the prompt names the workflow (`{{WORKFLOW}}`). This lookup is anonymous REST through curl (the
-   repo is public; `gh` won't call the API signed out), so an idle hour mints no token. Only then does it mint an App
-   token (§ Credentials).
+   hour's work; with none, `run.sh` sources `renovate.sh` (§ Red Renovate PRs) and the rest of this flow doesn't apply.
+   The run id is the body's first `actions/runs/<id>` link, or the newest `github-actions[bot]` comment that says "went
+   red"; the prompt names the workflow (`{{WORKFLOW}}`). This lookup is anonymous REST through curl (the repo is public;
+   `gh` won't call the API signed out), so an idle hour mints no token. Only then does it mint an App token (§
+   Credentials).
 3. It asks `claim.sh free` whether someone else is on the issue (§ The claim). If so, it marks the run handled and
    exits; if the lookup fails, it exits and retries next hour.
 4. It appends the run id to `handled-runs`, claims the issue (`claim.sh take`), then readies the run under
@@ -59,12 +60,15 @@ how every agent marks started work (`docs/tooling/backlog-board.md`), so the fix
 
 All under `/Users/agents/` (`$HOME`); the infra role creates the first two.
 
-- `~/.local/share/slow-checks-fixer/`: `run.sh` and `prompt.md`, installed by the infra role.
+- `~/.local/share/slow-checks-fixer/`: the launcher files (§ Install), installed by the infra role.
+- `~/.local/state/slow-checks-fixer/`: `handled-runs` (red runs already taken) and `renovate-attempts` (one
+  `<pr> <head sha>` line per Renovate attempt).
 - `~/slow-checks-fixer/logs/fixer.log`: launchd's log. `run.sh` logs the target clone, `pnpm install`, and warm-up build
   times there, plus the agent's exit status and minutes.
 - `~/slow-checks-fixer/cmdr/`: the fixer's own HTTPS clone. Nobody works in it, so it follows `origin/main`.
 - `~/slow-checks-fixer/runs/<run id>/`: one run's worktree (`cmdr/`), `failed-jobs.log`, `warmup-build.log`, and
-  `cp-errors.log`, all removed when the run ends.
+  `cp-errors.log`, all removed when the run ends. A Renovate run uses `runs/pr-<n>/`: the worktree, `in/` (the agent's
+  inputs), `out/` (its outcome, commit message, and notes), `tmp/` (its `TMPDIR`), and the filled-in `settings.json`.
 - `/Users/veszelovszki/projects-git/vdavid/cmdr/target`: the warm build source, read-only to `agents`. `cp -c -R` clones
   it copy-on-write (same APFS volume), so a run starts warm and David's cache is never written. The CI runner's caches
   are never a source: PR code runs there.
@@ -123,6 +127,85 @@ no path restriction; `scripts/land/DETAILS.md` § The rulesets), so CI holds it:
   (`scripts/check/**`, `scripts/lane-markers/**`) IS on the list, so the App can't weaken a check to turn a lane green;
   the cost is that a slow-checks failure whose fix sits in the check runner itself waits for David's approval.
 
+## Red Renovate PRs
+
+The second job, in `renovate.sh`: a Renovate PR whose CI is red for a reason the Renovate finisher can't fix
+(`docs/guides/update-dependencies.md` § The Renovate finisher). Before it, those waited for David or the weekly pass.
+
+### Which PR
+
+`renovate.sh` runs only in an hour with no red-run issue to work on, and takes the oldest open PR that passes every
+test, all through anonymous REST:
+
+- Opened by `renovate[bot]` (user 29139614) on a `renovate/**` branch of this repo, not a draft.
+- Not the `tauri` group (branch `renovate/tauri*`) and no `tauri`, `specta`, or `muda` in the title: the self-update
+  path waits for David at every update type, and the specta trio is pinned shut.
+- Its head commit is authored by Renovate or the finisher. Anyone else's head (David, an interactive agent, or the
+  fixer's own fix waiting for approval) means the PR is taken.
+- Every workflow run on the head finished, and CI's newest `pull_request` run on it concluded `failure`. Waiting for all
+  runs leaves the finisher time to push its regenerated files first.
+- No maintainer comment or review since that CI run started (author association and time only, never the text; a failed
+  lookup counts as taken).
+- That head hasn't had an attempt, and the PR has had fewer than `renovate_max_attempts` (2). One attempt per head: a
+  new Renovate push (a newer version) is a new question.
+
+### The run
+
+1. Mint the token, sync the clone, fetch the PR branch, and record the attempt. A head that changes `.claude/` or
+   `.mcp.json` gets no agent (Claude Code reads both, and hooks run outside the sandbox).
+2. Add a worktree on `fixer/pr-<n>` at the head, clone the warm `target/`, and write the inputs to `in/`: the red run's
+   failing logs, the PR's diff against `main`, and its title. Note what's missing: no `pnpm install`, no warm-up build.
+3. Start `claude -p` with `renovate-prompt.md` under `env -i`, in Claude Code's sandbox (`renovate-settings.json`, with
+   the run's paths filled in): tools `Bash,Read,Edit,Write,Grep,Glob`, no MCP, no user settings, `dontAsk`, three hours.
+   It installs, reproduces the red checks, fixes our code, verifies, and writes three files to `out/`: an outcome
+   (`fixed` or `needs-david`), a commit message, and notes for the PR.
+4. For `fixed`, the launcher stages the diff and refuses it whole (`refuse_path`) if it touches CI, `.claude/`,
+   `renovate.json`, the checks, landing, release, update trust, the agents, `vendor/`, or any manifest, lock, toolchain
+   pin, or `.cargo/` config, or holds a symlink, a submodule, or more than 300 files. It re-checks for a maintainer,
+   then commits signed and pushes to the PR branch (a plain push, so a branch that moved refuses it).
+5. After a push: label `sensitive-path`, turn on auto-merge (squash), and comment the notes. Anything else: label
+   `needs-human` (creating the label if it's missing) and comment the notes, or that it was the last try.
+6. The trap removes the worktree, `in/`, `out/`, and the token, as for an issue run.
+
+### Why the sandbox
+
+**Decision**: the agent holds no credential and can't change anything outside its worktree; the launcher, which runs no
+PR code, does the pushing. **Why**: building the PR runs the NEW versions' build scripts, proc macros, and install
+scripts, and the agent reads their source and changelogs. Unsandboxed, any of that code runs as `agents`, which can read
+the token file, run `gh-app-token` (the account's age key opens its store), and sign with the agent key. The App is a
+bypass actor on `main`, so a stolen token could push a non-sensitive change, get a green `CI OK`, and land it with no
+human. That's all three legs of the Rule of Two, so this job drops the third: changing things.
+
+- **What the sandbox denies**: reading the home dir except the run, the clone's git dir, and the toolchain and cache
+  dirs (`~/.config/sops`, `~/.ssh`, `~/.local/bin`, the state dir, and `~/tmp`, where `run.sh` keeps the token, stay
+  closed); writing anywhere but the worktree, `out/`, `tmp/`, and those caches; `CLAUDE_CODE_OAUTH_TOKEN` and
+  `SOPS_AGE_KEY_FILE` in any command's environment; hosts other than the registries and GitHub's download hosts. `gh`
+  can't work in it anyway (`scripts/report-triage/DETAILS.md` § Why a curl wrapper for GitHub). The permission rules
+  repeat the read limits for the Read tool, which the sandbox doesn't cover, and keep Edit and Write off `.git`,
+  `.claude/`, and `.mcp.json`.
+- **It can't commit**: the clone's git dir isn't writable, so its diff is its whole output.
+- **The launcher never runs git inside the worktree**: the agent can replace the worktree's `.git` file, and a gitdir of
+  its making (say, with `core.fsmonitor` set) would run code in the launcher, which holds the token. So `renovate.sh`
+  reads the git dir once before the agent starts and passes it explicitly, with hooks and fsmonitor off, and
+  `remove_run` deletes worktrees with `rm` plus `git worktree prune` and finds the branch from the clone's list. It also
+  never `cd`s into the worktree, where mise would read the PR's `.mise.toml` for every shim it runs.
+- **Still possible for a hijacked agent**: a wrong or malicious fix in allowed paths, which then waits for David's
+  approval, and junk in the PR comment. The approval is the control, so it only works if David reads the diff before
+  approving.
+
+### Why it waits for David, and how it merges
+
+- **The gate**: every Renovate PR's files include a lockfile or manifest, so once the App pushes, CI's sensitive-path
+  gate (§ The sensitive-path gate) holds `CI OK` red until David approves that head. A Renovate PR that touches no
+  listed path (a Docker digest) isn't gated, but the merge still needs his approval (next point).
+- **The merge**: Renovate never automerges a branch someone else committed to (`BranchModified` in Renovate's PR
+  automerge code, read on GitHub 2026-12-04), and stops updating it. So the launcher turns on GitHub's auto-merge, which
+  waits for the approval the "PR with approval" ruleset requires (the reason Renovate's own `platformAutomerge` never
+  merged anything, though Renovate is a bypass actor: `docs/guides/update-dependencies.md` § How a Renovate PR merges)
+  and for a green `CI OK`. David's approval is the one click; a request for changes, or his own push, stops it.
+- **Why not `gitIgnoredAuthors`**: the fixer commits as David's identity, so listing it would make Renovate ignore
+  David's own commits too, and rebase over his fixes.
+
 ## Decisions
 
 - **Hourly polling, not a push.** The box has no inbound path, and a GitHub-side trigger would need a token on GitHub
@@ -145,11 +228,11 @@ no path restriction; `scripts/land/DETAILS.md` § The rulesets), so CI holds it:
 
 ## Install
 
-Installed on the M1 by the infra repo's Ansible role `slow_checks_fixer`, which copies `run.sh`, `claim.sh`, and
-`prompt.md` from a cmdr checkout (`-e slow_checks_fixer_src=<dir>/`) into
-`/Users/agents/.local/share/slow-checks-fixer/` and loads the launchd daemon:
-`cd m1mbp/ansible && mise exec -- ansible-playbook site.yml --tags slow_checks_fixer`. Re-run that after editing either
-file.
+Installed on the M1 by the infra repo's Ansible role `slow_checks_fixer`, which copies `run.sh`, `claim.sh`,
+`prompt.md`, `renovate.sh`, `renovate-prompt.md`, and `renovate-settings.json` from a cmdr checkout
+(`-e slow_checks_fixer_src=<dir>/`) into `/Users/agents/.local/share/slow-checks-fixer/` and loads the launchd daemon:
+`cd m1mbp/ansible && mise exec -- ansible-playbook site.yml --tags slow_checks_fixer`. Re-run that after editing any of
+them.
 
 A manual run: start the daemon itself, in its own environment, with
 `ssh -t m1mbp sudo launchctl kickstart system/com.vdavid.agents.slow-checks-fixer`, then read
