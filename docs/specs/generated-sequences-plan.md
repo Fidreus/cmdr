@@ -1264,7 +1264,7 @@ interrupts fired, six failures, all one family (item 8), present on `8ce09e5e82`
    `010d00000053ddeb80cc3b020221207616010000c3ca26080427c4631303080803e609120816081b3a01070da3fb1e02081f23825f133107`,
    `010f0000004b92b780c7180a041525d92a001116a88e0513081c86500108061e05ce1d00000083631f020606a21d190c0312211b3b030511`,
    `0053000000333276005658110520c2c424110000036a2f01022686f71b03310440841d02060906eb17090110a3325a12030ac26d4c09041d`.
-   **Harness bug, fixed (`af0177893f`)**: the moved copy rides inside as the entry `box (1).zip`, byte for byte, but the
+   **Harness bug, fixed (`04205b3d0b`)**: the moved copy rides inside as the entry `box (1).zip`, byte for byte, but the
    snapshot expanded only top-level archives, so its entries read as gone. It now expands a `.zip` entry inside an
    archive too (`<archive>!/<inner>!/<its inner>`, four levels), and the plan matches an entry to its innermost archive
    (`snapshot::archive_of`). All six inputs pass. Shrunk to two steps (`010100000053ddeb201216010000c38226080000`: a
@@ -1280,15 +1280,16 @@ interrupts fired, six failures, all one family (item 8), present on `8ce09e5e82`
    call 36. The swap renamed the original aside (`/box.zip.cmdr-temp-…`), then the landing met the dropped session: the
    step fails `ServerConnectionLost` on `/box.zip`, the upload temp and the aside stay, `/box.zip` is gone. Message:
    `user bytes lost: z005|… (held at [("test_side_a", "/box.zip!/café.txt")]) is gone from every volume`. **Engine bug
-   (lead's call), fixed (#1697, `9e9195d5fa`)**: a dropped session doesn't excuse a failure that never says where the
-   original went (the same rule as `NewDataKeptAt` and `SourceNotRemoved`). `DisplacedDestination::keep_for_arrival`
-   notes every original left at its aside on `WriteOperationState::kept_originals`, and every terminal names them: a
-   failure wraps its cause in `OriginalsKeptAside`, a cancel lists them in `recovered` (archive edits through
-   `EditLeftovers`, the volume copy and move through `DisplacedLedger`). That covers every aside swap, so a copy's
-   Overwrite onto SFTP, WebDAV, MTP, ADB, or S3 gets it too, and a cross-type Overwrite's aside the share took away
-   (which only logged its kept original). The oracle stays strict: the snapshot expands an archive's scratch sibling,
-   whose entries wear the scratch class, and clause 1 counts them kept only when the outcome names their file. Replayed,
-   the step fails `SourceNotRemoved` around `OriginalsKeptAside` naming `/box.zip.cmdr-temp-…`. Pinned as
+   (lead's call), fixed (#1697, `4b276a86b5`; the kept-aside copy in `3f7793bc63`)**: a dropped session doesn't excuse a
+   failure that never says where the original went (the same rule as `NewDataKeptAt` and `SourceNotRemoved`).
+   `DisplacedDestination::keep_for_arrival` notes every original left at its aside on
+   `WriteOperationState::kept_originals`, and every terminal names them: a failure wraps its cause in
+   `OriginalsKeptAside`, a cancel lists them in `recovered` (archive edits through `EditLeftovers`, the volume copy and
+   move through `DisplacedLedger`). That covers every aside swap, so a copy's Overwrite onto SFTP, WebDAV, MTP, ADB, or
+   S3 gets it too, and a cross-type Overwrite's aside the share took away (which only logged its kept original). The
+   oracle stays strict: the snapshot expands an archive's scratch sibling, whose entries wear the scratch class, and
+   clause 1 counts them kept only when the outcome names their file. Replayed, the step fails `SourceNotRemoved` around
+   `OriginalsKeptAside` naming `/box.zip.cmdr-temp-…`. Pinned as
    `fuzzing/judge_tests.rs::a_move_out_of_a_zip_whose_session_goes_mid_swap_names_the_original_at_its_aside` and a
    committed seed, plus
    `step_archive_tests.rs::clause_1_an_original_whole_only_at_its_aside_needs_the_failure_to_name_it`.
@@ -1309,7 +1310,7 @@ every program, about 0.06 s each: one failure, item 10.
     at the archive's own name. Not caused by #1697's fix: clause 2 runs before clause 1 and saw the same empty name
     before it. Untriaged (likely an oracle gap: clause 2 owes the reported aside what clause 6 grants it).
 
-Also fixed on this branch, filed while fixing item 1: #1692 (`7d37e3e5c9`), a local cross-FS move of one name from two
+Also fixed on this branch, filed while fixing item 1: #1692 (`831b59e752`), a local cross-FS move of one name from two
 folders under Rename stopped with `SourceNotFound`; each top-level source now stages under a root of its own
 (`named_destination.rs::Landings::apart`), so the repeat meets the final destination's conflict step.
 
