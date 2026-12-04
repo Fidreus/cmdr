@@ -385,7 +385,7 @@ autostart); not `上层文件夹` (a command name; tentative).
 
 ## Drive left mid-operation (`fileExplorer.navigation.driveIndex.driveLeaving`, `indexing.needsFreshScan.afterDisconnect`, `errors.write.deviceDisconnected.sided.destination.copy`, `errors.write.moveNotConfirmed.title`, `fileOperations.leftovers.stagingFolderKept`)
 
-- `在 Cmdr 往…拷贝文件时断开了连接，已拷贝 {done} 个（共 {total} 个）` (Finder's `共`). Which drive left rides the
+- `{volumeName} 断开了连接，这时 Cmdr 已往…拷贝了 {done} 个文件（共 # 个）` (Finder's `共`). Which drive left rides the
   preposition, not stiff `来源` / `目标位置`.
 - Reassurance keeps `都`, else it reads as an aside; `所以什么都没丢失` is the point.
 - ❗ `无法确认这次移动`, never "failed": the files may have arrived. The staging folder holds the USER's files: ❌
@@ -407,8 +407,9 @@ Kind `种类` (Finder); `menu.context.selection` the noun `选择`, same as the 
 
 ## The trash refusal dialog (`errors.write.trashRefused.title` + its `message.*` / `suggestion.*` siblings)
 
-Messages end `…你选中的项目…，共 {count} 个。` over `你选中的项目里有 {count} 个`, which reads as "only some" when all
-were refused. The badge is quoted from `onboarding.fdaBadge.label`.
+The count reads `# 个项目` / `有 # 个项目留在了原处`, ❌ `…里有 # 个` (reads as "only some"). The one `other` branch
+also reads 1, so no `它们` / `这些项目` after it (`所以项目留在了原处`). The badge is quoted from
+`onboarding.fdaBadge.label`.
 
 ## Cloud-only delete warning (`fileOperations.delete.cloudOnlineOnlyMixedWarning` / `fileOperations.delete.cloudOnlineOnlyAllWarning` / `fileOperations.delete.cloudOnlineOnlyHandedBack`)
 

@@ -77,10 +77,15 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 - Brief size: per-OS and new-feature briefs still run 60–160k tokens. A keys-only first read (`--compact`), and no
   Translation memory when every key is a per-OS restale, would fit them in one or two Reads. (cs, hu, de, es, fr, nl,
   sv, uk, zh, zh-Hant; a 20-key batch was still 110 KB, four Reads)
-- Overlays in batches: `--lang all` briefs and `i18n:values` leave out `es-419`, which gets no run directory. The brief
-  could pre-list the Spain-only forms a batch's `es` values would need a fork for (including tense: `es-419` forks the
-  compound perfect to the preterite), and flag a new key whose sibling is forked. A check could also flag an overlay
-  fork with a branch byte-identical to English. (es, es-419)
+- Plural values: a per-OS plural key repeats three platforms × every CLDR branch, with `many` often a copy of `other`; a
+  values shorthand (or `i18n:apply` filling an omitted category from `other` on request) would save the typing and the
+  copy-paste risk. (es, fr, pt; 2026-12-04 raw-plural batch)
+- `pnpm i18n:values --help` fails with "Unknown option". (ru)
+- Overlays in batches: `--lang all` briefs and `i18n:values` leave out `es-419`, which gets no run directory (its
+  2026-12-04 forks went to the `es` run's `values-es-419.json`). The brief could pre-list the Spain-only forms a batch's
+  `es` values would need a fork for (including tense: `es-419` forks the compound perfect to the preterite), and flag a
+  new key whose sibling is forked. A check could also flag an overlay fork with a branch byte-identical to English. (es,
+  es-419)
 - Batch selection: a `--untranslated` brief selector (coverage's definition, so a second locale needs no hand-built
   `keys.txt`), `i18n:apply --keep-rest`, and a way to add keys to a run's batch. (de, nl, sv, fr, cs, ru, uk, hu)
 - "No ruling" terms: show how the catalog already words each one, and any `style.md` / `decisions.md` hit, beside the

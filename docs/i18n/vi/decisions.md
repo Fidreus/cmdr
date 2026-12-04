@@ -375,7 +375,7 @@ Evidence: macOS 26.6.2 live bundles, 2026-09-06/07; richest is `NetAuthAgent.app
 
 ## Ổ đĩa rời đi giữa chừng (`fileExplorer.navigation.driveIndex.driveLeaving`, `indexing.needsFreshScan.afterDisconnect`, `errors.write.deviceDisconnected.sided.*`)
 
-- A user's disconnect takes `được`, a drop takes `bị`. `{done} trên {total}` stands bare (no `tệp`), as EN does.
+- A user's disconnect takes `được`, a drop takes `bị`. X of Y → `{done} trên # tệp`.
 - all your files → `mọi tệp của bạn` (`toàn bộ tệp` is "whole files").
 
 ## A move that could not be confirmed (`errors.write.moveNotConfirmed.title`, `errors.write.moveNotConfirmed.*`)
@@ -418,8 +418,8 @@ Evidence: macOS 26.6.2 live bundles, 2026-09-06/07; richest is `NetAuthAgent.app
 
 - Shares English with four `errors.write.*.title.trash`, so all five match, lowercase `thùng rác`;
   `errors.mutation.trashRefused` capitalizes it (the location).
-- A raw `{count} in all` → `những mục bạn đã chọn, tổng cộng {count}` (Finder `tổng cộng ^0`); ❌
-  `{count} trong số các mục` reads "only some of them", and `các` claims all, which the partial-success toast isn't.
+- The count is a bare `# mục`, and the one `other` arm also reads 1, so no `chúng` / `các mục đó` after it
+  (`thư mục chứa`, `# mục vẫn nằm nguyên chỗ cũ vì …`); ❌ `# trong số các mục` reads "only some of them".
 
 ## Nội dung chỉ có trực tuyến (`fileOperations.delete.cloudOnlineOnlyMixedWarning` / `fileOperations.delete.cloudOnlineOnlyAllWarning` / `fileOperations.delete.cloudOnlineOnlyHandedBack`)
 

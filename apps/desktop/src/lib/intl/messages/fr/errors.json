@@ -1397,21 +1397,21 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} a été déconnecté pendant que Cmdr y copiait des fichiers ; la copie en était à {done} sur {total}. Vos originaux sont intacts là où ils étaient, rien n’est donc perdu.",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, one {{volumeName} a été déconnecté après que Cmdr y a copié {done} sur # fichier. Votre original est intact là où il était, rien n’est donc perdu.} many {{volumeName} a été déconnecté après que Cmdr y a copié {done} sur # fichiers. Vos originaux sont intacts là où ils étaient, rien n’est donc perdu.} other {{volumeName} a été déconnecté après que Cmdr y a copié {done} sur # fichiers. Vos originaux sont intacts là où ils étaient, rien n’est donc perdu.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "51b4d99"
+    "sourceHash": "d2310de"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "{volumeName} a été déconnecté avant que Cmdr ait pu terminer le déplacement, tous vos fichiers sont donc toujours sur {counterpart}.",
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "sourceHash": "7da0918"
   },
-  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} a été déconnecté pendant que Cmdr copiait des fichiers vers {counterpart} ; la copie en était à {done} sur {total}. Les autres fichiers sont toujours sur ce disque.",
+  "errors.write.deviceDisconnected.sided.source.copy": "{total, plural, one {{volumeName} a été déconnecté après que Cmdr a copié {done} sur # fichier vers {counterpart}. Le fichier est toujours sur {volumeName}.} many {{volumeName} a été déconnecté après que Cmdr a copié {done} sur # fichiers vers {counterpart}. Les autres fichiers sont toujours sur {volumeName}.} other {{volumeName} a été déconnecté après que Cmdr a copié {done} sur # fichiers vers {counterpart}. Les autres fichiers sont toujours sur {volumeName}.}}",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "c705637"
+    "sourceHash": "33d82bb"
   },
-  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} a été déconnecté pendant que Cmdr déplaçait des fichiers vers {counterpart} ; le déplacement en était à {done} sur {total}. Les autres fichiers sont toujours sur ce disque.",
+  "errors.write.deviceDisconnected.sided.source.move": "{total, plural, one {{volumeName} a été déconnecté après que Cmdr a déplacé {done} sur # fichier vers {counterpart}. Le fichier est toujours sur {volumeName}.} many {{volumeName} a été déconnecté après que Cmdr a déplacé {done} sur # fichiers vers {counterpart}. Les autres fichiers sont toujours sur {volumeName}.} other {{volumeName} a été déconnecté après que Cmdr a déplacé {done} sur # fichiers vers {counterpart}. Les autres fichiers sont toujours sur {volumeName}.}}",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "0913ccc"
+    "sourceHash": "d5cb775"
   },
   "errors.write.moveNotConfirmed.title": "Impossible de confirmer le déplacement",
   "@errors.write.moveNotConfirmed.title": {
@@ -1705,37 +1705,37 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS n’a pas laissé Cmdr toucher à des éléments que vous avez choisis, {count} au total.} windows {Windows n’a pas laissé Cmdr toucher à des éléments que vous avez choisis, {count} au total.} other {Cmdr n’a pas été autorisé à toucher à des éléments que vous avez choisis, {count} au total.}}",
+  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {{count, plural, one {macOS n’a pas laissé Cmdr toucher à # élément.} many {macOS n’a pas laissé Cmdr toucher à # éléments.} other {macOS n’a pas laissé Cmdr toucher à # éléments.}}} windows {{count, plural, one {Windows n’a pas laissé Cmdr toucher à # élément.} many {Windows n’a pas laissé Cmdr toucher à # éléments.} other {Windows n’a pas laissé Cmdr toucher à # éléments.}}} other {{count, plural, one {Cmdr n’a pas été autorisé à toucher à # élément.} many {Cmdr n’a pas été autorisé à toucher à # éléments.} other {Cmdr n’a pas été autorisé à toucher à # éléments.}}}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "ecd0c36"
+    "sourceHash": "9040546"
   },
-  "errors.write.trashRefused.message.locked": "macOS ne déplace pas les éléments verrouillés, donc des éléments que vous avez choisis sont restés à leur place, {count} au total.",
+  "errors.write.trashRefused.message.locked": "{count, plural, one {macOS ne déplace pas les éléments verrouillés, donc # élément est resté à sa place.} many {macOS ne déplace pas les éléments verrouillés, donc # éléments sont restés à leur place.} other {macOS ne déplace pas les éléments verrouillés, donc # éléments sont restés à leur place.}}",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "93335fe"
+    "sourceHash": "df10ebf"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "Cmdr n’a pas l’autorisation de modifier le dossier qui contient des éléments que vous avez choisis, donc ces éléments sont restés à leur place, {count} au total.",
+  "errors.write.trashRefused.message.folderNotWritable": "{count, plural, one {Cmdr n’a pas l’autorisation de modifier le dossier qui contient # élément, donc cet élément est resté à sa place.} many {Cmdr n’a pas l’autorisation de modifier le dossier qui contient # éléments, donc ces éléments sont restés à leur place.} other {Cmdr n’a pas l’autorisation de modifier le dossier qui contient # éléments, donc ces éléments sont restés à leur place.}}",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "bd2301b"
+    "sourceHash": "3c73124"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Un autre compte de ce Mac est propriétaire d’éléments que vous avez choisis, {count} au total, et le dossier qui les contient ne permet qu’au propriétaire d’un élément de le déplacer.} windows {Un autre compte de ce PC est propriétaire d’éléments que vous avez choisis, {count} au total, et le dossier qui les contient ne permet qu’au propriétaire d’un élément de le déplacer.} other {Un autre compte de cet ordinateur est propriétaire d’éléments que vous avez choisis, {count} au total, et le dossier qui les contient ne permet qu’au propriétaire d’un élément de le déplacer.}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {{count, plural, one {Un autre compte de ce Mac est propriétaire de # élément, et le dossier qui le contient ne permet qu’au propriétaire d’un élément de le déplacer.} many {Un autre compte de ce Mac est propriétaire de # éléments, et le dossier qui les contient ne permet qu’au propriétaire d’un élément de le déplacer.} other {Un autre compte de ce Mac est propriétaire de # éléments, et le dossier qui les contient ne permet qu’au propriétaire d’un élément de le déplacer.}}} windows {{count, plural, one {Un autre compte de ce PC est propriétaire de # élément, et le dossier qui le contient ne permet qu’au propriétaire d’un élément de le déplacer.} many {Un autre compte de ce PC est propriétaire de # éléments, et le dossier qui les contient ne permet qu’au propriétaire d’un élément de le déplacer.} other {Un autre compte de ce PC est propriétaire de # éléments, et le dossier qui les contient ne permet qu’au propriétaire d’un élément de le déplacer.}}} other {{count, plural, one {Un autre compte de cet ordinateur est propriétaire de # élément, et le dossier qui le contient ne permet qu’au propriétaire d’un élément de le déplacer.} many {Un autre compte de cet ordinateur est propriétaire de # éléments, et le dossier qui les contient ne permet qu’au propriétaire d’un élément de le déplacer.} other {Un autre compte de cet ordinateur est propriétaire de # éléments, et le dossier qui les contient ne permet qu’au propriétaire d’un élément de le déplacer.}}}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "7d90591"
+    "sourceHash": "2ad40cf"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Cmdr ne peut rien placer dans la Corbeille de ce lecteur, donc des éléments que vous avez choisis sont restés à leur place, {count} au total.} other {Cmdr ne peut rien placer dans la corbeille de ce disque, donc des éléments que vous avez choisis sont restés à leur place, {count} au total.}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr ne peut rien placer dans la Corbeille de ce lecteur, donc # élément est resté à sa place.} many {Cmdr ne peut rien placer dans la Corbeille de ce lecteur, donc # éléments sont restés à leur place.} other {Cmdr ne peut rien placer dans la Corbeille de ce lecteur, donc # éléments sont restés à leur place.}}} other {{count, plural, one {Cmdr ne peut rien placer dans la corbeille de ce disque, donc # élément est resté à sa place.} many {Cmdr ne peut rien placer dans la corbeille de ce disque, donc # éléments sont restés à leur place.} other {Cmdr ne peut rien placer dans la corbeille de ce disque, donc # éléments sont restés à leur place.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "be3caf8"
+    "sourceHash": "f312676"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS n’a pas trouvé de corbeille pour des éléments que vous avez choisis, {count} au total.} windows {Windows n’a pas trouvé de Corbeille pour des éléments que vous avez choisis, {count} au total.} other {Cmdr n’a pas trouvé de corbeille pour des éléments que vous avez choisis, {count} au total.}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {{count, plural, one {macOS n’a pas trouvé de corbeille pour # élément.} many {macOS n’a pas trouvé de corbeille pour # éléments.} other {macOS n’a pas trouvé de corbeille pour # éléments.}}} windows {{count, plural, one {Windows n’a pas trouvé de Corbeille pour # élément.} many {Windows n’a pas trouvé de Corbeille pour # éléments.} other {Windows n’a pas trouvé de Corbeille pour # éléments.}}} other {{count, plural, one {Cmdr n’a pas trouvé de corbeille pour # élément.} many {Cmdr n’a pas trouvé de corbeille pour # éléments.} other {Cmdr n’a pas trouvé de corbeille pour # éléments.}}}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "759201f"
+    "sourceHash": "fe7b856"
   },
-  "errors.write.trashRefused.message.inUse": "Une autre app garde ouverts des éléments que vous avez choisis, {count} au total, donc ces éléments sont restés à leur place.",
+  "errors.write.trashRefused.message.inUse": "{count, plural, one {Une autre app garde # élément ouvert, donc cet élément est resté à sa place.} many {Une autre app garde # éléments ouverts, donc ces éléments sont restés à leur place.} other {Une autre app garde # éléments ouverts, donc ces éléments sont restés à leur place.}}",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "7913092"
+    "sourceHash": "4768e4e"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS a refusé de placer dans la corbeille des éléments que vous avez choisis, {count} au total.} windows {Windows a refusé de déplacer vers la Corbeille des éléments que vous avez choisis, {count} au total.} other {Cmdr n’a pas pu placer dans la corbeille des éléments que vous avez choisis, {count} au total.}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {{count, plural, one {macOS a refusé de placer # élément dans la corbeille.} many {macOS a refusé de placer # éléments dans la corbeille.} other {macOS a refusé de placer # éléments dans la corbeille.}}} windows {{count, plural, one {Windows a refusé de déplacer # élément vers la Corbeille.} many {Windows a refusé de déplacer # éléments vers la Corbeille.} other {Windows a refusé de déplacer # éléments vers la Corbeille.}}} other {{count, plural, one {Cmdr n’a pas pu placer # élément dans la corbeille.} many {Cmdr n’a pas pu placer # éléments dans la corbeille.} other {Cmdr n’a pas pu placer # éléments dans la corbeille.}}}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "ba94a15"
+    "sourceHash": "993e872"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {Les éléments se trouvent peut-être à un endroit que macOS garde pour lui. Le Finder peut parfois quand même les déplacer, car il peut vous demander votre mot de passe.} windows {Les éléments se trouvent peut-être à un endroit que Windows garde pour lui. L’Explorateur de fichiers peut parfois quand même les déplacer, car il peut demander l’autorisation d’un administrateur.} other {Les éléments se trouvent peut-être à un endroit que seul un administrateur peut modifier. Vérifiez les autorisations du dossier, ou demandez à la personne qui gère cet ordinateur.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1833,9 +1833,9 @@
   "@errors.write.permissionDenied.message.delete": {
     "sourceHash": "0c03fc4"
   },
-  "errors.write.permissionDenied.deletedSoFar": "Cmdr avait déjà supprimé des fichiers au moment de s’arrêter : {done} sur {total}.",
+  "errors.write.permissionDenied.deletedSoFar": "{total, plural, one {Cmdr avait déjà supprimé {done} sur # fichier au moment de s’arrêter.} many {Cmdr avait déjà supprimé {done} sur # fichiers au moment de s’arrêter.} other {Cmdr avait déjà supprimé {done} sur # fichiers au moment de s’arrêter.}}",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "a98fff0"
+    "sourceHash": "1c666fe"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Vous n’avez pas l’autorisation de déplacer des fichiers vers la Corbeille ici.} other {Vous n’avez pas l’autorisation de placer des fichiers dans la corbeille ici.}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "Des fichiers de ce transfert sont trop volumineux pour ce disque, {count} au total. Ce disque est formaté en FAT32, qui ne peut pas stocker de fichiers de plus de {maxSize}.",
+  "errors.write.filesTooLargeForFilesystem.message.many": "{count, plural, one {# fichier est trop volumineux pour ce disque, qui est formaté en FAT32 et ne peut pas stocker de fichiers de plus de {maxSize}.} many {# fichiers sont trop volumineux pour ce disque, qui est formaté en FAT32 et ne peut pas stocker de fichiers de plus de {maxSize}.} other {# fichiers sont trop volumineux pour ce disque, qui est formaté en FAT32 et ne peut pas stocker de fichiers de plus de {maxSize}.}}",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "a527e91"
+    "sourceHash": "5932ebc"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "Pour stocker des fichiers de cette taille, utilisez un disque formaté en exFAT, qui n’a pas cette limite.",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2213,9 +2213,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "Des dossiers ont pris les noms de certains de vos fichiers, {count} au total, donc ces fichiers portent maintenant de nouveaux noms. Rien n’a été jeté ; les détails techniques ci-dessous les listent tous.",
+  "errors.write.originalsKeptAside.message.many": "{count, plural, one {Un dossier a pris le nom de # de vos fichiers, donc ce fichier porte maintenant un nouveau nom. Rien n’a été jeté ; les détails techniques ci-dessous indiquent où se trouve ce fichier.} many {Des dossiers ont pris les noms de # de vos fichiers, donc ces fichiers portent maintenant de nouveaux noms. Rien n’a été jeté ; les détails techniques ci-dessous les listent tous.} other {Des dossiers ont pris les noms de # de vos fichiers, donc ces fichiers portent maintenant de nouveaux noms. Rien n’a été jeté ; les détails techniques ci-dessous les listent tous.}}",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "4e91ea1"
+    "sourceHash": "f30c3da"
   },
   "errors.write.originalsKeptAside.suggestion.one": "Ouvrez {keptAt} pour le vérifier. Une fois le dossier écarté, vous pourrez redonner son nom à votre fichier.",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2241,17 +2241,17 @@
   "@errors.write.newFilesKept.landing.one": {
     "sourceHash": "ae7aea2"
   },
-  "errors.write.newFilesKept.landing.many": "Des fichiers complets attendent sur {volumeName} sous des noms temporaires, {count} au total. Chacun recevra son vrai nom la prochaine fois que Cmdr se connectera à {volumeName}.",
+  "errors.write.newFilesKept.landing.many": "{count, plural, one {# fichier complet attend sur {volumeName} sous un nom temporaire. Ce fichier recevra son vrai nom la prochaine fois que Cmdr se connectera à {volumeName}.} many {# fichiers complets attendent sur {volumeName} sous des noms temporaires. Chacun recevra son vrai nom la prochaine fois que Cmdr se connectera à {volumeName}.} other {# fichiers complets attendent sur {volumeName} sous des noms temporaires. Chacun recevra son vrai nom la prochaine fois que Cmdr se connectera à {volumeName}.}}",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "a98aa34"
+    "sourceHash": "c7c06a7"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr a enregistré un nouveau fichier complet sur {volumeName} sous {name}, car le fichier n’a pas pu recevoir son vrai nom. Vérifiez-le, puis donnez-lui le nom de votre choix.",
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "4c10d90"
   },
-  "errors.write.newFilesKept.rescued.many": "Cmdr a enregistré de nouveaux fichiers complets sur {volumeName} sous des noms avec « (recovered) », {count} au total, car ces fichiers n’ont pas pu recevoir leur vrai nom. Vérifiez-les, puis donnez-leur les noms de votre choix.",
+  "errors.write.newFilesKept.rescued.many": "{count, plural, one {Cmdr a enregistré # nouveau fichier complet sur {volumeName} sous un nom avec « (recovered) », car ce fichier n’a pas pu recevoir son vrai nom. Vérifiez-le, puis donnez-lui le nom de votre choix.} many {Cmdr a enregistré # nouveaux fichiers complets sur {volumeName} sous des noms avec « (recovered) », car ces fichiers n’ont pas pu recevoir leur vrai nom. Vérifiez-les, puis donnez-leur les noms de votre choix.} other {Cmdr a enregistré # nouveaux fichiers complets sur {volumeName} sous des noms avec « (recovered) », car ces fichiers n’ont pas pu recevoir leur vrai nom. Vérifiez-les, puis donnez-leur les noms de votre choix.}}",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "f120c19"
+    "sourceHash": "1200dc7"
   },
   "errors.write.fallback.title.copy": "Copie impossible",
   "@errors.write.fallback.title.copy": {
@@ -2553,9 +2553,9 @@
   "@errors.eject.unmountRefusedByProcess": {
     "sourceHash": "a1a2c6d"
   },
-  "errors.eject.unmountRefusedByProcesses": "Des processus nommés {processes} y utilisent encore quelque chose, {countText} au total. (Cmdr n’a pas de noms d’app, seulement les noms des processus.)",
+  "errors.eject.unmountRefusedByProcesses": "{count, plural, one {# processus nommé {processes} y utilise encore quelque chose. (Cmdr n’a pas de nom d’app, seulement le nom du processus.)} many {# processus nommés {processes} y utilisent encore quelque chose. (Cmdr n’a pas de noms d’app, seulement les noms des processus.)} other {# processus nommés {processes} y utilisent encore quelque chose. (Cmdr n’a pas de noms d’app, seulement les noms des processus.)}}",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "dfee5ce"
+    "sourceHash": "1ca3022"
   },
   "errors.eject.otherProcesses": "d’autres",
   "@errors.eject.otherProcesses": {

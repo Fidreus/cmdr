@@ -73,7 +73,8 @@ through `source-queue.md`.
   an impersonal form where the first person would gender the user (a Slavic past tense).
 - **Counts**: no definite article before a formatted count ("the {countText} items" renders "the 1 item"); carry
   totality another way. A clause that must agree with the count goes inside the plural branches, and an `=0` / `=1` arm
-  is only for different wording ("Skip" vs "Skip all").
+  is only for different wording ("Skip" vs "Skip all"). In a language whose plural has only `other`, that branch shows 1
+  too, so nothing after `#` carries plural number: a bare noun, or no pronoun at all.
 - **Colon frames**: a value spliced after a frame's colon reads as a complete unit and doesn't repeat the frame's words,
   unless one value serves several frames.
 - **Counted nouns without a plural**: the English passes a plural wherever one can go (raw `errors.*` values included);

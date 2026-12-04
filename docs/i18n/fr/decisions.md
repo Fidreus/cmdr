@@ -134,8 +134,8 @@ pointers match them by prefix); values write the catalog's `’`. Voice and the 
 
 - Close → `Fermer` (the transfer keeps running), distinct from `Annuler` / `Ignorer`. `stallInFlight` pulls "may already
   be partly written" into the branches.
-- Drive pulled: the reassurance stays last. Bare counts: `la copie en était à {done} sur {total}` (no noun or participle
-  agrees with `{done}`; `{done} fichiers sur {total}` gives "1 fichiers").
+- Drive pulled: the reassurance stays last. X of Y: `{done} sur # fichiers`, the noun on the total's plural
+  (`{done} fichiers sur …` gives "1 fichiers").
 - Unconfirmed move is no failure: `Impossible de confirmer le déplacement`, never `Déplacement impossible`;
   `… et a donc laissé vos originaux là où ils étaient` (an `il` would bind to `{volumeName}`).
 - Original kept: `le dossier qui le contient` (no pronoun agreeing with the item).
@@ -184,9 +184,9 @@ pointers match them by prefix); values write the catalog's `’`. Voice and the 
 - `macOS a refusé de placer…` (`a refusé` for "wouldn't").
 - Undo → `Annuler le placement dans la corbeille` (Finder). Put back → `remettre en place` (Finder). `de retour` is
   invariable; the partial result agrees via `{skipped}`.
-- The five titles share one string. `des éléments que vous avez choisis, {count} au total` (no plural;
-  `{count} des éléments` reads as a subset). Never suggest retrying (a permission refusal repeats); `suggestion.other`
-  names `Détails techniques`; the badge quote is `onboarding.fdaBadge.label` verbatim.
+- The five titles share one string. A bare `# éléments` per branch, ❌ `# des éléments` (reads as a subset). Never
+  suggest retrying (a permission refusal repeats); `suggestion.other` names `Détails techniques`; the badge quote is
+  `onboarding.fdaBadge.label` verbatim.
 - Online-only: `en ligne uniquement` (Finder, tentative). Keep all four facts: trashing would download first, so only
   deleting the whole selection is offered, which leaves NO copy in the trash (don't soften), plus the ways out.
   available offline → `disponibles hors connexion`, never `hors ligne`.

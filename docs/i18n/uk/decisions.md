@@ -24,10 +24,11 @@ Over «Про програму Cmdr»: the same English stays byte-identical acr
 CLDR `one` also covers 21, 31…, so singular wording lives in `=1`; `one` takes the plural/"all" wording. Count-only
 pronouns become a noun («елемент(и)»).
 
-### Counts without a plural param use a counted-label colon (`errors.write.*`, `errors.eject.unmountRefusedByProcesses`, `queue.chip.ariaLabel`, `menu.edit.undoTrashMany`)
+### Counts without a plural param use a counted-label colon (`queue.chip.ariaLabel`, `menu.edit.undoTrashMany`, `errors.write.*`, `errors.eject.unmountRefusedByProcesses`)
 
-«(кількість: {count})», «Файлів, …: {count}» over numeral + noun, which can't agree for 21, 22, 25. With a plural param,
-decline the noun in it (`indexing.enrich.progress`: genitive after «з»).
+«(кількість: {count})», «Файлів, …: {count}» over numeral + noun, which can't agree for 21, 22, 25. With a plural param
+(raw `errors.*` blocks too), decline the noun in it (genitive after «з», «для»); wording true of one item only («він»,
+«Ваш оригінал») goes in `=1`.
 
 ### Inserts that can't decline take a type noun, quotes, or a colon (`errors.mount.*`, `errors.shareList.*`, `errors.write.*`, `fileExplorer.navigation.forget*`, `driveIndex.*`, `queue.row.itemsInFolder`, `downloads.toast.inSubdir`)
 

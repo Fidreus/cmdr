@@ -437,9 +437,9 @@ say `teljes lemezhozzáférés`.
 
 ## Önálló darabszám (`errors.write.trashRefused.*`, `errors.write.*.many`, `errors.eject.unmountRefusedByProcesses`)
 
-"{count} in all" → `(összesen {count})` right after the counted noun phrase; "{done} of {total}" →
-`{total} közül {done}` after a colon. Never `a kiválasztott elemek közül {count} darab`: it reads as "only some of
-them". The trash-refusal title matches four `*.title.trash` keys.
+Raw plural blocks: `# elem` with a singular verb in both branches (a later clause may go plural); "{done} of # file" →
+`# fájlból {done} darabot`, so no suffix lands on an insert. Never `a kiválasztott elemek közül {count} darab`: it reads
+as "only some of them". The trash-refusal title matches four `*.title.trash` keys.
 
 ## Csak online tartalom (`fileOperations.delete.cloudOnlineOnly*`)
 
