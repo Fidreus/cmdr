@@ -95,6 +95,11 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   wiring, and `email-path-probe.test.ts` the daily liveness check, with the D1/env fakes in `cron-test-helpers.ts`.
 - **`user-agent.ts`**: `classifyUaFamily` / `resolveUaFamily`, shared by the download write path and the funnel read
   path so neither area imports the other. It judges a UA against the downloaded file's OS.
+- **`log-watch.ts`**: the error report's `logWatch` section (log storms and third-party error counts): `parseLogWatch`
+  re-checks it field by field at intake (names must be code-shaped, else the entry drops), `logWatchColumn` /
+  `readLogWatchColumn` store it on `error_reports.log_watch` (migration `0034`), and `logWatchLines` renders the "Log
+  storms" and "Third-party errors" lines the digest card and the board card share. Code locations and numbers only,
+  never log text.
 - **`client-os.ts`**: `ClientOs` (`macos` / `windows` / `linux`), `parseClientOs` (the lenient read every intake route
   uses for the app's `os` field), and `osOfRow` (a stored row's OS, falling back to its `os_version` for rows from older
   clients). `src/telemetry/DETAILS.md` § The OS field. `client-os-migration.test.ts` holds migration `0033` to the
@@ -329,16 +334,17 @@ country; `0031_install_country_channel_summary.sql`, the heartbeat's `country` /
 `install_summary` table, both `src/admin/DETAILS.md` § Install summary; `0026_feedback_error_report_id.sql`, the logs a
 feedback message came with, § The reports repo; `0025_feedback_answered_at.sql`, when a feedback message stopped owing a
 reply, § Feedback replies; `0023_card_ratings.sql`, the triage comments the rating job has applied or flagged, § Card
-ratings; `0022_report_outbox.sql`, the report outbox: `error_reports`, `error_report_amendments`, `ops_events`, and
-`issue_number` on crashes and feedback, § The reports repo; `0021_license_adjustments.sql` is the refund and chargeback
-record `/webhook/paddle` keeps beside the ledger (`src/licensing/DETAILS.md` § Refunds);
-`0020_heartbeat_uptime_and_events.sql` is `heartbeat.uptime_seconds` and the `analytics_event` table `/heartbeat` relays
-feature events into; `0017_manual_licenses.sql` is the `source` / `organization_name` / `expires_at` / `revoked_at` /
-`note` columns that turn `license_issuance` into the ledger for hand-issued licenses as well as purchases;
-`0016_feedback_notified_at.sql` is the `feedback.notified_at` column the report digest reads, which also stamps the
-pre-existing rows so the first tick doesn't mail the backlog; `0015_crash_app_fate.sql` adds the nullable `app_fate`
-column the crash email ranks rows by; `0014_downloads_daily_unique.sql` is the distinct-downloader rollup the retention
-sweep writes; `0013_minimize_stored_identifiers.sql` adds `downloads.ua_family` and erases the crash-table IP hashes;
+ratings; `0034_error_report_log_watch.sql`, `error_reports.log_watch` (`log-watch.ts`); `0022_report_outbox.sql`, the
+report outbox: `error_reports`, `error_report_amendments`, `ops_events`, and `issue_number` on crashes and feedback, §
+The reports repo; `0021_license_adjustments.sql` is the refund and chargeback record `/webhook/paddle` keeps beside the
+ledger (`src/licensing/DETAILS.md` § Refunds); `0020_heartbeat_uptime_and_events.sql` is `heartbeat.uptime_seconds` and
+the `analytics_event` table `/heartbeat` relays feature events into; `0017_manual_licenses.sql` is the `source` /
+`organization_name` / `expires_at` / `revoked_at` / `note` columns that turn `license_issuance` into the ledger for
+hand-issued licenses as well as purchases; `0016_feedback_notified_at.sql` is the `feedback.notified_at` column the
+report digest reads, which also stamps the pre-existing rows so the first tick doesn't mail the backlog;
+`0015_crash_app_fate.sql` adds the nullable `app_fate` column the crash email ranks rows by;
+`0014_downloads_daily_unique.sql` is the distinct-downloader rollup the retention sweep writes;
+`0013_minimize_stored_identifiers.sql` adds `downloads.ua_family` and erases the crash-table IP hashes;
 `0012_license_issuance.sql` is the fulfillment record; `0011_crash_panic_message.sql` adds the nullable `panic_message`
 column; `0007_feedback.sql` adds the `feedback` table; `0006_crash_diag_email.sql` adds the nullable `diag_id` + `email`
 columns; `0005_heartbeat.sql` adds the `heartbeat` table). Apply with `wrangler d1 migrations apply TELEMETRY_DB` before
@@ -664,7 +670,9 @@ predate the outbox), and a positive number is the card. Every three-hour tick ru
 - **Why a job THROWS after a failed filing** (having tried the rest): `runCronJob` turns it into the alarm. "Cards
   aren't reaching the board" must never be quiet. A tripped cap is not a failure; the rest wait for tomorrow.
 - **Why `error_reports` holds the note and the reply-to**: the cron can't read them back out of a zip, and a card's
-  personal comment needs them. The retention sweep deletes the row at the bundle's 90 days.
+  personal comment needs them. `log_watch` is there for the same reason: the card body and the digest show the report's
+  log storms and third-party error counts, which are technical (code locations and numbers), so they go in the BODY,
+  unlike the note. The retention sweep deletes the row at the bundle's 90 days.
 
 **What earns a card.** Everything from a `release` build, hand-written and auto-sent alike. An auto-send flood is what
 the daily cap absorbs: 20 cards per source per UTC day (`gh_issue_count:{source}:{date}` keys in `ERROR_REPORT_META`),

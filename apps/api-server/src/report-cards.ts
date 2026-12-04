@@ -17,6 +17,7 @@
 
 import type { ClientOs } from './client-os'
 import { formatBytes } from './types'
+import { logWatchLines, type LogWatch } from './log-watch'
 
 /**
  * Hard ceiling GitHub puts on an issue body and on a comment. We stay under it with margin rather
@@ -197,6 +198,8 @@ export interface ErrorReportIssueInput {
    * the logs arrived. Normally the logs ride on the feedback card and never get one of their own.
    */
   feedbackCard?: number | null
+  /** Log storms and third-party error counts the report carried (`log-watch.ts`): code locations and numbers. */
+  logWatch?: LogWatch | null
 }
 
 /**
@@ -217,6 +220,9 @@ export function buildErrorReportIssue(input: ErrorReportIssueInput): IssueConten
     `**OS**: ${osLabel(input.osVersion)} · **Arch**: ${input.arch}`,
     `**Bundle**: ${formatBytes(input.sizeBytes)}, uploaded ${uploadedAt} UTC`,
     `**R2 key**: \`${input.r2Key}\``,
+    ...(input.logWatch
+      ? logWatchLines(input.logWatch, (name) => `\`${name}\``).map((l) => `**${l.label}**: ${l.text}`)
+      : []),
     ...(input.feedbackCard ? [`**Sent with**: the feedback on #${String(input.feedbackCard)}`] : []),
     '',
     'The note, the reply-to address, and the download link (when there are any) are in the first',

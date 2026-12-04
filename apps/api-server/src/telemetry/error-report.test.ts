@@ -448,6 +448,33 @@ describe('POST /error-report', () => {
     ])
   })
 
+  it("stores the manifest's checked log-watch section, and NULL when it carried none", async () => {
+    const { d1, sqlite } = createSqliteD1()
+    const bindings = createBindings({ TELEMETRY_DB: d1 })
+    const logWatch = {
+      storms: [{ site: 'mdns_sd::service_daemon:1234', perMinuteAtTrip: 12, suppressedLines: 55, ongoing: true }],
+      thirdPartyErrors: [{ target: 'see /Users/test_user_1', count: 1 }],
+    }
+
+    for (const section of [logWatch, undefined]) {
+      const meta = { ...validMeta, logWatch: section }
+      const res = await app.request(
+        '/error-report',
+        { method: 'POST', body: buildMultipart(new Uint8Array([1]), meta) },
+        bindings,
+      )
+      expect(res.status).toBe(200)
+    }
+
+    const rows = sqlite.prepare(`SELECT log_watch FROM error_reports ORDER BY id`).all() as {
+      log_watch: string | null
+    }[]
+    expect(rows.map((r) => (r.log_watch ? (JSON.parse(r.log_watch) as unknown) : null))).toEqual([
+      { storms: logWatch.storms, thirdPartyErrors: [] },
+      null,
+    ])
+  })
+
   it('raises ONE ops alert when the budget runs out, not one per rejected upload', async () => {
     const kv = createKv()
     await kv.put(dailyBytesKey(todayUtc()), String(DAILY_INTAKE_BUDGET_BYTES))

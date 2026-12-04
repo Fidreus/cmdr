@@ -4,6 +4,7 @@
  * in the inbox whichever surface they used.
  */
 
+import { logWatchLines, type LogWatch } from '../log-watch'
 import { formatBytes } from '../types'
 import {
   CARD_FOOTER_STYLE,
@@ -39,6 +40,16 @@ export interface ErrorReportEmailRow {
   linkTtlHours: number
   /** The report's card on the board, or null when the cron hasn't filed it yet. */
   card: BoardCard | null
+  /** Log storms and third-party error counts (`log-watch.ts`), or null/absent when it carried none. */
+  logWatch?: LogWatch | null
+}
+
+/** The report's log storms and third-party error counts, one footer line each. */
+function logWatchBlock(watch: LogWatch | null | undefined): string {
+  if (!watch) return ''
+  return logWatchLines(watch, (name) => name)
+    .map((l) => `<div style="${CARD_FOOTER_STYLE}">${escapeHtml(l.label)}: ${escapeHtml(l.text)}</div>`)
+    .join('\n        ')
 }
 
 /** The prose block: what they wrote, or a plain line saying there wasn't anything. */
@@ -64,6 +75,7 @@ export function renderErrorReportCard(report: ErrorReportEmailRow): string {
             ${escapeHtml(report.id)} &middot; ${kindLine} &middot; app ${escapeHtml(report.appVersion)} &middot; OS ${escapeHtml(report.osVersion)} &middot; ${escapeHtml(report.arch)} &middot; ${escapeHtml(formatBytes(report.sizeBytes))}
         </div>
         ${noteBlock(report.userNote, emptyLine)}
+        ${logWatchBlock(report.logWatch)}
         <div style="${CARD_FOOTER_STYLE}">${replyToLine(report.email)}</div>
         <div style="${CARD_FOOTER_STYLE}">${downloadLine}</div>
         <div style="${CARD_FOOTER_STYLE}">${boardLine(report.card)}</div>

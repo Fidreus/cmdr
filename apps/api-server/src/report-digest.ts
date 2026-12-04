@@ -18,6 +18,7 @@ import { humanReportRecipient } from './email/send'
 // Signups are the morning brief's to count, never an alert, so the digest neither mails nor stamps them.
 import { NOT_A_SIGNUP, type OpsEventKind } from './ops-events'
 import { parseOsFrames } from './report-outbox'
+import { readLogWatchColumn } from './log-watch'
 import { PRESIGN_TTL_HOURS, buildPresignedUrl } from './telemetry/error-report'
 import type { Bindings } from './types'
 
@@ -68,6 +69,7 @@ interface ErrorReportRow {
   r2_key: string
   user_note: string | null
   email: string | null
+  log_watch: string | null
   issue_number: number | null
 }
 
@@ -122,7 +124,7 @@ async function readPending(db: D1Database): Promise<PendingRows> {
     .all<CrashRow>()
   const errorReports = await db
     .prepare(
-      `SELECT id, short_id, kind, app_version, os_version, arch, size_bytes, r2_key, user_note, email, issue_number
+      `SELECT id, short_id, kind, app_version, os_version, arch, size_bytes, r2_key, user_note, email, log_watch, issue_number
          FROM error_reports WHERE notified_at IS NULL AND build_mode = 'release' ORDER BY id DESC`,
     )
     .all<ErrorReportRow>()
@@ -267,6 +269,7 @@ async function toContent(env: Bindings, rows: PendingRows): Promise<DigestConten
       downloadUrl: await presignQuietly(env, row.r2_key),
       linkTtlHours: PRESIGN_TTL_HOURS,
       card: cardFor(env, row.issue_number),
+      logWatch: readLogWatchColumn(row.log_watch),
     })
   }
 
