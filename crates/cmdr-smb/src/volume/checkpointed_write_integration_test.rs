@@ -378,9 +378,19 @@ async fn smb_integration_a_failure_that_isnt_the_transport_keeps_nothing() {
 /// Not a check: what a checkpoint costs, for `DETAILS.md` § "Carrying an
 /// upload on". Run with `--nocapture`; per interval it prints the median
 /// throughput and what one checkpoint added over the same temp written with
-/// none. The intervals interleave within each round, so drift in the Docker
-/// VM lands on all of them alike. `CHECKPOINT_COST_MIB` (256) and
-/// `CHECKPOINT_COST_ROUNDS` (5) size it.
+/// none. The intervals interleave within each round, and their order rotates
+/// from round to round, so drift (the Docker VM, a Wi-Fi link, a NAS's own
+/// background work) lands on all of them alike. `CHECKPOINT_COST_MIB` (256),
+/// `CHECKPOINT_COST_ROUNDS` (5), and `CHECKPOINT_COST_INTERVALS_MIB`
+/// (`0,1,4,16,64`; 0 is no checkpoint at all) size it.
+///
+/// Against a real server instead of the fixture: `CHECKPOINT_COST_HOST`,
+/// `CHECKPOINT_COST_SHARE`, `CHECKPOINT_COST_USER`, and
+/// `CHECKPOINT_COST_PASSWORD_COMMAND` (a shell command that prints the
+/// password, so it stays out of argv and history). It writes into a fresh
+/// `cmdr-test-*` folder at the share's root, or under `CHECKPOINT_COST_DIR`,
+/// and removes it at the end (a share with a recycle bin keeps the deleted
+/// temps there; empty it by hand).
 ///
 /// Opt-in with `CMDR_MEASURE_CHECKPOINT_COST=1`, and a no-op without it: the
 /// fixture lane runs every ignored cell in this package, and a full measurement
@@ -396,36 +406,55 @@ async fn smb_integration_checkpoint_cost() {
         return;
     }
     let env = |name: &str, default: usize| std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default);
-    let vol = make_docker_volume().await;
-    let dir = test_dir_name();
+    let vol = match std::env::var("CHECKPOINT_COST_HOST") {
+        Ok(host) => checkpoint_cost_volume(&host).await,
+        Err(_) => make_docker_volume().await,
+    };
+    // A folder to write under, which must exist: on a NAS whose datasets differ
+    // (one with `sync=disabled`, a child with `standard`), it picks which one.
+    let dir = match std::env::var("CHECKPOINT_COST_DIR") {
+        Ok(parent) => format!("{}/{}", parent.trim_matches('/'), test_dir_name()),
+        Err(_) => test_dir_name(),
+    };
     ensure_clean(&vol, &dir).await;
     vol.create_directory(&app_at(vol.root(), &dir)).await.unwrap();
     let size = env("CHECKPOINT_COST_MIB", 256) * MIB;
     let rounds = env("CHECKPOINT_COST_ROUNDS", 5);
     let data = payload(size);
     // 0: no checkpoint at all, on the same kind of temp.
-    let intervals_mib = [0u64, 1, 4, 16, 64];
+    let intervals_mib: Vec<u64> = std::env::var("CHECKPOINT_COST_INTERVALS_MIB")
+        .map(|list| {
+            list.split(',')
+                .map(|n| n.trim().parse().expect("a MiB count"))
+                .collect()
+        })
+        .unwrap_or_else(|_| vec![0, 1, 4, 16, 64]);
     let mut secs: Vec<Vec<f64>> = vec![Vec::new(); intervals_mib.len()];
     for round in 0..rounds {
-        for (i, &every_mib) in intervals_mib.iter().enumerate() {
+        for k in 0..intervals_mib.len() {
+            let i = (k + round) % intervals_mib.len();
+            let every_mib = intervals_mib[i];
             let every = match every_mib {
                 0 => u64::MAX / 2,
                 n => n * MIB as u64,
             };
             set_checkpoint_every(&vol, every);
             let name = format!("{dir}/.cmdr-tmp-cost-{every_mib}-{round}");
-            let started = std::time::Instant::now();
+            let source = FailingSource::boxed(&data, None);
             let no_progress = &|_: StreamWriteProgress| ControlFlow::Continue(());
+            let started = std::time::Instant::now();
             vol.write_from_stream(
                 &app_at(vol.root(), &name),
                 WriteMode::CreateNew,
                 StreamLength::Known(size as u64),
-                FailingSource::boxed(&data, None),
+                source,
                 no_progress,
             )
             .await
             .unwrap();
-            secs[i].push(started.elapsed().as_secs_f64());
+            let took = started.elapsed().as_secs_f64();
+            println!("raw,{every_mib},{round},{:.0}", took * 1e3);
+            secs[i].push(took);
             let _ = vol.delete(&app_at(vol.root(), &name)).await;
         }
     }
@@ -433,7 +462,11 @@ async fn smb_integration_checkpoint_cost() {
         v.sort_by(f64::total_cmp);
         v[v.len() / 2]
     };
-    let medians: Vec<f64> = secs.into_iter().map(median).collect();
+    let spread = |v: &[f64]| {
+        let (lo, hi) = v.iter().fold((f64::MAX, 0f64), |(lo, hi), &s| (lo.min(s), hi.max(s)));
+        (size as f64 / hi / 1e6, size as f64 / lo / 1e6)
+    };
+    let medians: Vec<f64> = secs.iter().cloned().map(median).collect();
     for (i, &every_mib) in intervals_mib.iter().enumerate() {
         let per_checkpoint = match every_mib {
             0 => String::from("(baseline)"),
@@ -442,11 +475,42 @@ async fn smb_integration_checkpoint_cost() {
                 format!("{:+.1} ms per checkpoint", (medians[i] - medians[0]) * 1e3 / count)
             }
         };
+        let (slowest, fastest) = spread(&secs[i]);
         println!(
-            "checkpoint every {every_mib:>2} MiB: {:>7.1} MB/s, {per_checkpoint} (median of {rounds}, {} MiB)",
+            "checkpoint every {every_mib:>3} MiB: {:>7.1} MB/s ({slowest:.1}–{fastest:.1}), {per_checkpoint} (median of {rounds}, {} MiB)",
             size as f64 / medians[i] / 1e6,
             size / MIB
         );
     }
     ensure_clean(&vol, &dir).await;
+    let _ = vol.delete(&app_at(vol.root(), &dir)).await;
+}
+
+/// A volume on a real server's share, for [`smb_integration_checkpoint_cost`].
+async fn checkpoint_cost_volume(host: &str) -> SmbVolume {
+    let var = |name: &str| std::env::var(name).ok();
+    let share = var("CHECKPOINT_COST_SHARE").expect("CHECKPOINT_COST_SHARE names the share");
+    let user = var("CHECKPOINT_COST_USER");
+    let password = var("CHECKPOINT_COST_PASSWORD_COMMAND").map(|command| {
+        let out = std::process::Command::new("sh")
+            .args(["-c", &command])
+            .output()
+            .expect("the password command runs");
+        assert!(out.status.success(), "the password command succeeds");
+        String::from_utf8(out.stdout)
+            .expect("a UTF-8 password")
+            .trim_end()
+            .to_owned()
+    });
+    let params = SmbConnectionParams::new(host, &share, 445, user.as_deref(), password.as_deref());
+    let volume_id = cmdr_fs::volume::smb_volume_id(host, 445, &share);
+    connect_smb_volume(
+        &share,
+        MountAnchor::at_share_root(TEST_MOUNT_ROOT),
+        &volume_id,
+        params,
+        VolumeHost::detached(),
+    )
+    .await
+    .unwrap_or_else(|e| panic!("Failed to connect to {host}/{share}: {e:?}"))
 }

@@ -37,6 +37,8 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 - `smb-vs-macos-bench-2026-12-03.md`: Cmdr's SMB client against the macOS `smbfs` mount on a QNAP NAS (listing, walking,
   big and small copies both ways, copies within a share, a tree delete), cold, with the harness to rerun it. The one
   source for every public SMB speed claim.
+- `smb-upload-checkpoint-interval-2026-12-04.md`: what a FLUSH checkpoint costs an SMB upload to a QNAP NAS at 16–256
+  MiB intervals, on a `sync=disabled` and a `sync=standard` ZFS dataset, and why 64 MiB stays.
 
 - `rar-decode-throughput-2026-11-28.md`: Cmdr's RAR decode speed (compcol) against `unar` and RARLAB's `rar` on a 183 MB
   corpus, RAR 5 normal and solid and RAR 4, and how to re-measure.
