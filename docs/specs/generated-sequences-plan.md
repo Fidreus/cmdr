@@ -68,12 +68,20 @@ Line numbers below were read on `ed81012491` and drift; symbol names are the anc
   Landmines).
 - **Zip edits**:
   `testing::archive_edit_start(engine, events, ArchiveEditRequest { archive_path, parent_volume_id, changeset, .. }, interval)`
-  and `testing::route_archive_delete` (`archive_edit/driver.rs`). Over a parent with no `local_path`, every
-  existing-archive edit runs `engine::run_managed_edit` → `remote.rs::pull_apply_upload_swap`: pull to a local
-  `ScratchDir` working copy, apply on the blocking pool (`spawn_blocking`), upload to a `.cmdr-tmp-*` sibling, swap. ❗
-  So a zip step does real disk I/O and leaves the async runtime; see § "Determinism".
-- **Volume delete**: `delete::delete_volume_files_with_progress_inner` (what `safety_grid_tests.rs`' delete cells drive)
-  or the managed delete start; M2 picks the managed one if it routes over `FakeVolumes`, else the inner driver.
+  and `testing::route_archive_delete` (`archive_edit/driver.rs`). `engine.rs::apply_local_or_remote` takes the remote
+  path when the parent (a plain `get` of `parent_volume_id`) answers `supports_local_fs_access() == false`, which is
+  `InMemoryVolume`'s default (review: the gate is that answer, not `local_path`). Then every existing-archive edit runs
+  `engine::run_managed_edit` → `remote.rs::pull_apply_upload_swap`: pull to a local `ScratchDir` working copy, apply on
+  the blocking pool (`spawn_blocking`), upload to a `<archive>.cmdr-tmp-<uuid>` sibling, swap. ❗ So a zip step does
+  real disk I/O and leaves the async runtime; see § "Determinism". ❌ Never draw `with_local_fs_access` on a zip's
+  parent: the local arm runs the mutator on `archive_path` as a HOST path.
+- **Volume delete**: the managed start is `Operations::delete_files_start(events, sources, config, Some(volume_id), ..)`
+  (`write_start.rs`), which reaches `start_volume_delete` over `FakeVolumes` (review: verified; it does route, so no
+  inner-driver fallback is needed). ❗ It defaults a `None` id to `"root"`, and `FakeVolumes::local_disk_id` answers
+  `"root"` by default, so a side registered as `"root"` takes `local_delete_start`: `std::fs` on the REAL disk. Side ids
+  are `test_side_a` / `test_side_b`, and the harness asserts `local_disk(id).is_none()` for both at setup. An in-zip
+  delete through this start asks `path_is_inside_archive` (`FakeVolumes`: always `false`) and is refused as a routed
+  write, so zip deletes go through `route_archive_delete`.
 
 ### How the engine picks a route per volume pair
 
@@ -95,6 +103,11 @@ Line numbers below were read on `ed81012491` and drift; symbol names are the anc
   rename-merge, or the copy-then-delete engine when any source's `Volume::rename_work` answers `CopyThenDelete`);
   otherwise `move_cross.rs` copies, then `source_sweep.rs` deletes the copy's LEDGER (never the tree), behind
   `held_sweeps.rs`' barrier.
+- ❗ **A pair the volume engine never sees in production is not a route to test.** `copy_between_volumes` hands any pair
+  whose both sides have a `local_path` to the local engine (`native_roots`), so in the app a Local-backend side reaches
+  the volume engine only opposite a remote one. The doubles have no `local_path`, so nothing stops the harness from
+  running Local→Local (or a same-volume Local pair) through the volume engine, and a finding there is no user's bug. §
+  "Personalities" forbids those pairs (review: added).
 
 ### `InMemoryVolume` knobs (`crates/cmdr-fs/src/volume/in_memory.rs`, `in_memory/volume_impl.rs`)
 
@@ -121,13 +134,28 @@ Missing, so some routes are unreachable today (gaps M1 closes):
 
 - `FaultyVolume` (`transfer/volume/faulty_volume_test_support.rs`, `any(test, feature = "testing")`, re-exported from
   `testing`): fails the Nth call to a named `FaultyOp`, or the Nth at one path. Per-op counters, no global count.
-- `forward_volume_methods!`: the macro a new double builds its forwarding from.
+- `forward_volume_methods!`: the macro a new double builds its forwarding from. ❗ It has arms for about 37 of the
+  `Volume` trait's ~131 methods (no `supports_atomic_replace_rename`, `supports_copy_within`, `copy_within`,
+  `copy_on_server`, `may_copy_on_server_from`, `rename_work`, `cut_off_write_may_land_late`, `composes_new_names`,
+  `backend_kind`, `continue_write_from_stream`, …), and an unlisted method silently takes the TRAIT DEFAULT (verified by
+  reading the macro's arms at `ed81012491`). A wrapper built on it alone answers the engine with a different personality
+  than the one drawn.
 - `OutageVolume` (`transfer/outage_volume_test_support.rs`): ❗ `#[cfg(test)]` only (`transfer/mod.rs`), so a
-  `testing`/`fuzzing` build can't reach it. `go_away`, `become_reachable`, `drop_at_write(n)`,
-  `drop_at_rename(n, side)`, `hang_reconnects`, and more; waits use `OutagePolicy` (`testing::OutagePolicy`, budget and
-  cadence) and `crate::rt::Instant` (the runtime's clock, so a paused clock drives it: verified by reading
-  `outage_slot.rs` and `transfer/volume_outage.rs`'s imports; the runtime-clock claim for `crate::rt` itself is
-  unverified).
+  `testing`/`fuzzing` build can't reach it. `wrap(Arc<InMemoryVolume>, lane)`, `go_away`, `become_reachable`,
+  `drop_at_write(n)`, `drop_at_rename(n, side)`, `hang_reconnects`, `serve_as(kind)` (default `BackendKind::Smb`), and
+  more. ❗ It is an SMB-shaped double, not a transparent wrapper: it answers `supports_atomic_replace_rename`,
+  `supports_copy_within`, and `write_is_single_shot` from its OWN flags (`replace_atomically`, `copy_on_the_server`,
+  `write_single_shot`), owns its `lane_key`, and doesn't override `operations_are_local` (trait default `false`),
+  `publishes_writes_whole`, `cut_off_write_may_land_late`, `composes_new_names`, `supports_unknown_length_writes`, or
+  `rename_work`, so the inner volume's knobs for those vanish under it (verified by reading
+  `outage_volume_test_support_impl.rs`; review: the plan composed knobs under it as if they forwarded).
+- Clocks (review: corrected; `crate::rt::Instant` is `std`'s, per `rt.rs`): the outage WAIT runs on tokio's clock
+  (`crate::rt::time::{now, sleep_until, timeout}` in `volume_outage.rs`), so a paused clock drives it; the give-up
+  memory (`Outage::gave_up_at`, `gave_up_on`'s `since(gave_up_at) < budget`) is the real `std` clock, which in a short
+  run always reads "just now". Deterministic within one input, but not virtual time.
+- `OutagePolicy` lives on `WriteOperationState` (`with_outage_policy`); a managed start builds its own state with
+  `OutagePolicy::default()`, and no start takes a policy. Under the paused clock the default budget elapses in virtual
+  time anyway, so the harness needs no policy seam (review: the plan assumed one).
 - `ConflictResponderSink` (`transfer/conflict_responder_test_support.rs`): `#[cfg(test)]`, built from a
   `WriteOperationState`, so it suits the inner-driver style only. The harness's sink answers through
   `Operations::resolve_write_conflict(op_id, conflict_id, resolution, apply_to_all)` on `emit_conflict(ArmedConflict)`.
@@ -162,6 +190,15 @@ Missing, so some routes are unreachable today (gaps M1 closes):
 - The in-flight ledger runs unpersisted under `TestOperations::new()` (no `claim_ledger`): `in_flight_landing.rs`'
   `hold_aside` / `hold_for_landing` then answer `Ok(None)`, so `LandingNotRecorded` is unreachable here by design. That
   path belongs to phase 2.
+- `WriteSettledEvent` carries only `operation_id`, `operation_type`, and `volume_id`: no panic outcome. A panicked op
+  settles (`WriteSettledGuard`'s `Drop`) with no terminal event
+  (`settle_event_tests.rs::settled_fires_on_panic_unwind`).
+- Leftovers and kept items are reported in GROUPS, not by path:
+  `StagedLeftovers { fate, count, example_name, volume_name }` (`types/leftovers.rs`) in
+  `CancelRollback.staged_leftovers` and `NewFilesKept.kept`; `OriginalsKeptAside.recovered` and
+  `CancelRollback.recovered` are `RecoveredOriginal` lists; `NewDataKeptAt` names one `kept_at`. `WriteCompleteEvent`
+  reports what a move left (`appeared_during_move`, `locked_kept`, `top_level_skipped`, `files_skipped`), and a move
+  never completes with `durability_unconfirmed`.
 
 ### The oracle today
 
@@ -169,10 +206,10 @@ Missing, so some routes are unreachable today (gaps M1 closes):
 `assert_operation_was_safe`): three clauses over a FIXED spec the cell writes by hand. Clause 1: every source content
 survives on either side (searched by content, fixture contents unique). Clause 2: listed deliveries at their paths.
 Clause 3: listed dest-only files byte-identical. It can't judge a generated program: it needs a spec per program, it
-counts a byte under a `.cmdr-tmp-*` or ` (recovered)` name as safe whether or not anything told the user, it never
-checks that a copy left its source alone, and it knows nothing of zip entries. `transfer/volume/CLAUDE.md` makes it the
-one statement of data safety ("Assert it through `safety_oracle.rs`, ❌ never inline"), so the generalization grows it
-in place.
+counts a byte under a scratch name (`<name>.cmdr-tmp-<uuid>`, `cmdr_fs::staging::names`) or a ` (recovered)` name as
+safe whether or not anything told the user, it never checks that a copy left its source alone, and it knows nothing of
+zip entries. `transfer/volume/CLAUDE.md` makes it the one statement of data safety ("Assert it through
+`safety_oracle.rs`, ❌ never inline"), so the generalization grows it in place.
 
 ### The fuzz lane and property mutants
 
@@ -232,13 +269,34 @@ then         steps, STEP_LEN bytes each (6), at most MAX_STEPS (8); a partial tr
 
 ### Personalities
 
-Sixteen bits per side, each a knob: atomic replace rename, renames by copy, whole publish, cut-off writes land late,
-continuable writes, single-shot writes, copy within, remote (not `operations_are_local`) with a window of one or four,
-sibling duplicates, composed new names, unknown-length writes, an outage wrapper (`OutageVolume`), backend kind (two
-bits: local, SMB, MTP, S3), and tight capacity. `Personality::normalize` maps the bits through one table of what each
-real backend presents (`crates/cmdr-*/DETAILS.md` for each backend's answers; for example sibling duplicates imply MTP,
-a window of one, and no atomic replace; whole publish implies S3 and renames by copy), so loud rule 3 holds by
-construction. The table lives beside the decoder with a one-line source per row.
+Sixteen bits per side, decoded backend-first (review: free bits plus a two-bit kind of local/SMB/MTP/S3 couldn't express
+late landing, which only WebDAV presents, nor copy-within's SFTP/ADB/WebDAV, so `normalize` would have had to pair it
+with a kind that doesn't have it):
+
+- **A backend row** (three bits): Local, SMB, SFTP, WebDAV, S3, NFS, MTP, ADB. The row FIXES every capability answer to
+  what that crate's `volume_impl.rs` overrides say (verified by reading the overrides at `ed81012491`): atomic replace
+  rename on Local, NFS, SMB; copy within on SMB, SFTP, WebDAV, ADB (same instance only in phase 1); whole publish and
+  renames by copy on S3 (S3's `rename_work` is per entry: a small file is `OneCall`, so the double's all-entries
+  `CopyThenDelete` is a superset that only drops one fast path); cut-off writes land late on WebDAV; sibling duplicates
+  (`create_directory_errors_on_existing_dir == false`) on MTP and ADB; window one on MTP; composed new names on SMB,
+  NFS, SFTP, WebDAV, S3; unknown-length writes everywhere but MTP and WebDAV; continuable writes on the disk-like rows;
+  remote (`operations_are_local == false`) everywhere but Local; `with_backend_kind` the row.
+- **Knobs the row's backend really varies** (the remaining bits, ignored on a row that doesn't vary them): the window
+  (one, two, four, or ten: SMB's `network.smbConcurrency` slider, 1..=32), single-shot writes (SMB's compound write for
+  a small file), the outage double (rows that hold a session: SMB, SFTP, ADB, MTP), and the fault knobs any backend can
+  show, which David's "Decided" comment lists and the bits didn't (review: added): delete failing, rename failing, and a
+  starting connection state (`with_connection_state`), plus tight capacity.
+- **Pair rules**: at most one side is the Local row, and a same-volume pair is never Local (§ "How the engine picks a
+  route", last bullet).
+- **Under the outage double**, the row's answers come from `OutageVolume`'s own arming (`replace_atomically`,
+  `write_single_shot`, `copy_on_the_server`, `serve_as`) and from the answers it can't forward, so the outage bit is
+  valid only on rows whose remaining answers match what `OutageVolume` gives (SMB, ADB via `serve_as`); M1 either widens
+  `OutageVolume` to forward the rest to its inner volume or the table restricts it to those rows, and the row test below
+  proves which.
+
+`Personality::normalize` is that table, so loud rule 3 holds by construction. It lives beside the decoder with a
+one-line source per row, and a unit test asserts, per row, that the volume the harness hands the engine (scripted
+wrapper, outage double, and all) answers every capability exactly as the row says.
 
 ### World
 
@@ -247,7 +305,9 @@ construction. The table lives beside the decoder with a one-line source per row.
 - **Every file's bytes are unique** (a side-and-id prefix), in three size classes: small, one chunk plus one byte
   (crosses `IN_MEMORY_STREAM_CHUNK_SIZE`), three chunks. No empty files: the oracle tracks bytes by content, and two
   empty files are indistinguishable (a follow-up can add path-tracked empties).
-- Dates from the seed via `set_modified_at`, so `OverwriteOlder` both fires and doesn't.
+- Dates from the seed via `set_modified_at`, so `OverwriteOlder` both fires and doesn't. The dates are fixed instants
+  (an epoch offset from the seed), never `SystemTime::now()`-relative, so a conditional policy decides the same way on
+  every run and the remote archive reap's 24-hour age gate (`REMOTE_TEMP_REAP_MIN_AGE`) never meets a seeded temp.
 - An optional `/box.zip` on one side (`zip` crate writer, unique entry bytes), routed through `FakeVolumes::route` to an
   `ArchiveVolume::new(parent, path, ArchiveFormat::Zip, host)` built on the engine's `VolumeHost`.
 
@@ -272,19 +332,30 @@ it runs and shrinking a step away doesn't strand the rest:
 
 One per step, decoded from two bytes: a kind and an argument `k`.
 
-- **The count is global per step**: a `ScriptedVolume` wraps each side (outermost, over any `OutageVolume`), built on
-  `forward_volume_methods!`, and every `Volume` call on either side bumps one shared counter. At call `k` it fires the
-  step's interrupt, once. Kinds: none; fail the call (`IoError`, `PermissionDenied`, `StorageFull`, or the transport
-  fault `DeviceDisconnected`, by argument); cancel; cancel with rollback; pause then resume; pause then cancel; session
-  blip (`OutageVolume::go_away` then `become_reachable`, so the first reconnect succeeds); session gone (no reconnect:
-  the `OutagePolicy` budget runs out under the paused clock); late landing (on a failed `write_from_stream` under the
+- **The count is global per step**: a `ScriptedVolume` wraps each side (outermost, over any `OutageVolume`), and every
+  async `Volume` call on either side bumps one shared counter (the sync capability getters, `operations_are_local` and
+  the like, don't count: they carry no I/O and would spend `k` on questions). ❗ It forwards EVERY trait method (extend
+  `forward_volume_methods!` with the missing arms, or a hand-written full forward), except `may_copy_on_server_from`,
+  which it answers itself with the default identity test on the wrapper, since the engine passes the wrapper as `source`
+  and the inner volume would compare itself to it and say no (review: the macro alone covers ~37 of ~131 methods, so the
+  engine would see trait defaults; § "Doubles and their gates"). The zip's `ArchiveVolume` sits on the wrapper, so zip
+  I/O counts too. At call `k` it fires the step's interrupt, once. Kinds: none; fail the call (`IoError`,
+  `PermissionDenied`, `StorageFull`, or the transport fault `DeviceDisconnected`, by argument); cancel; cancel with
+  rollback; pause then resume; pause then cancel; session blip (`OutageVolume::go_away` then `become_reachable`, so the
+  first reconnect succeeds); session gone (no reconnect: the default `OutagePolicy` budget runs out in virtual time
+  under the paused clock; after the step settles, the harness calls `become_reachable` so the next step's outage wait
+  reconnects, or every later step on that side is dead weight); late landing (on a failed `write_from_stream` under the
   late-landing personality, plant the partial at the write's target after the engine's next call on that path, as the
   cell in `staged_write_tests.rs` does by hand).
 - **Cancel at progress `n`** is its own kind, fired from the sink (`emit_progress`), as `CancelOnFirstProgressSink`
   does.
-- **The op id may not exist yet when call `k` fires**: the op can start running before `start_volume_copy` returns. A
-  firing that needs the id parks that volume call on a `Notify` until the harness, back from the start, publishes the
-  id; then it fires and the call continues. Single-threaded scheduling makes this deterministic.
+- **The op id may not exist yet when call `k` fires**: the op can start running before `start_volume_copy` returns, and
+  the start itself makes volume calls before it spawns anything (`resolve_destination`, `landing_parent`, the
+  same-volume guard's `is_directory`). A firing that needs the id reads it from the engine's registry at fire time (the
+  harness is in-crate, and one op runs per step); if no op is registered yet, the firing moves to the first call after
+  one is. ❌ Never park the call until the start returns: a call made INSIDE the start would wait on the start's own
+  return and deadlock, which the settle timeout would then report as "the operation never settled" (review: the
+  park-on-`Notify` design had that deadlock).
 - **Pause's resume** is a task the interrupt spawns: `sleep(1 s)` then `resume_write_operation` (or the cancel). Under
   the paused clock it runs exactly when everything else is parked.
 - **An interrupt that never fired is recorded** (`k` past the step's last call), so the oracle judges that step as
@@ -299,12 +370,22 @@ One per step, decoded from two bytes: a kind and an argument `k`.
 - Every settle wait sits under `tokio::time::timeout(1 h)`: under auto-advance a deadlock fires the timeout at once and
   fails as "the operation never settled", where a real wait would hang the fuzzer's unit.
 - **Known threats, checked in M2 before any hunting**: `spawn_blocking` in the zip edits (tokio's paused clock is meant
-  not to auto-advance while a blocking task runs: unverified for the pinned tokio, so test it); `.cmdr-tmp-<uuid>` temp
-  names, random and sorted among the user's names in every listing, so a walk's order (and so which call is `k`) can
-  differ run to run; the process-wide `NEXT_NODE` counter in `in_memory.rs` (identities differ across inputs, which is
-  harmless as long as nothing orders by them). If the temp names break determinism, M2 adds an engine-scoped temp-name
-  minter seam (a builder option, defaulting to uuid) rather than living with it.
-- The replay test runs each seed twice and compares a digest of the call trace, the events, and the final snapshot.
+  not to auto-advance while a blocking task runs: unverified for the pinned tokio 1.54.1, so test it); scratch names are
+  `<name>.cmdr-tmp-<uuid>` (`cmdr_fs::staging::names`; review: a SUFFIX on the final name, not a `.cmdr-tmp-` prefix),
+  so a listing sorts a temp right after its own base name and the uuid only orders two temps of one base (or a shortened
+  long name) against each other: smaller than feared, still measured; HashMap and HashSet iteration in the engine
+  (`source_sweep.rs`' `files`, `held_sweeps.rs`' `skipped`, and any other map an I/O loop walks: `RandomState` reseeds
+  per map, so call order can differ run to run; review: added); `std`-clock reads that steer control flow (§ "Doubles
+  and their gates", Clocks); the process-wide `NEXT_NODE` counter in `in_memory.rs` (identities differ across inputs,
+  which is harmless as long as nothing orders by them). If temp names or a map's order break determinism, M2 adds a
+  named seam (a temp-name minter over the existing `StagingTemp::mint_with_uuid` / `temp_sibling_name_with_uuid`, an
+  ordered map) rather than living with it.
+- The replay test runs each seed twice and compares a digest of the call trace, the events, and the final snapshot. The
+  digest canonicalizes every scratch name (each uuid replaced by its first-seen ordinal, recognized through
+  `cmdr_fs::staging::is_cmdr_scratch_name`), or two equal runs never hash equal (review: added).
+- ❗ libfuzzer-sys installs a panic hook that aborts the process on ANY panic, a spawned task's included, so in the fuzz
+  lane a panic is the finding at its own site and no harness assertion runs after it (verified in libfuzzer-sys 0.4.13's
+  `initialize`, 2026-12-04).
 
 ### Shrinking
 
@@ -318,33 +399,45 @@ encoded bytes, ready for a seed and a hand-written regression test. Driven from 
 
 After every step, the harness takes a `Snapshot` of both sides: every path with its kind and bytes, with `/box.zip`
 expanded into its entries (`/box.zip!/<inner>`) so the same clauses judge zip contents, and every name classified as the
-user's, a temp (`.cmdr-tmp-*`), or an engine-chosen rescue or aside name. The step oracle compares the before and after
-snapshots under the step's AUTHORIZATION: what the person approved destroying (the shadowed dest file in a file→file
-clash under Overwrite, or under a conditional policy whose condition held in the before snapshot; a Delete's targets; a
-ZipEdit's deleted entries; a Touch's old bytes). Each clause is one `assert!` with a fixed message, which is the
-mutant's `expect`:
+user's, a scratch name (`cmdr_fs::staging::is_cmdr_scratch_name`: temps, asides, `.cmdr-deleting` folders), or an
+engine-chosen rescue name (` (recovered)`). The step oracle compares the before and after snapshots under the step's
+AUTHORIZATION: what the person approved destroying (the shadowed dest file in a file→file clash under Overwrite, or
+under a conditional policy whose condition held in the before snapshot; a Delete's targets and every descendant the
+before snapshot lists under them; a ZipEdit's deleted entries; a Touch's old bytes). Each clause is one `assert!` with a
+fixed message, which is the mutant's `expect`:
 
-1. **"user bytes lost"**: every unauthorized content in the before snapshot (either side, zip entries included) is in
-   the after snapshot at a user's name, OR at an engine-chosen name the terminal event names (`NewDataKeptAt.kept_at`,
-   `OriginalsKeptAside`, `NewFilesKept`, `CancelRollback.staged_leftovers`). New: a byte only under a temp or rescue
-   name that nothing reported counts as lost, which is the issue's "the failure must name where the new bytes went".
+1. **"user bytes lost"**: every unauthorized content the before snapshot holds at a USER's or rescue name (either side,
+   zip entries included; bytes held only under a scratch name are the engine's, which the next transfer into that folder
+   may reap on sight, `in_flight_landing.rs`) is in the after snapshot at a user's name, OR at an engine-chosen name the
+   terminal event accounts for. Accounting is by GROUP where the event reports groups (review: the events carry `count`
+   plus one `example_name` per `(volume, fate)`, so a by-name match would flag every second leftover):
+   `NewDataKeptAt.kept_at` and the `RecoveredOriginal` lists by path, `NewFilesKept.kept` and
+   `CancelRollback.staged_leftovers` by matching the count of unexplained scratch files per volume and fate. New: a byte
+   only under a scratch or rescue name that nothing accounts for counts as lost, which is the issue's "the failure must
+   name where the new bytes went".
 2. **"dest-only file changed"**: every destination path no source item shadows is byte-identical (the merge invariant,
    zip entries included).
-3. **"a copy changed its source"**: after a copy (any interrupt), the source side is byte-identical, zip included. New.
+3. **"a copy changed its source"**: after a copy (any interrupt), every path under the step's SOURCES is byte-identical,
+   zip included (review: "the source side" would flag a same-volume copy's own deliveries). New.
 4. **"approved delivery missing"**: on `emit_complete`, each source file is where its policy puts it (no clash: its
    mapped path; Overwrite: the source's bytes there; Skip: the dest's kept, the source's not there; Rename: the source's
    bytes at a sibling; conditional: decided from the before snapshot's sizes and dates); after a completed move, each
-   moved file is gone from the source.
+   moved file is gone from the source, except what the complete event says it left (`files_skipped`,
+   `top_level_skipped`, `locked_kept`, `appeared_during_move`).
 5. **"a move removed a source that didn't land"**: a source file (or zip entry, for a move out) gone from the source has
    its bytes at the destination. Narrower than clause 1 on purpose: it names the move-out and sweep bugs.
 6. **"the archive is torn"**: `/box.zip` either holds its before bytes exactly or parses whole (`zip::ZipArchive`) with
    the step's resulting entry set; no state in between.
 7. **"a rollback left new files"**: after `emit_cancelled` with `RolledBack`, the destination holds no path the step
    created except those the event reports kept; `PartiallyRolledBack` names what it skipped.
-8. **"a temp was left unreported"**: after `leftover_cleanups_settled`, no `.cmdr-tmp-*` remains anywhere unless the
-   terminal event reports it or the volume refused its delete (delete-failing personality, a session gone).
-9. **"the operation never settled"** / **"the operation settled twice"** / **"the operation panicked"**: exactly one
-   terminal event, then `emit_settled` once, and no panic outcome on the settle.
+8. **"a temp was left unreported"**: after `leftover_cleanups_settled`, no scratch file remains anywhere unless the
+   terminal event's groups account for it (as in clause 1) or the volume refused its delete (delete-failing personality,
+   a session gone).
+9. **"the operation never settled"** / **"the operation settled twice"** / **"the operation ended with no outcome"**:
+   exactly one terminal event, then `emit_settled` once. `WriteSettledEvent` has no panic field, so a panicked op shows
+   as a settle with no terminal event (review: the plan read a "panic outcome" the type doesn't have). In the fuzz lane
+   the panic hook aborts first (§ "Determinism"), so the third message fires only under the nextest replay and the
+   shrinker; its mutant record's `expect` is the mutant panic's own text.
 
 A last global check after the program: every byte in the starting world that no step authorized destroying is still
 reachable (clause 1 over the whole program, so damage split across two steps can't hide).
@@ -365,7 +458,10 @@ commits its milestone, and reports in ≤350 words.
 forced rename already replaces in one map update), `with_copy_within()` (`supports_copy_within` plus `copy_within` for
 the same instance), `with_single_shot_writes()` (`write_is_single_shot` true for a known length; honest, since the
 double creates the file only at the stream's end), and `with_remote_window(n)` (`operations_are_local` false,
-`max_concurrent_ops` n). Widen `OutageVolume` (and its `_impl`) from `cfg(test)` to `any(test, feature = "testing")`.
+`max_concurrent_ops` n). Widen `OutageVolume` (and its `_impl`) from `cfg(test)` to `any(test, feature = "testing")`,
+and settle how it composes with a backend row (§ "Personalities", "Under the outage double"): forward the answers it
+doesn't override to its inner volume behind an opt-in (a blanket forward would flip `operations_are_local` to the
+inner's `true` under every existing outage cell and move their routes), or record which rows it can stand for.
 
 **Intentions**: every route in § "How the engine picks a route" becomes reachable from a plain double, so the
 personality table can draw it. Each knob models what a named real backend does (`crates/cmdr-fs/DETAILS.md` § "The
@@ -387,10 +483,11 @@ serial window. `cargo nextest run -p cmdr-fs in_memory` and the touched cmdr-ope
 ### M2: programs, worlds, and a deterministic executor
 
 **Scope**: the `fuzzing` feature and `src/fuzzing/` (`mod.rs`, `program.rs`, `personality.rs`, `world.rs`, `run.rs`,
-plus `CLAUDE.md`/`DETAILS.md`): decode/encode, `Personality::normalize` with its backend table, world building, the
-runtime and engine setup, managed `Copy`, `Move`, `Delete`, `Touch` steps with no interrupts, the settle and cleanup
-waits, a sink that answers every prompt, and the replay entry `fuzzing::run_program(&Program) -> Ran`. Only clause 9
-asserts yet.
+`scripted_volume.rs`, plus `CLAUDE.md`/`DETAILS.md`): decode/encode, `Personality::normalize` with its backend table and
+the per-row capability test, world building, the runtime and engine setup, `ScriptedVolume`'s full forwarding and call
+trace (no firing yet; review: M2's determinism digest and per-row route proof both read the trace, which the plan built
+only in M4), managed `Copy`, `Move`, `Delete`, `Touch` steps with no interrupts, the settle and cleanup waits, a sink
+that answers every prompt, and the replay entry `fuzzing::run_program(&Program) -> Ran`. Only clause 9 asserts yet.
 
 **Intentions**: a program runs end to end through the same starts a click reaches, deterministically. Prove the
 determinism threats in § "Determinism" one by one before building on them.
@@ -399,7 +496,7 @@ determinism threats in § "Determinism" one by one before building on them.
 `fuzzing`-gated item as a gated door (`scripts/check/checks/DETAILS.md`, `isGated`), so keep everything behind it;
 `claude-md-details-sibling` wants the C+D pair; `VolumeCopyConfig { progress_interval_ms: 0, .. }`; register volumes in
 `engine.volumes()` before a start names them; a same-volume pair is ONE `Arc` registered once (`Arc::ptr_eq` decides the
-route); the delete start may not route over `FakeVolumes` (fall back to the inner driver and say so in `DETAILS.md`).
+route); side ids are never `"root"` (§ "Entry points", Volume delete: that id runs `std::fs` on the real disk).
 
 **Test plan**: `decode(encode(p)) == p` over a few hundred generated programs and `decode` total over random bytes; a
 determinism cell (each of a dozen hand-written programs run twice, equal digests); one hand-written program per
@@ -433,10 +530,10 @@ safety oracle" describes both APIs.
 
 ### M4: interrupts and prompts
 
-**Scope**: `fuzzing/scripted_volume.rs` (the global counter and every interrupt kind in § "Interrupts"), the
-id-publishing park, cancel at progress, the pause tasks, session blip and gone through `OutageVolume` (with an
-`OutagePolicy` whose budget the paused clock exhausts in virtual seconds), late landing, Stop-policy answers, the
-preview cache axis, and clauses 7 and 9's panic arm.
+**Scope**: `fuzzing/scripted_volume.rs`'s firing (the global counter and every interrupt kind in § "Interrupts"), the
+registry lookup for the op id, cancel at progress, the pause tasks, session blip and gone through `OutageVolume` (the
+default `OutagePolicy`, exhausted in virtual time), late landing, Stop-policy answers, the preview cache axis, and
+clauses 7 and 9's no-outcome arm.
 
 **Intentions**: every interrupt fires at an exact, reproducible call, and the oracle judges interrupted steps by what
 cancel, rollback, and failure promise (`transfer/CLAUDE.md`: cancel keeps copied files; rollback verifies before each
@@ -495,12 +592,17 @@ mutant must keep every binding used (some crates deny `unused`); `fuzz-compile` 
 landing lane (measure it); candidate mutants, each to be confirmed by hand against its seed before recording:
 
 - clause 1: skip the ` (recovered)` rescue in `staged_write_landing.rs` after the way was cleared;
-- clause 2: rollback deletes a created folder without the emptiness listing (`prune_created_dir_if_empty`);
+- clause 2: a blanket Overwrite on a dir-vs-dir clash replaces the dest folder instead of merging
+  (`apply_volume_conflict_resolution`) (review: the old candidate, pruning a created folder without its emptiness
+  listing, can't reach a dest-only file: a folder this op created held none);
 - clause 3: `route_volume_copy` passes `true` for `is_move` into `route_archive_copy_into_with_provenance`;
 - clause 4: a conditional policy reduces to Skip when it should overwrite;
 - clause 5: `move_out.rs` deletes sources that had deep skips;
 - clause 6: the remote swap uploads to the archive's own name (with continuable writes and a failed upload);
-- clause 7: the cancel-with-rollback path skips `volume_rollback_with_progress`;
+- clause 7: the reversal pops a created-file entry as reversed without deleting it, so the outcome still reads
+  `RolledBack` (review: skipping `volume_rollback_with_progress` whole most likely reports `NotRolledBack`, which clause
+  7 doesn't judge, so it would survive);
+- the no-outcome arm of clause 9: a terminal emit removed from one driver's exit path;
 - clause 8: `StagedWrite::abandon` deletes nothing;
 - clause 9: the settle guard emits `write-settled` twice.
 
@@ -508,8 +610,8 @@ landing lane (measure it); candidate mutants, each to be confirmed by hand again
 the nightly job pays); `CMDR_FUZZ_TARGETS=write_sequences CMDR_FUZZ_SECONDS=300 pnpm check fuzz`;
 `pnpm check fuzz-lock-in-step fuzz-compile`; the replay and witness cells.
 
-**DONE**: `fuzz:write_sequences` has a caught mutant per clause, the lane runs it clean for five minutes, and every seed
-replays deterministically on nextest.
+**DONE**: `fuzz:write_sequences` has a caught mutant per assertion message, the lane runs it clean for five minutes, and
+every seed replays deterministically on nextest.
 
 ### M7: the scheduled hunt and the CI budget
 
@@ -522,7 +624,8 @@ the job or lower the per-target time if it no longer fits, and fix the "ten targ
 **Intentions**: the long hunt runs without anyone remembering it, fails loudly, and leaves the artifact.
 
 **Landmines**: GitHub-hosted runner limits (6 hours a job); the shared fuzz corpus cache key; `property-mutants`'
-nightly job gains the cmdr-operations rebuilds measured in M6.
+nightly job (`timeout-minutes: 90` in `slow-checks.yml`) gains about a dozen cmdr-operations ASan rebuilds measured in
+M6, which may not fit: raise or split it in this milestone (review: the cap wasn't named).
 
 **Test plan**: Go tests for the new env handling; a `workflow_dispatch` run of the new job (the lead triggers it, since
 it needs a push).
