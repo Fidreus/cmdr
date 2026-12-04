@@ -19,10 +19,10 @@ server, an archive, a PDF, an image a user opens, or a download record on a file
 
 - **Outside the workspace, on the pinned nightly** (`nightlyToolchain` in
   `scripts/check/checks/desktop-rust-cargo-udeps.go`). `Cargo.lock` here is its own; it started as a copy of the root
-  one, and `pnpm check fuzz-lock-in-step` fails when a crate both resolve drifts (its message names the
-  `cargo update --precise` fix). `pnpm check fuzz-compile` (Rust lane) type-checks every target on stable, so an API
-  change that breaks one fails the land. ❗ The root `[patch.crates-io]` doesn't reach here: a vendored crate a target
-  links (today `rc-zip` and `notify`) needs its line repeated in `Cargo.toml`, or the lane stops building.
+  one, and `pnpm check fuzz-lock-in-step` moves a crate both resolve back in step (`cargo update --precise`) on a local
+  run and fails on one in CI. `pnpm check fuzz-compile` (Rust lane) type-checks every target on stable, so an API change
+  that breaks one fails the land. ❗ The root `[patch.crates-io]` doesn't reach here: a vendored crate a target links
+  (today `rc-zip` and `notify`) needs its line repeated in `Cargo.toml`, or the lane stops building.
 - **Every command passes `-O -a`** (optimized, debug assertions on). Mixing flags rebuilds everything. A target that
   needs its own `RUSTFLAGS` (`write_sequences`: `--cfg tokio_unstable`) gets them from `fuzzTargetRustflags` and builds
   into its own target dir; reproduce it with both (`DETAILS.md` § "Running and reproducing").

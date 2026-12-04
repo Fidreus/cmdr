@@ -15,6 +15,7 @@
   },
   "rebaseWhen": "conflicted",
   "updateNotScheduled": true,
+  "gitIgnoredAuthors": ["364988125+cmdr-renovate-finisher[bot]@users.noreply.github.com"],
   "ignorePaths": [
     "**/node_modules/**",
     "**/bower_components/**",

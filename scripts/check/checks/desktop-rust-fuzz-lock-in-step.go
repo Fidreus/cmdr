@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -27,18 +28,85 @@ import (
 // another). A line only one lock has passes: the fuzz crate's own dependencies
 // (`libfuzzer-sys`, `arbitrary`) or app code no target links pull it, and there's
 // no root version to be in step with.
+//
+// A local run fixes the drift itself (`cargo update -p <crate> --precise <root's
+// version>` in `fuzz/`, one per drift), like the formatters do, and fails only on
+// what cargo couldn't move; `--ci` only reports. The Renovate finisher relies on
+// the local mode to keep a dependency PR's fuzz lock in step
+// (`docs/guides/update-dependencies.md` § The Renovate finisher).
 func RunFuzzLockInStep(ctx *CheckContext) (CheckResult, error) {
-	fuzzPath := filepath.Join(ctx.RootDir, "fuzz", "Cargo.lock")
-	if _, err := os.Stat(fuzzPath); errors.Is(err, fs.ErrNotExist) {
+	fuzzDir := filepath.Join(ctx.RootDir, "fuzz")
+	if _, err := os.Stat(filepath.Join(fuzzDir, "Cargo.lock")); errors.Is(err, fs.ErrNotExist) {
 		return Skipped("no fuzz/Cargo.lock to compare"), nil
 	}
-	root, err := lockedVersionsByLine(filepath.Join(ctx.RootDir, "Cargo.lock"))
+	shared, drifts, err := fuzzLockDrifts(ctx.RootDir)
 	if err != nil {
 		return CheckResult{}, err
 	}
-	fuzz, err := lockedVersionsByLine(fuzzPath)
+	if len(drifts) == 0 {
+		return fuzzLockInStepSuccess(shared), nil
+	}
+	if ctx.CI {
+		return CheckResult{}, fuzzLockDriftError(drifts, nil)
+	}
+
+	var updateErrs []string
+	for _, d := range drifts {
+		if err := fuzzLockUpdate(fuzzLockUpdateArgs{FuzzDir: fuzzDir, Spec: d.spec, Version: d.want}); err != nil {
+			updateErrs = append(updateErrs, fmt.Sprintf("cargo update -p %s --precise %s: %v", d.spec, d.want, err))
+		}
+	}
+	shared, remaining, err := fuzzLockDrifts(ctx.RootDir)
 	if err != nil {
 		return CheckResult{}, err
+	}
+	if len(remaining) > 0 {
+		return CheckResult{}, fuzzLockDriftError(remaining, updateErrs)
+	}
+	result := fuzzLockInStepSuccess(shared)
+	result.MadeChanges = true
+	result.Message = fmt.Sprintf("brought %s %s in step; %s", FormatThousands(len(drifts)),
+		Pluralize(len(drifts), "crate", "crates"), result.Message)
+	return result, nil
+}
+
+// fuzzLockUpdateArgs is one `cargo update --precise` in the fuzz crate.
+type fuzzLockUpdateArgs struct {
+	FuzzDir string // where `fuzz/Cargo.toml` lives
+	Spec    string // `<crate>`, or `<crate>@<version>` when the fuzz lock holds two copies
+	Version string // the root lock's version to move to
+}
+
+// fuzzLockUpdate runs one update. A var so the tests can stand in for cargo.
+// The publish-age override is safe here: the root lock already resolved this
+// exact version, so the 3-day gate (`.cargo/config.toml`) has nothing to add,
+// and David's own crates (`smb2`, `mtp-rs`) skip it by design.
+var fuzzLockUpdate = func(u fuzzLockUpdateArgs) error {
+	cmd := exec.Command("cargo", "update", "-p", u.Spec, "--precise", u.Version)
+	cmd.Dir = u.FuzzDir
+	cmd.Env = append(os.Environ(), "CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow")
+	if output, err := RunCommand(cmd, true); err != nil {
+		return fmt.Errorf("%w\n%s", err, strings.TrimSpace(output))
+	}
+	return nil
+}
+
+type fuzzLockDrift struct {
+	name, have, spec, want string
+	rootVersions           []string
+}
+
+// fuzzLockDrifts compares the two lockfiles: how many crates they share, and every
+// shared crate's fuzz-side version the root lock doesn't hold on the same semver
+// line, sorted by crate and version.
+func fuzzLockDrifts(rootDir string) (int, []fuzzLockDrift, error) {
+	root, err := lockedVersionsByLine(filepath.Join(rootDir, "Cargo.lock"))
+	if err != nil {
+		return 0, nil, err
+	}
+	fuzz, err := lockedVersionsByLine(filepath.Join(rootDir, "fuzz", "Cargo.lock"))
+	if err != nil {
+		return 0, nil, err
 	}
 
 	names := make([]string, 0, len(fuzz))
@@ -49,7 +117,7 @@ func RunFuzzLockInStep(ctx *CheckContext) (CheckResult, error) {
 	}
 	sort.Strings(names)
 
-	var problems []string
+	var drifts []fuzzLockDrift
 	for _, name := range names {
 		fuzzVersionCount := 0
 		for _, versions := range fuzz[name] {
@@ -64,25 +132,42 @@ func RunFuzzLockInStep(ctx *CheckContext) (CheckResult, error) {
 				if slices.Contains(rootVersions, fuzzVersion) {
 					continue
 				}
-				want := highestVersion(rootVersions)
 				spec := name
 				if fuzzVersionCount > 1 {
 					spec = name + "@" + fuzzVersion
 				}
-				problems = append(problems, fmt.Sprintf(
-					"%s is %s in fuzz/Cargo.lock but %s in Cargo.lock. Fix: cd fuzz && cargo update -p %s --precise %s",
-					name, fuzzVersion, strings.Join(rootVersions, ", "), spec, want))
+				drifts = append(drifts, fuzzLockDrift{name: name, have: fuzzVersion, spec: spec,
+					want: highestVersion(rootVersions), rootVersions: rootVersions})
 			}
 		}
 	}
-	sort.Strings(problems)
+	sort.Slice(drifts, func(i, j int) bool {
+		if drifts[i].name != drifts[j].name {
+			return drifts[i].name < drifts[j].name
+		}
+		return compareVersions(drifts[i].have, drifts[j].have) < 0
+	})
+	return len(names), drifts, nil
+}
 
-	if len(problems) > 0 {
-		return CheckResult{}, fmt.Errorf("fuzz/Cargo.lock fell out of step with the root Cargo.lock, so the fuzz "+
-			"lane tests different code than the app ships\n%s", indentOutput(strings.Join(problems, "\n")))
+func fuzzLockDriftError(drifts []fuzzLockDrift, updateErrs []string) error {
+	problems := make([]string, 0, len(drifts))
+	for _, d := range drifts {
+		problems = append(problems, fmt.Sprintf(
+			"%s is %s in fuzz/Cargo.lock but %s in Cargo.lock. Fix: cd fuzz && cargo update -p %s --precise %s",
+			d.name, d.have, strings.Join(d.rootVersions, ", "), d.spec, d.want))
 	}
-	return Success(fmt.Sprintf("%s %s the root lock", FormatThousands(len(names)),
-		Pluralize(len(names), "shared crate matches", "shared crates match"))), nil
+	msg := strings.Join(problems, "\n")
+	if len(updateErrs) > 0 {
+		msg += "\nThe automatic fix couldn't move them:\n" + strings.Join(updateErrs, "\n")
+	}
+	return fmt.Errorf("fuzz/Cargo.lock fell out of step with the root Cargo.lock, so the fuzz "+
+		"lane tests different code than the app ships\n%s", indentOutput(msg))
+}
+
+func fuzzLockInStepSuccess(shared int) CheckResult {
+	return Success(fmt.Sprintf("%s %s the root lock", FormatThousands(shared),
+		Pluralize(shared, "shared crate matches", "shared crates match")))
 }
 
 // lockedVersionsByLine reads a Cargo.lock into crate name → semver line → versions.

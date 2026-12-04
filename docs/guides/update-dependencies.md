@@ -32,6 +32,39 @@ notices, so it waits in Pending Approval like the desktop lane does. Take it in 
   accepted cost: two automerged PRs can land without CI ever seeing them together, which the lanes' disjoint files make
   unlikely to matter. A red Renovate PR needs a human fix (or a ticked "rebase" box on the PR once `main` holds one).
 
+### The Renovate finisher
+
+`.github/workflows/renovate-finisher.yml` finishes a Renovate branch the way a local `pnpm check` would, so a lockfile
+bump can go green unattended. The checks REGENERATE these files on a local run and only VERIFY in CI, and Renovate can't
+run the regeneration itself (`postUpgradeTasks` needs `allowedCommands`, self-hosted admin config the Mend-hosted app
+doesn't expose).
+
+- **Trigger**: a push to `renovate/**` by `renovate[bot]` (user 29139614) whose newest commit Renovate authored.
+- **What it regenerates** (the check runner without `--ci`): `third-party-notices` (`THIRD-PARTY-NOTICES.md` and
+  `third-party-packages.gen.json`, stale on every lockfile change), `fuzz-lock-in-step` (`fuzz/Cargo.lock`, which a
+  local run now brings in step itself, one `cargo update --precise` per drift), and the formatters a formatter or
+  toolchain bump moves (`oxfmt`, `rustfmt`, `gofmt`). `pnpm dedupe` needs nothing: Renovate's `pnpmDedupe` runs it.
+- **The commit**: tracked files only, sent through GraphQL `createCommitOnBranch`, so GitHub signs it, with
+  `expectedHeadOid` set to the pushed SHA (a newer Renovate push wins, and its own run takes over). A fixer that can't
+  finish still lets the others' rewrites land, then reds the run.
+- **No loop, and Renovate keeps the branch**: the finisher's commit fails the trigger's author test, and
+  `gitIgnoredAuthors` in `renovate.json` lists its email, so Renovate still treats the branch as unmodified: it keeps
+  rebasing it (dropping the finisher's commit, which the next run makes again) and merges it on green.
+- **Why an App token**: a push with the built-in `GITHUB_TOKEN` starts no workflow, so CI would never test the fixed
+  head. The App's push does.
+
+The App, **`cmdr-renovate-finisher`** (created 2026-12-04):
+
+- **Ids**: App ID 6064135 in repo variable `RENOVATE_FINISHER_APP_ID`; private key in secret
+  `RENOVATE_FINISHER_PRIVATE_KEY`. Its bot is `cmdr-renovate-finisher[bot]`, user 364988125, committing as
+  `364988125+cmdr-renovate-finisher[bot]@users.noreply.github.com`.
+- **Permissions**: Contents read and write, Metadata read, nothing else; installed on `getcmdr/cmdr` only. The workflow
+  asks for `contents: write` alone, and it never touches `.github/workflows/` (that would need Workflows).
+- **Why its own App, not the "Cmdr M1 agents" one**: the sensitive-path gate holds every change the M1 agents App makes
+  to a lockfile or manifest for David's approval (`scripts/slow-checks-fixer/DETAILS.md` § The sensitive-path gate), so
+  every finished dependency PR would wait on him. This App bypasses no ruleset, so it can't reach `main` on its own;
+  Renovate's bypass does the merge.
+
 Two lanes are hand-driven, because a bot can't finish them:
 
 - **`desktop non-major updates`** (`apps/desktop/**`, `crates/**`, `rust-toolchain.toml`)
@@ -67,8 +100,8 @@ sit two weeks behind a crash fix until 2026-12-04.
 - **Dedupe**: the top-level `postUpdateOptions: ["pnpmDedupe"]` runs `pnpm dedupe` on every pnpm update Renovate makes,
   this one included. It's a built-in option, so the Mend app runs it; `postUpgradeTasks` it can't.
 - **`fuzz/Cargo.lock`**: its own package file, refreshed in the same run against the same registry snapshot, so it lands
-  in step with the root lock. If `fuzz-lock-in-step` still flags a crate (a root-only upper bound can hold a line back),
-  its message names the `cargo update -p … --precise` fix.
+  in step with the root lock. If a crate still drifts (a root-only upper bound can hold a line back), the finisher's
+  `fuzz-lock-in-step` run moves it, or its message names the `cargo update -p … --precise` it couldn't do.
 - **Pins hold**: the lock refresh stays inside each manifest range, so exact pins like the specta trio's `=2.0.0-rc.24`
   don't move. `renovate.json`'s `enabled: false` rules match packages, not lock refreshes; the `benchmarks/smb/**` rule
   matches by file and so skips that lock too.

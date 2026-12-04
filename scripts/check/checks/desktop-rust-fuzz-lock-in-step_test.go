@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -19,6 +20,8 @@ func pathPkg(name, version string) string {
 	return "[[package]]\nname = \"" + name + "\"\nversion = \"" + version + "\"\n"
 }
 
+// runFuzzLockInStepOn runs the check as CI does, which only reports; the local auto-fix has
+// its own tests at the end.
 func runFuzzLockInStepOn(t *testing.T, rootLock, fuzzLock string) (CheckResult, error) {
 	t.Helper()
 	root := t.TempDir()
@@ -26,7 +29,7 @@ func runFuzzLockInStepOn(t *testing.T, rootLock, fuzzLock string) (CheckResult, 
 	if fuzzLock != "" {
 		mustWrite(t, filepath.Join(root, "fuzz", "Cargo.lock"), fuzzLock)
 	}
-	return RunFuzzLockInStep(&CheckContext{RootDir: root})
+	return RunFuzzLockInStep(&CheckContext{CI: true, RootDir: root})
 }
 
 func TestFuzzLockInStep_PassesWhenSharedCratesMatch(t *testing.T) {
@@ -113,4 +116,63 @@ func TestFuzzLockInStep_SkipsWithoutAFuzzLock(t *testing.T) {
 	if result.Code != ResultSkipped {
 		t.Errorf("expected a skip, got code %v: %s", result.Code, result.Message)
 	}
+}
+
+// A local run brings the fuzz lock in step itself, one `cargo update --precise` per drift, so
+// the Renovate finisher (`.github/workflows/renovate-finisher.yml`) and a human both get the
+// fix without copying commands out of the failure.
+func TestFuzzLockInStep_LocalRunUpdatesEachDriftedCrate(t *testing.T) {
+	root := t.TempDir()
+	rootLock := lockWith(registryPkg("twox-hash", "2.1.5"), registryPkg("zip", "4.6.1"), pathPkg("zip", "9.2.0"))
+	mustWrite(t, filepath.Join(root, "Cargo.lock"), rootLock)
+	mustWrite(t, filepath.Join(root, "fuzz", "Cargo.lock"),
+		lockWith(registryPkg("twox-hash", "2.1.2"), registryPkg("zip", "4.6.0"), pathPkg("zip", "9.2.0")))
+
+	var calls []string
+	stubFuzzLockUpdate(t, func(u fuzzLockUpdateArgs) error {
+		calls = append(calls, u.Spec+" "+u.Version)
+		if u.FuzzDir != filepath.Join(root, "fuzz") {
+			t.Errorf("expected cargo to run in the fuzz dir, got %s", u.FuzzDir)
+		}
+		mustWrite(t, filepath.Join(u.FuzzDir, "Cargo.lock"), rootLock) // what cargo would leave
+		return nil
+	})
+
+	result, err := RunFuzzLockInStep(&CheckContext{RootDir: root})
+	if err != nil {
+		t.Fatalf("expected the local run to fix the drift, got: %s", err.Error())
+	}
+	if !result.MadeChanges {
+		t.Errorf("expected the result to report changes, got: %+v", result)
+	}
+	want := "twox-hash 2.1.5, zip@4.6.0 4.6.1"
+	if got := strings.Join(calls, ", "); got != want {
+		t.Errorf("expected updates %q, got %q", want, got)
+	}
+}
+
+// When cargo can't move a crate to the root's version (a root-only upper bound holds it), the
+// run still fails, naming what's left, so nobody mistakes a partial fix for a green one.
+func TestFuzzLockInStep_LocalRunFailsOnWhatCargoCouldntFix(t *testing.T) {
+	root := t.TempDir()
+	mustWrite(t, filepath.Join(root, "Cargo.lock"), lockWith(registryPkg("twox-hash", "2.1.5")))
+	mustWrite(t, filepath.Join(root, "fuzz", "Cargo.lock"), lockWith(registryPkg("twox-hash", "2.1.2")))
+	stubFuzzLockUpdate(t, func(fuzzLockUpdateArgs) error { return errors.New("cargo said no") })
+
+	_, err := RunFuzzLockInStep(&CheckContext{RootDir: root})
+	if err == nil {
+		t.Fatal("expected a failure when cargo can't fix the drift, got success")
+	}
+	for _, want := range []string{"cargo said no", "cargo update -p twox-hash --precise 2.1.5"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("expected the failure to mention %q, got: %s", want, err.Error())
+		}
+	}
+}
+
+func stubFuzzLockUpdate(t *testing.T, fn func(fuzzLockUpdateArgs) error) {
+	t.Helper()
+	original := fuzzLockUpdate
+	fuzzLockUpdate = fn
+	t.Cleanup(func() { fuzzLockUpdate = original })
 }
