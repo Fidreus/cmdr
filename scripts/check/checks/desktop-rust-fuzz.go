@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -44,6 +45,25 @@ var fuzzTargetMaxLen = map[string]int{
 	"archive_index": 4<<20 + 64<<10,
 	// A READ answering past the client's 1 MiB `MAX_PAYLOAD`, plus its headers.
 	"nfs_reply": 1<<20 + 4<<10,
+	// The program decoder's `MAX_INPUT_LEN` (`cmdr-operations/src/fuzzing/program.rs`):
+	// bytes past it are ignored, so libFuzzer mutating them is wasted work.
+	// `TestFuzzMaxLenMatchesTheWriteSequencesDecoder` keeps the two equal.
+	"write_sequences": 56,
+}
+
+// fuzzTargetRustflags adds to `RUSTFLAGS` for one target, on every cargo-fuzz
+// command that builds it (build, run, cmin) here and in the property-mutants
+// runner. cargo-fuzz 0.13.2 appends an inherited `RUSTFLAGS` after its own
+// (`Project::cargo`), so these ride on top of the
+// sanitizer and coverage flags. A flagged target builds alone, into its own
+// `--target-dir` (`fuzzTargetDir`): `RUSTFLAGS` reach every crate in the graph,
+// so sharing `fuzz/target/` would rebuild the whole graph each time the lane
+// switched between flagged and unflagged targets.
+var fuzzTargetRustflags = map[string]string{
+	// Seeds tokio's RNG so `select!` picks branches deterministically; the
+	// builder's `rng_seed` exists only under this cfg. The target's harness has a
+	// `compile_error!` for a fuzz build without it.
+	"write_sequences": "--cfg tokio_unstable",
 }
 
 // fuzzCorpusBudget is the size past which a target's grown corpus is
@@ -55,7 +75,8 @@ const fuzzCorpusBudget = 32 << 20
 // for `CMDR_FUZZ_SECONDS` (default 60) over its committed seeds plus a local,
 // gitignored corpus that grows run to run. A crash, OOM, or hang fails the lane
 // with the fuzzer's report and the artifact path; `fuzz/DETAILS.md` has the
-// reproduce-and-fix loop.
+// reproduce-and-fix loop. `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS`
+// (comma-separated) narrow the targets it builds and runs (selectNamed).
 func RunFuzz(ctx *CheckContext) (CheckResult, error) {
 	fuzzDir := filepath.Join(ctx.RootDir, "fuzz")
 	seconds := defaultFuzzSeconds
@@ -74,18 +95,21 @@ func RunFuzz(ctx *CheckContext) (CheckResult, error) {
 		return CheckResult{}, err
 	}
 
-	buildCmd := cargoFuzzCmd(fuzzDir, "build", "-O", "-a")
-	if output, err := RunCommand(buildCmd, true); err != nil {
-		return CheckResult{}, fmt.Errorf("fuzz targets don't build\n%s", indentOutput(output))
-	}
-
 	listed, err := RunCommand(cargoFuzzCmd(fuzzDir, "list"), true)
 	if err != nil {
 		return CheckResult{}, fmt.Errorf("failed to list fuzz targets\n%s", indentOutput(listed))
 	}
-	targets := strings.Fields(listed)
-	if len(targets) == 0 {
+	all := strings.Fields(listed)
+	if len(all) == 0 {
 		return CheckResult{}, fmt.Errorf("`cargo fuzz list` found no targets in %s", fuzzDir)
+	}
+	targets, err := selectNamed(all, os.Getenv("CMDR_FUZZ_TARGETS"), os.Getenv("CMDR_FUZZ_SKIP_TARGETS"), "fuzz target")
+	if err != nil {
+		return CheckResult{}, err
+	}
+
+	if err := buildFuzzTargets(fuzzDir, all, targets); err != nil {
+		return CheckResult{}, err
 	}
 
 	var failures []string
@@ -114,6 +138,116 @@ func cargoFuzzCmd(fuzzDir string, args ...string) *exec.Cmd {
 	return cmd
 }
 
+// buildFuzzTargets builds the selected targets as fuzzBuildTargets plans it.
+func buildFuzzTargets(fuzzDir string, all, selected []string) error {
+	for _, target := range fuzzBuildTargets(all, selected, fuzzTargetRustflags) {
+		buildCmd := cargoFuzzCmd(fuzzDir, "build", "-O", "-a")
+		if target != "" {
+			buildCmd = cargoFuzzTargetCmd(fuzzDir, "build", target)
+		}
+		if output, err := RunCommand(buildCmd, true); err != nil {
+			return fmt.Errorf("fuzz targets don't build\n%s", indentOutput(output))
+		}
+	}
+	return nil
+}
+
+// cargoFuzzTargetCmd is `cargo +<nightly> fuzz <sub> -O -a <target> <rest>` in
+// fuzzDir, for any subcommand that builds one target (build, run, cmin). A
+// target in fuzzTargetRustflags also gets its flags, appended to the inherited
+// `RUSTFLAGS`, and its own `--target-dir`; every other target inherits the
+// environment untouched.
+func cargoFuzzTargetCmd(fuzzDir, sub, target string, rest ...string) *exec.Cmd {
+	args := []string{sub, "-O", "-a"}
+	flags, flagged := fuzzTargetRustflags[target]
+	if flagged {
+		args = append(args, "--target-dir", fuzzTargetDir(fuzzDir, target))
+	}
+	args = append(append(args, target), rest...)
+	cmd := cargoFuzzCmd(fuzzDir, args...)
+	if flagged {
+		cmd.Env = withRustflags(os.Environ(), flags)
+	}
+	return cmd
+}
+
+// fuzzTargetDir is a flagged target's own cargo target dir, inside `fuzz/target/`
+// so the fuzz build cache carries it like the rest.
+func fuzzTargetDir(fuzzDir, target string) string {
+	return filepath.Join(fuzzDir, "target", "rustflags", target)
+}
+
+// withRustflags returns env with extra appended to its `RUSTFLAGS` (or set, when
+// there's none).
+func withRustflags(env []string, extra string) []string {
+	inherited := ""
+	out := make([]string, 0, len(env)+1)
+	for _, entry := range env {
+		if value, ok := strings.CutPrefix(entry, "RUSTFLAGS="); ok {
+			inherited = value
+			continue
+		}
+		out = append(out, entry)
+	}
+	return append(out, "RUSTFLAGS="+strings.TrimSpace(inherited+" "+extra))
+}
+
+// fuzzBuildTargets says how to build the selected targets: [""] is one
+// `cargo fuzz build` of every target, which is what the lane does when it runs
+// them all and none carries its own `RUSTFLAGS`; otherwise it's one build per
+// selected target, so a filtered run compiles only what it runs, and a flagged
+// target never shares an invocation (one `RUSTFLAGS` per cargo call).
+func fuzzBuildTargets(all, selected []string, rustflags map[string]string) []string {
+	if len(selected) == len(all) && !slices.ContainsFunc(selected, func(t string) bool { _, ok := rustflags[t]; return ok }) {
+		return []string{""}
+	}
+	return selected
+}
+
+// selectNamed narrows names to the comma-separated `only` list (when set), then
+// drops the `skip` list, keeping names' order. Both empty keeps everything. A
+// listed name that isn't in names fails, and so does a selection left empty, so
+// a typo in a CI job's filter can't quietly run nothing. what names one item in
+// the messages ("fuzz target").
+func selectNamed(names []string, only, skip, what string) ([]string, error) {
+	onlyNames, skipNames := splitNameList(only), splitNameList(skip)
+	if len(onlyNames) == 0 && len(skipNames) == 0 {
+		return names, nil
+	}
+	var unknown []string
+	for _, name := range append(slices.Clone(onlyNames), skipNames...) {
+		if !slices.Contains(names, name) {
+			unknown = append(unknown, name)
+		}
+	}
+	if len(unknown) > 0 {
+		return nil, fmt.Errorf("no %s named %s; the %ss are: %s",
+			what, strings.Join(unknown, ", "), what, strings.Join(names, ", "))
+	}
+	var selected []string
+	for _, name := range names {
+		if (len(onlyNames) == 0 || slices.Contains(onlyNames, name)) && !slices.Contains(skipNames, name) {
+			selected = append(selected, name)
+		}
+	}
+	if len(selected) == 0 {
+		return nil, fmt.Errorf("the %s filters (only %q, skip %q) leave nothing to run", what, only, skip)
+	}
+	return selected, nil
+}
+
+// splitNameList reads a comma-separated list, trimming spaces and dropping
+// empty entries.
+func splitNameList(list string) []string {
+	var out []string
+	for part := range strings.SplitSeq(list, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
+}
+
 // runFuzzTarget runs one target for `seconds` over its grown corpus, its seeds,
 // and its unpacked large seeds, then minimizes the corpus once it's past
 // fuzzCorpusBudget. finding is the fuzzer's report when it found something.
@@ -136,16 +270,19 @@ func runFuzzTarget(fuzzDir, target string, seconds int) (finding string, err err
 		lengthArgs = []string{"-max_len=" + strconv.Itoa(maxLen)}
 	}
 	override := fuzzTargetOverrides[target]
-	args := append([]string{"run", "-O", "-a", target}, corpusDirs...)
-	args = append(args, "--",
+	args := append(corpusDirs, "--",
 		"-max_total_time="+strconv.Itoa(seconds),
 		// A unit past 20 s is a hang: the slowest seed parses in milliseconds.
 		"-timeout=20",
 	)
 	args = append(append(args, lengthArgs...), override.libFuzzerArgs...)
-	runCmd := cargoFuzzCmd(fuzzDir, args...)
+	runCmd := cargoFuzzTargetCmd(fuzzDir, "run", target, args...)
 	if override.asanOptions != "" {
-		runCmd.Env = append(os.Environ(), "ASAN_OPTIONS="+override.asanOptions)
+		env := runCmd.Env
+		if env == nil {
+			env = os.Environ()
+		}
+		runCmd.Env = append(env, "ASAN_OPTIONS="+override.asanOptions)
 	}
 	if output, err := RunCommand(runCmd, true); err != nil {
 		if report := fuzzFindingReport(output); strings.TrimSpace(report) != "" {
@@ -154,7 +291,7 @@ func runFuzzTarget(fuzzDir, target string, seconds int) (finding string, err err
 		return err.Error(), nil
 	}
 	if dirSize(filepath.Join(fuzzDir, corpus)) > fuzzCorpusBudget {
-		cminCmd := cargoFuzzCmd(fuzzDir, append([]string{"cmin", "-O", "-a", target, corpus, "--"}, lengthArgs...)...)
+		cminCmd := cargoFuzzTargetCmd(fuzzDir, "cmin", target, append([]string{corpus, "--"}, lengthArgs...)...)
 		if output, err := RunCommand(cminCmd, true); err != nil {
 			return "", fmt.Errorf("couldn't minimize the %s corpus\n%s", target, indentOutput(output))
 		}

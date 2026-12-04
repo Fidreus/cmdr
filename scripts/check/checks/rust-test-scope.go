@@ -288,6 +288,8 @@ var rustTestScopeRules = []rustScopeRule{
 		Why: "the app embeds the menu bar's definition and ids (`menu/menu_items_test.rs`, `menu/macos_appkit.rs`, `menu/context_menu_icons_test.rs`), and the native-strings test walks the whole crate's sources for message keys (`intl/native_strings.rs`)"},
 	{Glob: "crates/cmdr-fs/src/archive_format.rs", Effect: scopeReaders, Readers: []string{"cmdr-about"},
 		Why: "`cmdr-about`'s type-claim test parses the browsable-suffix table so its archive extensions can't drift from it (`sniff.rs`)"},
+	{Glob: "crates/cmdr-fs/src/volume/mod.rs", Effect: scopeReaders, Readers: []string{"cmdr-operations"},
+		Why: "`cmdr-operations`' forwarding test parses the `Volume` trait so a method added without a forwarding arm fails (`transfer/volume/forward_volume_tests.rs`)"},
 	{Glob: "crates/cmdr-archive/test-fixtures/rar/**", Effect: scopeReaders, Readers: []string{"cmdr-operations"},
 		Why: "the copy engine's one-pass and batch tests copy out of real RAR fixtures (`transfer/volume/sequential_batch_tests.rs`, `copy_sequential_batch_tests.rs`, `strategy_sequential_tests.rs`)"},
 

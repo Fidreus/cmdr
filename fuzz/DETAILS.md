@@ -80,6 +80,21 @@
   `cargo +<nightly> fuzz run -O -a <target> corpus/<target> seeds/<target> -- -max_total_time=120 -timeout=20`, plus
   `target/large-seeds/<target>` and the target's `-max_len` where it has them (the lane unpacks the first and passes the
   second). `./scripts/check/check --print-nightly` prints the nightly.
+- **Some targets**: `CMDR_FUZZ_TARGETS=a,b` runs only those, `CMDR_FUZZ_SKIP_TARGETS=a,b` all but those (both
+  comma-separated, combinable). The filter narrows the build too: with neither set and no flagged target (below), the
+  lane builds every target in one `cargo fuzz build -O -a`; otherwise it builds each selected target by name
+  (`fuzzBuildTargets`). A name `cargo fuzz list` doesn't print fails the lane, so a typo can't empty a CI job.
+- **Per-target `RUSTFLAGS`** (`fuzzTargetRustflags` in `desktop-rust-fuzz.go`): `write_sequences` builds with
+  `--cfg tokio_unstable`, the only way tokio's runtime builder exposes `rng_seed`, so its `select!` branch order is
+  deterministic. Every cargo-fuzz command for a flagged target (build, run, cmin, and the property-mutants build and
+  run) sets `RUSTFLAGS` to the inherited value plus the target's flags, and passes
+  `--target-dir target/rustflags/<target>`. cargo-fuzz appends an inherited `RUSTFLAGS` after its own sanitizer and
+  coverage flags, so ours add to them (verified on cargo-fuzz 0.13.2, its `Project::cargo` builder:
+  `if let Ok(other_flags) = env::var("RUSTFLAGS")` pushes them after its own; read from the crates.io tarball,
+  2026-12-04). **Why its own target dir**: `RUSTFLAGS` apply to every crate in the graph, and cargo fingerprints them,
+  so a flagged and an unflagged build sharing `target/` would rebuild the whole graph each time a run switched between
+  them; under `target/` it still rides the fuzz job's build cache. Reproduce a flagged target the same way:
+  `RUSTFLAGS='--cfg tokio_unstable' cargo +<nightly> fuzz run -O -a --target-dir target/rustflags/write_sequences write_sequences <input>`.
 - **CI's long run** (`slow-checks.yml`, nightly): 20 minutes per target, about 220 minutes in all, under a 300-minute
   job timeout. The grown corpus is cached run to run; a target's corpus past 32 MiB (`fuzzCorpusBudget`) is minimized
   with `cargo fuzz cmin` after its run, so the cache stays far below GitHub's 10 GB ceiling.

@@ -2186,9 +2186,10 @@ var AllChecks = []CheckDefinition{
 		App:         AppCrates,
 		Tech:        "🦀 Rust",
 		IsFast:      true,
-		// The golden fixtures ride along only because `src/golden/` embeds them
-		// (`TestRustInputsCoverEveryEmbeddedFile`); the scan never reads them.
-		Inputs: inputs([]string{"crates/cmdr-operations/src/**", "crates/cmdr-operations/tests/golden/**"}),
+		// The golden fixtures and cmdr-fs's `Volume` trait ride along only because
+		// `src/` embeds them (`TestRustInputsCoverEveryEmbeddedFile`); the scan never
+		// reads them.
+		Inputs: inputs([]string{"crates/cmdr-operations/src/**", "crates/cmdr-operations/tests/golden/**", "crates/cmdr-fs/src/volume/mod.rs"}),
 		Run:    RunOperationsLocalDiskBoundary,
 	},
 	{
