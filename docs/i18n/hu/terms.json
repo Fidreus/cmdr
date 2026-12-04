@@ -4776,5 +4776,17 @@
     "forms": "the model unused for a while → üresjáratban; a device → amikor már nincs használatban; the user → amíg épp nem vagy elfoglalt",
     "confidence": "tentative",
     "sources": "GNOME Control Center keywords (Idle → Üresjárat); Thunar (Idle Devices → üresjáratú eszközökön); MS terminology (idle timeout → üresjárati időkorlát; bare idle → inaktív)"
+  },
+  "http-header": {
+    "chosen": "fejléc",
+    "forms": "egyéni fejlécek; fejléc neve / értéke; compounds close up (fejlécnevek, fejlécértékek)",
+    "confidence": "high",
+    "sources": "Microsoft terminology (hu/microsoft-terminology/HUNGARIAN.tbx: HTTP header → HTTP-fejléc; header → fejléc)"
+  },
+  "accent": {
+    "chosen": "ékezet",
+    "forms": "an accented letter → ékezetes betű",
+    "confidence": "high",
+    "sources": "Shipped catalog (errors.listing.ambiguousName.explanation: egy ékezetes betű); the everyday Hungarian word for a diacritic"
   }
 }

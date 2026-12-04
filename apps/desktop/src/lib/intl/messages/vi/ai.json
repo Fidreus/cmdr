@@ -665,6 +665,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Các đầu đề tùy chỉnh của bạn đã chứa thông tin đăng nhập của nhà cung cấp này.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Hãy gỡ bỏ đầu đề đó bên dưới “URL điểm cuối” để dùng khóa API.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Tổ chức của bạn đã tắt AI trong Cmdr.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

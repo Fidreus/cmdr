@@ -6622,5 +6622,12 @@
     ],
     "confidence": "high",
     "sources": "macOS Finder LocalizableMerged PV5/PV56 Location (Get Info, photo metadata) → Геопозиция; MS TBX location (geographic) → местоположение"
+  },
+  "http-header": {
+    "chosen": "заголовок",
+    "accept": ["заголов"],
+    "forms": "pl. заголовки, gen. заголовка; custom headers → пользовательские заголовки",
+    "confidence": "high",
+    "sources": "Microsoft terminology (ru/microsoft-terminology/RUSSIAN.tbx: HTTP header → заголовок HTTP); git ru (git.po: header → заголовок)"
   }
 }

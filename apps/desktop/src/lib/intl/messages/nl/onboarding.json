@@ -577,6 +577,78 @@
   "@onboarding.cloudSetup.step.endpointPlaceholder": {
     "sourceHash": "dbc7343"
   },
+  "onboarding.cloudSetup.headers.title": "Aangepaste headers (optioneel)",
+  "@onboarding.cloudSetup.headers.title": {
+    "sourceHash": "b2e0269"
+  },
+  "onboarding.cloudSetup.headers.hint": "Voor een bedrijfsgateway die meer nodig heeft dan een API-sleutel, zoals Azure API Management of Cloudflare AI Gateway. Cmdr verstuurt deze headers bij elk verzoek naar dit eindpunt en bewaart de waarden bij je API-sleutel, nooit in zijn instellingenbestand.",
+  "@onboarding.cloudSetup.headers.hint": {
+    "sourceHash": "a1c11fd"
+  },
+  "onboarding.cloudSetup.headers.nameLabel": "Headernaam",
+  "@onboarding.cloudSetup.headers.nameLabel": {
+    "sourceHash": "c1dcc8f"
+  },
+  "onboarding.cloudSetup.headers.valueLabel": "Headerwaarde",
+  "@onboarding.cloudSetup.headers.valueLabel": {
+    "sourceHash": "f9a9058"
+  },
+  "onboarding.cloudSetup.headers.namePlaceholder": "Naam",
+  "@onboarding.cloudSetup.headers.namePlaceholder": {
+    "sourceHash": "dcd1d52"
+  },
+  "onboarding.cloudSetup.headers.valuePlaceholder": "Waarde",
+  "@onboarding.cloudSetup.headers.valuePlaceholder": {
+    "sourceHash": "8e37953"
+  },
+  "onboarding.cloudSetup.headers.savedPlaceholder": "Opgeslagen, typ om te vervangen",
+  "@onboarding.cloudSetup.headers.savedPlaceholder": {
+    "sourceHash": "fcb6588"
+  },
+  "onboarding.cloudSetup.headers.add": "Voeg header toe",
+  "@onboarding.cloudSetup.headers.add": {
+    "sourceHash": "1192c90"
+  },
+  "onboarding.cloudSetup.headers.remove": "Verwijder {name}",
+  "@onboarding.cloudSetup.headers.remove": {
+    "sourceHash": "e6a3c4a"
+  },
+  "onboarding.cloudSetup.headers.removeUnnamed": "Verwijder deze header",
+  "@onboarding.cloudSetup.headers.removeUnnamed": {
+    "sourceHash": "4f8e174"
+  },
+  "onboarding.cloudSetup.headers.saveFailedTitle": "Je aangepaste headers konden niet worden bewaard.",
+  "@onboarding.cloudSetup.headers.saveFailedTitle": {
+    "sourceHash": "47a93d2"
+  },
+  "onboarding.cloudSetup.headers.problem.missingName": "Voeg een naam voor deze header toe.",
+  "@onboarding.cloudSetup.headers.problem.missingName": {
+    "sourceHash": "fc375cf"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidName": "Headernamen mogen geen spaties, dubbele punten of letters met een accent bevatten.",
+  "@onboarding.cloudSetup.headers.problem.invalidName": {
+    "sourceHash": "ffdb824"
+  },
+  "onboarding.cloudSetup.headers.problem.missingValue": "Voeg een waarde voor deze header toe.",
+  "@onboarding.cloudSetup.headers.problem.missingValue": {
+    "sourceHash": "1299b34"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidValue": "Headerwaarden mogen geen regeleinden bevatten.",
+  "@onboarding.cloudSetup.headers.problem.invalidValue": {
+    "sourceHash": "355b376"
+  },
+  "onboarding.cloudSetup.headers.problem.reserved": "Cmdr stelt deze header zelf in, dus die kan hier niet staan.",
+  "@onboarding.cloudSetup.headers.problem.reserved": {
+    "sourceHash": "e7fd192"
+  },
+  "onboarding.cloudSetup.headers.problem.duplicate": "Je hebt al een header met deze naam toegevoegd.",
+  "@onboarding.cloudSetup.headers.problem.duplicate": {
+    "sourceHash": "b1abfca"
+  },
+  "onboarding.cloudSetup.headers.problem.authorizationWithApiKey": "Je API-sleutel gaat al in deze header mee. Verwijder de sleutel om je eigen waarde te versturen.",
+  "@onboarding.cloudSetup.headers.problem.authorizationWithApiKey": {
+    "sourceHash": "f23196b"
+  },
   "onboarding.cloudSetup.step.pasteKey": "Plak je API-sleutel",
   "@onboarding.cloudSetup.step.pasteKey": {
     "sourceHash": "e35b296"

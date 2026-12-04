@@ -575,6 +575,78 @@
   "@onboarding.cloudSetup.step.endpointPlaceholder": {
     "sourceHash": "dbc7343"
   },
+  "onboarding.cloudSetup.headers.title": "Encabezados personalizados (opcional)",
+  "@onboarding.cloudSetup.headers.title": {
+    "sourceHash": "b2e0269"
+  },
+  "onboarding.cloudSetup.headers.hint": "Para una puerta de enlace de empresa que necesita algo más que una clave de API, como Azure API Management o Cloudflare AI Gateway. Cmdr envía estos encabezados con cada solicitud a este punto de conexión y conserva sus valores junto a tu clave de API, nunca en su archivo de ajustes.",
+  "@onboarding.cloudSetup.headers.hint": {
+    "sourceHash": "a1c11fd"
+  },
+  "onboarding.cloudSetup.headers.nameLabel": "Nombre del encabezado",
+  "@onboarding.cloudSetup.headers.nameLabel": {
+    "sourceHash": "c1dcc8f"
+  },
+  "onboarding.cloudSetup.headers.valueLabel": "Valor del encabezado",
+  "@onboarding.cloudSetup.headers.valueLabel": {
+    "sourceHash": "f9a9058"
+  },
+  "onboarding.cloudSetup.headers.namePlaceholder": "Nombre",
+  "@onboarding.cloudSetup.headers.namePlaceholder": {
+    "sourceHash": "dcd1d52"
+  },
+  "onboarding.cloudSetup.headers.valuePlaceholder": "Valor",
+  "@onboarding.cloudSetup.headers.valuePlaceholder": {
+    "sourceHash": "8e37953"
+  },
+  "onboarding.cloudSetup.headers.savedPlaceholder": "Guardado, escribe para reemplazar",
+  "@onboarding.cloudSetup.headers.savedPlaceholder": {
+    "sourceHash": "fcb6588"
+  },
+  "onboarding.cloudSetup.headers.add": "Añadir encabezado",
+  "@onboarding.cloudSetup.headers.add": {
+    "sourceHash": "1192c90"
+  },
+  "onboarding.cloudSetup.headers.remove": "Quitar {name}",
+  "@onboarding.cloudSetup.headers.remove": {
+    "sourceHash": "e6a3c4a"
+  },
+  "onboarding.cloudSetup.headers.removeUnnamed": "Quitar este encabezado",
+  "@onboarding.cloudSetup.headers.removeUnnamed": {
+    "sourceHash": "4f8e174"
+  },
+  "onboarding.cloudSetup.headers.saveFailedTitle": "No se han podido guardar tus encabezados personalizados.",
+  "@onboarding.cloudSetup.headers.saveFailedTitle": {
+    "sourceHash": "47a93d2"
+  },
+  "onboarding.cloudSetup.headers.problem.missingName": "Añade un nombre para este encabezado.",
+  "@onboarding.cloudSetup.headers.problem.missingName": {
+    "sourceHash": "fc375cf"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidName": "Los nombres de encabezado no pueden tener espacios, dos puntos ni letras con acento.",
+  "@onboarding.cloudSetup.headers.problem.invalidName": {
+    "sourceHash": "ffdb824"
+  },
+  "onboarding.cloudSetup.headers.problem.missingValue": "Añade un valor para este encabezado.",
+  "@onboarding.cloudSetup.headers.problem.missingValue": {
+    "sourceHash": "1299b34"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidValue": "Los valores de encabezado no pueden tener saltos de línea.",
+  "@onboarding.cloudSetup.headers.problem.invalidValue": {
+    "sourceHash": "355b376"
+  },
+  "onboarding.cloudSetup.headers.problem.reserved": "Cmdr define este encabezado por su cuenta, así que no puede ir aquí.",
+  "@onboarding.cloudSetup.headers.problem.reserved": {
+    "sourceHash": "e7fd192"
+  },
+  "onboarding.cloudSetup.headers.problem.duplicate": "Ya has añadido un encabezado con este nombre.",
+  "@onboarding.cloudSetup.headers.problem.duplicate": {
+    "sourceHash": "b1abfca"
+  },
+  "onboarding.cloudSetup.headers.problem.authorizationWithApiKey": "Tu clave de API ya va en este encabezado. Quita la clave para enviar el tuyo.",
+  "@onboarding.cloudSetup.headers.problem.authorizationWithApiKey": {
+    "sourceHash": "f23196b"
+  },
   "onboarding.cloudSetup.step.pasteKey": "Pega tu clave de API",
   "@onboarding.cloudSetup.step.pasteKey": {
     "sourceHash": "e35b296"

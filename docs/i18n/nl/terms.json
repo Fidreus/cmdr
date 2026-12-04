@@ -4589,5 +4589,18 @@
     "forms": "the model unused for a while → bij inactiviteit; a device → niet bezig (Thunar)",
     "confidence": "high",
     "sources": "MS terminology (idle → niet-actief, idle timeout → time-out bij inactiviteit); KDE kwalletd6 (inactieve portefeuilles); Thunar (apparaten die niet bezig zijn)"
+  },
+  "http-header": {
+    "chosen": "header",
+    "accept": ["headers", "Header"],
+    "forms": "de header, pl. headers; compounds close up (headernaam, headerwaarde)",
+    "confidence": "high",
+    "sources": "Microsoft terminology (nl/microsoft-terminology/DUTCH.tbx: HTTP header → HTTP-header; header → header)"
+  },
+  "accent": {
+    "chosen": "accent",
+    "forms": "an accented letter → letter met een accent",
+    "confidence": "high",
+    "sources": "Shipped catalog (errors.listing.ambiguousName.explanation: een letter met een accent)"
   }
 }

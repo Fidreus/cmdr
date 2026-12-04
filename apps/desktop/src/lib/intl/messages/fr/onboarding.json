@@ -575,6 +575,78 @@
   "@onboarding.cloudSetup.step.endpointPlaceholder": {
     "sourceHash": "dbc7343"
   },
+  "onboarding.cloudSetup.headers.title": "En-têtes personnalisés (facultatif)",
+  "@onboarding.cloudSetup.headers.title": {
+    "sourceHash": "b2e0269"
+  },
+  "onboarding.cloudSetup.headers.hint": "Pour une passerelle d’entreprise qui demande plus qu’une clé d’API, comme Azure API Management ou Cloudflare AI Gateway. Cmdr envoie ces en-têtes avec chaque requête vers ce point de terminaison et conserve leurs valeurs avec votre clé d’API, jamais dans son fichier de réglages.",
+  "@onboarding.cloudSetup.headers.hint": {
+    "sourceHash": "a1c11fd"
+  },
+  "onboarding.cloudSetup.headers.nameLabel": "Nom de l’en-tête",
+  "@onboarding.cloudSetup.headers.nameLabel": {
+    "sourceHash": "c1dcc8f"
+  },
+  "onboarding.cloudSetup.headers.valueLabel": "Valeur de l’en-tête",
+  "@onboarding.cloudSetup.headers.valueLabel": {
+    "sourceHash": "f9a9058"
+  },
+  "onboarding.cloudSetup.headers.namePlaceholder": "Nom",
+  "@onboarding.cloudSetup.headers.namePlaceholder": {
+    "sourceHash": "dcd1d52"
+  },
+  "onboarding.cloudSetup.headers.valuePlaceholder": "Valeur",
+  "@onboarding.cloudSetup.headers.valuePlaceholder": {
+    "sourceHash": "8e37953"
+  },
+  "onboarding.cloudSetup.headers.savedPlaceholder": "Enregistrée, saisissez pour la remplacer",
+  "@onboarding.cloudSetup.headers.savedPlaceholder": {
+    "sourceHash": "fcb6588"
+  },
+  "onboarding.cloudSetup.headers.add": "Ajouter un en-tête",
+  "@onboarding.cloudSetup.headers.add": {
+    "sourceHash": "1192c90"
+  },
+  "onboarding.cloudSetup.headers.remove": "Retirer {name}",
+  "@onboarding.cloudSetup.headers.remove": {
+    "sourceHash": "e6a3c4a"
+  },
+  "onboarding.cloudSetup.headers.removeUnnamed": "Retirer cet en-tête",
+  "@onboarding.cloudSetup.headers.removeUnnamed": {
+    "sourceHash": "4f8e174"
+  },
+  "onboarding.cloudSetup.headers.saveFailedTitle": "Impossible d’enregistrer vos en-têtes personnalisés.",
+  "@onboarding.cloudSetup.headers.saveFailedTitle": {
+    "sourceHash": "47a93d2"
+  },
+  "onboarding.cloudSetup.headers.problem.missingName": "Ajoutez un nom pour cet en-tête.",
+  "@onboarding.cloudSetup.headers.problem.missingName": {
+    "sourceHash": "fc375cf"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidName": "Les noms d’en-tête ne peuvent pas contenir d’espaces, de deux-points ni de lettres accentuées.",
+  "@onboarding.cloudSetup.headers.problem.invalidName": {
+    "sourceHash": "ffdb824"
+  },
+  "onboarding.cloudSetup.headers.problem.missingValue": "Ajoutez une valeur pour cet en-tête.",
+  "@onboarding.cloudSetup.headers.problem.missingValue": {
+    "sourceHash": "1299b34"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidValue": "Les valeurs d’en-tête ne peuvent pas contenir de retours à la ligne.",
+  "@onboarding.cloudSetup.headers.problem.invalidValue": {
+    "sourceHash": "355b376"
+  },
+  "onboarding.cloudSetup.headers.problem.reserved": "Cmdr définit lui-même cet en-tête, qui ne peut donc pas figurer ici.",
+  "@onboarding.cloudSetup.headers.problem.reserved": {
+    "sourceHash": "e7fd192"
+  },
+  "onboarding.cloudSetup.headers.problem.duplicate": "Vous avez déjà ajouté un en-tête avec ce nom.",
+  "@onboarding.cloudSetup.headers.problem.duplicate": {
+    "sourceHash": "b1abfca"
+  },
+  "onboarding.cloudSetup.headers.problem.authorizationWithApiKey": "Votre clé d’API passe déjà dans cet en-tête. Retirez la clé pour envoyer le vôtre.",
+  "@onboarding.cloudSetup.headers.problem.authorizationWithApiKey": {
+    "sourceHash": "f23196b"
+  },
   "onboarding.cloudSetup.step.pasteKey": "Collez votre clé d’API",
   "@onboarding.cloudSetup.step.pasteKey": {
     "sourceHash": "e35b296"

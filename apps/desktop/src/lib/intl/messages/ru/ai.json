@@ -664,6 +664,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Ваши пользовательские заголовки уже содержат учетные данные этого поставщика.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Удалите этот заголовок из списка под полем «URL сервиса», чтобы использовать API-ключ.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Ваша организация выключила ИИ в Cmdr.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

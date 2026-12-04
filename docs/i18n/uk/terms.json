@@ -5200,5 +5200,12 @@
     ],
     "confidence": "high",
     "sources": "macOS Finder PV56/PV5 Location (photo info) → «Геопозиція»; uk catalog: aboutThis.verdict.given.cameraDetails and ai.cloudConsent.aboutThis.lookInside say «без геопозиції», ai.cloudConsent.askCmdr.item.contents «місце зйомки»"
+  },
+  "http-header": {
+    "chosen": "заголовок",
+    "accept": ["заголов"],
+    "forms": "pl. заголовки, gen. заголовка; custom headers → власні заголовки",
+    "confidence": "high",
+    "sources": "Microsoft terminology (uk/microsoft-terminology/UKRAINIAN.tbx: header → заголовок); git uk (git.po: header → заголовок)"
   }
 }

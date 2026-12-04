@@ -664,6 +664,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Ваші власні заголовки вже містять облікові дані цього постачальника.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Вилучіть цей заголовок під полем «URL-адреса кінцевої точки», щоб використовувати ключ API.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Ваша установа вимкнула ШІ в Cmdr.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

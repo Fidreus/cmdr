@@ -667,6 +667,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Deine eigenen Header enthalten bereits die Anmeldedaten dieses Anbieters.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Entferne diesen Header unter „Endpunkt-URL“, um einen API-Schlüssel zu verwenden.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Deine Organisation hat die KI in Cmdr ausgeschaltet.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

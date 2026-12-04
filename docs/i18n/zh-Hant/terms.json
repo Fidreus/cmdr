@@ -5042,5 +5042,17 @@
     "forms": "the model unused for a while → 閒置時; a device or the user → 閒下來 (casual)",
     "confidence": "high",
     "sources": "MS terminology zh-Hant (idle → 閒置, idle time → 閒置時間); Thunar zh-TW (閒置裝置); KDE kwalletd6 zh-TW (閒置的錢包); GNOME keywords zh-TW (閒置)"
+  },
+  "http-header": {
+    "chosen": "標頭",
+    "forms": "自訂標頭; 標頭名稱 / 標頭值",
+    "avoid": [
+      {
+        "form": "標題",
+        "why": "a heading or title; MS lists it for the document sense"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft terminology (zh-Hant/microsoft-terminology/CHINESE (TRADITIONAL).tbx: HTTP header → HTTP 標頭, HKG and TWN)"
   }
 }

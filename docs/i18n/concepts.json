@@ -4701,5 +4701,10 @@
     "match": ["system drive", "system disk"],
     "sense": "The drive Windows (system drive) or Linux (system disk) runs from: the other systems' counterpart of the macOS startup disk.",
     "distinct": ["startup-disk"]
+  },
+  "http-header": {
+    "en": "header",
+    "match": ["header", "headers"],
+    "sense": "An HTTP header: a name and a value Cmdr sends with each request to an AI endpoint (the custom-headers editor, the Authorization header)."
   }
 }

@@ -667,6 +667,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Vaše vlastní hlavičky už obsahují přihlašovací údaje tohoto poskytovatele.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Pokud chcete použít klíč API, odstraňte tuto hlavičku pod polem „Adresa URL koncového bodu“.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Vaše organizace vypnula AI v Cmdru.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

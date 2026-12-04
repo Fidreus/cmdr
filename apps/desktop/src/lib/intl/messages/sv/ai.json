@@ -667,6 +667,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Dina anpassade huvuden innehåller redan inloggningsuppgifterna för den här leverantören.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Ta bort det huvudet under ”Slutpunkts-URL” för att använda en API-nyckel.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Din organisation har stängt av AI i Cmdr.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

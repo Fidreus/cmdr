@@ -665,6 +665,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "你的自訂標頭已經帶有這個提供者的登入資訊。",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "要使用 API 金鑰，請移除「端點網址」下方的那個標頭。",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "你的組織已關閉 Cmdr 的 AI。",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

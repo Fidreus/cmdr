@@ -664,6 +664,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Vos en-têtes personnalisés contiennent déjà les identifiants de ce fournisseur.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Retirez cet en-tête sous « URL du point de terminaison » pour utiliser une clé d’API.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Votre organisation a désactivé l’IA dans Cmdr.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

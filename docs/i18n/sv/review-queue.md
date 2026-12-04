@@ -63,6 +63,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **Tell me about this coinages** (`aboutThis.*`): `AI-kommentar` (AI take), `noterade` / `notering` (recorded /
   record), `en närmare titt` (deeper read), `notariseringsintyg` (no pile hit for the ticket), and `Vikt` as the
   Importance row label (ruling `vikt`, but a bare label may read as weight). Confirm all read naturally on the card.
+- **HTTP header** (`onboarding.cloudSetup.headers.*`, `ai.secretError.authorizationHeader*`): `huvud` (MS, git), but
+  developers often say `header`; `Anpassade huvuden` may read oddly. Confirm, or switch to the loanword (`http-header`).
 
 ## Phrasing and tone
 

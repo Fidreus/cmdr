@@ -665,6 +665,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Az egyéni fejléceid már tartalmazzák ennek a szolgáltatónak a hitelesítő adatait.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Az API-kulcs használatához távolítsd el ezt a fejlécet a „Végpont URL-címe” mező alatt.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "A szervezeted kikapcsolta az AI-t a Cmdrben.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

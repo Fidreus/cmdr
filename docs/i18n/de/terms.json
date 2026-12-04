@@ -4764,5 +4764,17 @@
     "forms": "without its location → ohne Aufnahmeort; camera details and location → die Kameraangaben und der Aufnahmeort",
     "confidence": "high",
     "sources": "catalog, three keys agree (ai.cloudConsent.aboutThis.lookInside, ai.cloudConsent.askCmdr.item.contents, aboutThis.verdict.given.cameraDetails); the pile's Location → Ort / Standort (Finder) is the file-place or device sense, so the photo's GPS place takes the photo word"
+  },
+  "http-header": {
+    "chosen": "Header",
+    "forms": "m., pl. Header: eigene Header; compounds hyphenate (Header-Name, Header-Wert)",
+    "avoid": [
+      {
+        "form": "Kopfzeile",
+        "why": "the page-header sense (a document's top line), not an HTTP header"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft terminology (de/microsoft-terminology/GERMAN.tbx: HTTP header → HTTP-Header; header → Header); git de (git.po: header → Header)"
   }
 }

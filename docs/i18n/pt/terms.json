@@ -4259,5 +4259,12 @@
     "forms": "the model unused for a while → quando estiver ocioso",
     "confidence": "high",
     "sources": "MS terminology pt-BR (idle → ocioso); Thunar (dispositivos ociosos); KDE kwalletd6 (carteiras ociosas); GNOME keywords (Inativo)"
+  },
+  "http-header": {
+    "chosen": "cabeçalho",
+    "accept": ["cabeçalhos"],
+    "forms": "m.: cabeçalhos personalizados; nome do cabeçalho",
+    "confidence": "high",
+    "sources": "Microsoft terminology (pt-BR/microsoft-terminology/PORTUGUESE (BRAZIL).tbx: HTTP header → cabeçalho HTTP); git pt-BR (git.po: header → cabeçalho)"
   }
 }

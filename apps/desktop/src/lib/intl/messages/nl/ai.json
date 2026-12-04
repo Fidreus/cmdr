@@ -671,6 +671,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Je aangepaste headers bevatten al de inloggegevens van deze aanbieder.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Verwijder die header onder ‘Eindpunt-URL’ om een API-sleutel te gebruiken.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Je organisatie heeft AI in Cmdr uitgezet.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

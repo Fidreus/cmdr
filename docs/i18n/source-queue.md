@@ -60,6 +60,10 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   "on {volumeName}" would say which (pt wrote it so). (pt)
 - `fileExplorer.shareParentRow.hint`: "Don't want it here?" leaves "it" (the `..` row) to the description; fr, ru, and
   sv named the row. English could say "Don't want the “..” row here?" (fr, ru, sv)
+- Custom-headers editor (`onboarding.cloudSetup.headers.*`, `ai.secretError.authorizationHeader*`): no screenshot, and
+  the hint's "Cmdr sends them" points at the heading in another key; every locale wrote "these headers". (all)
+- `onboarding.cloudSetup.headers.problem.authorizationWithApiKey`: "to send your own" leaves "own what" open; every
+  locale but es, fr, and pt added "value". "to send your own Authorization value" would settle it. (all)
 
 ## For the next translator pass
 
@@ -127,3 +131,6 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   zh)
 - `i18n:apply` `keep`: warn when the English diff adds a ruled concept the kept value lacks; ru's keep passed until the
   termbase check caught the missing `transfer`. (ru)
+- "No concept yet": the brief lists 15 keys hitting "header" but doesn't say whether to create the concept; this run
+  added `http-header` plus 13 rulings, which took 13 `apply-terms` calls (no shell loop allowed). An
+  `apply-terms --lang all --patch <file keyed by tag>` would make it one. (all, batch four)

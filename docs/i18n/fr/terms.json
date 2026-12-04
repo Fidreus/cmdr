@@ -4550,5 +4550,12 @@
     "forms": "the model unused for a while → en cas d’inactivité; a device done with its transfer → quand il n’est plus occupé",
     "confidence": "high",
     "sources": "MS terminology (idle → inactif, idle timeout → délai d’inactivité); Thunar (périphériques inactifs); KDE kwalletd6 (portefeuilles inactifs)"
+  },
+  "http-header": {
+    "chosen": "en-tête",
+    "accept": ["en-têtes"],
+    "forms": "m.: en-têtes personnalisés; nom de l’en-tête; noms d’en-tête",
+    "confidence": "high",
+    "sources": "Microsoft terminology (fr/microsoft-terminology/FRENCH.tbx: header → en-tête); git fr (git.po: header → en-tête)"
   }
 }

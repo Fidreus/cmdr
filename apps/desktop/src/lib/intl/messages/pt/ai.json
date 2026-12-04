@@ -664,6 +664,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Seus cabeçalhos personalizados já levam as credenciais deste provedor.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Remova esse cabeçalho abaixo de “URL do ponto de extremidade” para usar uma chave de API.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Sua organização desativou a IA no Cmdr.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

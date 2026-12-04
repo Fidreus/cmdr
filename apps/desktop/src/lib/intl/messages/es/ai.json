@@ -665,6 +665,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "Tus encabezados personalizados ya llevan las credenciales de este proveedor.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Quita ese encabezado debajo de “URL del punto de conexión” para usar una clave de API.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "Tu organización ha desactivado la IA en Cmdr.",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

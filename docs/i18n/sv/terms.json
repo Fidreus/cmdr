@@ -4333,5 +4333,13 @@
     "forms": "the model unused for a while → vid inaktivitet; a device → när den inte används; the user → tills du inte är upptagen",
     "confidence": "high",
     "sources": "MS terminology (idle → inaktiv, idle timeout → tidsgräns för inaktivitet); Thunar (inaktiva enheter); GNOME keywords (inaktiv); KDE kwalletd6 (utan aktivitet)"
+  },
+  "http-header": {
+    "chosen": "huvud",
+    "accept": ["huvuden", "huvudet", "huvudena"],
+    "forms": "n.: ett huvud, huvudet, pl. huvuden; Huvudets namn / värde; custom headers → anpassade huvuden",
+    "confidence": "tentative",
+    "sources": "Microsoft terminology (sv/microsoft-terminology/SWEDISH.tbx: header, the information-structure sense → huvud; rubrik is the heading sense); git sv (git.po: header → huvud)",
+    "note": "Swedish developers often say header; huvud follows MS and git. A native reviewer may prefer HTTP-huvud or the loanword."
   }
 }

@@ -665,6 +665,14 @@
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
   },
+  "ai.secretError.authorizationHeaderTitle": "你的自定义标头已经包含这个提供方的凭证。",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "要使用 API 密钥，请移除“端点 URL”下方的那个标头。",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
+  },
   "ai.managed.aiOff": "你的组织关闭了 Cmdr 中的 AI。",
   "@ai.managed.aiOff": {
     "sourceHash": "25b7aef"

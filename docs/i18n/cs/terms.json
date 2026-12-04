@@ -4928,5 +4928,12 @@
     "forms": "Couldn’t start → Nepodařilo se spustit; until you start it → dokud ho nespustíte; the button Start server → Spustit server",
     "confidence": "tentative",
     "sources": "Cmdr catalog (ai.local.startServer Spustit server, ai.local.statusStarting Spouštění…)"
+  },
+  "http-header": {
+    "chosen": "hlavička",
+    "accept": ["hlavič"],
+    "forms": "f.: pl. hlavičky, gen. pl. hlaviček; custom headers → vlastní hlavičky",
+    "confidence": "high",
+    "sources": "Microsoft terminology (cs/microsoft-terminology/CZECH.tbx: HTTP header → hlavička protokolu HTTP; header, the information-structure sense → hlavička)"
   }
 }

@@ -4458,5 +4458,18 @@
     "forms": "the model unused for a while → cuando esté inactivo; noun → inactividad; the user idle → cuando dejes de usar el Mac",
     "confidence": "high",
     "sources": "MS terminology (idle → inactivo); Thunar (Idle Devices → dispositivos inactivos); GNOME Control Center keywords (Idle → inactivo)"
+  },
+  "http-header": {
+    "chosen": "encabezado",
+    "accept": ["encabezados"],
+    "forms": "m.: encabezados personalizados; nombre del encabezado",
+    "avoid": [
+      {
+        "form": "cabecera",
+        "why": "MS gives encabezado in every region, ESP and 419 included (one form serves the es-419 overlay too)"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft terminology (es/microsoft-terminology/SPANISH.tbx: HTTP header → encabezado HTTP, ESP and 419 alike)"
   }
 }
