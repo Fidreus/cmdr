@@ -67,7 +67,8 @@ doesn't expose).
 
 The App, **`cmdr-renovate-finisher`** (created 2026-12-04):
 
-- **Ids**: App ID 6064135 in repo variable `RENOVATE_FINISHER_APP_ID`; private key in secret
+- **Ids**: Client ID `Iv23liAvIboS5Em3kllB` in repo variable `RENOVATE_FINISHER_CLIENT_ID`, which the token step reads
+  (App ID 6064135 also sits in `RENOVATE_FINISHER_APP_ID`, for reference only); private key in secret
   `RENOVATE_FINISHER_PRIVATE_KEY`. Its bot is `cmdr-renovate-finisher[bot]`, user 364988125, committing as
   `364988125+cmdr-renovate-finisher[bot]@users.noreply.github.com`.
 - **Permissions**: Contents read and write, Metadata read, nothing else; installed on `getcmdr/cmdr` only. The workflow
