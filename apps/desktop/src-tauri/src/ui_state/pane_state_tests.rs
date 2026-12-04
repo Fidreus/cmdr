@@ -324,12 +324,16 @@ fn test_large_file_count() {
         listing: Default::default(),
     };
 
-    // Should serialize reasonably fast
-    let start = std::time::Instant::now();
+    // Should serialize reasonably fast. CPU time this thread spent, ❌ never wall time: a
+    // busy machine preempts the thread mid-serialize, and the wall clock read 102–113 ms
+    // in CI for work that costs a few, while the thread's own CPU clock only counts the
+    // serializing.
+    let cpu = || cmdr_fs::thread_cpu::current_thread_cpu_time().expect("the thread CPU clock reads");
+    let start = cpu();
     let json = serde_json::to_value(&state).unwrap();
-    let elapsed = start.elapsed();
+    let spent = cpu() - start;
 
-    assert!(elapsed.as_millis() < 100, "Serialization took too long: {:?}", elapsed);
+    assert!(spent.as_millis() < 100, "Serialization took too long: {spent:?} of CPU");
     assert_eq!(json["files"].as_array().unwrap().len(), 1000);
 }
 

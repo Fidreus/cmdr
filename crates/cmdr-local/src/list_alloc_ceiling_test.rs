@@ -28,8 +28,15 @@ const LOCAL_CEILING: u64 = 13;
     ignore = "unmeasured on Windows: pin LOCAL_CEILING from a Windows run first"
 )]
 fn a_local_listing_costs_at_most_its_pinned_allocations_per_entry() {
+    // ONE blocking thread: the listing hops to `spawn_blocking`, and the pool spawns a
+    // second thread when the first hasn't parked yet as the next listing arrives. A
+    // thread spawn costs about five allocations, and the counter sees the whole process,
+    // so on a busy machine the fixed cost of one listing but not the other grew by a
+    // spawn (CI read 17–18 against 13; 3 of 6,000 counts under a 20-process CPU stress,
+    // 0 of 6,000 with this cap, 2026-12-04). With one thread, a busy one queues the task.
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
+        .max_blocking_threads(1)
         .build()
         .expect("a runtime");
     let empty = AppTestDir::new("alloc_ceiling_empty");

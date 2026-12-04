@@ -60,6 +60,10 @@ unsafe impl GlobalAlloc for CountingAllocator {
 
 /// `work`'s result and how many allocations the process made while it ran. Reads zero
 /// unless the test binary installed [`CountingAllocator`].
+///
+/// The whole process counts, so ❌ never let `work` decide on timing whether to spawn a
+/// thread: a tokio runtime's blocking pool spawns one when its thread is still busy, so
+/// the measuring runtime needs `max_blocking_threads(1)`.
 pub fn allocations_during<T>(work: impl FnOnce() -> T) -> (T, u64) {
     ALLOCATIONS.store(0, Ordering::SeqCst);
     COUNTING.store(true, Ordering::SeqCst);
