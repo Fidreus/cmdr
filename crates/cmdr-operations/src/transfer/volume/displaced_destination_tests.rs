@@ -183,6 +183,69 @@ async fn a_rename_aside_whose_reply_was_lost_settles_as_set_aside() {
     assert!(!share.records(&aside), "nothing left recorded once it's home");
 }
 
+/// ❗ The share drops as the original goes back and doesn't return: it waits
+/// at its aside for the share's next arrival, and the reason says so, so the
+/// dialog tells the person Cmdr puts it back by itself.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_original_the_dropped_share_kept_at_its_aside_is_named_as_an_interrupted_replace() {
+    let share = share("displaced-restore-cut-off", Meanwhile::StaysGone).await;
+    share.nas.drop_at_rename(1, RenameDrop::BeforeTheServerSeesIt);
+    let displaced = share
+        .displace()
+        .await
+        .expect("the aside lands")
+        .expect("it was set aside");
+    let aside = share.the_aside().await;
+
+    let kept = displaced.restore(&share.volume()).await;
+
+    assert_eq!(
+        kept,
+        Some(KeptAside {
+            at: aside.clone(),
+            reason: KeptAsideReason::ReplaceInterrupted,
+        })
+    );
+    assert!(share.records(&aside), "the record waits for the arrival sweep");
+    share.arrives().await;
+    wait_until_async(WAIT, "the arrival sweep to put the file back", || {
+        share.ledger.live_paths().is_empty()
+    })
+    .await;
+    assert_eq!(
+        share.original().await.as_deref(),
+        Some(BYTES),
+        "Cmdr put it back by itself"
+    );
+}
+
+/// A folder holds the name when the original goes back: it's kept beside it
+/// under a ` (recovered)` name, for the person to rename back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_original_whose_name_a_folder_took_is_named_as_folder_took_name() {
+    let share = share("displaced-restore-name-taken", Meanwhile::ComesBack).await;
+    let displaced = share
+        .displace()
+        .await
+        .expect("the aside lands")
+        .expect("it was set aside");
+    share
+        .inner
+        .create_directory(AppPath::from_normalized(ORIGINAL).expect("a canonical path"))
+        .await
+        .unwrap();
+
+    let kept = displaced.restore(&share.volume()).await;
+
+    assert_eq!(
+        kept,
+        Some(KeptAside {
+            at: PathBuf::from("/photos/holiday (recovered).jpg"),
+            reason: KeptAsideReason::FolderTookName,
+        })
+    );
+}
+
 /// The drop hit before the server saw the rename: once the share is back, the
 /// file is still at its name, so the rename runs again.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

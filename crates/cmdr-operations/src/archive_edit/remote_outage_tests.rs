@@ -25,7 +25,7 @@ use crate::state::WriteOperationState;
 use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::volume::{FaultyOp, FaultyVolume};
-use crate::types::{RecoveredOriginal, WriteOperationError};
+use crate::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
 use cmdr_archive::mutator::{self, AddEntry, AddSource, Changeset, MutationHooks};
 use cmdr_fs::ignore_poison::IgnorePoison as _;
 use cmdr_fs::testing::wait_until_async;
@@ -445,7 +445,14 @@ async fn a_share_that_stays_gone_after_the_move_aside_keeps_the_original_for_its
                 matches!(*cause, WriteOperationError::ServerConnectionLost { .. }),
                 "the connection is still the cause: {cause:?}"
             );
-            assert_eq!(recovered, [RecoveredOriginal::new(Path::new(ARCHIVE), &aside)]);
+            assert_eq!(
+                recovered,
+                [RecoveredOriginal::new(
+                    Path::new(ARCHIVE),
+                    &aside,
+                    KeptAsideReason::ReplaceInterrupted
+                )]
+            );
         }
         other => panic!("the failure names where the original archive is: {other:?}"),
     }
@@ -466,7 +473,11 @@ async fn a_cancel_while_the_swap_waits_after_the_move_aside_keeps_the_original()
     let aside = assert_original_kept_aside(&ran).await;
     assert_eq!(
         summary.recovered,
-        [RecoveredOriginal::new(Path::new(ARCHIVE), &aside)],
+        [RecoveredOriginal::new(
+            Path::new(ARCHIVE),
+            &aside,
+            KeptAsideReason::ReplaceInterrupted
+        )],
         "the cancel names where the original archive is"
     );
     assert!(

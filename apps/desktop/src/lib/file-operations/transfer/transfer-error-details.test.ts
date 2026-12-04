@@ -178,8 +178,8 @@ describe('getTechnicalDetails: variants with their own lines', () => {
     const error: WriteOperationError = {
       type: 'originals_kept_aside',
       recovered: [
-        { path: '/dst/x', keptAt: '/dst/x (recovered)' },
-        { path: '/dst/y', keptAt: '/dst/y (recovered)' },
+        { path: '/dst/x', keptAt: '/dst/x (recovered)', reason: 'folderTookName' },
+        { path: '/dst/y', keptAt: '/dst/y (recovered)', reason: 'folderTookName' },
       ],
       cause: { type: 'write_error', path: '/dst/x/inner', message: 'disk said no' },
     }

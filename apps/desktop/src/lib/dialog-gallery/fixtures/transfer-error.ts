@@ -442,6 +442,7 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
         {
           path: '/Volumes/archive/documents/reports/2026-annual-report',
           keptAt: '/Volumes/archive/documents/reports/2026-annual-report (recovered)',
+          reason: 'folderTookName',
         },
       ],
     },

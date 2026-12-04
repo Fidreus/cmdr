@@ -1364,7 +1364,7 @@ const cases: Case[] = [
     error: {
       type: 'originals_kept_aside',
       cause: { type: 'source_not_found', path: '/src/thing/b.txt' },
-      recovered: [{ path: '/dst/thing', keptAt: '/dst/thing (recovered)' }],
+      recovered: [{ path: '/dst/thing', keptAt: '/dst/thing (recovered)', reason: 'folderTookName' }],
     },
     expected: {
       title: 'Your file is under a new name',
@@ -1380,8 +1380,8 @@ const cases: Case[] = [
       type: 'originals_kept_aside',
       cause: { type: 'insufficient_space', required: REQUIRED, available: AVAILABLE, volumeName: null },
       recovered: [
-        { path: '/dst/one', keptAt: '/dst/one (recovered)' },
-        { path: '/dst/two', keptAt: '/dst/two (recovered)' },
+        { path: '/dst/one', keptAt: '/dst/one (recovered)', reason: 'folderTookName' },
+        { path: '/dst/two', keptAt: '/dst/two (recovered)', reason: 'folderTookName' },
       ],
     },
     expected: {
@@ -1389,6 +1389,62 @@ const cases: Case[] = [
       message: `Folders took the names of 2 of your files, so those files are now under new names. Nothing was thrown away; the technical details below list every one. This needs up to ${requiredSize}, and the destination has ${availableSize} free.`,
       suggestion:
         'Check the details below for where each file is. Once you’ve moved the folders out of the way, you can rename them back. Files already at the destination may mean the copy needs less space. If the destination fills up, Cmdr stops and tells you. To be safe, free up some space or choose a different location.',
+    },
+  },
+  {
+    name: 'originals_kept_aside (one, the share dropped mid-replace)',
+    error: {
+      type: 'originals_kept_aside',
+      cause: { type: 'server_connection_lost', path: '/nas/photos/a.jpg', volumeName: 'Testnas', gaveUpAfterSecs: 900 },
+      recovered: [
+        {
+          path: '/nas/photos/a.jpg',
+          keptAt: '/nas/photos/a.jpg.cmdr-temp-00000000-0000-0000-0000-000000000001',
+          reason: 'replaceInterrupted',
+        },
+      ],
+    },
+    expected: {
+      title: 'Your file is under a new name',
+      message: `The connection dropped while Cmdr was replacing /nas/photos/a.jpg, so your original file is now at /nas/photos/a.jpg.cmdr-temp-00000000-0000-0000-0000-000000000001. Nothing was thrown away. Cmdr waited ${fifteenMinutes} for Testnas to come back, then stopped. It was copying a.jpg.`,
+      suggestion:
+        'Cmdr puts it back by itself the next time it reaches the share. To check it now, open /nas/photos/a.jpg.cmdr-temp-00000000-0000-0000-0000-000000000001. Check that the server is on and your network is up, then try again. Files that finished copying are already there.',
+    },
+  },
+  {
+    name: 'originals_kept_aside (many, the share dropped mid-replace)',
+    error: {
+      type: 'originals_kept_aside',
+      cause: { type: 'server_connection_lost', path: '/nas/photos/a.jpg', volumeName: 'Testnas', gaveUpAfterSecs: 900 },
+      recovered: [
+        { path: '/nas/a.jpg', keptAt: '/nas/a.jpg.cmdr-temp-1', reason: 'replaceInterrupted' },
+        { path: '/nas/b.jpg', keptAt: '/nas/b.jpg.cmdr-temp-2', reason: 'replaceInterrupted' },
+      ],
+    },
+    expected: {
+      title: 'Your file is under a new name',
+      message: `The connection dropped while Cmdr was replacing 2 files, so their originals are now under temporary names. Nothing was thrown away; the technical details below list every one. Cmdr waited ${fifteenMinutes} for Testnas to come back, then stopped. It was copying a.jpg.`,
+      suggestion:
+        'Cmdr puts them back by itself the next time it reaches the share. To check them now, see the technical details below for where each file is. Check that the server is on and your network is up, then try again. Files that finished copying are already there.',
+    },
+  },
+  {
+    // A mixed list takes the folder copy: "rename them back" is safe for both.
+    name: 'originals_kept_aside (many, one folder and one dropped share)',
+    error: {
+      type: 'originals_kept_aside',
+      cause: { type: 'source_not_found', path: '/src/thing/b.txt' },
+      recovered: [
+        { path: '/dst/one', keptAt: '/dst/one (recovered)', reason: 'folderTookName' },
+        { path: '/dst/two', keptAt: '/dst/two.cmdr-temp-1', reason: 'replaceInterrupted' },
+      ],
+    },
+    expected: {
+      title: 'Your file is under a new name',
+      message:
+        'Folders took the names of 2 of your files, so those files are now under new names. Nothing was thrown away; the technical details below list every one. The file or folder you tried to copy no longer exists.',
+      suggestion:
+        'Check the details below for where each file is. Once you’ve moved the folders out of the way, you can rename them back. It may have been moved, renamed, or deleted. Try refreshing the file list.',
     },
   },
   {

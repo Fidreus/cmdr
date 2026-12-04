@@ -648,8 +648,9 @@ async fn an_outage_that_outlasts_the_wait_after_the_move_aside_keeps_the_origina
         }
         let aside = ran.assert_original_kept_aside().await;
         assert!(
-            recovered.iter().any(|original| Path::new(&original.kept_at) == aside),
-            "{label}: the failure names {aside:?}, got {recovered:?}"
+            recovered.iter().any(|original| Path::new(&original.kept_at) == aside
+                && original.reason == crate::types::KeptAsideReason::ReplaceInterrupted),
+            "{label}: the failure names {aside:?} as an interrupted replace, got {recovered:?}"
         );
         ran.assert_the_arrival_puts_the_original_back(&aside).await;
     }

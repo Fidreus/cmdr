@@ -28,9 +28,8 @@ use super::super::super::manager;
 use super::super::super::state::WriteOperationState;
 use super::super::super::transfer_tree::{TreeLanding, TreeOrder, from_sources};
 use super::super::super::types::{
-    CancelRollback, RecoveredOriginal, SourceItemOutcome, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent,
-    WriteErrorEvent, WriteOperationError, WriteOperationPhase, WriteOperationStartResult, WriteOperationType,
-    WriteSourceItemDoneEvent,
+    CancelRollback, SourceItemOutcome, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
+    WriteOperationError, WriteOperationPhase, WriteOperationStartResult, WriteOperationType, WriteSourceItemDoneEvent,
 };
 use super::super::transfer_driver::{
     ConflictDecision, ConflictDecisionInput, DriverConfig, PostLoopIntent, ResolveFut, TransferContext, TransferFut,
@@ -867,9 +866,9 @@ pub async fn move_within_same_volume_with_progress(
                             None => cause,
                             // It couldn't go home, so the failure has to say
                             // where their file actually is.
-                            Some(kept_at) => WriteOperationError::OriginalsKeptAside {
+                            Some(kept) => WriteOperationError::OriginalsKeptAside {
                                 cause: Box::new(cause),
-                                recovered: vec![RecoveredOriginal::new(&dest_item_path, &kept_at)],
+                                recovered: vec![kept.of(&dest_item_path)],
                             },
                         });
                     }

@@ -14,7 +14,7 @@ use cmdr_fs::staging::StagingTemp;
 use super::host::{AsideAttempt, OperationErrorReport};
 use super::in_flight_temps::{self, ItemKind, TrackedRecord};
 use super::state::WriteOperationState;
-use super::types::{RecoveredOriginal, WriteOperationError};
+use super::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
 use super::unique_name::{NameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling};
 
 /// `rename(2)` that fails with `AlreadyExists` instead of clobbering `dest`.
@@ -123,7 +123,7 @@ impl DisplacedEntry {
             match rename_no_replace(self.aside.path(), &candidate) {
                 Ok(()) => {
                     in_flight_temps::retire(&self.state, &self.record);
-                    return RecoveredOriginal::new(&self.original, &candidate);
+                    return RecoveredOriginal::new(&self.original, &candidate, KeptAsideReason::FolderTookName);
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
                 Err(e) => {
@@ -137,7 +137,7 @@ impl DisplacedEntry {
                             error: e.to_string(),
                         });
                     in_flight_temps::keep_for_arrival(&self.state, self.record.clone());
-                    return RecoveredOriginal::new(&self.original, self.aside.path());
+                    return RecoveredOriginal::new(&self.original, self.aside.path(), KeptAsideReason::FolderTookName);
                 }
             }
             if candidates.attempts() >= RESCUE_NAME_ATTEMPTS {
@@ -146,7 +146,7 @@ impl DisplacedEntry {
                     LogPrivate::path(&recovered)
                 );
                 in_flight_temps::keep_for_arrival(&self.state, self.record.clone());
-                return RecoveredOriginal::new(&self.original, self.aside.path());
+                return RecoveredOriginal::new(&self.original, self.aside.path(), KeptAsideReason::FolderTookName);
             }
             candidate = candidates.current();
             candidates.advance();

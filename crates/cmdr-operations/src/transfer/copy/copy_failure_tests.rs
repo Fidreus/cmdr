@@ -343,6 +343,12 @@ fn a_failed_folder_over_file_overwrite_names_the_recovered_path() {
         vec![dst_dir.join("thing (recovered)").display().to_string()],
         "the recovered path is what the user needs to find their file"
     );
+    assert!(
+        recovered
+            .iter()
+            .all(|r| r.reason == crate::types::KeptAsideReason::FolderTookName),
+        "a folder took the name, so the dialog says so: {recovered:?}"
+    );
     assert_eq!(
         recovered[0].path,
         dst_dir.join("thing").display().to_string(),

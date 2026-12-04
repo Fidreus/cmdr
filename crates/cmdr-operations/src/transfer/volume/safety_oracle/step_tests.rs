@@ -183,6 +183,7 @@ fn clause_1_a_rescue_name_counts_only_when_the_outcome_names_it() {
         rollback: crate::types::CancelRollback::none().with_recovered(vec![RecoveredOriginal {
             path: "/dest/one.txt".to_owned(),
             kept_at: "/dest/one (recovered).txt".to_owned(),
+            reason: crate::types::KeptAsideReason::FolderTookName,
         }]),
     };
     let judged = judge(&before, &after, &act, Outcome::Cancelled(&named));

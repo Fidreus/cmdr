@@ -3357,8 +3357,12 @@
   "errors.write.originalsKeptAside.message.many": "{count, plural, one {A folder took the name of # of your files, so that file is now under a new name. Nothing was thrown away; the technical details below say where it is.} other {Folders took the names of # of your files, so those files are now under new names. Nothing was thrown away; the technical details below list every one.}}",
   "errors.write.originalsKeptAside.suggestion.one": "Open {keptAt} to check it. Once you’ve moved the folder out of the way, you can rename your file back.",
   "errors.write.originalsKeptAside.suggestion.many": "Check the details below for where each file is. Once you’ve moved the folders out of the way, you can rename them back.",
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "The connection dropped while Cmdr was replacing {path}, so your original file is now at {keptAt}. Nothing was thrown away.",
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {The connection dropped while Cmdr was replacing # file, so its original is now under a temporary name. Nothing was thrown away; the technical details below say where it is.} other {The connection dropped while Cmdr was replacing # files, so their originals are now under temporary names. Nothing was thrown away; the technical details below list every one.}}",
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr puts it back by itself the next time it reaches the share. To check it now, open {keptAt}.",
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr puts them back by itself the next time it reaches the share. To check them now, see the technical details below for where each file is.",
   "@errors.write.originalsKeptAside.title": {
-    "description": "Title of the copy error dialog when the copy stopped partway and a folder replacing one of the user's files kept its name, so that file was renamed to a \" (recovered)\" sibling. Plain text.",
+    "description": "Title of the copy error dialog when the copy stopped partway and one of the user's files is no longer at its own name: either a folder replacing it kept the name, so the file was renamed to a \" (recovered)\" sibling, or the network share dropped mid-replace, so the original waits under a temporary name. Plain text.",
     "screenshot": "transfer-error-originals_kept_aside.png"
   },
   "@errors.write.originalsKeptAside.message.one": {
@@ -3394,6 +3398,44 @@
   },
   "@errors.write.originalsKeptAside.suggestion.many": {
     "description": "Recovery suggestion when several files were renamed out of folders' way. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "description": "Body of the copy error dialog (title: errors.write.originalsKeptAside.title) when the network share stopped answering while Cmdr was replacing one of the user's files with a new copy, so the user's original is left under a temporary hidden name next to where it belongs. Plain text. It has to be clear the original still exists and where it is.",
+    "placeholders": {
+      "path": {
+        "description": "The full path the user's file had, which is empty for now, inserted verbatim. Do not translate or reformat it."
+      },
+      "keptAt": {
+        "description": "The full path where the user's original is now (a temporary name ending in .cmdr-temp- and an ID), inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "description": "Body of the copy error dialog when the network share stopped answering while Cmdr was replacing several of the user's files, so their originals are left under temporary hidden names. Plain text. Raw errors.* string with a plural block on {count}: write one whole sentence per plural category your language uses, with # where the number goes (Cmdr formats it). It's used for two or more files, but write every category your language has: some languages' \"one\" also covers 21 or 31.",
+    "placeholders": {
+      "count": {
+        "description": "How many files were being replaced, a raw number that picks the plural branch and shows as #. Always two or more."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "description": "Recovery suggestion when one original was left under a temporary name after the share dropped. Cmdr moves it back to its own name automatically the next time it can reach the share (when the share reconnects, when the user opens that folder, or at the next launch). Plain text.",
+    "placeholders": {
+      "keptAt": {
+        "description": "The full path where the user's original is now, inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "description": "Recovery suggestion when several originals were left under temporary names after the share dropped. Cmdr moves them back automatically the next time it can reach the share. Plain text.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },

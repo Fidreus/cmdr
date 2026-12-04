@@ -2560,13 +2560,24 @@ the replacement whole); the temp, never the only copy, goes with the abandoned-w
 its aside this way is named by the operation's failure (`WriteOperationError::OriginalsKeptAside` around its cause) or
 its cancel's `recovered`: `DisplacedDestination::keep_for_arrival` notes it on `WriteOperationState::kept_originals`,
 and each terminal takes them (`recovered_name::take_kept_originals`). Without it the name stayed empty and the failure
-said only "lost the connection" (#1697). ❌ Don't loosen any proof to "something is at the name": a file claimed by
-mistake enters the rollback ledger as ours, and an undo deletes it. No mtime check: whether a backend keeps the source's
-mtime, and at what precision, varies, and the temp's fate already proves whose file it is. Pinned at all five
-safe-replace sites by `volume/swap_outage_tests.rs` (a drop before the move aside, after it, at the rename after it on
-either side, the temp removed with the old bytes at the same size, a stale error on the move aside, a give-up, and a
-cancel whose original the arrival sweep puts back), plus a claimed name's stale clearing delete there, and a server-side
-copy's landing in `volume/strategy_server_side_copy_tests.rs`.
+said only "lost the connection" (#1697). Each `RecoveredOriginal` carries a typed `KeptAsideReason`, set where it was
+kept, so the dialog picks its copy without reading the cause: `ReplaceInterrupted` for every original left at its aside
+for the sweep (`keep_for_arrival`, and `DisplacedDestination::restore` when the share doesn't answer), whose copy says
+Cmdr puts it back by itself; `FolderTookName` for one kept beside a taken name under ` (recovered)` (the local
+`keep_as_recovered_sibling`, and `restore`'s refused rename), whose copy says to rename it back. Decision/Why: the
+auto-restore claim holds on every route (the Overwrite swap, the zip edit's remote swap, and the MTP-safe publish all
+set aside through `DisplacedDestination`, recorded with a home in the app's ledger), and the sweep never clobbers: a
+name taken meanwhile keeps the original beside it under ` (recovered)`. ❗ One sub-case reads "the connection dropped"
+though the share answered: a name that refuses both the landing and the put-back (`put_the_original_back`, the
+safe-replace grid's `OrigTakesNothing` arm); its auto-restore advice still holds. Pinned by
+`volume/displaced_destination_tests.rs::{an_original_the_dropped_share_kept_at_its_aside_is_named_as_an_interrupted_replace, an_original_whose_name_a_folder_took_is_named_as_folder_took_name}`,
+`swap_outage_tests.rs`, `archive_edit/remote_outage_tests.rs`, and `copy/copy_failure_tests.rs`. ❌ Don't loosen any
+proof to "something is at the name": a file claimed by mistake enters the rollback ledger as ours, and an undo deletes
+it. No mtime check: whether a backend keeps the source's mtime, and at what precision, varies, and the temp's fate
+already proves whose file it is. Pinned at all five safe-replace sites by `volume/swap_outage_tests.rs` (a drop before
+the move aside, after it, at the rename after it on either side, the temp removed with the old bytes at the same size, a
+stale error on the move aside, a give-up, and a cancel whose original the arrival sweep puts back), plus a claimed
+name's stale clearing delete there, and a server-side copy's landing in `volume/strategy_server_side_copy_tests.rs`.
 
 **A single-shot write the drop cut off.** A write with no temp (`WriteMode::CreateNew` at the final name: SMB's compound
 CREATE+WRITE+FLUSH+CLOSE, which on a fresh connection carries any file up to 512 KiB and on a measured fast link up to

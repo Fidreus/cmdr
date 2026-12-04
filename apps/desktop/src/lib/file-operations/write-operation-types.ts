@@ -14,6 +14,7 @@ import type {
   HomeFolderAction,
   HomeFolderRelation,
   ItemKinds,
+  KeptAsideReason,
   LockedContainer,
   OsJunkFiles,
   MountedVolumeAction,
@@ -111,14 +112,17 @@ export interface OversizedFile {
 }
 
 /**
- * One file a stopped copy kept under a new name, because a folder that was
- * replacing it took its own.
+ * One original a stopped or failed operation left off its name: beside it under
+ * a ` (recovered)` name because a folder took it, or at its `.cmdr-temp-*`
+ * aside because the share dropped mid-replace (`reason` says which).
  */
 export interface RecoveredOriginal {
-  /** The name the file had, which the folder now wears. */
+  /** The name the file had. */
   path: string
   /** Where its bytes are now. */
   keptAt: string
+  /** Why it isn't at its name, which picks the dialog's copy. */
+  reason: KeptAsideReason
 }
 
 /**

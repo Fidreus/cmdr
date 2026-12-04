@@ -142,6 +142,7 @@ fn clause_1_an_original_whole_only_at_its_aside_needs_the_failure_to_name_it() {
             recovered: vec![RecoveredOriginal {
                 path: "/box.zip".to_owned(),
                 kept_at: aside.to_owned(),
+                reason: crate::types::KeptAsideReason::ReplaceInterrupted,
             }],
         },
         ..failed()

@@ -258,6 +258,7 @@ fn a_stopped_folder_over_file_overwrite_keeps_the_users_file_beside_the_folder()
         vec![super::super::types::RecoveredOriginal::new(
             &dst_root.join("thing"),
             &dst_root.join("thing (recovered)"),
+            super::super::types::KeptAsideReason::FolderTookName,
         )],
         "the cancel event names where the displaced original went"
     );

@@ -175,7 +175,8 @@ async fn a_folder_that_fails_halfway_over_a_file_keeps_the_file() {
     assert!(faulty.fault_fired(FaultyOp::OpenReadStream));
     let err = result.expect_err("the unreadable child fails the copy");
     assert!(
-        matches!(err.error, WriteOperationError::OriginalsKeptAside { ref recovered, .. } if recovered.len() == 1),
+        matches!(err.error, WriteOperationError::OriginalsKeptAside { ref recovered, .. }
+            if matches!(recovered.as_slice(), [one] if one.reason == crate::types::KeptAsideReason::FolderTookName)),
         "the failure names where the user's file went: {:?}",
         err.error
     );

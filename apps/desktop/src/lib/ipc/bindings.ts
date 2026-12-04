@@ -1647,10 +1647,14 @@ export const commands = {
           path: string
         }
       /**
-       *  The operation failed, and a folder that was replacing one of the user's
-       *  files had already taken its name. Everything that landed is kept, so the
-       *  folder stays; the file it displaced is beside it under a ` (recovered)`
-       *  name rather than being thrown away with the aside.
+       *  The operation failed, and a replacement had already moved one of the
+       *  user's entries off its name: a folder replacing a file took the name, so
+       *  the file it displaced is beside it under a ` (recovered)` name rather
+       *  than being thrown away with the aside; or a swap or publish set the
+       *  original aside and the destination stopped answering before it could
+       *  go back, so it waits at its `.cmdr-temp-*` aside, recorded for the
+       *  drive's return, whose sweep puts it back (`kept_at` is that aside).
+       *  Each original's `reason` says which, set where it was kept.
        *
        *  ❗ `recovered` is the whole point of the variant, and it is never empty:
        *  nothing else in the app tells the user their file changed names. `cause`
@@ -13598,6 +13602,29 @@ export type ItemOutcome = 'done' | 'skipped' | 'failed' | 'rolledBack'
  */
 export type ItemText = string
 
+/**
+ *  Why a [`RecoveredOriginal`] isn't at its own name.
+ *
+ *  ❗ The FE picks its copy from this, ❌ never from the cause's words or the
+ *  shape of `kept_at`: the two cases need opposite advice (rename it back
+ *  yourself vs. Cmdr puts it back by itself).
+ */
+export type KeptAsideReason =
+  /**
+   *  Something holds its name and it couldn't go back: a folder replacing it
+   *  kept the name (or the put-back was refused), so it's beside it under a
+   *  ` (recovered)` name. It stays there until the person renames it back.
+   */
+  | 'folderTookName'
+  /**
+   *  The destination stopped answering mid-replace (an Overwrite's swap or a
+   *  zip edit's publish), so the original waits at its `.cmdr-temp-*` aside,
+   *  recorded in the in-flight ledger. The ledger's sweep puts it back at its
+   *  still-empty name on the share's next arrival, a listing of its folder,
+   *  or the next launch (`in_flight_listeners.rs`).
+   */
+  | 'replaceInterrupted'
+
 // What a [`LeftoversKeptEvent`] kept.
 export type KeptLeftover =
   /**
@@ -19453,8 +19480,8 @@ export type ReconnectError =
     }
 
 /**
- *  One original the operation kept under a new name because its old name was
- *  occupied by the replacement. Shared by failure and cancellation payloads so
+ *  One original the operation left under another name: its own was taken by
+ *  the replacement, or the share dropped before it could go back. Shared by failure and cancellation payloads so
  *  every terminal path can tell the user where their bytes are.
  */
 export type RecoveredOriginal = {
@@ -19465,6 +19492,11 @@ export type RecoveredOriginal = {
    *  back out of prose.
    */
   keptAt: string
+  /**
+   *  Why it isn't at its name, which decides what the person reads and does
+   *  next. Set where the original was kept, the one place that knows.
+   */
+  reason: KeptAsideReason
 }
 
 /**
@@ -28220,10 +28252,14 @@ export type WriteOperationError =
       path: string
     }
   /**
-   *  The operation failed, and a folder that was replacing one of the user's
-   *  files had already taken its name. Everything that landed is kept, so the
-   *  folder stays; the file it displaced is beside it under a ` (recovered)`
-   *  name rather than being thrown away with the aside.
+   *  The operation failed, and a replacement had already moved one of the
+   *  user's entries off its name: a folder replacing a file took the name, so
+   *  the file it displaced is beside it under a ` (recovered)` name rather
+   *  than being thrown away with the aside; or a swap or publish set the
+   *  original aside and the destination stopped answering before it could
+   *  go back, so it waits at its `.cmdr-temp-*` aside, recorded for the
+   *  drive's return, whose sweep puts it back (`kept_at` is that aside).
+   *  Each original's `reason` says which, set where it was kept.
    *
    *  ❗ `recovered` is the whole point of the variant, and it is never empty:
    *  nothing else in the app tells the user their file changed names. `cause`

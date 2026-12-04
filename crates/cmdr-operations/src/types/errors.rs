@@ -535,6 +535,7 @@ pub enum WriteOperationError {
     /// original aside and the destination stopped answering before it could
     /// go back, so it waits at its `.cmdr-temp-*` aside, recorded for the
     /// drive's return, whose sweep puts it back (`kept_at` is that aside).
+    /// Each original's `reason` says which, set where it was kept.
     ///
     /// ❗ `recovered` is the whole point of the variant, and it is never empty:
     /// nothing else in the app tells the user their file changed names. `cause`

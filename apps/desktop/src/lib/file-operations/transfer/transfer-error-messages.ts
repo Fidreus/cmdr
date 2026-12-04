@@ -32,6 +32,7 @@ import { fdaIsMissing } from '#lib/onboarding/fda-status.svelte.js'
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
 import { w, type FriendlyErrorMessage } from './transfer-error-catalog'
 import { volumeGoneMessage } from './transfer-error-volume-gone'
+import { keptAsideSentences } from './kept-aside-sentences'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
 import { hasCapability } from '#lib/platform/index.js'
@@ -496,31 +497,26 @@ function destinationNotWritableMessage(
 }
 
 /**
- * Builds the message for a copy that stopped with one of the user's files
- * renamed out of a folder's way.
+ * Builds the message for a copy that stopped with one or more of the user's
+ * originals off their names.
  *
  * Two facts, in that order: their file still exists and here is where, then why
  * the copy stopped. The second half comes from the cause's own message, so a
  * full disk still reads as a full disk instead of being flattened into "the copy
  * stopped". Split out to keep `getUserFriendlyMessage` under the complexity
  * ceiling.
+ * The sentences about the originals come from `kept-aside-sentences.ts`.
  */
 function originalsKeptAsideMessage(
   error: Extract<WriteOperationError, { type: 'originals_kept_aside' }>,
   operationType: TransferOperationType,
 ): FriendlyErrorMessage {
   const cause = getUserFriendlyMessage(error.cause, operationType)
-  const one = error.recovered.length === 1 ? error.recovered[0] : undefined
-  const moved = one
-    ? w('originalsKeptAside.message.one', { path: escapeHtml(one.path), keptAt: escapeHtml(one.keptAt) })
-    : w('originalsKeptAside.message.many', { count: error.recovered.length })
-  const next = one
-    ? w('originalsKeptAside.suggestion.one', { keptAt: escapeHtml(one.keptAt) })
-    : w('originalsKeptAside.suggestion.many')
+  const kept = keptAsideSentences(error.recovered)
   return {
     title: w('originalsKeptAside.title'),
-    message: `${moved} ${cause.message}`,
-    suggestion: `${next} ${cause.suggestion}`,
+    message: `${kept.moved} ${cause.message}`,
+    suggestion: `${kept.next} ${cause.suggestion}`,
   }
 }
 
