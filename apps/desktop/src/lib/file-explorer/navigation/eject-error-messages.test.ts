@@ -290,7 +290,7 @@ describe('a refused unmount names who held the drive', () => {
       refusedBy([holder('unclassified', 'some-helper'), holder('unclassified', 'mdworker')]),
     )
     expect(rendered).toBe(
-      'Processes called some-helper and mdworker are still using something there, 2 in all. (Cmdr doesn’t have app names, only the process names.)',
+      '2 processes called some-helper and mdworker are still using something there. (Cmdr doesn’t have app names, only the process names.)',
     )
     expect(rendered).not.toContain('apps are still')
   })
@@ -305,7 +305,7 @@ describe('a refused unmount names who held the drive', () => {
   it('stops at three process names and says "others" for the rest, counting them all', () => {
     const five = ['a-helper', 'b-helper', 'c-helper', 'd-helper', 'e-helper'].map((n) => holder('unclassified', n))
     expect(renderEjectError(refusedBy(five))).toBe(
-      'Processes called a-helper, b-helper, c-helper, and others are still using something there, 5 in all. (Cmdr doesn’t have app names, only the process names.)',
+      '5 processes called a-helper, b-helper, c-helper, and others are still using something there. (Cmdr doesn’t have app names, only the process names.)',
     )
   })
 

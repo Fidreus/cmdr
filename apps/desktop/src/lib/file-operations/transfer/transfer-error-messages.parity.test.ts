@@ -1386,7 +1386,7 @@ const cases: Case[] = [
     },
     expected: {
       title: 'Your file is under a new name',
-      message: `Folders took the names of some of your files, 2 in all, so those files are now under new names. Nothing was thrown away; the technical details below list every one. This needs up to ${requiredSize}, and the destination has ${availableSize} free.`,
+      message: `Folders took the names of 2 of your files, so those files are now under new names. Nothing was thrown away; the technical details below list every one. This needs up to ${requiredSize}, and the destination has ${availableSize} free.`,
       suggestion:
         'Check the details below for where each file is. Once you’ve moved the folders out of the way, you can rename them back. Files already at the destination may mean the copy needs less space. If the destination fills up, Cmdr stops and tells you. To be safe, free up some space or choose a different location.',
     },
@@ -1406,7 +1406,7 @@ const cases: Case[] = [
     },
     expected: {
       title: 'Some files are too large for this drive',
-      message: `Files in this transfer are too large for this drive, 3 in all. The drive is formatted as FAT32, which can’t store files larger than ${fatMaxSize}.`,
+      message: `3 files are too large for this drive, which is formatted as FAT32 and can’t store files larger than ${fatMaxSize}.`,
       suggestion: 'To store files this large, use a drive formatted as exFAT, which has no such limit.',
     },
   },

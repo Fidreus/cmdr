@@ -75,6 +75,7 @@ import {
   sourceHash,
   wholeWordRegExp,
 } from './i18n-catalog-lib.ts'
+import { formatRawPlurals, hasRawPlural, parseRawPlurals } from '../src/lib/intl/raw-plural.ts'
 
 // `isRawKey` is the shared raw/ICU split (single source: `i18n-catalog-lib.ts`).
 // Re-exported here because it's part of this module's tested surface and reads
@@ -397,8 +398,24 @@ export function pseudoRaw(value: string): string {
   return formatPlatformBranches(branches.map(({ name, text }) => ({ name, text: pseudoRawText(text) })))
 }
 
-/** `pseudoRaw` for one plain raw text (a whole value, or one platform branch body). */
+/**
+ * `pseudoRaw` for one plain raw text (a whole value, or one platform branch body): each `{name, plural, …}` block keeps
+ * its frame and selectors, and each branch body is transformed like any other run.
+ */
 function pseudoRawText(value: string): string {
+  const parts = hasRawPlural(value) ? parseRawPlurals(value) : null
+  if (parts === null) return pseudoRawRun(value)
+  return formatRawPlurals(
+    parts.map((part) =>
+      part.kind === 'text'
+        ? { kind: 'text', text: pseudoRawRun(part.text) }
+        : { ...part, branches: part.branches.map(({ selector, body }) => ({ selector, body: pseudoRawRun(body) })) },
+    ),
+  )
+}
+
+/** `pseudoRaw` for one run of raw text with no plural block in it. */
+function pseudoRawRun(value: string): string {
   let out = ''
   let i = 0
   while (i < value.length) {

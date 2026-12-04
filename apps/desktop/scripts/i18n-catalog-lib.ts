@@ -54,6 +54,12 @@ import { IntlMessageFormat } from 'intl-messageformat'
 import { isNativeKey } from './gen-native-strings-lib.ts'
 import { inheritableAncestors } from '../src/lib/intl/locale-inheritance.ts'
 import { platformBranches } from './i18n-platform-branches.ts'
+import {
+  rawPluralCategories,
+  rawPluralRenderings as rawPluralRenderingsOf,
+  rawPluralTexts,
+  rawShowsOnlySourceText,
+} from './i18n-raw-plural-readers.ts'
 
 // The platform-branch readers live beside this file; the checks import them through here, with the rest of the lib.
 export {
@@ -67,6 +73,13 @@ export {
   platformBranches,
 } from './i18n-platform-branches.ts'
 export type { PlatformBranch, PlatformBranchPair, RenderedPlatform } from './i18n-platform-branches.ts'
+// The raw plural readers live beside this file too; same one door.
+export {
+  rawPluralCategories,
+  rawPluralRenderings,
+  rawPluralTexts,
+  rawShowsOnlySourceText,
+} from './i18n-raw-plural-readers.ts'
 export { BRAND_WORDS, SYSTEM_TOKENS, hasBrandPresent, hasWholeWord, wholeWordRegExp } from './i18n-brand-words.ts'
 
 /** AST element `type` constants (the `@formatjs` `TYPE` enum, inlined to avoid a deep import). */
@@ -675,7 +688,11 @@ export function isSearchKeywordsKey(key: string): boolean {
 export function visibleText(key: string, value: string, locale = BASE_LOCALE): string {
   const stripTokens = (text: string): string => text.replaceAll(/\{[^{}]*\}/g, ' ')
   return platformBranches(value)
-    .map(({ text }) => (isRawKey(key) ? stripTokens(text) : (visibleLiterals(text, locale) ?? stripTokens(text))))
+    .map(({ text }) =>
+      isRawKey(key)
+        ? rawPluralRenderingsOf(text).map(stripTokens).join(' ')
+        : (visibleLiterals(text, locale) ?? stripTokens(text)),
+    )
     .join(' ')
 }
 
@@ -731,14 +748,33 @@ export function visibleJson(value: string): string {
  * `.replaceAll('{token}', value)`, so a translation MUST preserve the exact token
  * set, exactly the role placeholder parity plays for ICU messages. Mirrors the
  * generator's `pseudoRaw` token handling: a `{…}` span (no nesting in raw error
- * tokens) is one token; everything else is literal.
+ * tokens) is one token; everything else is literal. A `{name, plural, …}` block
+ * contributes its count's name and the tokens in each branch body, the way ICU's
+ * `placeholders` include a plural's argument.
  * @param value the raw English/locale message
  * @returns token names without the braces, e.g. `{ 'system_settings' }`
  */
 export function rawTokens(value: string): Set<string> {
   const tokens = new Set<string>()
   const re = /\{([^{}]*)\}/g
-  let match: RegExpExecArray | null
-  while ((match = re.exec(value)) !== null) tokens.add(match[1])
+  for (const text of rawPluralTexts(value)) {
+    let match: RegExpExecArray | null
+    while ((match = re.exec(text)) !== null) tokens.add(match[1])
+  }
+  for (const arg of rawPluralCategories(value).keys()) tokens.add(arg)
   return tokens
+}
+
+/**
+ * Whether `localeValue` shows the reader only its source's text, in the key's family: `showsOnlySourceText` for an
+ * ICU key, `rawShowsOnlySourceText` for a raw one.
+ * @param key the message key (picks the family)
+ * @param sourceValue the source value (or one platform branch of it)
+ * @param localeValue the locale's value (or the same branch)
+ * @param locale locale tag for ICU parsing
+ */
+export function showsOnlySourceTextFor(key: string, sourceValue: string, localeValue: string, locale = 'en'): boolean {
+  return isRawKey(key)
+    ? rawShowsOnlySourceText(sourceValue, localeValue)
+    : showsOnlySourceText(sourceValue, localeValue, locale)
 }

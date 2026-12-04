@@ -40,9 +40,9 @@ Two locale sources: the UI LANGUAGE for catalog text and numbers, the OS REGION 
 - **Picker labels take the WHOLE shipped list** (`zh` is `简体中文` only beside `zh-Hant`).
 - **Both locale answers come from Rust, ❌ never the webview tag**, which drops the region override. Go through
   `pickUiLocale()`; secondary windows call `initWindowLanguageSync()`. `watchSystemLocales()` takes ONE subscriber per
-  window: hang new reactions off it. Depth: `apps/desktop/src-tauri/src/intl/DETAILS.md`.
+  window: hang new reactions off it (`src-tauri/src/intl/DETAILS.md`).
 - **Error copy uses `getMessage()` (raw), NOT `t()`/ICU**: its `{system_settings}` tokens and `esc()` entities collide
-  with ICU.
+  with ICU. Plurals: `DETAILS.md` § Raw plurals.
 - **Per-OS copy is one whole-value `{platform, select, …}` block**: `t()` injects `platform`, `getMessage()` splits
   (`platform-select.ts`); GNOME/KDE read `linuxGnome`/`linuxKde` first. Vitest runs as Linux. `DETAILS.md` § Platform
   variants.
@@ -58,7 +58,7 @@ Two locale sources: the UI LANGUAGE for catalog text and numbers, the OS REGION 
 - **Format ONLY through this layer + `#lib/settings/format-utils`** (`formatInteger`/`formatNumber`,
   `formatSizeForDisplay`, `formatDateForDisplay`). ❌ Never hardcode a locale or build an `Intl` formatter in feature
   code (`cmdr/no-raw-locale-format`).
-- **Both readers stay SSR-safe and uncached** (a cache would hide a switch), but **memoize `Intl` formatters by (locale,
+- **Both readers stay SSR-safe and uncached** (a cache hides a switch), but **memoize `Intl` formatters by (locale,
   options)**: they run per visible row.
 
 Depth: `DETAILS.md`.

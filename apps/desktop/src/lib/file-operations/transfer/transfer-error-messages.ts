@@ -384,7 +384,7 @@ function tooLargeForFilesystemMessage(
   return {
     title: w('filesTooLargeForFilesystem.title.many'),
     message: w('filesTooLargeForFilesystem.message.many', {
-      count: String(error.totalCount),
+      count: error.totalCount,
       maxSize,
     }),
     suggestion: w('filesTooLargeForFilesystem.suggestion'),
@@ -461,7 +461,7 @@ function deletedSoFar(op: TransferOperationType, progress: ProgressAtStop | null
   return [
     w('permissionDenied.deletedSoFar', {
       done: formatInteger(progress.filesDone),
-      total: formatInteger(progress.filesTotal),
+      total: progress.filesTotal,
     }),
   ]
 }
@@ -513,7 +513,7 @@ function originalsKeptAsideMessage(
   const one = error.recovered.length === 1 ? error.recovered[0] : undefined
   const moved = one
     ? w('originalsKeptAside.message.one', { path: escapeHtml(one.path), keptAt: escapeHtml(one.keptAt) })
-    : w('originalsKeptAside.message.many', { count: String(error.recovered.length) })
+    : w('originalsKeptAside.message.many', { count: error.recovered.length })
   const next = one
     ? w('originalsKeptAside.suggestion.one', { keptAt: escapeHtml(one.keptAt) })
     : w('originalsKeptAside.suggestion.many')
@@ -573,7 +573,7 @@ export function mayBeAPermissionGrantAway(reason: TrashRefusalKind): boolean {
  * can't drift from the total one.
  */
 export function trashRefusedCountSentence(reason: TrashRefusalKind, itemCount: number): string {
-  return w(`trashRefused.message.${reason}`, { count: formatInteger(itemCount) })
+  return w(`trashRefused.message.${reason}`, { count: itemCount })
 }
 
 /**
@@ -808,7 +808,7 @@ function keptFilesLine(group: StagedLeftovers): string[] {
   return [
     group.count === 1
       ? w(`newFilesKept.${fate}.one`, { name: escapeHtml(group.exampleName), volumeName })
-      : w(`newFilesKept.${fate}.many`, { count: formatInteger(group.count), volumeName }),
+      : w(`newFilesKept.${fate}.many`, { count: group.count, volumeName }),
   ]
 }
 

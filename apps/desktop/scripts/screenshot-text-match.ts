@@ -24,7 +24,7 @@
 
 import { IntlMessageFormat } from 'intl-messageformat'
 import { pickPlatformBranch } from '../src/lib/intl/platform-select.ts'
-import { TYPE, isRawKey } from './i18n-catalog-lib.ts'
+import { TYPE, isRawKey, rawPluralRenderings } from './i18n-catalog-lib.ts'
 
 /** A requirement: a literal run, all of several, or any one of several. */
 export type Requirement =
@@ -65,6 +65,14 @@ function fromIcu(elements: readonly IcuElement[]): Requirement {
 
 /** A raw (`errors.*`, native) value: markdown and `{token}`s around literal text. */
 function fromRaw(value: string): Requirement {
+  // A plural block shows one of its branches: any of them will do, like an ICU plural's.
+  const renderings = rawPluralRenderings(value)
+  if (renderings.length > 1) return { kind: 'any', children: renderings.map(fromRawText) }
+  return fromRawText(value)
+}
+
+/** `fromRaw` for one rendering, with no plural block left in it. */
+function fromRawText(value: string): Requirement {
   const text = value
     .replaceAll(/\[([^\]]*)\]\([^)]*\)/g, '$1') // a link shows its text
     .replaceAll(/\*\*|`/g, '')

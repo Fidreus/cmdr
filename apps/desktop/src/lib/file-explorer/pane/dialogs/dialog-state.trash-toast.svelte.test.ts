@@ -220,7 +220,7 @@ describe('a trash the OS refused part of', () => {
     dialogs.handleTransferComplete(ONE_FILE_ONE_REFUSED)
 
     expect(addToast).toHaveBeenCalledWith(
-      'macOS wouldn’t let Cmdr touch items you picked, 1 in all.',
+      'macOS wouldn’t let Cmdr touch 1 item.',
       expect.objectContaining({ level: 'warn' }),
     )
   })

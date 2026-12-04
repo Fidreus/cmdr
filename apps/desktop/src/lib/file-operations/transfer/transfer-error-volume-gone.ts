@@ -92,7 +92,7 @@ function deviceDisconnectedMessage(
         volumeName: escapeHtml(side.volumeName),
         counterpart: escapeHtml(side.counterpartName),
         done: formatInteger(progress?.filesDone ?? 0),
-        total: formatInteger(progress?.filesTotal ?? 0),
+        total: progress?.filesTotal ?? 0,
       }),
       suggestion,
     }

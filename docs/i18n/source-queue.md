@@ -47,17 +47,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   add a `notMatch`. (cs, all)
 - `ai.local.statusUnloaded`: "to save memory" hit the `save` concept (storing); a key-scoped `notMatch` now holds it
   out. "to free memory" would read the same and match nothing. (all)
-- `errors.eject.unmountRefusedByProcesses`: the description asks to "try again", but the English (and its one-process
-  sibling) has no such phrase. Fix the description or the English. (uk, cs)
 - `settings.fileOperations.mtpEnabled.description`: "File transfer / Android Auto" is an OEM label AOSP lacks, so every
   locale composed it from AOSP's `usb_use_file_transfers`. Say so in the `@key` (es-419 is AOSP `values-es-rUS`). (all)
-- Bare counts in raw `errors.*` notes: the rule is argued from plural agreement, so say whether no-agreement locales
-  (hu, vi, zh classifiers) may keep a counted noun, and that any natural "X of Y" works for `{done} of {total}`. (hu,
-  vi, zh, zh-Hant)
-- Same keys: "items you picked, 1 in all" reads off at a count of one in English and every locale; an ICU plural driven
-  by `{count}` would fix it (means leaving the raw family). (nl, es, fr, de)
-- `errors.write.deviceDisconnected.sided.source.*`: "the rest are still on the drive" names two drives in one message;
-  "on {volumeName}" would say which (pt wrote it so). (pt)
 - `fileExplorer.shareParentRow.hint`: "Don't want it here?" leaves "it" (the `..` row) to the description; fr, ru, and
   sv named the row. English could say "Don't want the “..” row here?" (fr, ru, sv)
 - Custom-headers editor (`onboarding.cloudSetup.headers.*`, `ai.secretError.authorizationHeader*`): no screenshot, and

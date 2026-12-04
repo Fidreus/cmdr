@@ -196,7 +196,7 @@ describe('getUserFriendlyMessage', () => {
         const result = getUserFriendlyMessage(error, 'copy', progress)
 
         expect(result.message).toContain('Tëstkamera')
-        expect(result.message).toContain(`${formatInteger(1284)} of ${formatInteger(12900)} copied`)
+        expect(result.message).toContain(`copied ${formatInteger(1284)} of ${formatInteger(12900)} files`)
         expect(result.message).toContain('Your originals are untouched')
       })
 
@@ -224,15 +224,15 @@ describe('getUserFriendlyMessage', () => {
 
         expect(result.message).toContain('Tëstkamera was disconnected')
         expect(result.message).toContain('to Macintosh HD')
-        expect(result.message).toContain('The rest are still on the drive')
+        expect(result.message).toContain('The rest are still on Tëstkamera')
       })
 
       it('says what a move took off the drive before it left', () => {
         const error: WriteOperationError = { type: 'device_disconnected', path: '/p', side: stickAsSource }
         const result = getUserFriendlyMessage(error, 'move', progress)
 
-        expect(result.message).toContain(`${formatInteger(1284)} of ${formatInteger(12900)} moved`)
-        expect(result.message).toContain('The rest are still on the drive')
+        expect(result.message).toContain(`moved ${formatInteger(1284)} of ${formatInteger(12900)} files`)
+        expect(result.message).toContain('The rest are still on Tëstkamera')
       })
 
       // A backend session that dropped (MTP, SMB) has no mount table behind it.
@@ -1077,11 +1077,11 @@ describe('new_files_kept', () => {
     expect(result.message).toBe(
       `${plain.message} ` +
         'a.jpg is complete on NAS under a temporary name, and gets its own name the next time Cmdr connects to NAS. ' +
-        'Complete files wait on NAS under temporary names, 3 in all. Each gets its own name the next time Cmdr connects ' +
+        '3 complete files wait on NAS under temporary names. Each gets its own name the next time Cmdr connects ' +
         'to NAS. ' +
         'Cmdr saved a complete new file on NAS as b (recovered).jpg, because it couldn’t take its own name. Check ' +
         'it, then give it the name you want. ' +
-        'Cmdr saved complete new files on NAS under “(recovered)” names, 2 in all, because they couldn’t take their own. ' +
+        'Cmdr saved 2 complete new files on NAS under “(recovered)” names, because they couldn’t take their own. ' +
         'Check them, then give them the names you want.',
     )
   })

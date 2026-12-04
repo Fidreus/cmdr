@@ -16,10 +16,18 @@ function interpolate(template: string, params: Record<string, string> = {}): str
   return out
 }
 
-/** Raw catalog lookup for an `errors.write.*` key (no ICU). */
-export function w(key: string, params?: Record<string, string>): string {
-  const value = getMessage(`errors.write.${key}` as MessageKey)
-  return params ? interpolate(value, params) : value
+/**
+ * Raw catalog lookup for an `errors.write.*` key (no ICU). A string param replaces its `{token}`; a NUMBER param is the
+ * raw count behind the value's `{name, plural, …}` block, which `getMessage()` resolves (`#lib/intl` § Raw plurals).
+ */
+export function w(key: string, params?: Record<string, string | number>): string {
+  const strings: Record<string, string> = {}
+  const counts: Record<string, number> = {}
+  for (const [name, value] of Object.entries(params ?? {})) {
+    if (typeof value === 'number') counts[name] = value
+    else strings[name] = value
+  }
+  return interpolate(getMessage(`errors.write.${key}` as MessageKey, counts), strings)
 }
 
 export interface FriendlyErrorMessage {

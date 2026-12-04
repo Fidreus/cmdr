@@ -20,7 +20,6 @@
 import type { EjectError, HolderScan, VolumeHolder } from '#lib/ipc/bindings.js'
 import { getMessage } from '#lib/intl/messages.svelte.js'
 import { formatConjunctionList } from '#lib/intl/list-format.js'
-import { formatInteger } from '#lib/intl/number-format.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { asEjectError } from './eject-error'
@@ -80,8 +79,7 @@ function spellOut(names: readonly string[], rest: MessageKey): string {
  */
 function wordUnclassified(names: readonly string[]): string {
   if (names.length === 1) return interpolate(raw('errors.eject.unmountRefusedByProcess'), { process: names[0] })
-  return interpolate(raw('errors.eject.unmountRefusedByProcesses'), {
-    countText: formatInteger(names.length),
+  return interpolate(getMessage('errors.eject.unmountRefusedByProcesses', { count: names.length }), {
     processes: spellOut(names, 'errors.eject.otherProcesses'),
   })
 }

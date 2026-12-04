@@ -25,6 +25,7 @@ import {
   isMetadataKey,
   readLocaleFiles,
   platformBranches,
+  rawTokens,
 } from './i18n-catalog-lib.ts'
 import { platformSelectIssues } from './i18n-check-platform-select.ts'
 import { buildPseudoFile, isRawKey, pseudoIcu, pseudoRaw, pseudoValue, PSEUDO_LOCALE } from './gen-pseudolocale.ts'
@@ -290,7 +291,7 @@ describe('ACCEPTANCE BAR: whole real en catalog round-trips with no structural l
       const source = platformBranches(value)
       const pseudo = platformBranches(pseudoValue(key, value))
       const sameShape = pseudo.length === source.length && pseudo.every(({ name }, i) => name === source[i].name)
-      if (!sameShape || !pseudo.every(({ text }, i) => setEq(braceTokens(text), braceTokens(source[i].text)))) {
+      if (!sameShape || !pseudo.every(({ text }, i) => setEq(rawTokens(text), rawTokens(source[i].text)))) {
         failures.push(key)
       }
     }

@@ -32,7 +32,9 @@
  * enumeration (covered by placeholder/tag parity, which requires the locale's
  * select branches to match English). Only `plural` args are CLDR-governed, which
  * is why the catalog helper keeps `pluralCategories` and `selectCategories`
- * separate. Raw `errors.*` keys carry no ICU plurals, so they contribute nothing.
+ * separate. A raw `errors.*` key's `{name, plural, …}` block (`raw-plural.ts`, resolved
+ * by `getMessage()` with the same `Intl.PluralRules`) is held to the same rule, read
+ * with the raw parser (`rawPluralCategories`); raw plurals are cardinal only.
  *
  * A per-OS block (`{platform, select, …}`) is checked PLATFORM BRANCH BY BRANCH,
  * each against English's same branch (`platformPluralDetail`). The ICU parse
@@ -47,7 +49,13 @@
  * Library module invoked by `i18n-check-catalogs.ts` and `i18n-check-locale.ts`.
  */
 
-import { pairPlatformBranches, parseMessage, platformBranches } from './i18n-catalog-lib.ts'
+import {
+  isRawKey,
+  pairPlatformBranches,
+  parseMessage,
+  platformBranches,
+  rawPluralCategories,
+} from './i18n-catalog-lib.ts'
 import { runLocaleCheck } from './i18n-locale-check-lib.ts'
 
 /**
@@ -94,13 +102,17 @@ function englishUsesFullPlural(englishCats: Set<string>): boolean {
  * @param englishPlurals English's plural categories per arg for this key (from
  *   `parseMessage(englishValue).pluralCategories`). Absent → treat English as
  *   engaging the full plural (the strict default for callers that don't supply it).
+ * @param raw whether the value is a raw-family one, read with the raw plural parser
  */
 export function pluralCoverageDetail(
   locale: string,
   localeValue: string,
   englishPlurals?: Map<string, Set<string>>,
+  raw = false,
 ): string | null {
-  const parsed = parseMessage(localeValue, locale)
+  const parsed = raw
+    ? { ok: true, pluralCategories: rawPluralCategories(localeValue), ordinalArgs: new Set<string>() }
+    : parseMessage(localeValue, locale)
   if (!parsed.ok || parsed.pluralCategories.size === 0) return null
   const parts: string[] = []
   for (const [arg, provided] of parsed.pluralCategories) {
@@ -127,20 +139,25 @@ export function pluralCoverageDetail(
  * @param englishValue the source's value for the key (`undefined` when the key
  *   isn't in the source: every branch is held to the strict default)
  * @param localeValue the locale's value
+ * @param key the message key (a raw-family key reads its plurals with the raw parser)
  */
 export function platformPluralDetail(
   locale: string,
   englishValue: string | undefined,
   localeValue: string,
+  key = '',
 ): string | null {
+  const raw = isRawKey(key)
+  const categoriesOf = (text: string): Map<string, Set<string>> =>
+    raw ? rawPluralCategories(text) : parseMessage(text).pluralCategories
   const pairs =
     englishValue === undefined
       ? platformBranches(localeValue).map(({ name, text }) => ({ name, source: undefined, locale: text }))
       : pairPlatformBranches(englishValue, localeValue)
   const details = pairs.flatMap(({ name, source, locale: text }) => {
     if (source !== undefined && text === source) return []
-    const englishPlurals = source === undefined ? undefined : parseMessage(source).pluralCategories
-    const detail = pluralCoverageDetail(locale, text, englishPlurals)
+    const englishPlurals = source === undefined ? undefined : categoriesOf(source)
+    const detail = pluralCoverageDetail(locale, text, englishPlurals, raw)
     if (detail === null) return []
     return [name === null ? detail : `${name} branch: ${detail}`]
   })
@@ -172,7 +189,7 @@ export function runPluralCheck(opts: RunPluralCheckOptions = {}): number {
         // English's plural shape (degenerate vs full) gates each branch; an absent en key leaves it undefined so the
         // strict default applies. The record index is `string` to the types, but undefined at runtime then.
         const englishValue = source.messages[key] as string | undefined
-        const detail = platformPluralDetail(locale, englishValue, localeValue)
+        const detail = platformPluralDetail(locale, englishValue, localeValue, key)
         if (detail !== null) findings.add(key, detail)
       }
     },
