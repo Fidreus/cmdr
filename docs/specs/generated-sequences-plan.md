@@ -1045,11 +1045,23 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    too, so not caused by it; multi-step, interrupts drawn but unbuilt until M4). Input bytes (hex):
    `d46164b4929a14fbeacbb8e000b7281ae1eb5578390faa6e2d546cbd5d5bdfc83e294ff352b3d0ed0067ae1accc5d4ba37c2ece74123a963`.
    SMB (single-shot writes) on A, S3 on B, zip on A. Message:
-   `/a (1) (a002|_fm) should be Deliver at test_side_a:/a (1), which holds a file (b002|\cj)`. Untriaged.
+   `/a (1) (a002|_fm) should be Deliver at test_side_a:/a (1), which holds a file (b002|\cj)`. **Harness bug, fixed
+   (`cc4c79bcf7`)**: shrunk to three steps, the last a copy of `/Notes (1).txt`, `/a`, `/a (1)` onto A's root under Stop
+   answered Rename for all, where A holds `/a`. The `/a` clash renames to `/a (1)`, so the later `/a (1)` meets the
+   batch's own landing and numbers on to `/a (2)`, as `transfer/DETAILS.md` § "An item the batch itself placed" says;
+   every byte delivered. The oracle predicted `/a (1)` as a plain delivery; clause 4 now leaves a name a Rename in the
+   same batch may pick unjudged (like form twins; clauses 1, 3, 5 still judge it). Pinned as
+   `fuzzing/judge_tests.rs::a_rename_pick_taking_a_later_sources_name_delivers_both`.
 3. **"a temp was left unreported"** (the same sweep, round 851; present with the fix off too). Input bytes (hex):
    `9a53ecf5339015350a57c4a29b0758880e99df3a71b9b8d5f8e8fc12c67ebbd0d043d91f327d162a504c3cc854760c52f387be539278eaaa`.
    WebDAV on A, NFS on B (starts down, deletes and renames fail). Message:
-   `["/a (1)/a.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. Untriaged.
+   `["/a (1)/a.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. **Harness bug, fixed (`cc4c79bcf7`)**: shrunk to
+   two moves. The first leaves a temp inside NFS's `/a` (excused: NFS refuses deletes); the second moves that folder to
+   WebDAV's root under Rename, where `/a` is a file, so it lands as `/a (1)` carrying the leftover. The oracle's "a
+   carried leftover is a delivery" rule saw only predicted files, and nothing under a cross-type clash is predicted; it
+   now counts every scratch file under any source. Pinned as
+   `fuzzing/judge_tests.rs::a_leftover_temp_carried_under_a_cross_type_rename_is_a_delivery`. A third hand sweep of
+   5,000 random programs (`SplitMix` seed `0x881c0de`, interrupts decoded but unfired) after this fix: no failures.
 
 4. **A copy into its own subfolder runs away when the same-volume guard's probe fails** (found in M4 by the hand hunt;
    one step with an interrupt at a specific call). `transfer/volume/copy.rs` Phase 0 refuses a same-volume copy whose
