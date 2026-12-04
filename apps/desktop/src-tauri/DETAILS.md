@@ -230,3 +230,9 @@ It replaces tauri-build's default, so it repeats that default's Common Controls 
 it) and adds `longPathAware` (paths past 260 characters, once the machine's `LongPathsEnabled` policy is on too) and
 per-monitor-v2 DPI awareness (`dpiAwareness` `PerMonitorV2`, with `dpiAware` `true/pm` for an OS that predates it).
 Element names and namespaces follow Microsoft's "Application manifests" reference (read 2026-11-11).
+
+**macOS link arguments** in `build.rs`: `link_staged_safari_webkit` (main executable only) lets 10.15 and 11 run on a
+Safari update's WebKit, and `weak_link_uniform_type_identifiers` (every binary, test harnesses included) keeps the macOS
+11 `UniformTypeIdentifiers` framework that `rfd` links from stopping dyld on 10.15. Why and evidence:
+`docs/notes/system-requirements-and-es2025.md` § "The WebKit an app gets on older macOS" and § "Effective minimums
+imposed by the stack". `desktop-macos-framework-floor` fails a build that loses either.

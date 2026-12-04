@@ -40,6 +40,7 @@ exclude = [
   "benchmarks/smb",
   "vendor/notify",
   "vendor/rc-zip",
+  "vendor/rfd",
   "vendor/tauri-plugin-playwright",
   "vendor/tauri-plugin-store",
 ]
@@ -67,6 +68,10 @@ notify = { path = "vendor/notify" }
 # resolves next to Tauri 2.13 (both gtk lines link `gtk-3`). Upstream PR
 # srsholmes/tauri-playwright#17 makes the same change; drop this when a release carries it.
 tauri-plugin-playwright = { path = "vendor/tauri-plugin-playwright" }
+# The file dialogs' Save panel filters by extension when `UTType` is missing (macOS 10.15,
+# where the app weak-links UniformTypeIdentifiers), where 0.18.0 would panic. Drop this
+# when an rfd release carries the fallback (`vendor/rfd/CMDR-PATCH.md`).
+rfd = { path = "vendor/rfd" }
 
 # Optimized builds cross crate boundaries. Cargo's default (`lto = false`,
 # `codegen-units = 16`) inlines only `#[inline]` and generic functions between

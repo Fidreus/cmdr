@@ -181,6 +181,11 @@ check. Two ways, cheapest first:
   `UniformTypeIdentifiers` (macOS 11) rode in behind an `objc2-quick-look-ui` feature default and made the app
   unlaunchable on Catalina. `desktop-macos-framework-floor` reads the load commands now, so this line stays true by
   enforcement rather than by assumption (verified by `otool -L` on the `aarch64-apple-darwin` build, 2026-09-05).
+  `UniformTypeIdentifiers` came back with the Tauri 2.13 bump, through `rfd` 0.18.0's Save panel filters, and stays as a
+  WEAK load (`LC_LOAD_WEAK_DYLIB`, from `apps/desktop/src-tauri/build.rs`), which dyld skips when the framework is
+  missing and the floor check doesn't count. The vendored `rfd` falls back to extension filters there
+  (`vendor/rfd/CMDR-PATCH.md`; verified with `otool -l` on the `x86_64-apple-darwin` e2e build and a launch on the
+  Catalina test Mac, 10.15.8, 2026-12-04).
 - **Modern CSS**: nothing newer than the floor ships without a fallback or a reviewed reason.
   `apps/desktop/scripts/vite-webkit-css-floor.ts` checks every emitted stylesheet against BCD (properties, keyword
   values, functions, selectors, at-rules, media features) and fails the build on anything Safari 15.4 drops that the
