@@ -58,9 +58,22 @@ doesn't expose).
   `third-party-packages.gen.json`, stale on every lockfile change), `fuzz-lock-in-step` (`fuzz/Cargo.lock`, which a
   local run now brings in step itself, one `cargo update --precise` per drift), and the formatters a formatter or
   toolchain bump moves (`oxfmt`, `rustfmt`, `gofmt`). `pnpm dedupe` needs nothing: Renovate's `pnpmDedupe` runs it.
-- **The commit**: tracked files only, sent through GraphQL `createCommitOnBranch`, so GitHub signs it, with
-  `expectedHeadOid` set to the pushed SHA (a newer Renovate push wins, and its own run takes over). A fixer that can't
-  finish still lets the others' rewrites land, then reds the run.
+- **The commit**: sent through GraphQL `createCommitOnBranch`, so GitHub signs it, with `expectedHeadOid` set to the
+  pushed SHA (a newer Renovate push wins, and its own run takes over). A fixer that can't finish still lets the others'
+  rewrites land, then reds the run.
+- ❗ **Two jobs, because the fixers run code the bump brought in** (install and build scripts), and the commit
+  automerges once CI is green. `regenerate` runs the fixers with no secrets and hands over the rewritten tracked files
+  as data (`{path, base64 contents}`). `commit` never checks out or runs repo code; it's the only job with the App's
+  key, and only in its token step. One job wasn't enough: a step can plant env vars for every later step in its job
+  (`$GITHUB_ENV`, for example `NODE_OPTIONS` into the token action), so a secret there is reachable by anything an
+  earlier step started.
+- ❗ **`commit` lands only what a fixer owns**: the two notices files, `fuzz/Cargo.lock`, and formatter-owned extensions
+  (`*.rs`, `*.go`, and oxfmt's JS/TS/Svelte/JSON/Markdown/CSS/HTML/YAML set). Never anything under `.github/`,
+  `scripts/check/`, `scripts/land/`, or `vendor/`, and never a manifest, lock, or toolchain pin (`Cargo.toml`,
+  `package.json`, `.cargo/config.toml`, the root `Cargo.lock`, pnpm's lock and workspace files, `.mise.toml`,
+  `rust-toolchain.toml`), whatever the extension. Any other change, or a deletion, fails the run and commits nothing:
+  something besides a fixer touched the tree, and the branch needs a human. The lists live in the workflow's "Refuse
+  anything a fixer doesn't own" step.
 - **No loop, and Renovate keeps the branch**: the finisher's commit fails the trigger's author test, and
   `gitIgnoredAuthors` in `renovate.json` lists its email, so Renovate still treats the branch as unmodified: it keeps
   rebasing it (dropping the finisher's commit, which the next run makes again) and merges it on green.
