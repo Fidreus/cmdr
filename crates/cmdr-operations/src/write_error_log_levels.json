@@ -341,7 +341,8 @@
         "recovered": [
           {
             "path": "/Volumes/archive/documents/reports/2026-annual-report",
-            "keptAt": "/Volumes/archive/documents/reports/2026-annual-report (recovered)"
+            "keptAt": "/Volumes/archive/documents/reports/2026-annual-report (recovered)",
+            "reason": "folderTookName"
           }
         ]
       }
