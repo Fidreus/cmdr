@@ -437,6 +437,8 @@ mod named_leaves_tests;
 #[cfg(test)]
 mod named_leaves_volume_tests;
 #[cfg(test)]
+mod repeated_sources_tests;
+#[cfg(test)]
 mod trailing_separator_tests;
 // Every write path announces each own write before the syscall that makes it.
 #[cfg(test)]

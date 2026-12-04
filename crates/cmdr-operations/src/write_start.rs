@@ -19,7 +19,7 @@ use super::types::{
     HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationConfig, WriteOperationError,
     WriteOperationStartResult,
 };
-use super::wire_paths::{engine_path, engine_paths};
+use super::wire_paths::{distinct_sources, distinct_sources_with, engine_path, engine_paths};
 use super::{OperationEventSink, Operations, transfer_sides};
 
 impl Operations {
@@ -45,6 +45,8 @@ impl Operations {
         expected_sources: Option<ExpectedSources>,
         sides: Option<transfer_sides::TransferSides>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // A path the list names twice is one item (`wire_paths::distinct_sources`).
+        let sources = distinct_sources(sources);
         let root = cmdr_fs::volume::DEFAULT_VOLUME_ID;
         #[cfg(not(target_family = "wasm"))]
         if self.host().volumes().local_disk(root).is_some() {
@@ -103,7 +105,8 @@ impl Operations {
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        let typed_sources = sources;
+        // A path the list names twice is one item (`wire_paths::distinct_sources`).
+        let typed_sources = distinct_sources(sources);
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
         let sources = engine_paths(&typed_sources);
         let volume_id_str = volume_id.unwrap_or_else(|| "root".to_string());
@@ -179,7 +182,9 @@ impl Operations {
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        let typed_sources = sources;
+        // A path the list names twice is one item, its size going with it
+        // (`wire_paths::distinct_sources_with`).
+        let (typed_sources, item_sizes) = distinct_sources_with(sources, item_sizes);
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
         let sources = engine_paths(&typed_sources);
         log::info!(
