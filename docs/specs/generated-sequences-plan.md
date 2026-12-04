@@ -149,6 +149,16 @@ Missing, so some routes are unreachable today (gaps M1 closes):
   `publishes_writes_whole`, `cut_off_write_may_land_late`, `composes_new_names`, `supports_unknown_length_writes`, or
   `rename_work`, so the inner volume's knobs for those vanish under it (verified by reading
   `outage_volume_test_support_impl.rs`; review: the plan composed knobs under it as if they forwarded).
+- **Decision (lead, 2026-12-04): `OutageVolume` gains an opt-in transparent mode**
+  (`OutageVolume::forwarding(inner, lane)`): every `Volume` method and capability answer comes from the inner volume,
+  and the wrapper only adds the outage (`go_away`, `become_reachable`, `hang_reconnects`, the drops). **Why**: outages
+  then apply to every personality the table draws, with no second table of rows the SMB shape happens to match. `wrap`
+  stays exactly as it is, so every existing SMB-shaped cell keeps its routes: the opt-in is the only thing that makes it
+  forward (a blanket forward would flip `operations_are_local` to the inner's `true` under every existing outage cell).
+  In forwarding mode the SMB arming calls (`replace_atomically`, `write_single_shot`, `copy_on_the_server`, `serve_as`)
+  panic, since the inner's knobs own those answers. It still owns its `lane_key` in both modes: the outage wait joins by
+  lane, and the lane is the session the outage drops. It forwards through the same full forward `ScriptedVolume` uses (§
+  "Interrupts").
 - Clocks (review: corrected; `crate::rt::Instant` is `std`'s, per `rt.rs`): the outage WAIT runs on tokio's clock
   (`crate::rt::time::{now, sleep_until, timeout}` in `volume_outage.rs`), so a paused clock drives it; the give-up
   memory (`Outage::gave_up_at`, `gave_up_on`'s `since(gave_up_at) < budget`) is the real `std` clock, which in a short
@@ -217,9 +227,17 @@ zip entries. `transfer/volume/CLAUDE.md` makes it the one statement of data safe
   crate's `fuzzing` seam behind a `fuzzing` feature; `fuzz/Cargo.lock` must stay in step with the root
   (`fuzz-lock-in-step`), and the root `[patch.crates-io]` doesn't reach it (`fuzz/CLAUDE.md`). `fuzz-compile`
   type-checks every target on stable on the landing Rust lane.
-- `desktop-rust-fuzz.go` runs EVERY target for `CMDR_FUZZ_SECONDS` (default 60); there is no per-target filter today.
-  CI: `slow-checks.yml` job `fuzz`, nightly 03:00 UTC, `CMDR_FUZZ_SECONDS=1200`, `timeout-minutes: 300`, 13 targets
-  today (about 260 minutes of fuzzing plus the build, by the workflow comment's arithmetic: the comment still says ten).
+- `desktop-rust-fuzz.go` builds EVERY target (`cargo fuzz build -O -a`, no target named) and runs each for
+  `CMDR_FUZZ_SECONDS` (default 60), with `-timeout=20` and `-max_len` only from `fuzzTargetMaxLen`; there is no
+  per-target filter today. CI: `slow-checks.yml` job `fuzz`, nightly 03:00 UTC, `CMDR_FUZZ_SECONDS=1200`,
+  `timeout-minutes: 300`, 13 targets. ❗ It's FULL: the 2026-12-04 run took 264 of its 300 minutes (run 47262890154,
+  `gh run view --json jobs`), so one more 20-minute target plus a cmdr-operations ASan build can't join it. Its corpus
+  cache restores by the prefix `fuzz-corpus-`, so any new cache key starting with that prefix would be restored INTO it.
+- `desktop-rust-property-mutants` (job `property-mutants`, `timeout-minutes: 90`, no build cache on purpose) took 69.5
+  minutes on the same night for 46 fuzz records plus the Kani and Shuttle ones. Per record it applies the one-line edit
+  in a mirror, rebuilds the target under ASan, and runs the record's input once; before any mutant it runs every
+  record's input on the clean tree, which must pass. A `cargo fuzz` build is a release build (no incremental), so each
+  cmdr-operations record recompiles that whole crate (~94k non-test lines, plus the `testing` code `fuzzing` pulls in).
 - Property mutants (`scripts/check/checks/DETAILS.md` § "Property mutants"): a `fuzz:<target>` property needs one record
   per assertion in `fuzz/fuzz_targets/<target>.mutants.json` with `file`/`find`/`replace`, an `input` in
   `fuzz/seeds/<target>/` (or `large-seeds/`), and the `expect` text the failure prints. The slow half rebuilds the
@@ -235,13 +253,47 @@ zip entries. `transfer/volume/CLAUDE.md` makes it the one statement of data safe
   coverage witness.
 - **Not proptest as the hunter.** It has no coverage feedback, and the property-mutants rule has no proptest kind
   (adding one is a new `propertyKind` plus records nobody asked for). What proptest does better, structural shrinking,
-  the harness gets from a small structural shrinker over the decoded `Program` (M6), after `cargo fuzz tmin`'s byte
+  the harness gets from a small structural shrinker over the decoded `Program` (M6a), after `cargo fuzz tmin`'s byte
   pass.
 - **Plus a nextest replay of the committed seeds**, in `cmdr-operations`' own tests. **Why**: the fuzz lane is nightly
   and CI-only; the replay makes every seed (each a past finding or a coverage witness) a regression on every land, and
   it hosts the determinism check and the route-coverage witness. These are example tests, so they carry no mutant
   records.
 - **The longer scheduled hunt**: a weekly run of `write_sequences` alone, hours long, in its own job (M7).
+
+## Decision: the CI budget
+
+- **Mutants: one source-edit rebuild each, in a job of their own.** The lead asked for one build with the mutants picked
+  at runtime (an env var compiled into the fuzz build only) if the property-mutants contract can take it honestly. It
+  can't. **Why**: (1) a record is proof only because the runner edits the REAL line and `mutant-records` fails the day
+  that `find` stops occurring; a runtime switch is a second, hand-written copy of the buggy behavior beside the real
+  code, so the real line can be rewritten until the property no longer guards it while the switched copy still "gets
+  caught": exactly the rot the rule exists to stop. (2) It plants mutant branches in production `src/` files (loud
+  rule 7) and in the build the nightly hunts with. (3) An input-level switch is out on its own: libFuzzer would flip it
+  and report the mutant as a finding. So `fuzz:write_sequences`' records run in a new nightly job,
+  `property-mutants-write-sequences` (`CMDR_MUTANT_PROPERTIES=fuzz:write_sequences`, a filter M6a adds; the existing job
+  sets `CMDR_MUTANT_SKIP_PROPERTIES=fuzz:write_sequences`, so its 69.5 of 90 minutes don't move). Cap: at most 12
+  records (one per oracle message), `timeout-minutes: 120`; M6b measures the per-record rebuild and, if 12 don't fit in
+  100 minutes, tries `CARGO_INCREMENTAL=1` for this job's builds (the same code compiled incrementally: still the real
+  edit, so still honest) before raising the cap, which needs the lead.
+- **Nightly fuzz: its own job, 30 minutes of fuzzing.** `fuzz-write-sequences` runs `CMDR_FUZZ_TARGETS=write_sequences`,
+  `CMDR_FUZZ_SECONDS=1800`, `timeout-minutes: 75` (a cold cmdr-operations ASan build plus 30 minutes plus `cmin`); the
+  `fuzz` job sets `CMDR_FUZZ_SKIP_TARGETS=write_sequences` and keeps its 264 minutes. The filter applies to the BUILD
+  too (`cargo fuzz build -O -a <target>` per selected target), or the `fuzz` job would still pay for compiling
+  cmdr-operations. Corpus cache prefix `fuzz-seq-corpus-` (❌ never `fuzz-corpus-…`: the `fuzz` job's restore prefix
+  would pick it up and drop every other target's corpus).
+- **Weekly hunt: separate, 5 hours.** Its own schedule, `CMDR_FUZZ_SECONDS=18000`, `timeout-minutes: 350` (GitHub's
+  hosted cap is 360), sharing the `fuzz-seq-corpus-` prefix so the nightly starts from what the hunt grew (each saves
+  under its own run id and restore takes the newest, so neither clobbers the other).
+- **Per-land replay: under 20 seconds, no nextest override.** `.config/nextest.toml` caps every test at 8 s, and the bar
+  for an exception is high. At most 64 committed seeds, each under 150 ms per run in the dev profile; the replay is
+  eight `#[test]` shards (`seed index % 8`), each about 2.5 s with its double run, so the whole replay costs under 20 s
+  of nextest CPU and runs in parallel. The 8 s cap per shard is the alarm (❌ no timing assert in a test: it flakes on a
+  loaded runner); M6a records each shard's time in `fuzzing/DETAILS.md`, and a seed that pushes a shard past 2.5 s gets
+  a shorter program, not an override.
+- **Input length**: `fuzzTargetMaxLen["write_sequences"]` is the decoder's `MAX_INPUT_LEN` (8 header bytes plus
+  `MAX_STEPS × STEP_LEN` = 56), so libFuzzer never spends mutations on bytes the decoder ignores; a Go test reads the
+  Rust constant from `program.rs` so the two can't drift.
 - **Where the harness lives**: `crates/cmdr-operations/src/fuzzing/`, behind a new `fuzzing` feature that implies
   `testing` (it needs `TestOperations`, `FakeVolumes`, the doubles) and `tokio/test-util` (a paused clock). The crate
   dev-depends on itself with `fuzzing` on, as `cmdr-archive` does, so clippy lints it. The fuzz target is one call:
@@ -259,11 +311,18 @@ bytes 6-7    tree seed (u16 LE)
 then         steps, STEP_LEN bytes each (6), at most MAX_STEPS (8); a partial trailing step is ignored
 ```
 
-- **Every field reads modulo its range**, so every byte string decodes and no input is rejected. A byte deleted from the
-  steps region drops or shifts one step, which is what makes `tmin` shrink to short sequences.
+- **Every field reads modulo its range**, so every byte string decodes and no input is rejected. Bytes past
+  `MAX_INPUT_LEN` (56) are ignored, and the lane caps `-max_len` there (§ "Decision: the CI budget"). ❗ A byte deleted
+  inside the steps region RE-FRAMES every later step (each reads its six bytes from a shifted offset), so `tmin`'s byte
+  pass reliably drops only trailing steps and whole aligned runs; the structural shrinker (§ "Shrinking") is what gets a
+  failure to a short sequence (review: the plan said a deletion shifts one step).
 - **`Program::encode` is the inverse**, and `decode(encode(p)) == p` is a unit test over a generated set of programs.
   Seeds are written FROM programs listed in Rust (`fuzzing/seeds.rs`), and a test asserts each committed seed file
-  equals `encode` of its listed program, so the corpus stays reviewable as code.
+  equals `encode` of its listed program, so the corpus stays reviewable as code; the same test with
+  `CMDR_SEQ_WRITE_SEEDS=1` rewrites them (a format change regenerates every seed in one run, and the sync test catches a
+  hand-edited one). Each listed seed also names the routes it witnesses (§ "Milestones", M6a's witness). The CI-grown
+  corpus is bytes only and needs no migration: an old entry still decodes (to some other program), which is all a
+  coverage seed has to do.
 - **`Program`'s `Debug` is the readable listing** a failure prints: the personalities by name, the starting tree, and
   one line per step with its resolved paths and interrupt.
 
@@ -288,11 +347,10 @@ with a kind that doesn't have it):
   starting connection state (`with_connection_state`), plus tight capacity.
 - **Pair rules**: at most one side is the Local row, and a same-volume pair is never Local (§ "How the engine picks a
   route", last bullet).
-- **Under the outage double**, the row's answers come from `OutageVolume`'s own arming (`replace_atomically`,
-  `write_single_shot`, `copy_on_the_server`, `serve_as`) and from the answers it can't forward, so the outage bit is
-  valid only on rows whose remaining answers match what `OutageVolume` gives (SMB, ADB via `serve_as`); M1 either widens
-  `OutageVolume` to forward the rest to its inner volume or the table restricts it to those rows, and the row test below
-  proves which.
+- **Under the outage double**, the harness always builds `OutageVolume::forwarding` (§ "Doubles and their gates"), so
+  the row's answers are the inner double's and the outage bit is valid on every remote row. Not on Local: a local disk
+  has no session to drop and reconnect (its unplug is the `DeviceDisconnected` fault, an interrupt kind). The row test
+  below runs every row with and without the outage bit and asserts identical capability answers.
 
 `Personality::normalize` is that table, so loud rule 3 holds by construction. It lives beside the decoder with a
 one-line source per row, and a unit test asserts, per row, that the volume the harness hands the engine (scripted
@@ -334,19 +392,18 @@ One per step, decoded from two bytes: a kind and an argument `k`.
 
 - **The count is global per step**: a `ScriptedVolume` wraps each side (outermost, over any `OutageVolume`), and every
   async `Volume` call on either side bumps one shared counter (the sync capability getters, `operations_are_local` and
-  the like, don't count: they carry no I/O and would spend `k` on questions). ❗ It forwards EVERY trait method (extend
-  `forward_volume_methods!` with the missing arms, or a hand-written full forward), except `may_copy_on_server_from`,
-  which it answers itself with the default identity test on the wrapper, since the engine passes the wrapper as `source`
-  and the inner volume would compare itself to it and say no (review: the macro alone covers ~37 of ~131 methods, so the
-  engine would see trait defaults; § "Doubles and their gates"). The zip's `ArchiveVolume` sits on the wrapper, so zip
-  I/O counts too. At call `k` it fires the step's interrupt, once. Kinds: none; fail the call (`IoError`,
-  `PermissionDenied`, `StorageFull`, or the transport fault `DeviceDisconnected`, by argument); cancel; cancel with
-  rollback; pause then resume; pause then cancel; session blip (`OutageVolume::go_away` then `become_reachable`, so the
-  first reconnect succeeds); session gone (no reconnect: the default `OutagePolicy` budget runs out in virtual time
-  under the paused clock; after the step settles, the harness calls `become_reachable` so the next step's outage wait
-  reconnects, or every later step on that side is dead weight); late landing (on a failed `write_from_stream` under the
-  late-landing personality, plant the partial at the write's target after the engine's next call on that path, as the
-  cell in `staged_write_tests.rs` does by hand).
+  the like, don't count: they carry no I/O and would spend `k` on questions). ❗ It forwards EVERY trait method (M1's
+  full `forward_volume_methods!`), except `may_copy_on_server_from`, which it answers itself with the default identity
+  test on the wrapper, since the engine passes the wrapper as `source` and the inner volume would compare itself to it
+  and say no (review: the macro alone covers ~37 of ~131 methods, so the engine would see trait defaults; § "Doubles and
+  their gates"). The zip's `ArchiveVolume` sits on the wrapper, so zip I/O counts too. At call `k` it fires the step's
+  interrupt, once. Kinds: none; fail the call (`IoError`, `PermissionDenied`, `StorageFull`, or the transport fault
+  `DeviceDisconnected`, by argument); cancel; cancel with rollback; pause then resume; pause then cancel; session blip
+  (`OutageVolume::go_away` then `become_reachable`, so the first reconnect succeeds); session gone (no reconnect: the
+  default `OutagePolicy` budget runs out in virtual time under the paused clock; after the step settles, the harness
+  calls `become_reachable` so the next step's outage wait reconnects, or every later step on that side is dead weight);
+  late landing (on a failed `write_from_stream` under the late-landing personality, plant the partial at the write's
+  target after the engine's next call on that path, as the cell in `staged_write_tests.rs` does by hand).
 - **Cancel at progress `n`** is its own kind, fired from the sink (`emit_progress`), as `CancelOnFirstProgressSink`
   does.
 - **The op id may not exist yet when call `k` fires**: the op can start running before `start_volume_copy` returns, and
@@ -369,7 +426,7 @@ One per step, decoded from two bytes: a kind and an argument `k`.
   (`crates/cmdr-operations/DETAILS.md` § "Test isolation"), on other threads, and on a clock the pause doesn't stop.
 - Every settle wait sits under `tokio::time::timeout(1 h)`: under auto-advance a deadlock fires the timeout at once and
   fails as "the operation never settled", where a real wait would hang the fuzzer's unit.
-- **Known threats, checked in M2 before any hunting**: `spawn_blocking` in the zip edits (tokio's paused clock is meant
+- **Known threats, checked in M2b before any hunting**: `spawn_blocking` in the zip edits (tokio's paused clock is meant
   not to auto-advance while a blocking task runs: unverified for the pinned tokio 1.54.1, so test it); scratch names are
   `<name>.cmdr-tmp-<uuid>` (`cmdr_fs::staging::names`; review: a SUFFIX on the final name, not a `.cmdr-tmp-` prefix),
   so a listing sorts a temp right after its own base name and the uuid only orders two temps of one base (or a shortened
@@ -377,23 +434,68 @@ One per step, decoded from two bytes: a kind and an argument `k`.
   (`source_sweep.rs`' `files`, `held_sweeps.rs`' `skipped`, and any other map an I/O loop walks: `RandomState` reseeds
   per map, so call order can differ run to run; review: added); `std`-clock reads that steer control flow (§ "Doubles
   and their gates", Clocks); the process-wide `NEXT_NODE` counter in `in_memory.rs` (identities differ across inputs,
-  which is harmless as long as nothing orders by them). If temp names or a map's order break determinism, M2 adds a
+  which is harmless as long as nothing orders by them). If temp names or a map's order break determinism, M2b adds a
   named seam (a temp-name minter over the existing `StagingTemp::mint_with_uuid` / `temp_sibling_name_with_uuid`, an
   ordered map) rather than living with it.
-- The replay test runs each seed twice and compares a digest of the call trace, the events, and the final snapshot. The
-  digest canonicalizes every scratch name (each uuid replaced by its first-seen ordinal, recognized through
-  `cmdr_fs::staging::is_cmdr_scratch_name`), or two equal runs never hash equal (review: added).
+- **More threats (review round 2, each read at `ed81012491`)**, also proven or fixed in M2b before hunting:
+  - **`std`-clock cadences that change the CALL sequence.** `held_sweeps.rs::sweep_if_due` sweeps a cross-volume move's
+    held sources when `since(last_barrier) >= state.barriers.interval()`, which is `cmdr_fs::durable::BARRIER_INTERVAL`
+    (2 s, real clock). A fast run never crosses it; a step under ASan on a loaded runner can, and then the source
+    deletes happen mid-op instead of at the end, so call `k` is a different call. Seam: a `testing`-gated
+    `OperationsBuilder` knob that builds each op's barriers through `DeviceBarriers::with_interval` (exists; the
+    production default stays `BARRIER_INTERVAL`), with the interval drawn per program from `ZERO` (sweep after every
+    landed source) or `Duration::MAX` (one sweep at the end), so both arms are reached on purpose. Every progress
+    throttle (`rt::since(last) >= progress_interval`, about a dozen sites, delete's walkers included) is safe only at
+    interval zero: the delete start's config gets `progress_interval_ms: 0` too, not only the copy's.
+  - **Unbiased `tokio::select!`.** tokio picks a random ready branch unless `biased;` (its per-runtime RNG, seedable
+    only under `--cfg tokio_unstable`). Six non-test sites lack it: `cmdr-operations/src/scan_bridge.rs`,
+    `cmdr-fs/src/deadline/mod.rs`, `volume/host/activity.rs`, `volume/liveness.rs` (two), `volume/scan_walk.rs`. Under
+    the paused clock a timer and a ready result coincide far more often than in real time. M2b checks which the harness
+    reaches; the fix is `biased;` with the order the code already intends (a production change, so the lead approves it
+    as a named seam), else the fuzz runtime gets an `rng_seed` under `tokio_unstable` (a whole-build cfg, so the lead
+    decides).
+  - **Work off the runtime.** `spawn_blocking` holds auto-advance off (tokio's documented behavior; still prove it on
+    1.54.1), but a `std::thread` (`cancellable.rs`, `utility_pool.rs`) doesn't, so a tokio timeout racing such a thread
+    fires at once under the paused clock. `ScriptedVolume` records the thread of every call; the determinism cell fails
+    a call that arrives off the runtime thread or a blocking-pool thread the op is awaiting. The interactive copy-into's
+    Stop prompts block a `spawn_blocking` thread on a oneshot
+    (`copy_into_plan.rs::build_copy_into_changeset_interactive`), so the sink answers inline in `emit_conflict`, never
+    from a task that needs the clock to move.
+  - **State that outlives an input.** libFuzzer runs every input in one process, after thousands of others; nextest runs
+    a seed in a fresh one. The shared fallback runtime (`cmdr-fs/src/volume/host/runtime.rs`, `FALLBACK`, multi-threaded
+    and never dropped) would carry tasks from one input into the next: anything built on a `VolumeHost::detached()`
+    reaches it. Seam: a `testing` probe in cmdr-fs (`fallback_runtime_built()`), asserted false after every input. Other
+    process statics the harness touches (`host::testing::PANE_ORDER_LISTINGS`' collator, `NEXT_NODE`) are init-once or
+    identity-only; M2b lists every one it finds in `fuzzing/DETAILS.md`. A `ScratchDir` is cleaned on drop, so a zip
+    step leaves no disk behind unless the process aborts on a finding.
+  - **`HashMap` order is only probabilistically caught by a double run**: std reseeds per map, so two runs of a
+    two-entry map agree half the time. The double run is a net; the proof is M2b reading each map an I/O loop walks.
+- The replay runs each seed twice and compares a digest of the call trace, the events, and the final snapshot, then runs
+  its shard's seeds once more in REVERSE order and compares again, so state one seed leaves for the next (the fuzz
+  lane's situation) shows. The digest canonicalizes every scratch name (each uuid replaced by its first-seen ordinal,
+  recognized through `cmdr_fs::staging::is_cmdr_scratch_name`), or two equal runs never hash equal. It covers terminal,
+  prompt, and write-progress events only; a scan preview's progress is throttled on a fixed 200 ms real clock
+  (`scan_preview/volume.rs`), and the harness never runs a live preview (the cache axis is seeded).
 - ❗ libfuzzer-sys installs a panic hook that aborts the process on ANY panic, a spawned task's included, so in the fuzz
   lane a panic is the finding at its own site and no harness assertion runs after it (verified in libfuzzer-sys 0.4.13's
   `initialize`, 2026-12-04).
 
 ### Shrinking
 
-`cargo fuzz tmin` minimizes the bytes; then `fuzzing::shrink` (M6) works on the decoded `Program`: drop each step, lower
-each `k`, clear personality bits one at a time, reduce the tree, keeping a change whenever the same assertion still
-fails (caught with `catch_unwind`, compared by assertion message). It prints the shrunk program's listing and its
-encoded bytes, ready for a seed and a hand-written regression test. Driven from a nextest cell gated by an env var
-(`CMDR_SEQ_SHRINK=<path>`), so it needs no nightly.
+`cargo fuzz tmin` minimizes the bytes; then `fuzzing::shrink` (M6a) works on the decoded `Program`: drop each step,
+lower each `k`, clear personality bits one at a time, reduce the tree, keeping a change whenever the same assertion
+still fails (caught with `catch_unwind` around the whole input's `block_on`, compared by assertion message; each
+candidate gets a fresh runtime and engine, so a caught panic leaves nothing behind but the statics the fallback-runtime
+probe already watches). It prints the shrunk program's listing and its encoded bytes, ready for a seed and a
+hand-written regression test. Driven from a nextest cell gated by an env var (`CMDR_SEQ_SHRINK=<path>`), so it needs no
+nightly, and it runs in the dev profile, which keeps overflow checks on like the lane's `-a`.
+
+- ❗ `tmin` keeps ANY crash (`-minimize_crash=1`), so it can drift from "user bytes lost" to a cheaper "the operation
+  never settled". The shrinker takes the ORIGINAL artifact's message as its target: it runs the original first, records
+  the message, and starts from `tmin`'s output only if that fails with the same one.
+- A panic inside the ENGINE (a spawned task) doesn't unwind into `catch_unwind` under nextest: tokio catches it, and the
+  op settles with no terminal event, which clause 9's no-outcome arm reports. So the shrinker's target for an engine
+  panic is that message, while the fuzz lane reports the panic at its own site (libfuzzer-sys' abort hook).
 
 ## What the oracle checks
 
@@ -450,18 +552,16 @@ the clauses above, sharing `try_read_all` / `collect_contents`). The existing th
 ## Milestones
 
 Sequential, one agent each. Each reads this whole file first, works in the `worktree-generated-sequences` worktree,
-commits its milestone, and reports in ≤350 words.
+commits its milestone, and reports in ≤350 words. (Review round 2 split M1, M2, and M6 in two: each held two agents'
+worth of work, and M6's second half can't start before its first half's seeds exist.)
 
-### M1: the doubles reach every route
+### M1a: the doubles reach every route
 
 **Scope**: new `InMemoryVolume` knobs: `with_atomic_replace_rename()` (answers `supports_atomic_replace_rename`; its
 forced rename already replaces in one map update), `with_copy_within()` (`supports_copy_within` plus `copy_within` for
 the same instance), `with_single_shot_writes()` (`write_is_single_shot` true for a known length; honest, since the
 double creates the file only at the stream's end), and `with_remote_window(n)` (`operations_are_local` false,
-`max_concurrent_ops` n). Widen `OutageVolume` (and its `_impl`) from `cfg(test)` to `any(test, feature = "testing")`,
-and settle how it composes with a backend row (§ "Personalities", "Under the outage double"): forward the answers it
-doesn't override to its inner volume behind an opt-in (a blanket forward would flip `operations_are_local` to the
-inner's `true` under every existing outage cell and move their routes), or record which rows it can stand for.
+`max_concurrent_ops` n).
 
 **Intentions**: every route in § "How the engine picks a route" becomes reachable from a plain double, so the
 personality table can draw it. Each knob models what a named real backend does (`crates/cmdr-fs/DETAILS.md` § "The
@@ -469,41 +569,83 @@ faults `InMemoryVolume` can be told to have": ❌ no fault shapes that aren't ab
 
 **Landmines**: `copy_within`'s contract (`Volume::copy_on_server`, `StreamWritten`, `WriteMode`) and
 `cmdr_fs::volume::conformance::assert_copy_within_matches_what_is_offered`, which a knob that claims copies must pass;
-`InMemoryVolume` has ~169 `new(...)` sites, so every default stays as it is; widening `OutageVolume` exposes dead-code
-lints only a `testing` build reports (`lib.rs`' `not(feature = "testing")` allow).
+`InMemoryVolume` has ~169 `new(...)` sites, so every default stays as it is.
 
 **Test plan**: per knob, a cmdr-fs unit test (red first) plus one engine cell proving the route now runs: a file→file
 Overwrite onto `with_atomic_replace_rename` lands through `replace_in_one_step` (no aside rename in the call log), a
 copy onto `with_copy_within` with the same volume on both sides calls `copy_on_server`, a remote window of one runs the
 serial window. `cargo nextest run -p cmdr-fs in_memory` and the touched cmdr-operations cells; clippy.
 
-**DONE**: four knobs with tests and a line each in `crates/cmdr-fs/DETAILS.md`; `OutageVolume` reachable from a
-`testing` build; nothing else changed.
+**DONE**: four knobs with tests and a line each in `crates/cmdr-fs/DETAILS.md`; nothing else changed.
 
-### M2: programs, worlds, and a deterministic executor
+### M1b: the full forward and the transparent outage double
 
-**Scope**: the `fuzzing` feature and `src/fuzzing/` (`mod.rs`, `program.rs`, `personality.rs`, `world.rs`, `run.rs`,
-`scripted_volume.rs`, plus `CLAUDE.md`/`DETAILS.md`): decode/encode, `Personality::normalize` with its backend table and
-the per-row capability test, world building, the runtime and engine setup, `ScriptedVolume`'s full forwarding and call
-trace (no firing yet; review: M2's determinism digest and per-row route proof both read the trace, which the plan built
-only in M4), managed `Copy`, `Move`, `Delete`, `Touch` steps with no interrupts, the settle and cleanup waits, a sink
-that answers every prompt, and the replay entry `fuzzing::run_program(&Program) -> Ran`. Only clause 9 asserts yet.
+**Scope**: extend `forward_volume_methods!` to every `Volume` trait method (the full forward both wrappers share); widen
+`OutageVolume` (and its `_impl`) from `cfg(test)` to `any(test, feature = "testing")`; add its opt-in
+`OutageVolume::forwarding` mode on that full forward (§ "Doubles and their gates", the lead's decision); `wrap`
+unchanged.
 
-**Intentions**: a program runs end to end through the same starts a click reaches, deterministically. Prove the
-determinism threats in § "Determinism" one by one before building on them.
+**Intentions**: a wrapper answers the engine with exactly the personality under it, so outages compose with every row.
+
+**Landmines**: widening `OutageVolume` exposes dead-code lints only a `testing` build reports (`lib.rs`'
+`not(feature = "testing")` allow); a full forward of `copy_on_server` hands the inner a `source` that is the OUTERMOST
+wrapper, so the inner's same-instance test says no unless each layer swaps itself for its inner first (`Arc::ptr_eq` on
+the source, then pass `self.inner`); `forward_volume_methods!` has other users, and a new arm changes an existing
+double's answer wherever it used to take the trait default: check each user, and give it an explicit default arm where
+its cells relied on one.
+
+**Test plan**: for `OutageVolume::forwarding`, a cell per capability getter asserting it equals the inner's (over an
+inner with every M1a knob on, and one with none), and one blip cell over a non-SMB inner (S3-shaped) reconnecting. Every
+existing outage cell and every other `forward_volume_methods!` user's cells green, untouched
+(`cargo nextest run -p cmdr-operations outage faulty`); clippy, with and without `--features testing`.
+
+**DONE**: the full forward; `OutageVolume` reachable from a `testing` build with its forwarding mode, `wrap` unchanged;
+a line in `transfer/DETAILS.md` naming both modes.
+
+### M2a: the fuzzing feature, personalities, and the scripted wrapper
+
+**Scope**: the `fuzzing` feature (implies `testing` and `tokio/test-util`; the self dev-dependency) and `src/fuzzing/`
+(`mod.rs`, `personality.rs`, `scripted_volume.rs`, plus `CLAUDE.md`/`DETAILS.md`): `Personality` decode and `normalize`
+with its backend table, the pair rules, `ScriptedVolume`'s full forwarding with its call trace (path, method, thread)
+and no firing yet, and the per-row capability test (every row, with and without the outage bit, through the wrapper
+stack the harness hands the engine).
+
+**Intentions**: loud rule 3 holds by construction before any program runs: every volume the harness can build answers as
+some real backend does.
 
 **Landmines**: the `testing` feature pulls `cmdr-listing` and `cmdr-local/testing`; the public-surface cap counts a
 `fuzzing`-gated item as a gated door (`scripts/check/checks/DETAILS.md`, `isGated`), so keep everything behind it;
-`claude-md-details-sibling` wants the C+D pair; `VolumeCopyConfig { progress_interval_ms: 0, .. }`; register volumes in
-`engine.volumes()` before a start names them; a same-volume pair is ONE `Arc` registered once (`Arc::ptr_eq` decides the
-route); side ids are never `"root"` (§ "Entry points", Volume delete: that id runs `std::fs` on the real disk).
+`claude-md-details-sibling` wants the C+D pair; the capability test must list every getter the engine reads, or a getter
+the forward misses still takes the trait default unseen.
+
+**Test plan**: the per-row capability test; `normalize` idempotent and total over every `u16`; a pair-rule test (no two
+Local sides, no Local same-volume pair); `cargo nextest run -p cmdr-operations fuzzing::`; clippy.
+
+**DONE**: every personality bit pattern normalizes to a table row, and the wrapper stack answers as the row says.
+
+### M2b: programs, worlds, and a deterministic executor
+
+**Scope**: `program.rs` (decode/encode, `MAX_INPUT_LEN`), `world.rs`, `run.rs`: world building, the runtime and engine
+setup, managed `Copy`, `Move`, `Delete`, `Touch` steps with no interrupts, the settle and cleanup waits, a sink that
+answers every prompt inline, the barrier-interval seam and its program bit, the fallback-runtime probe, and the replay
+entry `fuzzing::run_program(&Program) -> Ran`. Only clause 9 asserts yet.
+
+**Intentions**: a program runs end to end through the same starts a click reaches, deterministically. Prove every threat
+in § "Determinism" one by one before building on them, and write down the verdict for each in `fuzzing/DETAILS.md`.
+
+**Landmines**: `VolumeCopyConfig { progress_interval_ms: 0, .. }` and the delete start's config the same; register
+volumes in `engine.volumes()` before a start names them; a same-volume pair is ONE `Arc` registered once (`Arc::ptr_eq`
+decides the route); side ids are never `"root"` (§ "Entry points", Volume delete: that id runs `std::fs` on the real
+disk); the unbiased `select!` sites and any other production seam the threats need go to the lead before they change
+(loud rule 7).
 
 **Test plan**: `decode(encode(p)) == p` over a few hundred generated programs and `decode` total over random bytes; a
-determinism cell (each of a dozen hand-written programs run twice, equal digests); one hand-written program per
-personality row reaching its route; `cargo nextest run -p cmdr-operations fuzzing::`; clippy.
+determinism cell (each of a dozen hand-written programs run twice, then the set in reverse, equal digests, no call off
+the runtime, the fallback runtime never built); one hand-written program per personality row reaching its route;
+`cargo nextest run -p cmdr-operations fuzzing::`; clippy.
 
-**DONE**: programs decode, run, and settle deterministically; any temp-name or blocking-pool nondeterminism found is
-fixed by a named seam, documented in `fuzzing/DETAILS.md`.
+**DONE**: programs decode, run, and settle deterministically; every threat has a verdict, and each one that bit is fixed
+by a named seam, documented in `fuzzing/DETAILS.md`.
 
 ### M3: the step oracle
 
@@ -570,18 +712,43 @@ the remote-edit cells in `archive_edit/remote_tests.rs` re-expressed as programs
 
 **DONE**: zip steps run under the full oracle, deterministically.
 
-### M6: the fuzz target, seeds, mutants, and the reproduce loop
+### M6a: seeds, replay, witness, shrinker, and the lane filters
+
+**Scope**: seeds written from `fuzzing/seeds.rs` into `fuzz/seeds/write_sequences/` (with the sync test and its
+`CMDR_SEQ_WRITE_SEEDS=1` writer), each seed naming the routes it witnesses; the nextest replay in eight shards (§
+"Decision: the CI budget"; twice, then reversed, digests equal); the route-coverage witness, split so it stays inside
+the shards: each shard asserts its seeds reached the routes they name (from the call trace where the trace shows it,
+from the program where it can't), and one static test asserts the named routes cover every variant of a `Route` enum
+listing § "How the engine picks a route"; `fuzzing::shrink` behind `CMDR_SEQ_SHRINK`; and the Go filters, with their Go
+tests: `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` in `desktop-rust-fuzz.go` (applied to the build as well as the
+runs; a name that matches no target fails, so a typo can't empty a job), `CMDR_MUTANT_PROPERTIES` /
+`CMDR_MUTANT_SKIP_PROPERTIES` in `desktop-rust-property-mutants.go` (the same rule), and `fuzzTargetMaxLen`'s
+`write_sequences` entry with the Go test that reads `MAX_INPUT_LEN`. No `[[bin]]` yet (loud rule 5).
+
+**Intentions**: everything the target needs exists and is proven on nextest before the fuzz workspace sees it, so M6b is
+wiring plus mutants.
+
+**Landmines**: the 8 s nextest cap per shard (measure each, record in `fuzzing/DETAILS.md`); the Go filters' empty-env
+behavior must stay exactly today's (every target, every record); the `ci-coverage` check reads workflow invocations, so
+the filters change no registry entry.
+
+**Test plan**: the sync, replay, and witness cells; the shrinker on a hand-broken program (a test-only oracle tweak in a
+scratch branch, never committed) shrinking to one step; `cd scripts/check && go test ./...` for the filters; clippy.
+
+**DONE**: every seed replays deterministically within budget, every route is witnessed, a failure shrinks, and the lane
+can run or skip one target and one property.
+
+### M6b: the fuzz target and its mutants, with its CI jobs
 
 **Scope**: `fuzz/fuzz_targets/write_sequences.rs` (one call), its `[[bin]]`, `cmdr-operations` with `fuzzing` in
-`fuzz/Cargo.toml`, the lock brought in step, seeds written from `fuzzing/seeds.rs` into `fuzz/seeds/write_sequences/`
-(with the sync test), `write_sequences.mutants.json` with one record per clause message, the nextest replay of every
-committed seed (twice, digests equal), the route-coverage witness (every route tag in § "How the engine picks a route",
-derived from the call trace where the trace shows it, from the program where it can't, is reached by some seed),
-`fuzzing::shrink` behind `CMDR_SEQ_SHRINK`, and a `CMDR_FUZZ_TARGETS` filter in `desktop-rust-fuzz.go` (with its Go
-test) so one target runs alone.
+`fuzz/Cargo.toml`, the lock brought in step, `write_sequences.mutants.json` with one record per clause message (at most
+12), and, in the SAME commit, the two new nightly jobs (`fuzz-write-sequences`, `property-mutants-write-sequences`), the
+skip lines on the existing `fuzz` and `property-mutants` jobs, both new jobs in the `report` job's `needs:`, and the
+`fuzz` job comment's target count fixed. **Why one commit**: the nightly runs whatever is on `main`; a `[[bin]]` that
+landed without the skips would push the `fuzz` job past 300 minutes and `property-mutants` past 90 that same night.
 
 **Intentions**: the target joins the lane fully armed: every assertion provably able to fail at an input every run
-starts from, every route witnessed, a finding reproducible and shrinkable without a nightly.
+starts from, and no existing job gets slower.
 
 **Landmines**: `fuzz/Cargo.lock` gains dozens of crates; never `cargo update` broadly: start from the root lock's
 versions and apply the `cargo update -p <crate> --precise <ver>` lines `fuzz-lock-in-step` prints; any vendored crate
@@ -589,7 +756,10 @@ the new graph links needs its `[patch.crates-io]` line repeated in `fuzz/Cargo.t
 libFuzzer runs LeakSanitizer per input, and an `Arc` cycle or the leaked fallback runtime could read as a leak: if so,
 report to the lead, since `fuzzTargetOverrides` takes only entries naming an upstream finding (needs David's OK); a
 mutant must keep every binding used (some crates deny `unused`); `fuzz-compile` now builds cmdr-operations on the
-landing lane (measure it); candidate mutants, each to be confirmed by hand against its seed before recording:
+landing lane (measure it); the clauses assert in a FIXED order and the fuzz lane prints only the first panic, so a
+record's input must make ITS clause the first to fail (a mutant that also trips an earlier clause is "caught by
+something other than `expect`": pick the input, or the clause order, so it can't); candidate mutants, each to be
+confirmed by hand against its seed before recording:
 
 - clause 1: skip the ` (recovered)` rescue in `staged_write_landing.rs` after the way was cleared;
 - clause 2: a blanket Overwrite on a dir-vs-dir clash replaces the dest folder instead of merging
@@ -606,31 +776,30 @@ landing lane (measure it); candidate mutants, each to be confirmed by hand again
 - clause 8: `StagedWrite::abandon` deletes nothing;
 - clause 9: the settle guard emits `write-settled` twice.
 
-**Test plan**: `pnpm check mutant-records`; `pnpm check property-mutants` (minutes; record the per-mutant time, which
-the nightly job pays); `CMDR_FUZZ_TARGETS=write_sequences CMDR_FUZZ_SECONDS=300 pnpm check fuzz`;
-`pnpm check fuzz-lock-in-step fuzz-compile`; the replay and witness cells.
+**Test plan**: `pnpm check mutant-records`; `CMDR_MUTANT_PROPERTIES=fuzz:write_sequences pnpm check property-mutants`
+(record the per-record rebuild time; past 100 minutes for the set, try `CARGO_INCREMENTAL=1` per § "Decision: the CI
+budget", then report to the lead); `CMDR_FUZZ_TARGETS=write_sequences CMDR_FUZZ_SECONDS=300 pnpm check fuzz`;
+`pnpm check fuzz-lock-in-step fuzz-compile`; the replay and witness cells; a `workflow_dispatch` run of both new jobs
+(the lead triggers it, since it needs a push).
 
-**DONE**: `fuzz:write_sequences` has a caught mutant per assertion message, the lane runs it clean for five minutes, and
-every seed replays deterministically on nextest.
+**DONE**: `fuzz:write_sequences` has a caught mutant per assertion message, the lane runs it clean for five minutes,
+both new jobs ran green inside their timeouts, and the existing `fuzz` and `property-mutants` jobs don't build it.
 
-### M7: the scheduled hunt and the CI budget
+### M7: the weekly hunt
 
-**Scope**: a weekly hunt of `write_sequences` alone (hours, `CMDR_FUZZ_TARGETS` plus `CMDR_FUZZ_SECONDS`, optionally
-libFuzzer's `-fork` across the runner's cores through a lane env var), with its corpus cached apart from the nightly's
-and its red run reported like slow-checks' (`report` job: read `docs/tooling/ci.md` § "Slow checks cadence" first); then
-the nightly `fuzz` job's budget: one more 20-minute target plus a heavier build against `timeout-minutes: 300` (split
-the job or lower the per-target time if it no longer fits, and fix the "ten targets" comment).
+**Scope**: a weekly hunt of `write_sequences` alone (§ "Decision: the CI budget": 5 hours, `timeout-minutes: 350`, the
+`fuzz-seq-corpus-` prefix; optionally libFuzzer's `-fork` across the runner's cores through a lane env var), and its red
+run reported like slow-checks' (`report` job: read `docs/tooling/ci.md` § "Slow checks cadence" first).
 
 **Intentions**: the long hunt runs without anyone remembering it, fails loudly, and leaves the artifact.
 
-**Landmines**: GitHub-hosted runner limits (6 hours a job); the shared fuzz corpus cache key; `property-mutants`'
-nightly job (`timeout-minutes: 90` in `slow-checks.yml`) gains about a dozen cmdr-operations ASan rebuilds measured in
-M6, which may not fit: raise or split it in this milestone (review: the cap wasn't named).
+**Landmines**: GitHub-hosted runner limits (6 hours a job, build included); `-max_total_time` must leave room for the
+build, `cmin`, and the artifact upload inside the timeout; with `-fork`, a finding in a child stops the run only with
+`-ignore_crashes=0` (the default), which is what we want.
 
-**Test plan**: Go tests for the new env handling; a `workflow_dispatch` run of the new job (the lead triggers it, since
-it needs a push).
+**Test plan**: Go tests for the new env handling; a `workflow_dispatch` run of the new job (the lead triggers it).
 
-**DONE**: a green manual run of the weekly hunt, and a nightly `fuzz` job that still fits its timeout.
+**DONE**: a green manual run of the weekly hunt.
 
 ### M8: docs, a first hunt, and the yield report
 
@@ -651,10 +820,12 @@ executions per second, coverage growth, findings (with issue numbers), and any r
 
 ## Top risks
 
-1. **Determinism**: random temp names and the blocking pool can make a call count mean different calls run to run, which
-   breaks shrinking and replay. M2 measures it first and adds a seam if needed.
-2. **Throughput and budget**: a zip step does disk I/O and a rewrite per input, and cmdr-operations under ASan is a big
-   build, so the nightly job's 300-minute cap and property-mutants' per-record rebuild may not fit.
+1. **Determinism**: random temp names, `std`-clock cadences (the 2 s sweep barrier), unbiased `select!`, and work off
+   the runtime can make a call count mean different calls run to run, which breaks shrinking and replay. M2b proves each
+   threat in § "Determinism" first and adds a named seam where one bites.
+2. **Throughput and budget**: a zip step does disk I/O and a rewrite per input, and each mutant recompiles
+   cmdr-operations under ASan; the existing `fuzz` (264 of 300 min) and `property-mutants` (69.5 of 90) jobs are full,
+   so the target gets its own capped jobs (§ "Decision: the CI budget") and M6b measures them.
 3. **False positives**: an impossible personality or an oracle clause stricter than the documented contract floods the
    hunt with non-bugs; the backend table and loud rules 2 and 3 are the guard, and each needs David's eye when it's
    wrong.
@@ -670,4 +841,7 @@ executions per second, coverage growth, findings (with issue numbers), and any r
 - No personality outside the backend table; no empty-file worlds; every generated file's bytes are unique.
 - A byte only under a temp or rescue name that nothing reported counts as lost.
 - `fuzz/Cargo.lock` is in step with the root; no vendored patch is missing from `fuzz/Cargo.toml`.
+- The `fuzz` and `property-mutants` jobs neither build nor run `write_sequences`; its own jobs fit their timeouts.
+- `OutageVolume::wrap` answers exactly as before; only `forwarding` forwards.
+- Every replay shard stays under nextest's 8 s cap with no override.
 - No milestone tags outside this file; the touched `CLAUDE.md`/`DETAILS.md` describe the code as it is.
