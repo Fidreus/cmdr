@@ -1111,7 +1111,7 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    `/album`, `/inbox`, `/x.txt` into `/album/inner`, `Skip`, `Fail(PermissionDenied)` at call 0 (the guard's probe). It
    nests about 65 levels of `/album/inner/album/inner/…` before a `SymlinkLoop` ends it; on S3 behind a starts-down
    outage (`4fdc30066ca3c5dee0627e179a01`, the same step at call 1) it ran three minutes without settling. No clause
-   message: no user byte is lost, the volume fills. **Engine bug, fixed (#1693)**: the guard fails closed
+   message: no user byte is lost, the volume fills. **Engine bug, fixed (#1693, `7fb94bec7e`)**: the guard fails closed
    (`transfer/volume/preflight.rs::refuse_destination_inside_source`, shared by the same-volume copy and move): the
    probe rides out an outage, and any answer but "a file" refuses, an error with its own typed failure on the source.
    The compress containment check (`archive_edit/fresh_plan.rs::validate_aliases`) had the same shape and fails closed
@@ -1127,13 +1127,18 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    `approved delivery missing: /notes.txt (b000|bip) should be Overwrite at test_side_a:/notes.txt, which holds a file (a000|aho)`.
    No byte is lost (both files stay, `files_skipped: 3`); the doc calls an unknown date's skip "the safe default", and
    doesn't say whether a failed read is an unknown date, so this may be a contract question for David. All three hand
-   hunts' "approved delivery missing" hits ran a conditional policy. **Engine bug, fixed (#1694)**: a failed read is
-   never an unknown date. The volume reducer asks each stat through `through_outages` (a blip is waited out and asked
-   again) and fails the item on its side with what the wait can't cure; the local twin
+   hunts' "approved delivery missing" hits ran a conditional policy. **Engine bug, fixed (#1694, `468a71de7f`)**: a
+   failed read is never an unknown date. The volume reducer asks each stat through `through_outages` (a blip is waited
+   out and asked again) and fails the item on its side with what the wait can't cure; the local twin
    (`conflict.rs::reduce_with_stats`) fails it with the classified `io::Error`. Only a side that answered without the
    fact, or isn't there, still skips (`crates/cmdr-operations/DETAILS.md` § "Conditional conflict policies"). Replayed,
    the blip is ridden out and the overwrite is attempted; WebDAV A refuses its landing's rename, so the step fails,
    reported. Pinned as `fuzzing/judge_tests.rs::a_conditional_overwrite_rides_out_a_blip_on_its_stat`.
+
+After both fixes: the three inputs above (items 4 and 5, plus item 4's S3 twin `4fdc30066ca3c5dee0627e179a01`) replay
+clean, and a hand sweep of 5,000 random programs (`SplitMix` seed `0x16931694`, `k` drawn below 40, same-volume
+transfers under an interrupt included again) settles every program in under 5 s with no failures: 3,506 interrupts
+fired, 938 of them on same-volume transfers.
 
 6. **A move into a zip completes while sources it couldn't remove stay, reported nowhere** (M5 hand hunt; one step with
    an interrupt, or a delete-refusing personality with none). `archive_edit/copy_into.rs::delete_originals` only logs a
@@ -1151,8 +1156,9 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    `a temp was left unreported: ["/box.zip.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. Without the blip the
    same refusal cleans its temp. Untriaged.
 
-Finding 5 reproduces with no interrupt at all: a side whose session starts down fails the destination's stat, so
-`OverwriteOlder` skips (`00d102cb026c1d27249b5a080000`: `CopyOutOfZip` onto a starts-down SMB, per-path preview hit).
+Finding 5 also reproduced with no interrupt at all (fixed by the same commit): a side whose session starts down fails
+the destination's stat, so `OverwriteOlder` skips (`00d102cb026c1d27249b5a080000`: `CopyOutOfZip` onto a starts-down
+SMB, per-path preview hit).
 
 ## Top risks
 
