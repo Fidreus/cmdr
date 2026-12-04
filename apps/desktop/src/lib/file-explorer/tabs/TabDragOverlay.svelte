@@ -34,7 +34,6 @@
             style:top="{view.ghost.top}px"
             style:width="{view.ghost.width}px"
             style:height="{view.ghost.height}px"
-            style:--color-tab-surface-active={view.surface}
         >
             <span class="ghost-label">{view.label}</span>
         </div>
@@ -62,8 +61,8 @@
         pointer-events: none;
     }
 
-    /* Dressed as the active tab (same surface, its volume tint included, same accent band on
-       top), lifted off the bar by a shadow so it reads as the thing in your hand. */
+    /* Dressed as the active tab (same surface, same accent band on top), lifted off the
+       bar by a shadow so it reads as the thing in your hand. */
     .ghost {
         position: fixed;
         display: flex;
@@ -71,7 +70,7 @@
         box-sizing: border-box;
         padding: 0 var(--spacing-sm);
         background:
-            linear-gradient(to bottom, var(--color-accent) 0 2px, transparent 2px), var(--color-tab-surface-active);
+            linear-gradient(to bottom, var(--color-accent) 0 2px, transparent 2px), var(--color-bg-secondary);
         color: var(--color-text-primary); /* allowed-typography: the drag ghost mirrors a medium-weight tab, in the main window with no surface default */
         font-size: var(--font-size-sm); /* allowed-typography: mirrors the tab text size */
         font-family: var(--font-system);

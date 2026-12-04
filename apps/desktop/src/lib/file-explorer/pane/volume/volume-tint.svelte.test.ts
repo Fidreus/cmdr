@@ -37,7 +37,7 @@ vi.mock('#lib/utils/webkit-compat.js', () => ({
   logWebkitCompat: vi.fn(),
 }))
 
-import { initVolumeTints, cleanupVolumeTints, getPaneTintBg, getTabTint } from './volume-tint.svelte'
+import { initVolumeTints, cleanupVolumeTints, getPaneTintBg } from './volume-tint.svelte'
 import { setSetting } from '#lib/settings/settings-store.js'
 
 beforeEach(() => {
@@ -116,37 +116,5 @@ describe('reactivity', () => {
     settings.set('appearance.tintLocal', 'teal')
     initVolumeTints()
     expect(getPaneTintBg('root', 'apfs', 'main_volume')).toContain('var(--color-tint-teal)')
-  })
-})
-
-describe('getTabTint', () => {
-  it('returns null when the tab is on an untinted volume', () => {
-    settings.set('appearance.tintSmb', 'green')
-    initVolumeTints()
-    expect(getTabTint('root', 'apfs', 'main_volume')).toBeNull()
-    expect(getTabTint('network', undefined, 'favorite')).toBeNull()
-  })
-
-  it('mixes the pane tint into each tab surface at the pane share', () => {
-    settings.set('appearance.tintSmb', 'green')
-    initVolumeTints()
-    const tint = getTabTint('volumestestshare', 'smbfs', 'network')
-    expect(tint?.name).toBe('green')
-    for (const [bg, base] of [
-      [tint?.inactiveBg, '--color-bg-tab-inactive'],
-      [tint?.activeBg, '--color-bg-secondary'],
-    ] as const) {
-      expect(bg).toContain(`var(${base})`)
-      expect(bg).toContain('var(--color-tint-green)')
-      expect(bg).toContain('var(--pane-tint-bg-pct')
-      expect(bg).toContain('var(--pane-tint-fg-pct')
-    }
-  })
-
-  it('follows a tint setting change live', () => {
-    initVolumeTints()
-    expect(getTabTint('mtp-1:1', undefined, 'mobile_device')).toBeNull()
-    setSetting('appearance.tintMtp', 'purple')
-    expect(getTabTint('mtp-1:1', undefined, 'mobile_device')?.name).toBe('purple')
   })
 })

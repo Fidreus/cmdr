@@ -1970,10 +1970,6 @@ survive the rebuild on the Rust side, so they aren't in that list.
   `prefers-color-scheme` flips or the `<html>` class list changes (Increase contrast); without it, dark-mode swaps
   wouldn't repaint the tint. The branch is picked once at module load via `hasColorMix` from
   `#lib/utils/webkit-compat.ts`.
-- **The pane and its tabs share one tint formula.** `volume-tint.svelte.ts::tintedSurface` mixes a surface token with
-  the tint; `getPaneTintBg` feeds it `--color-bg-primary` and `getTabTint` the two tab surfaces (`tabs/DETAILS.md` §
-  Tinted tabs). Change the share or the color space there, and mirror it in `scripts/check-a11y-contrast/`
-  (`resolvePaneBg`, `resolveTabTintBg`).
 - **`DualPaneExplorer.svelte` and `FilePane.svelte` are on the `file-length` allowlist.** Extract before adding. Three
   ways out, each for its own kind of code: cross-cutting state goes into a `*.svelte.ts` factory, pure logic into a
   `*.ts` helper with a colocated test, and a visual part into a child component. `DualPaneExplorer` is mostly its

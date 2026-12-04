@@ -33,12 +33,10 @@ vi.mock('#lib/utils/webkit-compat.js', () => ({
   logWebkitCompat: vi.fn(),
 }))
 
-import { initVolumeTints, cleanupVolumeTints, getPaneTintBg, getTabTint } from './volume-tint.svelte'
+import { initVolumeTints, cleanupVolumeTints, getPaneTintBg } from './volume-tint.svelte'
 
 const CSS_VARS: Record<string, string> = {
   '--color-bg-primary': '#ffffff',
-  '--color-bg-secondary': '#f5f5f5',
-  '--color-bg-tab-inactive': '#e6e6e6',
   '--color-tint-blue': '#3b82f6',
   '--color-tint-red': '#ef4444',
   '--pane-tint-bg-pct': '90%',
@@ -117,24 +115,5 @@ describe('getPaneTintBg (old-WebKit branch)', () => {
         }) as unknown as CSSStyleDeclaration,
     )
     expect(getPaneTintBg('root', 'apfs', 'main_volume')).toBeNull()
-  })
-})
-
-describe('getTabTint (old-WebKit branch)', () => {
-  it('mixes each tab surface with the tint in JS', () => {
-    settings.set('appearance.tintLocal', 'red')
-    initVolumeTints()
-    const tint = getTabTint('root', 'apfs', 'main_volume')
-    // #e6e6e6 90% + #ef4444 10% = #e7d6d6; #f5f5f5 90% + #ef4444 10% = #f4e3e3.
-    expect(tint).toEqual({ name: 'red', inactiveBg: '#e7d6d6', activeBg: '#f4e3e3' })
-  })
-
-  it('returns null when the CSS vars are not resolvable', () => {
-    settings.set('appearance.tintLocal', 'red')
-    initVolumeTints()
-    vi.spyOn(window, 'getComputedStyle').mockImplementation(
-      () => ({ getPropertyValue: () => '' }) as unknown as CSSStyleDeclaration,
-    )
-    expect(getTabTint('root', 'apfs', 'main_volume')).toBeNull()
   })
 })

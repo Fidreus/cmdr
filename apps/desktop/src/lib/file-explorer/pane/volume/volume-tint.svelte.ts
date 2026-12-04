@@ -1,6 +1,5 @@
 /**
- * Per-pane background tinting by volume type, and the matching tab tint (`getTabTint`, for
- * `TabBar.svelte`), both through one formula (`tintedSurface`).
+ * Per-pane background tinting by volume type.
  *
  * Three reactive state slots track the current values of
  * `appearance.tint{Local,Smb,Mtp}` (`tintSmb` covers every server kind). `FilePane.svelte` calls
@@ -160,34 +159,20 @@ function parsePercent(value: string, fallback: number): number {
 
 /**
  * Old-WebKit JS-side sRGB mix: returns a hex string equivalent to
- * `color-mix(in srgb, <surfaceVar> X%, --color-tint-Y (100-X)%)`.
+ * `color-mix(in srgb, --color-bg-primary X%, --color-tint-Y (100-X)%)`.
  *
  * The Cmdr-default uses oklch interpolation, but for the gentle tints we
  * apply (10–25%) the sRGB equivalent is visually indistinguishable, and
  * removing the WebKit-version dependency is worth more than the
  * perceptual-uniformity boost.
  */
-function computeTintHex(tint: VolumeTintColor, surfaceVar: string): string | null {
+function computeTintHex(tint: VolumeTintColor): string | null {
   if (tint === 'none') return null
-  const bg = readCssVar(surfaceVar)
+  const bg = readCssVar('--color-bg-primary')
   const tintHex = readCssVar(`--color-tint-${tint}`)
   if (!bg.startsWith('#') || !tintHex.startsWith('#')) return null
   const fgPct = parsePercent(readCssVar('--pane-tint-fg-pct'), 0.1)
   return mixSrgb(bg, tintHex, fgPct)
-}
-
-/**
- * One surface (`surfaceVar`, a token like `--color-bg-primary`) mixed with a tint at the pane
- * share: a `color-mix(...)` CSS re-evaluates at paint on modern WebKit, a precomputed hex on old
- * WebKit (re-fired through `mediaTick`). The ONE tint formula: the pane and its tabs both go here.
- */
-function tintedSurface(tint: Exclude<VolumeTintColor, 'none'>, surfaceVar: string): string | null {
-  if (hasColorMix) {
-    return `color-mix(in oklch, var(${surfaceVar}) var(--pane-tint-bg-pct, 90%), var(--color-tint-${tint}) var(--pane-tint-fg-pct, 10%))`
-  }
-  // Touch the reactive trigger so $derived callers recompute on media flips.
-  dependOn(mediaTick)
-  return computeTintHex(tint, surfaceVar)
 }
 
 /**
@@ -206,9 +191,15 @@ export function getPaneTintBg(
   fsType: string | undefined,
   category: LocationCategory | undefined,
 ): string | null {
-  const tint = tintForKind(volumeKindFor(volumeId, fsType, category))
+  const kind = volumeKindFor(volumeId, fsType, category)
+  const tint = tintForKind(kind)
   if (tint === 'none') return null
-  return tintedSurface(tint, '--color-bg-primary')
+  if (hasColorMix) {
+    return `color-mix(in oklch, var(--color-bg-primary) var(--pane-tint-bg-pct, 90%), var(--color-tint-${tint}) var(--pane-tint-fg-pct, 10%))`
+  }
+  // Touch the reactive trigger so $derived callers recompute on media flips.
+  dependOn(mediaTick)
+  return computeTintHex(tint)
 }
 
 /**
@@ -230,33 +221,4 @@ export function getPaneTintName(
   // reactive to media flips (same rationale as `getPaneTintBg`).
   if (!hasColorMix) dependOn(mediaTick)
   return tint
-}
-
-/** A tab's tint: its name, and the inactive and active tab surfaces mixed with it. */
-export interface TabTint {
-  name: Exclude<VolumeTintColor, 'none'>
-  /** `background-color` for the tab when it isn't the active one (`--color-bg-tab-inactive` + tint). */
-  inactiveBg: string
-  /** `background-color` for the active tab and its shoulders (`--color-bg-secondary` + tint). */
-  activeBg: string
-}
-
-/**
- * Reactive: the tint for a tab whose location is on `volumeId`, or `null` when that volume's
- * kind is untinted. Same classifier, setting, and share as the pane (`getPaneTintBg`), mixed
- * into the tab's own surfaces so the active tab stays lighter than the inactive ones. The
- * label contrast on these surfaces is gated by `scripts/check-a11y-contrast/tab_tint_states.go`,
- * which mirrors this formula.
- */
-export function getTabTint(
-  volumeId: string,
-  fsType: string | undefined,
-  category: LocationCategory | undefined,
-): TabTint | null {
-  const tint = tintForKind(volumeKindFor(volumeId, fsType, category))
-  if (tint === 'none') return null
-  const inactiveBg = tintedSurface(tint, '--color-bg-tab-inactive')
-  const activeBg = tintedSurface(tint, '--color-bg-secondary')
-  if (inactiveBg === null || activeBg === null) return null
-  return { name: tint, inactiveBg, activeBg }
 }

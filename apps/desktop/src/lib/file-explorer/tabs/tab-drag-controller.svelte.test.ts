@@ -57,7 +57,7 @@ interface Harness {
   controller: TabDragController
   drops: TabDrop[]
   /** Presses the primary button on a tab, 10 px in from its left edge. */
-  press: (pane: Pane, tabId: string, init?: PointerEventInit & { onCloseButton?: boolean; surface?: string }) => void
+  press: (pane: Pane, tabId: string, init?: PointerEventInit & { onCloseButton?: boolean }) => void
   tabEl: (pane: Pane, tabId: string) => HTMLElement
 }
 
@@ -97,7 +97,7 @@ function harness(tabs: Record<Pane, TabState[]>): Harness {
       el.addEventListener(
         'pointerdown',
         (e) => {
-          controller.forPane(pane).press({ tabId, label: tabId, surface: init.surface, event: e })
+          controller.forPane(pane).press({ tabId, label: tabId, event: e })
         },
         {
           once: true,
@@ -162,13 +162,7 @@ describe('tab drag controller', () => {
 
     it('becomes a drag once the pointer has moved past the threshold', () => {
       dragTo(h, 'left', 'a', 16)
-      expect(h.controller.view).toMatchObject({ fromPane: 'left', tabId: 'a', label: 'a', surface: null })
-    })
-
-    it("carries a tinted tab's surface to the ghost", () => {
-      h.press('left', 'a', { surface: '#e7d6d6' })
-      pointer('pointermove', 30)
-      expect(h.controller.view?.surface).toBe('#e7d6d6')
+      expect(h.controller.view).toMatchObject({ fromPane: 'left', tabId: 'a', label: 'a' })
     })
 
     it('counts vertical travel toward the threshold too', () => {

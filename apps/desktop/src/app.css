@@ -41,16 +41,6 @@
   --color-bg-tab-inactive: #e6e6e6;
   /* Faint vertical hairline between adjacent inactive tabs. */
   --color-tab-separator: rgba(0, 0, 0, 0.12);
-  /* The surfaces a tab paints (`TabBar.svelte`): the inactive tab, and the active tab with its
-     shoulders. A tab on a tinted volume overrides both inline with the tint mixed in
-     (`volume-tint.svelte.ts::getTabTint`), so they're the one place each surface is read. */
-  --color-tab-surface-inactive: var(--color-bg-tab-inactive);
-  --color-tab-surface-active: var(--color-bg-secondary);
-  /* Inactive tab label on a volume-tinted tab (`TabBar.svelte`). A step deeper than
-     `--color-text-secondary`, which falls under AA on a warm 10% tint (brown, 3.98:1), and
-     still a step under the active tab's `--color-text-primary`. Dark mode keeps the
-     secondary gray (dark override below). Gated by `tab_tint_states.go`. */
-  --color-text-tab-tinted: #4f4f4f;
 
   /* === Settings-window translucency ===
      The settings window opens with `transparent: true` +
@@ -870,7 +860,6 @@
     /* Tab separator (dark): light hairline visible against the tab
        surfaces around it. */
     --color-tab-separator: rgba(255, 255, 255, 0.12);
-    --color-text-tab-tinted: var(--color-text-secondary);
 
     /* === Settings-window translucency (dark) ===
        See the light-mode counterpart at the top of this file for the

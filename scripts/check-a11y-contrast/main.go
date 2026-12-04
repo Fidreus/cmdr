@@ -121,13 +121,6 @@ func main() {
 	// set on different selectors. See `toast_states.go`.
 	allFindings = append(allFindings, analyzer.AnalyzeToastStates()...)
 
-	// Tab labels and marks on volume-tinted tabs (#1616): the tint is written
-	// inline, so the walker only sees the untinted tokens. The labels join the
-	// text gate here; the marks join the non-text gate below. See
-	// `tab_tint_states.go`.
-	tabTintText, tabTintMarks := analyzer.AnalyzeTabTintStates()
-	allFindings = append(allFindings, tabTintText...)
-
 	// Non-text marks (field edges, the Increase contrast focus ring, the tab
 	// accent band, and the file-list row marks: the marked-file bar and the
 	// cursor hairlines) at 3:1 in the looks that promise it; the rest is
@@ -137,7 +130,6 @@ func main() {
 	nonText, measuredMarks := analyzer.AnalyzeNonTextStates()
 	rowMarks, measuredRowMarks := analyzer.AnalyzeRowMarks()
 	nonText = append(nonText, rowMarks...)
-	nonText = append(nonText, tabTintMarks...)
 	measuredMarks = append(measuredMarks, measuredRowMarks...)
 
 	violations := FilterViolations(append(append([]Finding{}, allFindings...), nonText...))
