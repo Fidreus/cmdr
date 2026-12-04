@@ -119,6 +119,33 @@ fn a_moved_place_keeps_its_letter_under_its_new_id() {
     assert!(!follow_volume_id(&mut store, "sftp-gone", "sftp-other"));
 }
 
+#[test]
+fn a_forgotten_place_frees_its_letter_and_leaves_the_rest() {
+    let mut store = store_of(vec![favorite("a", "/a", Some("A"))]);
+    set_volume_letter(&mut store, "sftp-gone", Some("N"));
+    set_volume_letter(&mut store, "smb-gone", Some("M"));
+    set_volume_letter(&mut store, "smb-kept", Some("K"));
+    assert!(forget_volume_letters(
+        &mut store,
+        &[
+            "sftp-gone".to_string(),
+            "smb-gone".to_string(),
+            "never-lettered".to_string()
+        ]
+    ));
+    assert_eq!(letter_of_volume(&store, "sftp-gone"), None);
+    assert_eq!(letter_of_volume(&store, "smb-gone"), None);
+    assert_eq!(letter_of_volume(&store, "smb-kept"), Some("K"));
+    assert_eq!(store.favorites[0].shortcut.as_deref(), Some("A"));
+    assert!(
+        !forget_volume_letters(&mut store, &["sftp-gone".to_string()]),
+        "nothing left to free"
+    );
+    // The freed letter is free again: a new row takes it without moving anyone's.
+    set_volume_letter(&mut store, "sftp-new", Some("N"));
+    assert_eq!(letter_of_volume(&store, "sftp-new"), Some("N"));
+}
+
 // -- Defaults --
 
 #[test]

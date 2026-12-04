@@ -336,6 +336,7 @@ pub async fn forget_server(id: String) -> bool {
             // mounted, so there's no pane to send home and no session to drop.
             let forgotten = known_shares::forget_rows(std::slice::from_ref(&row)) > 0;
             if forgotten {
+                crate::favorites::store::forget_volume_letters(std::slice::from_ref(&id));
                 crate::volume_broadcast::emit_volumes_changed();
             }
             return forgotten;
@@ -344,6 +345,8 @@ pub async fn forget_server(id: String) -> bool {
     if !forgotten {
         return false;
     }
+    // A forgotten place's picker letter goes with it (`favorites/DETAILS.md` § Picker letters).
+    crate::favorites::store::forget_volume_letters(std::slice::from_ref(&id));
     crate::volume_broadcast::emit_volume_gone(&id, root.as_deref().unwrap_or_default());
     // ❗ AFTER the gone event: the wiring requests its own `volumes-changed`, so
     // disconnecting first would put the republish ahead of the redirect.
@@ -648,6 +651,18 @@ pub fn forget_saved_smb_host(id: String, app: tauri::AppHandle) -> bool {
     let rows = known_shares::forget_rows(&group.rows);
     let forgotten = manual || rows > 0;
     if forgotten {
+        // The host's and every saved share's picker letters go with them
+        // (`favorites/DETAILS.md` § Picker letters).
+        let gone: Vec<String> = std::iter::once(id.clone())
+            .chain(
+                group
+                    .rows
+                    .iter()
+                    .filter(|row| row.is_share())
+                    .map(known_shares::place_id),
+            )
+            .collect();
+        crate::favorites::store::forget_volume_letters(&gone);
         crate::volume_broadcast::emit_volumes_changed();
     }
     forgotten

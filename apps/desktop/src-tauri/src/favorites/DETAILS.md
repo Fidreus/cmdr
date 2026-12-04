@@ -148,6 +148,12 @@ phone (getcmdr/cmdr#560, a user with ~10 SMB shares jumping between them all day
   disconnecting, a restart, and an update. A saved place that isn't connected keeps its letter, and
   pressing it dials the place like a click does. The setter takes any id, a row that isn't listed
   right now included. A place whose server moves takes its letter to the new id.
+- **Forgetting frees the letter.** A row gone for good gives its letter back
+  (`store::forget_volume_letters`): `forget_server` frees the place's id, and
+  `forget_saved_smb_host` frees the host's id and every saved share's place id
+  (`known_shares::place_id`). Without it the letter stayed reserved for a row that no longer
+  exists. A removed favorite needs nothing: its letter is its own `shortcut` and leaves with it.
+  ❌ Never on a disconnect: a saved place that's away keeps its letter (above).
 - **❗ A letter pins a saved server** (`set_volume_shortcut`, through `saved_servers::set_pinned`),
   and clearing it leaves the pin. Why (lead decision, 2026-12-04): the switcher lists a saved place
   only while it's connected or pinned, so an unpinned server's letter would vanish with its row the

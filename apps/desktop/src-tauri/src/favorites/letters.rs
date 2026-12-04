@@ -157,6 +157,15 @@ pub(super) fn follow_volume_id(store: &mut FavoritesStore, old_id: &str, new_id:
     true
 }
 
+/// Frees the letters of rows gone for good (a forgotten saved server's places), so no letter stays
+/// reserved for a row that can't come back. ❌ Not for a row that's merely away: a disconnected
+/// place keeps its letter. Returns whether anything changed.
+pub(super) fn forget_volume_letters(store: &mut FavoritesStore, volume_ids: &[String]) -> bool {
+    let before = store.volume_shortcuts.len();
+    store.volume_shortcuts.retain(|id, _| !volume_ids.contains(id));
+    store.volume_shortcuts.len() != before
+}
+
 /// Every row's letter, keyed by the picker's row id: `fav-<id>` for a favorite, the volume id for
 /// the rest.
 pub(super) fn row_letters(store: &FavoritesStore) -> BTreeMap<String, String> {

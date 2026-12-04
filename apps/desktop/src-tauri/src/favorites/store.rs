@@ -546,6 +546,14 @@ pub fn set_volume_shortcut(volume_id: &str, shortcut: Option<&str>) {
     });
 }
 
+/// Frees the picker letters of rows gone for good, by volume id: a forgotten saved server's places.
+/// ❌ Never for a place that's only disconnected; it keeps its letter (`letters.rs`).
+pub fn forget_volume_letters(volume_ids: &[String]) {
+    mutate_and_persist(StoreChange::VolumeLetter, |store| {
+        letters::forget_volume_letters(store, volume_ids)
+    });
+}
+
 /// Every picker row's letter, keyed by row id: `fav-<id>` for a favorite, the volume id for the
 /// rest. What the listing publishes beside its rows.
 pub fn row_shortcuts() -> BTreeMap<String, String> {
