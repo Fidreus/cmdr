@@ -11,7 +11,29 @@ import (
 // before any check runs. One call in `main`, so its complexity stays put.
 func handleOneShotFlags(flags *cliFlags, rootDir string) bool {
 	return handlePrintRustTestScopeFlag(flags, rootDir) || handlePrintHostCargoArgsFlag(flags, rootDir) ||
-		handleEnsureE2EBinaryFlag(flags, rootDir)
+		handleEnsureE2EBinaryFlag(flags, rootDir) || handlePrintDesktopTestBinaryFlag(flags, rootDir)
+}
+
+// handlePrintDesktopTestBinaryFlag answers `--print-desktop-test-binary`: the path of
+// the test lane's build of the app executable, for the macOS lane's framework-floor
+// step (`checks.DesktopTestBinary`). The path is the only thing on stdout, and empty
+// stdout means the scope selected no crate, so nothing was built to read.
+func handlePrintDesktopTestBinaryFlag(flags *cliFlags, rootDir string) bool {
+	if !flags.printDesktopTestBinary {
+		return false
+	}
+	awaitWorktreeWarming(rootDir)
+	path, err := checks.DesktopTestBinary(rootDir)
+	if err != nil {
+		printError("Error: %v", err)
+		os.Exit(1)
+	}
+	if path == "" {
+		fmt.Fprintf(os.Stderr, "%s selects no crate, so the Rust tests built nothing to read\n", checks.RustTestScopeEnv)
+		return true
+	}
+	fmt.Println(path)
+	return true
 }
 
 // handlePrintHostCargoArgsFlag answers `--print-host-cargo-args`: the package

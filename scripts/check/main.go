@@ -64,6 +64,8 @@ type cliFlags struct {
 	printRustTestScope string
 	// print the host cargo lanes' package selection and features (`HostCargoLaneArgs`) and exit
 	printHostCargoArgs bool
+	// print the test build of the app's executable (for the macOS framework floor in CI) and exit
+	printDesktopTestBinary bool
 	// ensure the E2E binary is built from the current tree, print its path, and exit
 	ensureE2EBinary bool
 }
@@ -326,6 +328,7 @@ func parseFlags(args []string) (*cliFlags, error) {
 		printCargoFuzz    = fs.Bool("print-cargo-fuzz-version", false, "Print the pinned cargo-fuzz version the fuzz lane runs on, and exit")
 		printRustScope    = fs.String("print-rust-test-scope", "", "Print the Rust test scope (CMDR_RUST_TEST_SCOPE) for the change since this ref, or for the paths on stdin with -, and exit")
 		printHostArgs     = fs.Bool("print-host-cargo-args", false, "Print the package selection and features every host cargo lane passes, one argument per line, and exit")
+		printTestBinary   = fs.Bool("print-desktop-test-binary", false, "Print the path of the Rust test lane's build of the app executable (nothing when CMDR_RUST_TEST_SCOPE selects no crate), and exit")
 		ensureE2E         = fs.Bool("ensure-e2e-binary", false, "Build the E2E binary unless the one on disk matches this tree, print its path, and exit")
 		help              = fs.Bool("help", false, "Show help message")
 		h                 = fs.Bool("h", false, "Show help message")
@@ -382,6 +385,8 @@ func parseFlags(args []string) (*cliFlags, error) {
 		printCargoFuzz:     *printCargoFuzz,
 		printRustTestScope: *printRustScope,
 		printHostCargoArgs: *printHostArgs,
+
+		printDesktopTestBinary: *printTestBinary,
 
 		ensureE2EBinary: *ensureE2E,
 	}
@@ -711,6 +716,7 @@ func showUsage() {
 	fmt.Println("    --print-cargo-fuzz-version  Print the pinned cargo-fuzz version the fuzz lane runs on, and exit")
 	fmt.Println("    --print-rust-test-scope REF  Print which crates' Rust tests the change since REF can affect (- reads paths from stdin), and exit")
 	fmt.Println("    --print-host-cargo-args  Print the package selection and features every host cargo lane passes, one per line, and exit")
+	fmt.Println("    --print-desktop-test-binary  Print the Rust test lane's build of the app executable (empty if the scope selects no crate), and exit")
 	fmt.Println("    --ensure-e2e-binary     Build the E2E binary unless the one on disk matches this tree, print its path, and exit")
 	fmt.Println("    -h, --help               Show this help message")
 	fmt.Println()

@@ -155,6 +155,24 @@ jobs:
       - name: Run Rust tests
         run: ./scripts/check/check --check desktop-rust-tests --ci
 
+      # A framework newer than the macOS floor makes dyld refuse the app before `main`, and
+      # the Tauri 2.13 bump's `UniformTypeIdentifiers` link was caught only by the pre-release
+      # Catalina smoke test. The step above already linked the app's `[[bin]]` as a test
+      # binary, which carries the same load commands (staged-WebKit entry included), so this
+      # reads that instead of building the app. `--print-desktop-test-binary` asks cargo the
+      # test lane's exact question (no rebuild) and prints nothing when the PR's test scope
+      # selected no crate, since nothing was built then. The release workflow still runs the
+      # same check on the signed bundle. `scripts/check/checks/DETAILS.md` § macOS framework floor.
+      - name: Check the app's frameworks against the macOS floor
+        run: |
+          BINARY=$(./scripts/check/check --print-desktop-test-binary)
+          if [ -z "$BINARY" ]; then
+            echo "The Rust test scope selected no crate, so there's no fresh app link to read."
+            exit 0
+          fi
+          echo "Reading $BINARY"
+          CMDR_MACOS_BINARY="$BINARY" ./scripts/check/check --check desktop-macos-framework-floor --ci
+
       # Hosted only: the Linux Rust lane's `module-cycles` job measures the same graph on every PR
       # run (byte-identical DOT for all 33 library crates, ubuntu vs an M1, run 44935394792,
       # 2026-11-21), so the M1 skips it. A hosted run (the nightly, the release gate, or a land

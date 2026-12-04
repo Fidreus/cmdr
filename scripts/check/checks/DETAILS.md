@@ -2419,11 +2419,19 @@ How it decides:
   the binary's reach silently. Several entries are the release a framework left an umbrella and became loadable on its
   own (`CoreGraphics`, `CoreText`, and `ImageIO` left `ApplicationServices` in 10.8), which is the date that matters
   here.
-- **Where it runs.** It needs a built Mach-O, so it skips where there is none, which is every CI run (`ci.yml`'s macOS
-  job never links the app). Locally it reads `target/release/Cmdr` if there is one, else `target/debug/Cmdr`, so any Mac
-  that has run the app is covered. The gate that can't be skipped is `release-pipeline.yml`, which points
-  `CMDR_MACOS_BINARY` at the signed bundled binary right after its `sign` job bundles it; that's the only run that sees
-  what users actually get, which is also why `ci-coverage` counts it as wired without a `ci.yml` step.
+- **Where it runs.** It needs a built Mach-O and skips where there is none. Locally it reads `target/release/Cmdr` if
+  there is one, else `target/debug/Cmdr`, so any Mac that has run the app is covered. In CI, the macOS lane
+  (`macos-lane.yml`) runs it right after `desktop-rust-tests`, on that lane's test build of the app's `[[bin]] Cmdr`,
+  which `pnpm check --print-desktop-test-binary` finds in nextest's binary list (`DesktopTestBinary` in
+  `rust-test-build.go`, asking cargo the lane's exact question, so it compiles nothing). Decision/Why that binary: CI
+  doesn't build the app, and the bin target's test build links the same crates, so it carries the same `LC_LOAD_DYLIB`s,
+  and as a bin it also gets `build.rs`'s `rustc-link-arg-bins` flags, so the staged-WebKit entry is judged as strictly
+  as on the release binary (verified with `otool -l` on macOS 26, 2026-12-04). The lib's unit-test binary has the
+  frameworks but not that entry. That's what caught a framework link at land time after the Tauri 2.13 bump made the app
+  hard-link `UniformTypeIdentifiers` (macOS 11), which before reached only the pre-release Catalina smoke test. A PR
+  whose Rust test scope selects no crate builds no tests, so the step reads nothing and says so. The gate that can't be
+  skipped is `release-pipeline.yml`, which points `CMDR_MACOS_BINARY` at the signed bundled binary right after its
+  `sign` job bundles it, the only run that sees what users actually get.
 
 ## macOS symbol floor
 

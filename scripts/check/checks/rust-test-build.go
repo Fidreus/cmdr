@@ -2,9 +2,11 @@ package checks
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"time"
 )
 
@@ -170,4 +172,78 @@ func runNextestLane(rootDir string, opts nextestRunOptions, filter string) (lane
 	lane.scope = scope
 	runOutput, err := lane.run(scopedNextestFilter(filter, scope))
 	return lane, buildOutput + runOutput, time.Since(started), err
+}
+
+// desktopExecutableName is the app's `[[bin]]` name in `apps/desktop/src-tauri/Cargo.toml`,
+// which is also the bundled executable's name.
+const desktopExecutableName = "Cmdr"
+
+// DesktopTestBinary finds the test build of the app's own executable target (`cmdr`'s
+// `[[bin]] Cmdr`, compiled with `cfg(test)`) in the host Rust test lane's build, so CI's
+// macOS lane can run `desktop-macos-framework-floor` on it without building the app.
+//
+// Decision/Why this binary: it links the same crates as the shipped `Cmdr`, so every
+// `#[link]` lands as the same `LC_LOAD_DYLIB`, and as a bin target it also gets
+// `build.rs`'s `rustc-link-arg-bins` flags, the staged-WebKit `LC_DYLD_ENVIRONMENT`
+// entry included. So the check judges it as strictly as the release binary. The lib's
+// unit-test binary (`cmdr_lib-<hash>`) carries the frameworks but not that entry.
+//
+// It asks cargo the lane's exact question (`buildNextestLane`), so after
+// `desktop-rust-tests` it compiles nothing. It returns "" with no error when
+// `CMDR_RUST_TEST_SCOPE` selects nothing: the test lane built nothing then, and a
+// change that reaches no crate can't change what the app links.
+func DesktopTestBinary(rootDir string) (string, error) {
+	scope, err := rustTestScopeFromEnv(rootDir)
+	if err != nil {
+		return "", err
+	}
+	if scope.selectsNothing() {
+		return "", nil
+	}
+	lane, buildOutput, err := buildNextestLane(rootDir, nextestRunOptions{})
+	if err != nil {
+		return "", fmt.Errorf("couldn't build the Rust tests (%w)\n%s", err, indentOutput(trimRustTestProgress(buildOutput)))
+	}
+	defer lane.remove()
+	raw, err := os.ReadFile(lane.binariesMetadata)
+	if err != nil {
+		return "", fmt.Errorf("couldn't read nextest's binary list: %w", err)
+	}
+	return desktopTestBinaryFrom(raw)
+}
+
+// nextestBinaryList is the part of `cargo nextest list --list-type binaries-only
+// --message-format json` this needs.
+type nextestBinaryList struct {
+	RustBinaries map[string]struct {
+		BinaryName string `json:"binary-name"`
+		Kind       string `json:"kind"`
+		BinaryPath string `json:"binary-path"`
+	} `json:"rust-binaries"`
+}
+
+// desktopTestBinaryFrom picks the app executable's test binary out of nextest's list.
+// Exactly one must match: none means the target was renamed or lost `test = true`,
+// and more than one means the match stopped being specific. Either way a gate that
+// guesses would quietly read the wrong binary.
+func desktopTestBinaryFrom(raw []byte) (string, error) {
+	var list nextestBinaryList
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return "", fmt.Errorf("couldn't parse nextest's binary list: %w", err)
+	}
+	var matches []string
+	for _, binary := range list.RustBinaries {
+		if binary.Kind == "bin" && binary.BinaryName == desktopExecutableName {
+			matches = append(matches, binary.BinaryPath)
+		}
+	}
+	switch len(matches) {
+	case 1:
+		return matches[0], nil
+	case 0:
+		return "", fmt.Errorf("nextest's binary list has no test build of the `%s` bin target; did it get renamed, or set `test = false`?", desktopExecutableName)
+	default:
+		return "", fmt.Errorf("nextest's binary list has %d test builds of a `%s` bin target (%s), so it can't tell which is the app",
+			len(matches), desktopExecutableName, strings.Join(matches, ", "))
+	}
 }
