@@ -27,12 +27,11 @@ const SERVERS_ROW_ID: &str = "network";
 /// drive letter people coming from Total Commander expect), `S` for Servers, and on macOS `I`
 /// for iCloud Drive.
 pub(super) fn default_volume_letters() -> Vec<(String, char)> {
-    let mut letters = vec![
+    [
         (cmdr_fs::volume::DEFAULT_VOLUME_ID.to_string(), 'C'),
         (SERVERS_ROW_ID.to_string(), 'S'),
-    ];
-    if cfg!(target_os = "macos") {
-        letters.push((cmdr_fs::cloud_provider::CloudProvider::ICloudDrive.volume_id(), 'I'));
-    }
-    letters
+    ]
+    .into_iter()
+    .chain(imp::cloud_letter())
+    .collect()
 }
