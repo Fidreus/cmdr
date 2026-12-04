@@ -155,6 +155,10 @@ fn spawn_courier(work: impl FnOnce() + Send + 'static) -> Option<JoinHandle<()>>
 fn deliver(notice: &PanicNotice) {
     crate::error_reporter::report_error(
         PANIC_LOG_TARGET,
+        crate::error_reporter::LogSite {
+            module: module_path!(),
+            line: line!(),
+        },
         &notice.headline(),
         &notice.backtrace_frames.join("\n"),
     );

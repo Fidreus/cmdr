@@ -130,6 +130,7 @@ pub async fn build_bundle<R: tauri::Runtime>(
         log_levels: build_log_level_snapshot(),
         breadcrumbs: breadcrumbs::snapshot(),
         state_history: super::state_history::for_report(&redaction),
+        log_watch: logging::storm_watch::report(),
         user_note: user_note.and_then(|n| prepare_user_note(&n, kind, &redaction)),
         // The diag id (full stdlib here, safe to mint/lock). NEVER the `anal_` analytics id.
         diag_id: crate::install_id::diagnostics_id(),

@@ -62,13 +62,13 @@ fn build_dispatch_for_test(rust_log: Option<&str>, file_chain_enabled: bool, col
         stdout_chain = stdout_chain.level_for(module, level);
     }
 
-    let mut root = root_dispatch().chain(stdout_chain);
+    let mut chains = fern::Dispatch::new().chain(stdout_chain);
 
     if file_chain_enabled {
-        root = root.chain(file_chain(Box::new(SharedBufferWriter(file_buf.clone()))));
+        chains = chains.chain(file_chain(Box::new(SharedBufferWriter(file_buf.clone()))));
     }
 
-    let (filter, logger) = root.into_log();
+    let (filter, logger) = guarded_root(chains).into_log();
     TestDispatch {
         filter,
         logger,

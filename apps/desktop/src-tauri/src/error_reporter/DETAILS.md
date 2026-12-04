@@ -71,6 +71,13 @@ Manifest fields (`BundleManifest`):
   (live atomic), `fileChain` (always `"debug"`), and `stdoutModuleOverrides` (noise
   suppression + `RUST_LOG` directives in insertion order). Lets a triager tell whether
   the absence of a debug line means "didn't happen" or "filtered out."
+- `logWatch`: `storms` (each call site that tripped the log-storm watchdog this session: `site` as `module::path:line`
+  or `FE:category`, `level`, `perMinuteAtTrip`, `trippedAt`, `trips`, `suppressedLines`, `ongoing`) and
+  `thirdPartyErrors` (per-target counts of `error` records from non-Cmdr crates). Code locations and numbers only,
+  ❌ never a line's text: a third-party line has no `LogPrivate` markers. Names that aren't code-shaped become
+  `<other>`. Read straight from `logging::storm_watch::report()`, so it's empty after a relaunch. The API server keeps a
+  re-checked copy on the `error_reports` row for the digest and the card (`apps/api-server/src/log-watch.ts`).
+  Mechanism and thresholds: `../logging/DETAILS.md` § "Log-storm watchdog".
 - `breadcrumbs`: rolling window of the most recent 50 diagnostic-safe events (oldest
   first). Each entry is `{ at, event }`, where `event` is a closed tagged enum. Populated via the
   `record_breadcrumb` Tauri command (FE wrapper:
@@ -147,7 +154,8 @@ recognize. Those older records still ship as-is: early beta, and new logs are wh
 
 ## Files
 
-- **`mod.rs`**: Public surface: types (`BundleKind`, `BundleScope`, `BundleManifest`, `ResolvedSettings`, `BuiltBundle`, `UploadResult`), constants (`FLOW_A_BUNDLE_CAP_MB`, `FLOW_B_BUNDLE_CAP_MB`), `generate_short_id`, `upload`, `save_bundle_to_disk` (debug; writes the zip owner-only through `cmdr_fs::private_file`, like the preview), the `log_error!` macro, and the `log_level_overrides` + `settings_defaults` submodules. Re-exports `build_bundle` and `cap_bundle_to_mb` from the sibling modules. Also holds the cached-settings + log-level-snapshot helpers that both pipelines need. The OS-version string comes from the shared `crate::platform::os_version()` (also used by the crash reporter and the heartbeat).
+- **`log_error.rs`**: the `log_error!` macro and `report_error` behind it. The error record is built by hand with the caller's `LogSite` (module + line), so the storm watchdog sees each `log_error!` as its own call site; the backtrace record's target is `BACKTRACE_TARGET`, which the watchdog keeps or drops with its error line.
+- **`mod.rs`**: Public surface: types (`BundleKind`, `BundleScope`, `BundleManifest`, `ResolvedSettings`, `BuiltBundle`, `UploadResult`), constants (`FLOW_A_BUNDLE_CAP_MB`, `FLOW_B_BUNDLE_CAP_MB`), `generate_short_id`, `upload`, `save_bundle_to_disk` (debug; writes the zip owner-only through `cmdr_fs::private_file`, like the preview), and the `log_level_overrides` + `settings_defaults` submodules. Re-exports `build_bundle` and `cap_bundle_to_mb` from the sibling modules. Also holds the cached-settings + log-level-snapshot helpers that both pipelines need. The OS-version string comes from the shared `crate::platform::os_version()` (also used by the crash reporter and the heartbeat).
 - **`bundle_builder.rs`**: The two build pipelines. `build_bundle` dispatches on scope; `build_bundle_streaming` (Flow A) tail-walks each log file and streams in-window records through a `CountingCursor`-backed `ZipWriter`, stopping at the cap; `build_bundle_legacy_window` (Flow B) reads each file in full, record-filters, and calls `build_zip`. Owns `PreparedFile`, `CountingCursor`, `zip_dt`, and `load_and_filter_log_file`.
 - **`bundle_capper.rs`**: `cap_bundle_to_mb` plus its helpers (`split_into_lines`, `take_tail`, `pick_tail_within_budget`, `read_entry_with_mtime`). Trims log content from the head of the newest file and preserves at least `MIN_TAIL_LINES_OF_NEWEST_FILE` (50) lines of the newest file even if it pushes ~10% over the cap.
 - **`tail_walker.rs`**: Reads a log file from the END backward in 64 KB chunks, yields lines newest-first, stops at the timestamp cutoff. Handles long lines that span multiple chunks, lines without leading timestamps (panic continuations), and CRLF defensively. Also owns the leading-timestamp parser shared by the walker and the legacy window filter.
@@ -421,7 +429,7 @@ bridge's `beforeunload` semantics: best-effort, no durability guarantees).
 ### Panics as a Flow B source
 
 `crash_reporter`'s panic courier is the one caller that reaches Flow B without going
-through `log_error!`. It calls `report_error(target, message, backtrace)` directly, the
+through `log_error!`. It calls `report_error(target, site, message, backtrace)` directly, the
 same function the macro expands to, because the backtrace it has to log belongs to the
 thread that panicked; a `force_capture()` inside the macro would describe the courier's own
 stack instead. Target is `cmdr_lib::crash_reporter::panic`, so a survived panic shows up as
@@ -441,7 +449,7 @@ Use `log_error!` instead of `log::error!` at user-visible failure sites: anythin
 already produces a user toast or that an end user would describe as "this didn't work."
 Skip noisy library-level errors (`smb2`, `nusb`, etc.); the goal is signal, not coverage.
 
-The macro forwards to `log::error!` unconditionally, then calls
+The macro logs an error record unconditionally (built by hand so it carries the caller's module and line, which the storm watchdog keys on), then calls
 `auto_dispatcher::on_error_logged(target, message)` which bails out on a single atomic
 load when the opt-in flag is off.
 

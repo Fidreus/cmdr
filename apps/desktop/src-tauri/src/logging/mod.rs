@@ -26,6 +26,7 @@ pub(crate) mod provenance;
 pub mod ram_gauge;
 pub(crate) mod rotating_file;
 pub mod startup;
+pub mod storm_watch;
 mod target_style;
 
 use std::path::{Path, PathBuf};

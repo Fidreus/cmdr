@@ -9,16 +9,17 @@
 //!
 //! ```text
 //! root Dispatch (level Trace: pure ceiling, per-chain filters do real gating; drops `NEVER_LOGGED`)
-//! ├── stdout chain
-//! │     .level(Info)                       // default; AtomicU8 below can bump to Debug
-//! │     .level_for(<from RUST_LOG>, ..)
-//! │     .filter(stdout-threshold AtomicU8) // verbose-toggle gate, no dispatch rebuild
-//! │     .chain(io::stderr())                // stderr (matches plugin behavior, keeps
-//! │                                          // stdout free for piped output)
-//! └── file chain
-//!       .level(Debug)                      // always, regardless of RUST_LOG/verbose
-//!       .level_for("mdns_sd", Info)        // its dumps were most of the file
-//!       .chain(<LiveStorage writer>)       // 50 MB per file, KeepN read live
+//! └── storm watchdog (`storm_watch::StormGuard`: per-call-site rate, sampling, third-party error tally)
+//!     ├── stdout chain
+//!     │     .level(Info)                       // default; AtomicU8 below can bump to Debug
+//!     │     .level_for(<from RUST_LOG>, ..)
+//!     │     .filter(stdout-threshold AtomicU8) // verbose-toggle gate, no dispatch rebuild
+//!     │     .chain(io::stderr())                // stderr (matches plugin behavior, keeps
+//!     │                                          // stdout free for piped output)
+//!     └── file chain
+//!           .level(Debug)                      // always, regardless of RUST_LOG/verbose
+//!           .level_for("mdns_sd", Info)        // its dumps were most of the file
+//!           .chain(<LiveStorage writer>)       // 50 MB per file, KeepN read live
 //! ```
 //!
 //! Both chains render `HH:MM:SS.mmm LEVEL target  message`. The terminal chain adds ANSI
@@ -168,8 +169,8 @@ pub fn init(opts: InitOptions) -> Result<(), fern::InitError> {
         stdout_chain = stdout_chain.level_for(module, level);
     }
 
-    // Build the root.
-    let mut root = root_dispatch().chain(stdout_chain);
+    // Both chains sit under the storm watchdog, which sits under the root filter.
+    let mut chains = fern::Dispatch::new().chain(stdout_chain);
 
     // File chain: always Debug, plain text (no ANSI), rotated by `RotatingFile` under
     // `LiveStorage`, which follows the live storage cap (off included) without a rebuild.
@@ -181,10 +182,10 @@ pub fn init(opts: InitOptions) -> Result<(), fern::InitError> {
         // core through the log file. It needs no interior mutex: fern serializes every
         // record through its own writer mutex. See `coalesce.rs`.
         let writer: Box<dyn Write + Send + 'static> = Box::new(super::coalesce::CoalescingWriter::new(rotator));
-        root = root.chain(file_chain(writer));
+        chains = chains.chain(file_chain(writer));
     }
 
-    root.apply()?;
+    guarded_root(chains).apply()?;
     // log::set_max_level controls the per-record filter the `log` macros consult before
     // even constructing the record. Set it to Trace so per-chain filters can see
     // everything; if either chain wants to drop, it does so itself.
@@ -241,6 +242,16 @@ fn root_dispatch() -> fern::Dispatch {
     fern::Dispatch::new()
         .level(log::LevelFilter::Trace)
         .filter(|metadata| !never_logged(metadata.target()))
+}
+
+/// The whole tree over `chains`: [`root_dispatch`], then the storm watchdog
+/// (`storm_watch::StormGuard`), then the chains. The watchdog sits under the root so it never
+/// counts a [`NEVER_LOGGED`] record, and above both chains so a storm is sampled in the terminal
+/// and the file alike. The test dispatch builds it too.
+fn guarded_root(chains: fern::Dispatch) -> fern::Dispatch {
+    let (_, inner) = chains.into_log();
+    let guard: Box<dyn log::Log> = Box::new(super::storm_watch::StormGuard::new(inner));
+    root_dispatch().chain(guard)
 }
 
 /// The file chain: Debug and up, plain text, into `writer`. The test dispatch builds it too, so

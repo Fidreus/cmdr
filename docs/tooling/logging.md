@@ -100,6 +100,11 @@ while genuinely idle, which is enough to tell "idle" from "dead".
 When you do demote a line to Trace, say in a comment why a bundle doesn't need it, and leave the per-path detail
 reachable through a `RUST_LOG` recipe below.
 
+**A log storm gets sampled.** A call site that logs at a steady rate for an hour (or 600+ a minute for ten minutes) gets
+one `WARN log_storm` line naming it (`module::path:line`), then one line in N plus a `suppressed N similar lines`
+summary every five minutes. Search `log_storm` to find one; mechanism and thresholds:
+`apps/desktop/src-tauri/src/logging/DETAILS.md` § "Log-storm watchdog".
+
 ### Enabling debug logs for a feature
 
 Use `RUST_LOG` to enable FE debug logs in the terminal (no code changes needed):

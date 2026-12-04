@@ -7,16 +7,17 @@ formats, and decisions live here.
 
 ```
 root Dispatch (level Trace: pure ceiling, per-chain filters do real gating)
-├── stdout chain
-│     .level(Info)                       // default; AtomicU8 below can bump to Debug
-│     .level_for("nusb", Warn) ...        // noise overrides (stdout only)
-│     .level_for(<from RUST_LOG>, ...)    // per-module overrides (stdout only)
-│     .filter(stdout-threshold AtomicU8)  // verbose-toggle gate, no rebuild
-│     .chain(io::stderr())
-└── file chain (always installed; writes nothing while advanced.maxLogStorageMb = 0)
-      .level(Debug)                      // always, regardless of RUST_LOG/verbose
-      .level_for("mdns_sd", Info)        // the one crate held back (below)
-      .chain(CoalescingWriter(LiveStorage(RotatingFile(50 MB, KeepN)))) // N = ceil(cap_mb / 50), read live
+└── storm watchdog (storm_watch::StormGuard; § "Log-storm watchdog")
+    ├── stdout chain
+    │     .level(Info)                       // default; AtomicU8 below can bump to Debug
+    │     .level_for("nusb", Warn) ...        // noise overrides (stdout only)
+    │     .level_for(<from RUST_LOG>, ...)    // per-module overrides (stdout only)
+    │     .filter(stdout-threshold AtomicU8)  // verbose-toggle gate, no rebuild
+    │     .chain(io::stderr())
+    └── file chain (always installed; writes nothing while advanced.maxLogStorageMb = 0)
+          .level(Debug)                      // always, regardless of RUST_LOG/verbose
+          .level_for("mdns_sd", Info)        // the one crate held back (below)
+          .chain(CoalescingWriter(LiveStorage(RotatingFile(50 MB, KeepN)))) // N = ceil(cap_mb / 50), read live
 ```
 
 Per-output filtering matters because error-report bundles need debug context regardless of the dev's `RUST_LOG`. With a
@@ -142,6 +143,71 @@ suppressed]` would stop being true. Payload floods get fixed at the call site.
 closure. The dedup key must be timestamp-free, or two identical messages a millisecond apart would hash differently and
 never coalesce. Don't move `file_timestamp()` back into the file-chain format. The on-disk line shape is
 `<iso-ts> LEVEL [·]target  message`, which the error reporter's timestamp and provenance parsing read.
+
+## Log-storm watchdog
+
+`storm_watch.rs`. The coalescer above catches identical lines a second apart; nothing caught a line repeating at a steady
+cadence for days. The `mdns-sd` multicast-join retry logged one line every 5 s for 39 hours (9,322 retries for one
+bridge interface, 29.4 MB of a 143 MB log), and a human found it by reading logs (`../network/DETAILS.md` has the
+fix). `StormGuard` is a `log::Log` chained under the root filter and above both chains (`dispatch::guarded_root`), so it
+sees every record once, after `NEVER_LOGGED` and before any formatter.
+
+- **Keyed per call site**: module path + line from the `log::Record` (frontend lines add their `FE:` target, since they
+  all come through the one bridge call). ❌ Not per target or level: a busy healthy target logs from many sites, and the
+  indexer mid-scan must not trip.
+- **Per-minute counts in a fixed table of atomic slots** (1,024 sites, 16 probes, ~120 KB), no lock on the per-record
+  path. Minute bookkeeping runs only in the thread whose CAS on the slot's minute won, so the run fields have one writer;
+  a count racing that boundary can land in the next minute, which blurs a rate by a line. Suppressed counts are exact. A
+  site that finds no free slot isn't watched (its lines pass). Trace is skipped (it reaches no file), and so is the
+  watchdog's own `log_storm` target.
+- **Trips** when a site is steady (busiest minute ≤ 4× the quietest in the run; a wider swing restarts the run) and
+  either hot (≥ 6 lines a minute) for 60 consecutive minutes, or ≥ 600 a minute for 10. A cold minute or a silent one
+  ends the run.
+- **Then**: ONE `WARN log_storm` naming the site (never its text) per session; one line in N passes, with N the
+  last minute's rate (about one kept line a minute, recomputed every summary); every 5 minutes an `INFO` "suppressed N
+  similar lines from <site> in the last 5 minutes"; and when the rate drops below 6 a minute (or the site goes quiet), a
+  last "calmed down" summary and normal logging. A later storm from the same site logs an `INFO` "storming again", not
+  a second warning. A storm that stops dead gets its last summary with its next line; the report reads the pending count
+  directly.
+- **Reports**: `report()` lists every site that tripped (site, level, rate at trip, first trip time to the minute,
+  trips, suppressed lines, still going) as the manifest's `logWatch.storms`, busiest 20.
+
+### Why these thresholds
+
+Measured on a real 94,250-line production log (0.42–0.5x, 2026-09 to 2026-11, 1,525 logged minutes), per
+`(target, message shape)` per minute, with an `awk` pass:
+
+- Healthy bursts are high-rate and short: subtree aggregation and the scanner hit 1,500–3,000 lines a minute for two
+  minutes, the event replay 125 a minute for six, and nothing healthy stayed ≥ 6 a minute for more than six
+  consecutive minutes. The fast tier's 10 minutes at ≥ 600 is well past that.
+- The two long runs were 5 s heartbeats: `stall_probe::writer` ran 1,452 consecutive minutes (24 hours) at 12 a minute
+  with the queue idle, which is the waste the watchdog exists to flag (the probe has since learned to drop to one line
+  a minute while idle). The slow tier's 60 minutes catches the `mdns-sd` shape within an hour of a 39-hour storm.
+- Accepted cost: a heartbeat that keeps full 5 s resolution through more than an hour of continuous work trips too.
+  Sampling still keeps one beat a minute plus the counts, which shows a stall fine.
+- The steadiness ratio is what keeps work-driven lines out: their rate follows the work (file sizes, directory shapes)
+  and swings far more than 4× across an hour, while a timer or a retry loop doesn't.
+
+### Cost
+
+About 45 ns per record, single-threaded (`storm_watch_per_record_cost`: 5,000,000 records over 64 sites, release build,
+M1 Max with CI jobs running beside it, 2026-12-04: 43–48 ns over six runs, one outlier at 69; the same records into a
+null logger cost 1 ns). That's one FNV-1a pass over the module path, a slot probe, a clock read, and a few relaxed
+atomics. The file chain's formatting and write cost microseconds per line, so the watchdog is noise beside it. Measure
+again with `cargo nextest run -p cmdr storm_watch_per_record_cost --run-ignored only --release --no-capture`.
+
+**`log_error!` passes its own module and line** (`error_reporter::LogSite`), and `report_error` builds the record by
+hand with them; without that, every error-level site in the app would be ONE call site, `report_error`'s. Its debug
+backtrace record (`error_reporter::BACKTRACE_TARGET`) isn't a site: it's kept or dropped with the error line before it
+on the same thread (a thread-local verdict), so a storming error site doesn't keep writing every backtrace.
+
+### Third-party error counts
+
+The same guard counts `error`-level records whose module isn't ours (`provenance::is_own_module`), per target, in a
+64-slot table (overflow and a report's tail past 49 fold into `<other>`): the manifest's `logWatch.thirdPartyErrors`.
+❌ Never their text: a third-party line has no `LogPrivate` markers, so its words can hold a path or a server's answer.
+Names that aren't code-shaped (`[A-Za-z0-9_:.-]`, ≤ 120 chars) become `<other>`, failing closed. Counting opens no
+report window and triggers no auto-send: Flow B listens to `log_error!`, which third-party crates never call.
 
 ## Why fern
 
