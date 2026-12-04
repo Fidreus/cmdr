@@ -95,6 +95,7 @@ pub(in crate::transfer) fn create_scanned_dirs_at_destination(
         })?;
         for created in dirs_to_create {
             transaction.record_dir(created.clone());
+            state.placed.note(&created);
             created_dirs.insert(created);
         }
     }

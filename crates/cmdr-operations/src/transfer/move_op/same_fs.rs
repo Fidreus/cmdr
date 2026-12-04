@@ -249,6 +249,7 @@ pub(super) fn move_with_rename(
                 rename_onto_free_name(source, landing)
                     .with_path(source)
                     .map_err(|e| e.sided_by_locked_source(source))?;
+                state.placed.note(&dest_path);
                 unlocked.landed_at(&dest_path);
                 move_tx.record(
                     source.clone(),

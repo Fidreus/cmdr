@@ -28,6 +28,8 @@ The full text of each, with its why: DETAILS § "Must-knows, in full".
   `AlreadyResolved`, `StaleAnswer`, or `NoPendingConflict`.
 - **Crossing types takes a person's consent, per SHAPE** (`conflict::resolution_for_clash`); ❌ never reduce a
   conditional before it.
+- **A clash with an entry THIS op placed is skipped, never replaced** (`placed_entries.rs`; Rename keeps both). Every
+  landing route notes `state.placed` once it lands, ❌ or an Overwrite there loses a moved item (#1691).
 - **A public mutating start takes `AppPathBuf`s and crosses them once, through `wire_paths::engine_path`** (a seam
   caller holding a `std::path` value crosses back through `seam_path`, ❌ never a bare `legacy_unchecked`): it trims a
   trailing `/` too, as `x/link/` resolves THROUGH the link, so without it a delete empties the target.

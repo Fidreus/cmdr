@@ -983,14 +983,16 @@ A phone or camera can hold two items with one name in a folder (MTP lists each u
 walk counts every name in a level it created as free by proof (`LandingName::FreeInFreshFolder`), which a repeated name
 breaks: the second item goes for the name the first just took.
 
-- **A repeat is an ordinary clash.** The walk marks each entry whose name an earlier entry of the level listing had
-  (`Level::repeats`). Such a repeat drains the leaves in flight (so the first item has landed), probes the destination
-  afresh (`DestFolder::Unlisted`, never the level's index or "created by us"), and lands as `ExpectedFree` at most. The
-  probe finds the first item, so the conflict policy (or a prompt) settles the second, like a clash with anything the
-  user had.
+- **A repeat is a clash with the batch's own item.** The walk marks each entry whose name an earlier entry of the level
+  listing had, in any Unicode form (`Level::repeats`, keyed by the composed spelling: a composing destination lands two
+  form twins on one name, and any other meets them as look-alikes). Such a repeat drains the leaves in flight (so the
+  first item has landed), probes the destination afresh (`DestFolder::Unlisted`, never the level's index or "created by
+  us"), and lands as `ExpectedFree` at most. The probe finds the first item, which this operation placed, so Rename
+  lands the second beside it and every other policy skips it without a prompt (`../DETAILS.md` § "An item the batch
+  itself placed").
 - **Two same-named rows SELECTED** need nothing extra: the top-level driver probes each source's name itself.
-- Pinned by `repeated_name_tests.rs` (Rename lands both, Skip lands one) and app-side by
-  `operations_host/backend_suites/mtp_twins_test.rs` on a virtual MTP device.
+- Pinned by `repeated_name_tests.rs` (Rename lands both, Skip lands one), `batch_landing_tests.rs` (twins in one folder
+  onto a composing share), and app-side by `operations_host/backend_suites/mtp_twins_test.rs` on a virtual MTP device.
 
 ### A source is listed as a source
 
@@ -1020,6 +1022,9 @@ addresses it by the entry's stored bytes from then on. **Why**: the end state mu
 conflict like any other (Skip, Overwrite, Rename, apply-to-all, and folder merge all behave as for an exact name), and
 because the resolver is handed the entry's own path, an Overwrite's safe-replace lands on it and a merge walks into it.
 
+- **Two form twins in ONE batch** (both spellings selected, or two twin folders merging): the second meets the first's
+  landing as its look-alike, an entry this operation placed, so it's skipped (Rename keeps both) rather than overwriting
+  it (#1691, `../DETAILS.md` § "An item the batch itself placed").
 - **Form only, never case** (`cmdr_fs::name_fold::differ_only_in_form`). A person can't tell NFC from NFD on screen, so
   two of them are never a choice anybody made; `Report` and `report` read as two names, and a case-sensitive destination
   keeps both on purpose (`merge_case_fold_tests.rs` still pins that).

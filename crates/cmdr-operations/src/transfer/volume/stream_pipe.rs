@@ -221,6 +221,7 @@ pub(super) async fn stream_pipe_source(
         ServerSideCopy::Landed(piped) => {
             // Landed, so a ` (N)` placeholder at the name is filled, not ours to take back.
             state.claimed_names.release_placeholder(dest_path);
+            state.placed.note_app(dest_app);
             return Ok(piped);
         }
         ServerSideCopy::Streams => None,
@@ -472,8 +473,18 @@ impl Fault {
 
 impl FileRun<'_> {
     /// Runs the checkpoints until the file is landed or over, starting from
-    /// `fault` when a step before the runner already failed.
-    async fn run_to_the_end(&mut self, mut fault: Option<Fault>) -> Result<PipedFile, PathedVolumeError> {
+    /// `fault` when a step before the runner already failed. A landed file is
+    /// this operation's own from here (`placed_entries.rs`).
+    async fn run_to_the_end(&mut self, fault: Option<Fault>) -> Result<PipedFile, PathedVolumeError> {
+        let ran = self.run_checkpoints(fault).await;
+        if ran.is_ok() {
+            self.state.placed.note_app(self.dest_app);
+        }
+        ran
+    }
+
+    /// [`Self::run_to_the_end`]'s loop.
+    async fn run_checkpoints(&mut self, mut fault: Option<Fault>) -> Result<PipedFile, PathedVolumeError> {
         loop {
             let failed = match fault.take() {
                 Some(fault) => fault,

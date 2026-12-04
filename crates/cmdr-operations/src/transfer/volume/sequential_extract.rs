@@ -278,6 +278,7 @@ pub(super) async fn land_members(
         };
         let landed = landed_at_final_name(&written, staged.target(), &dest_std);
         land_member(state, dest_volume, staged, written.bytes, &dest_std).await?;
+        state.placed.note_app(&planned.dest_path);
         // Landed, so the ` (N)` placeholder the plan pass reserved here is filled.
         // Every one this pass never reaches (a failure, a cancel between members)
         // stays on the op's ledger for the post-loop to take back

@@ -300,6 +300,7 @@ pub(in crate::transfer) fn copy_single_item(
                     let displaced = displace_with_directory(state, &blocking)?;
                     narrow_like_its_source(&blocking, &incoming_folder_for(source, &dest_path, &blocking));
                     transaction.record_dir(blocking.clone());
+                    state.placed.note(&blocking);
                     created_dirs.insert(blocking.clone());
                     transaction.record_displaced(displaced);
                     log::debug!(
@@ -323,6 +324,7 @@ pub(in crate::transfer) fn copy_single_item(
                         message: format!("Failed to create renamed directory: {}", e).into(),
                     })?;
                     transaction.record_dir(renamed_root.clone());
+                    state.placed.note(&renamed_root);
                     created_dirs.insert(renamed_root.clone());
                     log::debug!(
                         "copy: landing incoming folder at {} (type mismatch rename; existing file {} kept)",
@@ -388,6 +390,7 @@ pub(in crate::transfer) fn copy_single_item(
             // Record only the directories we actually created, in creation order.
             for created_dir in dirs_to_create {
                 transaction.record_dir(created_dir.clone());
+                state.placed.note(&created_dir);
                 created_dirs.insert(created_dir);
             }
         } else {

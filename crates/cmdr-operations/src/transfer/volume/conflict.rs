@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 use super::super::super::conflict::{
     ApplyToAll, ClashKind, IncomingItem, answered_resolution_for_clash, apply_to_all_effective, record_answer,
-    resolution_for_clash,
+    resolution_for_clash, resolution_onto_own_landing,
 };
 use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::look_alike::is_look_alike_clash;
@@ -193,6 +193,13 @@ pub(super) async fn resolve_volume_conflict(
     // answered for this very shape does. `resolution_for_clash` holds the why.
     let latched = apply_to_all_effective(&apply_to_all.lock_ignore_poison(), kind);
     let resolution = resolution_for_clash(latched, config.conflict_resolution, kind, LogPrivate::path(dest_path));
+    // An entry this operation placed itself is never replaced by a later item of
+    // it, and nobody is asked (`resolution_onto_own_landing`, #1691).
+    let resolution = if state.placed.holds_app(dest_app) {
+        resolution_onto_own_landing(resolution, LogPrivate::path(dest_path))
+    } else {
+        resolution
+    };
 
     match resolution {
         ConflictResolution::Stop => {

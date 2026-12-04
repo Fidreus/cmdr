@@ -924,6 +924,54 @@ sentence — the frontend words it in ten locales) exactly as its volume branch 
 `move_op/move_race_tests.rs` and
 `rename/tests.rs::{rename_managed_local_conflict_without_force_is_transparent, rename_managed_local_force_overwrites}`.
 
+### An item the batch itself placed
+
+**Decision.** Within one operation, a clash with an entry that operation placed itself (a file or link it landed, a
+folder it created, an item it renamed in, or anything under such a folder) is never settled by replacing it. Rename
+keeps both (the later item takes a ` (N)` name); every other policy, the conditional ones, a latched "… all", and Stop
+skip the later item without a prompt. A skipped item keeps its source, so a move leaves it where it was and counts it in
+`files_skipped`. Copies follow the same rule. One decision function, `../conflict.rs::resolution_onto_own_landing`, runs
+on the effective resolution (policy plus latch) in both resolvers, the local `../conflict.rs::resolve_conflict` and
+`volume/conflict.rs::resolve_volume_conflict`, after self-collision and the dir-vs-dir merge (merging into our own
+folder is fine: its children then clash one by one) and before the Stop arm. What counts as ours is
+`WriteOperationState::placed` (`../placed_entries.rs`).
+
+**Why.** An Overwrite consents to replacing what was at the destination BEFORE the operation, ❌ never an item the same
+batch just put there. Two items of one batch meet at one name when their names differ only in Unicode form (a byte-exact
+share, SFTP server, or phone holds `café` composed and decomposed side by side, and the second takes the first's landing
+as its look-alike, `volume/DETAILS.md` § "Look-alike names and new-name spelling"), or when one name is selected from
+two folders (a search result, an agent's list). A move had already swept the first item's source by then (each source
+goes once its copy is proven, `volume/held_sweeps.rs`; a same-volume or same-FS move renames it away), so replacing its
+landing put its bytes on neither side (#1691, the generated-sequences harness's first finding). No prompt, because the
+dialog would offer an Overwrite the engine can't honor without that loss.
+
+**Why not #591's zip rule.** The zip edit (`../archive_edit/DETAILS.md`, `../archive_edit/copy_into_plan.rs::Planned`)
+plans the whole batch before it writes, so a later item can supersede an earlier one that never reached the zip, and the
+earlier counts as skipped with its source kept. The streaming engines land and sweep as they go: by the time the later
+item arrives, the earlier one may be the only copy left. Keeping the earlier landing and skipping the later item is the
+same outcome seen from the other end (one item at the name, the other kept at its source, one skip reported), and it's
+the only ordering a streaming engine can promise.
+
+**Where an entry becomes ours.** Recorded right after the landing succeeds, never before (a failed landing leaves the
+user's entry the user's):
+
+- Cross-volume: `volume/stream_pipe.rs` (every streamed file and link, `FileRun::run_to_the_end`, plus a server-side
+  copy's landing), `volume/merge.rs` (each folder the walk creates), `volume/sequential_extract.rs` (each extracted
+  member), and `volume/cut_off_rename.rs::rename_riding_out_drops` (every same-volume move rename, top level and
+  rename-merge).
+- Local: `copy/settle.rs` (each copied file), the `copy/` folder creations (`mod.rs`, `single_item.rs`,
+  `scanned_dirs.rs`), and the move's landings (`move_op/mod.rs::move_resolved_into_place`, plus each caller of
+  `rename_onto_free_name`).
+
+❗ A new landing route that doesn't note `state.placed` reopens the loss for that route. Pinned by
+`volume/batch_landing_tests.rs` (cross-volume move and copy, same-volume move: form twins under every policy, one name
+from two folders, twin folders merging, twins onto a share that composes new names, and a user's file in the same batch
+still overwritten), `move_op/batch_landing_tests.rs` (both local move engines and the local copy), and the harness's
+minimal program (`../fuzzing/judge_tests.rs::a_move_of_two_form_twins_under_overwrite_loses_neither`).
+
+Known gap: the local cross-FS move stages each source at `staging/<leaf>`, so one name from two folders under Rename
+stops the move with both sources kept instead of landing both (#1692).
+
 ### Who may commit a `CopyTransaction` bare, and why exactly one caller may
 
 `commit_journaling_created_dirs` (`copy/mod.rs`) is `record_created_dirs(op_id, &transaction.created_dirs)` followed by

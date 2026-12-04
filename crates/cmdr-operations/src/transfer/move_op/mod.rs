@@ -348,17 +348,9 @@ fn move_resolved_into_place(
             let _ = fs::remove_file(landing);
         }
         fs::rename(source, landing).with_path(source)?;
-        move_tx.record(
-            source.to_path_buf(),
-            WrittenFile::local_stat(landing.to_path_buf(), source_stat),
-        );
-        return Ok(());
-    }
-
-    // Overwrite (`landing == dest_path`).
-    let dest_is_dir = is_real_directory(landing);
-    if source_is_dir != dest_is_dir {
-        // Type-mismatch overwrite: set the dest aside, move the source in.
+    } else if source_is_dir != is_real_directory(landing) {
+        // Type-mismatch overwrite (`landing == dest_path`): set the dest aside,
+        // move the source in.
         let source_path = source.to_path_buf();
         safe_overwrite_dir(state, landing, |target| {
             fs::rename(&source_path, target).map_err(|e| WriteOperationError::IoError {
@@ -366,17 +358,17 @@ fn move_resolved_into_place(
                 message: format!("Failed to rename across types: {}", e).into(),
             })
         })?;
-        move_tx.record(
-            source.to_path_buf(),
-            WrittenFile::local_stat(landing.to_path_buf(), source_stat),
-        );
     } else {
+        // Same-type overwrite: one atomic replace.
         fs::rename(source, landing).with_path(source)?;
-        move_tx.record(
-            source.to_path_buf(),
-            WrittenFile::local_stat(landing.to_path_buf(), source_stat),
-        );
     }
+    move_tx.record(
+        source.to_path_buf(),
+        WrittenFile::local_stat(landing.to_path_buf(), source_stat),
+    );
+    // This operation's own from here: no later item of it replaces it
+    // (`placed_entries.rs`).
+    state.placed.note(landing);
     Ok(())
 }
 
@@ -677,6 +669,7 @@ impl LocalMerge<'_, '_> {
                 let landing = state.scope().host().announce(&dest_child);
                 let unlocked = locked.unlock(&source_child);
                 rename_onto_free_name(&source_child, landing).with_path(&source_child)?;
+                state.placed.note(&dest_child);
                 unlocked.landed_at(&dest_child);
                 self.move_tx
                     .record(source_child, WrittenFile::local_stat(dest_child, child_stat.as_ref()));
@@ -752,6 +745,9 @@ mod move_reversal_tests;
 #[path = "move_ledger_tests.rs"]
 mod move_ledger_tests;
 
+#[cfg(test)]
+#[path = "batch_landing_tests.rs"]
+mod batch_landing_tests;
 /// One data-safety invariant swept across both engines and every resolution.
 #[cfg(test)]
 #[path = "safety_matrix_tests.rs"]

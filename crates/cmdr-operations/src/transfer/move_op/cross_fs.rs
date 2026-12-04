@@ -525,6 +525,7 @@ pub(super) fn move_with_staging(
                     path: staged_path.display().to_string(),
                     message: format!("Failed to move from staging: {}", e).into(),
                 })?;
+                state.placed.note(&final_path);
             }
         }
         Ok(())

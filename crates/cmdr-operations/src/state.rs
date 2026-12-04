@@ -298,6 +298,9 @@ pub struct WriteOperationState {
     raised_totals: super::raised_totals::RaisedTotals,
     /// The names it handed out but hasn't written yet: [`super::unique_name::ClaimedNames`].
     pub(crate) claimed_names: super::unique_name::ClaimedNames,
+    /// What it put at its destination itself, which no later item of it may
+    /// replace: [`super::placed_entries::PlacedEntries`].
+    pub(crate) placed: super::placed_entries::PlacedEntries,
     /// What this operation couldn't carry of its sources' metadata, per class,
     /// for the note on its completion: [`super::metadata_losses`].
     pub(crate) metadata_losses: super::metadata_losses::MetadataLosses,
@@ -378,6 +381,7 @@ impl WriteOperationState {
             raised_totals: super::raised_totals::RaisedTotals::default(),
             liveness: std::sync::Mutex::new(Some(Arc::new(()))),
             claimed_names: super::unique_name::ClaimedNames::default(),
+            placed: super::placed_entries::PlacedEntries::default(),
             metadata_losses: super::metadata_losses::MetadataLosses::default(),
             barriers,
             #[cfg(target_os = "macos")]

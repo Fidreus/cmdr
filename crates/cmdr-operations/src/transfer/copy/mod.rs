@@ -308,6 +308,7 @@ pub(crate) fn copy_files_with_progress_inner(
                 })?;
             folder_metadata::narrow_like_its_source(&claimed, source);
             transaction.record_dir(claimed.clone());
+            state.placed.note(&claimed);
             created_dirs.insert(claimed.clone());
             claimed
         } else {

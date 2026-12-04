@@ -316,6 +316,39 @@ pub(super) fn resolution_for_clash(
     }
 }
 
+/// What a clash with an entry THIS operation placed resolves to
+/// (`placed_entries.rs`): Rename keeps both, and everything else, every
+/// overwrite and Stop included, skips the later item without asking.
+///
+/// An Overwrite's consent covers what was at the destination before the
+/// operation, ❌ never an item the same batch just put there: a move has
+/// usually swept that item's source by now, so replacing it loses the item
+/// outright (#1691). A skipped item keeps its source, so the later one stays
+/// where it was and is reported skipped. ❌ No prompt: the only answer that
+/// could destroy nothing the person didn't have is Skip or Rename, and the
+/// dialog would offer Overwrite. Runs on the effective resolution (policy and
+/// latch), before the Stop arm, in both engines' resolvers.
+/// `transfer/DETAILS.md` § "An item the batch itself placed".
+pub(super) fn resolution_onto_own_landing(
+    resolution: ConflictResolution,
+    destination: LogPrivate<'_>,
+) -> ConflictResolution {
+    match resolution {
+        ConflictResolution::Rename | ConflictResolution::Skip => resolution,
+        ConflictResolution::Stop
+        | ConflictResolution::Overwrite
+        | ConflictResolution::OverwriteSmaller
+        | ConflictResolution::OverwriteOlder => {
+            log::info!(
+                target: "conflict_resolution",
+                // allowed-log-private: `destination` arrives as a `LogPrivate`
+                "{resolution:?}: skipping the item bound for {destination}, which this operation placed there itself"
+            );
+            ConflictResolution::Skip
+        }
+    }
+}
+
 /// [`resolution_for_clash`] for the answer a person has just given on a Stop
 /// prompt for this very clash.
 ///
@@ -371,6 +404,13 @@ pub(super) fn resolve_conflict(
     // this very shape does, because a person answered for it.
     let latched = apply_to_all_effective(apply_to_all_resolution, kind);
     let resolution = resolution_for_clash(latched, config.conflict_resolution, kind, LogPrivate::path(dest_path));
+    // An entry this operation placed itself is never replaced by a later item of
+    // it, and nobody is asked ([`resolution_onto_own_landing`], #1691).
+    let resolution = if state.placed.holds(dest_path) {
+        resolution_onto_own_landing(resolution, LogPrivate::path(dest_path))
+    } else {
+        resolution
+    };
 
     match resolution {
         ConflictResolution::Stop => {

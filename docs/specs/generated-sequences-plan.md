@@ -996,9 +996,21 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    `Skip` and `Rename` keep both; any overwrite (blanket, a conditional that holds, or a Stop answered with one) loses
    one. The person's consent covered a destination file that only existed because this operation put it there, so the
    oracle (authorization from the before snapshot) calls it lost; `transfer/volume/DETAILS.md` § "Look-alike names and
-   new-name spelling" settles look-alikes against the DESTINATION only. Likely a real bug against
-   `docs/design-principles.md`'s "protect the user's data"; it may instead be a contract question for David (what two
-   form-twin sources should become).
+   new-name spelling" settled look-alikes against the DESTINATION only. **Fixed (#1691)**: a clash with an entry the
+   operation placed itself is skipped (Rename keeps both) on every route, local and cross-volume
+   (`crates/cmdr-operations/src/transfer/DETAILS.md` § "An item the batch itself placed"); the program is pinned as
+   `crates/cmdr-operations/src/fuzzing/judge_tests.rs::a_move_of_two_form_twins_under_overwrite_loses_neither`. Two hand
+   sweeps of 5,000 random programs each (`SplitMix` seeds `0x1691` and `424242`) show no form-twin failure left (558 and
+   566 steps moved or copied both twins); with the fix off, the first seed's sweep hits this family 15 times.
+2. **"approved delivery missing" at a ` (1)` name** (the #1691 sweep, seed `0x1691` round 644; present with the fix off
+   too, so not caused by it; multi-step, interrupts drawn but unbuilt until M4). Input bytes (hex):
+   `d46164b4929a14fbeacbb8e000b7281ae1eb5578390faa6e2d546cbd5d5bdfc83e294ff352b3d0ed0067ae1accc5d4ba37c2ece74123a963`.
+   SMB (single-shot writes) on A, S3 on B, zip on A. Message:
+   `/a (1) (a002|_fm) should be Deliver at test_side_a:/a (1), which holds a file (b002|\cj)`. Untriaged.
+3. **"a temp was left unreported"** (the same sweep, round 851; present with the fix off too). Input bytes (hex):
+   `9a53ecf5339015350a57c4a29b0758880e99df3a71b9b8d5f8e8fc12c67ebbd0d043d91f327d162a504c3cc854760c52f387be539278eaaa`.
+   WebDAV on A, NFS on B (starts down, deletes and renames fail). Message:
+   `["/a (1)/a.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. Untriaged.
 
 ## Top risks
 

@@ -219,3 +219,29 @@ fn a_delete_takes_only_its_targets_and_trips_clause_1_when_a_bystander_goes() {
     };
     trips(USER_BYTES_LOST, &program, tamper);
 }
+
+/// The harness's first finding (#1691), the minimal program from the plan's
+/// yield section: a move of `/cafe\u{301}.txt` and `/caf\u{e9}.txt` (one name
+/// in NFD and NFC) from SFTP into SMB's empty `/inbox` under Overwrite. The
+/// second used to overwrite the first's landing after its source was swept, so
+/// the first's bytes were on neither side; now the later twin is skipped and
+/// keeps its source. The oracle judges every clause clean.
+#[test]
+fn a_move_of_two_form_twins_under_overwrite_loses_neither() {
+    let program = program(
+        Layout::Nested,
+        two(Backend::Smb, Backend::Sftp),
+        5,
+        1,
+        vec![step(StepKind::Move, Side::B, 0b110, 2, ConflictResolution::Overwrite)],
+    );
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert_eq!(transfer.sources, ["/cafe\u{301}.txt", "/caf\u{e9}.txt"], "{transfer:?}");
+    assert_eq!(transfer.dest_folder, "/inbox");
+    assert!(
+        matches!(&ran.steps[0].terminal, Some(super::Terminal::Complete(done)) if done.files_skipped == 1),
+        "the later twin is the one skip: {:?}",
+        ran.steps[0]
+    );
+}

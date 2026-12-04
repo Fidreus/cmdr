@@ -225,6 +225,9 @@ mod refused_class_tests;
 #[cfg(test)]
 mod top_level_name_tests;
 
+/// Two items of one batch landing on one name never cost the first (#1691).
+#[cfg(test)]
+mod batch_landing_tests;
 /// A stopped transfer names the new files its stop kept at the destination.
 #[cfg(test)]
 mod kept_new_data_tests;
