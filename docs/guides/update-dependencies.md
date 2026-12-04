@@ -53,7 +53,14 @@ bump can go green unattended. The checks REGENERATE these files on a local run a
 run the regeneration itself (`postUpgradeTasks` needs `allowedCommands`, self-hosted admin config the Mend-hosted app
 doesn't expose).
 
+- **Two files**: `renovate-finisher.yml` picks the heads (no checkout, no write permission) and calls
+  `renovate-finisher-run.yml` once per head, a matrix over the picks; the run file holds the two jobs below.
 - **Trigger**: a push to `renovate/**` by `renovate[bot]` (user 29139614) whose newest commit Renovate authored.
+- **Daily sweep** (06:41 UTC, plus `workflow_dispatch`, both from `main` only): every open Renovate PR whose head is
+  still Renovate's own commit and whose `CI OK` isn't green gets the same run, unless a push run on that head succeeded
+  (it found nothing stale, so the fixers can't help) or is still going. Why: a finisher fix that lands otherwise helps a
+  red PR only after Renovate pushes again (#1599 sat red on a `rustfmt.toml` refusal the fix had since allowed). A
+  scheduled run carries `main`'s SHA, so a sweep that fails on a head retries it daily until the head moves.
 - **What it regenerates** (the check runner without `--ci`): `third-party-notices` (`THIRD-PARTY-NOTICES.md` and
   `third-party-packages.gen.json`, stale on every lockfile change), `fuzz-lock-in-step` (`fuzz/Cargo.lock`, which a
   local run now brings in step itself, one `cargo update --precise` per drift), and the formatters a formatter or
@@ -74,7 +81,7 @@ doesn't expose).
   `package.json`, `.cargo/config.toml`, the root `Cargo.lock`, pnpm's lock and workspace files, `.mise.toml`,
   `rust-toolchain.toml`, `deny.toml`, `osv-scanner.toml`), whatever the extension. Any other change, or a deletion,
   fails the run and commits nothing: something besides a fixer touched the tree, and the branch needs a human. The lists
-  live in the workflow's "Refuse anything a fixer doesn't own" step.
+  live in the run file's "Refuse anything a fixer doesn't own" step.
 - **No loop, and Renovate keeps the branch**: the finisher's commit fails the trigger's author test, and
   `gitIgnoredAuthors` in `renovate.json` lists its email, so Renovate still treats the branch as unmodified: it keeps
   rebasing it (dropping the finisher's commit, which the next run makes again) and merges it on green.

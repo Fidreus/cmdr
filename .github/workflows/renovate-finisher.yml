@@ -1,238 +1,120 @@
 name: Renovate finisher
 
-# Finishes a Renovate branch the way a local `pnpm check` would: it reruns the auto-fixers a
-# dependency bump leaves stale (the third-party notices, the fuzz lockfile, and the formatters a
-# toolchain or formatter bump moves), and commits what they rewrote back onto the branch. A bump
-# that touches a lockfile is red in CI without this, since CI only VERIFIES what a local run
-# regenerates. `docs/guides/update-dependencies.md` § The Renovate finisher.
+# Picks the Renovate heads to finish and calls `renovate-finisher-run.yml` on each, which reruns
+# the auto-fixers a bump leaves stale and commits their rewrites back, signed.
+# `docs/guides/update-dependencies.md` § The Renovate finisher.
 #
-# - Only Renovate's own pushes start it (the `regenerate` job's `if:`). Its commit is a push by
-#   the `cmdr-renovate-finisher` App, which starts this workflow again and stops there, so it
-#   can't loop. Renovate lists the App in `gitIgnoredAuthors`, so it still treats the branch as
-#   its own and keeps rebasing and merging it.
-# - The commit goes through GraphQL `createCommitOnBranch`, so GitHub signs it (`main` requires
-#   signed commits; Renovate squash-merges anyway, but the branch stays verified too).
-# - An App token, never `GITHUB_TOKEN`: a push with the built-in token starts no workflow, so CI
-#   would never see the fixed head. The token gets `contents: write` on this repo only.
-#
-# Two jobs, because `regenerate` runs code the bump brought in (install scripts, build scripts),
-# and a commit made here automerges once CI is green:
-# - `regenerate` has no secrets at all. It hands over only the rewritten files' paths and
-#   contents, as data.
-# - `commit` never checks out or runs repo code. It's the only job that sees the App's private
-#   key, and only in the token step (a secret reaches just the step that names it). Keep it that
-#   way: a secret in `regenerate`, even in one step, is readable by anything an earlier step
-#   started, and a step there can plant env vars (`$GITHUB_ENV`) for every later step in its job.
-# - `commit` decides what may land, from the path list alone: the files the fixers own, never
-#   CI, the check runner, landing, vendored code, or a manifest. Anything else (or a deletion)
-#   fails the run and commits nothing, since it means something other than a fixer touched the
-#   tree; the branch then needs a human.
+# - On a push: the head Renovate just pushed, if Renovate pushed it and authored it. The
+#   finisher's own commit is a push by the `cmdr-renovate-finisher` App, which starts this workflow
+#   again and stops at that test, so it can't loop. Renovate lists the App in `gitIgnoredAuthors`,
+#   so it still treats the branch as its own and keeps rebasing and merging it.
+# - Daily and on demand (from `main` only): a sweep over every open Renovate PR whose head is
+#   still Renovate's own commit and whose `CI OK` isn't green, minus the heads a push run already
+#   finished or is finishing. A finisher fix that lands then reaches the PRs it would have saved
+#   without waiting for Renovate's next push (#1599 sat red on a refusal the fix had since allowed).
+# - Every head goes through the same two-job run, with the same trust split and path lists; this
+#   file only picks heads, never checks out or runs repo code, and holds no write permission.
 
 on:
   push:
     branches:
       - 'renovate/**'
+  schedule:
+    - cron: '41 6 * * *' # 06:41 UTC daily, off the hour
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 # A newer Renovate push makes this run's work moot: its commit would fail on the moved head anyway.
+# Sweeps share `main`'s group, so a manual one replaces a scheduled one still going.
 concurrency:
   group: renovate-finisher-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  regenerate:
-    name: Regenerate what the bump left stale
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # Renovate (`renovate[bot]`, user 29139614) pushed it, and its newest commit is Renovate's own.
-    # The finisher's commit fails the second half, which is what ends the loop.
-    if: >-
-      !github.event.deleted && github.event.sender.id == 29139614 && github.event.head_commit.author.email ==
-      '29139614+renovate[bot]@users.noreply.github.com'
-    outputs:
-      changed: ${{ steps.changes.outputs.changed }}
-      fixers-ok: ${{ steps.regenerate.outcome == 'success' }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Install mise
-        uses: ./.github/actions/install-mise
-        with:
-          # A Renovate branch's cache would serve only that branch, so it saves nothing.
-          cache_save: 'false'
-
-      - name: Install tools with mise
-        run: mise install
-
-      - name: Keep only the pinned Rust toolchain
-        uses: ./.github/actions/pinned-rust-toolchain
-
-      - name: Build check tool
-        run: go build -o check .
-        working-directory: ./scripts/check
-
-      # Without `--ci`, so each check rewrites what's stale, as on a dev machine (`--allow-main`:
-      # this checkout isn't a worktree; `--exact`: none of the doc lanes a named run adds).
-      # - `third-party-notices`: `THIRD-PARTY-NOTICES.md` and `third-party-packages.gen.json`,
-      #   stale on every lockfile change.
-      # - `fuzz-lock-in-step`: `fuzz/Cargo.lock`, which nothing else moves with the root lock.
-      # - `oxfmt`, `rustfmt`, `gofmt`: a formatter or toolchain bump reformats tracked files.
-      # A fixer that can't finish (a fuzz-lock crate cargo won't move) still lets the others'
-      # rewrites land; `commit` then reds the run, and CI on the branch names what's left.
-      - name: Regenerate
-        id: regenerate
-        continue-on-error: true
-        run: >-
-          ./scripts/check/check --allow-main --exact --check desktop-third-party-notices --check
-          desktop-rust-fuzz-lock-in-step --check oxfmt --check desktop-rust-rustfmt --check scripts-go-gofmt
-
-      # Tracked files only: untracked ones are build and install output (the check tool's binary,
-      # generated types). Each rewritten file goes out as `{path, contents}` with base64 contents,
-      # the shape `createCommitOnBranch` takes, and each deleted one as a bare path; `commit`
-      # judges both lists.
-      - name: Collect the rewritten files
-        id: changes
-        run: |
-          out="$RUNNER_TEMP/finisher"
-          mkdir -p "$out"
-          : >"$out/changes.ndjson"
-          git diff --name-only --no-renames --diff-filter=D >"$out/deleted.txt"
-          while IFS= read -r path; do
-            base64 -w0 "$path" >"$RUNNER_TEMP/content.b64"
-            jq -cn --arg path "$path" --rawfile contents "$RUNNER_TEMP/content.b64" \
-              '{path: $path, contents: $contents}' >>"$out/changes.ndjson"
-          done < <(git diff --name-only --no-renames --diff-filter=d)
-          if [[ ! -s "$out/changes.ndjson" && ! -s "$out/deleted.txt" ]]; then
-            echo "Nothing was stale; the branch stays as Renovate left it."
-            echo "changed=false" >>"$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "Rewritten:"
-          jq -r .path "$out/changes.ndjson"
-          cat "$out/deleted.txt"
-          echo "changed=true" >>"$GITHUB_OUTPUT"
-
-      - name: Hand the rewritten files to the commit job
-        if: steps.changes.outputs.changed == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: renovate-finisher-changes
-          path: ${{ runner.temp }}/finisher/
-          retention-days: 1
-
-  commit:
-    name: Commit the regenerated files, signed
-    needs: regenerate
-    # Also after a fixer failed: the others' rewrites still land, and the last step reds the run.
-    if: ${{ !cancelled() && needs.regenerate.outputs.changed == 'true' }}
+  targets:
+    name: Pick the heads to finish
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # A push: Renovate (`renovate[bot]`, user 29139614) pushed it, and its newest commit is
+    # Renovate's own. The finisher's commit fails the second half, which is what ends the loop.
+    # A sweep: only from `main`, so a dispatch on another branch can't run that branch's copy.
+    if: >-
+      github.event_name == 'push' && !github.event.deleted && github.event.sender.id == 29139614 &&
+      github.event.head_commit.author.email == '29139614+renovate[bot]@users.noreply.github.com' || github.event_name !=
+      'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read # each head's commit author
+      pull-requests: read # the open Renovate PRs
+      checks: read # each head's `CI OK`
+      actions: read # each head's push-triggered finisher runs
+    outputs:
+      targets: ${{ steps.pick.outputs.targets }}
     steps:
-      - name: Take the rewritten files
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: renovate-finisher-changes
-          path: ${{ runner.temp }}/finisher
-
-      # The allowlist: the generated notices, the fuzz lock, and what the formatters own by
-      # extension (`*.rs` rustfmt, `*.go` gofmt, the rest oxfmt's). The denylist wins over it:
-      # CI and its actions, the check runner, landing, vendored crates, and every manifest, lock,
-      # and toolchain pin a fixer has no business touching. A deletion is never a fixer's.
-      - name: Refuse anything a fixer doesn't own
+      - name: Pick the heads
+        id: pick
         env:
-          IN: ${{ runner.temp }}/finisher
-        run: |
-          refused=()
-          while IFS= read -r path; do
-            [[ -n "$path" ]] && refused+=("$path (deleted)")
-          done <"$IN/deleted.txt"
-          # One `{path, contents}` object per line, both strings, no control characters in a path (a
-          # newline would split it into two lines below and hide its real name from the case test).
-          if ! jq -s -e 'all(.[]; type == "object" and keys == ["contents", "path"] and (.contents | type == "string")
-              and (.path | type == "string" and (test("[\u0000-\u001f\u007f]") | not)))' \
-              "$IN/changes.ndjson" >/dev/null; then
-            echo "::error::The change list isn't the shape the regenerate job writes; committing nothing."
-            exit 1
-          fi
-          while IFS= read -r path; do
-            case "$path" in
-              /* | ../* | */../* | */.. | ..) refused+=("$path"); continue ;;
-              .github/* | scripts/check/* | scripts/land/* | vendor/* | */vendor/*) refused+=("$path"); continue ;;
-              Cargo.toml | */Cargo.toml | package.json | */package.json) refused+=("$path"); continue ;;
-              .cargo/config.toml | */.cargo/config.toml | Cargo.lock | pnpm-lock.yaml | */pnpm-lock.yaml) refused+=("$path"); continue ;;
-              pnpm-workspace.yaml | */pnpm-workspace.yaml | .mise.toml | */.mise.toml | rust-toolchain.toml | */rust-toolchain.toml) refused+=("$path"); continue ;;
-              deny.toml | */deny.toml | osv-scanner.toml | */osv-scanner.toml) refused+=("$path"); continue ;;
-            esac
-            case "$path" in
-              THIRD-PARTY-NOTICES.md | apps/desktop/src/lib/licensing/third-party-packages.gen.json | fuzz/Cargo.lock) ;;
-              *.rs | *.go) ;;
-              *.js | *.mjs | *.cjs | *.jsx | *.ts | *.mts | *.cts | *.tsx | *.svelte | *.vue) ;;
-              *.json | *.jsonc | *.json5 | *.md | *.mdx | *.css | *.scss | *.less | *.html | *.yaml | *.yml) ;;
-              # oxfmt formats TOML too (its 2026-12 bump rewrote `rustfmt.toml`); the denylist above
-              # keeps every manifest, pin, and policy TOML out.
-              *.toml) ;;
-              *) refused+=("$path") ;;
-            esac
-          done < <(jq -r .path "$IN/changes.ndjson")
-          if ((${#refused[@]} > 0)); then
-            echo "::error::The run changed files no fixer owns, so it commits nothing and the branch needs a human:"
-            printf '  %s\n' "${refused[@]}"
-            exit 1
-          fi
-          echo "Every rewritten file is one a fixer owns:"
-          jq -r '"  " + .path' "$IN/changes.ndjson"
-
-      - name: Mint the finisher App's token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.RENOVATE_FINISHER_CLIENT_ID }}
-          private-key: ${{ secrets.RENOVATE_FINISHER_PRIVATE_KEY }}
-          permission-contents: write
-
-      # `expectedHeadOid` makes GitHub refuse the commit if the branch moved since the run's
-      # checkout. That only happens when Renovate pushed again, and its push starts a fresh run,
-      # so a moved head ends this one quietly.
-      - name: Commit to the branch
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          IN: ${{ runner.temp }}/finisher
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BRANCH: ${{ github.ref_name }}
-          HEAD_SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          PUSHED_BRANCH: ${{ github.ref_name }}
+          PUSHED_SHA: ${{ github.sha }}
+          RENOVATE_EMAIL: 29139614+renovate[bot]@users.noreply.github.com
         run: |
-          body=$(printf 'Regenerated by `.github/workflows/renovate-finisher.yml` after the dependency bump:\n\n'
-            jq -r '"- `" + .path + "`"' "$IN/changes.ndjson")
-          jq -n \
-            --arg repo "$REPO" --arg branch "$BRANCH" --arg head "$HEAD_SHA" --arg body "$body" \
-            --slurpfile additions "$IN/changes.ndjson" \
-            '{
-              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }",
-              variables: {input: {
-                branch: {repositoryNameWithOwner: $repo, branchName: $branch},
-                expectedHeadOid: $head,
-                message: {headline: "chore(deps): regenerate the notices, fuzz lock, and formatting the bump left stale", body: $body},
-                fileChanges: {additions: $additions}
-              }}
-            }' >"$RUNNER_TEMP/request.json"
-          if gh api graphql --input "$RUNNER_TEMP/request.json" --jq '.data.createCommitOnBranch.commit | "Committed \(.oid): \(.url)"'; then
+          if [[ "$EVENT" == "push" ]]; then
+            targets=$(jq -cn --arg branch "$PUSHED_BRANCH" --arg sha "$PUSHED_SHA" '[{branch: $branch, sha: $sha}]')
+            echo "targets=$targets" >>"$GITHUB_OUTPUT"
             exit 0
           fi
-          current=$(gh api "repos/$REPO/git/ref/heads/$BRANCH" --jq .object.sha)
-          if [[ "$current" != "$HEAD_SHA" ]]; then
-            echo "Renovate pushed $current meanwhile; that push's own run finishes the branch."
-            exit 0
-          fi
-          echo "::error::Couldn't commit to $BRANCH at $HEAD_SHA (see the response above)."
-          exit 1
+          targets='[]'
+          prs=$(gh pr list -R "$REPO" --author app/renovate --state open --limit 200 \
+            --json number,headRefName,headRefOid,isCrossRepository)
+          while IFS=$'\t' read -r number branch sha; do
+            if [[ "$branch" != renovate/* ]]; then
+              echo "#$number: $branch isn't a renovate/ branch; skipping."
+              continue
+            fi
+            email=$(gh api "repos/$REPO/commits/$sha" --jq .commit.author.email)
+            if [[ "$email" != "$RENOVATE_EMAIL" ]]; then
+              echo "#$number: the head $sha isn't Renovate's own commit (the finisher's or a person's); skipping."
+              continue
+            fi
+            ci=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=CI%20OK&filter=latest" \
+              --jq '[.check_runs[] | .conclusion // .status] | first // "missing"')
+            if [[ "$ci" == "success" ]]; then
+              echo "#$number: CI OK is green on $sha; nothing to finish."
+              continue
+            fi
+            # A push run that succeeded found nothing stale (a commit would have moved the head),
+            # so rerunning the fixers can't help; one still going will finish it. Scheduled runs
+            # carry `main`'s SHA, so a sweep that failed on this head retries it every day.
+            if gh api "repos/$REPO/actions/workflows/renovate-finisher.yml/runs?head_sha=$sha&event=push" \
+              --jq '[.workflow_runs[] | .conclusion // .status]' |
+              jq -e 'any(.[]; . == "success" or . == "queued" or . == "in_progress" or . == "waiting" or . == "pending" or . == "requested")' >/dev/null; then
+              echo "#$number: a push run already finished $sha or is finishing it; skipping."
+              continue
+            fi
+            echo "#$number: CI OK is $ci on $sha and no push run finished it; sweeping."
+            targets=$(jq -c --arg branch "$branch" --arg sha "$sha" '. + [{branch: $branch, sha: $sha}]' <<<"$targets")
+          done < <(jq -r '.[] | select(.isCrossRepository | not) | [.number, .headRefName, .headRefOid] | @tsv' <<<"$prs")
+          echo "targets=$targets" >>"$GITHUB_OUTPUT"
 
-      - name: Fail if a fixer couldn't finish
-        if: needs.regenerate.outputs.fixers-ok != 'true'
-        run: |
-          echo "::error::A fixer couldn't finish (the Regenerate step's output says which); the branch needs a human."
-          exit 1
+  finish:
+    name: Finish ${{ matrix.target.branch }}
+    needs: targets
+    if: needs.targets.outputs.targets != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        target: ${{ fromJSON(needs.targets.outputs.targets) }}
+    # The cap for every job of the called run; each job there asks for less.
+    permissions:
+      contents: read
+    uses: ./.github/workflows/renovate-finisher-run.yml
+    with:
+      branch: ${{ matrix.target.branch }}
+      sha: ${{ matrix.target.sha }}
+    secrets:
+      RENOVATE_FINISHER_PRIVATE_KEY: ${{ secrets.RENOVATE_FINISHER_PRIVATE_KEY }}
