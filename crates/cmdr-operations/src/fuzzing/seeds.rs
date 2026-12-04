@@ -1,7 +1,8 @@
 //! The hand-written programs, listed as code so the corpus stays reviewable:
 //! one per backend row, each reaching the route that row's personality picks,
 //! a few that run every step kind, one per interrupt kind, one per zip step
-//! kind, and one per phase of a remote zip edit with a fault or a pause in it.
+//! kind, one per phase of a remote zip edit with a fault or a pause in it,
+//! and the fixed findings #1695 and #1696, as `judge_tests.rs` pins them.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
@@ -456,6 +457,25 @@ pub(crate) const SEEDS: &[Seed] = &[
         name: "a zip edit whose landing after the aside is refused puts the original back",
         program: || zip_edit_phase(Backend::Sftp, InterruptKind::Fail(Fault::Io), 5),
         routes: &[Route::ArchiveEdit, Route::SwapThroughAside],
+    },
+    // Past findings, as `judge_tests.rs` pins them.
+    Seed {
+        name: "a move into a zip whose source the gone session keeps says so",
+        program: || {
+            Program::decode(&[
+                0x02, 0x4a, 0x02, 0x03, 0x00, 0x1c, 0xc1, 0xe6, 0x23, 0x4a, 0x2a, 0x0c, 0x07, 0x05,
+            ])
+        },
+        routes: &[Route::SwapThroughAside, Route::Reconnect],
+    },
+    Seed {
+        name: "a move out of a zip whose refused swap meets a blip takes its temp away",
+        program: || {
+            Program::decode(&[
+                0x02, 0x42, 0x02, 0x01, 0x00, 0x4a, 0x9f, 0x24, 0x35, 0x5a, 0x0e, 0x11, 0x06, 0x1c,
+            ])
+        },
+        routes: &[Route::ArchiveExtract, Route::Reconnect],
     },
 ];
 
