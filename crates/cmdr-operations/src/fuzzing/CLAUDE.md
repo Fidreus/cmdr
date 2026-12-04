@@ -9,9 +9,9 @@ turns it on, so clippy and nextest cover it.
 `personality.rs` (`Backend::row`, the one capability table; `Personality::normalize`; `Pair`; the wrapper stack),
 `scripted_volume.rs` (`ScriptedVolume`, the outermost layer, and the shared `CallTrace`), `interrupt.rs` (the `Script`
 that fires a step's interrupt at its call), `program.rs` (the byte format), `world.rs` (trees), `run.rs` (`run_program`:
-runtime, engine, steps, the transcript), `sink.rs` (`StepSink`, every prompt's answer and the settle count), `judge.rs`
-(snapshots, the step oracle per step, the end-of-program check, `Tamper`), `seeds.rs` (the listed programs). Bit
-layouts, table sources, and every determinism verdict: `DETAILS.md`.
+runtime, engine, steps, the transcript), `zip_steps.rs` (the steps with an end in `/box.zip`), `sink.rs` (`StepSink`,
+every prompt's answer and the settle count), `judge.rs` (snapshots, the step oracle per step, the end-of-program check,
+`Tamper`), `seeds.rs` (the listed programs). Bit layouts, table sources, and every determinism verdict: `DETAILS.md`.
 
 ## Must-knows
 
@@ -31,6 +31,10 @@ layouts, table sources, and every determinism verdict: `DETAILS.md`.
   "Determinism") after touching the engine's walks.
 - **An interrupt fires only from the trace's `Script`**, through the `traced by` hook's `Firing`: ❌ never arm the
   outage double's own counters (`drop_at_*`) or a fault knob mid-run, or one count names two different faults.
+- **Before every zip step the archive gets a fresh `ArchiveVolume` and route** (`zip_steps.rs::route_zip`): the test
+  registry forgets no index, and a stale one reads entries that are gone.
+- **A call from the blocking pool records only while the runtime is parked** (`scripted_volume.rs::Turnstile`): a
+  remote-backed archive reads its parent there, and without it its place in the trace is the wall clock's.
 - **Every prompt is answered inside its emit** (`StepSink`): an answer from a task waiting on the clock deadlocks a
   prompt parked on a blocking thread.
 - **Every step is judged by the step oracle** (`transfer::volume::assert_step_was_safe`), ❌ never by an inline assert

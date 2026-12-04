@@ -99,7 +99,10 @@ inside it names the app's accessor.
   each asks `routed_writes.rs` first and refuses a path a route serves (typed: `ReadOnlyDevice` on the transfer path,
   `VolumeError::ReadOnly` on the instant one), whatever the caller. The frontend refuses the same writes in a routed
   pane; this is the backend's line for Ask Cmdr, MCP, and any later caller. `FakeVolumes::route` lets a test serve a
-  prefix through a route (`routed_writes_tests.rs`).
+  prefix through a route (`routed_writes_tests.rs`): `resolve` routes the prefix itself too (a destination at an
+  archive's own path is its root folder, as the app's registry answers), while `routes_over_its_parent` stays strictly
+  under it, and a second route at one prefix replaces the first (a fresh archive volume once an edit dropped the old
+  index).
 - **What the browser build can reach on the volume path needs no thread.** There `Runtime::spawn_blocking` runs its
   closure INLINE (no pool), and nothing can `block_on` or wait in `blocking_recv`. Audited for the volume engine (copy,
   move, delete, rename, create, the scan preview, undo): every `blocking_recv` and `Condvar` wait sits on a LOCAL or

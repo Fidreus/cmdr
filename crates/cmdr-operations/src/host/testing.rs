@@ -163,20 +163,28 @@ impl FakeVolumes {
 
     /// Serves every path strictly under `under` (on any volume id) through
     /// `volume` as a `kind` route, the way the app routes a `.zip`'s inside or a
-    /// repo's `.git/<category>/` trees.
+    /// repo's `.git/<category>/` trees. A route already at `under` gives way to
+    /// it, as the app mints a fresh archive volume once an edit forgets the old
+    /// one's index.
     pub fn route(&self, under: &AppPath, kind: RoutedKind, volume: Arc<dyn Volume>) {
-        self.routes.lock_ignore_poison().push(FakeRoute {
+        let mut routes = self.routes.lock_ignore_poison();
+        routes.retain(|route| *route.under != *under);
+        routes.push(FakeRoute {
             under: under.to_owned(),
             kind,
             volume,
         });
     }
 
-    fn route_for(&self, path: &AppPath) -> Option<(RoutedKind, Arc<dyn Volume>)> {
+    /// The route serving `path`: one it lies strictly under, or, when `at_root`,
+    /// one rooted at it too. The app's `resolve` routes an archive's own path
+    /// (a destination there is the archive's root folder), while its lexical
+    /// gate keeps the `.zip` a file for every other question.
+    fn route_for(&self, path: &AppPath, at_root: bool) -> Option<(RoutedKind, Arc<dyn Volume>)> {
         self.routes
             .lock_ignore_poison()
             .iter()
-            .find(|route| *path != *route.under && path.starts_with(&route.under))
+            .find(|route| (at_root || *path != *route.under) && path.starts_with(&route.under))
             .map(|route| (route.kind, Arc::clone(&route.volume)))
     }
 
@@ -226,7 +234,7 @@ impl VolumeLookup for FakeVolumes {
 
 impl OperationVolumes for FakeVolumes {
     fn resolve<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
-        let resolved = match self.route_for(path) {
+        let resolved = match self.route_for(path, true) {
             Some((kind, volume)) => ResolvedVolume {
                 volume: Some(volume),
                 path: path.to_owned(),
@@ -238,7 +246,7 @@ impl OperationVolumes for FakeVolumes {
         Box::pin(async move { resolved })
     }
     fn routes_over_its_parent(&self, path: &AppPath) -> bool {
-        self.route_for(path).is_some()
+        self.route_for(path, false).is_some()
     }
     fn path_is_inside_archive<'a>(&'a self, _volume_id: &'a str, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })

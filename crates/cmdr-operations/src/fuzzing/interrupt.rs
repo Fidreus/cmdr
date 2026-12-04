@@ -284,9 +284,25 @@ impl Script {
     fn hold_then_release(&self, engine: &Operations, id: OperationId, then_cancel: bool) {
         let mut guard = self.armed.lock_ignore_poison();
         let Some(armed) = guard.as_mut() else { return };
+        // A blocking thread parked on the gate holds the paused clock still, so
+        // its park releases the pause too: the op reached the gate, and no
+        // virtual second can pass until something opens it.
+        let parks = engine.registry().get(&id).map(|state| state.pause_gate.sync_parks());
         let engine = Arc::downgrade(&engine.inner);
         let task = armed.handle.spawn(async move {
-            crate::rt::time::sleep(PAUSE_HOLD).await;
+            let parked = async move {
+                match parks {
+                    Some(mut parks) => {
+                        let _ = parks.changed().await;
+                    }
+                    None => std::future::pending().await,
+                }
+            };
+            tokio::select! {
+                biased;
+                () = crate::rt::time::sleep(PAUSE_HOLD) => {}
+                () = parked => {}
+            }
             let Some(inner) = engine.upgrade() else { return };
             let engine = Operations { inner };
             if then_cancel {

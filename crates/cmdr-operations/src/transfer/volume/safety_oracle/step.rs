@@ -5,13 +5,13 @@
 //! [`messages`], which a mutant record's `expect` names. Every clause, its
 //! authorization, and its accounting: `../DETAILS.md` § "The safety oracle".
 //!
-//! The clauses run narrowest first (9's no-outcome arm, 5, 3, 2, 4, 7, 1, 8),
+//! The clauses run narrowest first (9's no-outcome arm, 6, 5, 3, 2, 4, 7, 1, 8),
 //! so a fault trips the clause that names it before the broad "user bytes
 //! lost" catches it too.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_class};
+use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_class, outer_file};
 use crate::types::{
     CancelRollbackOutcome, ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
 };
@@ -30,6 +30,8 @@ pub(crate) mod messages {
     pub(crate) const DELIVERY_MISSING: &str = "approved delivery missing";
     /// Clause 5.
     pub(crate) const MOVE_REMOVED_UNLANDED: &str = "a move removed a source that didn't land";
+    /// Clause 6.
+    pub(crate) const ARCHIVE_TORN: &str = "the archive is torn";
     /// Clause 7.
     pub(crate) const ROLLBACK_LEFT_NEW: &str = "a rollback left new files";
     /// Clause 8.
@@ -49,6 +51,11 @@ use messages::*;
 mod accounts;
 use accounts::Accounts;
 
+/// Clause 6 (`assert_archives_whole`).
+#[path = "torn.rs"]
+mod torn;
+use torn::assert_archives_whole;
+
 /// A copy or move, as the person asked for it.
 #[derive(Clone, Debug)]
 pub(crate) struct Transfer {
@@ -66,6 +73,27 @@ pub(crate) struct Transfer {
     pub(crate) policy: ConflictResolution,
     /// How every Stop prompt was answered (read only under `Stop`).
     pub(crate) answer: ConflictResolution,
+    /// The archive file (on the destination volume for a transfer into it, on
+    /// the source volume for a move out of it) the step rewrites: its bytes
+    /// change, and what it holds is judged by its entries.
+    pub(crate) rewrites: Option<String>,
+}
+
+/// What a zip edit does to the archive's entries, every path as the
+/// snapshot names an entry (`snapshot::entry_path`).
+#[derive(Clone, Debug)]
+pub(crate) enum ZipChange {
+    /// Drops each entry, a folder's whole subtree.
+    Delete(Vec<String>),
+    /// Renames one entry, a folder with everything under it.
+    Rename {
+        /// The entry's path.
+        from: String,
+        /// Its new path, in the same folder.
+        to: String,
+    },
+    /// Adds an empty folder.
+    Mkdir(String),
 }
 
 /// What a step asked for.
@@ -79,6 +107,15 @@ pub(crate) enum StepAct {
         volume: String,
         /// The picked items.
         targets: Vec<String>,
+    },
+    /// An edit inside the archive file at `archive` on `volume`.
+    ZipEdit {
+        /// The volume's name.
+        volume: String,
+        /// The archive file's path.
+        archive: String,
+        /// What the edit asked for.
+        change: ZipChange,
     },
     /// Another writer replaced the file at `path`: its old bytes are theirs to drop.
     Touch {
@@ -178,7 +215,7 @@ pub(crate) fn assert_step_was_safe(
     // where it lands (its mapped name, or a Rename's sibling) is a delivery,
     // not a temp the step left. Keyed by volume and bytes.
     let mut carried: BTreeSet<(String, &[u8])> = BTreeSet::new();
-    let authorized = match act {
+    let mut authorized = match act {
         StepAct::Transfer(transfer) => {
             let plan = plan(before, transfer);
             // Every scratch file under a source, predicted or not: one under a
@@ -212,8 +249,34 @@ pub(crate) fn assert_step_was_safe(
             .flat_map(|target| before.under(volume, target))
             .map(|(path, _)| (volume.clone(), path.to_owned()))
             .collect(),
+        StepAct::ZipEdit {
+            volume,
+            change: ZipChange::Delete(targets),
+            ..
+        } => targets
+            .iter()
+            .flat_map(|target| before.under(volume, target))
+            .map(|(path, _)| (volume.clone(), path.to_owned()))
+            .collect(),
+        StepAct::ZipEdit { .. } => BTreeSet::new(),
         StepAct::Touch { volume, path } => BTreeSet::from([(volume.clone(), path.clone())]),
     };
+    // Destroying an archive file destroys what it holds.
+    let destroyed: Vec<(String, String)> = authorized
+        .iter()
+        .flat_map(|(volume, path)| {
+            before
+                .under(volume, path)
+                .map(move |(under, _)| (volume.clone(), under.to_owned()))
+        })
+        .collect();
+    authorized.extend(destroyed);
+    assert_archives_whole(before, after, act, outcome, &authorized, leniency, &ctx);
+    // A rewritten archive's old bytes are released as a file: what it held is
+    // judged by its entries, which stay unauthorized.
+    if let Some((volume, archive)) = rewritten(act) {
+        authorized.insert((volume.to_owned(), archive.to_owned()));
+    }
     let (released, accounted) = assert_no_user_bytes_lost(before, after, &authorized, &accounts, &ctx);
     judged.released = released;
     judged.accounted = accounted;
@@ -301,7 +364,13 @@ fn assert_dest_only_untouched(
     for (path, node) in before.under(volume, &transfer.dest_folder) {
         let shadowed = plan.shadowed.iter().any(|root| is_at_or_under(path, root));
         let a_source = same_volume && transfer.sources.iter().any(|source| is_at_or_under(path, source));
-        if path == transfer.dest_folder || shadowed || a_source || name_class(path) == NameClass::Scratch {
+        let rewritten_here = transfer.rewrites.as_deref() == Some(path);
+        if path == transfer.dest_folder
+            || shadowed
+            || a_source
+            || rewritten_here
+            || name_class(path) == NameClass::Scratch
+        {
             continue;
         }
         checked += 1;
@@ -320,6 +389,25 @@ fn assert_dest_only_untouched(
         );
     }
     checked
+}
+
+/// The `(volume, archive file)` a step rewrites, if any.
+fn rewritten(act: &StepAct) -> Option<(&str, &str)> {
+    match act {
+        StepAct::Transfer(Transfer {
+            rewrites: Some(archive),
+            source_volume,
+            dest_volume,
+            dest_folder,
+            ..
+        }) => {
+            // Into an archive: the destination's; a move out: the source's.
+            let into = is_at_or_under(dest_folder, archive);
+            Some((if into { dest_volume } else { source_volume }, archive))
+        }
+        StepAct::ZipEdit { volume, archive, .. } => Some((volume, archive)),
+        _ => None,
+    }
 }
 
 /// What a failure message names past its clause: the step, its outcome, and
@@ -367,7 +455,12 @@ fn assert_deliveries(
     ctx: &Ctx<'_>,
 ) -> usize {
     let volume = &transfer.dest_volume;
-    let mut left_on_source = Vec::new();
+    let into_archive = transfer
+        .rewrites
+        .as_deref()
+        .is_some_and(|archive| is_at_or_under(&transfer.dest_folder, archive));
+    let out_of_archive = transfer.rewrites.is_some() && !into_archive;
+    let mut left_on_source: Vec<&str> = Vec::new();
     for planned in &plan.files {
         // A new name may take the destination's spelling (a composing volume
         // writes NFC), so the landing is found the way the engine finds names.
@@ -398,10 +491,27 @@ fn assert_deliveries(
         );
         let stays = after.get(&transfer.source_volume, planned.source).and_then(Node::bytes) == Some(planned.bytes);
         if transfer.is_move && planned.fate != Fate::Skip && stays {
-            left_on_source.push(planned.source);
+            // Out of an archive, a source with any skip under it stays whole
+            // (`archive_edit/DETAILS.md`, move out: "a source with a skipped
+            // child stays in the archive"), so it counts once.
+            let top = transfer
+                .sources
+                .iter()
+                .find(|source| out_of_archive && is_at_or_under(planned.source, source))
+                .map_or(planned.source, String::as_str);
+            if !left_on_source.contains(&top) {
+                left_on_source.push(top);
+            }
         }
     }
-    if transfer.is_move {
+    // Two archive routes keep every source and say why on the event
+    // (`archive_edit/DETAILS.md`): a move out whose destination couldn't
+    // confirm its writes durable ("a refusal deletes nothing, and a clean
+    // extract then completes with `durability_unconfirmed`"), and a move into
+    // an archive that skipped anything ("any skip suppresses the source
+    // deletion (all-or-nothing)").
+    let keeps_every_source = event.durability_unconfirmed.is_some() || (into_archive && event.files_skipped > 0);
+    if transfer.is_move && !keeps_every_source {
         let reported = event.files_skipped
             + event
                 .locked_kept
@@ -453,11 +563,13 @@ fn assert_rollback_left_nothing_new(
             }
         }
         CancelRollbackOutcome::PartiallyRolledBack => {
-            let files: Vec<&str> = created
+            // A new archive file counts once, whatever it holds.
+            let mut files: Vec<&str> = created
                 .iter()
                 .filter(|(_, node)| node.bytes().is_some())
-                .map(|(path, _)| *path)
+                .map(|(path, _)| outer_file(path))
                 .collect();
+            files.dedup();
             let skipped: u64 = event.rollback.skips.iter().map(|skip| skip.count).sum();
             assert!(
                 files.len() as u64 <= skipped,

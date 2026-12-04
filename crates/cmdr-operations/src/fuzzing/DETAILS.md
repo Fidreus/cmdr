@@ -95,9 +95,10 @@ Each step is six bytes:
   session blip, session gone, late landing), bits 4–5 the fault for a fail (I/O, permission, full, disconnected).
 - **b5**: the interrupt's call index `k` (zero when the kind is none).
 
-The layout is fixed for every step kind and interrupt, so a later harness part fills in behavior without re-framing a
-seed. What isn't built runs as a recorded no-op (`StepRecord::unbuilt`): the zip step kinds do nothing (an interrupt
-drawn on one never fires).
+The layout is fixed for every step kind and interrupt, so a harness part fills in behavior without re-framing a seed.
+For a zip step, b0's side bit names the end outside the archive (a transfer's source into it, its destination out of
+it), b1 picks among the archive's entries for a step out of it or an edit, and b2's folder index picks among the
+archive's folders (root first) for a step into it or a new folder.
 
 ## The world (`world.rs`)
 
@@ -113,6 +114,10 @@ drawn on one never fires).
 - **Dates**: fixed instants from 2020-09-13 over three years, a touch's after all of them, and every store's clock
   frozen at 2100-01-01 (`personality::FROZEN_CLOCK`), so whatever the engine writes is newer than the world, as on the
   real clock.
+- **The archive**: with a zip side drawn, that side also holds `/box.zip` (`world::ZIP`), written by the `zip` crate:
+  two to five pool names (salted apart from both trees, so they clash with them), each under explicit folder entries,
+  every byte its own (`z<pool index>|`), every date fixed through `cmdr_archive::mutator::with_entry_mtime` (folder
+  entries too: the `zip` crate's default is the wall clock). A same-volume pair's archive is on side A.
 - **Seeding** goes to `SideStack::store` (`import_folder`, `import_file`), under every wrapper, so it isn't traced; a
   touch is `replace_file_from_outside`, another client's write, which no fault knob refuses.
 
@@ -130,7 +135,9 @@ drawn on one never fires).
     first, and the call never waits for the start to return (a call made inside the start would deadlock on it). The
     pause's other half is a task on the runtime: `PAUSE_HOLD` (1 s, virtual) later it resumes, or cancels keeping what
     landed; `disarm` stops it if the step settled first. Rollback always names the id (`cancel_all_write_operations` has
-    no rollback flag).
+    no rollback flag). A pause also releases once a blocking thread parks on the operation's gate
+    (`PauseGate::sync_parks`, a `testing` seam): a zip edit's apply parks on the blocking pool, which holds the paused
+    clock still, so a timer-only release never came.
   - **session blip, session gone**: a call on a side under the outage double (`OutageVolume::forwarding`); a side with
     no session lets it pass. Blip: `go_away` then `become_reachable`, so the call meets a dropped session and the first
     reconnect succeeds. Gone: `go_away` alone; the default `OutagePolicy` budget runs out in virtual time, and after the
@@ -176,6 +183,25 @@ drawn on one never fires).
   keys that read the real clock dropped: `…At`, `…Ms`, rates, ETAs, durations, the bottleneck), and per held entry of
   both final trees (sorted after canonicalizing), every uuid replaced by its first-seen ordinal.
 
+## Zip steps (`zip_steps.rs`)
+
+- **Where the archive is**: the world's zip side, while the before snapshot holds `/box.zip` there reading whole. A step
+  that moved, removed, or replaced it leaves every later zip step with nothing to do.
+- **Routing**: before each zip step, a fresh `ArchiveVolume::new_at` over the side's stack (so its reads of the parent
+  are traced and an interrupt can land in them), on the run's `VolumeHost`, replaces the route at `/box.zip`
+  (`FakeVolumes::route`). Its `resolve` routes the archive's own path, so a destination at `/box.zip` is the archive's
+  root folder, as in the app.
+- **Into the archive** (`CopyIntoZip` / `MoveIntoZip`): sources from the step's side (never the archive itself), a
+  destination among the archive's folders, through `start_volume_copy` / `start_volume_move`, which route to
+  `route_archive_copy_into_with_provenance`. **Out of it** (`CopyOutOfZip` / `MoveOutOfZip`): up to three of the
+  archive's entries at depth one and two, in one folder, onto a folder of the step's side; the move routes to
+  `route_archive_move_out`. **Edits**: a delete through `route_archive_delete`, a rename (to a free `name (renamed)`) or
+  a new folder (a free `new folder`) through `archive_edit_start`, so neither meets the duplicate pre-check the instant
+  routes run (the names are free anyway). Every start takes `progress_interval_ms: 0`.
+- **What the oracle sees**: the snapshot expands every archive into `<archive>!/<inner>` entries
+  (`../transfer/volume/DETAILS.md` § "The step oracle"), a transfer names the archive it rewrites
+  (`Transfer::rewrites`), and an edit is a `StepAct::ZipEdit`.
+
 ## The oracle (`judge.rs`)
 
 - **Every step is judged** after its settle and cleanups: a `Snapshot` of both stores before and after it, the step's
@@ -219,6 +245,27 @@ different calls or ended differently until the named fix.
   stale-temp reap's age gate (saturating against a frozen future date: never reaps a fresh temp, as on the real clock),
   and the remote zip reap (zip steps). The outage give-up memory (`Outage::gave_up_at`) is the real clock, which in a
   short run always reads "just now": deterministic within an input, never virtual time.
+- **Zip edits on the blocking pool** (bit): the apply runs in `spawn_blocking`, and a remote-backed archive reads its
+  parent there too (`cmdr-archive`'s `volume_streams.rs` `block_on`s `read_range` from a pool thread), side by side with
+  the runtime. Two fixes. The trace admits a pool thread's call only while the runtime's one thread is parked, and holds
+  that thread parked until the call is recorded (`scripted_volume.rs::Turnstile`, on the runtime's `on_thread_park` /
+  `on_thread_unpark`): the runtime parks only once every task it could run has run, the same point on every run. And a
+  pause releases on the gate's park as well as on its timer (§ "Interrupts"). Left over: two pool threads waiting at one
+  park are admitted in the order they arrive, so an extract the concurrent driver runs three items wide may still order
+  its reads differently; the seeded determinism cell leaves out programs that extract three or more items in one step
+  (`run_tests.rs::extracts_concurrently`), and verdicts hold.
+- **Wall-clock dates from the archive engine** (bit, canonicalized): a rewritten archive is dated by its local working
+  copy, and a folder a copy adds to it by its pulled local folder, on the wall clock, and so is a nested archive entry
+  or a folder later extracted from it. The transcript hashes an archive by its entries (sorted by name, then
+  canonicalized) and writes `<the wall clock>` for an archive's or a folder's date that is neither a seeded instant nor
+  the frozen clock. Left over: a copy into an archive adds a pulled folder's items in the local disk's listing order,
+  and a packed leftover temp's name differs run to run (the uuid counter is process-wide), so their order, and the
+  progress lines that follow it, can differ (one in about 300 zip-heavy programs, 2026-12-04); and a nested archive's
+  deflated size can differ by a byte. Verdicts hold.
+- **`select!` and threads, rechecked for zip steps**: none of the six sites is reachable; a zip edit's preview wait
+  (`scan_bridge.rs`) only meets a seeded, finished preview, and the only `std::thread` in `archive_edit/` is fresh
+  compression's (`fresh_zip.rs`), which no step starts. `sequential_extract.rs`' `writes` map serves compressed tar
+  sources only, which the zip world never builds.
 - **Interrupts**: one firing per step, at a count, from one lock; the pause's task runs on the runtime's virtual clock
   and is stopped at disarm, so nothing it does leaks into the next step. `interrupt_tests.rs` runs every kind twice and
   compares the firing call and the whole call sequence. A planted partial's scratch name counts on across runs in one
@@ -250,4 +297,11 @@ destination (one-step replace) and onto SFTP with one (the aside); a same-volume
 copies and deletes; an MTP source moved across to SMB; plus one program mixing a touch, a copy, a delete, and a move.
 One more per interrupt kind (`interrupted_copy`: an MTP phone's three files copied into SMB's or WebDAV's inbox, the
 interrupt at the call that lands it in the middle of the first file); `every_seed_runs_clean_twice_and_again_in_reverse`
-fails a seed whose interrupt went dead.
+fails a seed whose interrupt went dead. One per zip step kind over an SMB share holding the archive beside an SFTP
+server (`zip_program`: into, out of, and each edit), and one per phase of a remote edit (`zip_edit_phase`: a fault in
+the pull, a pause then cancel landing in the apply, a fault in the upload, a refused one-step swap on SMB, and a refused
+landing after the aside on SFTP), whose firing calls `zip_steps_tests.rs` pins.
+
+The random-program cells leave out a program that moves into the archive from a side whose delete can be turned down
+(`run_tests.rs::meets_an_unreported_zip_move`): that move completes with its sources unremoved and unreported, an
+untriaged finding (`docs/specs/generated-sequences-plan.md` § "Yield so far").

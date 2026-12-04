@@ -5,7 +5,7 @@
 //! trace is its global count, and the trace's [`CallHook`] (the interrupt
 //! script, `interrupt.rs`) fires a step's interrupt at the call its `k` names.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread::ThreadId;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -44,6 +44,84 @@ pub(crate) trait CallHook: Send + Sync {
     fn on_call(&self, index: usize, call: &Call, fallible: bool) -> Firing;
 }
 
+/// Lets a call made on the blocking pool take its place in the trace only
+/// while the runtime's one thread is parked, and keeps that thread from
+/// running on until the call is recorded. A remote-backed archive reads its
+/// parent from the pool (`cmdr-archive`'s `volume_streams.rs` `block_on`s
+/// the parent's `read_range`), side by side with the runtime: without this,
+/// where such a call lands among the runtime's calls is the wall clock's to
+/// say, and so is which call an interrupt's `k` names (`DETAILS.md` §
+/// "Determinism"). The runtime parks only once every task it could run has
+/// run, which is the same point on every run.
+pub(crate) struct Turnstile {
+    runtime: ThreadId,
+    state: Mutex<Gate>,
+    changed: Condvar,
+}
+
+/// Where the runtime's thread is, and whether a pool call holds it back.
+// DEFAULT-OK: the runtime starts out running, and nothing holds it.
+#[derive(Default)]
+struct Gate {
+    parked: bool,
+    held: bool,
+}
+
+impl Turnstile {
+    /// A turnstile for the runtime that runs on `runtime`.
+    pub(crate) fn new(runtime: ThreadId) -> Self {
+        Self {
+            runtime,
+            state: Mutex::default(),
+            changed: Condvar::new(),
+        }
+    }
+
+    /// The runtime's `on_thread_park`.
+    pub(crate) fn parking(&self) {
+        if std::thread::current().id() == self.runtime {
+            self.state.lock_ignore_poison().parked = true;
+            self.changed.notify_all();
+        }
+    }
+
+    /// The runtime's `on_thread_unpark`: waits out a pool call being recorded.
+    pub(crate) fn unparked(&self) {
+        if std::thread::current().id() != self.runtime {
+            return;
+        }
+        let mut gate = self.state.lock_ignore_poison();
+        while gate.held {
+            gate = self
+                .changed
+                .wait(gate)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+        gate.parked = false;
+    }
+
+    /// Runs `record` on the runtime's thread at once, and on any other thread
+    /// once the runtime has parked, holding it parked until `record` is done.
+    fn admit<T>(&self, record: impl FnOnce() -> T) -> T {
+        if std::thread::current().id() == self.runtime {
+            return record();
+        }
+        let mut gate = self.state.lock_ignore_poison();
+        while !gate.parked || gate.held {
+            gate = self
+                .changed
+                .wait(gate)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+        gate.held = true;
+        drop(gate);
+        let recorded = record();
+        self.state.lock_ignore_poison().held = false;
+        self.changed.notify_all();
+        recorded
+    }
+}
+
 /// Every call both sides took, in the order they were made, and the hook
 /// each one answers to.
 // DEFAULT-OK: an empty trace is the truth before the first call, and with no hook every call forwards.
@@ -51,6 +129,7 @@ pub(crate) trait CallHook: Send + Sync {
 pub(crate) struct CallTrace {
     calls: Mutex<Vec<Call>>,
     hook: Option<Arc<dyn CallHook>>,
+    turnstile: Option<Arc<Turnstile>>,
 }
 
 impl std::fmt::Debug for CallTrace {
@@ -68,6 +147,15 @@ impl CallTrace {
         Self {
             calls: Mutex::default(),
             hook: Some(hook),
+            turnstile: None,
+        }
+    }
+
+    /// This trace, admitting calls through `turnstile`.
+    pub(crate) fn admitting_through(self, turnstile: Arc<Turnstile>) -> Self {
+        Self {
+            turnstile: Some(turnstile),
+            ..self
         }
     }
 
@@ -83,6 +171,13 @@ impl CallTrace {
 
     /// Records `call` and asks the hook what it does with it.
     fn record(&self, call: Call, fallible: bool) -> Firing {
+        match &self.turnstile {
+            Some(turnstile) => turnstile.admit(|| self.record_now(call, fallible)),
+            None => self.record_now(call, fallible),
+        }
+    }
+
+    fn record_now(&self, call: Call, fallible: bool) -> Firing {
         let index = {
             let mut calls = self.calls.lock_ignore_poison();
             calls.push(call.clone());

@@ -12,6 +12,7 @@ use std::thread::ThreadId;
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::is_cmdr_scratch_name;
 use cmdr_fs::volume::Volume;
@@ -22,14 +23,14 @@ use super::interrupt::{Armed, Fired, Script, SideHooks};
 use super::judge::{self, Tamper, Terminal};
 use super::personality::SideStack;
 use super::program::{InterruptKind, Preview, Program, Step, StepKind};
-use super::scripted_volume::{Call, CallHook, CallTrace};
+use super::scripted_volume::{Call, CallHook, CallTrace, Turnstile};
 use super::sink::{EventLog, StepSink};
 use super::world::{self, Sides, app};
 use crate::host::OperationEventSink;
 use crate::scan_cache::CachedScanResult;
 use crate::testing::TestOperations;
 use crate::transfer::volume::messages::NEVER_SETTLED;
-use crate::transfer::volume::{Judged, ProgramWatch, StepAct, Transfer, assert_step_was_safe};
+use crate::transfer::volume::{Judged, ProgramWatch, Snapshot, StepAct, Transfer, assert_step_was_safe};
 use crate::types::{ScanPreviewPurpose, VolumeCopyConfig, WriteOperationConfig, WriteOperationError};
 
 /// How long a settle wait lasts in virtual time. Under the paused clock a
@@ -88,8 +89,6 @@ pub(crate) struct StepRecord {
     pub(crate) outcome: StepOutcome,
     /// What happened to its interrupt.
     pub(crate) interrupt: InterruptFate,
-    /// Parts of the step the harness doesn't build yet, run as if absent.
-    pub(crate) unbuilt: Vec<&'static str>,
     /// What the step asked for, as the oracle judges it (`None`: nothing ran).
     pub(crate) act: Option<StepAct>,
     /// The operation's terminal event.
@@ -109,8 +108,6 @@ pub(crate) enum StepOutcome {
     NothingToDo,
     /// An outside writer changed a file.
     Touched,
-    /// A step kind the harness doesn't build yet: nothing ran.
-    NotBuilt,
 }
 
 /// What became of a step's interrupt.
@@ -136,17 +133,29 @@ pub(crate) fn run_program_tampered(program: &Program, tamper: Option<&Tamper>) -
     // Two temps of one name list by their uuids: ordered, they list in mint order.
     cmdr_fs::staging::mint_scratch_uuids_in_order();
     let pool_threads: Arc<Mutex<HashSet<ThreadId>>> = Arc::default();
+    let turnstile = Arc::new(Turnstile::new(std::thread::current().id()));
     let mut builder = tokio::runtime::Builder::new_current_thread();
-    builder.enable_all().start_paused(true).on_thread_start({
-        let pool_threads = Arc::clone(&pool_threads);
-        move || {
-            pool_threads.lock_ignore_poison().insert(std::thread::current().id());
-        }
-    });
+    builder
+        .enable_all()
+        .start_paused(true)
+        .on_thread_start({
+            let pool_threads = Arc::clone(&pool_threads);
+            move || {
+                pool_threads.lock_ignore_poison().insert(std::thread::current().id());
+            }
+        })
+        .on_thread_park({
+            let turnstile = Arc::clone(&turnstile);
+            move || turnstile.parking()
+        })
+        .on_thread_unpark({
+            let turnstile = Arc::clone(&turnstile);
+            move || turnstile.unparked()
+        });
     #[cfg(tokio_unstable)]
     builder.rng_seed(tokio::runtime::RngSeed::from_bytes(TOKIO_RNG_SEED));
     let runtime = builder.build().expect("a current-thread runtime");
-    let (calls, steps, transcript) = runtime.block_on(run(program, tamper));
+    let (calls, steps, transcript) = runtime.block_on(run(program, tamper, turnstile));
     drop(runtime);
     let runtime_thread = std::thread::current().id();
     let pool_threads = pool_threads.lock_ignore_poison();
@@ -165,15 +174,20 @@ pub(crate) fn run_program_tampered(program: &Program, tamper: Option<&Tamper>) -
 }
 
 /// The program on the current runtime.
-async fn run(program: &Program, tamper: Option<&Tamper>) -> (Vec<Call>, Vec<StepRecord>, Vec<String>) {
+async fn run(
+    program: &Program,
+    tamper: Option<&Tamper>,
+    turnstile: Arc<Turnstile>,
+) -> (Vec<Call>, Vec<StepRecord>, Vec<String>) {
+    let host = VolumeHost::builder().runtime(tokio::runtime::Handle::current()).build();
     let engine = TestOperations::with(|builder| {
         builder
-            .volume_host(VolumeHost::builder().runtime(tokio::runtime::Handle::current()).build())
+            .volume_host(host.clone())
             .barrier_interval(program.world.barriers.interval())
     });
     let script = Arc::new(Script::default());
-    let trace = Arc::new(CallTrace::hooked(Arc::clone(&script) as Arc<dyn CallHook>));
-    let sides = world::build(&program.world, &trace).await;
+    let trace = Arc::new(CallTrace::hooked(Arc::clone(&script) as Arc<dyn CallHook>).admitting_through(turnstile));
+    let sides = world::build(&program.world, &trace, host).await;
     for (side, stack) in sides.all() {
         engine
             .volumes()
@@ -192,6 +206,7 @@ async fn run(program: &Program, tamper: Option<&Tamper>) -> (Vec<Call>, Vec<Step
             sides: &sides,
             log: &log,
             sinks: &mut sinks,
+            before: &before,
         };
         let interrupted = step.interrupt.kind != InterruptKind::None;
         if interrupted {
@@ -213,11 +228,9 @@ async fn run(program: &Program, tamper: Option<&Tamper>) -> (Vec<Call>, Vec<Step
                 touches = touches.wrapping_add(1);
                 touch(&sides, &program.world, step, touches)
             }
-            StepKind::CopyIntoZip
-            | StepKind::MoveIntoZip
-            | StepKind::CopyOutOfZip
-            | StepKind::MoveOutOfZip
-            | StepKind::ZipEdit => record(format!("{:?}", step.kind), StepOutcome::NotBuilt, vec!["zip steps"]),
+            StepKind::CopyIntoZip | StepKind::MoveIntoZip => ctx.transfer_into_zip(step, at).await,
+            StepKind::CopyOutOfZip | StepKind::MoveOutOfZip => ctx.transfer_out_of_zip(step, at).await,
+            StepKind::ZipEdit => ctx.zip_edit(step).await,
         };
         let mut step_leniency = leniency.clone();
         if interrupted {
@@ -277,6 +290,8 @@ struct StepContext<'a> {
     sides: &'a Sides,
     log: &'a Arc<EventLog>,
     sinks: &'a mut Vec<Arc<StepSink>>,
+    /// Both sides as the step finds them.
+    before: &'a Snapshot,
 }
 
 impl StepContext<'_> {
@@ -289,7 +304,6 @@ impl StepContext<'_> {
         let folders = folders(self.sides.get(to));
         let dest = folders[usize::from(step.to) % folders.len()].clone();
         let dest_folder = dest.clone();
-        let unbuilt = Vec::new();
         let resolved = format!(
             "{:?} {} {sources:?} -> {} {dest}, {:?}",
             step.kind,
@@ -298,13 +312,14 @@ impl StepContext<'_> {
             step.policy
         );
         if sources.is_empty() {
-            return record(resolved, StepOutcome::NothingToDo, unbuilt);
+            return record(resolved, StepOutcome::NothingToDo);
         }
         let sink = self.sink(step);
+        let held = self.sides.get(from).store.held_entries();
         let config = VolumeCopyConfig {
             progress_interval_ms: 0,
             conflict_resolution: step.policy,
-            preview_id: seed_preview(self.engine, self.sides.get(from), &sources, step.preview, at),
+            preview_id: seed_preview(self.engine, &held, &sources, step.preview, at),
             ..VolumeCopyConfig::default()
         };
         let events = Arc::clone(&sink) as Arc<dyn OperationEventSink>;
@@ -328,8 +343,9 @@ impl StepContext<'_> {
             dest_folder: dest_folder.clone(),
             policy: step.policy,
             answer: step.answer,
+            rewrites: None,
         });
-        ran(record(resolved, outcome, unbuilt), act, &sink)
+        ran(record(resolved, outcome), act, &sink)
     }
 
     /// A delete of the step's picks on its side.
@@ -338,7 +354,7 @@ impl StepContext<'_> {
         let sources = pick_sources(self.sides.get(side), step.sources);
         let resolved = format!("Delete {} {sources:?}", self.sides.id(side));
         if sources.is_empty() {
-            return record(resolved, StepOutcome::NothingToDo, Vec::new());
+            return record(resolved, StepOutcome::NothingToDo);
         }
         let sink = self.sink(step);
         let config = WriteOperationConfig {
@@ -361,7 +377,7 @@ impl StepContext<'_> {
             volume: self.sides.id(side).to_owned(),
             targets: sources.iter().map(|path| path.as_str().to_owned()).collect(),
         };
-        ran(record(resolved, outcome, Vec::new()), act, &sink)
+        ran(record(resolved, outcome), act, &sink)
     }
 
     /// A fresh sink for the step's operation, kept for the end-of-program check.
@@ -384,7 +400,6 @@ fn touch(sides: &Sides, world: &super::program::World, step: &Step, n: u8) -> St
         return record(
             format!("Touch {} (no file)", sides.id(step.side)),
             StepOutcome::NothingToDo,
-            Vec::new(),
         );
     };
     let (bytes, date) = world::touch(world, n);
@@ -392,7 +407,6 @@ fn touch(sides: &Sides, world: &super::program::World, step: &Step, n: u8) -> St
     let mut touched = record(
         format!("Touch {} {}", sides.id(step.side), path.as_str()),
         StepOutcome::Touched,
-        Vec::new(),
     );
     touched.act = Some(StepAct::Touch {
         volume: sides.id(step.side).to_owned(),
@@ -411,12 +425,11 @@ fn ran(mut record: StepRecord, act: StepAct, sink: &StepSink) -> StepRecord {
 
 /// A step's record before its interrupt's fate is known (`run` fills it in
 /// once the step is disarmed).
-fn record(resolved: String, outcome: StepOutcome, unbuilt: Vec<&'static str>) -> StepRecord {
+fn record(resolved: String, outcome: StepOutcome) -> StepRecord {
     StepRecord {
         resolved,
         outcome,
         interrupt: InterruptFate::NoneDrawn,
-        unbuilt,
         act: None,
         terminal: None,
         judged: Judged::default(),
@@ -429,13 +442,13 @@ fn native(path: &AppPathBuf) -> std::path::PathBuf {
     path.to_native().expect("a harness name crosses to a native path")
 }
 
-/// Seeds the engine's previews for a transfer of `sources` on `stack` the way
-/// the step's axis says (`safety_grid_tests.rs::seed_cache`), from what the
-/// store holds now, as a scan just before the start would have read it, and
-/// answers the `preview_id` the start goes with. `Miss` seeds nothing.
+/// Seeds the engine's previews for a transfer of `sources` the way the step's
+/// axis says (`safety_grid_tests.rs::seed_cache`), from `held` (every entry
+/// the source holds now, as a scan just before the start would have read
+/// it), and answers the `preview_id` the start goes with. `Miss` seeds nothing.
 fn seed_preview(
     engine: &TestOperations,
-    stack: &SideStack,
+    held: &[FileEntry],
     sources: &[AppPathBuf],
     preview: Preview,
     at: usize,
@@ -444,7 +457,6 @@ fn seed_preview(
         return None;
     }
     let id = format!("test_preview_{at}");
-    let held = stack.store.held_entries();
     let paths: Vec<std::path::PathBuf> = sources.iter().map(native).collect();
     let mut per_path = Vec::new();
     let (mut files, mut bytes) = (0, 0);
@@ -522,7 +534,11 @@ fn user_entries(stack: &SideStack) -> Vec<(AppPathBuf, bool)> {
 /// first pick's folder, as one pane's selection always is. Bit `i` picks entry
 /// `i` modulo the count; an empty mask picks the first entry.
 fn pick_sources(stack: &SideStack, mask: u8) -> Vec<AppPathBuf> {
-    let entries = user_entries(stack);
+    pick_from(&user_entries(stack), mask)
+}
+
+/// [`pick_sources`] over any sorted entry list.
+fn pick_from(entries: &[(AppPathBuf, bool)], mask: u8) -> Vec<AppPathBuf> {
     if entries.is_empty() {
         return Vec::new();
     }
@@ -581,9 +597,37 @@ async fn transcript(calls: &[Call], log: &EventLog, sides: &Sides) -> Vec<String
         let mut held = Vec::new();
         for (path, is_dir, size, modified, bytes) in final_state(stack).await {
             let mut hasher = DefaultHasher::new();
-            bytes.hash(&mut hasher);
+            // An archive a step rewrote (or uploaded and left) is dated by its
+            // local working copy, as are the folder entries it added, on the
+            // wall clock (`DETAILS.md` § "Determinism"): what it holds is what
+            // the edit did, so that's what the line hashes.
+            // An entry's name may carry a scratch uuid (a leftover temp the
+            // copy packed), canonicalized like every other, and a copy adds a
+            // folder's items in the local disk's listing order, which for
+            // names that differ run to run differs too: sorted by name.
+            // (Sorted before canonicalizing: uuids mint in order, so two of
+            // one name sort the same way on every run.)
+            let archive = archive_contents(&bytes).map(|mut entries| {
+                entries.sort();
+                entries
+                    .into_iter()
+                    .map(|(name, held)| (canonical(&name, &mut uuids), held))
+                    .collect::<Vec<_>>()
+            });
+            match &archive {
+                Some(entries) => entries.hash(&mut hasher),
+                None => bytes.hash(&mut hasher),
+            }
+            // So is a folder the copy added to it, and one extracted from it.
+            let wall_clock =
+                |date: Option<u64>| ![Some(world::EPOCH), Some(super::personality::FROZEN_CLOCK)].contains(&date);
+            let modified = if (archive.is_some() || is_dir) && wall_clock(modified) {
+                "<the wall clock>".to_owned()
+            } else {
+                format!("{modified:?}")
+            };
             let line = format!(
-                "held {side:?} {path} dir={is_dir} size={size:?} modified={modified:?} bytes={:x}",
+                "held {side:?} {path} dir={is_dir} size={size:?} modified={modified} bytes={:x}",
                 hasher.finish()
             );
             held.push(canonical(&line, &mut uuids));
@@ -592,6 +636,21 @@ async fn transcript(calls: &[Call], log: &EventLog, sides: &Sides) -> Vec<String
         lines.extend(held);
     }
     lines
+}
+
+/// What a zip holds, entry by entry (name and bytes, in its order), or
+/// `None` when `bytes` don't read as one.
+fn archive_contents(bytes: &[u8]) -> Option<Vec<(String, Vec<u8>)>> {
+    use std::io::Read;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).ok()?;
+    (0..zip.len())
+        .map(|at| {
+            let mut entry = zip.by_index(at).ok()?;
+            let mut held = Vec::new();
+            entry.read_to_end(&mut held).ok()?;
+            Some((entry.name().ok()?.into_owned(), held))
+        })
+        .collect()
 }
 
 /// A hash of the transcript: equal for two runs that did the same thing.
@@ -669,6 +728,14 @@ fn canonical(text: &str, seen: &mut Vec<String>) -> String {
     }
     out
 }
+
+/// The steps with an end inside the archive.
+#[path = "zip_steps.rs"]
+mod zip_steps;
+
+#[cfg(test)]
+#[path = "zip_steps_tests.rs"]
+mod zip_tests;
 
 #[cfg(test)]
 #[path = "run_tests.rs"]

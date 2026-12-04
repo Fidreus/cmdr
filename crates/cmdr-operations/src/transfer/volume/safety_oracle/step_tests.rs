@@ -63,6 +63,7 @@ fn transfer(is_move: bool, policy: ConflictResolution) -> StepAct {
         dest_folder: "/dest".to_owned(),
         policy,
         answer: ConflictResolution::Skip,
+        rewrites: None,
     })
 }
 
@@ -332,6 +333,7 @@ fn clause_4_leaves_a_name_a_rename_pick_may_take_unjudged_and_judges_the_rest() 
         dest_folder: "/dest".to_owned(),
         policy: ConflictResolution::Rename,
         answer: ConflictResolution::Skip,
+        rewrites: None,
     });
     let event = complete(WriteOperationType::Copy);
     let numbered_on = entries(&[
@@ -413,6 +415,7 @@ fn clause_8_a_leftover_temp_a_move_carried_under_a_cross_type_clash_is_no_temp_i
         dest_folder: "/".to_owned(),
         policy: ConflictResolution::Rename,
         answer: ConflictResolution::Skip,
+        rewrites: None,
     });
     let event = complete(WriteOperationType::Move);
     judge(&before, &after, &act, Outcome::Complete(&event));
@@ -614,3 +617,7 @@ fn the_program_check_catches_a_loss_split_across_steps() {
     });
     watch.assert_nothing_lost(&end);
 }
+
+/// The clauses over an archive's entries.
+#[path = "step_archive_tests.rs"]
+mod archive;

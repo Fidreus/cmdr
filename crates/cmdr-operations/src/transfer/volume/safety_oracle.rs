@@ -22,10 +22,12 @@ mod spec;
 mod step;
 
 #[cfg(feature = "fuzzing")]
-pub(crate) use snapshot::Snapshot;
+pub(crate) use snapshot::{Snapshot, entry_path};
 pub use spec::{SafetySpec, assert_operation_was_safe};
 #[cfg(feature = "fuzzing")]
-pub(crate) use step::{Judged, Leniency, Outcome, ProgramWatch, StepAct, Transfer, assert_step_was_safe, messages};
+pub(crate) use step::{
+    Judged, Leniency, Outcome, ProgramWatch, StepAct, Transfer, ZipChange, assert_step_was_safe, messages,
+};
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::Volume;

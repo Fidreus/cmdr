@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use cmdr_fs::name_fold::differ_only_in_form;
 
-use super::super::snapshot::{Node, Snapshot, is_at_or_under};
+use super::super::snapshot::{Node, Snapshot, is_at_or_under, outer_file};
 use super::Transfer;
 use crate::types::ConflictResolution;
 use rename_pick::may_be_a_rename_pick;
@@ -44,6 +44,12 @@ pub(super) struct Plan<'a> {
     pub(super) shadowed: Vec<String>,
     /// `(volume, path)` the person approved destroying.
     pub(super) authorized: BTreeSet<(String, String)>,
+}
+
+/// The archive file `path` is an entry of, `None` for a path outside every
+/// archive.
+fn archive_of(path: &str) -> Option<&str> {
+    Some(outer_file(path)).filter(|outer| *outer != path)
 }
 
 /// `name`'s leaf.
@@ -108,6 +114,10 @@ pub(super) fn plan<'a>(before: &'a Snapshot, transfer: &'a Transfer) -> Plan<'a>
         // Mapped paths under a clash that isn't a dir→dir merge belong to that clash.
         let mut blocked: Vec<String> = Vec::new();
         for (path, node) in before.under(&transfer.source_volume, source) {
+            // An archive file's entries travel inside it: its landing is the file's.
+            if archive_of(path) != archive_of(source) {
+                continue;
+            }
             let wanted = format!("{mapped_root}{}", &path[source.len()..]);
             // The entry the name lands on, look-alikes included, else the name itself.
             let (mapped, dest) = match before.find(dest_volume, &wanted) {

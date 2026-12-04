@@ -232,6 +232,17 @@ traced call. Every path is classified: **scratch** if any component is `cmdr_fs:
 the way the engine finds them (`Snapshot::find`): exact bytes first, else the one sibling that differs only in Unicode
 form (§ "Look-alike names and new-name spelling"), so a delivery a composing volume wrote in NFC still counts.
 
+**Archives** (`snapshot.rs`, `archive_read.rs`): every `.zip`-named file outside scratch space that reads whole (the
+`zip` crate decompresses every entry, and the app's own reader, an `ArchiveVolume` over the store, lists it) is also
+expanded: a folder at `<archive>!` and every entry the reader shows at `<archive>!/<inner>`, with the reader's dates.
+One that doesn't read whole stays a plain file. So an entry is a path at or under its archive file's (`is_at_or_under`):
+deleting, overwriting, or carrying the file takes its entries with it, while a transfer's plan never maps an entry as a
+file of its own (it rides its archive), and inside an archive names match exactly (the index looks an inner path up by
+its bytes). An entry wears its archive file's name class. A transfer into or out of an archive names the file it
+rewrites (`Transfer::rewrites`: a copy or move into it, a move out of it), and a zip edit is `StepAct::ZipEdit`: the
+rewritten file's old bytes are released as a file (its entries stay unauthorized but for an edit's deleted ones), and
+clause 2 doesn't hold the file to its bytes.
+
 **Authorization** is what the person approved destroying, read from the BEFORE snapshot by the same prediction that says
 where each source file goes (`plan.rs`, its Rename picks in `rename_pick.rs`): under a transfer, the dest file of a
 file→file clash the policy overwrites (`Stop` reads the answer; `OverwriteSmaller` and `OverwriteOlder` reduce strictly,
@@ -252,25 +263,34 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    its settle (`Outcome::Silent`: a driver that returned without emitting, or a panic, which settles through the guard's
    `Drop`). The other two arms ("never settled", "settled twice", the second also for a second terminal event) assert in
    the harness's settle wait, which owns the waiting.
-1. **"a move removed a source that didn't land"** (5): a moved source file gone from its place has its bytes under the
+1. **"the archive is torn"** (6): every archive that read whole before the step either holds its old bytes or reads
+   whole after it, unless the step let it go as a file (removed, moved away, or replaced by the person's leave). An
+   archive the step rewrites owes its name: gone or unreadable is torn, except a swap through an aside whose share went
+   away and stayed away, which gives up with the original whole at its aside (`archive_edit/DETAILS.md` § "Remote edit:
+   the data-safety contract"). A zip edit that completed holds exactly the old entries with its change (paths and
+   bytes); one that didn't, the old entries or the changed ones, never a set in between (`torn.rs`).
+2. **"a move removed a source that didn't land"** (5): a moved source file gone from its place has its bytes under the
    destination folder at a non-scratch name.
-2. **"a copy changed its source"** (3): every entry under a copy's sources is as it was.
-3. **"dest-only file changed"** (2): every destination entry no source shadows (a clash, or a cross-type item and all
+3. **"a copy changed its source"** (3): every entry under a copy's sources is as it was.
+4. **"dest-only file changed"** (2): every destination entry no source shadows (a clash, or a cross-type item and all
    under it) is as it was, the merge invariant; a same-volume step's own sources are exempt.
-4. **"approved delivery missing"** (4), on `write-complete` only: each predicted source file is where its policy puts it
+5. **"approved delivery missing"** (4), on `write-complete` only: each predicted source file is where its policy puts it
    (no clash: its bytes at the mapped name; Overwrite: the same; Skip: the dest's bytes kept; Rename: the dest's kept
    and the source's at a sibling), and a completed move left on its source no more moved files than `files_skipped`,
-   `locked_kept`, and `appeared_during_move` report.
-5. **"a rollback left new files"** (7), on `write-cancelled` only: `RolledBack` leaves no destination entry the step
+   `locked_kept`, and `appeared_during_move` report. Two archive routes keep sources and say so: a move into an archive
+   that skipped anything keeps every source, and a move out whose destination couldn't confirm its writes durable keeps
+   them all (`durability_unconfirmed`); out of an archive, a source with a skip under it stays whole, so it counts once
+   (`archive_edit/DETAILS.md`, move out).
+6. **"a rollback left new files"** (7), on `write-cancelled` only: `RolledBack` leaves no destination entry the step
    created (by path, against the before snapshot) at a user's name, beyond the event's `recovered` paths, and a new
    folder stays only to hold something kept (a scratch leftover, a recovered original: the reversal prunes created
    folders empty-only); `PartiallyRolledBack` leaves no more new files than its `skips` count. `NotRolledBack` promises
    nothing of the kind (cancel keeps copied files). Scratch names are clause 8's.
-6. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
+7. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
    authorized, is in the after snapshot at a user's name (or a rescue name it already had), or at an engine-chosen name
    the event accounts for; a byte only under a scratch or new rescue name counts against the volume's new-data groups
    (`StagedLeftoverFate::holds_new_data`).
-7. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
+8. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
    by the event, counted by its groups, or one the volume refused to delete (`Leniency`): a volume that refuses every
    delete, one whose session went away mid-step and stayed away until it settled (a stop's cleanup never waits on the
    share), or a path whose one delete the volume turned down during the step (a swap's aside whose delete is refused

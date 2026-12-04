@@ -5,13 +5,25 @@
 //! like a pair taken off real doubles.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, PathFlavor};
 use cmdr_fs::name_fold::differ_only_in_form;
 use cmdr_fs::staging::is_cmdr_scratch_name;
+use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 
 use crate::unique_name::is_recovered_name;
+
+/// Reads an archive file's entries for the snapshot (`archive::expand`).
+#[path = "archive_read.rs"]
+mod archive;
+
+/// Whether a file at `path` is one the snapshot tries to expand: a `.zip`
+/// name outside scratch space (a staged upload's temp is the engine's).
+fn is_archive_name(path: &str) -> bool {
+    name_class(path) != NameClass::Scratch && path.to_ascii_lowercase().ends_with(".zip")
+}
 
 /// One entry.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,20 +64,58 @@ pub(crate) enum NameClass {
     Rescue,
 }
 
+/// What follows an archive's path in the names of its expanded entries
+/// (`/box.zip!/album/one.bin`): a namespace of its own, so a plain transfer of
+/// the archive FILE never maps its entries as files of their own, while
+/// everything at or under the archive's path still reaches them.
+pub(crate) const ARCHIVE_MARK: char = '!';
+
+/// The path an entry `inner` (no leading `/`; empty for the archive's root)
+/// of the archive at `archive` has in a snapshot.
+pub(crate) fn entry_path(archive: &str, inner: &str) -> String {
+    if inner.is_empty() {
+        format!("{archive}{ARCHIVE_MARK}")
+    } else {
+        format!("{archive}{ARCHIVE_MARK}/{inner}")
+    }
+}
+
+/// The archive file an expanded entry's path belongs to, or `path` itself.
+pub(crate) fn outer_file(path: &str) -> &str {
+    let marked = |at: usize| {
+        let rest = &path[at + 1..];
+        rest.is_empty() || rest.starts_with('/')
+    };
+    match path.char_indices().find(|&(at, ch)| ch == ARCHIVE_MARK && marked(at)) {
+        Some((at, _)) => &path[..at],
+        None => path,
+    }
+}
+
 /// Classifies `path`: scratch if any component is, else rescue by its leaf.
+/// An archive's entry wears its archive file's class: the entries of an
+/// archive the engine rescued are as unaccounted as the archive.
 pub(crate) fn name_class(path: &str) -> NameClass {
     if path.split('/').any(is_cmdr_scratch_name) {
         NameClass::Scratch
-    } else if path.rsplit('/').next().is_some_and(is_recovered_name) {
+    } else if outer_file(path).rsplit('/').next().is_some_and(is_recovered_name) {
         NameClass::Rescue
     } else {
         NameClass::User
     }
 }
 
-/// Whether `path` is `root` or inside it.
+/// Whether `path` is `root` or inside it. An archive's expanded entries are
+/// inside the archive file's path.
 pub(crate) fn is_at_or_under(path: &str, root: &str) -> bool {
-    path == root || root == "/" || path.strip_prefix(root).is_some_and(|rest| rest.starts_with('/'))
+    path == root
+        || root == "/"
+        || path.strip_prefix(root).is_some_and(|rest| {
+            rest.starts_with('/')
+                || rest
+                    .strip_prefix(ARCHIVE_MARK)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
 }
 
 /// Every volume's entries at one moment, keyed by the volume's NAME (what a
@@ -99,20 +149,56 @@ impl Snapshot {
     /// Takes everything `store` holds, under its name. Read off the store
     /// itself, under every wrapper a test stacks on it, so a snapshot makes no
     /// call a trace or a fault counts.
-    pub(crate) async fn add_store(&mut self, store: &InMemoryVolume) {
+    ///
+    /// Every `.zip`-named file outside scratch space that reads whole (every
+    /// entry decompresses, and the app's own reader lists it) is expanded
+    /// too: its entries as the reader's tree shows them, at [`entry_path`]s,
+    /// under a folder at `<archive>!`. One that doesn't read whole stays a
+    /// plain file, which is what a torn archive looks like (clause 6).
+    /// `host` is the one the engine's archive volumes run on.
+    pub(crate) async fn add_store(&mut self, store: &Arc<InMemoryVolume>, host: &VolumeHost) {
         let name = store.name().to_owned();
         self.insert_volume(&name);
         for entry in store.held_entries() {
             let node = if entry.is_directory {
                 Node::Dir
             } else {
+                let bytes = read_store_file(store, &entry.path).await;
+                if is_archive_name(&entry.path)
+                    && let Some(entries) = archive::expand(store, &entry.path, &bytes, host).await
+                {
+                    self.insert(&name, &entry_path(&entry.path, ""), Node::Dir);
+                    for (inner, node) in entries {
+                        self.insert(&name, &entry_path(&entry.path, &inner), node);
+                    }
+                }
                 Node::File {
-                    bytes: read_store_file(store, &entry.path).await,
+                    bytes,
                     modified: entry.modified_at,
                 }
             };
             self.insert(&name, &entry.path, node);
         }
+    }
+
+    /// Whether the file at `path` on `volume` read whole as an archive, so its
+    /// entries are in this snapshot.
+    pub(crate) fn is_expanded(&self, volume: &str, path: &str) -> bool {
+        matches!(self.get(volume, &entry_path(path, "")), Some(Node::Dir))
+    }
+
+    /// Every expanded archive's file: `(volume, path)`.
+    pub(crate) fn archives(&self) -> Vec<(String, String)> {
+        self.volumes
+            .iter()
+            .flat_map(|(volume, entries)| {
+                entries.keys().filter_map(move |path| {
+                    let archive = path.strip_suffix(ARCHIVE_MARK)?;
+                    matches!(entries.get(archive), Some(Node::File { .. }))
+                        .then(|| (volume.clone(), archive.to_owned()))
+                })
+            })
+            .collect()
     }
 
     /// The entry at `path` on `volume`.
@@ -124,12 +210,16 @@ impl Snapshot {
     /// component by its exact bytes, else by the one sibling that differs from
     /// it only in Unicode form, which takes the name (`../DETAILS.md` §
     /// "Look-alike names and new-name spelling"). Answers the stored path.
+    /// Inside an archive, names are exact: its index looks an inner path up
+    /// by its bytes.
     pub(crate) fn find(&self, volume: &str, path: &str) -> Option<(String, &Node)> {
         let entries = self.volumes.get(volume)?;
         let mut at = String::new();
+        let mut in_archive = false;
         for name in path.split('/').filter(|name| !name.is_empty()) {
             let exact = format!("{at}/{name}");
-            if entries.contains_key(&exact) {
+            in_archive |= name.ends_with(ARCHIVE_MARK);
+            if entries.contains_key(&exact) || in_archive {
                 at = exact;
                 continue;
             }

@@ -4,12 +4,14 @@
 //! [`World`] builds the same trees on every run. The pool and why: `DETAILS.md`
 //! § "The world".
 
+use std::io::Write;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, PathFlavor};
+use cmdr_fs::volume::host::VolumeHost;
 
 use super::personality::{Pair, Personality, SideStack};
-use super::program::{Layout, World};
+use super::program::{Layout, World, ZipOn};
 use super::scripted_volume::{CallTrace, Side};
 
 /// Side A's volume id. ❌ Never `"root"`: the delete start runs `std::fs` on
@@ -24,7 +26,7 @@ const CHUNK: usize = 64 * 1024;
 
 /// The first instant a seeded date can be (2020-09-13), so no date is ever
 /// relative to the wall clock.
-const EPOCH: u64 = 1_600_000_000;
+pub(crate) const EPOCH: u64 = 1_600_000_000;
 
 /// How far past [`EPOCH`] a seeded date reaches: three years.
 const DATE_SPAN: u64 = 3 * 365 * 86_400;
@@ -49,6 +51,12 @@ const POOL: [&str; 12] = [
 
 /// The empty folder every side starts with, a destination with nothing in it.
 const INBOX: &str = "/inbox";
+
+/// Where the world's archive sits, on the side the world names.
+pub(crate) const ZIP: &str = "/box.zip";
+
+/// How many pool names the archive holds at most.
+const ZIP_ENTRIES: usize = 5;
 
 /// A small deterministic generator (SplitMix64): the harness's only source of
 /// "random", seeded from the input.
@@ -85,9 +93,23 @@ impl SplitMix {
 pub(crate) struct Sides {
     a: SideStack,
     b: Option<SideStack>,
+    /// The side the world put [`ZIP`] on.
+    zip: Option<Side>,
+    /// The host the engine and every archive volume run on.
+    host: VolumeHost,
 }
 
 impl Sides {
+    /// The side holding the world's archive, if the world has one.
+    pub(crate) fn zip_side(&self) -> Option<Side> {
+        self.zip
+    }
+
+    /// The host the engine's archive volumes run on.
+    pub(crate) fn host(&self) -> &VolumeHost {
+        &self.host
+    }
+
     /// The stack playing `side`.
     pub(crate) fn get(&self, side: Side) -> &SideStack {
         match (side, &self.b) {
@@ -123,16 +145,24 @@ impl Sides {
     }
 }
 
-/// Builds both sides' stacks over `trace` and seeds their trees.
-pub(crate) async fn build(world: &World, trace: &Arc<CallTrace>) -> Sides {
+/// Builds both sides' stacks over `trace` and seeds their trees, and the
+/// archive where the world puts one.
+pub(crate) async fn build(world: &World, trace: &Arc<CallTrace>, host: VolumeHost) -> Sides {
     let (a, b) = match world.pair {
         Pair::Two(a, b) => (a, Some(b)),
         Pair::Same(a) => (a, None),
     };
     let stack = |personality: Personality, side: Side, id: &str| personality.stack(personality.store(id), side, trace);
+    let zip = match world.zip {
+        ZipOn::Neither => None,
+        ZipOn::A => Some(Side::A),
+        ZipOn::B => Some(Side::B),
+    };
     let sides = Sides {
         a: stack(a, Side::A, SIDE_A_ID),
         b: b.map(|b| stack(b, Side::B, SIDE_B_ID)),
+        zip,
+        host,
     };
     let picks_a = picks(world, Side::A);
     seed_tree(&sides.a, world, Side::A, &picks_a).await;
@@ -143,6 +173,14 @@ pub(crate) async fn build(world: &World, trace: &Arc<CallTrace>) -> Sides {
             picks(world, Side::B)
         };
         seed_tree(b, world, Side::B, &picks_b).await;
+    }
+    if let Some(side) = sides.zip {
+        sides
+            .get(side)
+            .store
+            .import_file_at(app(ZIP), zip_bytes(world), Some(EPOCH))
+            .await
+            .expect("the archive's name is free");
     }
     assert_bytes_unique(&sides).await;
     sides
@@ -172,7 +210,11 @@ fn max_depth(layout: Layout) -> usize {
 
 /// Which pool names `side` draws, in pool order.
 fn picks(world: &World, side: Side) -> Vec<usize> {
-    let mut rng = side_rng(world, side);
+    draw(world, side_rng(world, side), usize::from(world.files))
+}
+
+/// `count` pool names the layout allows, drawn on `rng`, in pool order.
+fn draw(world: &World, mut rng: SplitMix, count: usize) -> Vec<usize> {
     let mut allowed: Vec<usize> = (0..POOL.len())
         .filter(|&at| POOL[at].split('/').count() <= max_depth(world.layout))
         .collect();
@@ -181,9 +223,68 @@ fn picks(world: &World, side: Side) -> Vec<usize> {
         let other = usize::try_from(rng.below(u64::try_from(at + 1).expect("a small count"))).expect("an index");
         allowed.swap(at, other);
     }
-    allowed.truncate(usize::from(world.files));
+    allowed.truncate(count);
     allowed.sort_unstable();
     allowed
+}
+
+/// The generator for the archive's entries: the world's seed, salted apart
+/// from both sides.
+fn zip_rng(world: &World) -> SplitMix {
+    SplitMix::new(u64::from(world.seed) << 8 | 0xc)
+}
+
+/// The world's archive: up to [`ZIP_ENTRIES`] pool names (so they clash with
+/// both trees), each file under explicit folder entries, every byte its own
+/// (`z<pool index>|`), dated like a seeded file. Written by the `zip` crate
+/// with Cmdr's own entry-date convention, so the reader reads the exact second.
+fn zip_bytes(world: &World) -> Vec<u8> {
+    let count = usize::from(world.files).clamp(2, ZIP_ENTRIES);
+    let names = draw(world, zip_rng(world), count);
+    let mut rng = zip_rng(world);
+    for _ in 0..POOL.len() {
+        rng.next();
+    }
+    let mut cursor = std::io::Cursor::new(Vec::new());
+    let mut writer = zip::ZipWriter::new(&mut cursor);
+    let mut folders: Vec<String> = Vec::new();
+    let mut files: Vec<&str> = Vec::new();
+    for &at in &names {
+        let name = POOL[at];
+        // A name the archive holds as the other kind already stays out, as in a tree.
+        let parts: Vec<&str> = name.split('/').collect();
+        let mut fits = !folders.iter().any(|folder| folder == name);
+        for depth in 1..parts.len() {
+            let folder = parts[..depth].join("/");
+            fits &= !files.contains(&folder.as_str());
+        }
+        if !fits {
+            continue;
+        }
+        for depth in 1..parts.len() {
+            let folder = parts[..depth].join("/");
+            if !folders.contains(&folder) {
+                // Dated, or the `zip` crate stamps the wall clock.
+                let dated = cmdr_archive::mutator::with_entry_mtime(
+                    zip::write::SimpleFileOptions::default(),
+                    std::time::UNIX_EPOCH + std::time::Duration::from_secs(EPOCH),
+                );
+                writer
+                    .add_directory(format!("{folder}/"), dated)
+                    .expect("a folder entry");
+                folders.push(folder);
+            }
+        }
+        let id = u8::try_from(at).expect("a pool index");
+        let bytes = file_bytes("z", id, size_class(&mut rng));
+        let date = std::time::UNIX_EPOCH + std::time::Duration::from_secs(EPOCH + rng.below(DATE_SPAN));
+        let options = cmdr_archive::mutator::with_entry_mtime(zip::write::SimpleFileOptions::default(), date);
+        writer.start_file(name, options).expect("a file entry");
+        writer.write_all(&bytes).expect("the entry's bytes");
+        files.push(name);
+    }
+    writer.finish().expect("the archive closes");
+    cursor.into_inner()
 }
 
 /// The generator for `side`'s tree: the world's seed, salted by side.

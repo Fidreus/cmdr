@@ -18,7 +18,7 @@ use crate::types::{WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent};
 pub(crate) async fn snapshot(sides: &Sides) -> Snapshot {
     let mut snapshot = Snapshot::new();
     for (_, stack) in sides.all() {
-        snapshot.add_store(&stack.store).await;
+        snapshot.add_store(&stack.store, sides.host()).await;
     }
     snapshot
 }

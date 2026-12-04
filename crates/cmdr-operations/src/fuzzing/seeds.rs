@@ -1,6 +1,7 @@
 //! The hand-written programs, listed as code so the corpus stays reviewable:
 //! one per backend row, each reaching the route that row's personality picks,
-//! a few that run every step kind built so far, and one per interrupt kind.
+//! a few that run every step kind, one per interrupt kind, one per zip step
+//! kind, and one per phase of a remote zip edit with a fault or a pause in it.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
@@ -98,6 +99,45 @@ pub(crate) fn interrupted_copy(dest: u16, kind: InterruptKind, k: u8) -> Program
         world: world(Layout::Flat, Pair::normalize(bare(Backend::Mtp), dest, false), 5, 17),
         steps: vec![copy],
     }
+}
+
+/// One zip step over an SMB share holding `/box.zip` (side A) and an SFTP
+/// server beside it (side B): `side` is the end outside the archive, and
+/// `edit` is read only by a `ZipEdit`.
+pub(crate) fn zip_program(
+    kind: StepKind,
+    side: Side,
+    sources: u8,
+    policy: ConflictResolution,
+    edit: ZipEditKind,
+) -> Program {
+    let mut zip_step = step(kind, side, sources, 0, policy);
+    zip_step.zip_edit = edit;
+    let mut world = world(Layout::Nested, two(Backend::Smb, Backend::Sftp), 5, 29);
+    world.zip = ZipOn::A;
+    Program {
+        world,
+        steps: vec![zip_step],
+    }
+}
+
+/// A delete inside the zip on `backend` (side A) with `interrupt` at call
+/// `k`: the edit seeds that land a fault or a pause in each phase. On SMB
+/// (one-step replace) the edit's calls are the stale-temp reap's listing (0),
+/// the pull (1), the upload (2), its flush (3), and the swap (4); on SFTP the
+/// swap is the aside (4), the landing (5), and the aside's delete (6)
+/// (`zip_steps_tests.rs` pins each).
+pub(crate) fn zip_edit_phase(backend: Backend, kind: InterruptKind, k: u8) -> Program {
+    let mut program = zip_program(
+        StepKind::ZipEdit,
+        Side::A,
+        0b11,
+        ConflictResolution::Skip,
+        ZipEditKind::Delete,
+    );
+    program.world.pair = two(backend, Backend::Smb);
+    program.steps[0].interrupt = Interrupt { kind, k };
+    program
 }
 
 /// SMB, behind the outage double: a share whose session can drop.
@@ -247,5 +287,132 @@ pub(crate) const SEEDS: &[Seed] = &[
         name: "a cut-off upload to WebDAV lands late and the recheck takes it",
         program: || interrupted_copy(bare(Backend::Webdav), InterruptKind::LateLanding, 0),
         witness: &[Witness::Calls(Side::B, "delete")],
+    },
+    Seed {
+        name: "a copy into a zip on a share pulls it, rewrites it, and swaps it in",
+        program: || {
+            zip_program(
+                StepKind::CopyIntoZip,
+                Side::B,
+                0b11,
+                ConflictResolution::Rename,
+                ZipEditKind::Delete,
+            )
+        },
+        witness: &[
+            Witness::Calls(Side::A, "write_from_stream"),
+            Witness::Calls(Side::A, "rename"),
+            Witness::Never(Side::B, "delete"),
+        ],
+    },
+    Seed {
+        name: "a move into a zip removes its sources once the swap lands",
+        program: || {
+            zip_program(
+                StepKind::MoveIntoZip,
+                Side::B,
+                0b11,
+                ConflictResolution::Rename,
+                ZipEditKind::Delete,
+            )
+        },
+        witness: &[Witness::Calls(Side::A, "rename"), Witness::Calls(Side::B, "delete")],
+    },
+    Seed {
+        name: "a copy out of a zip reads its entries in place",
+        program: || {
+            zip_program(
+                StepKind::CopyOutOfZip,
+                Side::B,
+                0b11,
+                ConflictResolution::Rename,
+                ZipEditKind::Delete,
+            )
+        },
+        witness: &[
+            Witness::Calls(Side::A, "read_range"),
+            Witness::Calls(Side::B, "write_from_stream"),
+            Witness::Never(Side::A, "write_from_stream"),
+        ],
+    },
+    Seed {
+        name: "a move out of a zip extracts, then rewrites the zip without it",
+        program: || {
+            zip_program(
+                StepKind::MoveOutOfZip,
+                Side::B,
+                0b11,
+                ConflictResolution::Rename,
+                ZipEditKind::Delete,
+            )
+        },
+        witness: &[
+            Witness::Calls(Side::B, "write_from_stream"),
+            Witness::Calls(Side::A, "write_from_stream"),
+        ],
+    },
+    Seed {
+        name: "a delete inside a zip rewrites it",
+        program: || {
+            zip_program(
+                StepKind::ZipEdit,
+                Side::A,
+                0b11,
+                ConflictResolution::Skip,
+                ZipEditKind::Delete,
+            )
+        },
+        witness: &[Witness::Calls(Side::A, "write_from_stream")],
+    },
+    Seed {
+        name: "a rename inside a zip rewrites it",
+        program: || {
+            zip_program(
+                StepKind::ZipEdit,
+                Side::A,
+                0b11,
+                ConflictResolution::Skip,
+                ZipEditKind::Rename,
+            )
+        },
+        witness: &[Witness::Calls(Side::A, "write_from_stream")],
+    },
+    Seed {
+        name: "a new folder inside a zip rewrites it",
+        program: || {
+            zip_program(
+                StepKind::ZipEdit,
+                Side::A,
+                0b11,
+                ConflictResolution::Skip,
+                ZipEditKind::Mkdir,
+            )
+        },
+        witness: &[Witness::Calls(Side::A, "write_from_stream")],
+    },
+    Seed {
+        name: "a zip edit whose pull fails leaves the zip as it was",
+        program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::Io), 1),
+        witness: &[Witness::Never(Side::A, "write_from_stream")],
+    },
+    Seed {
+        name: "a zip edit paused while it applies holds on the gate, then cancelled keeps the zip",
+        program: || zip_edit_phase(Backend::Smb, InterruptKind::PauseThenCancel, 1),
+        witness: &[Witness::Never(Side::A, "write_from_stream")],
+    },
+    Seed {
+        name: "a zip edit whose upload fails leaves the zip as it was",
+        program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::StorageFull), 2),
+        witness: &[Witness::Never(Side::A, "rename")],
+    },
+    Seed {
+        name: "a zip edit whose one-step swap is refused keeps the original",
+        program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::PermissionDenied), 4),
+        witness: &[Witness::Calls(Side::A, "rename")],
+    },
+    Seed {
+        name: "a zip edit whose landing after the aside is refused puts the original back",
+        program: || zip_edit_phase(Backend::Sftp, InterruptKind::Fail(Fault::Io), 5),
+        witness: &[Witness::Calls(Side::A, "rename")],
     },
 ];

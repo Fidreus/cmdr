@@ -894,6 +894,47 @@ failing call landing in it; all of them join the determinism cell. (Review round
 passes the full oracle, passes the per-land double run, and gives equal digests in the `tokio_unstable` determinism
 cell; clause 6 has a negative cell.
 
+**As built** (correction, M5): the steps are `fuzzing/zip_steps.rs`, the archive reader the snapshot uses
+`safety_oracle/archive_read.rs`, clause 6 `safety_oracle/torn.rs`; details in `fuzzing/DETAILS.md` § "Zip steps" and
+`transfer/volume/DETAILS.md` § "The step oracle". Calls made against the plan and the docs:
+
+1. **The snapshot names an entry `/box.zip!/<inner>` and counts it at or under `/box.zip`**, so deleting, overwriting,
+   or carrying the file takes its entries, while a plan never maps an entry as a file of its own. Entries are read
+   through an `ArchiveVolume` over the store (the reader's tree, names, and dates, as the engine sees them), only once
+   the `zip` crate reads every entry back; any `.zip` outside scratch space expands, so a copied or renamed archive
+   keeps being judged. Names inside an archive match exactly (no look-alike fallback).
+2. **A step that rewrites an archive names it** (`Transfer::rewrites`, `StepAct::ZipEdit`): its old raw bytes are
+   released as a file, and clause 6 holds its name instead (torn when gone or unreadable). Two doc-sanctioned shapes the
+   plan's clause text didn't name: a swap through an aside whose share stayed away may leave the name empty with the
+   original whole at its aside (`archive_edit/DETAILS.md` § "Remote edit: the data-safety contract"), and clause 6 also
+   checks a completed edit's exact entry set, a failed one's old-or-new set.
+3. **Clause 4 follows the archive routes' documented source rules** (each found by the hand hunt as a false positive): a
+   move into an archive that skipped anything keeps every source; a move out whose destination couldn't confirm its
+   writes durable keeps every source (`durability_unconfirmed`); out of an archive a source with a skip under it stays
+   whole, so it counts once. `archive_edit/DETAILS.md` states all three.
+4. **New seams, each proven needed**: `PauseGate::sync_parks` (`testing`; a zip edit's apply parks on the blocking pool,
+   which holds the paused clock still, so a pause's timer-only resume hung the program: pinned by
+   `zip_steps_tests.rs::a_pause_that_lands_in_the_apply_parks_it_and_its_resume_lets_it_finish`); `FakeVolumes::route`
+   replaces a route at the same prefix and `resolve` routes the prefix itself (the app's registry routes an archive's
+   own path, so a copy into `/box.zip` is its root folder). The harness's `Turnstile` (the runtime's
+   `on_thread_park`/`on_thread_unpark`) admits a blocking-pool call into the trace only while the runtime is parked: a
+   remote-backed archive reads its parent from the pool (`cmdr-archive`'s `volume_streams.rs`), and its place among the
+   runtime's calls had been the wall clock's. Residual digest leaks (verdict-neutral, documented in `fuzzing/DETAILS.md`
+   § "Determinism"): a three-wide extract's pool reads, a copy-into's listing order for names that differ run to run, a
+   nested archive's size; the seeded cell leaves out programs that extract three or more items in one step.
+5. **Scope calls**: the archive is never one of its own into-sources; rename and new-folder edits go straight to
+   `archive_edit_start` with a free name (the instant routes' duplicate pre-check is out of reach, as
+   `FakeVolumes::path_crosses_archive_boundary` answers `false`). `StepRecord::unbuilt` and `StepOutcome::NotBuilt` are
+   gone: every kind is built.
+6. **For M6a**: on the S3 row every zip edit fails (the double's `rename` refuses every file, real S3 renames an object
+   under its part floor), so no seed or hunt sees an S3 archive edit succeed; the row's rename is a lead call. The
+   random-program cells skip `run_tests.rs::meets_an_unreported_zip_move` (Yield 6). The zip seeds' copy-out and
+   move-out run one or two items, which the turnstile keeps deterministic.
+
+Hand hunts (dev build, `k` below 40): about 4,400 random programs, two thirds with every step a zip step; after the
+oracle calls above, 1,700 more with no failure outside Yield 5–7. Seeded build: 2,000 zip-heavy programs run twice,
+equal digests but for the residual leaks.
+
 ### M6a: seeds, replay, witness, shrinker, and the lane filters
 
 **Scope**: seeds written from `fuzzing/seeds.rs` into `fuzz/seeds/write_sequences/` (with the sync test and its
@@ -1082,6 +1123,25 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    No byte is lost (both files stay, `files_skipped: 3`); the doc calls an unknown date's skip "the safe default", and
    doesn't say whether a failed read is an unknown date, so this may be a contract question for David. All three hand
    hunts' "approved delivery missing" hits ran a conditional policy. Untriaged.
+
+6. **A move into a zip completes while sources it couldn't remove stay, reported nowhere** (M5 hand hunt; one step with
+   an interrupt, or a delete-refusing personality with none). `archive_edit/copy_into.rs::delete_originals` only logs a
+   source whose removal failed (`Err(e) => log::warn!`), so the move ends in `write-complete` with `files_skipped: 0`
+   and the originals still in place: no byte lost, but the person is told everything moved. A plain cross-volume move
+   reports what it left. Input bytes (hex): `024a0203001cc1e6234a2a0c0705`: SFTP (renames fail, outage) on A, WebDAV on
+   B with the zip, Deep layout, seed 59073; one step, `MoveIntoZip` from A, `Overwrite`, `SessionGone` at call 5.
+   Message: `approved delivery missing: a completed move left ["/a/notes.txt"] on test_side_a and reported 0 left`. The
+   random-program cells skip such programs (`run_tests.rs::meets_an_unreported_zip_move`). Untriaged.
+7. **A zip edit whose swap is refused after a session blip leaves its upload temp, reported nowhere** (M5 hand hunt; one
+   step with an interrupt). Input bytes (hex): `024c0000004b9f24255a0e11061a`: same-volume S3 behind the outage double,
+   Deep layout, seed 9375; one step, `MoveOutOfZip` of two entries to `/inbox/album/album`, Stop answered Overwrite,
+   `SessionBlip` at call 26. The edit fails (`IoError` "does not support this operation": S3's rename, M5's As built
+   call 6) and `/box.zip.cmdr-tmp-…` stays. Message:
+   `a temp was left unreported: ["/box.zip.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. Without the blip the
+   same refusal cleans its temp. Untriaged.
+
+Finding 5 reproduces with no interrupt at all: a side whose session starts down fails the destination's stat, so
+`OverwriteOlder` skips (`00d102cb026c1d27249b5a080000`: `CopyOutOfZip` onto a starts-down SMB, per-path preview hit).
 
 ## Top risks
 
