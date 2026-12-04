@@ -136,7 +136,8 @@
 
     // Handle search input
     function handleSearch(query: string) {
-        log.debug('Search query changed: {query}', { query })
+        // The length only: typed text can hold anything, a name or a path included.
+        log.debug('Search query changed: length={queryLength}', { queryLength: query.length })
         searchQuery = query
     }
 

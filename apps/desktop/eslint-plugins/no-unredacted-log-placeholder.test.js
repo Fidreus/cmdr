@@ -44,8 +44,15 @@ describe('no-unredacted-log-placeholder tables', () => {
     for (const name of ['path', 'name', 'dir', 'sourcePath', 'targetDir', 'itemName', 'remoteHost', 'volId']) {
       expect(isIdentityShaped(name), name).toBe(true)
     }
+    // Text a user typed: a search, a query, a field's contents.
+    for (const name of ['query', 'searchQuery', 'search', 'text', 'searchText', 'term', 'searchTerm']) {
+      expect(isIdentityShaped(name), name).toBe(true)
+    }
     // `url` is out on purpose: the backend redactor rewrites every URL in free text.
     for (const name of ['count', 'pathsNoun', 'rename', 'direction', 'nameless', 'pathological', 'error', 'url']) {
+      expect(isIdentityShaped(name), name).toBe(false)
+    }
+    for (const name of ['queryLength', 'context', 'textSize', 'searchVisible', 'determined']) {
       expect(isIdentityShaped(name), name).toBe(false)
     }
   })
@@ -85,6 +92,12 @@ ruleTester.run('no-unredacted-log-placeholder', rule, {
       code: `const log = getAppLogger('x')
              log.info('Connecting to {smbHost}', { smbHost })`,
       errors: [{ messageId: 'unredacted', data: { name: 'smbHost' } }],
+    },
+    // Typed text: the settings search logged its query this way.
+    {
+      code: `const log = getAppLogger('x')
+             log.debug('Search query changed: {query}', { query })`,
+      errors: [{ messageId: 'unredacted', data: { name: 'query' } }],
     },
     // Nested access names the whole `entry.path`, which no map entry matches.
     {

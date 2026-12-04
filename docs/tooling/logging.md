@@ -49,10 +49,10 @@ instrument: prefer naming what matters.
 
 Name a path or identity placeholder from `apps/desktop/src/lib/logging/redactor-placeholders.json` (`{path}`, `{dir}`,
 `{fileName}`, `{volumeName}`, `{server}`, …): the bridge writes it as a keyed field with the value marked by its kind (§
-"Marked values"). Any other name goes out raw, so `cmdr/no-unredacted-log-placeholder` fails a path-, name-, host-, or
-ID-shaped one the table doesn't list; add a table entry when no existing name fits. Log a typed error as itself
-(`{error}`), never as prose built from its fields: `describeForLog` marks its `path`, `name`, `source`, `deviceName`,
-and other identity values the same way.
+"Marked values"). Any other name goes out raw, so `cmdr/no-unredacted-log-placeholder` fails a path-, name-, host-, ID-,
+or typed-text-shaped one the table doesn't list; add a table entry when no existing name fits. Log a typed error as
+itself (`{error}`), never as prose built from its fields: `describeForLog` marks its `path`, `name`, `source`,
+`deviceName`, and other identity values the same way.
 
 ### Log levels
 

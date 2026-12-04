@@ -1,6 +1,6 @@
 /**
- * ESLint rule: a log placeholder shaped like a path, a name, a host, or a
- * volume or device ID must be one the frontend log bridge redacts.
+ * ESLint rule: a log placeholder shaped like a path, a name, a host, a volume or
+ * device ID, or text a user typed must be one the frontend log bridge redacts.
  *
  * Rationale: `src/lib/logging/log-bridge.ts` marks a placeholder's value (so an
  * error report hashes it) only if the placeholder's name is a key in
@@ -70,12 +70,18 @@ const IDENTITY_SUFFIXES = [
   'DeviceId',
   'User',
   'Username',
+  // Text a user typed: a search, a query, a field's contents. It can hold anything, a name or
+  // a path included, and the redactor has no way to find it inside a line.
+  'Query',
+  'Search',
+  'Term',
+  'Text',
 ]
 const SUFFIX_RE = new RegExp(`[a-z0-9](${IDENTITY_SUFFIXES.join('|')})$`)
 const EXACT = new Set([...IDENTITY_SUFFIXES.map((s) => s[0].toLowerCase() + s.slice(1)), 'filename', 'file', 'volId'])
 
 /**
- * Whether a name reads as a path, a file or folder name, a host, a share, a
+ * Whether a name reads as a path, a file or folder name, a host, a share, typed text, a
  * volume or device ID, or an account: the values a report must hash.
  *
  * @param {string} name

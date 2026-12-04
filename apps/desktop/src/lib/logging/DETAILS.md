@@ -147,15 +147,16 @@ reader is `src-tauri/src/redact/DETAILS.md` § "Marked spans"). Two producers he
 - **Unredacted placeholders fail lint (`cmdr/no-unredacted-log-placeholder`, cr#142).** The bridge marks a placeholder
   only by its exact name, so the table lives in `redactor-placeholders.json` and the rule
   (`eslint-plugins/no-unredacted-log-placeholder.js`) imports it: the two can't drift. It fails a placeholder whose name
-  reads as an identity (ends in `Path`, `Dir`, `Folder`, `Name`, `Host`, `Server`, `Share`, `Volume`, `VolumeId`,
-  `DeviceId`, `User`, or `Username`, or is that word alone, or `file`, `filename`, `volId`) unless the table lists it or
-  the rule's `NON_USER_PLACEHOLDERS` does with a reason (`appName`, `eventName`, `sectionPath`). It also fails nested
-  access (`{entry.path}`: the bridge looks up the whole string), a padded `{ path }` (the bridge's scan skips it, so the
-  whole line goes out unmarked), any identity-shaped key under `{*}` (one value, never looked up), and an
-  identity-shaped value spliced into a template literal. `url` is out on purpose: the backend redactor's `remote_url`
-  scanner rewrites every URL in free text. Rust's counterpart is the `desktop-rust-log-private-values` check
-  (`LogPrivate`), with a wider stem list (`source`, `label`, `query`, `from`/`to`, …); those words name UI and code
-  values in frontend logs, so the frontend rule stays narrower.
+  reads as an identity or typed text (ends in `Path`, `Dir`, `Folder`, `Name`, `Host`, `Server`, `Share`, `Volume`,
+  `VolumeId`, `DeviceId`, `User`, `Username`, `Query`, `Search`, `Term`, or `Text`, or is that word alone, or `file`,
+  `filename`, `volId`) unless the table lists it or the rule's `NON_USER_PLACEHOLDERS` does with a reason (`appName`,
+  `eventName`, `sectionPath`). It also fails nested access (`{entry.path}`: the bridge looks up the whole string), a
+  padded `{ path }` (the bridge's scan skips it, so the whole line goes out unmarked), any identity-shaped key under
+  `{*}` (one value, never looked up), and an identity-shaped value spliced into a template literal. `url` is out on
+  purpose: the backend redactor's `remote_url` scanner rewrites every URL in free text. Rust's counterpart is the
+  `desktop-rust-log-private-values` check (`LogPrivate`), with a wider stem list (`source`, `label`, `from`/`to`, …);
+  those words name UI and code values in frontend logs, so the frontend rule stays narrower. Typed text with no redactor
+  kind (the settings search) logs its length instead (`{queryLength}`).
 - **The log rules find loggers by type (`eslint-plugins/app-logger-calls.js`).** In the verdict lanes (type-aware), any
   receiver typed as LogTape's `Logger` counts: a `getAppLogger(...)` binding, a `log: Logger` parameter, a `deps.log` or
   `this.log` field, so a `String(e)` behind `deps.log` fails like any other. The untyped safe-fix pass sees only
