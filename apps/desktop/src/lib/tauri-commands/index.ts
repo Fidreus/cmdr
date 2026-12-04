@@ -1155,6 +1155,7 @@ export {
   SavedPlaceFailure,
   asSavedPlaceRefusal,
   connectSavedPlace,
+  savedNfsPlaceForMount,
   connectServer,
   cancelServerConnect,
   disconnectPlace,

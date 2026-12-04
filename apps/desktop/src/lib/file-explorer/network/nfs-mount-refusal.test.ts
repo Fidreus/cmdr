@@ -4,6 +4,8 @@ import { formFromPrefill } from '#lib/servers/server-form.js'
 
 const openAddServerSheet = vi.hoisted(() => vi.fn())
 vi.mock('#lib/servers/open-sign-in.js', () => ({ openAddServerSheet }))
+const savedNfsPlaceForMount = vi.hoisted(() => vi.fn())
+vi.mock('#lib/tauri-commands/index.js', () => ({ savedNfsPlaceForMount }))
 
 import { connectThroughServers, nfsAddressOf } from './nfs-mount-refusal'
 
@@ -12,6 +14,7 @@ const server: NfsMountSource = { host: 'testnas.local', export: '/share/Public' 
 function makeDeps() {
   return {
     showServersList: vi.fn(),
+    openSavedPlace: vi.fn(() => Promise.resolve(true)),
     openPlace: vi.fn(),
     openSmbHandOff: vi.fn(),
     selectAddedServer: vi.fn(() => true),
@@ -21,6 +24,8 @@ function makeDeps() {
 beforeEach(() => {
   openAddServerSheet.mockReset()
   openAddServerSheet.mockResolvedValue({ kind: 'cancelled' })
+  savedNfsPlaceForMount.mockReset()
+  savedNfsPlaceForMount.mockResolvedValue(null)
 })
 
 describe('nfsAddressOf', () => {
@@ -77,5 +82,47 @@ describe('connectThroughServers', () => {
     await connectThroughServers(deps, null)
     expect(deps.showServersList).toHaveBeenCalledOnce()
     expect(openAddServerSheet).not.toHaveBeenCalled()
+  })
+
+  it('opens the saved place the mount comes from, with no Servers list and no add sheet', async () => {
+    savedNfsPlaceForMount.mockResolvedValue('nfs-saved-1')
+    const deps = makeDeps()
+    await connectThroughServers(deps, server)
+    expect(savedNfsPlaceForMount).toHaveBeenCalledWith(server)
+    expect(deps.openSavedPlace).toHaveBeenCalledWith('nfs-saved-1')
+    expect(deps.showServersList).not.toHaveBeenCalled()
+    expect(openAddServerSheet).not.toHaveBeenCalled()
+  })
+
+  it('opens the add sheet as before when nothing saved matches the mount', async () => {
+    const deps = makeDeps()
+    await connectThroughServers(deps, server)
+    expect(deps.openSavedPlace).not.toHaveBeenCalled()
+    expect(deps.showServersList).toHaveBeenCalledOnce()
+    expect(openAddServerSheet).toHaveBeenCalledOnce()
+  })
+
+  it('falls back to the add sheet when the saved place can’t be opened (it left the volume list)', async () => {
+    savedNfsPlaceForMount.mockResolvedValue('nfs-saved-1')
+    const deps = makeDeps()
+    deps.openSavedPlace.mockResolvedValue(false)
+    await connectThroughServers(deps, server)
+    expect(deps.showServersList).toHaveBeenCalledOnce()
+    expect(openAddServerSheet).toHaveBeenCalledOnce()
+  })
+
+  it('falls back to the add sheet when the saved-place lookup breaks down', async () => {
+    savedNfsPlaceForMount.mockRejectedValue(new Error('ipc broke'))
+    const deps = makeDeps()
+    await expect(connectThroughServers(deps, server)).resolves.toBeUndefined()
+    expect(deps.openSavedPlace).not.toHaveBeenCalled()
+    expect(openAddServerSheet).toHaveBeenCalledOnce()
+  })
+
+  it('asks for no saved place when the mount table named no server', async () => {
+    const deps = makeDeps()
+    await connectThroughServers(deps, null)
+    expect(savedNfsPlaceForMount).not.toHaveBeenCalled()
+    expect(deps.showServersList).toHaveBeenCalledOnce()
   })
 })

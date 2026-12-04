@@ -11,7 +11,13 @@
 // `src-tauri/src/commands/servers.rs`.
 
 import { commands } from '#lib/ipc/bindings.js'
-import type { SavedPlaceRefusal, SecretOffer, ServerConnectOutcome, ServerTarget } from '#lib/ipc/bindings.js'
+import type {
+  NfsMountSource,
+  SavedPlaceRefusal,
+  SecretOffer,
+  ServerConnectOutcome,
+  ServerTarget,
+} from '#lib/ipc/bindings.js'
 import { TypedFailure, failureOf } from '#lib/ipc/typed-failure.js'
 import { throwKeychainError } from '#lib/servers/keychain-failure.js'
 import type { NetworkHost } from '#lib/file-explorer/types.js'
@@ -101,6 +107,15 @@ export async function connectSavedPlace(
   const result = await commands.connectSavedPlace(volumeId, attemptId, secret, username)
   if (result.status === 'error') throw new SavedPlaceFailure(result.error)
   return result.data
+}
+
+/**
+ * The saved NFS place an OS-mounted share comes from (its mount table's host and export), or
+ * `null` when nothing saved matches. Strict, the backend's call: an IP against a hostname, another
+ * port, or another export is no match (`nfs_known_places::saved_place_for_mount`).
+ */
+export async function savedNfsPlaceForMount(mountedFrom: NfsMountSource): Promise<string | null> {
+  return await commands.savedNfsPlaceForMount(mountedFrom)
 }
 
 /**

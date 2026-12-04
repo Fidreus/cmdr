@@ -1264,12 +1264,15 @@
 
     /**
      * "Connect through Servers" on `pane`'s NFS server-refusal screen, landing in THAT pane
-     * (the one showing the refusal, which needn't be the focused one): the Servers list, then
-     * the add sheet on the server the mount table named (`nfs-mount-refusal.ts`).
+     * (the one showing the refusal, which needn't be the focused one): the saved place the
+     * mount comes from, picked the way the switcher picks one, else the Servers list and the
+     * add sheet on the server the mount table named (`nfs-mount-refusal.ts`).
      */
     function connectThroughServersIn(pane: 'left' | 'right', server: NfsMountSource | null): void {
         void connectThroughServers(
             {
+                openSavedPlace: async (volumeId) =>
+                    (await volumeSelection.selectVolumeById(pane, volumeId)).kind === 'selected',
                 showServersList: () => {
                     navigateIntent({ pane, to: { selectVolume: { volumeId: 'network', path: 'smb://' } }, source: 'user' })
                 },

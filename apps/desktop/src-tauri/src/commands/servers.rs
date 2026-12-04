@@ -111,6 +111,19 @@ pub async fn connect_saved_place(
     crate::saved_servers::connect_saved_place(&volume_id, &attempt_id, secret, username).await
 }
 
+/// The volume id of the saved NFS place an OS-mounted share comes from, or `None`
+/// when nothing saved matches (`nfs_known_places::saved_place_for_mount`), for the
+/// NFS server-refusal screen's "Connect through Servers": a match opens that place
+/// through Cmdr's own client, a miss opens the add sheet. Reads the store only,
+/// ❌ never the wire.
+#[tauri::command]
+#[specta::specta]
+pub async fn saved_nfs_place_for_mount(
+    mounted_from: cmdr_fs::volume::friendly_error::NfsMountSource,
+) -> Option<String> {
+    nfs_known_places::saved_place_for_mount(&mounted_from).map(|place| place.volume_id())
+}
+
 /// Dials a server the user just typed, in add mode.
 ///
 /// A successful dial registers the volume AND saves the server, so the second

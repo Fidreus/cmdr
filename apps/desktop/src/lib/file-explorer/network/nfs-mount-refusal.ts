@@ -1,11 +1,14 @@
 /**
  * The way out of an NFS server-refusal screen (`nfsMountRefused`): the server turned this
- * Mac's mount away, and Cmdr's own NFS client often gets in where the mount can't, so the
- * screen's "Connect through Servers" takes the pane to the Servers list and opens the add
- * sheet on that server, NFS toggled, its export filled in.
+ * Mac's mount away, and Cmdr's own NFS client often gets in where the mount can't. So the
+ * screen's "Connect through Servers" opens the SAVED place that server and export already
+ * are, when one is (the pane lands on it and dials, as a Servers row's open does), else takes
+ * the pane to the Servers list and opens the add sheet on that server, NFS toggled, its
+ * export filled in.
  *
  * ❗ The server comes from the mount table (`NfsMountSource`, the share's `f_mntfromname`),
- * typed across IPC, ❌ never read out of the screen's words or asked of the server.
+ * typed across IPC, ❌ never read out of the screen's words or asked of the server. Which
+ * saved place it is, is the backend's match (`savedNfsPlaceForMount`), ❌ never one made here.
  */
 
 import type { NfsMountSource } from '#lib/ipc/bindings.js'
@@ -15,12 +18,19 @@ import {
   type ConnectedPlace,
   type SmbHandOff,
 } from '#lib/servers/open-sign-in.js'
+import { savedNfsPlaceForMount } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 
 const log = getAppLogger('servers')
 
 /** Where each way the sheet can end lands, for the pane that showed the refusal. */
 export interface NfsRefusalDeps {
+  /**
+   * Lands the pane on the saved place `volumeId`, the way a switcher pick or a Servers row's
+   * open does (at its start folder, dialing it there). Answers whether it landed: `false`
+   * (the place left the volume list, or it's still connecting) falls back to the add sheet.
+   */
+  openSavedPlace: (volumeId: string) => Promise<boolean>
   /** Takes the pane to the Servers list. */
   showServersList: () => void
   /** Puts the pane on the place an "Add and open" connected. */
@@ -42,11 +52,16 @@ export function nfsAddressOf(server: NfsMountSource): string {
 }
 
 /**
- * Takes the pane to the Servers list, then, when the mount table named the server, opens
- * the NFS add sheet on it. Resolves when the sheet closes, so the caller runs it detached;
- * ❗ it never rejects: a sheet that broke down is logged, and the pane stays on the list.
+ * Opens the saved place the mount comes from, when one matches. Otherwise takes the pane to
+ * the Servers list, then, when the mount table named the server, opens the NFS add sheet on
+ * it. Resolves when the sheet closes, so the caller runs it detached; ❗ it never rejects: a
+ * lookup or a sheet that broke down is logged, and the pane stays on the list.
  */
 export async function connectThroughServers(deps: NfsRefusalDeps, server: NfsMountSource | null): Promise<void> {
+  if (server) {
+    const volumeId = await savedPlaceOf(server)
+    if (volumeId !== null && (await deps.openSavedPlace(volumeId))) return
+  }
   deps.showServersList()
   if (!server) return
   try {
@@ -65,5 +80,15 @@ export async function connectThroughServers(deps: NfsRefusalDeps, server: NfsMou
     })
   } catch (error) {
     log.warn("Couldn't open the add sheet from an NFS refusal: {error}", { error })
+  }
+}
+
+/** The saved place `server` is, or `null` for none, and for a lookup that broke down (the sheet is harmless). */
+async function savedPlaceOf(server: NfsMountSource): Promise<string | null> {
+  try {
+    return await savedNfsPlaceForMount(server)
+  } catch (error) {
+    log.warn("Couldn't look up a saved place for an NFS refusal: {error}", { error })
+    return null
   }
 }

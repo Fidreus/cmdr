@@ -82,11 +82,14 @@ stopped looking like one (getcmdr/cmdr#1651 landed on the local "No permission" 
   client in Servers. An `nfs` share whose root opens refuses one folder: `RemotePermissionDenied`.
   - It carries `mounted_from: Option<NfsMountSource>` (host + export), read from the same mount-table record's
     `f_mntfromname` (`host:/export`, `NfsMountSource::from_mounted_from`), ❌ never asked of the refusing server. The
-    FE's "Connect through Servers" button takes the pane to the Servers list and opens the NFS add sheet prefilled with
-    `nfs://<host><export>` (`apps/desktop/src/lib/file-explorer/network/nfs-mount-refusal.ts`); with `None` (a from-name
-    that isn't `host:/export`) it shows the Servers list alone. A typed field, not an `action_kind`: the action needs
-    the host, and `ErrorActionKind` is a unit enum. Not named `server`: the FE factory escapes a reason's `server` param
-    as a string (`linkNeedsConsent`'s).
+    FE's "Connect through Servers" button opens the SAVED NFS place that host and export already are, when one is (the
+    backend's strict match, `savedNfsPlaceForMount` over `nfs_known_places::saved_place_for_mount`: by place id, on the
+    default port, so an IP against a hostname is no match). Otherwise it takes the pane to the Servers list and opens
+    the NFS add sheet prefilled with `nfs://<host><export>`
+    (`apps/desktop/src/lib/file-explorer/network/nfs-mount-refusal.ts`); with `None` (a from-name that isn't
+    `host:/export`) it shows the Servers list alone. A typed field, not an `action_kind`: the action needs the host, and
+    `ErrorActionKind` is a unit enum. Not named `server`: the FE factory escapes a reason's `server` param as a string
+    (`linkNeedsConsent`'s).
   - Decision: TCC's probe is never asked on NFS. Why: `tcc_denial_is_plausible` reads the share root, and a server
     refusing this Mac refuses that read with the same `EPERM`, so the probe answers "shut" for both causes and would
     route every #1651 refusal back to the privacy advice. The cost: a Mac lacking the Network Volumes grant sees the

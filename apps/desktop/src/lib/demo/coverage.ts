@@ -184,6 +184,7 @@ export const notInDemo = {
   // Only the Servers list lands a cursor by a row's path
   findPathIndex: NETWORK,
   connectSavedPlace: NETWORK,
+  savedNfsPlaceForMount: NETWORK,
   connectServer: NETWORK,
   cancelServerConnect: NETWORK,
   disconnectPlace: NETWORK,

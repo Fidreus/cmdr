@@ -208,3 +208,69 @@ fn a_store_with_a_broken_entry_keeps_the_rest() {
     assert!(!entry.pinned);
     assert_eq!(store.known_nfs_servers.len(), 1);
 }
+
+fn mount(host: &str, export: &str) -> cmdr_fs::volume::friendly_error::NfsMountSource {
+    cmdr_fs::volume::friendly_error::NfsMountSource {
+        host: host.to_string(),
+        export: export.to_string(),
+    }
+}
+
+#[test]
+fn a_mount_finds_the_saved_place_on_its_host_and_export() {
+    let saved = place("mounted.test", "/share/Public");
+    remember(saved.clone());
+    let found = saved_place_for_mount(&mount("mounted.test", "/share/Public"));
+    assert_eq!(found.map(|p| p.volume_id()), Some(saved.volume_id()));
+}
+
+#[test]
+fn a_mount_folds_the_host_case_and_the_exports_spelling() {
+    let saved = place("Folded.Test", "/share/Public");
+    remember(saved.clone());
+    // The kernel's table may spell the host in another case, and the export with a trailing `/`.
+    let found = saved_place_for_mount(&mount("folded.TEST", "/share/Public/"));
+    assert_eq!(found.map(|p| p.volume_id()), Some(saved.volume_id()));
+}
+
+#[test]
+fn a_mount_matches_a_place_saved_on_the_default_port_spelled_out() {
+    // An OS mount names no port, so it's NFS's own 2049, which a typed `:2049` is too.
+    let saved = KnownNfsPlace {
+        port: Some(2049),
+        ..place("port2049.test", "/data")
+    };
+    remember(saved.clone());
+    let found = saved_place_for_mount(&mount("port2049.test", "/data"));
+    assert_eq!(found.map(|p| p.volume_id()), Some(saved.volume_id()));
+}
+
+#[test]
+fn a_mount_never_matches_a_place_saved_on_another_port() {
+    remember(KnownNfsPlace {
+        port: Some(12049),
+        ..place("otherport.test", "/data")
+    });
+    assert_eq!(saved_place_for_mount(&mount("otherport.test", "/data")), None);
+}
+
+#[test]
+fn a_mount_never_matches_another_export_on_the_same_server() {
+    remember(place("otherexport.test", "/share/Public"));
+    // Neither a sibling, a folder under the saved export, nor one differing only in case.
+    for export in ["/share/Media", "/share/Public/Photos", "/share/public", "/share"] {
+        assert_eq!(
+            saved_place_for_mount(&mount("otherexport.test", export)),
+            None,
+            "{export}"
+        );
+    }
+}
+
+#[test]
+fn a_mount_by_address_never_matches_a_place_saved_by_name() {
+    // Strict on purpose: telling an IP from a hostname for the same box would take a lookup,
+    // and a miss only opens the add sheet.
+    remember(place("byname.test", "/data"));
+    assert_eq!(saved_place_for_mount(&mount("192.0.2.10", "/data")), None);
+}

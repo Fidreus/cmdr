@@ -767,6 +767,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::servers::saved_server_of_share_list,
                     crate::commands::servers::share_list_host,
                     crate::commands::servers::connect_saved_place,
+                    crate::commands::servers::saved_nfs_place_for_mount,
                     crate::commands::servers::connect_server,
                     crate::commands::servers::cancel_server_connect,
                     crate::commands::servers::disconnect_place,

@@ -6148,6 +6148,15 @@ export const commands = {
       __TAURI_INVOKE('connect_saved_place', { volumeId, attemptId, secret, username }),
     ),
   /**
+   *  The volume id of the saved NFS place an OS-mounted share comes from, or `None`
+   *  when nothing saved matches (`nfs_known_places::saved_place_for_mount`), for the
+   *  NFS server-refusal screen's "Connect through Servers": a match opens that place
+   *  through Cmdr's own client, a miss opens the add sheet. Reads the store only,
+   *  ❌ never the wire.
+   */
+  savedNfsPlaceForMount: (mountedFrom: NfsMountSource) =>
+    __TAURI_INVOKE<string | null>('saved_nfs_place_for_mount', { mountedFrom }),
+  /**
    *  Dials a server the user just typed, in add mode.
    *
    *  A successful dial registers the volume AND saves the server, so the second

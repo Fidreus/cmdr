@@ -204,6 +204,24 @@ pub fn find(volume_id: &str) -> Option<KnownNfsPlace> {
     all().into_iter().find(|entry| entry.volume_id() == volume_id)
 }
 
+/// The saved place an OS mount of `mounted` reaches: the one whose place id its
+/// host and export mint, on NFS's own port (a mount table names no port, and the
+/// OS mounts on 2049).
+///
+/// ❗ Matched through the place id, the store's own funnel, so the host folds its
+/// case and the export its spelling (`canonical_nfs_export`) exactly as a saved
+/// place's do, ❌ never by comparing strings. Strict on purpose: an IP against a
+/// hostname, another port, or a folder under a saved export is no match, and a
+/// miss only opens the add sheet.
+pub fn saved_place_for_mount(mounted: &cmdr_fs::volume::friendly_error::NfsMountSource) -> Option<KnownNfsPlace> {
+    let server = NfsServer::new(&mounted.host, None);
+    find(&cmdr_fs::volume::nfs_volume_id(
+        &server.host,
+        server.identity_port(),
+        &mounted.export,
+    ))
+}
+
 /// The name a person gave the server `place` is on, or empty when nobody did.
 pub fn server_name(place: &KnownNfsPlace) -> String {
     let id = place.server_id();
