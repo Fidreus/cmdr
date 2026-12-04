@@ -258,8 +258,10 @@ zip entries. `transfer/volume/CLAUDE.md` makes it the one statement of data safe
   the harness gets from a small structural shrinker over the decoded `Program` (M6a).
 - **Plus a nextest replay of the committed seeds**, in `cmdr-operations`' own tests. **Why**: the fuzz lane is nightly
   and CI-only; the replay makes every seed (each a past finding or a coverage witness) a regression on every land, and
-  it hosts the determinism check and the route-coverage witness. These are example tests, so they carry no mutant
-  records.
+  it hosts the route-coverage witness. **Decision (lead, 2026-12-04): the replay asserts only the oracle's VERDICT**
+  (every clause passes, on every run), never trace-digest equality, so it can't flake on tokio's unseeded RNG; exact
+  trace determinism is checked only in the seeded fuzz build (§ "Determinism", last bullets). These are example tests,
+  so they carry no mutant records.
 - **The longer scheduled hunt**: the same nightly job, run five hours long once a week (§ "Decision: the CI budget").
 
 ## Decision: the CI budget
@@ -310,7 +312,8 @@ zip entries. `transfer/volume/CLAUDE.md` makes it the one statement of data safe
 ```
 byte 0       layout selector (low 2 bits; append-only meaning, like `archive_index`'s FORMATS)
 bytes 1-2    personality of side A (u16 LE)        bytes 3-4    personality of side B
-byte 5       world: same-volume pair (bit 0), zip on none/A/B (bits 1-2), tree size class (bits 3-5)
+byte 5       world: same-volume pair (bit 0), zip on none/A/B (bits 1-2), tree size class (bits 3-5),
+             barrier interval ZERO/MAX (bit 6; § "Determinism"), bit 7 free
 bytes 6-7    tree seed (u16 LE)
 then         steps, STEP_LEN bytes each (6), at most MAX_STEPS (8); a partial trailing step is ignored
 ```
@@ -467,9 +470,10 @@ One per step, decoded from two bytes: a kind and an argument `k`.
     `--cfg fuzzing`; `fuzz-compile`'s stable `cargo check` doesn't, so it still builds). Declare both cfgs in
     `cmdr-operations`' `[lints.rust] unexpected_cfgs` check-cfg list. ❗ The nextest replay and the shrinker build
     without the flag (a workspace-wide cfg would rebuild everything and touch production), so their tokio RNG is
-    unseeded: M2b reads which of the six sites a program can reach and records it in `fuzzing/DETAILS.md`; a site the
-    harness reaches makes the replay's double run a net there, and a seed whose digest flips on it gets reworked to
-    avoid the site.
+    unseeded. That's why they judge by verdict only (§ "Decision: how it runs"): a reachable site can change which calls
+    happen, which is harmless there unless it flips a clause. M2b reads which of the six sites a program can reach and
+    records it in `fuzzing/DETAILS.md`; a seed whose VERDICT flips on one is a harness bug (rework the seed to avoid the
+    site, or report the site to the lead).
   - **Work off the runtime.** `spawn_blocking` holds auto-advance off (tokio's documented behavior; still prove it on
     1.54.1), but a `std::thread` (`cancellable.rs`, `utility_pool.rs`) doesn't, so a tokio timeout racing such a thread
     fires at once under the paused clock. `ScriptedVolume` records the thread of every call; the determinism cell fails
@@ -486,12 +490,21 @@ One per step, decoded from two bytes: a kind and an argument `k`.
     `ScratchDir` is cleaned on drop, so a zip step leaves no disk behind unless the process aborts on a finding.
   - **`HashMap` order is only probabilistically caught by a double run**: std reseeds per map, so two runs of a
     two-entry map agree half the time. The double run is a net; the proof is M2b reading each map an I/O loop walks.
-- The replay runs each seed twice and compares a digest of the call trace, the events, and the final snapshot, then runs
-  its shard's seeds once more in REVERSE order and compares again, so state one seed leaves for the next (the fuzz
-  lane's situation) shows. The digest canonicalizes every scratch name (each uuid replaced by its first-seen ordinal,
-  recognized through `cmdr_fs::staging::is_cmdr_scratch_name`), or two equal runs never hash equal. It covers terminal,
-  prompt, and write-progress events only; a scan preview's progress is throttled on a fixed 200 ms real clock
+- **The nextest replay (verdict only)** runs each seed twice, then its shard's seeds once more in REVERSE order, and
+  every run must pass every clause, make no call off the runtime, and leave the fallback runtime unbuilt; so state one
+  seed leaves for the next (the fuzz lane's situation) shows wherever it changes a verdict. No digest is compared.
+- **The trace digest** (`Ran::digest`): a hash of the call trace, the events, and the final snapshot. It canonicalizes
+  every scratch name (each uuid replaced by its first-seen ordinal, recognized through
+  `cmdr_fs::staging::is_cmdr_scratch_name`), or two equal runs never hash equal. It covers terminal, prompt, and
+  write-progress events only; a scan preview's progress is throttled on a fixed 200 ms real clock
   (`scan_preview/volume.rs`), and the harness never runs a live preview (the cache axis is seeded).
+- **Exact trace determinism is checked only where tokio's RNG is seeded** (`cfg(tokio_unstable)`), in two places: (1) a
+  `#[cfg(tokio_unstable)]` determinism cell that M2b runs by hand in a separate target dir
+  (`RUSTFLAGS='--cfg tokio_unstable' CARGO_TARGET_DIR=target/tokio-unstable cargo nextest run -p cmdr-operations --features fuzzing determinism`;
+  it doesn't exist in the per-land build); (2) in CI, the `fuzz-write-sequences` job runs the fuzz binary over the
+  committed seeds twice with `CMDR_SEQ_DIGEST_OUT=<dir>` (the harness writes one digest file per input; no assertion, so
+  no mutant record) and fails on any difference between the two dirs. The shrinker runs under nextest (unseeded), so it
+  checks no digest: it compares candidates by assertion message (§ "Shrinking").
 - ❗ libfuzzer-sys installs a panic hook that aborts the process on ANY panic, a spawned task's included, so in the fuzz
   lane a panic is the finding at its own site and no harness assertion runs after it (verified in libfuzzer-sys 0.4.13's
   `initialize`, 2026-12-04).
@@ -506,7 +519,9 @@ with `catch_unwind` around the whole input's `block_on`, compared by assertion m
 runtime and engine, so a caught panic leaves nothing behind but the statics the fallback-runtime probe already watches).
 It prints the shrunk program's listing and its encoded bytes, ready for a seed and a hand-written regression test.
 Driven from a nextest cell gated by an env var (`CMDR_SEQ_SHRINK=<path>`), so it needs no nightly, and it runs in the
-dev profile, which keeps overflow checks on like the lane's `-a`.
+dev profile, which keeps overflow checks on like the lane's `-a`. Its tokio RNG is unseeded, so an artifact whose
+failure hangs on one of the unseeded `select!` sites may not reproduce there: the shrinker then says so (the original
+passed under nextest) and stops, and the finding is reproduced in the fuzz build by hand (`fuzz/DETAILS.md`).
 
 - The target is the ORIGINAL artifact's message: the shrinker runs it first and records the message, so a candidate that
   fails some other way is rejected.
@@ -554,12 +569,14 @@ fixed message, which is the mutant's `expect`:
    a session gone).
 9. **"the operation never settled"** / **"the operation settled twice"** / **"the operation ended with no outcome"**:
    exactly one terminal event, then `emit_settled` once. `WriteSettledEvent` has no panic field, so a panicked op shows
-   as a settle with no terminal event (review: the plan read a "panic outcome" the type doesn't have). In the fuzz lane
-   the panic hook aborts first (§ "Determinism"), so the third message fires only under the nextest replay and the
-   shrinker; its mutant record's `expect` is the mutant panic's own text.
+   as a settle with no terminal event (review: the plan read a "panic outcome" the type doesn't have). A driver that
+   settles without emitting trips the third message everywhere; an engine PANIC trips it only under the nextest replay
+   and the shrinker, since in the fuzz lane the panic hook aborts first (§ "Determinism"). So its mutant is a missing
+   emit, not a panic, and its `expect` is this message.
 
 A last global check after the program: every byte in the starting world that no step authorized destroying is still
-reachable (clause 1 over the whole program, so damage split across two steps can't hide).
+reachable (clause 1 over the whole program, so damage split across two steps can't hide). It asserts with clause 1's
+message through the same function, so clause 1's record covers it and the message count stays 11.
 
 **Single-sourced**: the clauses live in `transfer/volume/safety_oracle.rs`, grown into a `safety_oracle/` directory
 (`spec.rs`: the existing fixed-spec `assert_operation_was_safe`, unchanged for its callers; `snapshot.rs`; `step.rs`:
@@ -645,7 +662,10 @@ Local sides, no Local same-volume pair); `cargo nextest run -p cmdr-operations f
 **Scope**: `program.rs` (decode/encode, `MAX_INPUT_LEN`), `world.rs`, `run.rs`: world building, the runtime and engine
 setup, managed `Copy`, `Move`, `Delete`, `Touch` steps with no interrupts, the settle and cleanup waits, a sink that
 answers every prompt inline, the barrier-interval seam and its program bit, the fallback-runtime probe, and the replay
-entry `fuzzing::run_program(&Program) -> Ran`. Only clause 9 asserts yet.
+entry `fuzzing::run_program(&Program) -> Ran` (`Ran` carries the trace, the digest, and which interrupts fired).
+`program.rs` fixes the FULL byte layout now (every step kind, policy, preview, and interrupt kind), so later milestones
+fill in behavior without re-framing it; a step or interrupt kind not built yet runs as a recorded no-op. Only clause 9's
+never-settled and settled-twice arms assert yet.
 
 **Intentions**: a program runs end to end through the same starts a click reaches, deterministically. Prove every threat
 in § "Determinism" one by one before building on them, and write down the verdict for each in `fuzzing/DETAILS.md`.
@@ -657,10 +677,11 @@ disk); the `tokio_unstable` seed and its `compile_error!` guard (§ "Determinism
 production seam beyond the named ones goes to the lead before it changes (loud rule 7).
 
 **Test plan**: `decode(encode(p)) == p` over a few hundred generated programs and `decode` total over random bytes; a
-determinism cell (each of a dozen hand-written programs run twice, then the set in reverse, equal digests, no call off
-the runtime, the fallback runtime never built); one hand-written program per personality row reaching its route, written
-into `fuzzing/seeds.rs` from the start (review round 3: these ARE M6a's witness seeds, so one set, not two);
-`cargo nextest run -p cmdr-operations fuzzing::`; clippy.
+per-land cell (each of a dozen hand-written programs run twice, then the set in reverse: every run passes, no call off
+the runtime, the fallback runtime never built); the `#[cfg(tokio_unstable)]` determinism cell over the same programs
+(equal digests), run by hand with the command in § "Determinism" and its result recorded in `fuzzing/DETAILS.md`; one
+hand-written program per personality row reaching its route, written into `fuzzing/seeds.rs` from the start (review
+round 3: these ARE M6a's witness seeds, so one set, not two); `cargo nextest run -p cmdr-operations fuzzing::`; clippy.
 
 **DONE**: programs decode, run, and settle deterministically; every threat has a verdict, and each one that bit is fixed
 by a named seam, documented in `fuzzing/DETAILS.md`.
@@ -688,8 +709,8 @@ reading in `types/events.rs` and `types/errors.rs` (this plan only names them).
 violates it trips exactly that message); the existing grids untouched and green
 (`cargo nextest run -p cmdr-operations safety_grid safe_replace_grid merge_tests move_merge_tests`).
 
-**DONE**: every non-zip clause asserts after every step, with a negative cell each; `transfer/volume/DETAILS.md` § "The
-safety oracle" describes both APIs.
+**DONE**: clauses 1–5 and 8 assert after every non-zip step, plus the global check, with a negative cell each;
+`transfer/volume/DETAILS.md` § "The safety oracle" describes both APIs.
 
 ### M4: interrupts and prompts
 
@@ -733,22 +754,26 @@ failing call landing in it; all of them join the determinism cell. (Review round
 `archive_edit/remote_tests.rs` as programs: those cells already guard themselves.)
 
 **DONE**: each of the five zip step kinds and each of the four edit phases has a program in `fuzzing/seeds.rs` that
-passes the full oracle and replays with an equal digest; clause 6 has a negative cell.
+passes the full oracle, passes the per-land double run, and gives equal digests in the `tokio_unstable` determinism
+cell; clause 6 has a negative cell.
 
 ### M6a: seeds, replay, witness, shrinker, and the lane filters
 
 **Scope**: seeds written from `fuzzing/seeds.rs` into `fuzz/seeds/write_sequences/` (with the sync test and its
 `CMDR_SEQ_WRITE_SEEDS=1` writer), each seed naming the routes it witnesses; the nextest replay in eight shards (§
-"Decision: the CI budget"; twice, then reversed, digests equal); the route-coverage witness, split so it stays inside
-the shards: each shard asserts its seeds reached the routes they name, read from the call trace only (a route the trace
-can't show gets a trace entry that shows it; a route read off the program is asserted, not witnessed), and one static
-test asserts the named routes cover every variant of a `Route` enum listing § "How the engine picks a route";
-`fuzzing::shrink` behind `CMDR_SEQ_SHRINK`; and the Go filters, with their Go tests: `CMDR_FUZZ_TARGETS` /
-`CMDR_FUZZ_SKIP_TARGETS` in `desktop-rust-fuzz.go` (applied to the build as well as the runs; a name that matches no
-target fails, so a typo can't empty a job), `CMDR_MUTANT_PROPERTIES` / `CMDR_MUTANT_SKIP_PROPERTIES` in
-`desktop-rust-property-mutants.go` (the same rule), `fuzzTargetMaxLen`'s `write_sequences` entry with the Go test that
-reads `MAX_INPUT_LEN`, and a per-target `RUSTFLAGS` addition (`--cfg tokio_unstable` for `write_sequences` only, in both
-the fuzz and the property-mutants build, beside `fuzzTargetMaxLen`; § "Determinism"). No `[[bin]]` yet (loud rule 5).
+"Decision: the CI budget"; twice, then reversed, verdicts only); the `CMDR_SEQ_DIGEST_OUT=<dir>` mode (one digest file
+per input, named by the input's hash) with a cell proving it writes them; `CMDR_SEQ_WITNESS_DIR=<dir>`, an env-gated
+cell that replays a directory of inputs and prints every `Route` variant none reached (M7 runs it over the grown
+corpus); the route-coverage witness, split so it stays inside the shards: each shard asserts its seeds reached the
+routes they name, read from the call trace only (a route the trace can't show gets a trace entry that shows it; a route
+read off the program is asserted, not witnessed), and one static test asserts the named routes cover every variant of a
+`Route` enum listing § "How the engine picks a route"; `fuzzing::shrink` behind `CMDR_SEQ_SHRINK`; and the Go filters,
+with their Go tests: `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` in `desktop-rust-fuzz.go` (applied to the build as
+well as the runs; a name that matches no target fails, so a typo can't empty a job), `CMDR_MUTANT_PROPERTIES` /
+`CMDR_MUTANT_SKIP_PROPERTIES` in `desktop-rust-property-mutants.go` (the same rule), `fuzzTargetMaxLen`'s
+`write_sequences` entry with the Go test that reads `MAX_INPUT_LEN`, and a per-target `RUSTFLAGS` addition
+(`--cfg tokio_unstable` for `write_sequences` only, in both the fuzz and the property-mutants build, beside
+`fuzzTargetMaxLen`; § "Determinism"). No `[[bin]]` yet (loud rule 5).
 
 **Intentions**: everything the target needs exists and is proven on nextest before the fuzz workspace sees it, so M6b is
 wiring plus mutants.
@@ -757,11 +782,13 @@ wiring plus mutants.
 behavior must stay exactly today's (every target, every record); the `ci-coverage` check reads workflow invocations, so
 the filters change no registry entry.
 
-**Test plan**: the sync, replay, and witness cells; the shrinker on a hand-broken program (a test-only oracle tweak in a
-scratch branch, never committed) shrinking to one step; `cd scripts/check && go test ./...` for the filters; clippy.
+**Test plan**: the sync, replay, and witness cells; a committed shrinker cell over a synthetic failure (the shrinker
+takes the run-and-judge function as a parameter; the cell passes one that panics whenever a `Delete` step with `k ≥ 3`
+remains) starting from a six-step program and ending at exactly that one step with `k == 3`;
+`cd scripts/check && go test ./...` for the filters; clippy.
 
-**DONE**: every seed replays deterministically within budget, every route is witnessed, a failure shrinks, and the lane
-can run or skip one target and one property.
+**DONE**: every seed passes its per-land replay within budget, every route is witnessed, the synthetic failure shrinks
+to one step, the digest and witness-dir modes work, and the lane can run or skip one target and one property.
 
 ### M6b: the fuzz target and its mutants, with its CI jobs
 
@@ -771,10 +798,12 @@ can run or skip one target and one property.
 skip lines on the existing `fuzz` and `property-mutants` jobs, both new jobs in the `report` job's `needs:`, and the
 `fuzz` job comment's target count fixed. The fuzz job carries the weekly hunt too: its Sunday-picks-18000 seconds step
 and `timeout-minutes: 350` (§ "Decision: the CI budget"; `-max_total_time` must leave the build, `cmin`, and the
-artifact upload room inside the cap; no `-fork` in phase 1: one process is enough to measure yield). Read
-`docs/tooling/ci.md` § "Slow checks cadence" before wiring `report`. **Why one commit**: the nightly runs whatever is on
-`main`; a `[[bin]]` that landed without the skips would push the `fuzz` job past 300 minutes and `property-mutants` past
-90 that same night.
+artifact upload room inside the cap; no `-fork` in phase 1: one process is enough to measure yield). Before fuzzing, the
+job runs the determinism step (§ "Determinism": the seeds twice under `CMDR_SEQ_DIGEST_OUT`, diffed); after, it uploads
+the minimized corpus and the run's libFuzzer log as an artifact (`fuzz-seq-corpus`, 14-day retention), since M7 reads
+coverage, exec/s, and unreached routes from them and an Actions cache can't be downloaded. Read `docs/tooling/ci.md` §
+"Slow checks cadence" before wiring `report`. **Why one commit**: the nightly runs whatever is on `main`; a `[[bin]]`
+that landed without the skips would push the `fuzz` job past 300 minutes and `property-mutants` past 90 that same night.
 
 **Intentions**: the target joins the lane fully armed: every assertion provably able to fail at an input every run
 starts from, and no existing job gets slower.
@@ -803,7 +832,9 @@ confirmed by hand against its seed before recording:
   7 doesn't judge, so it would survive);
 - the no-outcome arm of clause 9: a terminal emit removed from one driver's exit path;
 - clause 8: `StagedWrite::abandon` deletes nothing;
-- clause 9: the settle guard emits `write-settled` twice.
+- clause 9's settled-twice arm: the settle guard emits `write-settled` twice;
+- clause 9's never-settled arm: `WriteSettledGuard`'s `Drop` skips its emit (the harness's 1 h timeout fires at once
+  under auto-advance).
 
 **Test plan**: `pnpm check mutant-records`; `CMDR_MUTANT_PROPERTIES=fuzz:write_sequences pnpm check property-mutants`
 (record the per-record rebuild time; past 100 minutes for the set, try `CARGO_INCREMENTAL=1` per § "Decision: the CI
@@ -812,8 +843,8 @@ budget", then report to the lead); `CMDR_FUZZ_TARGETS=write_sequences CMDR_FUZZ_
 the fuzz job once at the short length and once at the hunt's (the lead triggers them, since they need a push).
 
 **DONE**: `fuzz:write_sequences` has a caught mutant per assertion message, the lane runs it clean for five minutes,
-both new jobs ran green inside their timeouts (the fuzz job at both lengths), and the existing `fuzz` and
-`property-mutants` jobs don't build it.
+both new jobs ran green inside their timeouts (the fuzz job at both lengths, its determinism step included, its corpus
+artifact uploaded), and the existing `fuzz` and `property-mutants` jobs don't build it.
 
 ### M7: docs and the yield report
 
@@ -824,7 +855,8 @@ a laptop is less fuzzing than one nightly and says nothing the CI runs don't.)
 the harness), `crates/cmdr-operations/DETAILS.md` (§ "Testing bar"), `fuzz/DETAILS.md` (§ "Targets", and anything about
 non-parser targets that changed), `crates/cmdr-operations/src/fuzzing/` C+D.md finished; then, once `main` has run the
 target for seven nightlies and one Sunday hunt (about 8.5 fuzzing hours), the yield report from those runs, each finding
-triaged per loud rule 1 as it lands.
+triaged per loud rule 1 as it lands. Inputs: the jobs' `fuzz-seq-corpus` artifacts and `fuzz-artifacts` uploads
+(`gh run download`), the witness-dir cell run over the last corpus, and the libFuzzer logs for edges and exec/s.
 
 **Intentions**: the issue's "done when" is met, and the report answers "phase 2 or #1637" by a rule fixed now, before
 any result can bend it. Every artifact gets exactly one class:
@@ -857,9 +889,9 @@ real, an issue; the report carries every number above and a verdict that follows
 ## Top risks
 
 1. **Determinism**: random temp names, `std`-clock cadences (the 2 s sweep barrier), unbiased `select!` (seeded in the
-   fuzz build only, so the replay depends on not reaching those sites), and work off the runtime can make a call count
-   mean different calls run to run, which breaks shrinking and replay. M2b proves each threat in § "Determinism" first
-   and adds a named seam where one bites.
+   fuzz build only, so the per-land replay judges by verdict and the digest check runs only there), and work off the
+   runtime can make a call count mean different calls run to run, which breaks shrinking and replay. M2b proves each
+   threat in § "Determinism" first and adds a named seam where one bites.
 2. **Throughput and budget**: a zip step does disk I/O and a rewrite per input, and each mutant recompiles
    cmdr-operations under ASan; the existing `fuzz` (264 of 300 min) and `property-mutants` (69.5 of 90) jobs are full,
    so the target gets its own capped jobs (§ "Decision: the CI budget") and M6b measures them.
@@ -874,7 +906,8 @@ real, an issue; the report carries every number above and a verdict that follows
 - The fixed-spec `assert_operation_was_safe` behaves exactly as before for every existing caller.
 - No production behavior changed outside the named seams and filed bug fixes; each fix has a red regression test that
   predates it.
-- Every program decodes, runs on one paused `current_thread` runtime, and replays with an equal digest.
+- Every program decodes and runs on one paused `current_thread` runtime; every seed passes the per-land replay (verdict
+  only) and gives equal digests in the seeded fuzz build's determinism step.
 - No personality outside the backend table; no empty-file worlds; every generated file's bytes are unique.
 - A byte only under a temp or rescue name that nothing reported counts as lost.
 - `fuzz/Cargo.lock` is in step with the root; no vendored patch is missing from `fuzz/Cargo.toml`.
