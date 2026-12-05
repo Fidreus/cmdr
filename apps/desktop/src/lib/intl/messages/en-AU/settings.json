@@ -87,6 +87,26 @@
   "@settings.advanced.indexPauseFreeSpacePercent.keywords": {
     "sourceHash": "1af2a91"
   },
+  "settings.sync.noTrashTarget.label": "{platform, select, windows {When a synced folder has no Recycle Bin} other {When a synced folder has no Bin}}",
+  "@settings.sync.noTrashTarget.label": {
+    "sourceHash": "2abeea3"
+  },
+  "settings.sync.noTrashTarget.description": "{platform, select, windows {When Synchronise folders removes files on a drive, share, or phone that has no Recycle Bin, delete them for good, or keep them in a dated folder on that side so you can still get them back.} other {When Synchronise folders removes files on a drive, share, or phone that has no Bin, delete them for good, or keep them in a dated folder on that side so you can still get them back.}}",
+  "@settings.sync.noTrashTarget.description": {
+    "sourceHash": "08669bd"
+  },
+  "settings.sync.noTrashTarget.keywords": "sync, synchronise, mirror, delete, remove, bin, recycle, permanent, backup, keep",
+  "@settings.sync.noTrashTarget.keywords": {
+    "sourceHash": "4108d15"
+  },
+  "settings.sync.maxRemovalPercent.description": "Synchronise folders won’t run when it would delete more than this share of the items on one side. It catches a mirror from an empty or wrong folder before it empties the other one. 100 turns the check off.",
+  "@settings.sync.maxRemovalPercent.description": {
+    "sourceHash": "cc20cb3"
+  },
+  "settings.sync.maxRemovalPercent.keywords": "sync, synchronise, mirror, delete, remove, limit, safety, guard, per cent, protect",
+  "@settings.sync.maxRemovalPercent.keywords": {
+    "sourceHash": "6ecde65"
+  },
   "settings.behavior.switcherFavoritesExpanded.label": "Favourites open in the volume switcher",
   "@settings.behavior.switcherFavoritesExpanded.label": {
     "sourceHash": "7f22d22"

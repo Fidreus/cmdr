@@ -38,5 +38,9 @@
   "menu.edit.undoTrashMany": "{platform, select, windows {Undo delete of {countText} items} other {Undo move to Bin of {countText} items}}",
   "@menu.edit.undoTrashMany": {
     "sourceHash": "4ad492a"
+  },
+  "menu.file.synchronizeFolders": "Synchronise folders…",
+  "@menu.file.synchronizeFolders": {
+    "sourceHash": "6afcd31"
   }
 }
