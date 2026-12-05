@@ -27,9 +27,9 @@ use crate::visible_rows::VisibleRows;
 use cmdr_fs::entry::FileEntry;
 
 /// How far apart two modification times can be and still count as the same, in
-/// seconds. FAT and many network shares store time in 2 s steps, so a faithful
-/// copy can read a second or two off its original.
-const SAME_TIME_TOLERANCE_SECS: u64 = 2;
+/// seconds: the one Synchronize folders defaults to, so ⇧F2 and a sync agree on
+/// which copy is newer. Why 2 s: `cmdr_sync::model::DEFAULT_TOLERANCE_SECS`.
+const SAME_TIME_TOLERANCE_SECS: u64 = cmdr_sync::model::DEFAULT_TOLERANCE_SECS;
 
 /// Which copies count as different, beyond the files missing on the other side
 /// (marked in every mode).

@@ -1772,6 +1772,7 @@ dependencies = [
  "cmdr-fs",
  "cmdr-listing",
  "cmdr-sort",
+ "cmdr-sync",
  "futures-util",
  "log",
  "nucleo-matcher",
@@ -2064,6 +2065,16 @@ dependencies = [
 name = "cmdr-sort"
 version = "0.0.0"
 dependencies = [
+ "serde",
+ "serde_json",
+ "specta",
+]
+
+[[package]]
+name = "cmdr-sync"
+version = "0.0.0"
+dependencies = [
+ "cmdr-platform-cfg",
  "serde",
  "serde_json",
  "specta",

@@ -733,6 +733,24 @@ var surfaceGuardedCrates = []struct {
 		},
 	},
 	{
+		// Measured 2026-12-05, at the skeleton (#871), and set to exactly what the
+		// crate exposes, with no headroom. Argued in `crates/cmdr-sync/DETAILS.md` §
+		// "The public surface".
+		//
+		// Seven root promises, one module per concern (`model`, `classify`, `plan`,
+		// `guards`, `profiles`, and the host-only `walk` and `content`), whose wire
+		// types keep their paths for the app's `bindings.ts`. The 53 module items are
+		// the shared vocabulary and its arenas' accessors. The classify, plan, guard,
+		// walk, and content entry points join as they land, each raise argued in that
+		// DETAILS first.
+		Name: "cmdr-sync",
+		Ceilings: surfaceCeilings{
+			RootPromises:   7,
+			PublicModules:  7,
+			SubsystemItems: 53,
+		},
+	},
+	{
 		// Measured 2026-11-18, at the extraction (#942), and set to exactly what the
 		// crate exposes, with no headroom. Argued in
 		// `crates/cmdr-update-manifest/DETAILS.md` § "The public surface".
