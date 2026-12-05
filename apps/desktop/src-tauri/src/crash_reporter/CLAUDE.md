@@ -17,15 +17,14 @@ reporter's Flow B. Everything else: `error_reporter/`.
 - **On by default.** `updates.crashReports` is `true`. ❌ Never extend that default
   to `updates.errorReports` (an unbounded log bundle) or `updates.attachEmailToReports` (an identity).
   `#lib/crash-reporter/DETAILS.md` § The three report consents.
-- **The pending file is authoritative at send.** Send takes only the preview's `short_id` plus optional email, reloads
-  the file, checks the id, and reapplies `prepare_for_delivery` (validation, redaction, and caps on every string).
+- **The pending file is authoritative at send.** Send takes the preview's `short_id` (plus optional email), reloads
+  the file, checks the id, and reapplies `prepare_for_delivery`.
 - **`system_snapshot` and the macOS extract attach in `process_pending_crash`, NEVER in the compromised hook or
   handler.** The snapshot is stable-only (`live: None`), since live values describe the new process.
 - **Attach the diagnostics id (`diag_`), NEVER the analytics id (`anal_`)** (`analytics/CLAUDE.md` § "Two ids that
   never meet").
-- **`email` is a typed send-time exception.** Delivery preparation clears embedded email; only
-  `AttachedEmail::from_flow_a_dialog` can add it back after an explicit dialog action. ❌ Never read settings or the
-  email in capture or automatic-send paths.
+- **`email` is a typed send-time exception.** Delivery clears it; only `AttachedEmail::from_flow_a_dialog` adds it
+  back. ❌ Never read settings or the email in capture or automatic-send paths.
 - **The report id binds consent; a claim scopes deletion.** Send renames the file to `crash-report.sending.<id>.json`
   before uploading and deletes only that. ❌ Never `rename` a claim back: `release_claim` hard-links it, so a newer
   crash in the slot survives. DETAILS § One delivery transform.
@@ -46,6 +45,7 @@ reporter's Flow B. Everything else: `error_reporter/`.
 
 - **The handler recovers a dead mapped page first**, so ❌ no `SA_RESETHAND`. DETAILS § A dead mapped page.
 - **No `.ips` match (Catalina): our own fault record fills `osException`/`osFrames`.**
+- **`std::backtrace` reads names from the FILE, which an update can replace mid-session.** DETAILS § Stale binary on disk.
 - **ASLR-randomized addresses mean nothing without the `image_base` shipped with them.** Resolve it at `install()` into
   an atomic; ❌ never call dyld from the handler. DETAILS § Image base.
 - **What we lift from macOS's own crash report is an ALLOWLIST** (exception + the faulting thread's frames), so a

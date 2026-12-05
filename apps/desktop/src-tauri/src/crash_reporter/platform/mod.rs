@@ -12,6 +12,12 @@ mod imp;
 #[cfg(unix)]
 mod unix;
 
+/// Mach-O reading for the panic hook's stale-binary check (`macos.rs::stale_image_frames`).
+#[cfg(target_os = "macos")]
+mod macho;
+#[cfg(all(test, target_os = "macos"))] // Mach-O, and most cases read the running test binary
+mod macho_tests;
+
 /// Windows' capture: the unhandled-exception filter and the abort handler.
 #[cfg(target_os = "windows")]
 mod exception_filter;
@@ -32,6 +38,7 @@ const _: fn(&Path, &Path) = convert_raw_crash;
 const _: fn() -> u64 = current_image_base;
 const _: fn() -> usize = current_thread_count;
 const _: fn() -> Option<Vec<String>> = module_backtrace_frames;
+const _: fn() -> Option<Vec<String>> = stale_image_frames;
 const _: fn() -> Option<String> = os_thread_name;
 #[cfg(unix)]
 const _: fn() -> u64 = main_image_size;
@@ -62,6 +69,11 @@ pub(super) use imp::sample_raw_crash;
 /// Turns the raw file that capture left at `raw_crash_path` into a report at `crash_json_path`, at
 /// the next launch. The caller deletes the raw file afterwards.
 pub(super) use imp::convert_raw_crash;
+
+/// The panicking thread's frames, named from the running image itself, when an update replaced
+/// the executable on disk; `None` while the file is still this image (or off macOS), so the
+/// panic hook keeps `std::backtrace`'s names. `DETAILS.md` § Stale binary on disk.
+pub(super) use imp::stale_image_frames;
 
 /// The main image's load address in THIS process, or 0 when unknown. Only meaningful for a
 /// report built in-process: a relaunched process has a different ASLR slide.

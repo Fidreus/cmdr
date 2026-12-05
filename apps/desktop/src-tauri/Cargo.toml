@@ -457,6 +457,9 @@ cmdr-update-trust = { path = "../../../crates/cmdr-update-trust" }
 percent-encoding = "2"
 core-foundation = "0.10.1"
 core-services = "1.0.0"
+# Names a panic's frames from the running image's in-memory symbol table when an update has
+# replaced the binary on disk (`crash_reporter/DETAILS.md` § Stale binary on disk).
+rustc-demangle = "0.1.28"
 icns = "0.5.0"
 objc2 = { version = "0.6", features = ["std", "exception"] }
 objc2-foundation = { version = "0.3", features = [

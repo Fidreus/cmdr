@@ -526,11 +526,14 @@ fn current_image_base_hex() -> Option<String> {
 }
 
 fn build_panic_report(info: &std::panic::PanicHookInfo<'_>) -> CrashReport {
-    let backtrace = std::backtrace::Backtrace::force_capture();
-    let backtrace_frames = prefer_named_frames(
-        parse_backtrace_frames(&backtrace.to_string()),
-        platform::module_backtrace_frames,
-    );
+    // `std` names frames from the executable FILE, which an update may have replaced under us.
+    let backtrace_frames = platform::stale_image_frames().unwrap_or_else(|| {
+        let backtrace = std::backtrace::Backtrace::force_capture();
+        prefer_named_frames(
+            parse_backtrace_frames(&backtrace.to_string()),
+            platform::module_backtrace_frames,
+        )
+    });
 
     let message = extract_panic_message(info);
     let sanitized_message = message.map(|m| sanitize_panic_message(&m));

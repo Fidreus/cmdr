@@ -32,7 +32,7 @@ pub struct MainImage<'a> {
 }
 
 impl MainImage<'_> {
-    fn holds(&self, address: u64) -> bool {
+    pub(crate) fn holds(&self, address: u64) -> bool {
         self.size > 0 && address >= self.base && address - self.base < self.size
     }
 

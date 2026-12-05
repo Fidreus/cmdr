@@ -215,7 +215,7 @@ pub(super) fn convert_raw_signal_crash(crash_json_path: &Path, raw_crash_path: &
 
 /// What our own frames are called: the executable's file stem (`Cmdr` in a shipped build), the
 /// same name macOS files its reports under.
-fn own_image_name() -> String {
+pub(super) fn own_image_name() -> String {
     std::env::current_exe()
         .ok()
         .and_then(|exe| exe.file_stem().map(|stem| stem.to_string_lossy().into_owned()))

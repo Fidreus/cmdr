@@ -16,7 +16,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 
 /// Max stack frames to capture in the signal handler.
-const MAX_FRAMES: usize = 256;
+pub(super) const MAX_FRAMES: usize = 256;
 
 /// Pre-opened fd for writing raw crash data. Set at init, read in signal handler.
 static RAW_FD: AtomicI32 = AtomicI32::new(-1);
@@ -67,7 +67,7 @@ static IMAGE_SIZE: AtomicU64 = AtomicU64::new(0);
 
 unsafe extern "C" {
     /// macOS/glibc `backtrace()` from execinfo.h: async-signal-safe on macOS.
-    fn backtrace(buffer: *mut *mut libc::c_void, size: libc::c_int) -> libc::c_int;
+    pub(super) fn backtrace(buffer: *mut *mut libc::c_void, size: libc::c_int) -> libc::c_int;
 }
 
 pub fn install(raw_crash_path: &Path) {
