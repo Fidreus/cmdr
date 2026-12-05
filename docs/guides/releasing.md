@@ -455,7 +455,9 @@ check.
     names the archive folder and the three environment variables below.
     - **Run** `./scripts/release-evidence.sh evidence X.Y.Z` with `CMDR_RELEASE_EVIDENCE_ARCHIVE` (the archive folder,
       `//host/share/path`; `-archive` overrides it), `SMB2_USER`, and `SMB2_PASS_COMMAND` set. Add `-old-macos-smoke`
-      when § Pre-release smoke test on old macOS ran for this release. It runs step 12's checks again, then:
+      when § Pre-release smoke test on old macOS ran for this release, BEFORE the version
+      (`evidence -old-macos-smoke X.Y.Z`): Go's flag parsing stops at the first non-flag, so a trailing flag reads as a
+      second version and the script stops with "Give one release version". It runs step 12's checks again, then:
       - finds the runs: the full (`run_all`) `ci.yml` run on the tagged `chore(release)` commit, else on its parent (a
         hand-made security-only release, or one from before the release ran CI on its own commit; § The CI gate), the
         `codeql.yml` run on that same commit (the gate's dispatch, so the merge-back PR's later run can't displace it),
