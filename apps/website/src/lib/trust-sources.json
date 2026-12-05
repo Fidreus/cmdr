@@ -230,7 +230,13 @@
         "apps/api-server/migrations/*.sql",
         "apps/api-server/scripts/setup-cf-infra.sh",
         "apps/website/src/pages/privacy-policy.astro",
-        "apps/desktop/src-tauri/src/agent/chat/session.rs"
+        "apps/desktop/src-tauri/src/agent/chat/session.rs",
+        "apps/desktop/src-tauri/src/ai/custom_headers/**",
+        "apps/desktop/src-tauri/src/network/credential_store.rs",
+        "crates/cmdr-restic/src/passwords.rs",
+        "apps/desktop/src-tauri/src/file_viewer/materialize.rs",
+        "apps/desktop/src-tauri/src/file_viewer/open_with_copies.rs",
+        "apps/desktop/src-tauri/src/quick_look/**"
       ]
     },
     {
@@ -424,7 +430,9 @@
         "scripts/land/**",
         ".github/workflows/ci.yml",
         "AGENTS.md",
-        ".github/actions/red-run-issue/**"
+        ".github/actions/red-run-issue/**",
+        ".github/workflows/renovate-finisher.yml",
+        "renovate.json"
       ]
     },
     {
@@ -445,7 +453,8 @@
         "apps/desktop/test/**",
         "scripts/soak-smb.sh",
         ".github/workflows/windows-lane.yml",
-        "scripts/windows-test-baseline/**"
+        "scripts/windows-test-baseline/**",
+        "crates/cmdr-operations/src/fuzzing/**"
       ]
     },
     {
@@ -461,7 +470,9 @@
         ".github/workflows/advisories.yml",
         ".github/workflows/slow-checks.yml",
         "apps/desktop/scripts/download-llama-server.go",
-        ".mise.toml"
+        ".mise.toml",
+        ".cargo/config.toml",
+        "scripts/check/checks/desktop-rust-vendor-patch-applied.go"
       ]
     },
     {
@@ -576,6 +587,8 @@
         "apps/desktop/src/lib/commands/sources/**",
         "apps/desktop/src/lib/settings/sections/KeyboardShortcutsSection.svelte",
         "apps/desktop/src/lib/file-operations/**",
+        "apps/desktop/src/lib/file-explorer/rename/**",
+        "apps/desktop/src-tauri/src/favorites/**",
         "crates/cmdr-menu/**"
       ]
     },

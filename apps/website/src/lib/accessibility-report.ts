@@ -386,7 +386,7 @@ const wcagAA: CriterionRow[] = [
     level: 'AA',
     conformance: 'partially-supports',
     remark:
-      "Dialogs and Settings are one column wide, and their minimum widths grow with the text size. The main window has a minimum size of 950 by 550 points and a two-pane layout with columns. The file grid needs both dimensions, which WCAG allows, but the controls around it don't reflow. A manual check at large text sizes is pending.",
+      "Dialogs and Settings are one column wide, and their minimum widths grow with the text size. The main window has a minimum size of 700 by 550 points and a two-pane layout with columns. The file grid needs both dimensions, which WCAG allows, but the controls around it don't reflow. A manual check at large text sizes is pending.",
   },
   {
     id: '1.4.11',

@@ -29,7 +29,7 @@
       "id": "archives",
       "name": "Archives",
       "status": "stable",
-      "note": "Browse, create, edit, and extract zip, tar, and 7z archives like folders, including password-protected ones. Also .app and .xlsx, .docx, and .pptx files."
+      "note": "Browse, create, edit, and extract zip, tar, and 7z archives like folders, including password-protected ones. Also open RAR (alpha), LZH, .cab, and comic book archives, single .gz, .xz, and .zst files, and .app, .xlsx, .docx, and .pptx files."
     },
     {
       "id": "operation-log",
@@ -54,7 +54,7 @@
       "id": "network-drives",
       "name": "Network drives (SMB)",
       "status": "stable",
-      "note": "Browsing and fast direct transfers work on common NAS setups, with server-side copies within a share, saved servers and shares, account switching, accented names, encryption (which you can require), DFS namespace roots and links, browsing during a copy, and unreliable servers."
+      "note": "Browsing and fast direct transfers work on common NAS setups, with server-side copies within a share and between two shares of one server, saved servers and shares, account switching, accented names, encryption (which you can require), DFS namespace roots and links, browsing during a copy, and unreliable servers."
     },
     {
       "id": "android-devices",

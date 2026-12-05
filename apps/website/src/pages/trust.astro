@@ -371,7 +371,8 @@ const toc = [
         </li>
         <li>
             <strong>The image-search model download</strong> from Hugging Face, when a user turns on semantic image
-            search: a download of the on-device model. Nothing is uploaded. (<code>DisableAI</code> does stop the local
+            search, and its updates while image search stays on: a download of the on-device model. Nothing is
+            uploaded. (<code>DisableAI</code> does stop the local
             AI model download.)
         </li>
         <li>
@@ -590,6 +591,13 @@ const toc = [
             and answer, in <code>llm-logs/</code>. The one exception is the AI take in "Tell me about this", which is
             never logged.
         </li>
+        <li>
+            Temporary copies of files the user opens from inside an archive or on a phone or server, so the viewer,
+            Quick Look (up to 50 MB by default), or another app through "Open with" can show them. Viewer and Quick
+            Look copies go when the preview closes, or at the next launch after a crash. "Open with" copies stay
+            while the other app may still use them, and Cmdr clears them once they're old or take too much space, or
+            at the next launch; one the other app changed goes to the Trash instead.
+        </li>
         <li>Server addresses and usernames for saved network connections, and settings.</li>
         <li>
             Logs with full paths, up to 200 MB by default. Paths are cleaned only when a report is sent, not in the
@@ -601,7 +609,8 @@ const toc = [
         out, in <code>Caches</code>). An encrypted backup disk keeps those copies encrypted too.
     </p>
     <p>
-        <strong>Passwords and API keys</strong> (for SMB, SFTP, WebDAV, S3, and cloud AI) and
+        <strong>Passwords and API keys</strong> (for SMB, SFTP, WebDAV, S3, restic backups, and cloud AI, plus the
+        custom headers a company AI gateway needs) and
         <strong>the license key</strong> are stored in the macOS Keychain, never in Cmdr's files.
     </p>
     <p id="remove">
@@ -810,7 +819,9 @@ const toc = [
             Fireworks AI, Mistral, OpenRouter, DeepSeek, Qwen (Alibaba), xAI, Perplexity, Azure OpenAI, a custom
             endpoint, or an Ollama or LM Studio server, which can run on the same Mac or on another machine. The app
             talks straight to that provider, under that provider's terms. The key is kept in the macOS
-            Keychain, and Cmdr won't send it over plain HTTP except to the same Mac.
+            Keychain, and Cmdr won't send it over plain HTTP except to the same Mac. The same goes for custom HTTP
+            headers on a custom endpoint, for company AI gateways; while any are set, Cmdr follows a redirect only
+            to the same server.
         </li>
     </ul>
     <p>
@@ -902,7 +913,8 @@ const toc = [
             cases, run during development and again on GitHub before each change lands. Before a Rust change lands, CI
             also runs the file operation engine's thread races under Shuttle, and Kani proves the Zip Slip guard and
             rollback's safety decisions for every input up to a bound. Every night, CI fuzzes the parsers that read
-            untrusted bytes and checks <code>unsafe</code> Rust with Miri.
+            untrusted bytes and the file operation engine with random sequences of writes, and checks
+            <code>unsafe</code> Rust with Miri.
         </li>
         <li>
             Development is AI-assisted. One person owns every change; as a one-person company, there's no

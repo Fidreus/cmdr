@@ -5,6 +5,168 @@ This file holds all notable changes to Cmdr over time.
 The format is based on [keep a changelog](https://keepachangelog.com/en/1.1.0/), and we use
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [0.63.0] - 2026-12-04
+
+RAR support! 7z compression and password-protected zips (contributed by [Fredrik Idréus](https://fidreus.se) 🙏❤️)! 70+
+bug fixes! UI tweaks and even faster search! Whaat!? All that in a week!?
+
+My highlights:
+
+1. **Archive formats**: Besides zip, we now support RAR, .gz, LZH, .cab, .br, .Z, .xz, .zst, and more. RARs and most
+   others are read-only, but for browsing and unpacking, even password-protected and multi-part RARs work! And you can
+   now create 7z archives, and password-protect zip and 7z.
+2. **Volume shortcuts**: `⌥F1` → `C` now brings you to your main volume just like on Windows! And more. Check out the
+   volume selector.
+3. **Server-side SMB copies**: copying between two shares of the same NAS is super fast because the data stays on the
+   server.
+
+Details below if you want to know it all. Have a nice weekend, early updaters!
+
+### Added
+
+- Add RAR support (alpha): browse, view, and copy out of RAR 4 and RAR 5 archives, including solid, password-protected,
+  and multi-part ones (f9b7c62ea, 084c7bc94, 9db118366, 6dac33c18, 7933150eb, 119fa8f98, f051cd9bd, 8f67ae793,
+  10fbb5776, d9496e8e9, 54a71dd9c, ea3400b8f, 8e78a9f28)
+- Open comic book archives (`.cbr`, `.cbz`, `.cb7`, `.cbt`) like folders (f9b7c62ea)
+- Browse LZH and Windows cabinet (`.cab`) archives like folders (17304ae5e, a1276ca19)
+- Open a single `.gz`, `.bz2`, `.xz`, `.zst`, `.lz4`, `.br`, or `.Z` file as a folder holding its decompressed file
+  (0472c66b8, e64f4f3db, d65040ef0, 34ea1b486, a14a4e246, ca1cefa18)
+- Open `.tar.lz4`, `.tar.br`, `.tar.Z`, and `.taz` archives, and zips compressed with Deflate64, PPMd, or xz (41c3340c5,
+  e2544c5ab, fd2f91204, 58b5933d3)
+- Compress to 7z as well as zip, and protect either with a password (AES-256); a 7z can hide its filenames too
+  (a988ebfca, d0f08cefd, 3db4ad2c8, 350831b4f, 97faaa4f9, eaecd93b2, c114dadf1, fe27058f9, d3b945e23, b404bed99,
+  18883aada, 5409dc6ee, 0570102b5, 160b6daaa, 41df0996e, febee1abf, 0dca8df6a, 7778ed7d6, cb2d33e01)
+- Preview files inside zips, and on phones and servers, with Quick Look, up to a size limit you can set (50 MB by
+  default) (f57dfc99e, afb0ad11c, f3db5186a, f59f895ef, 574a30670, d2b93aa4d, 4eb30673c)
+- Add a letter to every location picker row (drives, iCloud Drive, Servers, favorites, phones), with handy defaults like
+  `C` for the startup disk (1d7c29592, 3397f542e, cb2f440b0, f250f6543)
+- Add custom HTTP headers for the custom AI provider, for company AI gateways (57a4eed04, fa2d783e9)
+- Unload the local AI model after five idle minutes and load it again on the next request (6c3ca2263, 8cc614908,
+  53041a08a)
+- Open the F3 viewer at the size and position you last gave it, and remember its "case sensitive" search choice
+  (d7e0fe459, 36083eb3a)
+- Say when "Hide boring folders" hid search matches, with a button to show them (6f36c3d9a)
+- Show an SMB server's hidden shares, like `C$`, dimmed while hidden files are shown (e582e901e, f329a0f37)
+- Say on the Servers list when networking is off, with a link to turn it back on (be6200c75, afbdcf833, 00c56b753,
+  57d85d35d)
+- Name the tool behind well-known home folders like `~/.cargo` and `~/.ssh` in "Tell me about this" (d4ab0d78a)
+- Let Ask Cmdr list what's inside an archive (33c7d5479)
+- Warn in Multi-Rename when a rename would strip files' extensions (c1859c6bb)
+- Warn in the delete dialog when an S3 bucket keeps deleted files as billed older versions (fb3fe0420)
+
+### Changed
+
+- Copy or move between two shares of one SMB server on the server itself, at disk speed (20d409469)
+- Make folder-scoped searches up to 100x faster on big drives, and load the search index about four times faster
+  (52f03df85, e4e649c0f, a7016c3da)
+- Copy several files out of a solid RAR, 7z, or compressed tar in one pass (d752885ed, 3154f8022, c42ac5d8e, 5f2ac9345,
+  98e362316)
+- Draw pane text a bit larger and softer, like Finder, in light and dark mode (88c8d3553, 37c879f48)
+- Make text sizes, weights, and focus rings consistent across dialogs, toasts, settings, and the viewer (55cc4adfe,
+  2a673a7b1, 1e1402e52, 740c0fcae, ae3e48578, a42720ae1, e72eb369e, 49832f228, ebf435d66, c7b4a26a7, 3b42b6239,
+  edcb86fdb, ddc6ea6c1, 99312db33, 11668ff9a, 4231a6c55, f4c339c21, fec9cb495, da1188cd4, 40b67a10b, 6ccabc1b9)
+- Let the main window shrink to 700 pt wide, half a 13" screen (d8d85c0db)
+- Make semantic photo search use about 10 MB of memory instead of about 280 MB (76b2b5576)
+- Copy folders off an SMB or NFS share with one fewer round trip per folder (984776061, 458fcbfcb)
+- Undo a Shift+arrow overshoot with one press the other way (a04372220)
+- Let Backspace edit type-to-jump text instead of leaving the folder (120c8607b)
+- Explain why Windows refuses an admin share like `C$`, and what helps (76b56a60e, e5157bf94)
+- Keep one-time hint toasts up until you close them (593486221, 883ba3099)
+- Say which file is damaged when copying out of a broken archive (8b3861f4c, 01454251c)
+- Say "Already moved" when a Retry finds an item already at its destination (3a4f268ec)
+- Count items naturally in messages in every language, like "1 item" (0719a836b, 95aaefad5, 9a31ad42d, bf0b236a4)
+- Thin out a log line stuck repeating in a loop, so logs stop ballooning (1b7b96abd, fb0fc04d1)
+
+### Fixed
+
+- Fix a move losing a file when two items land on one name (ff1881ce2)
+- Fix a copy or move into its own subfolder on a share filling up the share (82a3d36a5)
+- Fix "Overwrite older" or "Overwrite smaller" silently skipping a file when a share blipped (567709ad0)
+- Fix overwriting or deleting a file inside a zip silently deleting entries hidden under it (345624c42, e2e4a4595)
+- Fix a cross-disk move of two same-named items under Rename stopping with "source not found" (066098dac)
+- Fix a copy failing when a share drops right as it starts, instead of waiting for it (316d26ef6)
+- Fix a zip edit interrupted by a dropped share not saying where the original went, or leaving temp files behind
+  (ea7714174, 2825029ae, 6d6d37cc7, 403d97187)
+- Fix a refused swap on a share putting the old file back over a new one that did land (ecf53f56c, d4de9466e)
+- Fix a move into a zip saying everything moved when an original couldn't be removed (a12dc09f1)
+- Fix copying a file and a folder of one name into a zip refusing the whole edit instead of asking (bc3415c26)
+- Fix a drag that lists the same file twice refusing the whole copy (168378bbc, 8f65cc973)
+- Fix a drag from an app that doesn't deliver its files crashing Cmdr (669dfe08d)
+- Fix Cmdr crashing when a drive disappears while a folder on it is being read (17107abc1)
+- Fix opening a file inside a password-protected zip or 7z (Enter, F3, or "Open with") not asking for the password
+  (c28f057e5, fb892d1de, 9475bd4d0, 5659575d2, cf743c5c7)
+- Fix a wrong password on a 7z made by 7-Zip calling the archive damaged instead of asking again (19bfa6b33, ecc5fbf56)
+- Fix a copy or F3 out of a 7z or compressed tar giving you the wrong file when two entries share a name (68dd88ae6,
+  4823c161b)
+- Fix closing the viewer or cancelling a copy out of a big archive leaving Cmdr decoding in the background (03086e1f2)
+- Fix a `.tar.zst` made of several frames losing everything after the first (0472c66b8)
+- Fix a damaged `.tar.gz` or `.tar.zst` reading as a connection problem (cfd3aaf37)
+- Fix Full and Brief views not reaching rows past about 1.4 million in one folder (a74f2423c, 5f28f9efb)
+- Fix typed hidden shares like `smb://server/C$` saying "Share not found" (906906627, 869501ab4)
+- Fix an address with a folder after the share, like `smb://nas/share/docs`, failing to connect (dad1c7742)
+- Fix an SMB share on a bare server name like `DS718` never getting its direct connection (2fb907818)
+- Fix share lists ignoring the network timeout and share cache settings (6109a674b)
+- Fix an SMB folder move failing on Retry after the NAS dropped mid-rename (3a4f268ec, fb22de55e)
+- Fix a Windows share folder not listing when one name in it wasn't valid UTF-16 (359a39f11)
+- Fix `..` at the root of a zip on a share jumping to the server's share list (307075920)
+- Fix a hung NAS mount freezing Cmdr near a zip or a git repo, or piling up stuck threads (b1654ba77, 02ab0d94b)
+- Fix an NFS server that refuses this Mac showing macOS privacy advice instead of saying so, with a way to connect
+  through Servers (d890875af, 0efa4eda9, dcbc91e61)
+- Fix a QNAP NFS share not opening by its full path (53eb7e50e)
+- Fix Cmdr asking for Keychain access at launch for a share you hadn't opened yet (e3eb42f4c)
+- Fix a multi-GB copy to an MTP device starting over at 100%, or being sent three times (859f375f1, 6db4bd55f,
+  2701e3041)
+- Fix a file added on an MTP phone vanishing when a folder reload finished (9f1603235)
+- Fix restic repos on SFTP, WebDAV, S3, or a phone not opening their snapshots (d264e10b5)
+- Fix "Forget backup password" leaving a second saved copy of it (712e9b383)
+- Fix the drive index going stale after macOS dropped file change events, or looping through a folder link on a NAS
+  (243ef477c, 75b4473ce)
+- Fix semantic photo search staying on an outdated model forever (43da92d34, 42e5e9a0e, 74140ee23, 3f4fe9396)
+- Fix Settings > Image indexing never listing connected network drives (fda0afb0d)
+- Fix a git repo nested in another repo showing the outer one's branch and status (a12a1166a)
+- Fix ↑/↓ rename chains and agent renames changing a file's extension without asking (c6627ebc9, cba2d1e15)
+- Fix Enter in New folder or New file doing nothing, or accepting a clashing name, right after fixing a bad name
+  (c049599da, 0acf17ab0)
+- Fix Home, End, Page Up, and Page Down scrolling the list during a rename instead of moving the caret (e2947475e,
+  d4f01b86d)
+- Fix a held Backspace that emptied a filter going on to climb the folder tree (120c8607b)
+- Fix a drag started right after a drop losing its drag image (e6305cd53)
+- Fix the viewer saying "stopped responding" for every failed image or PDF load (b9e02ee12, cf31b1952, 143b44fd3)
+- Fix an AI-proposed copy or move between two local drives refusing two files it had renamed apart (ac79f4460,
+  dccd323a2)
+- Fix Ask Cmdr's background check-ins retrying a refusing AI provider every 15 minutes, and say so in the status corner
+  (5585ac980, 8fa6c6132, 9ee10af41, 3287d780b, d23f185fc, 632d0e5b3, 455043f11)
+- Fix Ask Cmdr blaming the AI provider when Cmdr couldn't save or load a chat (c47517034, 19448ca0e)
+- Fix "Tell me about this" calling system files your own documents, and its card shifting as facts arrive (d9382d057,
+  dd948615b, b843a05cb, 6ac92a56d)
+- Fix `.epub` files showing a blank icon with "Use app icons for documents" on (cab8e6fe2)
+- Fix the text-size slider making Settings jump, and toggles overlapping labels in a narrow Settings window (39d2b6383,
+  dfc71a945, d3da98d0c)
+- Fix Full view's Ext, Size, and date columns cutting off at text sizes other than 100% (dacf405de)
+- Fix error reports including the name of the item under the cursor and a few other paths (fb5f13783, 49cec976b,
+  727a4384e, e7eb1ce8a, 0162282ae)
+- Fix Linux missing standard folders, including translated ones like `~/Dokumente` (ab0c97128, 8a8974620, 81c308120,
+  df52ca2ec)
+- Fix `smb3` mounts on Linux being treated as local disks (d3d8cfa43)
+
+### Security
+
+- Stop a server's link from disguising another host's name in the sign-in prompt: CVSS v4.0 2.1 (low), Cmdr
+  0.58.0–0.62.0 (95d4bbfb2)
+- Keep Cmdr's private files, like the MCP token, readable only by you even when their folder is shared: CVSS v4.0 2.0
+  (low), Cmdr 0.23.0–0.62.0 (ceec75ee2)
+
+### Non-app
+
+- Add a generated-sequences fuzzer for the write engine, which found most of this release's data-safety bugs, and fuzz
+  the RAR reader (13195ad81, d611eea67, a2e402823, 0bee0e700, 0a45354f3, 9cbf99214, 790b0a0c7, 8a8c6d2a6, 3bd11336d,
+  9975571e5, 7a1365886, f499dbd58, 2b87be90e, 1c52fc346, 331e632d2, 8721c01f6, 81ccfc71b)
+- Keep all the API server's stored data in Cloudflare's EU jurisdiction (76940881d, c4319a926)
+- Put the analytics dashboard behind Cloudflare Access only (a4a0adb4b, 5f06e2785, 8d413158d)
+- Update to Tauri 2.13 and wry 0.58 (c208138c6)
+- Make cargo refuse crates younger than three days, and refresh lock files weekly (4f20963b4, 9ebfaaa27)
+- Back the website's SMB speed claim with a measured benchmark (e62aa5008, 7e121d96c, ee5d8a2d4)
+
 ## [0.62.0] - 2026-11-28
 
 I think this has been the biggest gap between two releases ever :) Anyway, my highlights:
