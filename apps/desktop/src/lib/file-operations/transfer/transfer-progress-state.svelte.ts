@@ -174,6 +174,7 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     trash: 'Trash',
     archive_edit: 'Archive edit',
     compress: 'Compress',
+    sync: 'Synchronize',
   }
   const operationLabel = operationLabelMap[config.operationType]
 

@@ -30,7 +30,8 @@ import type {
 /** Type of write operation. Mirrors the `WriteOperationType` enum in `bindings.ts`
  *  (the managed instant ops `rename` / `create_folder` / `create_file`, plus
  *  `archive_edit` — the zip mutation op — included). `tag` reaches the queue only as
- *  the reversal of a Finder-tag change; the change itself is instant. */
+ *  the reversal of a Finder-tag change; the change itself is instant. `sync` is one
+ *  synchronize run (copies, deletes, trashes, and set-asides between two folders). */
 export type WriteOperationType =
   | 'copy'
   | 'move'
@@ -42,12 +43,14 @@ export type WriteOperationType =
   | 'archive_edit'
   | 'compress'
   | 'tag'
+  | 'sync'
 
 /** Transfer-style operations that share the progress UI. `archive_edit` (a zip
  *  temp+rename rewrite) reports progress like a transfer, so it rides this set.
  *  `compress` packs sources into a NEW zip with distinct backend identity and
- *  phase-specific source/output byte progress. */
-export type TransferOperationType = 'copy' | 'move' | 'delete' | 'trash' | 'archive_edit' | 'compress'
+ *  phase-specific source/output byte progress. `sync` is a synchronize run: it reports
+ *  progress like a copy, over both folders. */
+export type TransferOperationType = 'copy' | 'move' | 'delete' | 'trash' | 'archive_edit' | 'compress' | 'sync'
 
 /** Phase of a write operation. */
 export type WriteOperationPhase =

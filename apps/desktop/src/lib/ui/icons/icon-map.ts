@@ -59,6 +59,7 @@ import IconPin from '~icons/lucide/pin'
 import IconPinOff from '~icons/lucide/pin-off'
 import IconPlay from '~icons/lucide/play'
 import IconPlus from '~icons/lucide/plus'
+import IconRefreshCw from '~icons/lucide/refresh-cw'
 import IconRotateCcw from '~icons/lucide/rotate-ccw'
 import IconRotateCw from '~icons/lucide/rotate-cw'
 import IconSearch from '~icons/lucide/search'
@@ -158,6 +159,7 @@ export const ICON_COMPONENTS = {
   'pin-off': IconPinOff,
   play: IconPlay,
   plus: IconPlus,
+  'refresh-cw': IconRefreshCw,
   'rotate-ccw': IconRotateCcw,
   'rotate-cw': IconRotateCw,
   search: IconSearch,

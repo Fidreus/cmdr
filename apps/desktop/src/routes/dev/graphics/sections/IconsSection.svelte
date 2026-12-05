@@ -73,6 +73,7 @@
         'pin-off': 'The "Unpin" row action on a pinned server, in the volume switcher row\'s submenu and the Servers list\'s row menu.',
         play: 'Resume control on a paused operation queue row and the progress dialog (resumes the operation).',
         plus: 'New-tab button at the right end of each pane\'s tab bar.',
+        'refresh-cw': 'Queue row of a synchronize run (two-way copy plus deletes).',
         'rotate-ccw': 'Reset-to-default button on a settings row.',
         'rotate-cw': 'Retry control for a timed-out volume refresh in the volume breadcrumb, and the "changed since indexing" (stale) file-icon image-index overlay.',
         search: 'Search-field leading icon in the settings sidebar and the shared query bar.',

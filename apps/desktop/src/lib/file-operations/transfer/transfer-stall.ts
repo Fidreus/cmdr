@@ -18,7 +18,7 @@
 
 import type { TransferActivity, TransferWaitReason } from '#lib/tauri-commands/index.js'
 import type { WriteOperationType } from '#lib/ipc/bindings.js'
-import type { SlowIncident } from '#lib/error-reporter/report-incident.js'
+import { slowOperationFor, type SlowIncident } from '#lib/error-reporter/report-incident.js'
 
 /**
  * How long the byte counter must be still before the dialog stops showing a
@@ -147,5 +147,10 @@ export function stallIncidentFor(
   operation: WriteOperationType,
   now: number = Date.now(),
 ): SlowIncident {
-  return { kind: 'slow', operation, since: now - stall.stillForSeconds * 1000, waitingOn: stall.reason }
+  return {
+    kind: 'slow',
+    operation: slowOperationFor(operation),
+    since: now - stall.stillForSeconds * 1000,
+    waitingOn: stall.reason,
+  }
 }

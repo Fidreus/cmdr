@@ -215,6 +215,7 @@ async fn cancel_answers_nothing() {
     let cancel = CancellationToken::new();
     let canceller = cancel.clone();
     drop(runtime().spawn(async move {
+        // allowed-test-sleep: the canceller's head start is the subject: the cancel must land mid-comparison (a silent stream never ends on its own)
         cmdr_fs::rt::time::sleep(Duration::from_secs(1)).await;
         canceller.cancel();
     }));

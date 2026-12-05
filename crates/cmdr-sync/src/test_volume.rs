@@ -14,6 +14,7 @@ use std::time::Duration;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::file_identity::FileId;
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
     BackendKind, InMemoryVolume, ListingProgress, StreamLength, Volume, VolumeError, VolumeReadStream,
 };
@@ -159,7 +160,7 @@ impl ScriptedVolume {
     }
 
     fn node_of(&self, resolved: &str) -> u64 {
-        let mut nodes = self.nodes.lock().expect("nodes");
+        let mut nodes = self.nodes.lock_ignore_poison();
         let next = nodes.len() as u64 + 1;
         *nodes.entry(resolved.to_owned()).or_insert(next)
     }

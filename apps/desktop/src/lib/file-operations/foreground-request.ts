@@ -32,6 +32,7 @@ const SHOWABLE_TYPES: Record<OperationSnapshot['operationType'], TransferOperati
   trash: 'trash',
   archive_edit: 'archive_edit',
   compress: 'compress',
+  sync: 'sync',
   rename: null,
   create_folder: null,
   create_file: null,

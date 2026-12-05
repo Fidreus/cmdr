@@ -354,6 +354,7 @@ async fn a_listing_that_goes_silent_is_unreadable_after_the_stall_limit() {
     let (tree, _) = walked.trees.unwrap();
     assert_eq!(tree.child_state(at(&tree, "dead")), ChildState::Unreadable);
     assert_eq!(tree.child_state(at(&tree, "fine")), ChildState::Read);
+    // allowed-test-sleep: virtual time (`start_paused`): one tick lets the dropped listing's task observe its drop, no wall-clock wait
     cmdr_fs::rt::time::sleep(Duration::from_millis(10)).await;
     assert_eq!(
         left.seen.listings_in_flight.load(Ordering::SeqCst),
@@ -374,6 +375,7 @@ async fn cancel_ends_the_walk_and_stops_the_listings_in_flight() {
     let cancel = CancellationToken::new();
     let canceller = cancel.clone();
     drop(runtime().spawn(async move {
+        // allowed-test-sleep: the canceller's head start is the subject: the cancel must land while a silent listing is in flight (virtual time, `start_paused`)
         cmdr_fs::rt::time::sleep(Duration::from_secs(5)).await;
         canceller.cancel();
     }));
@@ -387,6 +389,7 @@ async fn cancel_ends_the_walk_and_stops_the_listings_in_flight() {
     .await;
 
     assert!(matches!(walked.trees, Err(WalkError::Cancelled)));
+    // allowed-test-sleep: virtual time (`start_paused`): one tick lets the cancelled listing's task observe its drop, no wall-clock wait
     cmdr_fs::rt::time::sleep(Duration::from_millis(10)).await;
     assert_eq!(left.seen.listings_in_flight.load(Ordering::SeqCst), 0);
 }
