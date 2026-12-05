@@ -46,8 +46,8 @@ Rejected: a `FileEntry` per node (hundreds of bytes each, and fields a compariso
 - **Its own crate**, not a module of `cmdr-listing`: ⇧F2 needs only the classification, and the walk, content
   comparison, and profiles aren't a pane listing's concern. `cmdr-listing` depends on this crate, not the reverse.
 - **Only wire types derive serde and specta**: `NodeKind`, the options, `SyncSide`, `Verdict`, `SyncMode`, `PlanAction`,
-  the guard outcomes, and the profile types. The arenas never cross IPC; the app's session answers windows of rows built
-  from them.
+  the guard outcomes, the profile types, and the grid's (`view.rs`). The arenas never cross IPC; the app's session
+  answers windows of rows built from them.
 - **Flat-namespace names**: `bindings.ts` holds every wire type at the top level, so a generic one carries the prefix
   (`SyncSide`, `SyncWarning`, `SyncRoute`).
 - **Folders are `Equal` when both sides have them**: folder dates can't be set on S3, MTP, WebDAV, or ADB, so comparing
@@ -133,6 +133,28 @@ The plan's checks, before the confirmation (each refusal and warning is document
 
 The run's per-item check (the source and target as planned, just before each write) is the write engine's.
 
+## The view
+
+`view.rs` (contract: its module docs): the dialog's treegrid. The app's session holds one `SyncView` beside the trees
+and rows and answers a window of `SyncRow`s at a time.
+
+- **Total Commander's two filter groups, and a row needs both**: a direction (`→` left only or newer, `=`, `≠`, `←`) and
+  a presence (duplicates on both sides, singles on one). `≠` takes every verdict with no direction (differs, type
+  conflicts, unknown, pending content), so a pair the run won't touch by default still has a button that finds it.
+- **A folder shows for what it holds** (a match in its subtree), whatever its own verdict, so a match always has its
+  folders above it. Its own verdict counts too: an unreadable folder (`Unknown`) shows under `≠`.
+- **The counts ignore the filters** (a button says what it would show) and leave out folders both sides have: those are
+  always `Equal`, and counting them would bury the files that differ.
+- **The index, not a walk, answers a window**: `visible` (the shown rows' indexes, ascending) is rebuilt on a filter,
+  open-state, or verdict change, jumping over a hidden subtree by its precomputed end (`subtree_end`), so a rebuild
+  costs the shown rows plus one step per hidden subtree, and a window is a slice. Actions don't move it (the filters
+  read verdicts), so `set_action` answers a `span` of visible rows to redraw instead.
+- **A row's wire id is its index** (`SyncView::item` checks it), stable for the life of one classification; a
+  re-classify builds a new view and the dialog drops its window.
+- Every folder starts open, as TC's flat list does; the grid closes what the person closes.
+- **Known limit**: siblings come in the walk's listing order (classify's), not sorted, so a disk that lists in `readdir`
+  order shows that order; a sort would belong in the walk, before `add_children`.
+
 ## The walk
 
 `walk::walk_pair` (contract: `walk.rs`'s module docs). The decisions:
@@ -183,7 +205,7 @@ The run's per-item check (the source and target as planned, just before each wri
 
 ## The public surface
 
-Capped by `index-crate-isolation` (`index-crate-isolation-ceilings.go`): seven public modules, one per concern, whose
+Capped by `index-crate-isolation` (`index-crate-isolation-ceilings.go`): eight public modules, one per concern, whose
 wire types keep their module paths, and the vocabulary's items. Each module's entry points join the count as they land;
 a new item beyond those is argued here first.
 
@@ -192,6 +214,10 @@ a new item beyond those is argued here first.
   both ask it), and `summarize`, with their wire types `ActionRefusal`, `SyncSummary`, and `SummaryGroup`;
   `guards::check`; and the four profile list ops. Subtree walking, the filter's patterns, and the guard tallies stay
   private.
+- **The view adds a module and sixteen** (2026-12-05): the grid is a concern of its own, and pure, so the browser could
+  draw one. Its five wire types (`SyncShowFilters`, `SyncCounts`, `SyncEntry`, `SyncRow`, `SyncRowRange`), `SyncView`,
+  and the ten methods the app's session calls (`new`, `refresh`, `set_filters`, `set_expanded`, `filters`, `counts`,
+  `visible_count`, `item`, `span`, `rows`). The filter and count rules and the index stay private.
 - **The host half adds six**: `walk_pair` and what it answers (`WalkProgress`, `WalkError`), and `compare_contents` with
   its input and events (`ContentPair`, `ContentEvent`). The walk takes `CompareOptions` rather than an options type of
   its own (it reads `subfolders` and `include_hidden`), and the one-pair comparison stays private: the dialog only ever

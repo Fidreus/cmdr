@@ -79,6 +79,10 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "description": "Headline of a notice shown once: the multi-rename tool (renames many files at once by rules) remembers what its text fields held in earlier runs, and that file was damaged, so the history is empty now. \"Cmdr\" is the product name. Sentence case, no full stop. Avoid the words \"error\" and \"failed\". Pop-up notice (toast) in the corner of Cmdr's main window."
   },
+  "stateRecovery.syncProfiles.title": "Cmdr couldn’t read your saved sync profiles, so the list starts empty",
+  "@stateRecovery.syncProfiles.title": {
+    "description": "Headline of a notice shown once: the file holding the person's saved profiles for Synchronize folders (the tool that makes two folders match; a profile remembers its two folders and settings) was damaged, so no profiles are saved now. \"Cmdr\" is the product name. Sentence case, no full stop. Avoid the words \"error\" and \"failed\". Pop-up notice (toast) in the corner of Cmdr's main window."
+  },
   "stateRecovery.launchDays.title": "Cmdr couldn’t read its record of the days you opened it, so the count starts over",
   "@stateRecovery.launchDays.title": {
     "description": "Headline of a notice shown once: Cmdr keeps a local, never-shared list of the days it was opened (it decides when to show a few tips), and that file was damaged, so the count starts from today. \"Cmdr\" is the product name. Sentence case, no full stop. Avoid the words \"error\" and \"failed\". Pop-up notice (toast) in the corner of Cmdr's main window."

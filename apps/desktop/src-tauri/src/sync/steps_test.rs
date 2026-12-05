@@ -1,0 +1,422 @@
+//! From plan to steps: a whole folder is one step and a partial one acts per row, a
+//! copy onto a file overwrites, a type replacement is a delete then a copy, deletes go
+//! per side's route, the set-aside folder is never acted on, and a remote source is
+//! bound to the walked node.
+
+use cmdr_operations::{
+    RemoteContent, SourceFingerprint, SyncDeleteHow, SyncSide as EngineSide, SyncStep, TargetExpectation,
+};
+use cmdr_sync::classify::classify;
+use cmdr_sync::model::{
+    CompareOptions, ItemId, NodeId, NodeKind, PlanAction, SyncMode, SyncNode, SyncPairs, SyncTree, SyncTreeBuilder,
+};
+use cmdr_sync::plan::{plan, set_action};
+use tokio_util::sync::CancellationToken;
+
+use super::facts::Side;
+use super::steps::{
+    CopyDraft, DeleteDraft, Drafts, bind_sources, draft, is_reserved, reserve_set_aside, set_aside_folder,
+    set_aside_stamp,
+};
+use super::test_support::{Disk, app};
+use super::wire::{SyncDeleteRoutes, SyncDeleteVia};
+
+/// One entry of a test tree: a file `(name, size, mtime)` or a folder with children.
+enum Spec {
+    File(&'static str, u64, u64),
+    Dir(&'static str, Vec<Spec>),
+}
+
+fn f(name: &'static str, size: u64, mtime: u64) -> Spec {
+    Spec::File(name, size, mtime)
+}
+
+fn d(name: &'static str, children: Vec<Spec>) -> Spec {
+    Spec::Dir(name, children)
+}
+
+fn tree(children: Vec<Spec>) -> SyncTree {
+    let mut builder = SyncTreeBuilder::new();
+    add(&mut builder, NodeId::ROOT, children);
+    builder.build()
+}
+
+fn add(builder: &mut SyncTreeBuilder, parent: NodeId, children: Vec<Spec>) {
+    let nodes: Vec<SyncNode> = children
+        .iter()
+        .map(|spec| match spec {
+            Spec::File(name, size, mtime) => SyncNode {
+                name: (*name).to_string(),
+                kind: NodeKind::File,
+                size: Some(*size),
+                mtime: Some(*mtime),
+            },
+            Spec::Dir(name, _) => SyncNode {
+                name: (*name).to_string(),
+                kind: NodeKind::Dir,
+                size: None,
+                mtime: None,
+            },
+        })
+        .collect();
+    let ids: Vec<NodeId> = builder.add_children(parent, nodes).expect("listed once").collect();
+    for (id, spec) in ids.into_iter().zip(children) {
+        if let Spec::Dir(_, grandchildren) = spec {
+            add(builder, id, grandchildren);
+        }
+    }
+}
+
+struct Planned {
+    left: SyncTree,
+    right: SyncTree,
+    pairs: SyncPairs,
+}
+
+fn planned(left: Vec<Spec>, right: Vec<Spec>, mode: SyncMode) -> Planned {
+    let (left, right) = (tree(left), tree(right));
+    let options = CompareOptions {
+        include_hidden: true,
+        ..CompareOptions::default()
+    };
+    let mut pairs = classify(&left, &right, &options);
+    plan(&mut pairs, mode);
+    reserve_set_aside(&mut pairs, &left, &right);
+    Planned { left, right, pairs }
+}
+
+impl Planned {
+    fn row(&self, path: &str) -> ItemId {
+        self.pairs
+            .iter()
+            .map(|(id, _)| id)
+            .find(|&id| self.path(id) == path)
+            .unwrap_or_else(|| panic!("no row at {path}"))
+    }
+
+    fn path(&self, id: ItemId) -> String {
+        let mut names = Vec::new();
+        let mut next = Some(id);
+        while let Some(at) = next {
+            let row = self.pairs.get(at);
+            let node = row
+                .left
+                .map(|n| self.left.node(n))
+                .or_else(|| row.right.map(|n| self.right.node(n)))
+                .expect("a side");
+            names.push(node.name.clone());
+            next = row.parent;
+        }
+        names.reverse();
+        names.join("/")
+    }
+
+    fn drafts(&self) -> Drafts {
+        draft(&self.pairs, &self.left, &self.right)
+    }
+}
+
+fn copies(drafts: &Drafts) -> Vec<(&str, bool)> {
+    drafts
+        .copies
+        .iter()
+        .map(|c| (c.rel_path.as_str(), c.overwrite))
+        .collect()
+}
+
+fn deletes(drafts: &Drafts) -> Vec<&str> {
+    drafts.deletes.iter().map(|d| d.rel_path.as_str()).collect()
+}
+
+#[test]
+fn a_folder_the_target_lacks_copies_as_one_step() {
+    let p = planned(
+        vec![d("photos", vec![f("a.jpg", 1, 10), d("raw", vec![f("b.raw", 2, 10)])])],
+        vec![],
+        SyncMode::UpdateRight,
+    );
+    let drafts = p.drafts();
+    assert_eq!(copies(&drafts), [("photos", false)]);
+    assert_eq!(drafts.copies[0].target, TargetExpectation::Absent);
+    assert_eq!(drafts.copies[0].seen.kind, NodeKind::Dir);
+}
+
+#[test]
+fn a_skipped_child_breaks_a_folder_into_its_rows() {
+    let mut p = planned(
+        vec![d(
+            "photos",
+            vec![f("a.jpg", 1, 10), f("b.jpg", 2, 10), d("empty", vec![])],
+        )],
+        vec![],
+        SyncMode::UpdateRight,
+    );
+    let b = p.row("photos/b.jpg");
+    set_action(&mut p.pairs, SyncMode::UpdateRight, b, PlanAction::Skip).expect("a skip");
+    assert_eq!(copies(&p.drafts()), [("photos/a.jpg", false), ("photos/empty", false)]);
+}
+
+#[test]
+fn a_copy_onto_a_file_overwrites_against_the_walked_target() {
+    let p = planned(
+        vec![d("docs", vec![f("a.txt", 5, 2_000)])],
+        vec![d("docs", vec![f("a.txt", 3, 1_000)])],
+        SyncMode::UpdateRight,
+    );
+    let drafts = p.drafts();
+    assert_eq!(copies(&drafts), [("docs/a.txt", true)]);
+    assert_eq!(
+        drafts.copies[0].target,
+        TargetExpectation::File {
+            size: Some(3),
+            modified: Some(1_000)
+        }
+    );
+    assert_eq!(drafts.copies[0].size_hint, Some(5));
+}
+
+#[test]
+fn a_mirror_deletes_a_folder_whole_and_files_one_by_one() {
+    let p = planned(
+        vec![f("keep.txt", 1, 1)],
+        vec![f("keep.txt", 1, 1), f("stale.txt", 4, 1), d("old", vec![f("x", 1, 1)])],
+        SyncMode::MirrorRight,
+    );
+    let drafts = p.drafts();
+    assert_eq!(deletes(&drafts), ["stale.txt", "old"]);
+    assert_eq!(drafts.deletes[1].target, TargetExpectation::Directory);
+    assert!(
+        drafts
+            .deletes
+            .iter()
+            .all(|d| d.side == cmdr_sync::model::SyncSide::Right)
+    );
+}
+
+#[test]
+fn a_type_replacement_is_a_delete_then_a_copy_into_the_empty_place() {
+    let p = planned(
+        vec![f("report", 1, 1)],
+        vec![d("report", vec![f("r1", 1, 1)])],
+        SyncMode::MirrorRight,
+    );
+    let drafts = p.drafts();
+    assert_eq!(copies(&drafts), [("report", false)]);
+    let copy = &drafts.copies[0];
+    assert_eq!(copy.target, TargetExpectation::Absent);
+    let replaced = copy.replaces.as_ref().expect("the folder goes first");
+    assert_eq!(
+        (replaced.rel_path.as_str(), &replaced.target),
+        ("report", &TargetExpectation::Directory)
+    );
+    assert!(drafts.deletes.is_empty(), "the replacement rides with its copy");
+}
+
+#[test]
+fn a_file_onto_a_folder_kept_in_part_is_held_back() {
+    let mut p = planned(
+        vec![f("report", 1, 1)],
+        vec![d("report", vec![f("r1", 1, 1), f("r2", 1, 1)])],
+        SyncMode::MirrorRight,
+    );
+    let r2 = p.row("report/r2");
+    set_action(&mut p.pairs, SyncMode::MirrorRight, r2, PlanAction::Skip).expect("a skip");
+    let drafts = p.drafts();
+    assert!(drafts.copies.is_empty());
+    assert_eq!(
+        deletes(&drafts),
+        ["report/r1"],
+        "the rows the person kept act on their own"
+    );
+    assert_eq!(drafts.held_back, 1);
+}
+
+#[test]
+fn the_set_aside_folder_is_never_acted_on() {
+    let p = planned(
+        vec![f("a", 1, 1)],
+        vec![d(".cmdr-sync", vec![d("deleted", vec![f("old", 1, 1)])])],
+        SyncMode::MirrorRight,
+    );
+    let reserved = p.row(".cmdr-sync/deleted/old");
+    assert!(is_reserved(&p.pairs, &p.left, &p.right, reserved));
+    assert_eq!(p.pairs.get(reserved).action, PlanAction::Nothing);
+    let drafts = p.drafts();
+    assert!(drafts.deletes.is_empty());
+    assert_eq!(copies(&drafts), [("a", false)]);
+}
+
+#[test]
+fn a_both_ways_plan_copies_each_way() {
+    let p = planned(
+        vec![f("left-only", 1, 1), f("newer-left", 1, 200)],
+        vec![f("right-only", 1, 1), f("newer-left", 1, 100)],
+        SyncMode::BothWays,
+    );
+    let drafts = p.drafts();
+    let froms: Vec<(&str, cmdr_sync::model::SyncSide)> =
+        drafts.copies.iter().map(|c| (c.rel_path.as_str(), c.from)).collect();
+    assert_eq!(
+        froms,
+        [
+            ("left-only", cmdr_sync::model::SyncSide::Left),
+            ("newer-left", cmdr_sync::model::SyncSide::Left),
+            ("right-only", cmdr_sync::model::SyncSide::Right)
+        ]
+    );
+}
+
+#[test]
+fn the_set_aside_folder_is_dated_and_filesystem_safe() {
+    let at: jiff::Timestamp = "2026-12-05T14:30:07Z".parse().expect("an instant");
+    let stamp = set_aside_stamp(at, jiff::tz::Offset::constant(1));
+    assert_eq!(stamp, "2026-12-05 153007");
+    assert_eq!(set_aside_folder(&stamp), ".cmdr-sync/deleted/2026-12-05 153007");
+}
+
+fn side_on(disk: &Disk, root: &str) -> Side {
+    Side {
+        volume_id: disk.id.clone(),
+        root: app(root),
+        volume: disk.volume.clone(),
+        route: None,
+    }
+}
+
+#[tokio::test]
+async fn deletes_take_each_side_s_route_and_remote_sources_bind_to_the_walked_node() {
+    let (left, right) = (Disk::new("steps-left"), Disk::new("steps-right"));
+    let drafts = Drafts {
+        copies: vec![CopyDraft {
+            from: cmdr_sync::model::SyncSide::Left,
+            rel_path: "docs/a.txt".to_string(),
+            overwrite: false,
+            seen: super::steps::Seen {
+                kind: NodeKind::File,
+                size: Some(5),
+                mtime: Some(1_000),
+            },
+            target: TargetExpectation::Absent,
+            size_hint: Some(5),
+            replaces: None,
+        }],
+        deletes: vec![
+            DeleteDraft {
+                side: cmdr_sync::model::SyncSide::Right,
+                rel_path: "old.txt".to_string(),
+                target: TargetExpectation::File {
+                    size: Some(1),
+                    modified: Some(1),
+                },
+                size_hint: Some(1),
+            },
+            DeleteDraft {
+                side: cmdr_sync::model::SyncSide::Left,
+                rel_path: "gone.txt".to_string(),
+                target: TargetExpectation::File {
+                    size: Some(1),
+                    modified: Some(1),
+                },
+                size_hint: Some(1),
+            },
+        ],
+        held_back: 0,
+    };
+    let routes = SyncDeleteRoutes {
+        left: SyncDeleteVia::Permanent,
+        right: SyncDeleteVia::KeepInDatedFolder,
+    };
+    #[allow(clippy::disallowed_methods, reason = "the test's own runtime")]
+    let runtime = tokio::runtime::Handle::current();
+    let (steps, left_out) = bind_sources(
+        drafts,
+        &side_on(&left, "/L"),
+        &side_on(&right, "/R"),
+        routes,
+        ".cmdr-sync/deleted/2026-12-05 153007",
+        &runtime,
+        &CancellationToken::new(),
+    )
+    .await
+    .expect("not cancelled");
+    assert_eq!(left_out, 0);
+    let hows: Vec<(&str, &SyncDeleteHow)> = steps
+        .iter()
+        .filter_map(|s| match s {
+            SyncStep::Delete { rel_path, how, .. } => Some((rel_path.as_str(), how)),
+            SyncStep::Copy { .. } => None,
+        })
+        .collect();
+    assert_eq!(
+        hows,
+        [
+            (
+                "old.txt",
+                &SyncDeleteHow::MoveAside {
+                    folder_rel_path: ".cmdr-sync/deleted/2026-12-05 153007".to_string()
+                }
+            ),
+            ("gone.txt", &SyncDeleteHow::Permanent),
+        ]
+    );
+    let copy = steps
+        .iter()
+        .find_map(|s| match s {
+            SyncStep::Copy { from, source, .. } => Some((from, source)),
+            SyncStep::Delete { .. } => None,
+        })
+        .expect("the copy");
+    assert_eq!(*copy.0, EngineSide::Left);
+    assert_eq!(
+        copy.1,
+        &SourceFingerprint::Remote {
+            normalized_path: cmdr_fs::name_fold::normalize_for_comparison("/L/docs/a.txt"),
+            content: RemoteContent::File {
+                size: Some(5),
+                modified: Some(1_000)
+            },
+        }
+    );
+}
+
+#[tokio::test]
+async fn a_cancel_before_the_source_check_binds_nothing() {
+    let dir = crate::test_support::TestDir::new("sync-steps-cancel");
+    let volume = cmdr_local::LocalPosixVolume::local_folder(
+        "Disk",
+        dir.to_str().expect("utf-8"),
+        cmdr_fs::volume::host::VolumeHost::detached(),
+    );
+    let local = Side {
+        volume_id: "sync-steps-local".to_string(),
+        root: crate::test_support::native_app_path(&dir),
+        volume: std::sync::Arc::new(volume),
+        route: None,
+    };
+    let drafts = Drafts {
+        copies: vec![CopyDraft {
+            from: cmdr_sync::model::SyncSide::Left,
+            rel_path: "a".to_string(),
+            overwrite: false,
+            seen: super::steps::Seen {
+                kind: NodeKind::File,
+                size: Some(1),
+                mtime: None,
+            },
+            target: TargetExpectation::Absent,
+            size_hint: None,
+            replaces: None,
+        }],
+        ..Drafts::default()
+    };
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+    #[allow(clippy::disallowed_methods, reason = "the test's own runtime")]
+    let runtime = tokio::runtime::Handle::current();
+    let routes = SyncDeleteRoutes {
+        left: SyncDeleteVia::Permanent,
+        right: SyncDeleteVia::Permanent,
+    };
+    let bound = bind_sources(drafts, &local, &local.clone(), routes, "x", &runtime, &cancel).await;
+    assert!(bound.is_none());
+}

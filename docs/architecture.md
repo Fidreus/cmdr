@@ -328,6 +328,8 @@ All under `apps/desktop/src-tauri/src/`.
 - `multi_rename/`: the Multi-Rename Tool's desktop host (the app's engine, volume media reads, the presets, last
   settings, history, and Results files) over `crates/cmdr-multi-rename`.
   `apps/desktop/src-tauri/src/multi_rename/CLAUDE.md`
+- `sync/`: Synchronize folders' desktop host (⌘S): the dialog's sessions (walk, grid, review, the plan as the write
+  engine's steps) and the profiles file, over `crates/cmdr-sync`. `apps/desktop/src-tauri/src/sync/CLAUDE.md`
 - `go_to_path/`: "Go to folder" backend: pure path resolution + fixed-cap recent-paths store. IPC in
   `commands/go_to_path.rs`
 - `recents/`: The persisted recents list all three of those keep (dedupe, cap, durable JSON file, quarantine). A

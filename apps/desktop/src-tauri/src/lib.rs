@@ -185,6 +185,8 @@ mod space_poller;
 mod spotlight;
 mod state_recovery;
 mod subprocess;
+// Synchronize folders (⌘S): the dialog's sessions and the profiles file.
+mod sync;
 mod system_events;
 // What the OS says about how things should look: accent, Display options, Liquid Glass, Text Size.
 mod system_look;
@@ -596,6 +598,8 @@ pub fn run() {
             multi_rename::preset_store::PRESETS.load(app.handle());
             multi_rename::app_files::LAST_SPEC.load(app.handle());
             multi_rename::app_files::FIELD_HISTORY.load_seeded(app.handle(), multi_rename::history::history_seed);
+            // Synchronize folders' saved profiles (`sync-profiles.json`).
+            sync::profile_store::PROFILES.load(app.handle());
 
             // Same for recent paths (Go to path dialog history).
             go_to_path::history::RECENT_PATHS.load(app.handle());

@@ -111,6 +111,8 @@ pub enum SlowOperation {
     ArchiveEdit,
     Compress,
     Tag,
+    /// A Synchronize folders run.
+    Sync,
 }
 
 /// Which side a stalled transfer is waiting on, from the backend's own classification.

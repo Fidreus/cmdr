@@ -60,6 +60,8 @@ pub mod servers;
 pub(crate) mod settled;
 pub mod sftp;
 pub mod smb_diagnostics;
+// Synchronize folders (⌘S): the dialog's sessions and profiles.
+pub mod sync;
 pub mod sync_status; // Has both macOS and non-macOS implementations
 pub mod usage;
 pub mod volume_sign_in; // Backend-neutral sign-in commands

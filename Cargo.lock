@@ -1424,6 +1424,7 @@ dependencies = [
  "cmdr-search",
  "cmdr-sftp",
  "cmdr-smb",
+ "cmdr-sync",
  "cmdr-update-manifest",
  "cmdr-update-trust",
  "cmdr-viewer",

@@ -265,6 +265,8 @@ pub enum StateFile {
     MultiRenameLastSettings,
     /// The multi-rename dialog's per-field history.
     MultiRenameFieldHistory,
+    /// `sync-profiles.json`: Synchronize folders' saved profiles.
+    SyncProfiles,
     /// `usage.json`, the days Cmdr was opened on.
     LaunchDays,
     /// `s3_known_places.json`: saved S3 accounts and bucket places.

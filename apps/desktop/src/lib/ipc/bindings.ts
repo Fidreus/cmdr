@@ -2559,6 +2559,102 @@ export const commands = {
    */
   saveMultiRenameLastSettings: (spec: MultiRenameSpec, presetId: string | null) =>
     __TAURI_INVOKE<void>('save_multi_rename_last_settings', { spec, presetId }),
+  /**
+   *  Opens a session comparing `left` and `right` and starts walking both trees.
+   *  Answers its id at once; `SyncWalkProgress` reports each side's totals, and
+   *  `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
+   *  when a side can't be resolved.
+   */
+  syncOpen: (left: SyncLocation, right: SyncLocation, mode: SyncMode, options: CompareOptions) =>
+    typedError<SyncOpened, SyncError>(__TAURI_INVOKE('sync_open', { left, right, mode, options })),
+  /**
+   *  Waits for the session's running walk or pass, then answers the grid's size and
+   *  counts and the plan's review. Without a comparison, why: `rootUnreadable`,
+   *  `tooLarge`, `cancelled`.
+   */
+  syncWaitReady: (sessionId: string) =>
+    typedError<SyncReady, SyncError>(__TAURI_INVOKE('sync_wait_ready', { sessionId })),
+  /**
+   *  Cancels the session's running walk, content pass, or source check. Answers
+   *  whether one was running.
+   */
+  syncCancel: (sessionId: string) => typedError<boolean, SyncError>(__TAURI_INVOKE('sync_cancel', { sessionId })),
+  /**
+   *  Ends the session (the dialog closed), cancelling its work. Answers whether it was
+   *  open.
+   */
+  syncClose: (sessionId: string) => __TAURI_INVOKE<boolean>('sync_close', { sessionId }),
+  // Visible rows `fromRow..fromRow + count` of the grid (at most 500).
+  syncGetRows: (sessionId: string, fromRow: number, count: number) =>
+    typedError<SyncRowsPage, SyncError>(__TAURI_INVOKE('sync_get_rows', { sessionId, fromRow, count })),
+  // Opens or closes a folder row. Answers the grid's new size.
+  syncSetExpanded: (sessionId: string, itemId: number, expanded: boolean) =>
+    typedError<SyncViewChanged, SyncError>(__TAURI_INVOKE('sync_set_expanded', { sessionId, itemId, expanded })),
+  /**
+   *  The show filters (`→ = ≠ ←`, duplicates, singles). Answers the grid's new size and
+   *  the counts.
+   */
+  syncSetFilters: (sessionId: string, filters: SyncShowFilters) =>
+    typedError<SyncViewChanged, SyncError>(__TAURI_INVOKE('sync_set_filters', { sessionId, filters })),
+  /**
+   *  The person's action for a row, cascading to a folder's subtree. Answers the
+   *  visible rows to draw again, or `actionRefused` with the plan's typed reason.
+   */
+  syncSetAction: (sessionId: string, itemId: number, action: PlanAction) =>
+    typedError<SyncActionChanged, SyncError>(__TAURI_INVOKE('sync_set_action', { sessionId, itemId, action })),
+  // Puts a row (and its subtree) back to the plan's action.
+  syncResetAction: (sessionId: string, itemId: number) =>
+    typedError<SyncActionChanged, SyncError>(__TAURI_INVOKE('sync_reset_action', { sessionId, itemId })),
+  /**
+   *  New mode and options: re-walks when Subfolders or hidden files changed, else
+   *  re-classifies (or only re-plans for a mode change). Waits for it, then answers
+   *  as `sync_wait_ready`. `busy` while a walk or pass runs.
+   */
+  syncSetOptions: (sessionId: string, mode: SyncMode, options: CompareOptions) =>
+    typedError<SyncReady, SyncError>(__TAURI_INVOKE('sync_set_options', { sessionId, mode, options })),
+  /**
+   *  Compares the content of every pair whose sizes match (Compare by content),
+   *  reporting `SyncContentProgress`. Cancel keeps what it settled. Answers as
+   *  `sync_wait_ready`.
+   */
+  syncCompareContents: (sessionId: string) =>
+    typedError<SyncReady, SyncError>(__TAURI_INVOKE('sync_compare_contents', { sessionId })),
+  /**
+   *  The confirmation: what a run would do in groups, the guards' refusals and
+   *  warnings, and how each side's deletes go, with each side's facts read now.
+   */
+  syncSummary: (sessionId: string) => typedError<SyncReview, SyncError>(__TAURI_INVOKE('sync_summary', { sessionId })),
+  /**
+   *  Runs the reviewed plan as one Sync operation (queue row, progress, pause,
+   *  cancel), reporting progress every `progressIntervalMs` (the transfer dialogs'
+   *  setting). `guardRefused` while the guards refuse it. Copies whose source changed
+   *  since the comparison are left out, and counted.
+   */
+  syncStart: (sessionId: string, initiator: Initiator, progressIntervalMs: number) =>
+    typedError<SyncStartedAnswer, SyncError>(
+      __TAURI_INVOKE('sync_start', { sessionId, initiator, progressIntervalMs }),
+    ),
+  // The saved profiles, top to bottom.
+  getSyncProfiles: () => __TAURI_INVOKE<SyncProfile[]>('get_sync_profiles'),
+  /**
+   *  Saves a profile at the end of the list; one with the same name is replaced where
+   *  it stands. Answers the list after, or `listFull` past `MAX_PROFILES`.
+   */
+  saveSyncProfile: (profile: SyncProfile) =>
+    typedError<SyncProfile[], ProfileSaveRefusal>(__TAURI_INVOKE('save_sync_profile', { profile })),
+  // Deletes a profile by id. No-op when it isn't there. Answers the list after.
+  deleteSyncProfile: (id: string) => __TAURI_INVOKE<SyncProfile[]>('delete_sync_profile', { id }),
+  /**
+   *  Renames a profile in place; another profile with that name is replaced (the
+   *  dialog asks first). No-op for an unknown id or an empty name. Answers the list after.
+   */
+  renameSyncProfile: (id: string, name: string) => __TAURI_INVOKE<SyncProfile[]>('rename_sync_profile', { id, name }),
+  /**
+   *  Move up / Move down: swaps a profile with its neighbor. No-op at that end of the
+   *  list or for an unknown id. Answers the list after.
+   */
+  moveSyncProfile: (id: string, direction: ProfileMove) =>
+    __TAURI_INVOKE<SyncProfile[]>('move_sync_profile', { id, direction }),
   // Moves a file or directory to the macOS Trash via NSFileManager.
   moveToTrash: (path: string, initiator: Initiator) =>
     typedError<null, MutationError>(__TAURI_INVOKE('move_to_trash', { path, initiator })),
@@ -6957,6 +7053,8 @@ export const events = {
   smbOsMountNoticeWithdrawn: makeEvent<SmbOsMountNoticeWithdrawn>('smb-os-mount-notice-withdrawn'),
   stateRecoveryQueued: makeEvent<StateRecoveryQueued>('state-recovery-queued'),
   suggestionsChanged: makeEvent<SuggestionsChanged>('suggestions-changed'),
+  syncContentProgress: makeEvent<SyncContentProgress>('sync-content-progress'),
+  syncWalkProgress: makeEvent<SyncWalkProgress>('sync-walk-progress'),
   systemTextSizeChanged: makeEvent<SystemTextSizeChanged>('system-text-size-changed'),
   tabContextAction: makeEvent<TabContextAction>('tab-context-action'),
   tagsSkipped: makeEvent<TagsSkipped>('tags-skipped'),
@@ -7369,6 +7467,38 @@ export type AccessNotice =
   | { kind: 'smbDirectSignatureRefused'; volumeId: string }
   // An offered update didn't carry Cmdr's signature, so nothing was installed.
   | { kind: 'updateNotGenuine'; version: string; check: SignatureCheck }
+
+// Why `set_action` left a row as it was. Typed, so the dialog words it.
+export type ActionRefusal =
+  // The mode only compares.
+  | { type: 'compareOnly' }
+  /**
+   *  The mode never writes that side (`UpdateRight` and `MirrorRight` leave the
+   *  left alone).
+   */
+  | {
+      type: 'sideNotWritten'
+      // The side the action would write.
+      side: SyncSide
+    }
+  /**
+   *  The mode never deletes (`BothWays`, `UpdateRight`), and this action would:
+   *  a delete, or a copy that replaces an entry of another kind.
+   */
+  | { type: 'modeNeverDeletes' }
+  // The side the action reads or deletes has no entry here.
+  | {
+      type: 'noEntry'
+      // The side without one.
+      side: SyncSide
+    }
+  // A delete of a pair the comparison couldn't see into.
+  | { type: 'unknownEntry' }
+  /**
+   *  `Nothing` and `Undecided` are the plan's words, not choices; setting a row
+   *  back to its `default_action` is always taken.
+   */
+  | { type: 'notAChoice' }
 
 /**
  *  The footer's actions: the ones that show, and the rest behind "More", each
@@ -9344,6 +9474,21 @@ export type CommitCountPass =
   // Nothing to count: the listing is gone, or every row already has its count.
   | { type: 'nothingToCount' }
 
+// What makes two files with the same name count as equal.
+export type CompareBy =
+  /**
+   *  Same size and modification times within the tolerance; otherwise the newer
+   *  copy wins.
+   */
+  | 'dateAndSize'
+  // Same size. Dates are ignored, so no side is ever newer.
+  | 'sizeOnly'
+  /**
+   *  Same bytes, read in full. Pairs whose sizes match stay
+   *  [`Verdict::ContentPending`] until the content pass reaches them.
+   */
+  | 'content'
+
 // Why a comparison didn't answer. Typed, so the frontend never reads a message.
 export type CompareDirectoriesError =
   // A pane's listing is no longer cached (its pane moved on).
@@ -9403,6 +9548,36 @@ export type CompareDirectoriesResult = {
    *  Publication latency is irrelevant.
    */
   settled: boolean
+}
+
+/**
+ *  How a comparison runs. `subfolders` and `include_hidden` decide what the walk
+ *  reads, so changing either re-walks; the rest only re-classify the trees in hand.
+ */
+export type CompareOptions = {
+  // What makes two files equal.
+  by?: CompareBy
+  // How far apart two times may be and still count as the same, in seconds.
+  toleranceSecs?: number
+  /**
+   *  Two times exactly one hour apart (within the tolerance) count as the same: a
+   *  FAT drive stores local time, so a daylight-saving change shifts every file.
+   */
+  ignoreHourShift?: boolean
+  /**
+   *  Seconds added to every right-side time before comparing, for a side whose
+   *  clock runs off (a camera card, an MTP phone in another time zone).
+   */
+  timeOffsetSecs?: number
+  // Compare the whole trees; off, only the two roots' own entries.
+  subfolders?: boolean
+  /**
+   *  Include hidden entries (dot-names and the platform's hidden flag). OS junk
+   *  (`.DS_Store`, `._` sidecars) stays out either way.
+   */
+  includeHidden?: boolean
+  // Which names take part.
+  filter?: NameFilter
 }
 
 // How a fresh archive is encrypted. Absent means not encrypted.
@@ -12476,6 +12651,52 @@ export type GoToPathResolution =
       kind: 'invalid'
       // Why, for the log only.
       reason: string
+    }
+
+// What the guards found: the plan runs only with no refusals.
+export type GuardOutcome = {
+  // What stops the run.
+  refusals: GuardRefusal[]
+  // What the confirmation shows alongside.
+  warnings: SyncWarning[]
+}
+
+// Why a plan can't run. Typed, so the frontend words it.
+export type GuardRefusal =
+  // The run would delete more of one side than the limit allows.
+  | {
+      type: 'tooManyRemovals'
+      // The side losing entries.
+      side: SyncSide
+      // How many entries the run deletes there.
+      removing: number
+      // How many entries that side holds.
+      total: number
+      // The limit it passed, in percent.
+      limitPercent: number
+    }
+  /**
+   *  A mirror from an empty root would delete everything on the other side,
+   *  the classic unplugged-drive accident.
+   */
+  | {
+      type: 'emptySideWouldMirror'
+      // The empty side.
+      side: SyncSide
+    }
+  // The run writes to a side that takes no writes.
+  | {
+      type: 'readOnlyTarget'
+      // The side it would write to.
+      side: SyncSide
+    }
+  // The run writes into an archive or a snapshot.
+  | {
+      type: 'rootInsideRoute'
+      // The side it would write to.
+      side: SyncSide
+      // What serves that root.
+      route: SyncRoute
     }
 
 // The ids the add form fills "User ID", "Group ID", and "Other group IDs" with.
@@ -16899,6 +17120,17 @@ export type NameClassTally = {
 }
 
 /**
+ *  Which names a comparison looks at, Total Commander style: `*.txt|*.bak` patterns
+ *  with `*` and `?`. An empty `include` takes every name; `exclude` wins over it.
+ */
+export type NameFilter = {
+  // Patterns a name must match one of; empty takes every name.
+  include?: string[]
+  // Patterns that leave a name out.
+  exclude?: string[]
+}
+
+/**
  *  Where the pane's cursor and selection land after a quick-filter change, in
  *  the new row space.
  */
@@ -17207,6 +17439,18 @@ export type NfsMountSource = {
   // The export's path on the server, `/share/Public`.
   export: string
 }
+
+/**
+ *  What an entry is. A symlink is a leaf: a sync never follows one, it compares and
+ *  copies the link itself.
+ */
+export type NodeKind =
+  // A regular file.
+  | 'file'
+  // A folder.
+  | 'dir'
+  // A symbolic link, whatever it points at.
+  | 'symlink'
 
 // What answered instead of an AI API. The UI words each in its own translated copy.
 export type NonApiAnswer =
@@ -18576,6 +18820,30 @@ export type PhaseRecord = {
   stats: [string, string][]
 }
 
+/**
+ *  What a run does with one pair. A copy onto an existing target is an overwrite
+ *  (it replaces the target, like F5's Overwrite); a copy over a
+ *  [`Verdict::TypeConflict`] deletes the target first, then copies.
+ */
+export type PlanAction =
+  // Nothing to do: equal, or the mode leaves this pair alone.
+  | 'nothing'
+  // Copy the left entry to the right.
+  | 'copyToRight'
+  // Copy the right entry to the left.
+  | 'copyToLeft'
+  // Delete the left entry.
+  | 'deleteLeft'
+  // Delete the right entry.
+  | 'deleteRight'
+  // The user chose to leave a pair the plan would have acted on.
+  | 'skip'
+  /**
+   *  The plan can't choose (an unknown or conflicting pair in a two-way mode);
+   *  the run leaves it until the user picks.
+   */
+  | 'undecided'
+
 // One section with its rows, in display order.
 export type PlannedSection = {
   // Which section.
@@ -18833,6 +19101,22 @@ export type PreviewRow = {
    */
   warning: PortabilityWarning | null
 }
+
+// Which way Move up / Move down takes a profile in the list.
+export type ProfileMove =
+  // Toward the top.
+  | 'up'
+  // Toward the bottom.
+  | 'down'
+
+// Why a save didn't change the list. Typed, so the dialog words it.
+export type ProfileSaveRefusal =
+  // The list holds `max` profiles already, and this name is a new one.
+  {
+    type: 'listFull'
+    // The cap ([`MAX_PROFILES`]).
+    max: number
+  }
 
 /**
  *  What an operation had done at the moment it stopped, so the copy can say how
@@ -23333,6 +23617,8 @@ export type SlowOperation =
   | 'archive_edit'
   | 'compress'
   | 'tag'
+  // A Synchronize folders run.
+  | 'sync'
 
 // Which side a stalled transfer is waiting on, from the backend's own classification.
 export type SlowWaitingOn = 'destination' | 'source' | 'unknown'
@@ -23867,6 +24153,8 @@ export type StateFile =
   | 'multi_rename_last_settings'
   // The multi-rename dialog's per-field history.
   | 'multi_rename_field_history'
+  // `sync-profiles.json`: Synchronize folders' saved profiles.
+  | 'sync_profiles'
   // `usage.json`, the days Cmdr was opened on.
   | 'launch_days'
   // `s3_known_places.json`: saved S3 accounts and bucket places.
@@ -24186,6 +24474,371 @@ export type SuggestionsChanged = {
   reason: SuggestionChange
 }
 
+/**
+ *  One group of the confirmation: how many files (and symlinks), folders, and
+ *  bytes it moves or removes.
+ */
+export type SummaryGroup = {
+  // Files and symlinks.
+  files: number
+  // Folders.
+  folders: number
+  // The files' bytes, where known.
+  bytes: number
+}
+
+/**
+ *  What an action change touched: the visible rows to draw again (the row, its
+ *  subtree, and any folder above it a copy pulled along).
+ */
+export type SyncActionChanged = {
+  // The rows to draw again.
+  changed: SyncRowRange
+  // How many rows the grid shows (unchanged by an action; for the window's bounds).
+  totalRows: number
+}
+
+// The content pass moved on. At most every 250 ms, and once when it ends.
+export type SyncContentProgress = {
+  // The session comparing.
+  sessionId: string
+  // Pairs settled so far.
+  settled: number
+  // Pairs the pass compares in all.
+  total: number
+  // Bytes compared so far, per side.
+  bytes: number
+  // The pass ended (done or cancelled).
+  done: boolean
+}
+
+/**
+ *  How many items each show button covers, whatever the filters are. Folders both
+ *  sides have aren't counted.
+ */
+export type SyncCounts = {
+  // `→` items.
+  leftToRight: number
+  // `=` items.
+  equal: number
+  // `≠` items.
+  differs: number
+  // `←` items.
+  rightToLeft: number
+  // Items on both sides.
+  duplicates: number
+  // Items on one side.
+  singles: number
+  // Items whose content the content pass hasn't settled yet (part of `differs`).
+  contentPending: number
+}
+
+// How each side's deletes go.
+export type SyncDeleteRoutes = {
+  // The left side's.
+  left: SyncDeleteVia
+  // The right side's.
+  right: SyncDeleteVia
+}
+
+// How a run takes an item away on one side.
+export type SyncDeleteVia =
+  // To the OS trash: the side has one.
+  | 'trash'
+  // Gone for good: no trash, and the setting says so (`sync.noTrashTarget`).
+  | 'permanent'
+  /**
+   *  Moved into `.cmdr-sync/deleted/<date time>/` under that side's folder: no
+   *  trash, and the setting keeps them.
+   */
+  | 'keepInDatedFolder'
+
+// One side's entry in a grid row.
+export type SyncEntry = {
+  // Its name as that side lists it (a folded pair can differ in case or form).
+  name: string
+  // Its size in bytes, when known. Folders carry none.
+  size: number | null
+  // Its modification time in seconds since the Unix epoch, when known.
+  mtime: number | null
+  // What it is.
+  kind: NodeKind
+}
+
+// Why a sync session command didn't answer.
+export type SyncError =
+  /**
+   *  No session has that id: the dialog closed it, the main window closed, or
+   *  newer sessions pushed it out.
+   */
+  | { type: 'sessionNotFound' }
+  /**
+   *  The first comparison hasn't finished, or ended without trees (cancelled or
+   *  refused): wait for it, or open again.
+   */
+  | { type: 'notReady' }
+  // A walk or content pass is running; cancel it or wait for it first.
+  | { type: 'busy' }
+  /**
+   *  The person cancelled the walk or the content pass. A content pass keeps the
+   *  pairs it settled; a cancelled re-walk keeps the comparison that was there.
+   */
+  | { type: 'cancelled' }
+  // No volume answers for that side's id (unplugged, disconnected).
+  | {
+      type: 'volumeNotFound'
+      // Which side.
+      side: SyncSide
+    }
+  // That side's folder can't be listed: missing, a file, refused, or silent.
+  | {
+      type: 'rootUnreadable'
+      // Which side.
+      side: SyncSide
+      // What the volume answered.
+      error: VolumeError
+    }
+  // That side's path isn't a folder path Cmdr can read.
+  | {
+      type: 'invalidPath'
+      // Which side.
+      side: SyncSide
+    }
+  // That side holds more entries than one comparison can (over four billion).
+  | {
+      type: 'tooLarge'
+      // Which side.
+      side: SyncSide
+    }
+  /**
+   *  The row id names no row of this comparison (a stale window after a
+   *  re-compare).
+   */
+  | { type: 'unknownItem' }
+  // The plan's rules refuse that action for the row.
+  | {
+      type: 'actionRefused'
+      // Why.
+      refusal: ActionRefusal
+    }
+  /**
+   *  The row is inside `.cmdr-sync`, the folder a run keeps set-aside files in,
+   *  which a sync never acts on.
+   */
+  | { type: 'setAsideFolder' }
+  /**
+   *  The plan can't run: the guards refuse it. The person changes the plan or
+   *  the options.
+   */
+  | {
+      type: 'guardRefused'
+      // Every refusal, in the guards' order.
+      refusals: GuardRefusal[]
+    }
+  // Nothing in the plan copies or deletes anything.
+  | { type: 'nothingToDo' }
+  // The write engine refused the run before anything was queued.
+  | {
+      type: 'couldntStart'
+      // The engine's typed refusal.
+      error: WriteOperationError
+    }
+  // The worker failed; `detail` is log text only.
+  | {
+      type: 'internal'
+      // For the log.
+      detail: string
+    }
+
+/**
+ *  A folder a profile names: the volume and the path on it, as the frontend's
+ *  pane location spells them.
+ */
+export type SyncLocation = {
+  // The volume's id.
+  volumeId: string
+  // The folder's path on that volume.
+  path: string
+}
+
+// Which way a run moves files.
+export type SyncMode =
+  // Show the differences; plan nothing.
+  | 'compareOnly'
+  // Newer and missing files both ways. Never deletes.
+  | 'bothWays'
+  // Newer and missing files left to right. Never deletes, never touches the left.
+  | 'updateRight'
+  /**
+   *  Make the right an exact copy of the left: copies, overwrites, and deletes
+   *  what the left lacks. Never touches the left.
+   */
+  | 'mirrorRight'
+
+/**
+ *  A session `sync_open` started: its walk runs on, and `sync_wait_ready` hears how
+ *  it ended.
+ */
+export type SyncOpened = {
+  // The session's id, for every other sync command.
+  sessionId: string
+}
+
+/**
+ *  One saved profile. Each folder is optional: a profile without one keeps the
+ *  pane's current folder on that side.
+ */
+export type SyncProfile = {
+  // Stable across renames and moves.
+  id: string
+  // What the user called it.
+  name: string
+  // The left folder, if the profile fixes one.
+  left?: SyncLocation | null
+  // The right folder, if the profile fixes one.
+  right?: SyncLocation | null
+  // Which way it syncs.
+  mode: SyncMode
+  // How it compares, the time offset included.
+  options?: CompareOptions
+}
+
+// A comparison ready to show: the grid's size and counts, and the plan's review.
+export type SyncReady = {
+  // How many rows the grid shows under the current filters and open folders.
+  totalRows: number
+  // How many items each show button covers.
+  counts: SyncCounts
+  // What a run would do, and what the guards say about it.
+  review: SyncReview
+}
+
+/**
+ *  The confirmation's numbers: what a run would do in groups, what the guards
+ *  refuse and warn about, and how each side's deletes go.
+ *
+ *  A delete set aside into the dated folder counts in the summary's `trash_*`
+ *  group (it can be taken back), and the guards give it no permanent-delete
+ *  warning; `deletes` tells the two apart.
+ */
+export type SyncReview = {
+  // The plan in the confirmation's groups.
+  summary: SyncSummary
+  // Refusals stop the run; warnings show as groups.
+  guards: GuardOutcome
+  // How each side's deletes go.
+  deletes: SyncDeleteRoutes
+}
+
+/**
+ *  A route that serves a root instead of the drive under it. A sync refuses to
+ *  write into any of them; the host maps `cmdr_fs`'s `RoutedKind` here (an
+ *  archive inside a snapshot is an `Archive`).
+ */
+export type SyncRoute =
+  // Inside a `.zip` or other archive.
+  | 'archive'
+  // Inside a repo's virtual `.git` trees.
+  | 'git'
+  // Inside a restic repo's snapshots.
+  | 'restic'
+
+// One row of the grid, everything the dialog draws for it.
+export type SyncRow = {
+  // The pair's id for the session's commands (`sync_set_action`, `sync_set_expanded`).
+  itemId: number
+  // How many folders up to the roots; the roots' own entries are 0.
+  depth: number
+  // Either side is a folder, so the row opens and closes.
+  isFolder: boolean
+  // The folder's rows show under it.
+  expanded: boolean
+  // Opening it shows something: a row under it passes the filters.
+  hasChildren: boolean
+  // The name to show: the left side's, else the right's.
+  name: string
+  // The left entry, when the left has one.
+  left: SyncEntry | null
+  // The right entry, when the right has one.
+  right: SyncEntry | null
+  // What the pair is.
+  verdict: Verdict
+  // What the run will do.
+  action: PlanAction
+  // What the plan chose before the person changed anything.
+  defaultAction: PlanAction
+  // The person changed this row (`action` isn't `default_action`).
+  userChanged: boolean
+  // The plan couldn't choose, and the run leaves it until the person does.
+  isUndecided: boolean
+}
+
+/**
+ *  A run of visible rows, `from` up to but not including `to`: what changed and
+ *  needs drawing again.
+ */
+export type SyncRowRange = {
+  // The first visible row.
+  from: number
+  // One past the last.
+  to: number
+}
+
+// One window of the grid.
+export type SyncRowsPage = {
+  // How many rows the grid shows in all.
+  totalRows: number
+  // The window's rows, in order.
+  rows: SyncRow[]
+}
+
+/**
+ *  Which rows the grid shows: Total Commander's show buttons. A row shows when its
+ *  direction's button AND its presence's button are on.
+ */
+export type SyncShowFilters = {
+  // `→`: only the left has it, or the left copy is newer.
+  leftToRight: boolean
+  // `=`: equal by the comparison asked for.
+  equal: boolean
+  /**
+   *  `≠`: different with no newer side, a type conflict, unknown, or content not
+   *  compared yet.
+   */
+  differs: boolean
+  // `←`: only the right has it, or the right copy is newer.
+  rightToLeft: boolean
+  // Present on both sides.
+  duplicates: boolean
+  // Present on one side only.
+  singles: boolean
+}
+
+// The two panes, as a sync names them.
+export type SyncSide =
+  // The left pane's root.
+  | 'left'
+  // The right pane's root.
+  | 'right'
+
+// A run the write engine took.
+export type SyncStartedAnswer = {
+  // The run's operation: its queue row, progress, pause, and cancel.
+  operationId: string
+  /**
+   *  The operations its parts journal as, in apply order, for an undo of the
+   *  whole run.
+   */
+  partOperationIds: string[]
+  /**
+   *  Copies left out because their source changed (or went) since the
+   *  comparison: the run copies only what the person reviewed.
+   */
+  changedSinceComparison: number
+  // Copies that can't land: a file onto a folder the person kept part of.
+  heldBack: number
+}
+
 // Sync status for a file in a cloud-synced folder (Dropbox, iCloud, etc.).
 export type SyncStatus =
   | 'synced'
@@ -24195,6 +24848,99 @@ export type SyncStatus =
   | 'downloading'
   // Not a cloud file or status cannot be determined.
   | 'unknown'
+
+/**
+ *  What a plan does, grouped for the confirmation step. Each row with a copy or a
+ *  delete counts in exactly one group.
+ */
+export type SyncSummary = {
+  /**
+   *  Copies that replace a NEWER target (the verdict said the target was
+   *  newer). Shown first.
+   */
+  olderOverwritesNewer: SummaryGroup
+  // Copies that replace a target that isn't newer, or one of another kind.
+  overwrites: SummaryGroup
+  // Copies to the right where it has nothing.
+  copiesToRight: SummaryGroup
+  // Copies to the left where it has nothing.
+  copiesToLeft: SummaryGroup
+  // Deletes on the left that go to its trash.
+  trashLeft: SummaryGroup
+  // Deletes on the right that go to its trash.
+  trashRight: SummaryGroup
+  // Deletes on the left with no trash to go to.
+  permanentLeft: SummaryGroup
+  // Deletes on the right with no trash to go to.
+  permanentRight: SummaryGroup
+  // Rows the plan couldn't choose for, which the run leaves alone.
+  undecided: number
+}
+
+// The grid after a filter or folder change.
+export type SyncViewChanged = {
+  // How many rows the grid shows now.
+  totalRows: number
+  // How many items each show button covers.
+  counts: SyncCounts
+}
+
+/**
+ *  A side's walk moved on: its running totals. At most every 100 ms per side, and
+ *  once when the side ends.
+ */
+export type SyncWalkProgress = {
+  // The session walking.
+  sessionId: string
+  // Which side.
+  side: SyncSide
+  // Folders found.
+  folders: number
+  // Files and symlinks found.
+  files: number
+  // Their listed sizes, summed.
+  bytes: number
+  // Folders that couldn't be read.
+  unreadable: number
+}
+
+// Something the confirmation shows before a run, which doesn't stop it.
+export type SyncWarning =
+  /**
+   *  That side's dates are upload times (S3): date comparisons there mean
+   *  little, and Size only is the safer choice.
+   */
+  | {
+      type: 's3DatesAreUploadTimes'
+      // The side whose dates are upload times.
+      side: SyncSide
+    }
+  /**
+   *  Copies that replace a NEWER target with an older source (a user's override,
+   *  or a mirror). Shown first.
+   */
+  | {
+      type: 'olderOverwritesNewer'
+      // How many copies do.
+      count: number
+    }
+  // Deletes on a side with no trash, which can't be taken back.
+  | {
+      type: 'permanentDeletes'
+      // The side without a trash.
+      side: SyncSide
+      // How many entries go.
+      count: number
+    }
+  /**
+   *  Folders the walk couldn't read: their pairs are unknown, and the run
+   *  leaves them alone.
+   */
+  | {
+      type: 'unreadableFolders'
+      // How many folders, both sides together.
+      count: number
+    }
 
 // The OS accent color, as `get_accent_color` answers it and `accent-color-changed` carries it.
 export type SystemAccent = {
@@ -25919,6 +26665,40 @@ export type ValidationError =
    *  driver refuses or strips one.
    */
   | { kind: 'endsWithSpaceOrPeriod' }
+
+/**
+ *  What a pair of same-named entries is, per [`CompareOptions`]. A row's arrow and
+ *  its view filter (`→ = ≠ ←`) come from this.
+ */
+export type Verdict =
+  // Only the left side has it.
+  | 'leftOnly'
+  // Only the right side has it.
+  | 'rightOnly'
+  /**
+   *  Equal by the comparison asked for. Two folders present on both sides are
+   *  `Equal` too: folders aren't compared by date (most remote backends can't
+   *  set one), their rows sum their children.
+   */
+  | 'equal'
+  // Different, and the left copy is newer.
+  | 'leftNewer'
+  // Different, and the right copy is newer.
+  | 'rightNewer'
+  /**
+   *  Different, with no newer side: sizes or bytes differ while the times
+   *  match, or dates aren't compared.
+   */
+  | 'differs'
+  // A file on one side, a folder (or symlink) on the other.
+  | 'typeConflict'
+  /**
+   *  Can't tell: a size or time the comparison needs is missing, a content read
+   *  failed, or the pair sits under a folder one side couldn't read.
+   */
+  | 'unknown'
+  // Compared by content, sizes match, and the bytes haven't been read yet.
+  | 'contentPending'
 
 // What of the item's contents rides with the facts to the model.
 export type VerdictContents =

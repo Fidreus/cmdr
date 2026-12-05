@@ -763,11 +763,17 @@ var surfaceGuardedCrates = []struct {
 		// `set_action`, `acts_whole`, `summarize`) with their wire types
 		// (`ActionRefusal`, `SyncSummary`, `SummaryGroup`), `guards::check`, and the
 		// four profile list ops.
+		//
+		// Raised 2026-12-05 by one module and sixteen items for the dialog's grid
+		// (#871): `view`, a concern of its own (which rows show under the show
+		// filters and open folders, and a window of them), with its five wire types
+		// (`SyncShowFilters`, `SyncCounts`, `SyncEntry`, `SyncRow`, `SyncRowRange`),
+		// `SyncView`, and its ten methods the app's session calls.
 		Name: "cmdr-sync",
 		Ceilings: surfaceCeilings{
-			RootPromises:   7,
-			PublicModules:  7,
-			SubsystemItems: 76,
+			RootPromises:   8,
+			PublicModules:  8,
+			SubsystemItems: 92,
 		},
 	},
 	{

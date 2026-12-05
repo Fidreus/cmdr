@@ -2491,6 +2491,38 @@
   "@settings.fileOperations.progressUpdateInterval.keywords": {
     "description": "Search keywords for the “Progress update interval” setting (settings.fileOperations.progressUpdateInterval.label) in Settings > Advanced. What it does: sets how often progress refreshes during copies and moves. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
+  "settings.sync.noTrashTarget.label": "{platform, select, windows {When a synced folder has no Recycle Bin} other {When a synced folder has no trash}}",
+  "@settings.sync.noTrashTarget.label": {
+    "description": "Label for a choice in Settings > Advanced > File operations about Synchronize folders (the ⌘S tool that makes two folders match). Some places, like a network share or a phone, have no trash, so a file the sync removes there can't go to one. This picks what happens instead. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name)."
+  },
+  "settings.sync.noTrashTarget.description": "{platform, select, windows {When Synchronize folders removes files on a drive, share, or phone that has no Recycle Bin, delete them for good, or keep them in a dated folder on that side so you can still get them back.} other {When Synchronize folders removes files on a drive, share, or phone that has no trash, delete them for good, or keep them in a dated folder on that side so you can still get them back.}}",
+  "@settings.sync.noTrashTarget.description": {
+    "description": "Help text for the no-trash choice in Settings > Advanced > File operations. “Synchronize folders” is the name of the feature (the menu item “Synchronize folders…”); translate it the way the menu does. “A dated folder” is a folder named after the date and time of the sync, inside a hidden `.cmdr-sync` folder on that side. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name)."
+  },
+  "settings.sync.noTrashTarget.opt.deletePermanently": "Delete them for good",
+  "@settings.sync.noTrashTarget.opt.deletePermanently": {
+    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash are deleted and can't be brought back. The default; the sync's confirmation lists them in a group of their own."
+  },
+  "settings.sync.noTrashTarget.opt.keepInDatedFolder": "Keep them in a dated folder",
+  "@settings.sync.noTrashTarget.opt.keepInDatedFolder": {
+    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash move into a folder named after the sync's date and time, on the same drive, instead of being deleted."
+  },
+  "settings.sync.noTrashTarget.keywords": "sync, synchronize, mirror, delete, remove, bin, recycle, permanent, backup, keep",
+  "@settings.sync.noTrashTarget.keywords": {
+    "description": "Search keywords for the “When a synced folder has no trash” setting (settings.sync.noTrashTarget.label) in Settings > Advanced. What it does: picks whether Synchronize folders deletes files for good or keeps them in a dated folder where there's no trash. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.sync.maxRemovalPercent.label": "Most a sync may delete (%)",
+  "@settings.sync.maxRemovalPercent.label": {
+    "description": "Label for a number field in Settings > Advanced > File operations: the largest share of a folder's items, in percent, that one run of Synchronize folders (the ⌘S tool) may delete. “(%)” is the percent sign; keep it."
+  },
+  "settings.sync.maxRemovalPercent.description": "Synchronize folders won't run when it would delete more than this share of the items on one side. It catches a mirror from an empty or wrong folder before it empties the other one. 100 turns the check off.",
+  "@settings.sync.maxRemovalPercent.description": {
+    "description": "Help text for the removal limit in Settings > Advanced > File operations. “Synchronize folders” is the feature's name (the menu item “Synchronize folders…”). A “mirror” makes one folder an exact copy of the other, deleting what the source lacks; “an empty or wrong folder” is the classic accident of picking an unplugged drive or the wrong folder as the source."
+  },
+  "settings.sync.maxRemovalPercent.keywords": "sync, synchronize, mirror, delete, remove, limit, safety, guard, percent, protect",
+  "@settings.sync.maxRemovalPercent.keywords": {
+    "description": "Search keywords for the “Most a sync may delete (%)” setting (settings.sync.maxRemovalPercent.label) in Settings > Advanced. What it does: sets the largest share of a folder that Synchronize folders may delete in one run. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.advanced.maxLogStorageMb.label": "Maximum disk space for log files (MB)",
   "@settings.advanced.maxLogStorageMb.label": {
     "description": "Advanced-section label for the number input capping log-file disk usage. \"(MB)\" is the decimal (base 1000) megabyte symbol: write it as your translation of common.sizeUnit.megabyte.",

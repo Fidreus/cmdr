@@ -5,6 +5,7 @@ mod ask_cmdr;
 pub mod loader;
 mod restricted_shortcuts;
 pub mod store_watch;
+mod sync;
 
 #[cfg(test)]
 mod plugin_store_tests;
@@ -23,3 +24,4 @@ pub use loader::{
     load_operation_log_retention_limits, load_restricted_window_settings, load_security_log_enabled, load_settings,
 };
 pub use restricted_shortcuts::load_custom_shortcuts;
+pub use sync::{NoTrashTarget, SyncSettings, load_sync_settings};

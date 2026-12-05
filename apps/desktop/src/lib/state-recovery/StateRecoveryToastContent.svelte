@@ -42,6 +42,7 @@
         multi_rename_presets: () => tString('stateRecovery.multiRenamePresets.title'),
         multi_rename_last_settings: () => tString('stateRecovery.multiRenameLastSettings.title'),
         multi_rename_field_history: () => tString('stateRecovery.multiRenameFieldHistory.title'),
+        sync_profiles: () => tString('stateRecovery.syncProfiles.title'),
         launch_days: () => tString('stateRecovery.launchDays.title'),
         s3_places: () => tString('stateRecovery.s3Places.title'),
         nfs_places: () => tString('stateRecovery.nfsPlaces.title'),

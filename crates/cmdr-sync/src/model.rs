@@ -455,7 +455,7 @@ impl ItemId {
         self.0.get() as usize - 1
     }
 
-    fn from_index(index: usize) -> Option<Self> {
+    pub(crate) fn from_index(index: usize) -> Option<Self> {
         u32::try_from(index)
             .ok()
             .and_then(|i| i.checked_add(1))

@@ -10,7 +10,7 @@
 //! Synchronize folders (⌘S): compare two folder trees on any two volumes, plan an
 //! action per pair, check the plan, and keep the user's saved profiles. Tauri-free.
 //!
-//! The pure half (`model`, `classify`, `plan`, `guards`, `profiles`) builds for the
+//! The pure half (`model`, `classify`, `plan`, `guards`, `profiles`, `view`) builds for the
 //! browser too, since ⇧F2 in `cmdr-listing` classifies through it. The host half
 //! (`walk`, `content`) reads volumes and is gated on `cmdr_host`. The write half
 //! is `cmdr-operations`' compound `Sync` operation. See `DETAILS.md`.
@@ -22,6 +22,7 @@ pub mod guards;
 pub mod model;
 pub mod plan;
 pub mod profiles;
+pub mod view;
 #[cfg(cmdr_host)]
 pub mod walk;
 
@@ -41,3 +42,5 @@ mod profiles_test;
 mod test_trees;
 #[cfg(all(test, cmdr_host))]
 mod test_volume;
+#[cfg(test)]
+mod view_test;

@@ -136,6 +136,9 @@ cmdr-listing = { path = "../../../crates/cmdr-listing" }
 cmdr-viewer = { path = "../../../crates/cmdr-viewer" }
 # The Multi-Rename Tool's engine; this crate hosts it (`src/multi_rename/`).
 cmdr-multi-rename = { path = "../../../crates/cmdr-multi-rename" }
+# Synchronize folders' comparison, plan, guards, profiles, and grid (#871); this crate
+# hosts its sessions and profiles file (`src/sync/`), and the write engine runs its plan.
+cmdr-sync = { path = "../../../crates/cmdr-sync" }
 # The filename collator the panes sort with. The write engine names it from
 # here rather than through `cmdr-listing`'s re-export, so it never needs the
 # listing engine for one type.

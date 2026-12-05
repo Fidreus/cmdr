@@ -60,6 +60,8 @@ const SERVICES = 'no license server, updater, report upload, or newsletter from 
 const LIFECYCLE = "a page can't quit, relaunch, or wipe its tab"
 const DEV = 'developer and diagnostics tooling (MCP, logs, debug fixtures) the demo has no backend for'
 const SUBSYSTEM_SETTING = "a setting pushed to a backend subsystem the demo doesn't run"
+const SYNC =
+  "Synchronize folders' sessions and runs live in the app's backend (`src-tauri/src/sync/`), which the demo doesn't host"
 const IN_PAGE_MENUS =
   "the demo draws its bar and menus itself (`menu-bar.svelte.ts`, `context-menu.ts`); answer these from `DemoMenuBar` once the app's own in-page bar asks them (task 63 steps 6 and 7)"
 
@@ -368,6 +370,25 @@ export const notInDemo = {
   pickMenuBarItem: IN_PAGE_MENUS,
   openContextMenuInPage: IN_PAGE_MENUS,
   pickContextMenuItem: IN_PAGE_MENUS,
+  // Synchronize folders (⌘S)
+  syncOpen: SYNC,
+  syncWaitReady: SYNC,
+  syncCancel: SYNC,
+  syncClose: SYNC,
+  syncGetRows: SYNC,
+  syncSetExpanded: SYNC,
+  syncSetFilters: SYNC,
+  syncSetAction: SYNC,
+  syncResetAction: SYNC,
+  syncSetOptions: SYNC,
+  syncCompareContents: SYNC,
+  syncSummary: SYNC,
+  syncStart: SYNC,
+  getSyncProfiles: SYNC,
+  saveSyncProfile: SYNC,
+  deleteSyncProfile: SYNC,
+  renameSyncProfile: SYNC,
+  moveSyncProfile: SYNC,
 } satisfies Record<Unanswered, string>
 
 /**

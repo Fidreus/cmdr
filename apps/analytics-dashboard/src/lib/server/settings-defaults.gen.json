@@ -3483,6 +3483,7 @@
     "securityLog.enabled": true,
     "selection.recentSelections.maxCount": 1000,
     "suggestedOps.suppressApprovalNotice": false,
+    "sync.maxRemovalPercent": 50,
     "theme.mode": "system",
     "updates.attachEmailToReports": false,
     "updates.autoCheck": true,

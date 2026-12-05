@@ -9,7 +9,7 @@ an action per pair, check the plan, and keep saved profiles. Tauri-free. The run
 - **model.rs**: the shared vocabulary. `SyncTree` (one side's arena) and its builder, `CompareOptions`, `Verdict`,
   `SyncMode`, `PlanAction`, and `SyncPairs` (the pair rows).
 - Pure: **classify.rs** (pairing and verdicts, which ⇧F2 shares), **plan.rs** (mode to actions), **guards.rs** (refusals
-  and warnings), **profiles.rs** (`sync-profiles.json`'s types and list ops).
+  and warnings), **profiles.rs** (`sync-profiles.json`'s types and list ops), **view.rs** (the dialog's treegrid).
 - Host-only (`cmdr_host`): **walk.rs** (both trees at once), **content.rs** (byte for byte).
 
 ## Must-knows

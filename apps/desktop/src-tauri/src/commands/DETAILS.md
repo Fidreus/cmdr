@@ -436,6 +436,14 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   (`selection_request_for_log`): the file log is always debug, and an error report carries it.
 - **`go_to_path.rs`**: the "Go to path" quick-nav surface: `resolve_go_to_path(input, base_dir)` plus recent-paths
   history (`get_recent_paths`, `add_recent_path`, `remove_recent_path`, `clear_recent_paths`).
+- **`sync.rs`**: Synchronize folders (⌘S), pass-throughs over `crate::sync::app::app_sync()` and the profiles file:
+  `sync_open` (answers the session id at once; the walk runs on), `sync_wait_ready`, `sync_cancel`, `sync_close`, the
+  grid (`sync_get_rows`, `sync_set_expanded`, `sync_set_filters`), actions (`sync_set_action`, `sync_reset_action`),
+  `sync_set_options`, `sync_compare_contents`, `sync_summary`, `sync_start`, and the profile list
+  (`get_`/`save_`/`delete_`/`rename_`/`move_sync_profile`). Every error is `SyncError`. Decision/Why no total deadline:
+  the long work runs in the session's own task, and each listing and read carries its own stall limit
+  (`crates/cmdr-sync/DETAILS.md` § "The walk"); a frontend that stops waiting calls `sync_cancel`. The grid commands
+  are `async` though in-memory: a filter change re-reads every row. `../sync/DETAILS.md`.
 - **`sync_status.rs`**: `get_sync_status`: macOS delegates to `file_system::sync_status`; non-macOS returns an empty map
   via `#[cfg]` on the function itself (not the module).
 - **`e2e.rs`**: E2E/test-support hooks. The three READERS are always compiled in (reading an unset env var is a no-op in
