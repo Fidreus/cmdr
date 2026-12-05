@@ -57,7 +57,15 @@ const EXPECTED_READ_CONTENTS_TOOL_NAMES: &[&str] = &["inspect_file", "image_fact
 
 /// Tools that open a dialog or editor a person confirms. Hand-authored, because a handler that
 /// starts the operation anyway would quietly break the rule.
-const EXPECTED_INITIATE_TOOL_NAMES: &[&str] = &["copy", "move", "compress", "delete", "rename", "operations_rollback"];
+const EXPECTED_INITIATE_TOOL_NAMES: &[&str] = &[
+    "copy",
+    "move",
+    "compress",
+    "delete",
+    "rename",
+    "propose_sync",
+    "operations_rollback",
+];
 
 /// The ONE written exception to "nothing writes without a person". David accepted it (`tag` is
 /// undone through `operations_rollback`, which a person confirms), so a new name here is a new

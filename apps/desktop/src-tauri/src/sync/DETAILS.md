@@ -85,6 +85,13 @@ never saved over. The list rules (cap, name clash, moves) are `cmdr_sync::profil
 session's own task and each listing and read carries its own stall limit; a frontend that stops waiting calls
 `sync_cancel`. The grid commands are `async` though in-memory, since a filter change re-reads every row.
 
+## The agent's tools
+
+`compare_folders` reads through `oneshot.rs` (`compare_once`): the SAME walk (`walk::walk_trees`) and `classify` a dialog
+session's job runs, with no session kept, under a time budget (past it: `TimedOut`, never a partial comparison) and the
+caller's cancel. A tool shouldn't hold a session: nobody would close it. `propose_sync` only opens the dialog; the shape of
+both tools is `apps/desktop/src-tauri/src/tools/DETAILS.md` § "Adding a tool".
+
 ## Tests
 
 - `session_test`: sessions over real temp dirs: the grid and review, filters, actions and typed refusals, option
@@ -92,5 +99,6 @@ session's own task and each listing and read carries its own stall limit; a fron
   close and eviction.
 - `run_test`: starts through the write engine on a real disk: a mirror, set-aside deletes, a skipped row, a target or
   source changed after the comparison, and a plan with nothing to do.
+- `apps/desktop/src-tauri/src/tools/actions/compare_test.rs` covers `oneshot.rs` through the tool (counts, budget, cancel).
 - `steps_test`: drafting and the set-aside reserve. `profile_store_test`: the file, its envelope, and recovery.
 - `apps/desktop/src-tauri/src/settings/sync.rs`'s own tests pin the parse defaults.

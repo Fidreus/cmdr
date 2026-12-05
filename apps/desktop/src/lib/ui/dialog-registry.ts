@@ -67,6 +67,12 @@ export const SOFT_DIALOG_REGISTRY = [
     whileOpen: BLOCKS_OPERATIONS,
   },
   {
+    id: 'synchronize-folders',
+    description:
+      'Compares two folders and copies or deletes files so they match, like Total Commander’s Synchronize dirs',
+    whileOpen: BLOCKS_OPERATIONS,
+  },
+  {
     id: 'commercial-reminder',
     description: 'Periodic reminder for commercial licensing',
     whileOpen: BLOCKS_OPERATIONS,

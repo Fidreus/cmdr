@@ -92,4 +92,6 @@ const EXPECTED_TOOL_NAMES: &[&str] = &[
     "memory_edit",
     "list_volumes",
     "connect_volume",
+    "compare_folders",
+    "propose_sync",
 ];

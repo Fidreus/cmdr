@@ -29,7 +29,7 @@ use cmdr_sync::model::{CompareOptions, ItemId, NodeId, PlanAction, SyncMode, Syn
 use cmdr_sync::plan::{plan, set_action, summarize};
 use cmdr_sync::profiles::SyncLocation;
 use cmdr_sync::view::{SyncShowFilters, SyncView};
-use cmdr_sync::walk::{WalkProgress, walk_pair};
+use cmdr_sync::walk::WalkProgress;
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
@@ -38,6 +38,7 @@ use super::facts::{Side, side_facts};
 use super::steps::{
     bind_sources, draft, is_reserved, joined, rel_path, reserve_set_aside, set_aside_folder, set_aside_stamp,
 };
+use super::walk::walk_trees;
 use super::wire::{
     SyncActionChanged, SyncContentProgress, SyncDeleteRoutes, SyncEvent, SyncReady, SyncReview, SyncRowsPage,
     SyncStartedAnswer, SyncViewChanged, SyncWalkProgress,
@@ -193,6 +194,11 @@ pub(crate) struct SyncSessions {
 }
 
 impl SyncSessions {
+    /// The runtime jobs run on, for a one-shot comparison that keeps no session (`oneshot.rs`).
+    pub(crate) fn runtime(&self) -> &Runtime {
+        &self.runtime
+    }
+
     pub(crate) fn new(runtime: Runtime, max_sessions: usize) -> Self {
         Self {
             runtime,
@@ -674,16 +680,7 @@ async fn walk_job(
             unreadable: p.unreadable,
         }));
     };
-    let (left_tree, right_tree) = walk_pair(
-        (Arc::clone(&left.volume), left.root.clone()),
-        (Arc::clone(&right.volume), right.root.clone()),
-        &options,
-        runtime,
-        cancel,
-        &on_progress,
-    )
-    .await
-    .map_err(SyncError::of_walk)?;
+    let (left_tree, right_tree) = walk_trees(&left, &right, &options, runtime, cancel, &on_progress).await?;
     let built_options = options.clone();
     let compared = runtime
         .spawn_blocking(move || {

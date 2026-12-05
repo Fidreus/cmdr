@@ -520,6 +520,15 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
     states: [],
   },
   {
+    dialogId: 'synchronize-folders',
+    label: 'Synchronize folders',
+    hostWindow: 'main',
+    status: 'not-triggerable',
+    reason:
+      'Open two folders and press ⌘S (or File > Synchronize folders…): the list is the backend’s comparison of the two real folders, walked and classified in a session, so a fixture would show nothing two real folders don’t. Compare only (its starting mode) changes nothing, and Cancel closes it.',
+    states: [],
+  },
+  {
     dialogId: 'bulk-rename-review',
     label: 'Bulk rename review',
     hostWindow: 'main',

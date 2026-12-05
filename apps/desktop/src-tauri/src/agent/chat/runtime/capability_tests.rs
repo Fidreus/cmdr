@@ -56,6 +56,7 @@ const FRONTEND_EVENTS: &[&str] = &[
     "mcp-sort",
     "mcp-swap-panes",
     "mcp-switch-pane",
+    "mcp-sync",
     "mcp-sync-state",
     "mcp-tab",
     "mcp-volume-select",
@@ -230,6 +231,7 @@ fn play(app: &AppHandle<MockRuntime>, event: &str, payload: &Value, person: &Too
         }
         "mcp-copy" | "mcp-move" | "mcp-compress" => opens("transfer-confirmation"),
         "mcp-delete" => opens("delete-confirmation"),
+        "mcp-sync" => opens("synchronize-folders"),
         "mcp-rename" => opens("rename"),
         "mcp-mkdir" if payload.get("name").is_none() => opens("mkdir-confirmation"),
         "mcp-mkfile" if payload.get("name").is_none() => opens("new-file-confirmation"),

@@ -393,6 +393,9 @@ the Mac markup and keys, so a convention change can't move them unnoticed.
     new, reminder, expiration, Move to Applications, SMB link consent, acknowledgements, About, About this, and
     suggested-ops dialogs (Return pressed nothing there before either), multi-rename and the bulk-rename review (Return
     in a field starts; their own rules), the query dialogs (`ownsKeyboard`), the error report and feedback (⌘↩ sends).
+  - Default on one step only: Synchronize folders' review step marks Start (Return starts what's listed there); its list
+    step has none, since Return there is the treegrid's and ⌘↩ opens the review (`apps/desktop/src/lib/sync/DETAILS.md`
+    § Keys).
   - Decision prompts (`letterKeysAnswer`: the transfer conflict, the operation conflict, the transfer error): Enter is
     their safe answer (Skip, Close) from anywhere but a button; on a Mac footer button it does nothing. The onboarding
     wizard is no `ModalDialog` and keeps its own keys.

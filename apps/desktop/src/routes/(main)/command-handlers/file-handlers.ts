@@ -36,6 +36,8 @@ import { resolveTerminalFolder } from '#lib/open-terminal/terminal-target.js'
 import { getShowVirtualGitPortal } from '#lib/settings/reactive-settings.svelte.js'
 import { openTerminalHereForFolder } from '#lib/open-terminal/open-terminal-here.js'
 import { tString } from '#lib/intl/messages.svelte.js'
+import { resolveSyncRequest } from '#lib/sync/sync-request.js'
+import { answeringDialogOpen } from '#lib/file-explorer/pane/file-operations/operation-start-gate.js'
 import { copiedPath, displayPath } from '#lib/utils/display-path.js'
 import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
 import { extractFilename } from '#lib/file-explorer/operations/selection-adjustment.js'
@@ -206,6 +208,28 @@ export const fileHandlers = {
 
   'file.multiRename': ({ ctx }) => {
     ctx.dialogs.showMultiRename()
+  },
+
+  'file.synchronizeFolders': ({ explorerRef, ctx, dispatchArgs }) => {
+    // Arg-less from ⌘S, the menu, and the palette (both panes' folders); the `propose_sync`
+    // tool passes its prefill and a round trip to answer once the dialog is up.
+    const ask = dispatchArgs as CommandArgs['file.synchronizeFolders'] | undefined
+    return answeringDialogOpen(ask?.mcpRequestId, () => {
+      if (!explorerRef) return false
+      const answer = resolveSyncRequest(
+        ask,
+        (side) => explorerRef.getPaneLocation(side),
+        ({ volumeId, path }) => capabilitiesForPane(volumeId, path).kind,
+      )
+      if (!answer.ok) {
+        if (ask?.mcpRequestId === undefined) {
+          addToast(tString('sync.noFolderInPane', { side: answer.side }), { level: 'info' })
+        }
+        return false
+      }
+      ctx.dialogs.showSynchronizeFolders(answer.request)
+      return true
+    })
   },
 
   'file.rename': ({ explorerRef, dispatchArgs }) => {

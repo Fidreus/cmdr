@@ -92,6 +92,7 @@ nav.lastInFull	→
 file.rename	F2, Shift+F6
 pane.quickFilter	Ctrl+S
 file.multiRename	Ctrl+M
+file.synchronizeFolders	Ctrl+Shift+S
 file.view	F3
 file.edit	F4
 file.copy	F5
@@ -147,6 +148,29 @@ multiRename.fieldHistory	↓
 multiRename.moveRowUp	Shift+↑, Alt+↑
 multiRename.moveRowDown	Shift+↓, Alt+↓
 multiRename.rename	Ctrl+Enter
+synchronizeFolders.copyToRight	Ctrl+→
+synchronizeFolders.copyToLeft	Ctrl+←
+synchronizeFolders.delete	F8, Delete
+synchronizeFolders.skip	Space
+synchronizeFolders.resetAction	Backspace
+synchronizeFolders.reverse	R
+synchronizeFolders.viewLeft	F3
+synchronizeFolders.viewRight	Shift+F3
+synchronizeFolders.extendUp	Shift+↑
+synchronizeFolders.extendDown	Shift+↓
+synchronizeFolders.selectAll	Ctrl+A
+synchronizeFolders.showLeftToRight	Ctrl+1
+synchronizeFolders.showEqual	Ctrl+2
+synchronizeFolders.showDiffers	Ctrl+3
+synchronizeFolders.showRightToLeft	Ctrl+4
+synchronizeFolders.showDuplicates	Ctrl+5
+synchronizeFolders.showSingles	Ctrl+6
+synchronizeFolders.compare	Ctrl+R
+synchronizeFolders.swapSides	Ctrl+U
+synchronizeFolders.openProfiles	F2
+synchronizeFolders.saveProfile	Ctrl+S
+synchronizeFolders.review	Ctrl+Enter
+synchronizeFolders.start	Enter
 operationLog.goToItems	→, Enter
 operationLog.toggleItem	Space
 operationLog.toggleItemAndDown	Insert

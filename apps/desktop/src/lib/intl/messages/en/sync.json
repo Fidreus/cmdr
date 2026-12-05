@@ -1,0 +1,666 @@
+{
+  "sync.title": "Synchronize folders",
+  "@sync.title": {
+    "description": "Title of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Like Total Commander’s “Synchronize dirs”. Match commands.fileSynchronizeFolders.label without its ellipsis."
+  },
+  "sync.leftFolder": "Left",
+  "@sync.leftFolder": {
+    "description": "Label in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, above the path of the left pane’s folder being compared."
+  },
+  "sync.rightFolder": "Right",
+  "@sync.rightFolder": {
+    "description": "Label in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, above the path of the right pane’s folder being compared."
+  },
+  "sync.swapSides": "Swap sides",
+  "@sync.swapSides": {
+    "description": "Tooltip and screen-reader name of the button between the two folder paths in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. It swaps which folder is left and which is right, then compares again."
+  },
+  "sync.mode.label": "Mode",
+  "@sync.mode.label": {
+    "description": "Label of the segmented control in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that picks what a run does."
+  },
+  "sync.mode.compareOnly": "Compare only",
+  "@sync.mode.compareOnly": {
+    "description": "Segment in the Mode control of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: only shows the differences, changes nothing."
+  },
+  "sync.mode.bothWays": "Both ways",
+  "@sync.mode.bothWays": {
+    "description": "Segment in the Mode control of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: copies newer and missing files in both directions, never deletes."
+  },
+  "sync.mode.updateRight": "Update →",
+  "@sync.mode.updateRight": {
+    "description": "Segment in the Mode control of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: copies newer and missing files from the left folder to the right one, never deletes. Keep the arrow, pointing to the right."
+  },
+  "sync.mode.mirrorRight": "Mirror →",
+  "@sync.mode.mirrorRight": {
+    "description": "Segment in the Mode control of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: makes the right folder an exact copy of the left one, deleting what the left doesn’t have. Keep the arrow, pointing to the right."
+  },
+  "sync.mode.compareOnly.tooltip": "Shows the differences and changes nothing.",
+  "@sync.mode.compareOnly.tooltip": {
+    "description": "Tooltip of the “Compare only” mode in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.mode.bothWays.tooltip": "Copies newer and missing files both ways. Never deletes.",
+  "@sync.mode.bothWays.tooltip": {
+    "description": "Tooltip of the “Both ways” mode in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.mode.updateRight.tooltip": "Copies newer and missing files from left to right. Never deletes, never changes the left.",
+  "@sync.mode.updateRight.tooltip": {
+    "description": "Tooltip of the “Update →” mode in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.mode.mirrorRight.tooltip": "Makes the right folder an exact copy of the left, deleting what the left doesn’t have.",
+  "@sync.mode.mirrorRight.tooltip": {
+    "description": "Tooltip of the “Mirror →” mode in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.compareBy.label": "Compare by",
+  "@sync.compareBy.label": {
+    "description": "Label of the dropdown in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that picks what makes two files with the same name count as equal."
+  },
+  "sync.compareBy.dateAndSize": "Date and size",
+  "@sync.compareBy.dateAndSize": {
+    "description": "Option of “Compare by” in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: same size and same modification time (within two seconds)."
+  },
+  "sync.compareBy.sizeOnly": "Size only",
+  "@sync.compareBy.sizeOnly": {
+    "description": "Option of “Compare by” in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: same size, dates ignored."
+  },
+  "sync.compareBy.content": "Content",
+  "@sync.compareBy.content": {
+    "description": "Option of “Compare by” in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: reads both files byte by byte."
+  },
+  "sync.subfolders": "Subfolders",
+  "@sync.subfolders": {
+    "description": "Checkbox in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: compare the folders’ subfolders too, not only their own files."
+  },
+  "sync.hiddenFiles": "Hidden files",
+  "@sync.hiddenFiles": {
+    "description": "Checkbox in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: include hidden files and folders in the comparison."
+  },
+  "sync.filter.label": "Files",
+  "@sync.filter.label": {
+    "description": "Label of the text field in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that limits which file names are compared, with wildcard patterns."
+  },
+  "sync.filter.tooltip": "Names to compare, separated by semicolons. After a | come the names to leave out. Example: *.jpg;*.png | *.tmp",
+  "@sync.filter.tooltip": {
+    "description": "Tooltip of the file-name filter field in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Keep the example’s patterns and the | character exactly as they are."
+  },
+  "sync.advanced": "More options",
+  "@sync.advanced": {
+    "description": "Disclosure button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that shows the rarely needed comparison options (a one-hour shift and a clock offset)."
+  },
+  "sync.ignoreHourShift": "Ignore an exact one-hour difference",
+  "@sync.ignoreHourShift": {
+    "description": "Checkbox in the “More options” of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Two files whose times are exactly one hour apart count as the same time."
+  },
+  "sync.ignoreHourShift.tooltip": "For drives that store local time (such as FAT memory cards), where a daylight saving change shifts every file by an hour.",
+  "@sync.ignoreHourShift.tooltip": {
+    "description": "Tooltip explaining the “Ignore an exact one-hour difference” checkbox in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.timeOffset": "Right side’s clock offset",
+  "@sync.timeOffset": {
+    "description": "Label of a number field in the “More options” of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, in hours: added to every file time on the right side before comparing, for a camera card or phone whose clock is off."
+  },
+  "sync.timeOffset.unit": "h",
+  "@sync.timeOffset.unit": {
+    "description": "Unit shown after the clock-offset number field in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: hours. Use your language’s short symbol for hours."
+  },
+  "sync.compareAgain": "Compare again",
+  "@sync.compareAgain": {
+    "description": "Button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that reads both folders again and compares them anew."
+  },
+  "sync.stop": "Stop",
+  "@sync.stop": {
+    "description": "Button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that stops reading the folders or comparing contents. What was already compared stays."
+  },
+  "sync.walk.side": "{count, plural, one {{countText} item} other {{countText} items}}",
+  "@sync.walk.side": {
+    "description": "How many files and folders one side’s reading has found so far in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Shown inside sync.walk.progress.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.walk.progress": "Reading both folders: {leftCount} on the left, {rightCount} on the right",
+  "@sync.walk.progress": {
+    "description": "Progress line in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match while both folders are read. {leftCount} and {rightCount} are each a sync.walk.side phrase (“1,204 items”).",
+    "placeholders": {
+      "leftCount": "items found on the left, already worded",
+      "rightCount": "items found on the right, already worded"
+    }
+  },
+  "sync.content.progress": "Comparing contents: {settledText} of {totalText} pairs",
+  "@sync.content.progress": {
+    "description": "Progress line in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match while it reads same-named files byte by byte.",
+    "placeholders": {
+      "settledText": "pairs done, formatted",
+      "totalText": "all pairs, formatted"
+    }
+  },
+  "sync.content.compare": "{count, plural, one {Compare {countText} file by content} other {Compare {countText} files by content}}",
+  "@sync.content.compare": {
+    "description": "Button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when comparing by content and some same-sized files haven’t been read yet.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.empty.match": "Both folders match. There’s nothing to synchronize.",
+  "@sync.empty.match": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when every file is the same on both sides."
+  },
+  "sync.empty.filtered": "No rows match the Show buttons above.",
+  "@sync.empty.filtered": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when the Show filter buttons hide every row."
+  },
+  "sync.empty.bothEmpty": "Both folders are empty.",
+  "@sync.empty.bothEmpty": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when neither folder holds anything to compare."
+  },
+  "sync.show.label": "Show",
+  "@sync.show.label": {
+    "description": "Label before the row of filter buttons in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that show or hide kinds of rows."
+  },
+  "sync.show.leftToRight": "Newer on the left, or only there",
+  "@sync.show.leftToRight": {
+    "description": "Name of the → filter button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, also its tooltip."
+  },
+  "sync.show.equal": "The same on both sides",
+  "@sync.show.equal": {
+    "description": "Name of the = filter button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, also its tooltip."
+  },
+  "sync.show.differs": "Different, with no newer side",
+  "@sync.show.differs": {
+    "description": "Name of the ≠ filter button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, also its tooltip. Also covers files that couldn’t be compared."
+  },
+  "sync.show.rightToLeft": "Newer on the right, or only there",
+  "@sync.show.rightToLeft": {
+    "description": "Name of the ← filter button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, also its tooltip."
+  },
+  "sync.show.duplicates": "On both sides {countText}",
+  "@sync.show.duplicates": {
+    "description": "Filter button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that shows or hides rows present on both sides, with how many there are.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.show.singles": "On one side {countText}",
+  "@sync.show.singles": {
+    "description": "Filter button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that shows or hides rows present on one side only, with how many there are.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.show.glyphButton": "{name}: {countText}",
+  "@sync.show.glyphButton": {
+    "description": "Screen-reader name of an arrow filter button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, whose face shows only a glyph and a count.",
+    "placeholders": {
+      "name": "what the button shows (one of the sync.show.* names)",
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.column.name": "Name",
+  "@sync.column.name": {
+    "description": "Column header in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match’s list. It appears twice, once per side."
+  },
+  "sync.column.size": "Size",
+  "@sync.column.size": {
+    "description": "Column header in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match’s list. It appears twice, once per side."
+  },
+  "sync.column.modified": "Modified",
+  "@sync.column.modified": {
+    "description": "Column header in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match’s list (the file’s modification date). It appears twice, once per side."
+  },
+  "sync.column.side": "{side, select, left {Left {column}} other {Right {column}}}",
+  "@sync.column.side": {
+    "description": "Screen-reader name of a column header in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match’s list, saying which side it belongs to.",
+    "placeholders": {
+      "column": "the header’s visible word (Name, Size, or Modified), lowercased",
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.column.action": "Action",
+  "@sync.column.action": {
+    "description": "Screen-reader name of the narrow middle column in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match’s list, which shows each row’s arrow (what the run does)."
+  },
+  "sync.list.label": "Files in both folders",
+  "@sync.list.label": {
+    "description": "Screen-reader name of the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that pairs the two folders’ files row by row."
+  },
+  "sync.action.nothing": "Nothing to do",
+  "@sync.action.nothing": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: the run the two sides are equal, or the mode leaves the row alone. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.copyToRight": "Copy to the right",
+  "@sync.action.copyToRight": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: the run copies the left file over to the right. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.copyToLeft": "Copy to the left",
+  "@sync.action.copyToLeft": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: the run copies the right file over to the left. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.deleteLeft": "Delete on the left",
+  "@sync.action.deleteLeft": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: the run deletes the left file. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.deleteRight": "Delete on the right",
+  "@sync.action.deleteRight": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: the run deletes the right file. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.skip": "Skip",
+  "@sync.action.skip": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: the run leaves the row alone. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.undecided": "Not decided",
+  "@sync.action.undecided": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: the run the comparison can’t tell which way to copy; the person picks a direction or it stays as it is. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.verdict.leftOnly": "Only on the left",
+  "@sync.verdict.leftOnly": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.rightOnly": "Only on the right",
+  "@sync.verdict.rightOnly": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.equal": "The same",
+  "@sync.verdict.equal": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.leftNewer": "Newer on the left",
+  "@sync.verdict.leftNewer": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.rightNewer": "Newer on the right",
+  "@sync.verdict.rightNewer": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.differs": "Different",
+  "@sync.verdict.differs": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.typeConflict": "A file on one side, a folder on the other",
+  "@sync.verdict.typeConflict": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.unknown": "Couldn’t be compared",
+  "@sync.verdict.unknown": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.contentPending": "Content not compared yet",
+  "@sync.verdict.contentPending": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.row.changed": "You changed this",
+  "@sync.row.changed": {
+    "description": "Screen-reader words, and tooltip of a small dot, on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match whose action the person changed from what the comparison planned."
+  },
+  "sync.row.selected": "Selected",
+  "@sync.row.selected": {
+    "description": "Screen-reader word on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that is part of the selection one action applies to."
+  },
+  "sync.refusal.compareOnly": "Compare only changes nothing. Pick another mode to copy or delete.",
+  "@sync.refusal.compareOnly": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the mode doesn’t allow for that row. The row keeps its action."
+  },
+  "sync.refusal.sideNotWritten": "This mode never changes the {side, select, left {left} other {right}} folder.",
+  "@sync.refusal.sideNotWritten": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the mode doesn’t allow for that row. The row keeps its action.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.refusal.modeNeverDeletes": "This mode never deletes. Use Mirror → to delete files.",
+  "@sync.refusal.modeNeverDeletes": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the mode doesn’t allow for that row. The row keeps its action."
+  },
+  "sync.refusal.noEntry": "There’s nothing on the {side, select, left {left} other {right}} to act on.",
+  "@sync.refusal.noEntry": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the mode doesn’t allow for that row. The row keeps its action.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.refusal.unknownEntry": "This row couldn’t be compared, so it can’t be deleted.",
+  "@sync.refusal.unknownEntry": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the mode doesn’t allow for that row. The row keeps its action."
+  },
+  "sync.refusal.notAChoice": "Pick a direction, skip, or delete.",
+  "@sync.refusal.notAChoice": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the mode doesn’t allow for that row. The row keeps its action."
+  },
+  "sync.problem.volumeNotFound": "The {side, select, left {left} other {right}} folder’s drive isn’t connected anymore.",
+  "@sync.problem.volumeNotFound": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when one folder can’t be compared.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.problem.rootUnreadable": "Cmdr can’t read the {side, select, left {left} other {right}} folder. Check that it still exists and that you have access.",
+  "@sync.problem.rootUnreadable": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when one folder can’t be compared.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.problem.invalidPath": "The {side, select, left {left} other {right}} folder isn’t one Cmdr can read.",
+  "@sync.problem.invalidPath": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when one folder can’t be compared.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.problem.tooLarge": "The {side, select, left {left} other {right}} folder holds more than one comparison can take. Pick a smaller folder.",
+  "@sync.problem.tooLarge": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when one folder can’t be compared.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.problem.ended": "This comparison has ended. Compare again to start fresh.",
+  "@sync.problem.ended": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.busy": "Still comparing. Wait a moment, or press Stop first.",
+  "@sync.problem.busy": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.cancelled": "Stopped. Compare again to finish the comparison.",
+  "@sync.problem.cancelled": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.setAsideFolder": "Cmdr keeps set-aside files in this folder, so a sync never touches it.",
+  "@sync.problem.setAsideFolder": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.nothingToDo": "Nothing to synchronize: every row is the same or skipped.",
+  "@sync.problem.nothingToDo": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.couldntStart": "The run couldn’t start. Try again in a moment.",
+  "@sync.problem.couldntStart": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.internal": "Something went wrong while comparing. Try comparing again.",
+  "@sync.problem.internal": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.summary.copies": "{count, plural, one {{countText} to copy} other {{countText} to copy}}",
+  "@sync.summary.copies": {
+    "description": "Part of the summary at the bottom of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: how many files and folders the run copies.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.summary.deletes": "{count, plural, one {{countText} to delete} other {{countText} to delete}}",
+  "@sync.summary.deletes": {
+    "description": "Part of the summary at the bottom of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: how many files and folders the run deletes.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.summary.undecided": "{count, plural, one {{countText} not decided} other {{countText} not decided}}",
+  "@sync.summary.undecided": {
+    "description": "Part of the summary at the bottom of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: how many rows have no direction yet and stay as they are.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.summary.nothing": "Nothing to do",
+  "@sync.summary.nothing": {
+    "description": "The summary at the bottom of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when the run would change nothing."
+  },
+  "sync.cancel": "Cancel",
+  "@sync.cancel": {
+    "description": "Button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that closes it without changing anything."
+  },
+  "sync.review": "Synchronize…",
+  "@sync.review": {
+    "description": "Primary button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that goes to the review step, which lists every change before anything runs. The ellipsis says more follows."
+  },
+  "sync.review.compareOnlyTip": "Compare only changes nothing. Pick a mode that copies to synchronize.",
+  "@sync.review.compareOnlyTip": {
+    "description": "Tooltip of the disabled “Synchronize…” button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match while the mode is “Compare only”."
+  },
+  "sync.back": "Back",
+  "@sync.back": {
+    "description": "Button on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that returns to the list of files."
+  },
+  "sync.start": "Start",
+  "@sync.start": {
+    "description": "Primary button on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: starts the run that copies and deletes the files listed."
+  },
+  "sync.start.blockedTip": "Sort out what’s listed above first.",
+  "@sync.start.blockedTip": {
+    "description": "Tooltip of the disabled Start button on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match while something stops the run."
+  },
+  "sync.review.intro": "Nothing changes until you press Start.",
+  "@sync.review.intro": {
+    "description": "First line of the review step in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, which lists what the run will do."
+  },
+  "sync.review.olderOverwritesNewer": "Older files replace newer ones",
+  "@sync.review.olderOverwritesNewer": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: copies that overwrite a NEWER file on the other side. Listed first, as a caution."
+  },
+  "sync.review.overwrites": "Replace files on the other side",
+  "@sync.review.overwrites": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: copies that overwrite an older or different file on the other side."
+  },
+  "sync.review.copiesToRight": "Copy to the right",
+  "@sync.review.copiesToRight": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: copies to the right folder where it has nothing."
+  },
+  "sync.review.copiesToLeft": "Copy to the left",
+  "@sync.review.copiesToLeft": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: copies to the left folder where it has nothing."
+  },
+  "sync.review.trash": "{platform, select, windows {Move to the Recycle Bin on the {side, select, left {left} other {right}}} other {Move to the Trash on the {side, select, left {left} other {right}}}}",
+  "@sync.review.trash": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: deletes on one side that go to the Trash, where they can be put back.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.review.setAside": "Set aside on the {side, select, left {left} other {right}}",
+  "@sync.review.setAside": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: deletes on a side with no Trash, kept in a dated folder there instead (a setting chooses this).",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.review.setAsideNote": "They go into a .cmdr-sync folder there, so you can still get them back.",
+  "@sync.review.setAsideNote": {
+    "description": "Note under the “Set aside” group on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Keep “.cmdr-sync” exactly as it is: it’s a folder name."
+  },
+  "sync.review.permanent": "Delete for good on the {side, select, left {left} other {right}}",
+  "@sync.review.permanent": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: deletes on a side that has no Trash, which can’t be undone.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} item will be deleted. That folder has no Recycle Bin, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Recycle Bin, so they can’t be brought back.}}} other {{count, plural, one {{countText} item will be deleted. That folder has no Trash, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Trash, so they can’t be brought back.}}}}",
+  "@sync.review.permanentNote": {
+    "description": "Note under the “Delete for good” group on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.review.undecided": "{count, plural, one {{countText} row has no direction and stays as it is.} other {{countText} rows have no direction and stay as they are.}}",
+  "@sync.review.undecided": {
+    "description": "Line on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: rows the comparison couldn’t decide on, which the run leaves alone.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.review.files": "{count, plural, one {{countText} file} other {{countText} files}}",
+  "@sync.review.files": {
+    "description": "Count in a group on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.review.folders": "{count, plural, one {{countText} folder} other {{countText} folders}}",
+  "@sync.review.folders": {
+    "description": "Count in a group on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.review.nothing": "Nothing to synchronize: every row is the same or skipped.",
+  "@sync.review.nothing": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when the run would change nothing."
+  },
+  "sync.guard.tooManyRemovals": "This would delete {removingText} of the {totalText} items on the {side, select, left {left} other {right}}, more than the {limitText} % limit. Change the plan, or raise the limit in Settings.",
+  "@sync.guard.tooManyRemovals": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "removingText": "items deleted, formatted",
+      "totalText": "all items on that side, formatted",
+      "limitText": "the limit, a whole number",
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.guard.emptySideWouldMirror": "The {side, select, left {left} other {right}} folder is empty, so mirroring it would delete everything on the other side. Check that the right drive is connected.",
+  "@sync.guard.emptySideWouldMirror": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.guard.readOnlyTarget": "The {side, select, left {left} other {right}} folder can’t be written to, and this plan changes it.",
+  "@sync.guard.readOnlyTarget": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.guard.rootInsideRoute": "The {side, select, left {left} other {right}} folder is inside {route, select, archive {an archive} git {a Git repository’s history} other {a restic backup}}, which a sync never writes to.",
+  "@sync.guard.rootInsideRoute": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "route": "what holds the folder (selects the words)",
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.warning.s3DatesAreUploadTimes": "The {side, select, left {left} other {right}} side’s dates are upload times, so comparing by date can mislead. Size only is safer there.",
+  "@sync.warning.s3DatesAreUploadTimes": {
+    "description": "A caution on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match for a cloud storage (S3) folder. It doesn’t stop the run.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.warning.unreadableFolders": "{count, plural, one {{countText} folder couldn’t be read, so its files are left alone.} other {{countText} folders couldn’t be read, so their files are left alone.}}",
+  "@sync.warning.unreadableFolders": {
+    "description": "A caution on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. It doesn’t stop the run.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.started.leftOut": "{count, plural, one {{countText} file changed since the comparison, so it’s left out of the run.} other {{countText} files changed since the comparison, so they’re left out of the run.}}",
+  "@sync.started.leftOut": {
+    "description": "Toast after Start in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: files that changed after the person reviewed them aren’t copied.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.started.heldBack": "{count, plural, one {{countText} file can’t go where a folder you kept is in the way, so it’s left out.} other {{countText} files can’t go where a folder you kept is in the way, so they’re left out.}}",
+  "@sync.started.heldBack": {
+    "description": "Toast after Start in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: files that would land on a folder the person chose to keep.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.noFolderInPane": "The {side, select, left {left} other {right}} pane isn’t showing a folder, so there’s nothing to synchronize.",
+  "@sync.noFolderInPane": {
+    "description": "Toast when the person presses Synchronize folders (Cmd+S) while one pane shows the servers list or search results instead of a folder. The dialog doesn’t open.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.view.noFile": "There’s no file on the {side, select, left {left} other {right}} to view.",
+  "@sync.view.noFile": {
+    "description": "Shown in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person presses View (F3) on a row that has no file on that side.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.announce.actionSet": "{count, plural, one {Row set to: {action}} other {{countText} rows set to: {action}}}",
+  "@sync.announce.actionSet": {
+    "description": "Read aloud in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match after the person changes what the run does for one or more rows. {action} is one of the sync.action.* phrases.",
+    "placeholders": {
+      "action": "the new action, already worded",
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.profiles.title": "Profiles",
+  "@sync.profiles.title": {
+    "description": "Button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match (F2) that opens the menu of saved profiles: a saved pair of folders with their options."
+  },
+  "sync.profiles.tooltip": "Saved pairs of folders and their options",
+  "@sync.profiles.tooltip": {
+    "description": "Tooltip of the Profiles button in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.saved": "Saved",
+  "@sync.profiles.saved": {
+    "description": "Section heading in the Profiles menu of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, above the saved profiles."
+  },
+  "sync.profiles.saveAs": "Save as profile…",
+  "@sync.profiles.saveAs": {
+    "description": "Row in the Profiles menu of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that saves the two folders and the options under a name."
+  },
+  "sync.profiles.rename": "Rename…",
+  "@sync.profiles.rename": {
+    "description": "Submenu row for one saved profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.update": "Update with these settings",
+  "@sync.profiles.update": {
+    "description": "Submenu row for one saved profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: saves the current folders and options over it."
+  },
+  "sync.profiles.moveUp": "Move up",
+  "@sync.profiles.moveUp": {
+    "description": "Submenu row for one saved profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.moveDown": "Move down",
+  "@sync.profiles.moveDown": {
+    "description": "Submenu row for one saved profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.delete": "Delete",
+  "@sync.profiles.delete": {
+    "description": "Submenu row for one saved profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.name": "Profile name",
+  "@sync.profiles.name": {
+    "description": "Label of the name field in the popover that saves or renames a profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.saveTitle": "Save as profile",
+  "@sync.profiles.saveTitle": {
+    "description": "Screen-reader name of the popover that saves a profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.renameTitle": "Rename profile",
+  "@sync.profiles.renameTitle": {
+    "description": "Screen-reader name of the popover that renames a profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.save": "Save",
+  "@sync.profiles.save": {
+    "description": "Button in the popover that saves a profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.renameConfirm": "Rename",
+  "@sync.profiles.renameConfirm": {
+    "description": "Button in the popover that renames a profile in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.profiles.replace": "Replace",
+  "@sync.profiles.replace": {
+    "description": "Button in the profile popover of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match once the person was told a profile with that name exists."
+  },
+  "sync.profiles.clash": "A profile called “{profile}” exists. Replace it?",
+  "@sync.profiles.clash": {
+    "description": "Warning in the profile popover of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when the typed name is taken.",
+    "placeholders": {
+      "profile": "the existing profile’s name"
+    }
+  },
+  "sync.profiles.listFull": "You can keep up to {max} profiles. Delete one to save this.",
+  "@sync.profiles.listFull": {
+    "description": "Warning in the profile popover of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when the list is full.",
+    "placeholders": {
+      "max": "the most profiles one can keep"
+    }
+  }
+}

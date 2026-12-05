@@ -16,7 +16,7 @@ use crate::ignore_poison::IgnorePoison;
 use crate::settings::SyncSettings;
 
 /// An in-memory disk under an id of its own, with its folders and files made by path.
-pub(super) struct Disk {
+pub(crate) struct Disk {
     pub id: String,
     pub volume: Arc<InMemoryVolume>,
 }
@@ -24,12 +24,12 @@ pub(super) struct Disk {
 impl Disk {
     /// A fresh volume, registered in the app's volume manager. It lists a missing
     /// folder as a disk does (`NotFound`), not as an empty one.
-    pub(super) fn new(tag: &str) -> Self {
+    pub(crate) fn new(tag: &str) -> Self {
         Self::of(tag, InMemoryVolume::new(tag).with_held_folders_only())
     }
 
     /// `volume`, given room and a lane of its own, registered under a fresh id.
-    pub(super) fn of(tag: &str, volume: InMemoryVolume) -> Self {
+    pub(crate) fn of(tag: &str, volume: InMemoryVolume) -> Self {
         let id = format!("sync-test-{tag}-{}", uuid::Uuid::new_v4());
         let volume = Arc::new(volume.with_space_info(10_000_000, 9_000_000).with_lane_key(&id));
         crate::file_system::volume::manager::get_volume_manager().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
@@ -37,12 +37,12 @@ impl Disk {
     }
 
     /// A folder at `path`, its parents made.
-    pub(super) async fn dir(&self, path: &str) {
+    pub(crate) async fn dir(&self, path: &str) {
         self.volume.create_directory_all(&app(path)).await.expect("a folder");
     }
 
     /// A file at `path` holding `bytes`, dated `mtime` seconds, its parents made.
-    pub(super) async fn file(&self, path: &str, bytes: &[u8], mtime: u64) {
+    pub(crate) async fn file(&self, path: &str, bytes: &[u8], mtime: u64) {
         if let Some((parent, _)) = path.rsplit_once('/')
             && !parent.is_empty()
         {
@@ -55,7 +55,7 @@ impl Disk {
     }
 
     /// The file's bytes, or `None` when nothing's there.
-    pub(super) async fn read(&self, path: &str) -> Option<Vec<u8>> {
+    pub(crate) async fn read(&self, path: &str) -> Option<Vec<u8>> {
         let mut stream = self.volume.open_read_stream(&app(path)).await.ok()?;
         let mut bytes = Vec::new();
         while let Some(chunk) = stream.next_chunk().await {
@@ -65,12 +65,12 @@ impl Disk {
     }
 
     /// Whether anything is at `path`.
-    pub(super) async fn has(&self, path: &str) -> bool {
+    pub(crate) async fn has(&self, path: &str) -> bool {
         self.volume.get_metadata(&app(path)).await.is_ok()
     }
 
     /// The folder at `path` as a sync location.
-    pub(super) fn at(&self, path: &str) -> SyncLocation {
+    pub(crate) fn at(&self, path: &str) -> SyncLocation {
         SyncLocation {
             volume_id: self.id.clone(),
             path: path.to_string(),
@@ -85,21 +85,21 @@ impl Drop for Disk {
 }
 
 /// `text` as an app path.
-pub(super) fn app(text: &str) -> AppPathBuf {
+pub(crate) fn app(text: &str) -> AppPathBuf {
     crate::commands::wire_path::read_on_volume(text).expect("an app path")
 }
 
 /// The events a session sent.
 #[derive(Default)]
-pub(super) struct Heard(Mutex<Vec<SyncEvent>>);
+pub(crate) struct Heard(Mutex<Vec<SyncEvent>>);
 
 impl Heard {
-    pub(super) fn emit(self: &Arc<Self>) -> Emit {
+    pub(crate) fn emit(self: &Arc<Self>) -> Emit {
         let heard = Arc::clone(self);
         Arc::new(move |event| heard.0.lock_ignore_poison().push(event))
     }
 
-    pub(super) fn events(&self) -> Vec<SyncEvent> {
+    pub(crate) fn events(&self) -> Vec<SyncEvent> {
         self.0.lock_ignore_poison().clone()
     }
 }
@@ -108,12 +108,12 @@ impl Heard {
     clippy::disallowed_methods,
     reason = "a test runs on tokio's runtime; the app hands the store Tauri's"
 )]
-pub(super) fn store() -> SyncSessions {
+pub(crate) fn store() -> SyncSessions {
     SyncSessions::new(tokio::runtime::Handle::current(), 16)
 }
 
 /// A session over `left` and `right`, and its first answer.
-pub(super) async fn opened(
+pub(crate) async fn opened(
     sessions: &SyncSessions,
     left: SyncLocation,
     right: SyncLocation,
@@ -133,6 +133,6 @@ pub(super) async fn opened(
 }
 
 /// The default options, hidden entries included where a cell asks.
-pub(super) fn options() -> CompareOptions {
+pub(crate) fn options() -> CompareOptions {
     CompareOptions::default()
 }

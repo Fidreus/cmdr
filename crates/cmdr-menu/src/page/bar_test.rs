@@ -25,6 +25,7 @@ menu menu_file menu.bar.file
   separator
   item rename menu.file.rename [F2|F2]
   item multi_rename menu.file.multiRename [Ctrl+M|Control+M]
+  item synchronize_folders menu.file.synchronizeFolders [Ctrl+Shift+S|Control+Shift+S]
   separator
   item show_in_finder menu.file.showInFileManager [Ctrl+Shift+E|Control+Shift+E]
   item open_terminal_here menu.file.openTerminalHere [F9|F9]

@@ -2818,6 +2818,36 @@
     "screenshot": "ask-cmdr-tools.png",
     "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
   },
+  "askCmdr.tool.compareFolders.doing": "Comparing two folder trees",
+  "@askCmdr.tool.compareFolders.doing": {
+    "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while the assistant reads two folders, subfolders included, and counts which files exist on one side only, which differ, and which are equal. It only reads: nothing is copied, changed, or deleted. Not the ⇧F2 Compare folders command, which selects differences in the two panes; keep the wording apart from that command. Pairs with askCmdr.tool.compareFolders.done.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.compareFolders.done": "Compared two folder trees",
+  "@askCmdr.tool.compareFolders.done": {
+    "description": "Past-tense label on the same tool line once the comparison came back. Pairs with askCmdr.tool.compareFolders.doing. Not the ⇧F2 Compare folders command.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.proposeSync.doing": "Opening the Synchronize folders dialog",
+  "@askCmdr.tool.proposeSync.doing": {
+    "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while the assistant opens the Synchronize folders dialog on two folders, for the person to review. It says “opening” on purpose: nothing has been copied or deleted at this point, and only the person can start it. Pairs with askCmdr.tool.proposeSync.done.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.proposeSync.done": "Opened the Synchronize folders dialog",
+  "@askCmdr.tool.proposeSync.done": {
+    "description": "Past-tense label on the same tool line once the dialog was open and waiting for the person. Pairs with askCmdr.tool.proposeSync.doing; askCmdr.tool.proposeSync.tried replaces it when it didn’t work.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.proposeSync.tried": "Tried to open the Synchronize folders dialog",
+  "@askCmdr.tool.proposeSync.tried": {
+    "description": "Label on the same tool line when that did NOT work (a short reason follows it on the line). It must not claim the dialog opened.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
   "askCmdr.tool.delete.doing": "Opening the delete dialog",
   "@askCmdr.tool.delete.doing": {
     "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while the assistant opens the delete dialog for the person to confirm. It says “opened” on purpose: nothing has been deleted at this point, and only the person can start it. Pairs with askCmdr.tool.delete.done.",

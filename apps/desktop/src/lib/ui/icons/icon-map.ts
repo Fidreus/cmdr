@@ -3,6 +3,7 @@ import IconArchive from '~icons/lucide/archive'
 import IconAppWindow from '~icons/lucide/app-window'
 import IconArchiveRestore from '~icons/lucide/archive-restore'
 import IconArrowLeft from '~icons/lucide/arrow-left'
+import IconArrowLeftRight from '~icons/lucide/arrow-left-right'
 import IconArrowRight from '~icons/lucide/arrow-right'
 import IconBot from '~icons/lucide/bot'
 import IconChartNoAxesColumn from '~icons/lucide/chart-no-axes-column'
@@ -16,11 +17,15 @@ import IconCircleAlert from '~icons/lucide/circle-alert'
 import IconCircleCheck from '~icons/lucide/circle-check'
 import IconCircleDashed from '~icons/lucide/circle-dashed'
 import IconCircleDot from '~icons/lucide/circle-dot'
+import IconCircleQuestionMark from '~icons/lucide/circle-question-mark'
 import IconCirclePause from '~icons/lucide/circle-pause'
 import IconCircleSlash from '~icons/lucide/circle-slash'
 import IconCircleX from '~icons/lucide/circle-x'
 import IconClock from '~icons/lucide/clock'
 import IconCopy from '~icons/lucide/copy'
+import IconDot from '~icons/lucide/dot'
+import IconEqual from '~icons/lucide/equal'
+import IconEqualNot from '~icons/lucide/equal-not'
 import IconCornerDownLeft from '~icons/lucide/corner-down-left'
 import IconEye from '~icons/lucide/eye'
 import IconEyeOff from '~icons/lucide/eye-off'
@@ -100,6 +105,7 @@ export const ICON_COMPONENTS = {
   'app-window': IconAppWindow,
   'archive-restore': IconArchiveRestore,
   'arrow-left': IconArrowLeft,
+  'arrow-left-right': IconArrowLeftRight,
   'arrow-right': IconArrowRight,
   bot: IconBot,
   bucket: BucketIcon,
@@ -114,15 +120,19 @@ export const ICON_COMPONENTS = {
   'circle-check': IconCircleCheck,
   'circle-dashed': IconCircleDashed,
   'circle-dot': IconCircleDot,
+  'circle-question-mark': IconCircleQuestionMark,
   'circle-pause': IconCirclePause,
   'circle-slash': IconCircleSlash,
   'circle-x': IconCircleX,
   clock: IconClock,
   copy: IconCopy,
+  dot: IconDot,
   'corner-down-left': IconCornerDownLeft,
   eject: EjectIcon,
   eye: IconEye,
   'eye-off': IconEyeOff,
+  equal: IconEqual,
+  'equal-not': IconEqualNot,
   file: IconFile,
   'file-archive': IconFileArchive,
   'file-plus': IconFilePlus,

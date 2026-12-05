@@ -102,6 +102,10 @@ fn fields(tool: &str) -> &'static [Field] {
             const F: &[Field] = &[read("/path")];
             F
         }
+        "compare_folders" | "propose_sync" => {
+            const F: &[Field] = &[read("/left/path"), read("/right/path")];
+            F
+        }
         "important_folders" => {
             const F: &[Field] = &[read("/under")];
             F

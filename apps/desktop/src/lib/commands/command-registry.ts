@@ -24,6 +24,7 @@ import { appCommands } from './sources/app'
 import { mainWindowCommands } from './sources/main-window'
 import { fileListCommands } from './sources/file-list'
 import { multiRenameCommands } from './sources/multi-rename'
+import { synchronizeFoldersCommands } from './sources/synchronize-folders'
 import { operationLogCommands } from './sources/operation-log'
 import { browsersCommands } from './sources/browsers'
 import { mcpCommands } from './sources/mcp'
@@ -131,6 +132,29 @@ export const FIXED_KEY_COMMAND_IDS = [
   'multiRename.moveRowUp',
   'multiRename.moveRowDown',
   'multiRename.rename',
+  'synchronizeFolders.copyToRight',
+  'synchronizeFolders.copyToLeft',
+  'synchronizeFolders.delete',
+  'synchronizeFolders.skip',
+  'synchronizeFolders.resetAction',
+  'synchronizeFolders.reverse',
+  'synchronizeFolders.viewLeft',
+  'synchronizeFolders.viewRight',
+  'synchronizeFolders.extendUp',
+  'synchronizeFolders.extendDown',
+  'synchronizeFolders.selectAll',
+  'synchronizeFolders.showLeftToRight',
+  'synchronizeFolders.showEqual',
+  'synchronizeFolders.showDiffers',
+  'synchronizeFolders.showRightToLeft',
+  'synchronizeFolders.showDuplicates',
+  'synchronizeFolders.showSingles',
+  'synchronizeFolders.compare',
+  'synchronizeFolders.swapSides',
+  'synchronizeFolders.openProfiles',
+  'synchronizeFolders.saveProfile',
+  'synchronizeFolders.review',
+  'synchronizeFolders.start',
   'operationLog.goToItems',
   'operationLog.toggleItem',
   'operationLog.toggleItemAndDown',
@@ -195,6 +219,7 @@ const commandSources: CommandSource[] = [
   ...mainWindowCommands,
   ...fileListCommands,
   ...multiRenameCommands,
+  ...synchronizeFoldersCommands,
   ...operationLogCommands,
   ...browsersCommands,
   ...mcpCommands,

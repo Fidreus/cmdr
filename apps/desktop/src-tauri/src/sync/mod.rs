@@ -2,15 +2,18 @@
 //! guards, profiles, and grid are `crates/cmdr-sync` and whose run is the write
 //! engine's `Operations::start_sync`: the dialog's sessions (`session`), each
 //! side's facts (`facts`), the plan as the engine's steps (`steps`), the profiles
-//! file (`profile_store`), and the wire answers and events (`wire`). The IPC is
+//! file (`profile_store`), a keepless one-shot comparison for a tool (`oneshot`), the
+//! two-folder walk both share (`walk`), and the wire answers and events (`wire`). The IPC is
 //! `commands/sync.rs`. See `DETAILS.md`.
 
 pub(crate) mod app;
 pub(crate) mod error;
 pub(crate) mod facts;
+pub(crate) mod oneshot;
 pub(crate) mod profile_store;
 pub(crate) mod session;
 pub(crate) mod steps;
+pub(crate) mod walk;
 pub(crate) mod wire;
 
 #[cfg(test)]
@@ -22,4 +25,4 @@ mod session_test;
 #[cfg(test)]
 mod steps_test;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;

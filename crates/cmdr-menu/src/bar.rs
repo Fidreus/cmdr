@@ -52,10 +52,10 @@ use crate::ids::{
     SELECT_MENU_ID, SELECT_SAME_KIND_ID, SERVERS_CONNECT_ID, SERVERS_SHOW_ID, SETTINGS_ID, SHOW_HIDDEN_FILES_ID,
     SHOW_IN_FINDER_ID, SHOW_MENU_BAR_ID, SORT_ASCENDING_ID, SORT_BY_ADDED_ID, SORT_BY_CREATED_ID, SORT_BY_EXTENSION_ID,
     SORT_BY_MENU_ID, SORT_BY_MODIFIED_ID, SORT_BY_NAME_ID, SORT_BY_SIZE_ID, SORT_DESCENDING_ID, SUGGESTED_OPS_ID,
-    SWAP_PANES_ID, SWITCH_PANE_ID, TAB_MENU_ID, TELL_ME_ABOUT_ID, UNDO_TRASH_ID, VIEW_FULL_SCREEN_ID, VIEW_MENU_ID,
-    VIEW_MODE_BRIEF_LEFT_ID, VIEW_MODE_BRIEF_RIGHT_ID, VIEW_MODE_FULL_LEFT_ID, VIEW_MODE_FULL_RIGHT_ID,
-    VIEW_ZOOM_75_ID, VIEW_ZOOM_100_ID, VIEW_ZOOM_125_ID, VIEW_ZOOM_150_ID, VIEW_ZOOM_IN_ID, VIEW_ZOOM_OUT_ID,
-    WINDOW_MENU_ID,
+    SWAP_PANES_ID, SWITCH_PANE_ID, SYNCHRONIZE_FOLDERS_ID, TAB_MENU_ID, TELL_ME_ABOUT_ID, UNDO_TRASH_ID,
+    VIEW_FULL_SCREEN_ID, VIEW_MENU_ID, VIEW_MODE_BRIEF_LEFT_ID, VIEW_MODE_BRIEF_RIGHT_ID, VIEW_MODE_FULL_LEFT_ID,
+    VIEW_MODE_FULL_RIGHT_ID, VIEW_ZOOM_75_ID, VIEW_ZOOM_100_ID, VIEW_ZOOM_125_ID, VIEW_ZOOM_150_ID, VIEW_ZOOM_IN_ID,
+    VIEW_ZOOM_OUT_ID, WINDOW_MENU_ID,
 };
 use crate::spec::SortCheck::{self, Column, Order};
 use crate::spec::ViewMode;
@@ -314,6 +314,12 @@ pub const MENU_BAR: &[BarMenu] = &[
             SEPARATOR,
             item(RENAME_ID, "menu.file.rename", macos("F2")).shown(shown_off_macos("F2")),
             item(MULTI_RENAME_ID, "menu.file.multiRename", same_on_all("Ctrl+M")),
+            // ⌘S on the Mac; Ctrl+S is the quick filter off it (TC's key too), so Ctrl+Shift+S there.
+            item(
+                SYNCHRONIZE_FOLDERS_ID,
+                "menu.file.synchronizeFolders",
+                split("Cmd+S", "Ctrl+Shift+S", "Ctrl+Shift+S"),
+            ),
             SEPARATOR,
             item(
                 SHOW_IN_FINDER_ID,

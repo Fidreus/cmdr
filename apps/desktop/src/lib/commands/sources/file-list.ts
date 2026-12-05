@@ -221,6 +221,18 @@ export const fileListCommands: CommandSource[] = [
     keywords: ['batch rename', 'bulk rename', 'mass rename', 'rename multiple', 'rename many'],
   },
   {
+    // Total Commander's Synchronize dirs. ⌘S on the Mac (free in the panes); Ctrl+S off it is
+    // the quick filter (TC's key too), so Ctrl+Shift+S there.
+    id: 'file.synchronizeFolders',
+    nameKey: 'commands.fileSynchronizeFolders.label',
+    scope: 'Main window/File list',
+    showInPalette: true,
+    shortcuts: { macos: ['⌘S'], windows: ['Ctrl+Shift+S'], linux: ['Ctrl+Shift+S'] },
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+    descriptionKey: 'commands.fileSynchronizeFolders.description',
+    keywords: ['sync folders', 'synchronize dirs', 'compare folders', 'mirror folder', 'backup folder'],
+  },
+  {
     id: 'file.view',
     nameKey: 'commands.fileView.label',
     scope: 'Main window/File list',
