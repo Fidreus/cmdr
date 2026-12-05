@@ -51,7 +51,7 @@ fn rebuild_a_root_that_went_away() -> Vec<String> {
 
     // The root stops being readable. Its row stays in the index, so the scan still
     // resolves it and still means to rebuild it — it just can't read a thing.
-    fs::remove_dir_all(&sub).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(&sub).unwrap();
     let _ = scan_subtree(&sub, &space, &writer, &work);
     writer.flush_blocking().unwrap();
     let names = indexed_children_of(&db_path, &sub_str);

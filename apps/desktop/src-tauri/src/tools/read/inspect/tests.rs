@@ -605,7 +605,18 @@ async fn a_read_that_honours_the_cancel_flag_hands_back_its_partial_row() {
         }))
     });
     let paths = vec!["/slow/mount/slow.log".to_string()];
-    let rows = run_paths(&paths, &quick_config(), cooperative, Passes::none()).await;
+    // The cooperative window stays quick, so the flag flips at 30 ms as before. The grace
+    // is long (under nextest's cap): it's how long the read's thread may take to be
+    // scheduled and return once the flag flips, and 30 ms is a window a loaded runner
+    // misses, which reads `Unreachable` (CI, 2026-11-27). A read answers the moment it
+    // sees the flag, so the test still ends in about 30 ms; the wedged read above keeps
+    // the short grace that proves abandoning.
+    let patient = RunnerConfig {
+        path_timeout: Duration::from_secs(5) + Duration::from_millis(30),
+        cancel_grace: Duration::from_secs(5),
+        ..quick_config()
+    };
+    let rows = run_paths(&paths, &patient, cooperative, Passes::none()).await;
     let text = text_of(rows[0].as_ref().unwrap());
     assert!(
         text.line_numbers_approximate,

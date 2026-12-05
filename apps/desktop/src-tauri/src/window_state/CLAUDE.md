@@ -26,10 +26,11 @@ Persists the main window's size and position across launches, in `.window-state.
 - **❌ Don't add a "currently restoring" flag.** It can't work: tao dispatches the geometry setters to the main queue,
   so their events land after any synchronous flag is cleared. `geometry::apply_move` is a no-op for the values restore
   just applied, which removes the need.
-- **Only `main` is tracked.** Settings, Debug, and viewer windows deliberately reset each launch; their in-session
-  position lives in `child_window_state.rs`. `track()` no-ops for other labels.
-- **The `restoring` flag is load-bearing.** `set_position` / `set_size` come back as `Moved` / `Resized` events; without
-  the flag the handlers would write the restored values back over the state mid-read.
+- **Only `main` is tracked here.** Settings, Debug, and the like reset each launch (in-session rects in
+  `child_window_state.rs`). Viewers share one frame that DOES persist across launches, also in
+  `child_window_state.rs`: logical pixels, placed by the frontend opener, so it stays out of this physical-pixel,
+  restore-in-Rust module (`DETAILS.md` § Why the viewer frame lives elsewhere).
+  `track()` no-ops for other labels.
 
 Design rationale, the deadlock post-mortem, the on-disk schema, and what we deliberately dropped from the plugin:
 `DETAILS.md`.

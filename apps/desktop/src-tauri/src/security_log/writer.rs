@@ -150,7 +150,7 @@ mod tests {
         for _ in 0..7 {
             file.append(&line(Initiator::User)).expect("writes");
         }
-        let names: Vec<String> = std::fs::read_dir(&dir)
+        let names: Vec<String> = cmdr_fs::dir_read::read_dir(&dir)
             .expect("list")
             .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
             .collect();

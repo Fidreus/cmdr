@@ -33,6 +33,8 @@ import { inheritableAncestors } from './locale-inheritance'
 import { setDocumentLanguage } from './document-language'
 import { rememberedStartupCatalog, rememberStartupCatalog } from './startup-catalog'
 import type { MessageKey } from './keys.gen'
+import { formatInteger } from './number-format'
+import { hasRawPlural, rawPluralLocaleFor, resolveRawPlurals } from './raw-plural'
 import {
   PLATFORM_SELECT_PREFIX,
   pickPlatformBranch,
@@ -393,19 +395,28 @@ export function _resetCaptureForTests(): void {
   captureSink.clear()
 }
 
+/** The raw number behind each `{name, plural, …}` block of a raw value, by the block's name. */
+export type RawPluralCounts = Readonly<Record<string, number>>
+
 /**
  * The raw catalog value for `key` (RAW string, no ICU parsing), via the
  * fallback chain, with a platform block cut down to this system's branch
- * (`platform-select.ts`). Reads the version rune first so it's reactive in markup.
+ * (`platform-select.ts`), then each plural block to the branch its count reads
+ * (`raw-plural.ts`, with the resolved catalog tag's rules). Reads the version rune
+ * first so it's reactive in markup.
+ * @param counts the raw number for each plural block's name (`{ count: 3 }`)
  */
-export function getMessage(key: MessageKey): string {
+export function getMessage(key: MessageKey, counts?: RawPluralCounts): string {
   // Read the rune UNCONDITIONALLY and FIRST. See the reactivity note above.
   // eslint-disable-next-line @typescript-eslint/no-unused-expressions -- load-bearing rune read: tracks the reactive dependency before any cache lookup; see header.
   localeVersion
   if (__CMDR_E2E_BUILD__ && captureActive) recordCapturedKey(key)
   const locale = getUiLocale()
   const value = resolveRaw(locale, key)
-  return value.startsWith(PLATFORM_SELECT_PREFIX) ? pickPlatformBranch(value, selectReader()) : value
+  const branch = value.startsWith(PLATFORM_SELECT_PREFIX) ? pickPlatformBranch(value, selectReader()) : value
+  return hasRawPlural(branch)
+    ? resolveRawPlurals(branch, counts, rawPluralLocaleFor(resolvedCatalogLocale(locale), formatInteger))
+    : branch
 }
 
 /**

@@ -121,7 +121,7 @@ mod tests {
     }
 
     fn visit(dir: &std::path::Path, f: &mut dyn FnMut(&std::path::Path, &str)) {
-        for entry in std::fs::read_dir(dir).expect("read src dir").flatten() {
+        for entry in cmdr_fs::dir_read::read_dir(dir).expect("read src dir").flatten() {
             let path = entry.path();
             if path.is_dir() {
                 visit(&path, f);

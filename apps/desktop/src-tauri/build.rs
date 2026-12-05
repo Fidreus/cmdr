@@ -23,6 +23,7 @@ fn main() {
     ensure_llama_resources();
 
     link_staged_safari_webkit();
+    weak_link_uniform_type_identifiers();
 
     // `capabilities-e2e/playwright.json` is reachable only from a `playwright-e2e` build, because
     // `playwright:default` exists only when `tauri-plugin-playwright` is linked. Any other build
@@ -178,6 +179,21 @@ fn link_staged_safari_webkit() {
     println!(
         "cargo:rustc-link-arg-bins=-Wl,-dyld_env,DYLD_VERSIONED_FRAMEWORK_PATH=/Library/Apple/System/Library/StagedFrameworks/Safari"
     );
+}
+
+/// Weak-links `UniformTypeIdentifiers.framework` (macOS 11+), so Cmdr still launches on 10.15.
+///
+/// `rfd` (under `tauri-plugin-dialog`) links it for the Save panel's `UTType` filters, and a hard
+/// load of a framework the OS lacks stops dyld before `main`. Weak, it resolves to nothing there,
+/// and the vendored `rfd` falls back to extension filters when the class is missing
+/// (`vendor/rfd/CMDR-PATCH.md`). `desktop-macos-framework-floor` fails a build that loads it hard.
+///
+/// Every target, not `-bins`: the floor check also reads the test binary, which links `rfd` too.
+fn weak_link_uniform_type_identifiers() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
+        return;
+    }
+    println!("cargo:rustc-link-arg=-Wl,-weak_framework,UniformTypeIdentifiers");
 }
 
 fn ensure_llama_resources() {

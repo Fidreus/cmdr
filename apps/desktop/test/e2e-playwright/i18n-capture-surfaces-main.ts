@@ -47,7 +47,7 @@ async function clearSelection(main: TauriPage): Promise<void> {
       // Cmd/Ctrl+Shift+A is the deselect-all binding (selection.deselectAll);
       // clicking a row instead would move the cursor, so dispatch the keydown the
       // centralized handler reads, mirroring the selectAll helper's shape.
-      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, shiftKey: true, metaKey: ${String(process.platform === 'darwin')}, ctrlKey: ${String(process.platform !== 'darwin')} }));
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true, shiftKey: true, metaKey: ${String(process.platform === 'darwin')}, ctrlKey: ${String(process.platform !== 'darwin')} }));
     })()`)
     .catch(() => {})
   await expect
@@ -111,7 +111,9 @@ export async function captureMainExplorerSurfaces(
     // The bar reads Shift via `<svelte:document onkeydown/onkeyup>`; a keydown
     // with `key:'Shift'` flips its `shiftHeld` rune and re-renders the Shift fork.
     // No keyup is dispatched, so it stays in the Shift state through the shot.
-    await main.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }))`)
+    await main.evaluate(
+      `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true, cancelable: true }))`,
+    )
     // Wait on the bar's own `data-row` marker, ❌ never on what a chip says: the
     // overflow pass pseudolocalizes every label, and the key text follows the
     // user's bindings and the platform's Shift glyph.
@@ -120,7 +122,7 @@ export async function captureMainExplorerSurfaces(
   })
   // Release Shift so nothing downstream inherits the Shift fork.
   await main
-    .evaluate(`document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', bubbles: true }))`)
+    .evaluate(`document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', bubbles: true, cancelable: true }))`)
     .catch(() => {})
   await captureCall(main, 'disable').catch(() => {})
 
@@ -156,7 +158,9 @@ export async function captureMainExplorerSurfaces(
 /** Escape closes an open menu; the poll keeps a slow close out of the next surface's shot. */
 async function closeOpenMenu(main: TauriPage): Promise<void> {
   await main
-    .evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+    .evaluate(
+      `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+    )
     .catch(() => {})
   await expect
     .poll(async () => main.evaluate<number>(`document.querySelectorAll('[data-menu]').length`), {

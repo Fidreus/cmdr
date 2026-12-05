@@ -303,6 +303,9 @@ already provider-agnostic: a streamed Drive file carries `SF_DATALESS` like any 
 - `open_paths_with` launches with a single multi-URL
   `openURLs:withApplicationAtURL:configuration:completionHandler:` call.
 - `pick_app_via_open_panel` shows an `NSOpenPanel` filtered to `.app` bundles for the "Open with → Other…" entry.
+  It makes the panel with a raw `msg_send!` returning `Option`, because `+openPanel` CAN return nil and the typed
+  binding panics on it (CRASH-6AUVK, 0.62.0 on macOS 27.0.1, 2026-12-05: the running app's bundle had been replaced by
+  an update). Nil reads as a cancel plus one `warn` line.
 - Worker threads use 8 MB stacks (FileProvider XPC depth), per the gotcha in `CLAUDE.md`.
 - **App names are what Finder shows.** `read_app_display_name` asks `NSFileManager` `displayNameAtPath:` (macOS 10.0)
   and trims a trailing `.app`, which stays when Finder's "Show all filename extensions" is on. The plist's

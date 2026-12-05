@@ -510,7 +510,9 @@ test.describe('Settings keyboard binding', () => {
     // so the window may die before the evaluate promise's `pw_result` fires
     // back. The poll on `listWindows()` below is the assertion that matters.
     settings
-      .evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+      .evaluate(
+        `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+      )
       .catch(() => {
         /* window died mid-script before pw_result; expected */
       })

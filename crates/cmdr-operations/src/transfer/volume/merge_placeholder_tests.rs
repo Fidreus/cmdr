@@ -66,7 +66,7 @@ impl Volume for FailReadForPath {
 
 /// The names sitting in the destination's `album` folder right now.
 fn names_in_album(root: &Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(root.join("album"))
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(root.join("album"))
         .expect("the merged folder exists")
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .collect();

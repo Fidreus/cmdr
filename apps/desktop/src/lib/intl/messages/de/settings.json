@@ -702,9 +702,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Bereit – suche deine Fotos per Beschreibung.",
+  "settings.mediaIndex.clip.ready": "Bereit. Suche deine Fotos, indem du sie beschreibst.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Bald verfügbar.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1304,6 +1304,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "Modell im Leerlauf entladen",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Gibt den Speicher des Modells nach fünf Minuten ohne KI-Nutzung frei. Bei deiner nächsten Anfrage wird es wieder geladen, was ein paar Sekunden dauert.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "Arbeitsspeicher, RAM, Leerlauf, entladen, freigeben, Ruhezustand, Akku, Batterie, lokal, sparen",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "KI-Kommentar in „Erzähl mir etwas darüber“",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1461,9 +1473,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr erkennt Android-Telefone, Kindles und Kameras an einem USB-Kabel, damit du Dateien durchsehen und übertragen kannst. Schau auf Android zum Beispiel unter Einstellungen > USB-Einstellungen nach; „Android Auto“ funktioniert auch. Das ist je nach Gerät verschieden.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr erkennt Android-Telefone, Kindles und Kameras an einem USB-Kabel, damit du Dateien durchsehen und übertragen kannst. Schau auf Android zum Beispiel unter Einstellungen > USB-Einstellungen nach und wähle „Dateiübertragung“ (auf manchen Telefonen „Dateiübertragung / Android Auto“). Das ist je nach Gerät verschieden.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "Stelle auf dem Telefon die USB-Verbindung auf „Dateiübertragung“ oder Ähnliches.",
   "@settings.fileOperations.mtpEnabled.summary": {
@@ -1572,6 +1584,10 @@
   "settings.viewer.showTextCursor.keywords": "Viewer, Betrachter, Cursor, Einfügemarke, Schreibmarke, Text, Position, blinken, Auswahl, markieren",
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
+  },
+  "settings.viewer.searchCaseSensitive.label": "Groß-/Kleinschreibung bei der Suche in der Vorschau beachten",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "sourceHash": "76e3ed3"
   },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {MCP-Server aktivieren} other {MCP-Server aktivieren}}",
   "@settings.developer.mcpEnabled.label": {

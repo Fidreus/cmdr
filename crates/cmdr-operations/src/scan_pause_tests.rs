@@ -543,7 +543,7 @@ async fn an_operations_own_scan_parks_too() {
         None,
         "the resumed copy failed"
     );
-    let copied: Vec<PathBuf> = std::fs::read_dir(dir.join("dst"))
+    let copied: Vec<PathBuf> = cmdr_fs::dir_read::read_dir(dir.join("dst"))
         .expect("dst readable")
         .filter_map(|e| e.ok().map(|e| e.path()))
         .collect();

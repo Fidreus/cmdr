@@ -31,9 +31,13 @@
 use crate::config;
 use crate::ignore_poison::IgnorePoison;
 use crate::state_recovery;
+
+use super::letters;
+use super::model::{CURRENT_SCHEMA_VERSION, FavoritesStore};
+pub use super::model::{Favorite, FavoriteVolume};
 use cmdr_fs::volume::app_paths::{path_under, rebase};
 use cmdr_fs::volume::path_grammar::{PathFlavor, app_spelling};
-use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -41,77 +45,6 @@ use uuid::Uuid;
 
 /// Filename inside `{app_data_dir}/`.
 const FAVORITES_FILE_NAME: &str = "favorites.json";
-
-/// Bump when the on-disk shape changes in an incompatible way.
-const CURRENT_SCHEMA_VERSION: u32 = 1;
-
-/// A single favorite, persisted verbatim and serialized to the frontend.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct Favorite {
-    /// Stable random id minted on add. Never derived from `path`.
-    pub id: String,
-    /// Absolute filesystem path the favorite points at.
-    pub path: String,
-    /// Display label. Defaults to the path's filename on add; the user can override via rename.
-    pub name: String,
-    /// Optional unmodified A–Z key that opens this favorite while its menu is visible.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shortcut: Option<String>,
-    /// The volume the folder lives on. `None` only on an entry written before this field existed
-    /// that no listing has claimed yet (`claim_volumes`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub volume: Option<FavoriteVolume>,
-}
-
-impl Favorite {
-    /// The folder as this OS names it, for a mount lookup, a stat, or the local walker: the
-    /// stored path read as an app path (its escape-range code points literal while escapes
-    /// aren't live, a trailing `/` dropped) and crossed once in the plain form
-    /// (`app_text::native_plain`): the priority walker dedupes it against the plain home and tab
-    /// spellings, which a verbatim `\\?\` path never `starts_with`. `None` for a favorite on a
-    /// server or a phone (a scheme path) and for text that's no app path here.
-    pub(crate) fn native_path(&self) -> Option<PathBuf> {
-        crate::app_text::native_plain(&self.path)
-    }
-}
-
-/// Which volume a favorite's folder lives on, as it was when last seen live.
-///
-/// ❗ The id is the identity, exactly as a tab's `volumeId` is: a saved share or server and its
-/// live volume share it, so a favorite on an offline place still names the row that dials it.
-/// `path` is spelled relative to `root`, which is what lets the listing rebase a mount-rooted
-/// favorite when its volume comes back at another mount point.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct FavoriteVolume {
-    /// The registry id (`cmdr_fs::volume::ids`, `mtp_ids`), ❌ never derived here.
-    pub id: String,
-    /// The volume's root when the favorite was added or last claimed: what `path` is under.
-    pub root: String,
-    /// What the volume was called then, for wording a pick when the volume has no row at all
-    /// (an unplugged phone, a forgotten server).
-    pub name: String,
-}
-
-/// On-disk shape. `_schemaVersion` lets future versions detect incompatible files.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct FavoritesStore {
-    #[serde(rename = "_schemaVersion")]
-    schema_version: u32,
-    #[serde(default)]
-    favorites: Vec<Favorite>,
-}
-
-impl Default for FavoritesStore {
-    fn default() -> Self {
-        Self {
-            schema_version: CURRENT_SCHEMA_VERSION,
-            favorites: Vec::new(),
-        }
-    }
-}
 
 /// Tri-state cache: `None` until the first access loads (and lazily seeds) from disk.
 static CACHE: OnceLock<Mutex<Option<FavoritesStore>>> = OnceLock::new();
@@ -139,7 +72,7 @@ fn default_favorites() -> Vec<Favorite> {
 
     super::platform::default_seed(&home)
         .into_iter()
-        .map(|(path, name)| Favorite {
+        .map(|(path, name, _letter)| Favorite {
             id: new_id(),
             // The app path (`C:/Users/…` on Windows), which the location resolver and the panes
             // read: a native `C:\Users\…` resolves to no volume.
@@ -150,6 +83,19 @@ fn default_favorites() -> Vec<Favorite> {
             volume: None,
         })
         .collect()
+}
+
+/// The default letters for this machine's rows (`letters.rs`): the seeded favorites' by their
+/// app path, the drives' and the Servers row's by volume id.
+fn default_letters() -> letters::DefaultLetters {
+    let home = dirs::home_dir().unwrap_or_default();
+    letters::DefaultLetters {
+        favorites: super::platform::default_seed(&home)
+            .into_iter()
+            .map(|(path, _name, letter)| (app_spelling(&path.to_string_lossy(), PathFlavor::HOST), letter))
+            .collect(),
+        volumes: super::platform::default_volume_letters(),
+    }
 }
 
 fn new_id() -> String {
@@ -261,6 +207,9 @@ fn follow_server_move_in_store(
     moved: &[(String, FavoriteVolume)],
 ) -> bool {
     let mut changed = false;
+    for (old_id, place) in moved {
+        changed |= letters::follow_volume_id(store, old_id, &place.id);
+    }
     for favorite in &mut store.favorites {
         if let Some(path) = rebase(&favorite.path, old_prefix, new_prefix) {
             favorite.path = path;
@@ -285,7 +234,7 @@ fn follow_server_move_in_store(
 /// ❗ By volume id, ❌ never by path prefix: a share's paths are OS paths under its mount point, and
 /// another server's same-named share may have taken the old mount point meanwhile.
 fn follow_share_move_in_store(store: &mut FavoritesStore, old_id: &str, moved: &FavoriteVolume) -> bool {
-    let mut changed = false;
+    let mut changed = letters::follow_volume_id(store, old_id, &moved.id);
     for favorite in &mut store.favorites {
         let Some(volume) = favorite.volume.as_mut().filter(|volume| volume.id == old_id) else {
             continue;
@@ -314,33 +263,6 @@ fn rename_in_store(store: &mut FavoritesStore, id: &str, name: &str) -> bool {
     } else {
         false
     }
-}
-
-/// Assigns one letter to an entry. A letter has one owner: assigning it again clears the old one.
-/// `None` removes the target's shortcut. Invalid input and unknown ids leave the store untouched.
-fn set_shortcut_in_store(store: &mut FavoritesStore, id: &str, shortcut: Option<&str>) -> bool {
-    let normalized = match shortcut {
-        Some(letter) if letter.len() == 1 && letter.as_bytes()[0].is_ascii_alphabetic() => {
-            Some(letter.to_ascii_uppercase())
-        }
-        Some(_) => return false,
-        None => None,
-    };
-    let Some(target) = store.favorites.iter().position(|favorite| favorite.id == id) else {
-        return false;
-    };
-    if store.favorites[target].shortcut == normalized {
-        return false;
-    }
-    if let Some(letter) = &normalized {
-        for favorite in &mut store.favorites {
-            if favorite.shortcut.as_ref() == Some(letter) {
-                favorite.shortcut = None;
-            }
-        }
-    }
-    store.favorites[target].shortcut = normalized;
-    true
 }
 
 /// Reorders the favorites to match `ordered_ids`. Ids not present in the store are ignored; favorites
@@ -434,22 +356,31 @@ fn load_or_seed() -> Vec<Favorite> {
         }
     }
 
-    let store = match read_store_from_path(&path) {
-        Some(store) => store,
-        None => {
-            // First launch: seed the defaults and persist them.
-            let seeded = FavoritesStore {
-                schema_version: CURRENT_SCHEMA_VERSION,
+    let (mut store, seeded) = match read_store_from_path(&path) {
+        Some(store) => (store, false),
+        // First launch: seed the default favorites.
+        None => (
+            FavoritesStore {
                 favorites: default_favorites(),
-            };
-            if let Err(e) = write_store_to_path(&path, &seeded) {
-                log::warn!(target: "favorites::store", "Couldn't seed favorites file: {e}");
-            } else {
-                log::info!(target: "favorites::store", "Seeded {} default favorites", seeded.favorites.len());
-            }
-            seeded
-        }
+                ..FavoritesStore::default()
+            },
+            true,
+        ),
     };
+    // Its own step, ❌ not part of the seed: an existing store meets a new set of defaults here
+    // once, and only free letters on letterless rows land (`letters.rs`).
+    let lettered = letters::apply_default_letters(&mut store, &default_letters());
+    if seeded || lettered {
+        match write_store_to_path(&path, &store) {
+            Err(e) => {
+                log::warn!(target: "favorites::store", "Couldn't write the seeded favorites or default letters: {e}")
+            }
+            Ok(()) if seeded => {
+                log::info!(target: "favorites::store", "Seeded {} default favorites", store.favorites.len());
+            }
+            Ok(()) => log::info!(target: "favorites::store", "Offered the default picker letters"),
+        }
+    }
 
     let favorites = store.favorites.clone();
     *cache().lock_ignore_poison() = Some(store);
@@ -490,6 +421,9 @@ enum StoreChange {
     /// A saved server moved to a new address and its favorites followed
     /// (`follow_server_move`): the person edited a server, ❌ not their list.
     FollowedServerMove,
+    /// A row that isn't a favorite got or lost its picker letter (`set_volume_shortcut`): the
+    /// person edited a drive or a server row, ❌ not their favorites.
+    VolumeLetter,
 }
 
 impl StoreChange {
@@ -497,7 +431,7 @@ impl StoreChange {
     fn analytics_action(self) -> Option<FavoriteAction> {
         match self {
             Self::Gesture(action) => Some(action),
-            Self::Claimed | Self::FollowedServerMove => None,
+            Self::Claimed | Self::FollowedServerMove | Self::VolumeLetter => None,
         }
     }
 }
@@ -604,10 +538,50 @@ pub fn rename(id: &str, name: &str) {
     });
 }
 
-/// Sets or clears an A–Z menu shortcut. Reusing a letter transfers it from its previous owner.
+/// Sets or clears the picker letter of a row that isn't a favorite, by volume id. Reusing a letter
+/// transfers it from its previous owner, favorite or not (`letters.rs`).
+pub fn set_volume_shortcut(volume_id: &str, shortcut: Option<&str>) {
+    mutate_and_persist(StoreChange::VolumeLetter, |store| {
+        letters::set_volume_letter(store, volume_id, shortcut)
+    });
+}
+
+/// Frees the picker letters of rows gone for good, by volume id: a forgotten saved server's places.
+/// ❌ Never for a place that's only disconnected; it keeps its letter (`letters.rs`).
+pub fn forget_volume_letters(volume_ids: &[String]) {
+    mutate_and_persist(StoreChange::VolumeLetter, |store| {
+        letters::forget_volume_letters(store, volume_ids)
+    });
+}
+
+/// Every picker row's letter, keyed by row id: `fav-<id>` for a favorite, the volume id for the
+/// rest. What the listing publishes beside its rows.
+pub fn row_shortcuts() -> BTreeMap<String, String> {
+    load_or_seed();
+    cache()
+        .lock_ignore_poison()
+        .as_ref()
+        .map(letters::row_letters)
+        .unwrap_or_default()
+}
+
+/// Every picker row's letter (`row_shortcuts`), read off the async runtime: the first read of a
+/// session may load `favorites.json`. A read that doesn't finish publishes no letters this once;
+/// the next listing carries them.
+pub(crate) async fn published_row_shortcuts() -> BTreeMap<String, String> {
+    tauri::async_runtime::spawn_blocking(row_shortcuts)
+        .await
+        .unwrap_or_else(|e| {
+            log::warn!(target: "favorites::letters", "Couldn't read the picker letters: {e}");
+            BTreeMap::new()
+        })
+}
+
+/// Sets or clears a favorite's picker letter. Reusing a letter transfers it from its previous
+/// owner, favorite or not (`letters.rs`).
 pub fn set_shortcut(id: &str, shortcut: Option<&str>) {
     mutate_and_persist(StoreChange::Gesture(FavoriteAction::ShortcutChanged), |store| {
-        set_shortcut_in_store(store, id, shortcut)
+        letters::set_favorite_letter(store, id, shortcut)
     });
 }
 

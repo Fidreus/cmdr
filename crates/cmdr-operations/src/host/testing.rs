@@ -95,6 +95,8 @@ impl EngineEvents for RecordingEngineEvents {
 
 /// What [`FakeVolumes`] calls with each id it registers.
 type ArrivalListener = Arc<dyn Fn(&str) + Send + Sync>;
+/// One `on_folder_listed` listener.
+type FolderListener = Arc<dyn Fn(&str, &AppPath) + Send + Sync>;
 
 /// A volume registry the test fills: nothing is an archive, nothing routes but
 /// what [`FakeVolumes::route`] adds, and an id it doesn't hold is gone. A
@@ -105,6 +107,7 @@ type ArrivalListener = Arc<dyn Fn(&str) + Send + Sync>;
 pub struct FakeVolumes {
     volumes: Mutex<HashMap<String, Arc<dyn Volume>>>,
     arrival_listeners: Mutex<Vec<ArrivalListener>>,
+    folder_listeners: Mutex<Vec<FolderListener>>,
     routes: Mutex<Vec<FakeRoute>>,
     /// Set by [`Self::without_local_disk`]: the browser demo's shape, where no id
     /// is the local disk. `false` (the desktop's `"root"`) by default.
@@ -160,20 +163,28 @@ impl FakeVolumes {
 
     /// Serves every path strictly under `under` (on any volume id) through
     /// `volume` as a `kind` route, the way the app routes a `.zip`'s inside or a
-    /// repo's `.git/<category>/` trees.
+    /// repo's `.git/<category>/` trees. A route already at `under` gives way to
+    /// it, as the app mints a fresh archive volume once an edit forgets the old
+    /// one's index.
     pub fn route(&self, under: &AppPath, kind: RoutedKind, volume: Arc<dyn Volume>) {
-        self.routes.lock_ignore_poison().push(FakeRoute {
+        let mut routes = self.routes.lock_ignore_poison();
+        routes.retain(|route| *route.under != *under);
+        routes.push(FakeRoute {
             under: under.to_owned(),
             kind,
             volume,
         });
     }
 
-    fn route_for(&self, path: &AppPath) -> Option<(RoutedKind, Arc<dyn Volume>)> {
+    /// The route serving `path`: one it lies strictly under, or, when `at_root`,
+    /// one rooted at it too. The app's `resolve` routes an archive's own path
+    /// (a destination there is the archive's root folder), while its lexical
+    /// gate keeps the `.zip` a file for every other question.
+    fn route_for(&self, path: &AppPath, at_root: bool) -> Option<(RoutedKind, Arc<dyn Volume>)> {
         self.routes
             .lock_ignore_poison()
             .iter()
-            .find(|route| *path != *route.under && path.starts_with(&route.under))
+            .find(|route| (at_root || *path != *route.under) && path.starts_with(&route.under))
             .map(|route| (route.kind, Arc::clone(&route.volume)))
     }
 
@@ -189,6 +200,16 @@ impl FakeVolumes {
     pub fn reconnected(&self, volume_id: &str) {
         if self.get(volume_id).is_some() {
             self.announce(volume_id);
+        }
+    }
+
+    /// A pane started listing `folder` on `volume_id`: tells every listener,
+    /// as the app's listing command does.
+    pub fn listed(&self, volume_id: &str, folder: &AppPath) {
+        // Outside the lock, so a listener may ask this registry back.
+        let listeners = self.folder_listeners.lock_ignore_poison().clone();
+        for listener in listeners {
+            listener(volume_id, folder);
         }
     }
 
@@ -213,7 +234,7 @@ impl VolumeLookup for FakeVolumes {
 
 impl OperationVolumes for FakeVolumes {
     fn resolve<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
-        let resolved = match self.route_for(path) {
+        let resolved = match self.route_for(path, true) {
             Some((kind, volume)) => ResolvedVolume {
                 volume: Some(volume),
                 path: path.to_owned(),
@@ -225,7 +246,7 @@ impl OperationVolumes for FakeVolumes {
         Box::pin(async move { resolved })
     }
     fn routes_over_its_parent(&self, path: &AppPath) -> bool {
-        self.route_for(path).is_some()
+        self.route_for(path, false).is_some()
     }
     fn path_is_inside_archive<'a>(&'a self, _volume_id: &'a str, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })
@@ -243,6 +264,9 @@ impl OperationVolumes for FakeVolumes {
     fn forget_archive_index(&self, _archive_path: &AppPath) {}
     fn on_volume_arrival(&self, listener: Box<dyn Fn(&str) + Send + Sync>) {
         self.arrival_listeners.lock_ignore_poison().push(Arc::from(listener));
+    }
+    fn on_folder_listed(&self, listener: Box<dyn Fn(&str, &AppPath) + Send + Sync>) {
+        self.folder_listeners.lock_ignore_poison().push(Arc::from(listener));
     }
     fn unregistered<'a>(&'a self, _volume_id: &'a str) -> VolumeAnswer<'a, UnregisteredVolume> {
         Box::pin(async { UnregisteredVolume::Gone })

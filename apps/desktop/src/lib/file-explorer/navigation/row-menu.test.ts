@@ -61,6 +61,7 @@ const idle = {
   directConnection: undefined,
   autoReconnect: undefined,
   shareParentRow: undefined,
+  canSetShortcut: false,
 }
 
 const usbDrive: VolumeInfo = {
@@ -135,6 +136,25 @@ beforeEach(() => {
 })
 
 describe('volumeRowMenu', () => {
+  it('offers "Set shortcut key…" last on any row of a surface that shows letters, a fixed disk and Servers included', () => {
+    const disk = volumeRowMenu(
+      { ...usbDrive, id: 'root', category: 'main_volume', isEjectable: false },
+      {
+        ...idle,
+        canSetShortcut: true,
+      },
+    )
+    expect(disk.actions.map((entry) => entry.action)).toEqual(['edit-shortcut'])
+    expect(disk.actions[0]).toMatchObject({ label: 'Set shortcut key…', keepsMenuOpen: true })
+    const servers = volumeRowMenu(
+      { id: 'network', name: 'Servers', path: 'smb://', category: 'network', isEjectable: false },
+      { ...idle, canSetShortcut: true },
+    )
+    expect(servers.actions.map((entry) => entry.action)).toEqual(['edit-shortcut'])
+    const drive = volumeRowMenu(usbDrive, { ...idle, canSetShortcut: true })
+    expect(drive.actions.map((entry) => entry.action)).toEqual(['eject', 'edit-shortcut'])
+  })
+
   it('offers nothing on a fixed disk', () => {
     expect(volumeRowMenu({ ...usbDrive, id: 'root', category: 'main_volume', isEjectable: false }, idle)).toEqual(
       EMPTY_ROW_MENU,
@@ -345,7 +365,7 @@ describe('favoriteRowMenu', () => {
   it('offers Rename, Set shortcut key, and Remove, all keeping the menu up', () => {
     const menu = favoriteRowMenu()
     expect(shape(menu)).toEqual({
-      actions: ['rename-favorite', 'edit-favorite-shortcut', 'remove-favorite'],
+      actions: ['rename-favorite', 'edit-shortcut', 'remove-favorite'],
     })
     expect(allEntries(menu).every((e) => e.type === 'action' && e.keepsMenuOpen)).toBe(true)
   })

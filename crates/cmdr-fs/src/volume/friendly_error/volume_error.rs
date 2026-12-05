@@ -15,7 +15,7 @@ use crate::os_error::OsErrorClass;
 use crate::tcc_paths::{self, NetworkFilesystem};
 
 use super::errno::listing_error_from_class;
-use super::{ErrorCategory, ListingError, ListingErrorReason, kinds};
+use super::{ErrorCategory, ListingError, ListingErrorReason, NfsMountSource, kinds};
 use crate::volume::LockedContainer;
 use crate::volume::git_error::FriendlyGitErrorKind;
 use crate::volume::{RemoteRefuser, VolumeError};
@@ -120,6 +120,10 @@ fn permission_denied_listing_error(
                     LocalDenial {
                         class: raw_os_error.map(OsErrorClass::of_code),
                         share: share.as_ref().map(|share| share.filesystem),
+                        nfs_source: share
+                            .as_ref()
+                            .filter(|share| share.filesystem == NetworkFilesystem::Nfs)
+                            .and_then(|share| NfsMountSource::from_mounted_from(&share.mounted_from)),
                         share_root_refuses: &|| {
                             share
                                 .as_ref()
@@ -142,6 +146,8 @@ pub(super) struct LocalDenial<'a> {
     pub(super) class: Option<OsErrorClass>,
     /// The filesystem of the network share the path is on, if any.
     pub(super) share: Option<NetworkFilesystem>,
+    /// Where an NFS share was mounted from (its server and export), from the mount table.
+    pub(super) nfs_source: Option<NfsMountSource>,
     /// Whether the share's root refuses too (the path IS the root, or reading it is denied).
     pub(super) share_root_refuses: &'a dyn Fn() -> bool,
     /// Whether a shut macOS TCC gate covers the path (`tcc_paths::tcc_denial_is_plausible`).
@@ -164,7 +170,9 @@ pub(super) struct LocalDenial<'a> {
 ///   server refused it, and anything else is ordinary filesystem permissions.
 pub(super) fn local_denial_listing_error(path_display: &str, raw: String, facts: LocalDenial<'_>) -> ListingError {
     match facts.share {
-        Some(NetworkFilesystem::Nfs) if (facts.share_root_refuses)() => kinds::nfs_mount_refused(path_display, raw),
+        Some(NetworkFilesystem::Nfs) if (facts.share_root_refuses)() => {
+            kinds::nfs_mount_refused(path_display, facts.nfs_source, raw)
+        }
         Some(NetworkFilesystem::Nfs) => kinds::remote_permission_denied(path_display, raw),
         Some(_) if facts.class == Some(OsErrorClass::AccessDenied) => {
             kinds::remote_permission_denied(path_display, raw)
@@ -307,6 +315,12 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
             action_kind: None,
             retry_hint: true,
             raw_detail: raw,
+        },
+        // Bytes that don't decode: the archive-unreadable screen a broken browse
+        // gets, with no retry, since reading again decodes the same bytes.
+        VolumeError::ArchiveDamaged(_) => ListingError {
+            raw_detail: raw,
+            ..archive_unreadable_listing_error()
         },
         VolumeError::IoError {
             raw_os_error: Some(errno),

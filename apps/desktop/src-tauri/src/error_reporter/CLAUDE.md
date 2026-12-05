@@ -5,7 +5,7 @@ Builds a redacted zip of recent logs plus a manifest for `POST /error-report`. F
 
 ## Module map
 
-- `mod.rs`: public types, `upload`, endpoint URLs, `log_error!`.
+- `mod.rs`: public types, `upload`, endpoint URLs. `log_error.rs`: `log_error!`.
 - `bundle_builder.rs` / `bundle_capper.rs` / `tail_walker.rs`: ZIP pipelines, cap pass, and read-from-end walker.
 - `preview_file.rs`: the bundle as one text file for the File viewer.
 - `auto_dispatcher.rs`: Flow B. `auto_sent.rs`: what the last auto-send shipped, plus the amend call.

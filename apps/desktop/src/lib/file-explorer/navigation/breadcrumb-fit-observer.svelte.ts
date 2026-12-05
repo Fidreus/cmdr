@@ -22,6 +22,21 @@ export function createBreadcrumbFit(getTexts: () => string[]): BreadcrumbFit {
   let width = $state(0)
   let font = $state('')
   let context: CanvasRenderingContext2D | null = null
+  let container: HTMLElement | null = null
+
+  /**
+   * Where the path rests when it overflows (a deep path in a narrow pane): scrolled to its END,
+   * so the folder you're in (which the fit keeps whole) shows and the start clips. A path that
+   * fits has nothing to scroll, so this is a no-op there.
+   */
+  const restAtEnd = (node: HTMLElement): void => {
+    // The last segment's right edge, ❌ not `scrollWidth`: each shortened segment's `sr-only`
+    // full name is absolutely positioned and stretches the scroll width past the visible text.
+    const last = node.lastElementChild
+    if (!last) return
+    const end = last.getBoundingClientRect().right - node.getBoundingClientRect().left + node.scrollLeft
+    node.scrollLeft = Math.max(0, end - node.clientWidth)
+  }
 
   const shown = $derived.by((): string[] => {
     const texts = getTexts()
@@ -38,28 +53,37 @@ export function createBreadcrumbFit(getTexts: () => string[]): BreadcrumbFit {
     })
   })
 
+  // After each fit lands in the DOM (reading `shown` reruns this per fit; with no segments there's
+  // nothing to scroll), unless a segment has keyboard focus (it scrolls itself in).
+  $effect(() => {
+    if (shown.length > 0 && container && !container.contains(document.activeElement)) restAtEnd(container)
+  })
+
   function observe(node: HTMLElement): ActionReturn {
     context ??= document.createElement('canvas').getContext('2d')
+    container = node
     const observer = new ResizeObserver((entries) => {
       font = getComputedStyle(node).font
       width = entries[entries.length - 1].contentRect.width
+      if (!node.contains(document.activeElement)) restAtEnd(node)
     })
     observer.observe(node)
 
     // The fit keeps every segment on screen down to a lone `…` each; past that the container
     // clips, so a segment ⌃F5 and the arrows walk onto must scroll into view, and the path goes
-    // back to its start once focus leaves it.
+    // back to its resting end once focus leaves it.
     const handleFocusIn = (event: FocusEvent): void => {
       if (event.target instanceof HTMLElement) event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
     const handleFocusOut = (event: FocusEvent): void => {
-      if (!(event.relatedTarget instanceof Node && node.contains(event.relatedTarget))) node.scrollLeft = 0
+      if (!(event.relatedTarget instanceof Node && node.contains(event.relatedTarget))) restAtEnd(node)
     }
     node.addEventListener('focusin', handleFocusIn)
     node.addEventListener('focusout', handleFocusOut)
 
     return {
       destroy() {
+        if (container === node) container = null
         observer.disconnect()
         node.removeEventListener('focusin', handleFocusIn)
         node.removeEventListener('focusout', handleFocusOut)

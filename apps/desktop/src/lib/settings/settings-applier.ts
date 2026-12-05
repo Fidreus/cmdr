@@ -287,6 +287,9 @@ const passthroughBackendHandlers: Partial<Record<string, (value: unknown) => voi
     void pushConfigToBackend()
     noteSlotSettingChanged()
   },
+  'ai.localUnloadWhenIdle': () => {
+    void pushConfigToBackend()
+  },
   'ai.cloudProvider': () => {
     void pushConfigToBackend()
     noteSlotSettingChanged()

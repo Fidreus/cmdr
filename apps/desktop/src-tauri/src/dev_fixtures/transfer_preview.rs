@@ -74,7 +74,7 @@ pub(super) fn ensure_transfer_preview_fixtures(root: &Path) -> Result<TransferPr
     }
 
     fs::create_dir_all(&to).map_err(|e| format!("Failed to create {}: {e}", to.display()))?;
-    for entry in fs::read_dir(&to).map_err(|e| format!("Failed to read {}: {e}", to.display()))? {
+    for entry in cmdr_fs::dir_read::read_dir(&to).map_err(|e| format!("Failed to read {}: {e}", to.display()))? {
         let path = entry
             .map_err(|e| format!("Failed to read {}: {e}", to.display()))?
             .path();
@@ -123,7 +123,7 @@ mod tests {
     use super::*;
 
     fn names_in(dir: &Path) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(dir)
+        let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
             .expect("readable")
             .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
             .collect();

@@ -35,6 +35,18 @@ export const viewerSettings: SettingDefinitionSource[] = [
     component: 'switch',
   },
   {
+    // The viewer search bar's `Aa` toggle, remembered so it isn't reset on every open. Hidden:
+    // the toggle itself is its only control (`routes/viewer/viewer-search.svelte.ts`).
+    id: 'viewer.searchCaseSensitive',
+    kind: 'state',
+    section: ['Viewer'],
+    labelKey: 'settings.viewer.searchCaseSensitive.label',
+    type: 'boolean',
+    default: true,
+    component: 'switch',
+    hidden: true,
+  },
+  {
     id: 'compare.alignChanges',
     section: ['Viewer'],
     labelKey: 'settings.compare.alignChanges.label',

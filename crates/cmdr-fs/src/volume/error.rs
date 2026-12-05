@@ -171,6 +171,14 @@ pub enum VolumeError {
     /// A fact about the data, ❌ never a transport fault: asking again answers
     /// the same until someone puts the part back.
     MissingArchivePart(String),
+    /// The archive itself is damaged: its structure doesn't parse, or an entry's
+    /// compressed bytes don't decode (a truncated download, a bad sector). Carries
+    /// what the decoder said, for the technical-details panel and the log.
+    ///
+    /// A fact about the data, ❌ never an [`IoError`](Self::IoError): that one
+    /// offers a Retry and counts toward an auto-sent error report, and reading
+    /// the same bytes again decodes them the same way (cmdr-reports#142).
+    ArchiveDamaged(ErrorDetail),
     /// The destination can't hold this name, whatever it's asked to do with it.
     ///
     /// Distinct from [`NotFound`](Self::NotFound): the backend never got as far as
@@ -421,6 +429,7 @@ impl ErrorLogText for VolumeError {
             Self::PauseOutlasted(msg) => return detail_line(out, "The server stopped waiting through a pause: ", msg),
             Self::Cancelled(msg) => return detail_line(out, "Cancelled: ", msg),
             Self::InvalidName(msg) => return detail_line(out, "Name not usable at the destination: ", msg),
+            Self::ArchiveDamaged(msg) => return detail_line(out, "Archive damaged: ", msg),
             Self::SignatureInvalid(msg) => return detail_line(out, "Reply refused, its signature didn't hold: ", msg),
             Self::NegotiationInvalid(msg) => return detail_line(out, "Negotiation not confirmed: ", msg),
             Self::WriteNotConfirmed(msg) => {

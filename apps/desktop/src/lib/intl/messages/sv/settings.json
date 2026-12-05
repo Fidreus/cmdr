@@ -702,9 +702,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Klart – sök bland dina bilder med en beskrivning.",
+  "settings.mediaIndex.clip.ready": "Klart. Sök bland dina bilder genom att beskriva dem.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Kommer snart.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1304,6 +1304,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "Frigör modellen vid inaktivitet",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Frigör modellens minne efter fem minuter utan AI-användning. Den läses in igen vid din nästa förfrågan, vilket tar några sekunder.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "RAM, inaktiv, viloläge, ladda ur, frigöra, batteri, lokal, spara",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "AI-kommentar i ”Berätta om det här”",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1461,9 +1473,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr upptäcker Android-telefoner, Kindles och kameror som är anslutna med en USB-kabel, så att du kan bläddra bland filerna och överföra dem. På Android letar du någonstans i stil med Inställningar > USB-inställningar; ”Android Auto” fungerar också. Det varierar mellan enheter.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr upptäcker Android-telefoner, Kindles och kameror som är anslutna med en USB-kabel, så att du kan bläddra bland filerna och överföra dem. På Android letar du någonstans i stil med Inställningar > USB-inställningar och väljer ”Filöverföring” (på vissa telefoner ”Filöverföring / Android Auto”). Det varierar mellan enheter.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "På telefonen ställer du in USB-anslutningen på ”Filöverföring” eller liknande.",
   "@settings.fileOperations.mtpEnabled.summary": {
@@ -1572,6 +1584,10 @@
   "settings.viewer.showTextCursor.keywords": "förhandsvisning, markör, textmarkör, text, insättningspunkt, blinka, markering",
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
+  },
+  "settings.viewer.searchCaseSensitive.label": "Skiftlägeskänslig sökning i förhandsvisningen",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "sourceHash": "76e3ed3"
   },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Aktivera MCP-server} other {Aktivera MCP-server}}",
   "@settings.developer.mcpEnabled.label": {

@@ -76,7 +76,7 @@ pub(crate) fn installed_apps() -> Vec<KnownApp> {
 pub(crate) fn scan_app_folders(folders: &[PathBuf]) -> Vec<KnownApp> {
     let mut apps = Vec::new();
     for folder in folders {
-        let Ok(entries) = std::fs::read_dir(folder) else {
+        let Ok(entries) = cmdr_fs::dir_read::read_dir(folder) else {
             continue;
         };
         for entry in entries.flatten() {

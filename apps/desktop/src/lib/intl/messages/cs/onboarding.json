@@ -575,6 +575,78 @@
   "@onboarding.cloudSetup.step.endpointPlaceholder": {
     "sourceHash": "dbc7343"
   },
+  "onboarding.cloudSetup.headers.title": "Vlastní hlavičky (nepovinné)",
+  "@onboarding.cloudSetup.headers.title": {
+    "sourceHash": "b2e0269"
+  },
+  "onboarding.cloudSetup.headers.hint": "Pro firemní bránu, která potřebuje víc než klíč API, třeba Azure API Management nebo Cloudflare AI Gateway. Cmdr tyto hlavičky odesílá s každým požadavkem na tento koncový bod a jejich hodnoty uchovává u vašeho klíče API, nikdy ne ve svém souboru nastavení.",
+  "@onboarding.cloudSetup.headers.hint": {
+    "sourceHash": "a1c11fd"
+  },
+  "onboarding.cloudSetup.headers.nameLabel": "Název hlavičky",
+  "@onboarding.cloudSetup.headers.nameLabel": {
+    "sourceHash": "c1dcc8f"
+  },
+  "onboarding.cloudSetup.headers.valueLabel": "Hodnota hlavičky",
+  "@onboarding.cloudSetup.headers.valueLabel": {
+    "sourceHash": "f9a9058"
+  },
+  "onboarding.cloudSetup.headers.namePlaceholder": "Název",
+  "@onboarding.cloudSetup.headers.namePlaceholder": {
+    "sourceHash": "dcd1d52"
+  },
+  "onboarding.cloudSetup.headers.valuePlaceholder": "Hodnota",
+  "@onboarding.cloudSetup.headers.valuePlaceholder": {
+    "sourceHash": "8e37953"
+  },
+  "onboarding.cloudSetup.headers.savedPlaceholder": "Uloženo, psaním nahradíte",
+  "@onboarding.cloudSetup.headers.savedPlaceholder": {
+    "sourceHash": "fcb6588"
+  },
+  "onboarding.cloudSetup.headers.add": "Přidat hlavičku",
+  "@onboarding.cloudSetup.headers.add": {
+    "sourceHash": "1192c90"
+  },
+  "onboarding.cloudSetup.headers.remove": "Odstranit hlavičku {name}",
+  "@onboarding.cloudSetup.headers.remove": {
+    "sourceHash": "e6a3c4a"
+  },
+  "onboarding.cloudSetup.headers.removeUnnamed": "Odstranit tuto hlavičku",
+  "@onboarding.cloudSetup.headers.removeUnnamed": {
+    "sourceHash": "4f8e174"
+  },
+  "onboarding.cloudSetup.headers.saveFailedTitle": "Vlastní hlavičky se nepodařilo uložit.",
+  "@onboarding.cloudSetup.headers.saveFailedTitle": {
+    "sourceHash": "47a93d2"
+  },
+  "onboarding.cloudSetup.headers.problem.missingName": "Přidejte této hlavičce název.",
+  "@onboarding.cloudSetup.headers.problem.missingName": {
+    "sourceHash": "fc375cf"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidName": "Názvy hlaviček nesmí obsahovat mezery, dvojtečky ani písmena s diakritikou.",
+  "@onboarding.cloudSetup.headers.problem.invalidName": {
+    "sourceHash": "ffdb824"
+  },
+  "onboarding.cloudSetup.headers.problem.missingValue": "Přidejte této hlavičce hodnotu.",
+  "@onboarding.cloudSetup.headers.problem.missingValue": {
+    "sourceHash": "1299b34"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidValue": "Hodnoty hlaviček nesmí obsahovat zalomení řádků.",
+  "@onboarding.cloudSetup.headers.problem.invalidValue": {
+    "sourceHash": "355b376"
+  },
+  "onboarding.cloudSetup.headers.problem.reserved": "Tuto hlavičku nastavuje Cmdr sám, takže ji sem zadat nelze.",
+  "@onboarding.cloudSetup.headers.problem.reserved": {
+    "sourceHash": "e7fd192"
+  },
+  "onboarding.cloudSetup.headers.problem.duplicate": "Hlavičku s tímto názvem už jste přidali.",
+  "@onboarding.cloudSetup.headers.problem.duplicate": {
+    "sourceHash": "b1abfca"
+  },
+  "onboarding.cloudSetup.headers.problem.authorizationWithApiKey": "Do této hlavičky už jde váš klíč API. Pokud chcete posílat vlastní hodnotu, odstraňte klíč.",
+  "@onboarding.cloudSetup.headers.problem.authorizationWithApiKey": {
+    "sourceHash": "f23196b"
+  },
   "onboarding.cloudSetup.step.pasteKey": "Vložte svůj klíč API",
   "@onboarding.cloudSetup.step.pasteKey": {
     "sourceHash": "e35b296"

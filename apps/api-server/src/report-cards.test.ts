@@ -83,6 +83,19 @@ describe('buildErrorReportIssue', () => {
     expect(labels).toEqual(['error-report', 'unprocessed', 'needs-reply'])
   })
 
+  it('lists the log storms and third-party error counts the report carried', () => {
+    const { body } = buildErrorReportIssue({
+      ...errorReport,
+      logWatch: {
+        storms: [{ site: 'mdns_sd::service_daemon:1234', perMinuteAtTrip: 12, suppressedLines: 55, ongoing: false }],
+        thirdPartyErrors: [{ target: 'reqwest', count: 2 }],
+      },
+    })
+    expect(body).toContain('**Log storms**: `mdns_sd::service_daemon:1234` at 12 a minute, 55 lines held back\n')
+    expect(body).toContain('**Third-party errors**: `reqwest` ×2')
+    expect(buildErrorReportIssue(errorReport).body).not.toContain('Log storms')
+  })
+
   it('names an auto-sent report, and one that only earned its card through a later note', () => {
     expect(buildErrorReportIssue({ ...errorReport, kind: 'auto' }).title).toBe(
       'Error report ERR-A2345: auto-sent on 0.46.0 (macOS 15.3.1)',

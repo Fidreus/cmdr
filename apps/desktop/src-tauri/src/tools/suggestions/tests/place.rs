@@ -655,7 +655,7 @@ fn conversation_179_resolves_a_selector_over_the_tailscale_index_on_disk() {
         0,
         "nothing was written"
     );
-    let databases: Vec<_> = std::fs::read_dir(&*data)
+    let databases: Vec<_> = cmdr_fs::dir_read::read_dir(&*data)
         .expect("data dir")
         .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
         .filter(|name| name.ends_with(".db"))

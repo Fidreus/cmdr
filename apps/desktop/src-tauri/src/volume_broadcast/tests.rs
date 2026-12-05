@@ -12,7 +12,7 @@
 //! The round cells run on a paused clock: every `sleep` is an exact jump in virtual
 //! time, so "the event went out at 100 ms" is a fact, not a race.
 
-use super::round::{Broadcaster, LocalSnapshot};
+use super::round::{Broadcaster, Completed, LocalSnapshot};
 use super::{LIST_TIMEOUT, PROVISIONAL_AFTER, VolumesChanged};
 use crate::ignore_poison::IgnorePoison;
 use crate::volume_listing::{ListingOutcome, LocationCategory, LocationInfo};
@@ -41,7 +41,6 @@ fn volume(id: &str) -> LocationInfo {
         device_readiness: None,
         usb_speed: None,
         capabilities: None,
-        favorite_shortcut: None,
         favorite_target: None,
         root_label: None,
         mount_account: None,
@@ -205,7 +204,10 @@ async fn round(
         async move {
             let mut list = local;
             list.extend(servers.lock_ignore_poison().iter().cloned());
-            list
+            Completed {
+                data: list,
+                shortcuts: Default::default(),
+            }
         }
     };
     let events = Arc::clone(events);
@@ -363,6 +365,7 @@ fn volumes_changed_round_trips_through_json() {
         ],
         timed_out: true,
         discovery_pending: true,
+        shortcuts: [("root".to_string(), "C".to_string())].into_iter().collect(),
     };
     let sent = serde_json::to_value(&event).expect("the event serializes");
     let read: VolumesChanged = serde_json::from_value(sent.clone()).expect("what we send reads back");

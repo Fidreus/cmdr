@@ -29,6 +29,9 @@ pub use tokio::task::{JoinError, JoinHandle};
 
 #[cfg(all(test, cmdr_host))]
 mod task_test;
+#[cfg(all(test, cmdr_host))]
+#[path = "wall_clock_test.rs"]
+mod wall_clock_test;
 #[cfg(target_family = "wasm")]
 mod wasm;
 #[cfg(target_family = "wasm")]
@@ -78,7 +81,38 @@ pub fn caller_can_wait() -> bool {
 #[cfg(cmdr_host)]
 #[inline]
 pub fn wall_now() -> std::time::SystemTime {
+    #[cfg(any(test, feature = "testing"))]
+    if let Some(frozen) = frozen_wall_clock() {
+        return frozen;
+    }
     std::time::SystemTime::now()
+}
+
+/// Test seam: makes [`wall_now`] read `at` on every thread of the process until
+/// it's called again with `None`, so a replayed run dates what it writes the
+/// same way however long it took (`cmdr-operations`' generated sequences: an
+/// archive edit dates its new folder entries by this clock, and a nested
+/// archive's bytes carry those dates). Process-wide: only a process running
+/// replays alone should set it.
+#[cfg(all(cmdr_host, any(test, feature = "testing")))]
+pub fn freeze_wall_clock(at: Option<std::time::SystemTime>) {
+    let secs = at.map_or(0, |at| {
+        at.duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs().max(1))
+    });
+    FROZEN_WALL_SECS.store(secs, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// The frozen instant, whole seconds since the epoch; zero when thawed.
+#[cfg(all(cmdr_host, any(test, feature = "testing")))]
+static FROZEN_WALL_SECS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[cfg(all(cmdr_host, any(test, feature = "testing")))]
+fn frozen_wall_clock() -> Option<std::time::SystemTime> {
+    match FROZEN_WALL_SECS.load(std::sync::atomic::Ordering::SeqCst) {
+        0 => None,
+        secs => Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs)),
+    }
 }
 
 /// Spawns `future` on the CALLER's runtime: `tokio::spawn` natively (it panics

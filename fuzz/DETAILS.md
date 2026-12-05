@@ -2,7 +2,7 @@
 
 ## Why this crate looks the way it does
 
-- **One shared crate, not a `fuzz/` per crate.** 11 targets across six crates plus three app decoders share one
+- **One shared crate, not a `fuzz/` per crate.** 14 targets, 12 across eight crates plus two app decoders, share one
   instrumented build (one `target/`, one lock, one CI cache). Per-crate dirs would build the common dependency graph
   (tokio, quick-xml, the codecs) once per crate.
 - **Outside the workspace** (`[workspace]` in its own `Cargo.toml`): the sanitizer build needs nightly flags no other
@@ -74,17 +74,47 @@
   address is within its cap, a host is a DNS name and nothing else (which is all that leaves the machine), a record
   yields at most 16 sources, and a well-formed record reads back as the strings it holds.
 
+- `write_sequences`: the write engine, not a parser. The input decodes to a short program over a pair of
+  `InMemoryVolume`s, each playing a real backend (copies, moves, deletes, zip steps, each with an interrupt at an exact
+  volume call), run through the managed starts on one paused runtime, every step judged by the step oracle; a finding is
+  a clause's panic. Its 11 oracle messages each have a mutant record; seeds are written from
+  `crates/cmdr-operations/src/fuzzing/seeds.rs`, never by hand. Everything about it: that folder's `DETAILS.md`.
+
 ## Running and reproducing
 
 - Everything: `pnpm check fuzz` (`CMDR_FUZZ_SECONDS=600` for a real hunt). Per target, from `fuzz/`:
   `cargo +<nightly> fuzz run -O -a <target> corpus/<target> seeds/<target> -- -max_total_time=120 -timeout=20`, plus
   `target/large-seeds/<target>` and the target's `-max_len` where it has them (the lane unpacks the first and passes the
   second). `./scripts/check/check --print-nightly` prints the nightly.
-- **CI's long run** (`slow-checks.yml`, nightly): 20 minutes per target, about 220 minutes in all, under a 300-minute
-  job timeout. The grown corpus is cached run to run; a target's corpus past 32 MiB (`fuzzCorpusBudget`) is minimized
-  with `cargo fuzz cmin` after its run, so the cache stays far below GitHub's 10 GB ceiling.
+- **Some targets**: `CMDR_FUZZ_TARGETS=a,b` runs only those, `CMDR_FUZZ_SKIP_TARGETS=a,b` all but those (both
+  comma-separated, combinable). The filter narrows the build too: with neither set and no flagged target (below), the
+  lane builds every target in one `cargo fuzz build -O -a`; otherwise it builds each selected target by name
+  (`fuzzBuildTargets`). A name `cargo fuzz list` doesn't print fails the lane, so a typo can't empty a CI job.
+- **Per-target `RUSTFLAGS`** (`fuzzTargetRustflags` in `desktop-rust-fuzz.go`): `write_sequences` builds with
+  `--cfg tokio_unstable`, the only way tokio's runtime builder exposes `rng_seed`, so its `select!` branch order is
+  deterministic; `fuzz_targets/write_sequences.rs` refuses to build under `cfg(fuzzing)` without it (why there:
+  `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "Determinism"). Every cargo-fuzz command for a flagged target
+  (build, run, cmin, and the property-mutants build and run) sets `RUSTFLAGS` to the inherited value plus the target's
+  flags, and passes `--target-dir target/rustflags/<target>`. cargo-fuzz appends an inherited `RUSTFLAGS` after its own
+  sanitizer and coverage flags, so ours add to them (verified on cargo-fuzz 0.13.2, its `Project::cargo` builder:
+  `if let Ok(other_flags) = env::var("RUSTFLAGS")` pushes them after its own; read from the crates.io tarball,
+  2026-12-04). **Why its own target dir**: `RUSTFLAGS` apply to every crate in the graph, and cargo fingerprints them,
+  so a flagged and an unflagged build sharing `target/` would rebuild the whole graph each time a run switched between
+  them; under `target/` it still rides the fuzz job's build cache. Reproduce a flagged target the same way:
+  `RUSTFLAGS='--cfg tokio_unstable' cargo +<nightly> fuzz run -O -a --target-dir target/rustflags/write_sequences write_sequences <input>`.
+- **CI's long run** (`slow-checks.yml`, nightly): 20 minutes per target but `write_sequences`, about 260 minutes in all,
+  under a 300-minute job timeout. `write_sequences` runs in its own job, `fuzz-write-sequences`: 30 minutes a night and
+  five hours when the scheduled run falls on a Sunday (UTC), after a step that runs every seed twice and diffs their
+  trace digests (`CMDR_SEQ_DIGEST_OUT`); it uploads its grown corpus and libFuzzer log (`CMDR_FUZZ_LOG_DIR`) as
+  `fuzz-seq-corpus` (14 days) and a finding as `fuzz-seq-artifacts`. Its mutant records run in
+  `property-mutants-write-sequences`. **Why apart**: a cmdr-operations ASan build plus 20 more minutes would push the
+  `fuzz` job past its timeout, and each of its records rebuilds that crate (`docs/tooling/ci.md` § Slow checks cadence).
+  The grown corpus is cached run to run; a target's corpus past 32 MiB (`fuzzCorpusBudget`) is minimized with
+  `cargo fuzz cmin` after its run, so the cache stays far below GitHub's 10 GB ceiling.
 - A finding lands in `artifacts/<target>/` (CI uploads it as `fuzz-artifacts`). Reproduce with
-  `cargo +<nightly> fuzz run -O -a <target> artifacts/<target>/<file>`; minimize with `fuzz tmin`.
+  `cargo +<nightly> fuzz run -O -a <target> artifacts/<target>/<file>`; minimize with `fuzz tmin`, except
+  `write_sequences`, which shrinks its decoded program instead (`crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A
+  finding, start to end").
 - Then: a regression test in the owning crate, red first, then the fix. Copy the input into `seeds/<target>/` once it
   passes, so every run replays it.
 - New target: a `fuzzing` seam if the parser is private, a file in `fuzz_targets/`, a `[[bin]]` in `Cargo.toml`, a seed

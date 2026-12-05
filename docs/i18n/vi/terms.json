@@ -4128,5 +4128,31 @@
     "forms": "without its location → không kèm vị trí chụp; camera details and location → thông tin máy ảnh cùng vị trí chụp",
     "note": "Never bare vị trí here: the catalog uses vị trí for a file's place on disk. Never Địa điểm (Photos' geographic Places, which Cmdr doesn't name).",
     "sources": "macOS Finder and AppKit (Location → Vị trí), narrowed with chụp; catalog (aboutThis.verdict.given.cameraDetails, ai.cloudConsent.*); style.md (Ask Cmdr xem bên trong tệp)"
+  },
+  "idle": {
+    "chosen": "rảnh",
+    "accept": ["rảnh", "rỗi", "không dùng", "không còn bận"],
+    "forms": "the model unused for a while → khi rảnh; a device → khi không còn bận",
+    "confidence": "tentative",
+    "sources": "MS terminology (idle → rảnh); GNOME keywords (Idle → Rảnh); KDE kwalletd6 (ví rỗi)"
+  },
+  "http-header": {
+    "chosen": "đầu đề",
+    "forms": "Đầu đề tùy chỉnh; Tên đầu đề / Giá trị đầu đề",
+    "avoid": [
+      {
+        "form": "tiêu đề",
+        "why": "the catalog spends it on a title (a song's, a chat's); an HTTP header would read as one"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "Microsoft terminology (vi/microsoft-terminology/VIETNAMESE.tbx: header → đầu đề); git vi (git.po: header → đầu đề thư)",
+    "note": "Vietnamese developers often keep the English header; a native reviewer may prefer it."
+  },
+  "accent": {
+    "chosen": "có dấu",
+    "forms": "an accented letter → chữ cái có dấu",
+    "confidence": "high",
+    "sources": "Shipped catalog (errors.listing.ambiguousName.explanation: một chữ cái có dấu); dấu is the everyday Vietnamese word for a diacritic"
   }
 }

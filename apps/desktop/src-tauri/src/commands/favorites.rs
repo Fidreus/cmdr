@@ -300,16 +300,12 @@ pub async fn rename_favorite(id: String, name: String) -> Result<(), DeadlineErr
     Ok(())
 }
 
-/// Assigns or clears the letter that opens a favorite from its menu. Reusing a letter transfers it.
+/// Assigns or clears a favorite's picker letter. Reusing a letter transfers it from whichever row
+/// held it (`favorites/letters.rs`).
 #[tauri::command]
 #[specta::specta]
-pub async fn set_favorite_shortcut(id: String, shortcut: Option<String>) -> Result<(), SetFavoriteShortcutError> {
-    if shortcut
-        .as_ref()
-        .is_some_and(|letter| letter.len() != 1 || !letter.as_bytes()[0].is_ascii_alphabetic())
-    {
-        return Err(SetFavoriteShortcutError::InvalidLetter);
-    }
+pub async fn set_favorite_shortcut(id: String, shortcut: Option<String>) -> Result<(), SetShortcutError> {
+    check_letter(shortcut.as_deref())?;
     persist(move || {
         store::set_shortcut(&id, shortcut.as_deref());
         Ok(())
@@ -319,16 +315,54 @@ pub async fn set_favorite_shortcut(id: String, shortcut: Option<String>) -> Resu
     Ok(())
 }
 
+/// Assigns or clears the picker letter of a row that isn't a favorite (a drive, a cloud drive, the
+/// Servers row, a saved place, a phone), by its volume id. The id needn't be listed right now: a
+/// saved share keeps its letter while it's away. Reusing a letter transfers it from whichever row
+/// held it (`favorites/letters.rs`). A letter also pins a saved server's row; clearing it doesn't
+/// unpin.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_volume_shortcut(volume_id: String, shortcut: Option<String>) -> Result<(), SetShortcutError> {
+    check_letter(shortcut.as_deref())?;
+    if volume_id.is_empty() || volume_id.starts_with(crate::favorites::FAVORITE_ROW_PREFIX) {
+        return Err(SetShortcutError::NotAVolumeRow);
+    }
+    persist(move || {
+        store::set_volume_shortcut(&volume_id, shortcut.as_deref());
+        // ❗ A letter pins a saved server, so its row (and the letter) stays in the picker while
+        // it's disconnected; a clear leaves the pin (`favorites/DETAILS.md` § Picker letters).
+        if shortcut.is_some() {
+            crate::saved_servers::set_pinned(&volume_id, true);
+        }
+        Ok(())
+    })
+    .await?;
+    crate::volume_broadcast::emit_volumes_changed();
+    Ok(())
+}
+
+/// One ASCII letter, or `None` to clear.
+fn check_letter(shortcut: Option<&str>) -> Result<(), SetShortcutError> {
+    crate::favorites::letters::normalize_letter(shortcut)
+        .map(|_| ())
+        .map_err(|()| SetShortcutError::InvalidLetter)
+}
+
 /// A shortcut must be one ASCII letter; deadline variants match the other favorite edits.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
-pub enum SetFavoriteShortcutError {
+pub enum SetShortcutError {
     InvalidLetter,
+    /// `set_volume_shortcut` named a favorite's row (`fav-…`) or no row at all: a favorite's letter
+    /// goes through `set_favorite_shortcut`.
+    NotAVolumeRow,
     TimedOut,
-    Unexpected { detail: String },
+    Unexpected {
+        detail: String,
+    },
 }
 
-impl From<DeadlineError> for SetFavoriteShortcutError {
+impl From<DeadlineError> for SetShortcutError {
     fn from(error: DeadlineError) -> Self {
         match error {
             DeadlineError::TimedOut => Self::TimedOut,
@@ -410,7 +444,6 @@ mod add_gate_tests {
             device_readiness: None,
             usb_speed: None,
             capabilities: None,
-            favorite_shortcut: None,
             favorite_target: None,
             root_label: None,
             mount_account: None,
@@ -740,3 +773,7 @@ mod add_gate_tests {
         ));
     }
 }
+
+#[cfg(test)]
+#[path = "favorites_letter_pin_test.rs"]
+mod letter_pin_tests;

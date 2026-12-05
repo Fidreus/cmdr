@@ -132,7 +132,7 @@ async fn settled(collector: &CollectorEventSink) {
 }
 
 fn names_in(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
         .expect("read the folder")
         .flatten()
         .map(|entry| entry.file_name().to_string_lossy().into_owned())

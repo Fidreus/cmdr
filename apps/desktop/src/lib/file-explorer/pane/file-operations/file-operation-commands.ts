@@ -661,10 +661,10 @@ export function createFileOperationCommands(access: PaneAccess, dialogs: DialogS
     const rows = await readDeleteRows(sourcePaneRef, listingId, args)
     if (!rows) return false
     const { validEntries, hasSelection } = rows
-    log.debug('openDeleteDialog: opening delete confirmation. {count} {entriesNoun}, sourceVolId={volId}', {
+    log.debug('openDeleteDialog: opening delete confirmation. {count} {entriesNoun}, source {volumeId}', {
       count: validEntries.length,
       entriesNoun: pluralize(validEntries.length, 'valid entry', 'valid entries'),
-      volId: sourceVolId,
+      volumeId: sourceVolId,
     })
 
     const sourceItems: DeleteSourceItem[] = validEntries.map((e) => ({

@@ -49,7 +49,7 @@ pub(super) fn folder(tag: &str, names: &[&str]) -> (TestDir, TestListingGuard) {
 }
 
 pub(super) fn names_on_disk(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
         .expect("the dir reads")
         .map(|e| e.expect("an entry").file_name().to_string_lossy().into_owned())
         .collect();

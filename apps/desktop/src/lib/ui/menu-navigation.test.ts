@@ -275,9 +275,17 @@ describe('disclosure sections', () => {
     expect(disclosureOf(folded(true), 'fav-a')).toBeNull()
   })
 
-  it('lets a collapsed section’s rows claim no key, so a hidden row never opens', () => {
-    expect(itemByAccelerator(folded(false), 'A')).toBeNull()
+  it('lets a collapsed section’s rows keep their assigned letters, but not their positional digits', () => {
+    // A letter is bound to the row by name, so it works out of sight; a digit names a position
+    // the reader can't see, so it doesn't.
+    expect(itemByAccelerator(folded(false), 'A')?.value).toBe('fav-a')
     expect(itemByAccelerator(folded(true), 'A')?.value).toBe('fav-a')
+    const numbered = folded(false).map((section) =>
+      section.id === 'favorites'
+        ? { ...section, items: section.items.map((item, i) => ({ ...item, accelerator: String(i + 1) })) }
+        : section,
+    )
+    expect(itemByAccelerator(numbered, '1')).toBeNull()
   })
 
   const collapsedRow = { hasSubmenu: false, submenu: 'closed', reorderable: false, disclosure: 'collapsed' } as const

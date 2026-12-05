@@ -1,0 +1,50 @@
+name: Renovate finisher
+
+# Finishes the Renovate head that was just pushed: calls `renovate-finisher-run.yml`, which reruns
+# the auto-fixers a bump leaves stale and commits their rewrites back, signed.
+# `docs/guides/update-dependencies.md` § The Renovate finisher.
+#
+# - Push only, on purpose. The run executes code the bump brought in, and a push to `renovate/**`
+#   runs in that branch's own cache scope, so nothing it does can reach `main`'s Actions cache. A
+#   `schedule` or `workflow_dispatch` caller would run it in `main`'s scope, where an install script
+#   could plant a cache entry that `main`'s CI or a release build later restores (CodeQL
+#   `actions/cache-poisoning/poisonable-step`). Red heads get retried by
+#   `renovate-finisher-sweep.yml`, which asks Renovate to push again instead of running anything.
+# - The head counts only if Renovate pushed it and authored it. The finisher's own commit is a push
+#   by the `cmdr-renovate-finisher` App, which starts this workflow again and stops at that test,
+#   so it can't loop. Renovate lists the App in `gitIgnoredAuthors`, so it still treats the branch
+#   as its own and keeps rebasing and merging it.
+
+on:
+  push:
+    branches:
+      - 'renovate/**'
+
+permissions:
+  contents: read
+
+# A newer Renovate push makes this run's work moot: its commit would fail on the moved head anyway.
+concurrency:
+  group: renovate-finisher-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  finish:
+    name: Finish ${{ github.ref_name }}
+    # Renovate (`renovate[bot]`, user 29139614) pushed it, and its newest commit is Renovate's own.
+    # The finisher's commit fails the second half, which is what ends the loop.
+    if: >-
+      !github.event.deleted && github.event.sender.id == 29139614 && github.event.head_commit.author.email ==
+      '29139614+renovate[bot]@users.noreply.github.com'
+    # The cap for every job of the called run; each job there asks for less, and only its `report`
+    # job (no repo code, no secret) takes the two writes, to label and comment on the PR.
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/renovate-finisher-run.yml
+    with:
+      branch: ${{ github.ref_name }}
+      sha: ${{ github.sha }}
+    secrets:
+      RENOVATE_FINISHER_PRIVATE_KEY: ${{ secrets.RENOVATE_FINISHER_PRIVATE_KEY }}

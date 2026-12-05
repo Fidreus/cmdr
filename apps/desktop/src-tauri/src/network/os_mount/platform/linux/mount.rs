@@ -33,7 +33,7 @@ fn find_gvfs_mount(wanted: &WantedShare<'_>) -> Option<String> {
     // SAFETY: `getuid` reads the process's real UID; always safe, no args or pointers.
     let uid = unsafe { libc::getuid() };
     let gvfs_dir = format!("/run/user/{uid}/gvfs");
-    let dirnames: Vec<String> = std::fs::read_dir(&gvfs_dir)
+    let dirnames: Vec<String> = cmdr_fs::dir_read::read_dir(&gvfs_dir)
         .ok()?
         .flatten()
         .filter_map(|entry| entry.file_name().into_string().ok())

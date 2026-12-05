@@ -63,7 +63,7 @@ use tauri::AppHandle;
 use cmdr_operations::{OperationEventSink, Operations, OperationsBuilder};
 pub(crate) use events::VolumesBusyChanged;
 pub use sinks::{TauriEventSink, TauriScanPreviewSink};
-pub(crate) use volumes::AppOperationVolumes;
+pub(crate) use volumes::{AppOperationVolumes, announce_folder_listed};
 
 /// The app's write engine, once [`install`] built it.
 static OPERATIONS: OnceLock<Operations> = OnceLock::new();

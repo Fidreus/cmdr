@@ -119,6 +119,10 @@ pub async fn list_directory_start_streaming(
     // a `..` (no pane stands on one) is refused as the sender bug it is.
     let path = crate::commands::wire_path::on_volume(&expanded_path)
         .map_err(|refused| format!("{}: {}", refused.path, refused.why))?;
+    // An original a failed swap left aside in this folder goes back to its name
+    // now, not at the drive's next arrival: the user opened the folder it's
+    // missing from. One lock when nothing waits; the settle runs in the background.
+    crate::operations_host::announce_folder_listed(&volume_id, &path);
     listings().start(ListingRequest {
         id: ListingId::new(listing_id.clone()),
         volume_id,

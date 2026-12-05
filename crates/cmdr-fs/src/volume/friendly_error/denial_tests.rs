@@ -12,6 +12,11 @@ use crate::tcc_paths::NetworkFilesystem;
 
 const PATH: &str = "/Volumes/testshare/photos";
 
+/// The server the faked NFS share was mounted from, as the mount table names it.
+fn testnas_source() -> NfsMountSource {
+    NfsMountSource::from_mounted_from("testnas.local:/share/Public").expect("a `host:/export` reads")
+}
+
 fn classify(
     class: OsErrorClass,
     share: Option<NetworkFilesystem>,
@@ -24,6 +29,9 @@ fn classify(
         LocalDenial {
             class: Some(class),
             share,
+            nfs_source: share
+                .filter(|fs| *fs == NetworkFilesystem::Nfs)
+                .map(|_| testnas_source()),
             share_root_refuses: &|| share_root_refuses,
             tcc_plausible: &|| tcc_plausible,
         },
@@ -38,7 +46,14 @@ fn an_nfs_share_refusing_this_mac_is_the_servers_answer() {
     for class in [OsErrorClass::NotPermitted, OsErrorClass::AccessDenied] {
         let listing = classify(class, Some(NetworkFilesystem::Nfs), true, true);
         match &listing.reason {
-            ListingErrorReason::NfsMountRefused { path } => assert_eq!(path, PATH),
+            ListingErrorReason::NfsMountRefused { path, mounted_from } => {
+                assert_eq!(path, PATH);
+                assert_eq!(
+                    mounted_from.as_ref(),
+                    Some(&testnas_source()),
+                    "the error screen opens this server in Servers"
+                );
+            }
             other => panic!("{class:?}: expected NfsMountRefused, got {other:?}"),
         }
         assert_eq!(listing.category, ErrorCategory::NeedsAction);
@@ -100,6 +115,7 @@ fn a_local_disk_keeps_the_system_settings_advice() {
         LocalDenial {
             class: Some(OsErrorClass::NotPermitted),
             share: None,
+            nfs_source: None,
             share_root_refuses: &|| {
                 probed.set(true);
                 true
@@ -126,10 +142,38 @@ fn an_nfs_share_never_asks_the_tcc_probe() {
             LocalDenial {
                 class: Some(OsErrorClass::NotPermitted),
                 share: Some(NetworkFilesystem::Nfs),
+                nfs_source: None,
                 share_root_refuses: &|| root_refuses,
                 tcc_plausible: &|| panic!("the TCC probe can't tell a refusing NFS server from a shut gate"),
             },
         );
         assert_ne!(listing.action_kind, Some(ErrorActionKind::OpenPrivacySettings));
+    }
+}
+
+/// An NFS mount's `f_mntfromname` names its server and export: the host the error
+/// screen hands to Servers, ❌ never one the server was asked for.
+#[test]
+fn an_nfs_mount_source_reads_its_host_and_export() {
+    let read = |from: &str| NfsMountSource::from_mounted_from(from).map(|s| (s.host, s.export));
+    let pair = |host: &str, export: &str| Some((host.to_string(), export.to_string()));
+    assert_eq!(
+        read("testnas.local:/share/Public"),
+        pair("testnas.local", "/share/Public")
+    );
+    assert_eq!(read("192.0.2.10:/volume1/data"), pair("192.0.2.10", "/volume1/data"));
+    assert_eq!(read("testnas.local:/"), pair("testnas.local", "/"));
+    assert_eq!(read("[fe80::1]:/share"), pair("fe80::1", "/share"));
+    assert_eq!(read("fe80::1:/share"), pair("fe80::1", "/share"));
+    // Shapes that name no server: an automounter map, a missing host or export.
+    for from in [
+        "map auto_nfs",
+        ":/share",
+        "testnas.local:",
+        "testnas.local",
+        "[fe80::1]",
+        "",
+    ] {
+        assert_eq!(read(from), None, "{from:?}");
     }
 }

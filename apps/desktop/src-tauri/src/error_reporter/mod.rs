@@ -25,10 +25,11 @@
 //! - [`auto_dispatcher`]: Flow B (opt-in auto-send on user-visible errors).
 //! - [`auto_sent`]: what the last Flow B send shipped, and the amend call that adds a note to it.
 //! - [`breadcrumbs`]: bounded ring buffer of recent triage events.
+//! - `log_error`: the [`log_error!`](crate::log_error) macro and [`report_error`] behind it.
 //!
 //! `mod.rs` keeps the public types ([`BundleKind`], [`BundleScope`], [`BundleManifest`],
 //! [`ResolvedSettings`], [`BuiltBundle`], [`UploadResult`], [`AmendKey`], [`AttachedEmail`]),
-//! the [`log_error!`](crate::log_error) macro, [`upload`], [`generate_short_id`],
+//! [`upload`], [`generate_short_id`],
 //! [`save_bundle_to_disk`], the endpoint URLs every flow derives from
 //! ([`error_report_url`], [`error_report_amend_url`]), plus the cached-settings and
 //! log-level-snapshot helpers shared between the two pipelines.
@@ -49,6 +50,7 @@ pub mod auto_sent;
 pub mod breadcrumbs;
 pub(crate) mod bundle_builder;
 pub(crate) mod bundle_capper;
+mod log_error;
 pub mod preview_file;
 mod state_history;
 mod tail_walker;
@@ -61,75 +63,9 @@ mod auto_sent_tests;
 
 pub use bundle_builder::{BundleRequest, build_bundle, resolve_bundle_id};
 pub use bundle_capper::cap_bundle_to_mb;
+pub(crate) use log_error::BACKTRACE_TARGET;
+pub use log_error::{LogSite, report_error};
 pub use state_history::DiagnosticStateSnapshot;
-
-/// Log an error and (if Flow B is opted in) feed it to the auto-dispatcher.
-///
-/// Drop-in replacement for [`log::error!`] at user-visible failure sites: anything that
-/// already produces a user-facing toast or that an end user would consider "this didn't
-/// work." Don't migrate noisy library-level errors (`smb2`, `nusb`, etc.); the goal is
-/// signal, not coverage.
-///
-/// Captures a backtrace at the call site via [`std::backtrace::Backtrace::force_capture`]
-/// and emits it as a separate **debug-level** record under the
-/// `cmdr_lib::error_reporter::backtrace` target. The fern dispatch tree pins the file
-/// chain at Debug regardless of `RUST_LOG`/verbose, so the backtrace always lands in the
-/// log file (and therefore in error report bundles), but stdout's Info default keeps the
-/// terminal clean. The error-level message stays a single readable line.
-///
-/// The auto-dispatcher and the manifest's `userNote` see only the user-supplied message
-/// The backtrace lives in the log file. Backtrace lines are redacted by the same
-/// path-redactor every other log line goes through, so build-machine paths embedded in
-/// symbol metadata don't leak.
-///
-/// The macro evaluates its arguments exactly once. The `format!()` and backtrace capture
-/// happen whether or not the auto-dispatcher is enabled; `force_capture` runs ~0.1–1 ms,
-/// negligible at error-event rates. The dispatcher's hot path bails out on a single
-/// atomic load when the opt-in flag is off.
-///
-/// ```ignore
-/// use cmdr_lib::log_error;
-/// log_error!("couldn't mount SMB share at {}: {}", host, err);
-/// log_error!(target: "cmdr_lib::network", "DNS lookup failed: {err}");
-/// ```
-#[macro_export]
-macro_rules! log_error {
-    (target: $target:expr, $($arg:tt)+) => {{
-        $crate::error_reporter::report_error(
-            $target,
-            &format!($($arg)+),
-            &::std::backtrace::Backtrace::force_capture(),
-        );
-    }};
-    ($($arg:tt)+) => {{
-        $crate::error_reporter::report_error(
-            module_path!(),
-            &format!($($arg)+),
-            &::std::backtrace::Backtrace::force_capture(),
-        );
-    }};
-}
-
-/// The body of [`log_error!`], as a function so a caller holding a backtrace that ISN'T
-/// its own can reuse the exact same three steps.
-///
-/// The one such caller is the crash reporter's panic courier
-/// (`crate::crash_reporter::panic_courier`): it delivers a survived panic, whose backtrace
-/// was captured on the *panicking* thread, so a `force_capture()` here would describe the
-/// courier's stack instead of the fault. Everything else goes through the macro.
-///
-/// `target` is passed explicitly rather than read from `module_path!()` here, so the log
-/// record still carries the CALL SITE's target (the dispatch tree's per-chain filters and
-/// the log format both key off it).
-pub fn report_error(target: &str, message: &str, backtrace: &dyn std::fmt::Display) {
-    log::error!(target: target, "{message}");
-    log::debug!(
-        target: "cmdr_lib::error_reporter::backtrace",
-        // allowed-log-private: `target` is the log target, not a user value
-        "Backtrace for [{target}] {message}:\n{backtrace}",
-    );
-    auto_dispatcher::on_error_logged(target, message);
-}
 
 /// Short ID prefix for error reports. The alphabet, length, and generation routine
 /// live in [`crate::short_id`] so the crash reporter can reuse them.
@@ -366,6 +302,11 @@ pub struct BundleManifest {
     /// exist only in the in-memory collector and are transformed with this report's redaction
     /// context during bundle assembly. Empty after relaunch by construction.
     pub state_history: Vec<DiagnosticStateSnapshot>,
+    /// Call sites that stormed this session (`logging::storm_watch`), and per-target counts of
+    /// third-party `error` records. Code locations and numbers only, ❌ never a line's text: a
+    /// third-party line carries no `LogPrivate` markers. Absent from older clients.
+    #[serde(default)]
+    pub log_watch: logging::storm_watch::LogWatchReport,
     /// Omitted from the wire when absent rather than sent as `null`: the api server treats
     /// a missing and a `null` optional field alike, but omitting keeps the payload clean.
     #[serde(skip_serializing_if = "Option::is_none")]

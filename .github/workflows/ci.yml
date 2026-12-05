@@ -391,6 +391,8 @@ jobs:
               - 'fuzz/Cargo.lock'
               - 'fuzz/Cargo.toml'
               - 'fuzz/fuzz_targets/**'
+              # The generated-sequences seeds, which `cmdr-operations`' replay reads.
+              - 'fuzz/seeds/write_sequences/**'
               - '.github/workflows/rust-lane.yml'
               - '.github/actions/free-disk-if-small/**'
               - '.github/actions/pinned-rust-toolchain/**'

@@ -428,7 +428,7 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     // Debug logging for diagnosing concurrent list_directory calls
     log.debug(
       '[FilePane] loadDirectory called: paneId={paneId}, volumeId={volumeId}, path={path}, selectName={selectName}, currentLoading={loading}, currentListingId={listingId}',
-      { paneId: deps.paneId, volumeId, path, selectName: selectName ?? 'none', loading: deps.getLoading(), listingId },
+      { paneId: deps.paneId, volumeId, path, selectName, loading: deps.getLoading(), listingId },
     )
 
     // Reject any pending load from a previous navigation

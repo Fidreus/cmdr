@@ -25,7 +25,7 @@ import {
   setAskCmdrEnabledInSettings,
   typeAndSend,
 } from './ask-cmdr-helpers.js'
-import { dispatchMenuCommand, ensureAppReady, expectArrowDownMovesCursorIn } from './helpers.js'
+import { dispatchMenuCommand, ensureAppReady, expectArrowDownMovesCursorIn, keyEventInit } from './helpers.js'
 import type { TauriPage } from '@srsholmes/tauri-playwright'
 import { defaultKeyInit } from './helpers/registry-keys.js'
 
@@ -50,8 +50,9 @@ function paneFocused(page: TauriPage): Promise<boolean> {
 
 /** Dispatches Ask Cmdr's default key on this OS (⌘⌥A on macOS, Ctrl+Shift+K elsewhere). */
 function pressToggleShortcut(page: TauriPage): Promise<void> {
-  const init = JSON.stringify({ ...defaultKeyInit('askCmdr.toggle'), bubbles: true })
-  return page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', ${init}))`)
+  return page.evaluate(
+    `document.dispatchEvent(new KeyboardEvent('keydown', ${keyEventInit(defaultKeyInit('askCmdr.toggle'))}))`,
+  )
 }
 
 /** Count of completed fake assistant replies currently in the thread. */
@@ -221,7 +222,7 @@ test.describe('Ask Cmdr rail', () => {
 
     // Escape on the focused composer returns focus to the active pane.
     await page.evaluate(
-      `document.querySelector('.ask-cmdr-rail textarea')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
+      `document.querySelector('.ask-cmdr-rail textarea')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
     )
     await expect.poll(() => paneFocused(page), { timeout: waitBudget(3000) }).toBe(true)
     // And the keys land in the pane that had them (`keyboard-focus.spec.ts` pins the rest).
@@ -239,7 +240,7 @@ test.describe('Ask Cmdr rail', () => {
       ta.focus();
       ta.value = 'hello there';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
-      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     })()`)
 
     // The scripted fake streams "Hi! I'm the test assistant." into the assistant bubble.
@@ -323,7 +324,7 @@ test.describe('Ask Cmdr rail', () => {
       ta.focus();
       ta.value = ${JSON.stringify(`[tools] ${nonce} look around`)};
       ta.dispatchEvent(new Event('input', { bubbles: true }));
-      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     })()`)
     await expect.poll(() => lastTurnSettled(page), { timeout: waitBudget(15000) }).toBe(true)
 

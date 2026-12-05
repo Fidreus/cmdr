@@ -155,7 +155,7 @@ async function runAxeAudit(
 /** Open the command palette overlay. */
 async function openCommandPalette(tauriPage: PageLike): Promise<void> {
   await tauriPage.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', {
-        key: 'p', ctrlKey: ${String(CTRL_OR_META === 'Control')}, metaKey: ${String(CTRL_OR_META === 'Meta')}, shiftKey: true, bubbles: true
+        key: 'p', ctrlKey: ${String(CTRL_OR_META === 'Control')}, metaKey: ${String(CTRL_OR_META === 'Meta')}, shiftKey: true, bubbles: true, cancelable: true
     }))`)
   // 3 s: the palette overlay renders in <100 ms on the happy path. Previous
   // 15 s budget exceeded the suite's 8 s per-test ceiling.

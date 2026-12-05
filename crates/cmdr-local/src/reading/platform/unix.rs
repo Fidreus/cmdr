@@ -1,8 +1,9 @@
 //! What macOS and Linux read the same way: paths go to the OS as they are, and an entry's
 //! mode, owner, and allocation come off its `lstat`.
 
+use cmdr_fs::dir_read::ReadDir;
 use std::borrow::Cow;
-use std::fs::{self, Metadata, ReadDir};
+use std::fs::{self, Metadata};
 use std::io;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
@@ -20,7 +21,7 @@ pub(crate) fn stat(path: &Path) -> io::Result<Metadata> {
 }
 
 pub(crate) fn read_dir(path: &Path) -> io::Result<ReadDir> {
-    fs::read_dir(path)
+    cmdr_fs::dir_read::read_dir(path)
 }
 
 /// The OS path is the path: its rows keep the OS path's text, which on macOS and Linux is the

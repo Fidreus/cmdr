@@ -31,6 +31,8 @@ interface SearchDeps {
   getContentRef: () => HTMLDivElement | undefined
   /** No-wrap mode only; wrap mode has no horizontal overflow to scroll. */
   isWordWrap: () => boolean
+  /** Remembers a case-sensitivity change for the next viewer (`viewer.searchCaseSensitive`). */
+  rememberCaseSensitive?: (next: boolean) => void
 }
 
 export function createViewerSearch(deps: SearchDeps) {
@@ -46,7 +48,7 @@ export function createViewerSearch(deps: SearchDeps) {
   let searchLimitReached = $state(false)
   /** Whether the query is interpreted as a regex (`.*`). Default off. */
   let useRegex = $state(false)
-  /** Whether the search is case-sensitive (`Aa`). Default on, per the plan. */
+  /** Whether the search is case-sensitive (`Aa`). Default on; the page restores the user's last choice. */
   let caseSensitive = $state(true)
   let searchInputRef: HTMLInputElement | undefined = $state()
   let searchPollTimer: ReturnType<typeof setInterval> | undefined
@@ -212,9 +214,15 @@ export function createViewerSearch(deps: SearchDeps) {
     setUseRegex(!useRegex)
   }
 
+  /** Applies the remembered choice at mount. No re-run and no write-back: it IS the stored value. */
+  function restoreCaseSensitive(value: boolean) {
+    caseSensitive = value
+  }
+
   function setCaseSensitive(next: boolean) {
     if (caseSensitive === next) return
     caseSensitive = next
+    deps.rememberCaseSensitive?.(next)
     if (searchQuery && searchVisible) {
       void cancelSearch().then(() => {
         void startSearch(searchQuery)
@@ -466,6 +474,7 @@ export function createViewerSearch(deps: SearchDeps) {
     setUseRegex,
     toggleCaseSensitive,
     setCaseSensitive,
+    restoreCaseSensitive,
     getHighlightedSegments,
     runDebounceEffect,
     destroy,

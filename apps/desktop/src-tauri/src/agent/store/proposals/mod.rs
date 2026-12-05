@@ -84,7 +84,7 @@ pub(crate) fn typed_place(text: &str) -> Option<AppPathBuf> {
 
 /// A place a group may write into: a [`Location`] proven not to be inside an archive.
 ///
-/// Copy or move INTO a zip, and move OUT of one, plan their work from their own `WalkDir`
+/// Copy or move INTO a zip, and move OUT of one, plan their work from their own `dir_read::walk`
 /// rather than the per-source engine, so there is nowhere to apply a source binding. The
 /// write engine refuses a bound transfer that lands on one of those routes, which is the
 /// right backstop and the wrong layer on its own: a user-started copy-into-zip works while

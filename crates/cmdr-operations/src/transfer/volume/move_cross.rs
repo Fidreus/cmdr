@@ -36,6 +36,7 @@ use super::super::transfer_driver::{
     DriverConfig, LeafProgressLedger, PostLoopIntent, TransferContext, TransferFut, TransferOutcome,
     build_pre_skip_set, drive_transfer_serial_async, emit_source_outcome,
 };
+use super::super::volume_outage::through_outages;
 use super::displaced_destination::DisplacedLedger;
 use super::held_sweeps::HeldSweeps;
 use super::link_carry::LinkCarry;
@@ -120,8 +121,8 @@ pub async fn move_volumes_with_progress(
         .destination_names
         .resolve_on(state.scope().host(), &dest_volume, &std_of(dest_path))
         .await;
-    dest_volume
-        .create_directory_all(dest_path)
+    // A drop here is waited out, as the copy's Phase 0.5 does (`copy.rs`).
+    through_outages(state, &[&dest_volume], || dest_volume.create_directory_all(dest_path))
         .await
         .map_err(|e| WriteFailure::from_volume(dest_path, PathRole::Destination, e))?;
 
@@ -721,7 +722,9 @@ pub async fn move_volumes_with_progress(
             displaced.discard_all(&dest_volume).await;
             Vec::new()
         }
-        PostLoopIntent::Cancelled | PostLoopIntent::Failed(_) => displaced.settle_interrupted(&dest_volume).await,
+        PostLoopIntent::Cancelled | PostLoopIntent::Failed(_) => {
+            displaced.settle_interrupted(&dest_volume, state).await
+        }
     };
 
     match outcome.intent {

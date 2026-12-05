@@ -28,7 +28,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// How many bytes a temp takes between two checkpoints. Each one drains the
 /// write-behind window and waits on the server's fsync, so it's a trade
 /// between throughput and how much an outage sends again: measured against
-/// the Docker fixture (`DETAILS.md` § "Carrying an upload on").
+/// the Docker fixture and a QNAP NAS (`DETAILS.md` § "Carrying an upload on").
 pub(super) const CHECKPOINT_EVERY: u64 = 64 * 1024 * 1024;
 
 /// A temp's last checkpoint, and what proves a reopened temp is still it.

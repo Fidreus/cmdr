@@ -213,8 +213,10 @@ impl VisionBackend for FakeVisionBackend {
         &self,
         input: &ImageInput,
         want_vision: bool,
-        want_clip: bool,
+        clip_stamp: Option<&str>,
     ) -> Result<MediaAnalysis, VisionError> {
+        // The fake has one model, so every requested stamp is its own.
+        let want_clip = clip_stamp.is_some();
         // One decode fails both sides, matching the real backend (a bad file can't be
         // decoded for Vision OR CLIP).
         if self.missing.contains(&input.path) {

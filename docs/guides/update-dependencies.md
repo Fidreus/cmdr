@@ -6,45 +6,163 @@ description: How to update project dependencies
 
 ## Who updates what
 
-Renovate (`renovate.json`) still owns these lanes and auto-merges them unattended. **Leave them alone**: website,
-Cloudflare apps (`api-server` + `analytics-dashboard`), linters and formatters, Docker images, and security advisories.
+Renovate (`renovate.json`) opens a PR for every lane and automerges it on green CI: desktop (Rust and JS together),
+website, Cloudflare apps (`api-server` + `analytics-dashboard`), linters and formatters, Docker images, the weekly lock
+file refresh, security advisories, David's own crates (`smb2`, `mtp-rs`, no age gate), and majors (monthly, one PR
+each). The finisher (below) regenerates what a bump leaves stale, so a clean bump lands with nobody involved.
 
-David's own crates (`smb2`, `mtp-rs`) skip the age gate, but a bump still names the new version in the third-party
-notices, so it waits in Pending Approval like the desktop lane does. Take it in the weekly pass, or tick its box.
+What's left for a human:
 
-❗ **Renovate rebases a PR only on a conflict, and touches it only in its schedule window** (`rebaseWhen: conflicted`,
-`updateNotScheduled: false`). The default rebases an automerge PR on every push to `main`, and a red one re-ran the full
-CI on each landing: #486 burned about 15 runs in two days on a fixture change no rebase could fix. `main` doesn't
-require up-to-date branches, so automerge works without it. The accepted cost: two automerged PRs can land without CI
-ever seeing them together, which the lanes' disjoint files make unlikely to matter. A red Renovate PR needs a human fix
-(or a ticked "rebase" box on the PR once `main` holds one).
+- **A red Renovate PR**: a bump that needs code changes (a semver-minor Rust crate can break compilation for real:
+  `russh` 0.62.7 → 0.63.0 changed `check_server_key` and broke `cmdr-sftp`, 2026-09-19). The M1 fixer tries it first, up
+  to two times per PR (never the `tauri` group or the specta pin): it pushes a fix labeled `sensitive-path` with
+  auto-merge on, so David's approval of the new head is the one click that merges it, or it labels the PR `needs-human`
+  with its notes in a comment. A `needs-human` PR, or one the fixer hasn't reached, is yours: fix it on the branch, or
+  take it in the weekly pass. Pushing to the branch yourself, or commenting, keeps the fixer off it.
+  `scripts/slow-checks-fixer/DETAILS.md` § Red Renovate PRs.
+- **The self-update path** waits on the Dependency Dashboard (issue #11) for a ticked box, because a broken self-update
+  can't be fixed by a later release: every Tauri-family update (the `tauri*` crates, `@tauri-apps/*`, and `muda`, in
+  their own `tauri` group, patches included), and majors of the updater's signature check and of
+  `crates/cmdr-update-trust`'s dependencies. `renovate.json`'s two rules list them and say why. Read the release notes
+  before ticking; a Tauri minor can need real work (2.12 → 2.13 needed a vendored plugin and a `muda` pin).
+- **Pinned shut on purpose**: the specta trio, `typescript` 7, `zbus` 6, and the rest of the `enabled: false` rules,
+  each with its reason.
+- **What Renovate can't see**: the weekly `/weekly-upgrades` pass (a user-level command in `~/.claude/commands/`, since
+  it also covers the sibling repos, infra, and the Mac itself) sweeps the rest, below.
 
-Two lanes are hand-driven, because a bot can't finish them:
+### How a Renovate PR merges
 
-- **`desktop non-major updates`** (`apps/desktop/**`, `crates/**`, `rust-toolchain.toml`)
-- **`all major updates`**
+- **New PRs open on Monday mornings** (`schedule`, `Europe/Stockholm`); majors on the first of the month, security fixes
+  and David's crates any time.
+- **Renovate merges a green PR itself, at any time** (`platformAutomerge: false`, `automergeSchedule: ["at any time"]`,
+  `updateNotScheduled: true`). Each run of the Mend-hosted app (roughly hourly) merges every open automerge PR whose
+  checks are green, through the API, as the `renovate` app (2740), which is a bypass actor on `main`'s "PR with
+  approval" ruleset (`scripts/land/DETAILS.md` § The rulesets). `CI OK` is still required: that ruleset has no bypass.
+- ❗ **Why not GitHub's native auto-merge**: it waits for the one required approval even when the PR's author is a
+  bypass actor, so `platformAutomerge: true` never merged anything. And with `updateNotScheduled: false`, Renovate
+  skipped every branch outside the Monday window, so a PR could only merge if CI went green inside the job that created
+  it. Verified 2026-12-04 in Renovate's own Mend job log and GitHub's data: for #1599, CI went green at 02:01 UTC, and
+  the next job (06:37 UTC) logged `Package not scheduled` → `Skipping branch update as not within schedule`. #1599 and
+  #1600 sat unmerged from 2026-11-30.
+- ❗ **Renovate rebases a PR only on a conflict** (`rebaseWhen: conflicted`). The default rebases an automerge PR on
+  every push to `main`, and a red one re-ran the full CI on each landing: #486 burned about 15 runs in two days on a
+  fixture change no rebase could fix. `main` doesn't require up-to-date branches, so automerge works without it. The
+  accepted cost: two automerged PRs can land without CI ever seeing them together, which the lanes' disjoint files make
+  unlikely to matter. A red Renovate PR needs a fix (the M1 fixer's, above, or a human's), or a ticked "rebase" box on
+  the PR once `main` holds one.
 
-Both carry `dependencyDashboardApproval`, so Renovate lists them on the Dependency Dashboard (issue #11) and opens no
-PR. The weekly `/weekly-upgrades` pass does them (a user-level command in `~/.claude/commands/`, since it also covers
-the sibling repos, infra, and the Mac itself).
+### The Renovate finisher
 
-**Why they can't automerge**, so nobody re-litigates this:
+`.github/workflows/renovate-finisher.yml` finishes a Renovate branch the way a local `pnpm check` would, so a lockfile
+bump can go green unattended. The checks REGENERATE these files on a local run and only VERIFY in CI, and Renovate can't
+run the regeneration itself (`postUpgradeTasks` needs `allowedCommands`, self-hosted admin config the Mend-hosted app
+doesn't expose).
 
-1. Every lockfile touch leaves `THIRD-PARTY-NOTICES.md` and `third-party-packages.gen.json` stale. Those are committed
-   and ship to users. The check REGENERATES them on a local run and only VERIFIES in CI, so a bot PR is red by
-   construction. Renovate can't run the regeneration either: `postUpgradeTasks` needs `allowedCommands`, which is
-   self-hosted admin config the Mend-hosted app doesn't expose.
-2. Semver-minor Rust crates break compilation for real. `russh` 0.62.7 → 0.63.0 changed the `check_server_key` trait
-   signature and broke `cmdr-sftp` (2026-09-19). No bot writes that fix.
+- **Three files**: `renovate-finisher.yml` takes the push and calls `renovate-finisher-run.yml`, which holds the two
+  jobs below; `renovate-finisher-sweep.yml` retries red heads.
+- **Trigger**: a push to `renovate/**` by `renovate[bot]` (user 29139614) whose newest commit Renovate authored. ❗ Push
+  only: a push runs in the Renovate branch's own cache scope. The run executes code the bump brought in, so from a
+  `schedule` or `workflow_dispatch` (which run in `main`'s scope) an install script could plant an Actions cache entry
+  that `main`'s CI or a release build later restores. CodeQL flags that (`actions/cache-poisoning/poisonable-step`), and
+  its high alerts block a release: they stopped 0.63.0's first `release-finish.sh` on 2026-12-05.
+- **Daily sweep** (`renovate-finisher-sweep.yml`, 06:41 UTC, plus `workflow_dispatch`, both from `main` only): every
+  open Renovate PR whose head is still Renovate's own commit and whose `CI OK` isn't green gets its "rebase/retry" box
+  ticked, unless a push run on that head succeeded (it found nothing stale, so a retry can't help) or is still going.
+  Renovate then rebases onto `main` and pushes, and the push run finishes the new head with `main`'s current fixers.
+  Why: a finisher fix that lands otherwise helps a red PR only after Renovate pushes again (#1599 sat red on a
+  `rustfmt.toml` refusal the fix had since allowed). The sweep checks out and runs no repo code; it reads PRs and checks
+  and edits a PR body (`pull-requests: write`). A head still red after its retry gets ticked again the next day.
+- **What it regenerates** (the check runner without `--ci`): `third-party-notices` (`THIRD-PARTY-NOTICES.md` and
+  `third-party-packages.gen.json`, stale on every lockfile change), `fuzz-lock-in-step` (`fuzz/Cargo.lock`, which a
+  local run now brings in step itself, one `cargo update --precise` per drift), and the formatters a formatter or
+  toolchain bump moves (`oxfmt`, `rustfmt`, `gofmt`). `pnpm dedupe` needs nothing: Renovate's `pnpmDedupe` runs it.
+- **The commit**: sent through GraphQL `createCommitOnBranch`, so GitHub signs it, with `expectedHeadOid` set to the
+  pushed SHA (a newer Renovate push wins, and its own run takes over). A fixer that can't finish still lets the others'
+  rewrites land, then reds the run.
+- ❗ **Two jobs, because the fixers run code the bump brought in** (install and build scripts), and the commit
+  automerges once CI is green. `regenerate` runs the fixers with no secrets and hands over the rewritten tracked files
+  as data (`{path, base64 contents}`). `commit` never checks out or runs repo code; it's the only job with the App's
+  key, and only in its token step. One job wasn't enough: a step can plant env vars for every later step in its job
+  (`$GITHUB_ENV`, for example `NODE_OPTIONS` into the token action), so a secret there is reachable by anything an
+  earlier step started.
+- ❗ **`commit` lands only what a fixer owns**: the two notices files, `fuzz/Cargo.lock`, and formatter-owned extensions
+  (`*.rs`, `*.go`, and oxfmt's JS/TS/Svelte/JSON/Markdown/CSS/HTML/YAML/TOML set; oxfmt's 2026-12 bump reformatted
+  `rustfmt.toml`, which the first version of the list refused). Never anything under `.github/`, `scripts/check/`,
+  `scripts/land/`, or `vendor/`, and never a manifest, lock, toolchain pin, or policy file (`Cargo.toml`,
+  `package.json`, `.cargo/config.toml`, the root `Cargo.lock`, pnpm's lock and workspace files, `.mise.toml`,
+  `rust-toolchain.toml`, `deny.toml`, `osv-scanner.toml`), whatever the extension. Any other change, or a deletion,
+  commits nothing: something besides a fixer touched the tree, and the branch needs a human. The lists live in the run
+  file's "Refuse anything a fixer doesn't own" step.
+- **Loud when stuck**: the run's `report` job comments on the PR and adds the `needs-human` label (creating it if
+  missing) when `commit` refuses (naming each path and why), the change list is malformed, a fixer couldn't finish (even
+  with nothing to commit), the regenerate job stopped in setup, or GitHub turned the commit down; then it reds the run.
+  One comment per head (a hidden `<!-- renovate-finisher: <sha> -->` marker), so a rerun on the same head doesn't repeat
+  it. A later clean finish of the branch takes the label off. A head that moved meanwhile stays quiet: its own run
+  reports.
+- **Which token labels and comments**: the job's `GITHUB_TOKEN` with `issues: write` and `pull-requests: write`, granted
+  to `report` alone (the caller's `finish` job caps the run at that; `regenerate` and `commit` ask for
+  `contents: read`). `report` runs no repo code and holds no secret. The App stays Contents-only on purpose: it holds
+  the key that can push to automerging branches, so it gets no extra reach.
+- **No loop, and Renovate keeps the branch**: the finisher's commit fails the trigger's author test, and
+  `gitIgnoredAuthors` in `renovate.json` lists its email, so Renovate still treats the branch as unmodified: it keeps
+  rebasing it (dropping the finisher's commit, which the next run makes again) and merges it on green.
+- **Why an App token**: a push with the built-in `GITHUB_TOKEN` starts no workflow, so CI would never test the fixed
+  head. The App's push does.
 
-Two attempts proved it: PR #41 closed unmerged, PR #97 red for five days, zero desktop-group PRs ever merged.
+The App, **`cmdr-renovate-finisher`** (created 2026-12-04):
+
+- **Ids**: Client ID `Iv23liAvIboS5Em3kllB` in repo variable `RENOVATE_FINISHER_CLIENT_ID`, which the token step reads
+  (App ID 6064135 also sits in `RENOVATE_FINISHER_APP_ID`, for reference only); private key in secret
+  `RENOVATE_FINISHER_PRIVATE_KEY`. Its bot is `cmdr-renovate-finisher[bot]`, user 364988125, committing as
+  `364988125+cmdr-renovate-finisher[bot]@users.noreply.github.com`.
+- **Permissions**: Contents read and write, Metadata read, nothing else; installed on `getcmdr/cmdr` only. The workflow
+  asks for `contents: write` alone, and it never touches `.github/workflows/` (that would need Workflows).
+- **Why its own App, not the "Cmdr M1 agents" one**: the sensitive-path gate holds every change the M1 agents App makes
+  to a lockfile or manifest for David's approval (`scripts/slow-checks-fixer/DETAILS.md` § The sensitive-path gate), so
+  every finished dependency PR would wait on him. This App bypasses no ruleset, so it can't reach `main` on its own;
+  Renovate's bypass does the merge.
+
+❗ **History worth keeping**: before the finisher, every desktop-group PR was red by construction on the stale notices
+(PR #41 closed unmerged, PR #97 red for five days), so the desktop and major lanes were dashboard-only. If the finisher
+stops working, that's the symptom to look for.
+
+### Lock file maintenance
+
+Every Monday Renovate opens one "Lock file maintenance" PR that refreshes `Cargo.lock`, `fuzz/Cargo.lock`, and
+`pnpm-lock.yaml` (Go has no lock maintenance, and needs none: MVS never moves a version that `go.mod` doesn't name). It
+exists for transitive deps that a manifest range already admits, where no update PR ever comes: `tauri = "2"` let `wry`
+sit two weeks behind a crash fix until 2026-12-04.
+
+- **Age gate**: `minimumReleaseAgePackageManagerSync` (experimental in Renovate) passes the 3-day window to the package
+  managers, which apply it to every resolved package: cargo through `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE` (honored
+  from Rust 1.100, our pin), pnpm through `pnpm-workspace.yaml`'s `minimumReleaseAge` (pnpm 12.3+). Without the flag,
+  the branch has no release timestamp and Renovate holds it forever. Verified against the Renovate docs' "Minimum
+  Release Age" page, 2026-12-04.
+- **Dedupe**: the top-level `postUpdateOptions: ["pnpmDedupe"]` runs `pnpm dedupe` on every pnpm update Renovate makes,
+  this one included. It's a built-in option, so the Mend app runs it; `postUpgradeTasks` it can't.
+- **`fuzz/Cargo.lock`**: its own package file, refreshed in the same run against the same registry snapshot, so it lands
+  in step with the root lock. If a crate still drifts (a root-only upper bound can hold a line back), the finisher's
+  `fuzz-lock-in-step` run moves it, or its message names the `cargo update -p … --precise` it couldn't do.
+- **Pins hold**: the lock refresh stays inside each manifest range, so exact pins like the specta trio's `=2.0.0-rc.24`
+  don't move. `renovate.json`'s `enabled: false` rules match packages, not lock refreshes; the `benchmarks/smb/**` rule
+  matches by file and so skips that lock too.
+- **Automerges on green**: the finisher regenerates the third-party notices the refresh leaves stale, so a clean refresh
+  lands by itself. One that breaks the build goes red and waits; the weekly pass then takes its lock files (step 1
+  below).
 
 ## The pass
 
 Work in a worktree. Take npm and Cargo in **separate commits**, so a bisect can tell them apart.
 
-1. **Read the dashboard** (`gh issue view 11`) for the outstanding list. It names packages, not target versions; it's
-   the cross-check that you didn't miss a lane, not the source of versions.
+1. **Read the open Renovate PRs** (`gh pr list --author app/renovate`) **and the dashboard** (`gh issue view 11`). Green
+   PRs merge by themselves, so whatever is open is red (it needs a fix: on its branch, or taken into this pass) or
+   waiting for approval (the self-update path). The dashboard names packages, not target versions; it's the cross-check
+   that you didn't miss a lane, not the source of versions.
+   - **Take a still-open (so red) "Lock file maintenance" PR first**, as its own commit:
+     `git checkout origin/<its branch> -- Cargo.lock fuzz/Cargo.lock pnpm-lock.yaml`, then `pnpm install`. Your own
+     bumps then resolve on top of it, and step 5 regenerates the notices for both. Once `main` holds the same locks,
+     Renovate closes its PR on its next run (or rebuilds it if the registry moved meanwhile). Skim the diff for a crate
+     that jumped a lot; it's still age-gated, not reviewed.
 2. **npm**: `ncu -u && pnpm install && pnpm dedupe`. The 3-day safety window is automatic here:
    `minimumReleaseAge: 4320` in `pnpm-workspace.yaml` means pnpm won't resolve anything younger. Without `dedupe`,
    nested transitive deps stay pinned to old versions and cause false-positive failures (stylelint/postcss misparsing
@@ -55,12 +173,19 @@ Work in a worktree. Take npm and Cargo in **separate commits**, so a bisect can 
      one, and you set that package to its newest release older than the cutoff (`npm view <pkg> time`).
 3. **Cargo**: `cargo outdated -w` for the list. It can't load the `vendor/` path patches (it copies the workspace to a
    temp dir without them; cargo-outdated on 2026-11-17), so instead compare each direct crates.io dependency from
-   `cargo metadata --no-deps` with the crates.io versions API. ❌ Never bare `cargo update`, which drags the whole graph
-   forward with no age gate. Per crate, edit `Cargo.toml` to the chosen version, then
+   `cargo metadata --no-deps` with the crates.io versions API. ❌ Never bare `cargo update`: it drags the whole graph
+   forward, which is the lock maintenance PR's job. Per crate, edit `Cargo.toml` to the chosen version, then
    `cargo update -p <crate> --precise <version>` to refresh just that entry.
-   - **The 3-day window is yours to enforce here.** crates.io has no equivalent of pnpm's gate:
-     `curl -s https://crates.io/api/v1/crates/<name>/versions | jq -r '.versions[] | "\(.num) \(.created_at)"'` and take
-     the newest one older than three days.
+   - **Cargo enforces the 3-day window**, like pnpm: `.cargo/config.toml` sets `registry.global-min-publish-age`, which
+     cargo reads from any directory in the repo (`fuzz/` and CI included). Resolution refuses a younger version ("is too
+     new (published 20 hours ago, minimum age 3 days)"); versions already in a lock stay accepted, so builds never
+     break. Verified on cargo 1.100.0 with a `--precise` dry run, 2026-12-04.
+   - **Override once**, for an advisory fix or David's own crates (`smb2`, `mtp-rs`), with nothing to undo:
+     `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update -p <crate> --precise <version>`.
+   - ❗ A full re-resolve (bare `cargo update`, Renovate's lock maintenance) fails outright while any manifest requires
+     a version younger than three days, typically right after an `smb2` or `mtp-rs` bump, or when upstream yanks every
+     older release (`pin-project-lite` 0.2.11–0.2.18, 2026-12). It clears by itself once the release turns three days
+     old; Renovate retries the next Monday.
    - **A fix for a security advisory skips the window** (npm and Cargo alike) when the update looks safe: read its
      changelog and diff, and take it if it's a patch release with a contained fix. Anything bigger, raise it with David.
    - ❗ Any `--precise` call can re-pick duplicate-version edges on crates you never named, a no-op one most of all

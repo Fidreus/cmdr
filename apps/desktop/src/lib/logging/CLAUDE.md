@@ -33,8 +33,9 @@ Usage (adding logging, `RUST_LOG` recipes, the verbose toggle): `docs/tooling/lo
   names reaches neither the log file nor a bundle. `cmdr/no-unrendered-log-fields` enforces it at every level.
 - **Pass logged values raw: `describeForLog` is the one place a value becomes text** (cause chains, `TypedFailure`
   payloads, compact JSON with identity-keyed values marked). `cmdr/no-stringified-log-values` autofixes `String(x)`.
-- **Name a path or identity placeholder from `REDACTOR_KEY_BY_PLACEHOLDER`** (`{path}`, `{name}`, `{volumeId}`, …): it
-  picks the `key="…"` field and the marker kind a report hashes the value by. ❌ Never a generic name or spliced in.
+- **Name a path or identity placeholder from `redactor-placeholders.json`** (`{path}`, `{name}`, `{volumeId}`, …): it
+  picks the field and the marker kind a report hashes it by. Other names go out raw (cr#142);
+  `cmdr/no-unredacted-log-placeholder` fails path- or name-shaped ones.
 - **The markers mirror Rust exactly**, pinned by `src-tauri/src/redact/fe_bridge_tests.rs` against
   `bridge-redaction-cases.json` (a bridge output change updates that golden). ❌ A marked string is log text: never
   show, store, or send it.

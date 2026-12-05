@@ -810,6 +810,20 @@ Two inline editors stay raw on purpose, each with an `eslint-disable-next-line c
 that's a load-bearing hit-test hook) and `VolumeBreadcrumb`'s favorite-rename field (dense dropdown row, inherits the
 row's font, resting accent border).
 
+### Key-value list (app)
+
+`KeyValueList` (`lib/ui/`) edits a list of name + value pairs: HTTP headers, environment variables, tags. Each row is
+two `mono` `TextInput`s (name, then value, roughly 2 : 3 wide) and a small × remove button; a mini "Add" `Button` with a
+plus glyph sits under the list, and a new row's name field takes focus. Controlled and presentational: the caller owns
+`rows` (`{ id, name, value, valuePlaceholder?, error? }`), gets every edit back through `onchange` as the whole new
+list, mints new ids with `newRowId`, and does its own validation, putting a row's sentence on `error`. That sentence
+shows under the row in `--color-error-text`, both fields turn `invalid`, and both point at it with `aria-describedby`.
+All copy arrives as props (`nameLabel`, `valueLabel`, `addLabel`, `removeLabel(name)`, the placeholders), so the
+primitive owns no strings. `secretValues` makes every value a password field with its own eye toggle (`showValueLabel` /
+`hideValueLabel`), for credentials; a row's `valuePlaceholder` says "saved" for a secret the app won't show back. The
+reference consumer is the custom AI provider's headers in the provider setup steps
+(`apps/desktop/src/lib/ai-provider-setup/ProviderSetupSteps.svelte`).
+
 ### Checkbox and radio group (app)
 
 `Checkbox` and `RadioGroup` (`lib/ui/`) are thin wrappers over Ark UI's `Checkbox` and `RadioGroup`. Unlike raw

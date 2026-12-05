@@ -500,7 +500,7 @@ fn compaction_swaps_in_a_whole_new_log_rather_than_emptying_the_old_one() {
         vec![long_lived, after_compaction],
         "the swapped-in log holds what's in flight, and appends after the swap reach it"
     );
-    let names: Vec<String> = std::fs::read_dir(&data_dir)
+    let names: Vec<String> = cmdr_fs::dir_read::read_dir(&data_dir)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
@@ -987,4 +987,180 @@ fn an_aside_is_on_disk_before_track_returns_while_a_temp_only_queues() {
 /// take) as the app path it names, for the volume calls: the file's one crossing.
 fn app(path: &Path) -> Cow<'_, AppPath> {
     AppPath::legacy_unchecked(path)
+}
+
+/// A volume that counts every rename and can refuse them all, so a cell can
+/// tell "tried and refused" from "never tried".
+struct CountingRenames {
+    inner: Arc<InMemoryVolume>,
+    renames: std::sync::atomic::AtomicUsize,
+    refuses: bool,
+}
+
+impl Volume for CountingRenames {
+    crate::transfer::volume::forward_volume_methods!(inner =>
+        name, root, list_directory, get_metadata, exists, is_directory, create_file,
+        create_directory, delete, get_space_info,
+    );
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn rename<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        force: bool,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<(), cmdr_fs::volume::VolumeError>> + Send + 'a>> {
+        self.renames.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if self.refuses {
+            return Box::pin(async {
+                Err(cmdr_fs::volume::VolumeError::PermissionDenied {
+                    path: "simulated".into(),
+                    raw_os_error: None,
+                })
+            });
+        }
+        self.inner.rename(from, to, force)
+    }
+}
+
+/// A share on which a swap's put-back was refused: `bundle.zip`'s original
+/// sits at its aside, recorded and waiting, while the name is empty. Answers
+/// the engine, the ledger, the volume, and the aside.
+async fn an_orphaned_aside_on_a_connected_share(
+    volume_id: &str,
+    refuses: bool,
+) -> (TestOperations, Ledger, Arc<CountingRenames>, PathBuf) {
+    let engine = TestOperations::new();
+    let ledger = Ledger::for_test();
+    let state = Arc::new(
+        engine
+            .new_operation_state(Duration::from_millis(50))
+            .with_in_flight_ledger(ledger.clone()),
+    );
+    let inner = Arc::new(InMemoryVolume::new("nas"));
+    inner.create_directory(&app(Path::new("/device"))).await.unwrap();
+    let aside = PathBuf::from("/device/bundle.zip.cmdr-temp-6161");
+    inner.create_file(&app(&aside), b"the original zip").await.unwrap();
+    let volume = Arc::new(CountingRenames {
+        inner,
+        renames: std::sync::atomic::AtomicUsize::new(0),
+        refuses,
+    });
+    engine
+        .volumes()
+        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+    let (record, _) = track_in(
+        &state,
+        RecordHome::volume_space(volume_id),
+        ItemKind::FileAside {
+            destination: PathBuf::from("/device/bundle.zip"),
+            expected_size: 4096,
+        },
+        &aside,
+    )
+    .await;
+    keep_for_arrival(&state, record);
+    (engine, ledger, volume, aside)
+}
+
+/// ❗ #591: the share never left, so no arrival comes, and the original stayed
+/// hidden at its aside until the next launch. Opening its folder puts it back
+/// at its own (empty) name: the one write a listing may cause, and only for an
+/// original Cmdr itself recorded there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn listing_the_folder_puts_an_orphaned_aside_back_at_its_empty_name() {
+    let volume_id = "in-flight-temps-test-listed-folder";
+    let (engine, ledger, volume, aside) = an_orphaned_aside_on_a_connected_share(volume_id, false).await;
+
+    engine.volumes().listed(volume_id, &app(Path::new("/device")));
+
+    wait_until_async(ARRIVAL_WAIT, "the aside to be put back", || {
+        !ledger.live_paths().contains(&aside)
+    })
+    .await;
+    assert!(volume.inner.exists(&app(Path::new("/device/bundle.zip"))).await);
+    assert!(!volume.inner.exists(&app(&aside)).await);
+}
+
+/// Another folder's listing is no business of this aside: it stays recorded,
+/// untouched, for its own folder, the drive's next arrival, or the next launch.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn listing_another_folder_leaves_the_aside_alone() {
+    let volume_id = "in-flight-temps-test-other-folder";
+    let (engine, ledger, volume, aside) = an_orphaned_aside_on_a_connected_share(volume_id, false).await;
+
+    engine.volumes().listed(volume_id, &app(Path::new("/elsewhere")));
+    engine.volumes().listed("another-volume", &app(Path::new("/device")));
+    // allowed-test-sleep: the subject is that NOTHING happens; a settle that wrongly started would have renamed by now
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    assert_eq!(volume.renames.load(std::sync::atomic::Ordering::SeqCst), 0);
+    assert!(ledger.live_paths().contains(&aside));
+}
+
+/// A server that refuses the put-back is asked once per session by a listing,
+/// ❌ never on every refresh: the record waits on, for the drive's next arrival
+/// or the next launch.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_put_back_is_tried_once_per_session_by_listings() {
+    let volume_id = "in-flight-temps-test-refusing-folder";
+    let (engine, ledger, volume, aside) = an_orphaned_aside_on_a_connected_share(volume_id, true).await;
+
+    engine.volumes().listed(volume_id, &app(Path::new("/device")));
+    wait_until_async(ARRIVAL_WAIT, "the first listing to try", || {
+        volume.renames.load(std::sync::atomic::Ordering::SeqCst) == 1
+    })
+    .await;
+    // allowed-test-sleep: lets the refused settle hand its record back to pending before the second listing
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    engine.volumes().listed(volume_id, &app(Path::new("/device")));
+    // allowed-test-sleep: the subject is that the second listing tries NOTHING; a retry would have renamed by now
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    assert_eq!(volume.renames.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(ledger.live_paths().contains(&aside), "the record still waits");
+    assert!(volume.inner.exists(&app(&aside)).await, "and so do the bytes");
+}
+
+/// A swap that couldn't tell whether its edit landed keeps the temp as a
+/// recorded landing; opening its folder finishes it at its empty name, the
+/// same settle an arrival makes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn listing_the_folder_finishes_a_waiting_landing_at_its_empty_name() {
+    let volume_id = "in-flight-temps-test-listed-landing";
+    let engine = TestOperations::new();
+    let ledger = Ledger::for_test();
+    let state = Arc::new(
+        engine
+            .new_operation_state(Duration::from_millis(50))
+            .with_in_flight_ledger(ledger.clone()),
+    );
+    let volume = Arc::new(InMemoryVolume::new("nas"));
+    volume.create_directory(&app(Path::new("/device"))).await.unwrap();
+    let temp = PathBuf::from("/device/bundle.zip.cmdr-tmp-7171");
+    volume.create_file(&app(&temp), b"the edit").await.unwrap();
+    engine
+        .volumes()
+        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+    let (record, _) = track_in(
+        &state,
+        RecordHome::volume_space(volume_id),
+        ItemKind::Landing {
+            destination: PathBuf::from("/device/bundle.zip"),
+            expected_size: 8,
+        },
+        &temp,
+    )
+    .await;
+    keep_for_arrival(&state, record);
+
+    engine.volumes().listed(volume_id, &app(Path::new("/device")));
+
+    wait_until_async(ARRIVAL_WAIT, "the landing to finish", || {
+        !ledger.live_paths().contains(&temp)
+    })
+    .await;
+    assert!(volume.exists(&app(Path::new("/device/bundle.zip"))).await);
+    assert!(!volume.exists(&app(&temp)).await);
 }

@@ -30,7 +30,7 @@
   "shortcuts.scope.mainWindow": "Main window",
   "@shortcuts.scope.mainWindow": {
     "description": "Group heading in the Keyboard shortcuts list for commands scoped to the main window. A short section title.",
-    "screenshot": "settings-keyboard-shortcuts-page-3.png"
+    "screenshot": "settings-keyboard-shortcuts-page-2.png"
   },
 
   "shortcuts.scope.fileList": "File list",
@@ -48,7 +48,7 @@
   "shortcuts.scope.fullMode": "Full mode",
   "@shortcuts.scope.fullMode": {
     "description": "Group heading in the Keyboard shortcuts list for commands specific to Full view (a detailed single-column file layout). \"Full\" matches the view's name elsewhere in the app.",
-    "screenshot": "settings-keyboard-shortcuts-page-15.png"
+    "screenshot": "settings-keyboard-shortcuts-page-14.png"
   },
 
   "shortcuts.scope.volumeChooser": "Volume switcher",
@@ -60,7 +60,7 @@
   "shortcuts.scope.multiRename": "Multi-rename",
   "@shortcuts.scope.multiRename": {
     "description": "Group heading in the Keyboard shortcuts list for keys that work inside the Multi-rename tool (Ctrl+M, the sheet that renames many files at once). A short section title; match multiRename.title.",
-    "screenshot": "settings-keyboard-shortcuts-page-10.png"
+    "screenshot": "settings-keyboard-shortcuts-page-9.png"
   },
   "shortcuts.scope.operationLog": "Operation log",
   "@shortcuts.scope.operationLog": {
@@ -80,13 +80,13 @@
   "shortcuts.scope.searchDialog": "Search and Select files",
   "@shortcuts.scope.searchDialog": {
     "description": "Group heading in the Keyboard shortcuts list for keys that work inside the two query dialogs: Search (finds files on the drive) and Select files (selects files in a pane by a pattern). A short section title, at most about 40 characters. Reuse the words of those dialogs' titles (search.dialog.title, selection.dialog.title.add) where they join naturally. Where they don't (for example one title is a noun and the other a verb phrase), a short noun heading that names both is fine, such as \"Search and file selection\".",
-    "screenshot": "settings-keyboard-shortcuts-page-21.png"
+    "screenshot": "settings-keyboard-shortcuts-page-20.png"
   },
 
   "shortcuts.scope.favoritesMenu": "Favorites menu",
   "@shortcuts.scope.favoritesMenu": {
     "description": "Group heading in the Keyboard shortcuts list for keys that work inside the favorites menu (the list of bookmarked folders that opens over a pane). A short section title.",
-    "screenshot": "settings-keyboard-shortcuts-page-16.png"
+    "screenshot": "settings-keyboard-shortcuts-page-15.png"
   },
 
   "shortcuts.scope.servers": "Servers",
@@ -98,13 +98,13 @@
   "shortcuts.scope.errorScreen": "Unreadable folder",
   "@shortcuts.scope.errorScreen": {
     "description": "Group heading in the Keyboard shortcuts list for commands on the screen that replaces the file list when a folder can’t be opened. Names that situation (a folder Cmdr can’t read), not an error. A short section title.",
-    "screenshot": "settings-keyboard-shortcuts-page-17.png"
+    "screenshot": "settings-keyboard-shortcuts-page-16.png"
   },
 
   "shortcuts.scope.places": "Places",
   "@shortcuts.scope.places": {
     "description": "Group heading in the Keyboard shortcuts list for keys that work in the list of places under one server: the shared folders on an SMB host today, a storage account’s buckets later. A short section title.",
-    "screenshot": "settings-keyboard-shortcuts-page-17.png"
+    "screenshot": "settings-keyboard-shortcuts-page-16.png"
   },
 
   "shortcuts.scope.commandPalette": "Command palette",
@@ -122,13 +122,13 @@
   "shortcuts.scope.viewerWindow": "File viewer",
   "@shortcuts.scope.viewerWindow": {
     "description": "Group heading in the Keyboard shortcuts list for the single keys that work in the file viewer window (the separate window that shows a file's text, bytes, or image when you press F3): word wrap, tail mode, view modes, and image zoom. A short section title.",
-    "screenshot": "settings-keyboard-shortcuts-page-24.png"
+    "screenshot": "settings-keyboard-shortcuts-page-23.png"
   },
 
   "shortcuts.scope.aboutWindow": "About window",
   "@shortcuts.scope.aboutWindow": {
     "description": "Group heading in the Keyboard shortcuts list for commands in the About window. A short section title.",
-    "screenshot": "settings-keyboard-shortcuts-page-25.png"
+    "screenshot": "settings-keyboard-shortcuts-page-24.png"
   },
 
   "shortcuts.scope.onboarding": "Onboarding",
@@ -487,7 +487,7 @@
   "shortcuts.section.fixedBadge": "Fixed",
   "@shortcuts.section.fixedBadge": {
     "description": "Badge on a read-only shortcut row meaning the key is hardcoded in the app and can't be rebound. A short tag.",
-    "screenshot": "settings-keyboard-shortcuts-page-9.png"
+    "screenshot": "settings-keyboard-shortcuts-page-8.png"
   },
 
   "shortcuts.section.pressKeys": "Press keys…",

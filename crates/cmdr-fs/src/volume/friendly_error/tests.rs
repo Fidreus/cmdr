@@ -343,6 +343,14 @@ fn volume_error_variants_map_correctly() {
             |r| matches!(r, ListingErrorReason::MissingArchivePart { part } if part == "backup.part2.rar"),
         ),
         (
+            // Bytes that don't decode: the archive-unreadable screen, and reading
+            // again decodes the same bytes, so Serious with ❌ no retry hint.
+            VolumeError::ArchiveDamaged("Deflate: invalid data".into()),
+            ErrorCategory::Serious,
+            false,
+            |r| matches!(r, ListingErrorReason::ArchiveUnreadable),
+        ),
+        (
             // The destination can't hold this name, so retrying it can only fail
             // again: NeedsAction with ❌ no retry hint. Renaming is the only fix.
             VolumeError::InvalidName("x".into()),

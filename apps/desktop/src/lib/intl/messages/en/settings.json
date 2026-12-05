@@ -621,23 +621,29 @@
   },
   "settings.fileOperations.osJunkFiles.label": "Skip system clutter files",
   "@settings.fileOperations.osJunkFiles.label": {
-    "description": "Settings label for a three-way choice: whether copying, moving, and compressing leaves out the clutter files that macOS, Windows, and Linux drop beside a person’s own files. The same set applies on every OS, since a USB stick or a network share carries what every system that touched it wrote: Finder’s .DS_Store and the ._ files macOS writes beside items; the Thumbs.db, ehthumbs.db, and ehthumbs_vista.db thumbnail caches Windows writes; and the .nfs… and .fuse_hidden… files Linux keeps for deleted files that are still open. “System clutter” means files an operating system made on its own, which mean nothing to the person and which other systems show as clutter; not files the person made, and not important system files. Same wording as the copy dialog’s toggle (fileOperations.transferDialog.osJunkFiles.toggle), minus the filenames."
+    "description": "Settings label for a three-way choice: whether copying, moving, and compressing leaves out the clutter files that macOS, Windows, and Linux drop beside a person’s own files. The same set applies on every OS, since a USB stick or a network share carries what every system that touched it wrote: Finder’s .DS_Store and the ._ files macOS writes beside items; the Thumbs.db, ehthumbs.db, and ehthumbs_vista.db thumbnail caches Windows writes; and the .nfs… and .fuse_hidden… files Linux keeps for deleted files that are still open. “System clutter” means files an operating system made on its own, which mean nothing to the person and which other systems show as clutter; not files the person made, and not important system files. Same wording as the copy dialog’s toggle (fileOperations.transferDialog.osJunkFiles.toggle), minus the filenames.",
+    "screenshot": "settings-behavior-navigation-and-file-ops.png"
   },
   "settings.fileOperations.osJunkFiles.description": "Skips files that operating systems leave beside your own when copying, moving, or compressing: .DS_Store, ._*, Thumbs.db, ehthumbs*.db, .nfs*, and .fuse_hidden*.",
   "@settings.fileOperations.osJunkFiles.description": {
-    "description": "Help text under the clutter-files setting (settings.fileOperations.osJunkFiles.label). The same set applies on every OS: Finder’s .DS_Store and the ._ files macOS writes beside items; the Thumbs.db, ehthumbs.db, and ehthumbs_vista.db thumbnail caches Windows writes; and the .nfs… and .fuse_hidden… files Linux keeps for deleted files that are still open. “Your own” means the person’s own files. Keep the filenames (.DS_Store, ._*, Thumbs.db, ehthumbs*.db, .nfs*, .fuse_hidden*) exactly as written. The three operations (copy, move, compress) are alternatives: the setting applies to each."
+    "description": "Help text under the clutter-files setting (settings.fileOperations.osJunkFiles.label). The same set applies on every OS: Finder’s .DS_Store and the ._ files macOS writes beside items; the Thumbs.db, ehthumbs.db, and ehthumbs_vista.db thumbnail caches Windows writes; and the .nfs… and .fuse_hidden… files Linux keeps for deleted files that are still open. “Your own” means the person’s own files. Keep the filenames (.DS_Store, ._*, Thumbs.db, ehthumbs*.db, .nfs*, .fuse_hidden*) exactly as written. The three operations (copy, move, compress) are alternatives: the setting applies to each.",
+    "screenshot": "settings-behavior-navigation-and-file-ops.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.fileOperations.osJunkFiles.opt.include": "Include",
   "@settings.fileOperations.osJunkFiles.opt.include": {
-    "description": "Option of the junk-files setting (settings.fileOperations.osJunkFiles.label): copy these files like any other file. Segmented-control label, keep it short."
+    "description": "Option of the junk-files setting (settings.fileOperations.osJunkFiles.label): copy these files like any other file. Segmented-control label, keep it short.",
+    "screenshot": "settings-behavior-navigation-and-file-ops.png"
   },
   "settings.fileOperations.osJunkFiles.opt.skip": "Skip",
   "@settings.fileOperations.osJunkFiles.opt.skip": {
-    "description": "Option of the junk-files setting (settings.fileOperations.osJunkFiles.label): leave these files out. Segmented-control label, keep it short."
+    "description": "Option of the junk-files setting (settings.fileOperations.osJunkFiles.label): leave these files out. Segmented-control label, keep it short.",
+    "screenshot": "settings-behavior-navigation-and-file-ops.png"
   },
   "settings.fileOperations.osJunkFiles.opt.ask": "Always ask",
   "@settings.fileOperations.osJunkFiles.opt.ask": {
-    "description": "Option of the junk-files setting (settings.fileOperations.osJunkFiles.label), and the default: the copy, move, and compress dialog shows the choice, unticked, each time. Segmented-control label, keep it short. Same meaning as settings.fileOperations.allowFileExtensionChanges.opt.ask."
+    "description": "Option of the junk-files setting (settings.fileOperations.osJunkFiles.label), and the default: the copy, move, and compress dialog shows the choice, unticked, each time. Segmented-control label, keep it short. Same meaning as settings.fileOperations.allowFileExtensionChanges.opt.ask.",
+    "screenshot": "settings-behavior-navigation-and-file-ops.png"
   },
   "settings.fileOperations.osJunkFiles.keywords": "hidden, metadata, clutter, junk, leftover, thumbnails, cache, resource fork, archive, compress, copy, move, other systems",
   "@settings.fileOperations.osJunkFiles.keywords": {
@@ -657,7 +663,7 @@
   "settings.fileOperations.skipConfirmation.summary": "A bit risky: one keypress acts at once. Deleting permanently still asks.",
   "@settings.fileOperations.skipConfirmation.summary": {
     "description": "Short line under the skip-confirmation switch. \"A bit risky\" is a gentle, friendly caution, not an alarm: keep the tone light. Says that one keypress copies, moves, or deletes right away, but deleting permanently (skipping the trash) still asks first.",
-    "screenshot": "settings-behavior-navigation-and-file-ops-page-2.png"
+    "screenshot": "settings-behavior-navigation-and-file-ops.png"
   },
   "settings.fileOperations.skipConfirmation.keywords": "{platform, select, windows {confirm, confirmation, dialog, ask, copy, move, recycle bin, delete, skip, clicks} other {confirm, confirmation, dialog, ask, copy, move, trash, delete, skip, clicks}}",
   "@settings.fileOperations.skipConfirmation.keywords": {
@@ -666,12 +672,12 @@
   "settings.fileOperations.defaultConflictPolicy.label": "When files already exist",
   "@settings.fileOperations.defaultConflictPolicy.label": {
     "description": "Label for the picker choosing which option the copy and move dialog starts on when files with the same names are already at the destination. In Settings > Behavior > Navigation & file ops > File operations.",
-    "screenshot": "settings-behavior-navigation-and-file-ops-page-2.png"
+    "screenshot": "settings-behavior-navigation-and-file-ops.png"
   },
   "settings.fileOperations.defaultConflictPolicy.description": "The choice the copy and move dialog starts on. Check “Remember this choice” there to change it.",
   "@settings.fileOperations.defaultConflictPolicy.description": {
     "description": "Help text for the 'When files already exist' setting. Explains that the copy/move (F5/F6) dialog opens on this choice, and that the dialog's 'Remember this choice' checkbox (fileOperations.transferDialog.rememberChoice) also sets it. Quote that checkbox label exactly as translated.",
-    "screenshot": "settings-behavior-navigation-and-file-ops-page-2.png"
+    "screenshot": "settings-behavior-navigation-and-file-ops.png"
   },
   "settings.fileOperations.defaultConflictPolicy.keywords": "conflict, clash, exists, duplicate, same name, replace, overwrite, skip, ask, copy, move, remember, default",
   "@settings.fileOperations.defaultConflictPolicy.keywords": {
@@ -718,7 +724,7 @@
   "settings.fileOperations.defaultConflictPolicy.opt.stop": "Ask later",
   "@settings.fileOperations.defaultConflictPolicy.opt.stop": {
     "description": "Option of the 'When files already exist' setting: decide per clashing file during the copy or move. This is the default. Must match the copy dialog's radio for a single clash, 'Ask later' (fileOperations.transferDialog.policyStop, its one-clash form).",
-    "screenshot": "settings-behavior-navigation-and-file-ops-page-2.png"
+    "screenshot": "settings-behavior-navigation-and-file-ops.png"
   },
   "settings.archives.card.archives": "Archives",
   "@settings.archives.card.archives": {
@@ -814,11 +820,13 @@
   },
   "settings.archives.compressFormat.label": "Archive format",
   "@settings.archives.compressFormat.label": {
-    "description": "Row label in Settings > Behavior > Archives for a zip / 7z toggle: which kind of archive the Compress dialog makes by default. The dialog's own format toggle changes this setting too, so it remembers the last pick."
+    "description": "Row label in Settings > Behavior > Archives for a zip / 7z toggle: which kind of archive the Compress dialog makes by default. The dialog's own format toggle changes this setting too, so it remembers the last pick.",
+    "screenshot": "settings-behavior-archives.png"
   },
   "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
   "@settings.archives.compressFormat.description": {
-    "description": "Help text for the archive-format toggle in Settings > Behavior > Archives. \"Compress\" is the name of a command in the app. \"zip\" and \"7z\" are file formats; do not translate them."
+    "description": "Help text for the archive-format toggle in Settings > Behavior > Archives. \"Compress\" is the name of a command in the app. \"zip\" and \"7z\" are file formats; do not translate them.",
+    "screenshot": "settings-behavior-archives.png"
   },
   "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
   "@settings.behavior.archiveCompressFormat.keywords": {
@@ -845,68 +853,87 @@
   "settings.mediaIndex.privacyNote": "This runs entirely on your Mac using Apple’s built-in Vision framework. Your images never leave your computer, and no AI provider or API key is involved.",
   "settings.mediaIndex.clip.title": "Semantic search",
   "@settings.mediaIndex.clip.title": {
-    "description": "Title of the control (inside the Image search settings card) for the natural-language photo search feature, where you find a photo by describing what’s in it."
+    "description": "Title of the control (inside the Image search settings card) for the natural-language photo search feature, where you find a photo by describing what’s in it.",
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
   "settings.mediaIndex.clip.description": "Find photos by describing what’s in them, like “beach sunset”, using an on-device AI model.",
   "@settings.mediaIndex.clip.description": {
-    "description": "Explains the semantic-search feature: you search by describing a photo's contents, and it runs locally on the Mac. Keep “beach sunset” as a concrete example of a description."
+    "description": "Explains the semantic-search feature: you search by describing a photo's contents, and it runs locally on the Mac. Keep “beach sunset” as a concrete example of a description.",
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
-  "settings.mediaIndex.clip.ready": "Ready — search your photos by description.",
+  "settings.mediaIndex.clip.ready": "Ready. Search your photos by describing them.",
   "@settings.mediaIndex.clip.ready": {
-    "description": "Shown once the semantic-search model is downloaded and installed: the feature is ready to use."
+    "description": "Shown once the semantic-search model is downloaded and installed: the feature is ready to use.",
+    "screenshot": "settings-image-indexing-chosen-folders-page-3.png"
   },
   "settings.mediaIndex.clip.comingSoon": "Coming soon.",
   "@settings.mediaIndex.clip.comingSoon": {
-    "description": "Shown when the semantic-search model isn’t published for download yet, so the feature can’t be enabled right now."
+    "description": "Shown when the semantic-search model isn’t published for download yet, so the feature can’t be enabled right now.",
+    "screenshot": "settings-image-indexing-importance-waiting-page-3.png"
   },
   "settings.mediaIndex.clip.download": "Download model (~{sizeText} MB)",
   "@settings.mediaIndex.clip.download": {
     "description": "Label for the button that downloads the on-device semantic-search AI model. The ~ means “about”; MB is the decimal (base 1000) megabyte: write it as your translation of common.sizeUnit.megabyte.",
     "placeholders": {
       "sizeText": "the download size in whole megabytes, locale-formatted (for example “276”); the unit MB follows it in the message"
-    }
+    },
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
   "settings.mediaIndex.clip.downloading": "Downloading…",
   "@settings.mediaIndex.clip.downloading": {
-    "description": "Shown on the download button while the semantic-search model is downloading."
+    "description": "Shown on the download button while the semantic-search model is downloading.",
+    "screenshot": "settings-image-indexing-chosen-folders.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with its Semantic search card at the bottom. Your string belongs to a state this screenshot doesn’t show: the Download button while the model downloads, the Delete button while it deletes, the note when deleting didn’t work, or the confirmation macOS shows when you press Delete."
   },
   "settings.mediaIndex.clip.failed": "The download didn’t finish. Check your connection and try again.",
   "@settings.mediaIndex.clip.failed": {
-    "description": "Shown when the semantic-search model download didn’t complete. Avoid the words “error” and “failed” per the app’s copy style."
+    "description": "Shown when the semantic-search model download didn’t complete. Avoid the words “error” and “failed” per the app’s copy style.",
+    "screenshot": "settings-image-indexing-importance-scanning-page-3.png"
   },
   "settings.mediaIndex.clip.notSupported": "Search by description needs a Mac with Apple silicon.",
   "@settings.mediaIndex.clip.notSupported": {
-    "description": "Shown when the semantic-search toggle is disabled because the Mac isn’t Apple silicon (the on-device model only runs on Apple’s own chips). \"Apple silicon\" is Apple’s name for its own M-series Mac chips: use the form your language’s termbase settles, since Apple frames it in its own words in some languages."
+    "description": "Shown when the semantic-search toggle is disabled because the Mac isn’t Apple silicon (the on-device model only runs on Apple’s own chips). \"Apple silicon\" is Apple’s name for its own M-series Mac chips: use the form your language’s termbase settles, since Apple frames it in its own words in some languages.",
+    "screenshot": "settings-image-indexing-importance-done-page-3.png"
   },
   "settings.mediaIndex.clip.offButInstalled": "The model is downloaded, but search by description is off.",
   "@settings.mediaIndex.clip.offButInstalled": {
-    "description": "Shown in the Semantic search card when the on-device model is installed but the user turned the semantic-search toggle off. The delete button below still lets them reclaim the disk space."
+    "description": "Shown in the Semantic search card when the on-device model is installed but the user turned the semantic-search toggle off. The delete button below still lets them reclaim the disk space.",
+    "screenshot": "settings-image-indexing-importance-page-3.png"
   },
   "settings.mediaIndex.clip.deleteButton": "Delete model (reclaim {size})",
   "@settings.mediaIndex.clip.deleteButton": {
     "description": "Label for the button that removes the downloaded semantic-search model and frees its disk space. {size} is the reclaimable size, already formatted with its unit (for example \"392 MB\").",
     "placeholders": {
       "size": "the reclaimable disk size, preformatted with its unit, for example \"392 MB\""
-    }
+    },
+    "screenshot": "settings-image-indexing-chosen-folders-page-3.png"
   },
   "settings.mediaIndex.clip.deleting": "Deleting…",
   "@settings.mediaIndex.clip.deleting": {
-    "description": "Shown on the delete-model button while the semantic-search model is being removed."
+    "description": "Shown on the delete-model button while the semantic-search model is being removed.",
+    "screenshot": "settings-image-indexing-chosen-folders.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with its Semantic search card at the bottom. Your string belongs to a state this screenshot doesn’t show: the Download button while the model downloads, the Delete button while it deletes, the note when deleting didn’t work, or the confirmation macOS shows when you press Delete."
   },
   "settings.mediaIndex.clip.deleteConfirmTitle": "Delete the semantic search model?",
   "@settings.mediaIndex.clip.deleteConfirmTitle": {
-    "description": "Title of the confirmation dialog shown before deleting the on-device semantic-search model."
+    "description": "Title of the confirmation dialog shown before deleting the on-device semantic-search model.",
+    "screenshot": "settings-image-indexing-chosen-folders.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with its Semantic search card at the bottom. Your string belongs to a state this screenshot doesn’t show: the Download button while the model downloads, the Delete button while it deletes, the note when deleting didn’t work, or the confirmation macOS shows when you press Delete."
   },
   "settings.mediaIndex.clip.deleteConfirmBody": "This frees {size} and turns off search by description. Keyword and tag search keep working, and you can download the model again anytime.",
   "@settings.mediaIndex.clip.deleteConfirmBody": {
     "description": "Body of the confirmation dialog for deleting the semantic-search model. Reassures that other image search keeps working and the model can be re-downloaded. {size} is the reclaimable disk size, already formatted with its unit.",
     "placeholders": {
       "size": "the reclaimable disk size, preformatted with its unit, for example \"392 MB\""
-    }
+    },
+    "screenshot": "settings-image-indexing-chosen-folders.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with its Semantic search card at the bottom. Your string belongs to a state this screenshot doesn’t show: the Download button while the model downloads, the Delete button while it deletes, the note when deleting didn’t work, or the confirmation macOS shows when you press Delete."
   },
   "settings.mediaIndex.clip.deleteFailed": "The model couldn’t be removed just now. Try again in a moment.",
   "@settings.mediaIndex.clip.deleteFailed": {
-    "description": "Shown when deleting the semantic-search model didn’t complete. Avoid the words “error” and “failed” per the app’s copy style."
+    "description": "Shown when deleting the semantic-search model didn’t complete. Avoid the words “error” and “failed” per the app’s copy style.",
+    "screenshot": "settings-image-indexing-chosen-folders.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with its Semantic search card at the bottom. Your string belongs to a state this screenshot doesn’t show: the Download button while the model downloads, the Delete button while it deletes, the note when deleting didn’t work, or the confirmation macOS shows when you press Delete."
   },
   "settings.mediaIndex.cards.enable": "Enable indexing",
   "@settings.mediaIndex.cards.enable": {
@@ -915,11 +942,13 @@
   },
   "settings.mediaIndex.cards.folders": "Folders to index",
   "@settings.mediaIndex.cards.folders": {
-    "description": "Title of the second Image indexing settings card, holding the controls for which folders and drives get indexed. In Settings > Indexing > Image indexing."
+    "description": "Title of the second Image indexing settings card, holding the controls for which folders and drives get indexed. In Settings > Indexing > Image indexing.",
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.semanticSearch.label": "Search photos by description",
   "@settings.mediaIndex.semanticSearch.label": {
-    "description": "Label for the on/off toggle that enables semantic search: finding a photo by describing what’s in it. In the Semantic search card, Settings > Indexing > Image indexing."
+    "description": "Label for the on/off toggle that enables semantic search: finding a photo by describing what’s in it. In the Semantic search card, Settings > Indexing > Image indexing.",
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
   "settings.mediaIndex.semanticSearch.enabled.keywords": "image, photo, semantic, search, describe, description, natural language, ai",
   "@settings.mediaIndex.semanticSearch.enabled.keywords": {
@@ -927,7 +956,8 @@
   },
   "settings.mediaIndex.progressSummary.title": "Indexing now",
   "@settings.mediaIndex.progressSummary.title": {
-    "description": "Heading above the live per-drive image-indexing progress shown in the Enable indexing card while a pass is running (each drive lists how many images are done, plus a rate and time estimate)."
+    "description": "Heading above the live per-drive image-indexing progress shown in the Enable indexing card while a pass is running (each drive lists how many images are done, plus a rate and time estimate).",
+    "screenshot": "settings-image-indexing-on.png"
   },
   "@settings.mediaIndex.privacyNote": {
     "description": "Privacy reassurance shown in Settings > Indexing > Image indexing, under the master toggle. Clarifies that this AI feature is on-device only, unlike the provider-backed AI features. \"Mac\" is the Apple computer; \"Vision\" is Apple’s framework name (do not translate); \"API key\" is a credential for a cloud AI provider.",
@@ -955,11 +985,14 @@
   },
   "settings.mediaIndex.showFileStatusIcons.label": "Show status badges on image files",
   "@settings.mediaIndex.showFileStatusIcons.label": {
-    "description": "Label for the toggle that shows a small badge on each image file in the file list, marking whether it’s indexed for image search. On by default. In Settings > Indexing > Image indexing, under the \"Index image contents\" toggle."
+    "description": "Label for the toggle that shows a small badge on each image file in the file list, marking whether it’s indexed for image search. On by default. In Settings > Indexing > Image indexing, under the \"Index image contents\" toggle.",
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.showFileStatusIcons.description": "Add a small badge to each image in the file list showing whether it’s been indexed for search.",
   "@settings.mediaIndex.showFileStatusIcons.description": {
-    "description": "Help text under the \"Show status badges on image files\" toggle. Explains the badge marks each image’s indexing state (indexed, waiting, and so on) right in the file list."
+    "description": "Help text under the \"Show status badges on image files\" toggle. Explains the badge marks each image’s indexing state (indexed, waiting, and so on) right in the file list.",
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.mediaIndex.showFileStatusIcons.keywords": "image, photo, badge, icon, overlay, indicator, status, indexed",
   "@settings.mediaIndex.showFileStatusIcons.keywords": {
@@ -967,11 +1000,14 @@
   },
   "settings.mediaIndex.showInSearch.label": "Show image results in Search",
   "@settings.mediaIndex.showInSearch.label": {
-    "description": "Label for the toggle that lets the Search dialog show a row of matching images above the file results. Off by default. In Settings > Indexing > Image indexing, under the \"Show status badges on image files\" toggle. \"Search\" names Cmdr’s Search dialog, so use the same word your translation gives that dialog."
+    "description": "Label for the toggle that lets the Search dialog show a row of matching images above the file results. Off by default. In Settings > Indexing > Image indexing, under the \"Show status badges on image files\" toggle. \"Search\" names Cmdr’s Search dialog, so use the same word your translation gives that dialog.",
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.showInSearch.description": "Search adds a row of matching images above your files. Matching is still rough, so it’s off until you want it.",
   "@settings.mediaIndex.showInSearch.description": {
-    "description": "Help text under the \"Show image results in Search\" toggle. Says what turning it on does (a row of matching images sits above the file results) and admits image matching isn’t accurate yet, which is why it starts off. The tone is candid and relaxed, owning the limitation without apologizing for it. \"Search\" names Cmdr’s Search dialog; keep it consistent with the label above."
+    "description": "Help text under the \"Show image results in Search\" toggle. Says what turning it on does (a row of matching images sits above the file results) and admits image matching isn’t accurate yet, which is why it starts off. The tone is candid and relaxed, owning the limitation without apologizing for it. \"Search\" names Cmdr’s Search dialog; keep it consistent with the label above.",
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.mediaIndex.showInSearch.keywords": "image, photo, search, results, grid, semantic, show, hide",
   "@settings.mediaIndex.showInSearch.keywords": {
@@ -1011,11 +1047,14 @@
   },
   "settings.mediaIndex.networkVolumes.intro": "Network drives are indexed only when you turn them on here. Cmdr reads photos over the network gently: only while you’re not busy, at a limited speed, and it pauses when the drive disconnects.",
   "@settings.mediaIndex.networkVolumes.intro": {
-    "description": "Intro paragraph above the per-network-drive opt-in list, inside the \"Image search\" card in Settings > Indexing > Image indexing. Sets honest expectations about the conservative network reading."
+    "description": "Intro paragraph above the per-network-drive opt-in list, inside the \"Image search\" card in Settings > Indexing > Image indexing. Sets honest expectations about the conservative network reading.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.networkVolumes.none": "Connect a network drive to index the photos on it.",
   "@settings.mediaIndex.networkVolumes.none": {
-    "description": "Shown in place of the drive list when no network (SMB) drives are currently connected."
+    "description": "Shown in place of the drive list when no network (SMB) drives are currently connected.",
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with two network drives listed in the Folders to index card. Your string is the line that takes their place when no network drive is connected."
   },
   "settings.mediaIndex.networkVolumes.optInLabel": "Index photos on {name}",
   "@settings.mediaIndex.networkVolumes.optInLabel": {
@@ -1023,19 +1062,23 @@
     "placeholders": {
       "name": "The network drive’s name, like \"testshare\"."
     },
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.networkVolumes.optInHelp": "{platform, select, macos {Cmdr reads the text inside these photos so you can search it. It runs on your Mac, and the photos never leave your network.} windows {Cmdr reads the text inside these photos so you can search it. It runs on your PC, and the photos never leave your network.} other {Cmdr reads the text inside these photos so you can search it. It runs on your computer, and the photos never leave your network.}}",
   "@settings.mediaIndex.networkVolumes.optInHelp": {
-    "description": "Help text shown under a network drive once its indexing is turned on. Reassures the user the work is on-device and private. The machine is “your Mac” on macOS, “your PC” on Windows, and “your computer” on Linux."
+    "description": "Help text shown under a network drive once its indexing is turned on. Reassures the user the work is on-device and private. The machine is “your Mac” on macOS, “your PC” on Windows, and “your computer” on Linux.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.networkVolumes.alwaysLabel": "Always index this drive",
   "@settings.mediaIndex.networkVolumes.alwaysLabel": {
-    "description": "Label for the switch that indexes a drive’s photos even if you rarely open it (the NAS-archive case)."
+    "description": "Label for the switch that indexes a drive’s photos even if you rarely open it (the NAS-archive case).",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.networkVolumes.alwaysHelp": "Turn this on for a photo archive you rarely browse, so its photos get indexed anyway.",
   "@settings.mediaIndex.networkVolumes.alwaysHelp": {
-    "description": "Help text under the \"Always index this drive\" switch, explaining why the NAS-archive case needs it."
+    "description": "Help text under the \"Always index this drive\" switch, explaining why the NAS-archive case needs it.",
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
   "settings.mediaIndex.networkVolumes.alwaysAria": "Always index this drive: {name}",
   "@settings.mediaIndex.networkVolumes.alwaysAria": {
@@ -1043,11 +1086,13 @@
     "placeholders": {
       "name": "The network drive’s name, like \"testshare\"."
     },
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.networkVolumes.paused": "Paused, resumes when this drive reconnects",
   "@settings.mediaIndex.networkVolumes.paused": {
-    "description": "Status line for a network drive whose indexing paused because the drive disconnected mid-pass. What’s already indexed stays searchable."
+    "description": "Status line for a network drive whose indexing paused because the drive disconnected mid-pass. What’s already indexed stays searchable.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.networkVolumes.indexed": "{count, plural, one {{countText} photo indexed} other {{countText} photos indexed}}",
   "@settings.mediaIndex.networkVolumes.indexed": {
@@ -1055,15 +1100,19 @@
     "placeholders": {
       "count": "The number of indexed photos, used to choose singular or plural wording.",
       "countText": "The same number, preformatted with thousands separators for display."
-    }
+    },
+    "screenshot": "settings-image-indexing-chosen-folders-page-2.png"
   },
   "settings.mediaIndex.networkVolumes.notIndexedYet": "Not indexed yet",
   "@settings.mediaIndex.networkVolumes.notIndexedYet": {
-    "description": "Status line for a drive that’s opted in but hasn’t indexed any photos yet (the pass hasn’t run or found images)."
+    "description": "Status line for a drive that’s opted in but hasn’t indexed any photos yet (the pass hasn’t run or found images).",
+    "screenshot": "settings-image-indexing-importance-done-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.label": "How much to index",
   "@settings.mediaIndex.importanceThreshold.label": {
-    "description": "Label above the slider that sets how deep image indexing goes — from only the folders you use most, to everywhere. In the \"Image search\" card, Settings > Indexing > Image indexing."
+    "description": "Label above the slider that sets how deep image indexing goes — from only the folders you use most, to everywhere. In the \"Image search\" card, Settings > Indexing > Image indexing.",
+    "screenshot": "settings-image-indexing-importance.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.mediaIndex.importanceThreshold.description": "Cmdr indexes the folders you use most first. Choose how deep to go.",
   "@settings.mediaIndex.importanceThreshold.description": {
@@ -1071,11 +1120,13 @@
   },
   "settings.mediaIndex.parallelism.label": "Parallel workers",
   "@settings.mediaIndex.parallelism.label": {
-    "description": "Label for a slider that sets how many workers run image indexing at once. In the \"Enable indexing\" card, Settings > Indexing > Image indexing. Range is 1 to the Mac's CPU count."
+    "description": "Label for a slider that sets how many workers run image indexing at once. In the \"Enable indexing\" card, Settings > Indexing > Image indexing. Range is 1 to the Mac's CPU count.",
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.parallelism.description": "How many workers image indexing runs at once. More can be faster, but on Apple silicon the gain flattens out past two, and higher settings back off on their own when your Mac heats up.",
   "@settings.mediaIndex.parallelism.description": {
-    "description": "Help text under the \"Parallel workers\" slider. Sets expectations honestly: parallelism helps only modestly on Apple silicon (the Neural Engine serializes the work), and the app reduces workers automatically under thermal pressure. Keep \"Mac\" as-is. \"Apple silicon\" is Apple’s name for its own M-series Mac chips: use the form your language’s termbase settles, since Apple frames it in its own words in some languages."
+    "description": "Help text under the \"Parallel workers\" slider. Sets expectations honestly: parallelism helps only modestly on Apple silicon (the Neural Engine serializes the work), and the app reduces workers automatically under thermal pressure. Keep \"Mac\" as-is. \"Apple silicon\" is Apple’s name for its own M-series Mac chips: use the form your language’s termbase settles, since Apple frames it in its own words in some languages.",
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.parallelism.keywords": "image, photo, index, parallel, workers, speed, performance, cores",
   "@settings.mediaIndex.parallelism.keywords": {
@@ -1083,23 +1134,28 @@
   },
   "settings.mediaIndex.importanceThreshold.bucket.mostUsed": "Only my most-used folders",
   "@settings.mediaIndex.importanceThreshold.bucket.mostUsed": {
-    "description": "Slider position (most restrictive, far left): index only the folders the user opens most often."
+    "description": "Slider position (most restrictive, far left): index only the folders the user opens most often.",
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.bucket.often": "Folders I use often",
   "@settings.mediaIndex.importanceThreshold.bucket.often": {
-    "description": "Slider position: index folders the user opens often, not only the very most-used ones."
+    "description": "Slider position: index folders the user opens often, not only the very most-used ones.",
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.bucket.sometimes": "Folders I open now and then",
   "@settings.mediaIndex.importanceThreshold.bucket.sometimes": {
-    "description": "Slider position (middle): index folders the user opens occasionally."
+    "description": "Slider position (middle): index folders the user opens occasionally.",
+    "screenshot": "settings-image-indexing-importance-done-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.bucket.most": "Most folders",
   "@settings.mediaIndex.importanceThreshold.bucket.most": {
-    "description": "Slider position: index most folders, leaving out only rarely-touched ones."
+    "description": "Slider position: index most folders, leaving out only rarely-touched ones.",
+    "screenshot": "settings-image-indexing-importance-waiting-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.bucket.everywhere": "Everywhere, even folders I rarely open",
   "@settings.mediaIndex.importanceThreshold.bucket.everywhere": {
-    "description": "Slider position (broadest, far right, the default): index images everywhere, including folders the user rarely opens."
+    "description": "Slider position (broadest, far right, the default): index images everywhere, including folders the user rarely opens.",
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.preview": "{images, plural, one {Indexes about {imagesText} image} other {Indexes about {imagesText} images}} {folders, plural, one {in {foldersText} folder} other {across {foldersText} folders}}",
   "@settings.mediaIndex.importanceThreshold.preview": {
@@ -1109,27 +1165,33 @@
       "imagesText": "The same image count, preformatted with thousands separators.",
       "folders": "The number of folders that would be indexed, used to choose singular or plural wording.",
       "foldersText": "The same folder count, preformatted with thousands separators."
-    }
+    },
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.previewNone": "Nothing matches at this level yet. Drag right to index more.",
   "@settings.mediaIndex.importanceThreshold.previewNone": {
-    "description": "Shown in place of the count when the current slider level covers no folders (for example, set to the most restrictive level on a Mac with no strongly-used folders yet)."
+    "description": "Shown in place of the count when the current slider level covers no folders (for example, set to the most restrictive level on a Mac with no strongly-used folders yet).",
+    "screenshot": "settings-image-indexing-importance-done-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.previewCounting": "Working out how much this covers…",
   "@settings.mediaIndex.importanceThreshold.previewCounting": {
-    "description": "Placeholder shown under the slider while Cmdr is still computing the covered counts (before the first result comes back)."
+    "description": "Placeholder shown under the slider while Cmdr is still computing the covered counts (before the first result comes back).",
+    "screenshot": "settings-image-indexing-importance-counting-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.waitingForImportance": "Working out which folders matter. Image indexing starts right after.",
   "@settings.mediaIndex.importanceThreshold.waitingForImportance": {
-    "description": "Shown under the slider when image indexing is enabled and the drive is scanned, but Cmdr hasn’t yet worked out which folders the user relies on most (the ranking that decides indexing order). It replaces the generic covered-count placeholder so there’s one honest line, not two spinners. Indexing starts as soon as that ranking finishes."
+    "description": "Shown under the slider when image indexing is enabled and the drive is scanned, but Cmdr hasn’t yet worked out which folders the user relies on most (the ranking that decides indexing order). It replaces the generic covered-count placeholder so there’s one honest line, not two spinners. Indexing starts as soon as that ranking finishes.",
+    "screenshot": "settings-image-indexing-importance-waiting-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.waitingForDriveIndex": "The drive scan is still running. Image indexing starts as soon as it finishes.",
   "@settings.mediaIndex.importanceThreshold.waitingForDriveIndex": {
-    "description": "Shown under the slider when image indexing was just turned on but the drive index isn’t ready yet (the full drive scan is still running), so no images can be indexed yet. Answers the “I flipped the switch and nothing happened” moment honestly: the pass starts by itself right after the scan. Replaces the generic covered-count placeholder so there’s one honest line, not two spinners."
+    "description": "Shown under the slider when image indexing was just turned on but the drive index isn’t ready yet (the full drive scan is still running), so no images can be indexed yet. Answers the “I flipped the switch and nothing happened” moment honestly: the pass starts by itself right after the scan. Replaces the generic covered-count placeholder so there’s one honest line, not two spinners.",
+    "screenshot": "settings-image-indexing-importance-scanning-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.pending": "Some drives are still scanning, so these numbers will grow.",
   "@settings.mediaIndex.importanceThreshold.pending": {
-    "description": "Caveat appended under the covered-count preview when at least one drive being indexed hasn’t finished scanning, so the shown totals are a lower bound."
+    "description": "Caveat appended under the covered-count preview when at least one drive being indexed hasn’t finished scanning, so the shown totals are a lower bound.",
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.deltaAdd": "{images, plural, one {Adds about {imagesText} image} other {Adds about {imagesText} images}}",
   "@settings.mediaIndex.importanceThreshold.deltaAdd": {
@@ -1137,7 +1199,9 @@
     "placeholders": {
       "images": "The number of extra images, used to choose singular or plural wording.",
       "imagesText": "The same number, preformatted with thousands separators."
-    }
+    },
+    "screenshot": "settings-image-indexing-importance.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with its slider. Your string is the short line under the slider that appears only while you drag it, saying how many images the new position adds or leaves out."
   },
   "settings.mediaIndex.importanceThreshold.deltaRemove": "{images, plural, one {Leaves out about {imagesText} image} other {Leaves out about {imagesText} images}}",
   "@settings.mediaIndex.importanceThreshold.deltaRemove": {
@@ -1145,11 +1209,14 @@
     "placeholders": {
       "images": "The number of images left out, used to choose singular or plural wording.",
       "imagesText": "The same number, preformatted with thousands separators."
-    }
+    },
+    "screenshot": "settings-image-indexing-importance.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with its slider. Your string is the short line under the slider that appears only while you drag it, saying how many images the new position adds or leaves out."
   },
   "settings.mediaIndex.importanceThreshold.floor": "Junk like node_modules and system caches is always skipped.",
   "@settings.mediaIndex.importanceThreshold.floor": {
-    "description": "Quiet reassurance under the slider that build/cache folders are never indexed at any level. Do not translate \"node_modules\" (a fixed folder name developers recognize)."
+    "description": "Quiet reassurance under the slider that build/cache folders are never indexed at any level. Do not translate \"node_modules\" (a fixed folder name developers recognize).",
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.keywords": "image, photo, index, importance, folders, coverage, depth",
   "@settings.mediaIndex.importanceThreshold.keywords": {
@@ -1157,7 +1224,8 @@
   },
   "settings.mediaIndex.progress.local": "{platform, select, macos {This Mac} windows {This PC} other {This computer}}",
   "@settings.mediaIndex.progress.local": {
-    "description": "Name shown for the built-in local disk in the per-drive image-indexing progress list (as opposed to a named network drive). Each system names the machine its own way: “This Mac” on macOS, “This PC” on Windows (File Explorer’s own name for it), “This computer” on Linux."
+    "description": "Name shown for the built-in local disk in the per-drive image-indexing progress list (as opposed to a named network drive). Each system names the machine its own way: “This Mac” on macOS, “This PC” on Windows (File Explorer’s own name for it), “This computer” on Linux.",
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.progress.ofTotal": "{total, plural, one {{enrichedText} of {totalText} image indexed} other {{enrichedText} of {totalText} images indexed}}",
   "@settings.mediaIndex.progress.ofTotal": {
@@ -1166,11 +1234,13 @@
       "total": "The total number of qualifying images, used to choose singular or plural wording.",
       "enrichedText": "The number indexed so far, preformatted with thousands separators.",
       "totalText": "The total number of qualifying images, preformatted with thousands separators."
-    }
+    },
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.progress.counting": "Counting images…",
   "@settings.mediaIndex.progress.counting": {
-    "description": "Progress line shown for a drive while Cmdr is still counting how many images qualify (the honest total isn’t known yet)."
+    "description": "Progress line shown for a drive while Cmdr is still counting how many images qualify (the honest total isn’t known yet).",
+    "screenshot": "settings-image-indexing-importance-scanning-page-2.png"
   },
   "settings.mediaIndex.progress.done": "{total, plural, one {{totalText} image indexed} other {{totalText} images indexed}}",
   "@settings.mediaIndex.progress.done": {
@@ -1178,7 +1248,8 @@
     "placeholders": {
       "total": "The total number of indexed images, used to choose singular or plural wording.",
       "totalText": "The same number, preformatted with thousands separators."
-    }
+    },
+    "screenshot": "settings-image-indexing-importance-counting-page-2.png"
   },
   "settings.mediaIndex.reclaim.line": "You have {totalText} {total, plural, one {image} other {images}} indexed; your setting covers {coveredText}. The extra {doomed, plural, one {{doomedText} entry stays} other {{doomedText} entries stay}} searchable until you delete them.",
   "@settings.mediaIndex.reclaim.line": {
@@ -1189,7 +1260,8 @@
       "coveredText": "How many indexed images the current level covers, preformatted with thousands separators.",
       "doomed": "The number of leftover indexed entries outside the current level, used to choose singular or plural wording.",
       "doomedText": "The same leftover count, preformatted with thousands separators."
-    }
+    },
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.reclaim.button": "{doomed, plural, one {Delete the extra entry and free about {size}} other {Delete the extra entries and free about {size}}}",
   "@settings.mediaIndex.reclaim.button": {
@@ -1197,11 +1269,14 @@
     "placeholders": {
       "doomed": "The number of leftover entries that would be deleted, used to choose singular or plural wording.",
       "size": "The approximate disk space that would be freed, preformatted (for example \"1.9 GB\")."
-    }
+    },
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.reclaim.confirmTitle": "Delete extra indexed entries?",
   "@settings.mediaIndex.reclaim.confirmTitle": {
-    "description": "Title of the confirmation dialog shown before deleting leftover indexed image entries."
+    "description": "Title of the confirmation dialog shown before deleting leftover indexed image entries.",
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with the offer to free space under the folder choice. Your string is the confirmation macOS shows when you press that button, or the message that pops up in the corner once the space is freed (or couldn’t be)."
   },
   "settings.mediaIndex.reclaim.confirmBody": "Delete {doomed, plural, one {{doomedText} indexed entry} other {{doomedText} indexed entries}} to free about {size}? You can index these images again later, but re-reading them takes time.",
   "@settings.mediaIndex.reclaim.confirmBody": {
@@ -1210,26 +1285,36 @@
       "doomed": "The number of entries that would be deleted, used to choose singular or plural wording.",
       "doomedText": "The same count, preformatted with thousands separators.",
       "size": "The approximate disk space that would be freed, preformatted (for example \"1.9 GB\")."
-    }
+    },
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with the offer to free space under the folder choice. Your string is the confirmation macOS shows when you press that button, or the message that pops up in the corner once the space is freed (or couldn’t be)."
   },
   "settings.mediaIndex.reclaim.freed": "Freed about {size}",
   "@settings.mediaIndex.reclaim.freed": {
     "description": "Success toast after deleting leftover indexed entries, reporting the disk space reclaimed.",
     "placeholders": {
       "size": "The disk space freed, preformatted (for example \"1.9 GB\")."
-    }
+    },
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with the offer to free space under the folder choice. Your string is the confirmation macOS shows when you press that button, or the message that pops up in the corner once the space is freed (or couldn’t be)."
   },
   "settings.mediaIndex.reclaim.alreadyCleared": "Those entries are already cleared",
   "@settings.mediaIndex.reclaim.alreadyCleared": {
-    "description": "Toast shown if the leftover entries were already deleted (for example by a rescan) by the time the user confirmed, so nothing was removed."
+    "description": "Toast shown if the leftover entries were already deleted (for example by a rescan) by the time the user confirmed, so nothing was removed.",
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with the offer to free space under the folder choice. Your string is the confirmation macOS shows when you press that button, or the message that pops up in the corner once the space is freed (or couldn’t be)."
   },
   "settings.mediaIndex.reclaim.couldNotDelete": "Cmdr couldn’t delete the extra entries. Please try again.",
   "@settings.mediaIndex.reclaim.couldNotDelete": {
-    "description": "Toast shown when deleting the leftover indexed entries did not complete. Avoids the words \"error\" and \"failed\" per the app voice."
+    "description": "Toast shown when deleting the leftover indexed entries did not complete. Avoids the words \"error\" and \"failed\" per the app voice.",
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with the offer to free space under the folder choice. Your string is the confirmation macOS shows when you press that button, or the message that pops up in the corner once the space is freed (or couldn’t be)."
   },
   "settings.mediaIndex.reclaim.deletedSpaceLater": "Deleted the extra entries. Cmdr frees up the disk space later.",
   "@settings.mediaIndex.reclaim.deletedSpaceLater": {
-    "description": "Toast shown when the leftover indexed entries were deleted but the disk space they used could not be reclaimed yet, so no size is shown. Cmdr reclaims the space by itself the next time it indexes that drive. Avoids the words \"error\" and \"failed\" per the app voice."
+    "description": "Toast shown when the leftover indexed entries were deleted but the disk space they used could not be reclaimed yet, so no size is shown. Cmdr reclaims the space by itself the next time it indexes that drive. Avoids the words \"error\" and \"failed\" per the app voice.",
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with the offer to free space under the folder choice. Your string is the confirmation macOS shows when you press that button, or the message that pops up in the corner once the space is freed (or couldn’t be)."
   },
   "settings.indexing.askForEachDrive.label": "Ask for each drive",
   "@settings.indexing.askForEachDrive.label": {
@@ -1417,8 +1502,7 @@
   "settings.behavior.notifications.keepUntilClosed.description": "Otherwise they go away after a few seconds.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
     "description": "Short line under the “Keep notifications until I close them” switch, finishing its thought: notifications stay on screen until the user closes them; otherwise they disappear on their own after a few seconds. “they” = the notifications.",
-    "screenshot": "settings-behavior-notifications.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "screenshot": "settings-behavior-notifications.png"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "toast, notification, timeout, time, disappear, dismiss, close, keep, accessibility",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1574,6 +1658,18 @@
   "@settings.ai.localContextSize.description": {
     "description": "Help text for the local context-window setting. \"tokens\" are the units a language model processes (keep the AI term); larger windows need more RAM."
   },
+  "settings.ai.localUnloadWhenIdle.label": "Unload the model when idle",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "description": "Label for the switch that frees the local AI model's memory after five minutes without AI use; the model loads again by itself the next time AI is used. Settings > AI > Provider, shown when the AI provider is Local LLM. \"model\" = the on-device AI model."
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Frees its memory after five minutes without AI use. It loads again on your next request, which takes a few seconds.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "description": "Help text under the “Unload the model when idle” switch. Says what turning it on does: after five minutes with no AI use, the local model leaves memory (RAM), and the next AI request loads it again, so that first answer waits a few seconds longer. \"its\" = the model's."
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "memory, RAM, idle, unload, free, sleep, battery, local",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "description": "Search keywords for the “Unload the model when idle” setting (settings.ai.localUnloadWhenIdle.label) in Settings > AI > Provider. What it does: frees the local AI model's memory when AI isn't being used, and loads it again when needed. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.aboutThis.aiVerdict.label": "AI take in “Tell me about this”",
   "@settings.aboutThis.aiVerdict.label": {
     "description": "Label for the switch that lets AI write a short take on the “Tell me about this” card (the card that explains what a file or folder is). Settings > AI > Provider. Keep “Tell me about this” as the app's own name for that command."
@@ -1651,8 +1747,7 @@
   "settings.network.requireSmbEncryption.summary": "Shares that can’t encrypt won’t open, and you’ll need to sign in instead of connecting as a guest.",
   "@settings.network.requireSmbEncryption.summary": {
     "description": "Short line under the “Always require SMB encryption” switch. Says the consequences of turning it on: a share whose connection can’t be encrypted won’t open, and guest connections (made without signing in to an account) can’t be encrypted, so the user has to sign in.",
-    "screenshot": "settings-file-systems-smb.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "screenshot": "settings-file-systems-smb.png"
   },
   "settings.network.requireSmbEncryption.keywords": "encrypt, encrypted, encryption, security, privacy, secure",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1661,12 +1756,12 @@
   "settings.network.showShareParentRow.label": "Show “..” in each share’s top folder",
   "@settings.network.showShareParentRow.label": {
     "description": "Label for the switch (on by default) that puts a “..” row in the top folder of every SMB network share; opening it shows the other shares on the same server. Keep “..” exactly as written: it’s the parent-folder row the file list shows. A “share” is a shared folder on a network server. In Settings > File systems > SMB/Network shares, Behavior card.",
-    "screenshot": "settings-file-systems-smb-page-2.png"
+    "screenshot": "settings-file-systems-smb.png"
   },
   "settings.network.showShareParentRow.description": "“..” takes you to the server’s list of shares. Change it per share from its menu in the volume switcher.",
   "@settings.network.showShareParentRow.description": {
     "description": "Help text under the “Show “..” in each share’s top folder” switch (settings.network.showShareParentRow.label). “..” is the parent-folder row; keep it as written. “Its menu in the volume switcher” is the → submenu of the share’s row in the drive list that opens from the pane’s header chip.",
-    "screenshot": "settings-file-systems-smb-page-2.png"
+    "screenshot": "settings-file-systems-smb.png"
   },
   "settings.network.showShareParentRow.keywords": "parent, up, back, other shares, top folder, root, server, sibling, double dot",
   "@settings.network.showShareParentRow.keywords": {
@@ -1763,9 +1858,9 @@
     "description": "Label for the toggle enabling USB device support. \"Kindle\" is a product name; \"PTP\" and \"MTP\" are USB device protocol abbreviations; keep all three as-is. In Settings > File systems > MTP.",
     "screenshot": "settings-file-systems-mtp.png"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr detects Android phones, Kindles, and cameras on a USB cable so you can browse and transfer files. On Android, look somewhere like Settings > USB Preferences; “Android Auto” works too. It varies by device.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr detects Android phones, Kindles, and cameras on a USB cable so you can browse and transfer files. On Android, look somewhere like Settings > USB Preferences and pick “File transfer” (on some phones, “File transfer / Android Auto”). It varies by device.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "description": "The longer text behind the ⓘ after the MTP switch’s label; the summary line under the label gives the phone setup step. \"Android\", \"Kindle\", and “Android Auto” are product names; keep them. \"Settings > USB Preferences\" is an on-phone Android menu path quoted as an example; translate it the way Android shows it in your language, since it varies by device. \"USB\" is a connector name; keep it.",
+    "description": "The longer text behind the ⓘ after the MTP switch’s label; the summary line under the label gives the phone setup step. \"Android\" and \"Kindle\" are product names; keep them. \"Settings > USB Preferences\" is an on-phone Android menu path quoted as an example; translate it the way Android shows it in your language, since it varies by device. “File transfer” and “File transfer / Android Auto” are Android’s own names for the USB mode to pick on that screen (phones differ in which one they show, and “Android Auto” inside the second is a product name): render each exactly as Android names that option in your language, not as a fresh translation. \"USB\" is a connector name; keep it.",
     "screenshot": "settings-file-systems-mtp.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
@@ -1905,6 +2000,11 @@
   "settings.compare.alignChanges.keywords": "compare, diff, difference, align, side by side, layout, padding, ribbons",
   "@settings.compare.alignChanges.keywords": {
     "description": "Search keywords for the “Align changes in Compare by content” setting (settings.compare.alignChanges.label) in Settings > Viewer. What it does: chooses whether the compare window lines up each change across both files, or shows each file as a continuous list joined by bands. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.viewer.searchCaseSensitive.label": "Case-sensitive viewer search",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "description": "Internal, never shown in the settings UI, but findable in settings search: remembers whether the file viewer's search (⌘F) last had its case-sensitive toggle (the \"Aa\" button) on, so the next search starts the same way. Use the same wording as the viewer's case-sensitive button tooltip (viewer.search.caseSensitive).",
+    "visibility": "never"
   },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Turn on MCP server} other {Enable MCP server}}",
   "@settings.developer.mcpEnabled.label": {
@@ -2276,7 +2376,7 @@
   "settings.advanced.dragThreshold.label": "Drag threshold",
   "@settings.advanced.dragThreshold.label": {
     "description": "Advanced-section label for the drag-distance threshold number input (how far the pointer must move before a drag starts).",
-    "screenshot": "settings-advanced-page-5.png"
+    "screenshot": "settings-advanced-page-6.png"
   },
   "settings.advanced.dragThreshold.description": "Minimum distance in pixels before a drag operation starts.",
   "@settings.advanced.dragThreshold.description": {
@@ -2291,7 +2391,7 @@
   "settings.advanced.exitFullScreenOnEscape.label": "Exit full screen on Escape",
   "@settings.advanced.exitFullScreenOnEscape.label": {
     "description": "Advanced-section label for a switch: when on, pressing the Escape key in the main window (with no dialog or menu open) takes the window out of macOS full screen. \"Escape\" is the keyboard key; \"full screen\" is macOS's full-screen window mode (the window gets its own Space).",
-    "screenshot": "settings-advanced-page-5.png"
+    "screenshot": "settings-advanced-page-6.png"
   },
   "settings.advanced.exitFullScreenOnEscape.description": "When the main window is in full screen, Escape takes it out. Escape in a dialog or menu only closes that.",
   "@settings.advanced.exitFullScreenOnEscape.description": {
@@ -2419,12 +2519,14 @@
   },
   "settings.advanced.quickLookSizeLimitMb.label": "Quick Look size limit for archives, phones, and servers (MB)",
   "@settings.advanced.quickLookSizeLimitMb.label": {
-    "description": "Advanced-section label (History and limits card) for the number input setting the biggest file Quick Look previews when it has to copy the file to a temporary file first: a file inside an archive (a zip opened like a folder), or on a phone (over USB) or a server (SFTP, WebDAV, cloud storage). Files on this Mac's own disks and on mounted network shares have no limit. \"Quick Look\" is the macOS feature's name: keep it as Apple's localization names it. \"(MB)\" is the decimal (base 1000) megabyte symbol: write it as your translation of common.sizeUnit.megabyte."
+    "description": "Advanced-section label (History and limits card) for the number input setting the biggest file Quick Look previews when it has to copy the file to a temporary file first: a file inside an archive (a zip opened like a folder), or on a phone (over USB) or a server (SFTP, WebDAV, cloud storage). Files on this Mac's own disks and on mounted network shares have no limit. \"Quick Look\" is the macOS feature's name: keep it as Apple's localization names it. \"(MB)\" is the decimal (base 1000) megabyte symbol: write it as your translation of common.sizeUnit.megabyte.",
+    "screenshot": "settings-advanced-page-5.png"
   },
   "settings.advanced.quickLookSizeLimitMb.description": "To preview a file inside an archive, or on a phone or server, Cmdr copies it to a temporary file first. Bigger files than this aren’t previewed, so moving the cursor through them stays quick.",
   "@settings.advanced.quickLookSizeLimitMb.description": {
     "description": "Help text behind the ⓘ of the Quick Look size limit row (Settings > Advanced). Explains why there's a limit: Quick Look on a file inside an archive (a zip opened like a folder), or on a phone (over USB) or a server (SFTP, WebDAV, cloud storage), first copies the file to a temporary file, and big ones would make moving the cursor through such files slow. \"Cmdr\" is the app name; don't translate it.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "settings-advanced.png"
   },
   "settings.advanced.quickLookSizeLimitMb.keywords": "preview, archive, compressed, unpack, extract, size, limit, big, phone, device, server, remote, download",
   "@settings.advanced.quickLookSizeLimitMb.keywords": {
@@ -2442,7 +2544,7 @@
   "settings.advanced.showSafeSaveFiles.label": "Show other apps’ temporary files",
   "@settings.advanced.showSafeSaveFiles.label": {
     "description": "Advanced-section label for the toggle that shows macOS safe-save scratch files other apps leave while saving.",
-    "screenshot": "settings-advanced-page-6.png"
+    "screenshot": "settings-advanced-page-7.png"
   },
   "settings.advanced.showSafeSaveFiles.description": "When apps like TextEdit and Preview save a file, macOS writes the new version alongside it under a temporary name (ending in “.sb-”) and swaps it in. Turn this off to keep those out of the file list.",
   "@settings.advanced.showSafeSaveFiles.description": {
@@ -2457,7 +2559,7 @@
   "settings.advanced.showStagingTempFiles.label": "Show Cmdr’s temporary files",
   "@settings.advanced.showStagingTempFiles.label": {
     "description": "Advanced-section label for the toggle that shows the temporary files Cmdr writes while copying. \"Cmdr\" is the app name; keep it.",
-    "screenshot": "settings-advanced-page-6.png"
+    "screenshot": "settings-advanced-page-7.png"
   },
   "settings.advanced.showStagingTempFiles.description": "While copying, Cmdr writes each file under a temporary name and renames it once the file is complete, so a crash can’t leave a half-written file under a real name. Leftovers from an interrupted copy are always shown.",
   "@settings.advanced.showStagingTempFiles.description": {
@@ -2588,8 +2690,7 @@
   "settings.tint.none": "No tint",
   "@settings.tint.none": {
     "description": "Volume-tint color-picker option meaning no tint. Also the aria-label for the no-tint swatch. \"tint\" = a faint background color.",
-    "screenshot": "settings-appearance.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "screenshot": "settings-appearance-date-format-page-3.png"
   },
   "settings.tint.red": "Red",
   "@settings.tint.red": {
@@ -2726,7 +2827,7 @@
   "settings.finderExtension.card": "Open in Cmdr",
   "@settings.finderExtension.card": {
     "description": "The name of a menu item in Finder's right-click menu, which opens the chosen files or folders in Cmdr. It appears there exactly as written here, and also as the heading of a settings card about that item. A short verb phrase, the way your locale's macOS names an \"Open in…\" menu item. \"Cmdr\" is the product name and stays verbatim.",
-    "screenshot": "settings-behavior-navigation-and-file-ops-page-3.png"
+    "screenshot": "settings-behavior-navigation-and-file-ops-page-2.png"
   },
   "settings.finderExtension.label": "Show at the top of Finder’s right-click menu",
   "@settings.finderExtension.label": {
@@ -2772,7 +2873,7 @@
         "description": "Name of the app that currently receives \"Show in Finder\", for example \"Path Finder\". Falls back to that app's raw bundle identifier (like com.cocoatech.PathFinder) when the app isn't installed any more. Never translated."
       }
     },
-    "screenshot": "settings-behavior-navigation-and-file-ops-page-3.png"
+    "screenshot": "settings-behavior-navigation-and-file-ops-page-2.png"
   },
   "settings.revealHandler.uninstallWarning": "<lead>Before you uninstall Cmdr, switch this off.</lead> macOS keeps sending “Show in Finder” here, and with Cmdr gone those clicks quietly do nothing.",
   "@settings.revealHandler.uninstallWarning": {
@@ -2905,7 +3006,7 @@
   "settings.behavior.openTerminalHereToastSeen.label": "Suppress the Open terminal here hint",
   "@settings.behavior.openTerminalHereToastSeen.label": {
     "description": "Advanced-section label (in the Hints and warnings card) for the switch that silences the one-time toast after the first “Open terminal here” saying which app opened and where to pick another (commands.handler.openTerminalHere.hint). “Open terminal here” is a command name; translate it the same way as that command. On means the hint was already shown and won’t show again; the app turns it on by itself the moment the hint appears, and turning it off makes the hint show once more.",
-    "screenshot": "settings-advanced-page-4.png"
+    "screenshot": "settings-advanced-page-5.png"
   },
   "settings.behavior.openTerminalHereToastSeen.description": "The first time you open a folder in a terminal, Cmdr says which app it used and where to pick a different one. Turn this off to see the hint once more.",
   "@settings.behavior.openTerminalHereToastSeen.description": {
@@ -3098,7 +3199,7 @@
   "settings.section.ai": "AI",
   "@settings.section.ai": {
     "description": "Top-level Settings section title: AI (artificial intelligence). Sidebar and page heading. Keep short.",
-    "screenshot": "settings-appearance.png"
+    "screenshot": "settings-appearance-zoom.png"
   },
   "settings.section.aiProvider": "Provider",
   "@settings.section.aiProvider": {
@@ -3323,7 +3424,7 @@
   "settings.askCmdr.memory.title": "What Cmdr remembers",
   "@settings.askCmdr.memory.title": {
     "description": "Heading of the memory group in Ask Cmdr settings, over the two controls that open the notes folder and delete everything in it. Sentence case.",
-    "screenshot": "settings-ai-ask-cmdr-page-2.png"
+    "screenshot": "settings-ai-ask-cmdr.png"
   },
   "settings.askCmdr.memory.description": "Cmdr keeps a small folder of notes about you, and sends it with every message. Have a look, or start it over.",
   "@settings.askCmdr.memory.description": {
@@ -3382,8 +3483,7 @@
   "settings.section.servers": "Servers (SFTP, WebDAV, NFS, S3)",
   "@settings.section.servers": {
     "description": "Settings subsection title under File systems: the page for SFTP, WebDAV, NFS, and S3 servers (whether their top folder shows a “..” row, plus the SSH host keys and HTTPS certificates this computer trusts). \"SFTP\", \"WebDAV\", \"NFS\", and \"S3\" are protocol names; keep all four as-is, parentheses and order included. Sidebar and page heading.",
-    "screenshot": "settings-appearance.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "screenshot": "settings-summary-file-systems.png"
   },
   "settings.section.adb": "Android (ADB)",
   "@settings.section.adb": {
@@ -4363,7 +4463,8 @@
       "total": "raw covered total, drives plural",
       "enrichedText": "images indexed so far, formatted",
       "totalText": "images in covered folders, formatted"
-    }
+    },
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.progress.coveredDone": "{total, plural, one {{totalText} image in your covered folders} other {{totalText} images in your covered folders}}",
   "@settings.mediaIndex.progress.coveredDone": {
@@ -4371,7 +4472,8 @@
     "placeholders": {
       "total": "raw covered total, drives plural",
       "totalText": "images in covered folders, formatted"
-    }
+    },
+    "screenshot": "settings-image-indexing-importance-done-page-2.png"
   },
   "settings.mediaIndex.progress.kept": "{kept, plural, one {{keptText} more image indexed from broader settings, still searchable} other {{keptText} more images indexed from broader settings, still searchable}}",
   "@settings.mediaIndex.progress.kept": {
@@ -4379,23 +4481,28 @@
     "placeholders": {
       "kept": "raw kept count, drives plural",
       "keptText": "kept images, formatted (e.g. 200,000)"
-    }
+    },
+    "screenshot": "settings-image-indexing-importance-done-page-2.png"
   },
   "settings.mediaIndex.scope.label": "Which folders to index",
   "@settings.mediaIndex.scope.label": {
-    "description": "Label above the radio group that picks how Cmdr decides which folders to image-index. In Settings > Indexing > Image indexing."
+    "description": "Label above the radio group that picks how Cmdr decides which folders to image-index. In Settings > Indexing > Image indexing.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.scope.description": "Pick the folders yourself, or let Cmdr work out which ones matter to you.",
   "@settings.mediaIndex.scope.description": {
-    "description": "Help text under the \"Which folders to index\" label, summarizing the two choices below it."
+    "description": "Help text under the \"Which folders to index\" label, summarizing the two choices below it.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.scope.opt.chosen": "Only folders I choose",
   "@settings.mediaIndex.scope.opt.chosen": {
-    "description": "The first (and default) choice for which folders to image-index: nothing is indexed except the folders the user adds to the list below it."
+    "description": "The first (and default) choice for which folders to image-index: nothing is indexed except the folders the user adds to the list below it.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.scope.opt.importance": "Automatically, by folder importance",
   "@settings.mediaIndex.scope.opt.importance": {
-    "description": "The second choice for which folders to image-index: Cmdr ranks folders by how much the user works with them and indexes the ones above the slider. 'importance' is the app's ranking of how much a folder matters to this user."
+    "description": "The second choice for which folders to image-index: Cmdr ranks folders by how much the user works with them and indexes the ones above the slider. 'importance' is the app's ranking of how much a folder matters to this user.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.scope.keywords": "image, photo, index, folders, scope, coverage, which, choose",
   "@settings.mediaIndex.scope.keywords": {
@@ -4403,23 +4510,28 @@
   },
   "settings.mediaIndex.chosenFolders.title": "Folders to index",
   "@settings.mediaIndex.chosenFolders.title": {
-    "description": "Title above the list of folders the user picked for image indexing. In Settings > Indexing > Image indexing."
+    "description": "Title above the list of folders the user picked for image indexing. In Settings > Indexing > Image indexing.",
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.chosenFolders.help": "Photos in these folders are indexed whatever else you pick above. Removing a folder stops new indexing; what’s already indexed stays searchable.",
   "@settings.mediaIndex.chosenFolders.help": {
-    "description": "Help text under the \"Folders to index\" title. Says these folders always count, and reassures that removing one is not a deletion."
+    "description": "Help text under the \"Folders to index\" title. Says these folders always count, and reassures that removing one is not a deletion.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.chosenFolders.empty": "No folders yet. Add one to start indexing its photos.",
   "@settings.mediaIndex.chosenFolders.empty": {
-    "description": "Shown in place of the folder list when the user hasn't chosen any folder yet."
+    "description": "Shown in place of the folder list when the user hasn't chosen any folder yet.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.chosenFolders.add": "Add a folder…",
   "@settings.mediaIndex.chosenFolders.add": {
-    "description": "Label for the button that opens the macOS folder picker to add a folder to the image-indexing list. The ellipsis signals that a dialog opens."
+    "description": "Label for the button that opens the macOS folder picker to add a folder to the image-indexing list. The ellipsis signals that a dialog opens.",
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.chosenFolders.remove": "Remove",
   "@settings.mediaIndex.chosenFolders.remove": {
-    "description": "Label for the button on each row of the folder list that takes that folder off the image-indexing list."
+    "description": "Label for the button on each row of the folder list that takes that folder off the image-indexing list.",
+    "screenshot": "settings-image-indexing-chosen-folders-page-2.png"
   },
   "settings.mediaIndex.chosenFolders.removeAria": "Remove {folder} from indexing",
   "@settings.mediaIndex.chosenFolders.removeAria": {
@@ -4427,7 +4539,8 @@
     "placeholders": {
       "folder": "the folder's absolute path, like /Users/test_user_10/Photos"
     },
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "settings-image-indexing-chosen-folders.png"
   },
   "settings.window.title": "{platform, select, windows {Settings} linuxGnome {Preferences} linuxKde {Configure – Cmdr} other {Settings}}",
   "@settings.window.title": {

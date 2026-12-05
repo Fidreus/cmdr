@@ -27,8 +27,9 @@ files. Writing rules: `docs/style-guide.md` (active voice, friendly, never the w
 
 - **Error strings resolve via `getMessage()`, NEVER `t()`/ICU.** Their `{system_settings}` tokens and `esc()` HTML
   entities collide with ICU's brace/apostrophe grammar, so catalog values are PLAIN strings that bypass ICU, and do NOT
-  double apostrophes (the ICU `''` rule doesn't apply; write them normally). The compose pipeline (catalog lookup →
-  `interpolate` escaped `{path}`/`{osMessage}` → `expandSystemStrings` → snarkdown/`{@html}`) is unchanged.
+  double apostrophes (the ICU `''` rule doesn't apply; write them normally). Plurals: `../intl/DETAILS.md` § Raw
+  plurals. The compose pipeline (catalog lookup → `interpolate` escaped `{path}`/`{osMessage}` → `expandSystemStrings` →
+  snarkdown/`{@html}`) is unchanged.
 - **The orphan check can't see `errors.*` keys** (they're built dynamically), so `desktop-message-keys-unused` carries
   their prefixes on its dynamic allowlist. To find a truly-dead error key, read the factory logic. See
   `../intl/messages/DETAILS.md` § Dead-key honesty.

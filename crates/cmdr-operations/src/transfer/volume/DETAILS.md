@@ -110,12 +110,17 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   instead of a rescan, the pre-known conflicts as one upfront bulk skip — and the skip-mode-only and stale-entry guards
   on both), `copy_crashsafe_tests.rs`, `copy_rollback_tests.rs`, `copy_cancel_tests.rs`, `copy_failure_drain_tests.rs`
   (one source fails while its siblings are mid-stream), `copy_retry_tests.rs`, `copy_outage_tests.rs` (a share that
-  drops and comes back, or doesn't), `copy_source_hint_tests.rs` (the ABSENT hint specifically, the other half of the
-  pair), `copy_staged_write_tests.rs`, `copy_extract_out_tests.rs`, `copy_window_tests.rs`, and the two
-  `copy_concurrent*_tests.rs`. The fixtures `make_state` / `make_volumes` live in `copy_tests/mod.rs` and every sibling
-  reaches them as `super::tests`. ❗ Tests for a symbol ANOTHER module owns belong to that module's suite, not here:
-  `map_volume_error`'s are `transfer_error_tests.rs`, `remove_tree`'s are `cleanup_tests.rs`. Both sets sat in the copy
-  suite once, which is how `remove_tree` came to look untested from `cleanup_tests.rs`.
+  drops and comes back, or doesn't, the start-up steps before the first file included), `copy_source_hint_tests.rs` (the
+  ABSENT hint specifically, the other half of the pair), `copy_staged_write_tests.rs`, `copy_extract_out_tests.rs`,
+  `copy_window_tests.rs`, and the two `copy_concurrent*_tests.rs`. The fixtures `make_state` / `make_volumes` live in
+  `copy_tests/mod.rs` and every sibling reaches them as `super::tests`. ❗ Tests for a symbol ANOTHER module owns belong
+  to that module's suite, not here: `map_volume_error`'s are `transfer_error_tests.rs`, `remove_tree`'s are
+  `cleanup_tests.rs`. Both sets sat in the copy suite once, which is how `remove_tree` came to look untested from
+  `cleanup_tests.rs`.
+- **`double_routes_tests.rs`** proves a plain `InMemoryVolume` reaches each route its server knobs pick
+  (`crates/cmdr-fs/DETAILS.md` § "The server answers `InMemoryVolume` can be told to give"), each cell beside a control
+  on a double without the knob: a one-step replace versus a swap through an aside (told apart on a delete-refusing
+  destination, where only the swap leaves its aside), a server copy versus a stream, and the window.
 - **The same-volume rename-merge suite is six files split by subject**, all declared from `mod.rs` and sharing the
   fixtures in `rename_merge_test_support.rs` (which also holds the reason the whole family runs on `LocalVolume` over a
   tempdir: `InMemoryVolume` models neither real subtree-rename nor empty-only-delete semantics). `rename_merge_tests.rs`
@@ -156,18 +161,27 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   against a same-named module at the other level.
 - **`operations_host/backend_suites/copy_bench.rs` is `#[ignore]`d** and needs a QNAP NAS plus `SMB2_TEST_NAS_PASSWORD`,
   so it never runs in CI.
-- **Four test-support files, split by what they fake.** `faulty_volume_test_support.rs` holds `FaultyVolume` (wrap any
-  volume, arm the Nth call to a named operation to fail, or with `failing_call_at` the Nth call AT ONE PATH, which is
-  how a concurrent cell names its file) plus `forward_volume_methods!`, the macro every `Volume` double in this
-  directory builds its boilerplate from — a new double lists the methods it forwards and hand-writes only what it lies
-  about. `strategy_test_support.rs` holds the doubles whose lie is behavioral (`RecursiveDeleteVolume`,
-  `UndeletableSource`, `FlakyDest`, the yield/pause sources); `strategy_dest_yield_test_support.rs` holds the two upload
-  destinations the destination-yield suite drives (`ForegroundBusyDest`, whose share signal a test scripts through a
-  `BusyVolumes`, and `PanicIfProbedDest`, which fails loudly if a non-opting target is ever probed);
-  `copy_wedge_test_support.rs` holds the STREAM doubles (`GatedChunkStream`, `IncrementalDest`), which control WHEN
-  bytes arrive and are a different axis entirely. ❌ `FaultyVolume` over an `InMemoryVolume` can't show a half-written
-  destination — the in-memory store buffers a whole file and creates it at the end — so partial-destination cells use
-  `LocalPosixVolume`.
+- **Five test-support files, split by what they fake.** `forward_volume_test_support.rs` holds
+  `forward_volume_methods!`, the macro every `Volume` double builds its boilerplate from, with an arm for every trait
+  method but `as_any` and the feature-gated `inject_error` (`forward_volume_tests.rs` reads the trait's source and fails
+  on a method with no arm). Its list form forwards the methods a double names, and a double hand-writes only what it
+  lies about; its full form writes the whole `impl Volume`, so a transparent wrapper can't fall through to a trait
+  default unseen, and swaps a `source` that is the wrapper itself for its inner volume in the server-copy pair (the
+  engine hands every layer the outermost one); its `traced by hook` clause hands each async call's name, path arguments,
+  and whether its answer can carry a `VolumeError` to the wrapper as it's made, and does what the hook's `Firing` says:
+  answer with an error instead of calling the inner volume, or run work once the inner call returns (the fuzzing
+  harness's call trace and interrupts; `TracedArg` picks path arguments by type, `FaultProbe` fallible answers, both in
+  `forward_volume_traced_test_support.rs`). ❗ Forwarding a derived method (`list_directory_with_cancel`) skips the
+  wrapper's own `list_directory`: a wrapper that intercepts a call routes the methods derived from it to the
+  interception. `faulty_volume_test_support.rs` holds `FaultyVolume` (wrap any volume, arm the Nth call to a named
+  operation to fail, or with `failing_call_at` the Nth call AT ONE PATH, which is how a concurrent cell names its file).
+  `strategy_test_support.rs` holds the doubles whose lie is behavioral (`RecursiveDeleteVolume`, `UndeletableSource`,
+  `FlakyDest`, the yield/pause sources); `strategy_dest_yield_test_support.rs` holds the two upload destinations the
+  destination-yield suite drives (`ForegroundBusyDest`, whose share signal a test scripts through a `BusyVolumes`, and
+  `PanicIfProbedDest`, which fails loudly if a non-opting target is ever probed); `copy_wedge_test_support.rs` holds the
+  STREAM doubles (`GatedChunkStream`, `IncrementalDest`), which control WHEN bytes arrive and are a different axis
+  entirely. ❌ `FaultyVolume` over an `InMemoryVolume` can't show a half-written destination — the in-memory store
+  buffers a whole file and creates it at the end — so partial-destination cells use `LocalPosixVolume`.
 - **An armed fault that never fires reads exactly like a passing test.** A cell that arms `FaultyOp::IsDirectory` on the
   source and then lets the operation run a REAL preflight scan gets a confident `is_directory` hint in `source_hints`,
   so `resolve_volume_conflict` takes its `Some(hint)` arm and never probes. The cell then asserts the UNFAULTED behavior
@@ -178,8 +192,18 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
 
 ### The safety oracle
 
-`safety_oracle.rs` states ONCE what a finished copy, move, or delete must have left behind, and every suite that asserts
-data safety routes through it (`merge_tests.rs`, `move_merge_tests.rs`, `safety_grid_tests.rs`). Three clauses:
+`safety_oracle.rs` (a facade over `safety_oracle/`) states ONCE what a copy, move, or delete must have left behind, and
+every suite that asserts data safety routes through it. Two APIs over the one promise:
+
+- **The fixed spec** (`spec.rs`, `assert_operation_was_safe` with a `SafetySpec`): a cell lists one operation's source
+  files, deliveries, and dest-only files by hand. `merge_tests.rs`, `move_merge_tests.rs`, `safety_grid_tests.rs`, the
+  safe-replace grid, and the network scenario suites assert through it. Its three clauses are below.
+- **The step oracle** (`step.rs`, `assert_step_was_safe`): judges ANY step from a `Snapshot` before and after it
+  (`snapshot.rs`), what the person asked for (`StepAct`), and the terminal event (`Outcome`), so a generated program
+  needs no spec. The generated-sequences harness (`../../fuzzing/DETAILS.md`) judges every step through it. § "The step
+  oracle" below.
+
+The fixed spec's three clauses:
 
 1. **No byte the user didn't approve is gone from either side** — every source file's content is readable from the
    source tree or the destination tree. Searched by CONTENT over whole trees, ❌ never by path: Rename relocates a
@@ -198,6 +222,104 @@ one. The clash contents differ (`b"SRC-clash-larger"` versus `b"SRC-c"`), which 
 carries a second cross-type clash (`/album/swap2`). Unifying them would quietly weaken a policy assertion, which is the
 worst possible outcome for a change whose proof is "both suites stay green". ❌ Don't fold the fixtures together as a
 rider on something else; it's a policy-by-policy review of its own.
+
+#### The step oracle
+
+A `Snapshot` holds every entry of every volume (keyed by the volume's NAME, which is what a leftover group's
+`volume_name` says) with its kind, bytes, and date, read off the `InMemoryVolume` under every wrapper so it makes no
+traced call. Every path is classified: **scratch** if any component is `cmdr_fs::staging::is_cmdr_scratch_name`,
+**rescue** if its leaf is a ` (recovered)` name (`unique_name::is_recovered_name`), else the **user's**. Names are found
+the way the engine finds them (`Snapshot::find`): exact bytes first, else the one sibling that differs only in Unicode
+form (§ "Look-alike names and new-name spelling"), so a delivery a composing volume wrote in NFC still counts.
+
+**Archives** (`snapshot.rs`, `archive_read.rs`): every `.zip`-named file outside scratch space that reads whole (the
+`zip` crate decompresses every entry, and the app's own reader, an `ArchiveVolume` over the store, lists it) is also
+expanded: a folder at `<archive>!` and every entry the reader shows at `<archive>!/<inner>`, with the reader's dates.
+One that doesn't read whole stays a plain file. So does an archive's scratch sibling (an upload temp, or the aside a
+swap moved the original to): its entries wear the scratch class, clause 1 counts them kept when the outcome names the
+file they ride (an original at its aside needs `OriginalsKeptAside`, #1697), clause 2 finds a dest-only entry there
+under the same naming, and clause 8 counts the file once. A `.zip` entry inside an archive (an archive copied or moved
+into one) expands the same way, at `<archive>!/<inner>!/<its inner>`, up to four levels, read through an `ArchiveVolume`
+over a scratch store holding its bytes: without it, a move of an archive file into an archive read the moved file's
+entries as lost though its bytes rode whole (pinned by
+`fuzzing/judge_tests.rs::an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_they_go`). The plan
+matches an entry to its innermost archive (`snapshot::archive_of`), so a nested archive's entries ride it. So an entry
+is a path at or under its archive file's (`is_at_or_under`): deleting, overwriting, or carrying the file takes its
+entries with it, while a transfer's plan never maps an entry as a file of its own (it rides its archive), and inside an
+archive names match exactly (the index looks an inner path up by its bytes). An entry wears its archive file's name
+class. A transfer into or out of an archive names the file it rewrites (`Transfer::rewrites`: a copy or move into it, a
+move out of it), and a zip edit is `StepAct::ZipEdit`: the rewritten file's old bytes are released as a file (its
+entries stay unauthorized but for an edit's deleted ones), and clause 2 doesn't hold the file to its bytes.
+
+**Authorization** is what the person approved destroying, read from the BEFORE snapshot by the same prediction that says
+where each source file goes (`plan.rs`, its Rename picks in `rename_pick.rs`): under a transfer, the dest file of a
+file→file clash the policy overwrites (`Stop` reads the answer; `OverwriteSmaller` and `OverwriteOlder` reduce strictly,
+an unknown date skipping, as `conflict.rs::reduce_volume_conditional_resolution` does); a delete's targets and
+everything under them; a touch's old bytes. A cross-type clash is authorized only when a person answered a Stop prompt
+with an overwrite: a blanket policy never crosses types (it skips), and an answered one sets the dest aside and drops it
+when the operation ends (`displaced_destination.rs`), which is the consent the root rule asks for.
+
+**Accounting** (`accounts.rs`) is what the terminal event says about engine-chosen names: by path
+(`NewDataKeptAt.kept_at`, every `RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and
+`SourceNotRemoved` causes; each `RecoveredOriginal` also by its original's path, which clause 2 reads), and by group
+(`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on its
+volume).
+
+The clauses, narrowest first so a fault trips the clause that names it before the broad one does (messages in
+`step.rs::messages`, each a mutant record's `expect`):
+
+0. **"the operation ended with no outcome"** (9's third arm): an operation that settled with no terminal event before
+   its settle (`Outcome::Silent`: a driver that returned without emitting, or a panic, which settles through the guard's
+   `Drop`). The other two arms ("never settled", "settled twice", the second also for a second terminal event) assert in
+   the harness's settle wait, which owns the waiting.
+1. **"the archive is torn"** (6): every archive that read whole before the step either holds its old bytes or reads
+   whole after it, unless the step let it go as a file (removed, moved away, or replaced by the person's leave). An
+   archive the step rewrites owes its name: gone or unreadable is torn, except a swap through an aside whose share went
+   away and stayed away, which gives up with the original whole at its aside (`archive_edit/DETAILS.md` § "Remote edit:
+   the data-safety contract"). A zip edit that completed holds exactly the old entries with its change (paths and
+   bytes); one that didn't, the old entries or the changed ones, never a set in between (`torn.rs`).
+2. **"a move removed a source that didn't land"** (5): a moved source file gone from its place has its bytes under the
+   destination folder at a non-scratch name.
+3. **"a copy changed its source"** (3): every entry under a copy's sources is as it was.
+4. **"dest-only file changed"** (2): every destination entry no source shadows (a clash, or a cross-type item and all
+   under it) is as it was, the merge invariant; a same-volume step's own sources are exempt. An archive's entry may
+   instead be as it was inside an aside the outcome names for that archive (`RecoveredOriginal`, a swap the share cut
+   off, #1697), clause 1's rule for the same bytes; an unnamed aside, or one missing the entry, still trips it (pinned
+   by
+   `step_archive_tests.rs::clause_2_a_dest_only_entry_whole_only_at_its_archives_aside_needs_the_failure_to_name_it`).
+5. **"approved delivery missing"** (4), on `write-complete` only: each predicted source file is where its policy puts it
+   (no clash: its bytes at the mapped name; Overwrite: the same; Skip: the dest's bytes kept; Rename: the dest's kept
+   and the source's at a sibling), and a completed move left on its source no more moved files than `files_skipped`,
+   `locked_kept`, and `appeared_during_move` report. Two archive routes keep sources and say so: a move into an archive
+   that skipped anything keeps every source, and a move out whose destination couldn't confirm its writes durable keeps
+   them all (`durability_unconfirmed`); out of an archive, a source with a skip under it stays whole, so it counts once
+   (`archive_edit/DETAILS.md`, move out).
+6. **"a rollback left new files"** (7), on `write-cancelled` only: `RolledBack` leaves no destination entry the step
+   created (by path, against the before snapshot) at a user's name, beyond the event's `recovered` paths, and a new
+   folder stays only to hold something kept (a scratch leftover, a recovered original: the reversal prunes created
+   folders empty-only); `PartiallyRolledBack` leaves no more new files than its `skips` count. `NotRolledBack` promises
+   nothing of the kind (cancel keeps copied files). Scratch names are clause 8's.
+7. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
+   authorized, is in the after snapshot at a user's name (or a rescue name it already had), or at an engine-chosen name
+   the event accounts for; a byte only under a scratch or new rescue name counts against the volume's new-data groups
+   (`StagedLeftoverFate::holds_new_data`).
+8. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
+   by the event, counted by its groups, or one the volume refused to delete (`Leniency`): a volume that refuses every
+   delete, one whose session went away mid-step and stayed away until it settled (a stop's cleanup never waits on the
+   share), or a path whose one delete the volume turned down during the step (a swap's aside whose delete is refused
+   keeps its record for the volume's next sweep, `staged_write_landing_aside.rs::discard_aside`).
+
+`ProgramWatch` runs clause 1 over a whole program with the same message: every starting content no step released (all
+its places authorized at once) is still reachable at the end, so damage split across two steps can't hide.
+
+What the oracle doesn't predict, deliberately: where a cross-type clash lands (clauses 1–3 still judge it), a source
+landing on itself (a duplicate, never a clash: `../CLAUDE.md`), and two sources whose names differ only in form, which
+land on one name in an order nothing fixes, so neither landing is judged by clause 4, and a source that maps onto a
+numbered name a Rename in the same batch may pick (a ` (N)` sibling of the clash, or a folder under one): the pick can
+take it first, and the source then numbers on (`../DETAILS.md` § "An item the batch itself placed"). A leftover scratch
+file under any source (an unowned leftover shows in the pane: `cmdr_fs::staging`) is a file like any other to a
+transfer, predicted or not (one under a cross-type clash goes wherever the clash lands), so its carried copy isn't a
+temp the step left. The negative cells: `safety_oracle/step_tests.rs`; on real runs: `../../fuzzing/judge_tests.rs`.
 
 ### The coverage grid
 
@@ -374,12 +496,10 @@ of those sites was decided one at a time on one question: **can a wrong `false` 
   snapshot's entry type only. A wrong value mislabels an undo entry and reaches no destructive branch.
 - **`delete/volume_scan.rs`'s no-preview probe** (`top_level_entry`) is the same family and is decided in
   `../../delete/DETAILS.md` § "What each branch does with a missing or wrong fact".
-- **The two dest-inside-source guards — LEFT ALONE, deliberately.** `copy.rs` and `move_same.rs` each spell the probe
-  `matches!(volume.is_directory(source).await, Ok(true))`, so an unanswerable stat means the guard doesn't fire. That's
-  the safe direction here: the guard refuses a runaway (§ "Dest-inside-source guard on the same volume"), it deletes
-  nothing, and a transfer whose source can't be stat'd fails on its own a moment later. Note the spelling is the same
-  guess `.unwrap_or(false)` makes, so `desktop-rust-probe-unwrap-justified`'s method-plus-`unwrap_or` predicate doesn't
-  see either one; that's why they're written down here instead.
+- **The dest-inside-source guard — FAILS CLOSED** (`preflight.rs::refuse_destination_inside_source`, shared by `copy.rs`
+  and `move_same.rs`; § "Dest-inside-source guard on the same volume"). Here a wrong `false` is the dangerous direction:
+  it lets the walk copy a folder into itself. It once read an unanswerable stat as "not a folder", on the theory that
+  the source would fail on its own a moment later; it didn't (#1693, below).
 
 The rule the list encodes: **a probe whose answer can select a destructive branch may not have a default.** "It isn't
 there" is an answer and may stay one; "I couldn't find out" fails the item.
@@ -462,6 +582,19 @@ Returns `WriteOperationError::DestinationInsideSource`, mirroring the local-FS p
 scoped to the same-volume branch and uses a path-prefix check (no `std::fs::canonicalize`, which doesn't apply to
 MTP/SMB/InMemory paths). Pinned by
 `copy_rollback_tests.rs::{same_volume_copy_into_own_descendant_is_rejected, same_volume_copy_into_sibling_dir_is_allowed}`.
+The same-volume move asks the same helper (`preflight.rs::refuse_destination_inside_source`).
+
+- **Decision: the probe fails closed.** Only a source the destination sits at or under is probed, through
+  `through_outages`, and anything but `Ok(false)` stops the operation: `Ok(true)` with `DestinationInsideSource`, an
+  error with that error, typed and on the source (a refused stat is `PermissionDenied`; a missing source is
+  `SourceNotFound`), so Retry asks again. **Why**: the copy doesn't fail on its own when the probe errs. A transient
+  fault on that one stat let `/album` copy into `/album/inner` about 65 levels deep on SMB, and on S3 behind an outage
+  it ran three minutes without settling (#1693, found by the generated-sequences harness). A missing source refuses too:
+  Phase 0.5 creating `/A/sub` brings `/A` into being as a folder, which the walk would then copy into itself. Pinned by
+  `copy_rollback_tests.rs::same_volume_copy_into_own_descendant_refuses_when_the_folder_probe_fails`,
+  `rename_merge_tests.rs::move_into_own_descendant_refuses_when_the_folder_probe_fails`, and
+  `fuzzing/judge_tests.rs::a_copy_into_its_own_subfolder_stops_when_the_guards_probe_fails`. A fresh compress's own
+  containment check (`archive_edit/fresh_plan.rs::validate_aliases`) fails closed the same way.
 
 ❗ **On Windows one folder has several app paths, and the guard can't see all of them.** `D:/x`, `//localhost/D$/x`,
 `//127.0.0.1/D$/x`, a `subst` drive, a junction or directory symlink to it, and an 8.3 short spelling all open one
@@ -911,14 +1044,16 @@ A phone or camera can hold two items with one name in a folder (MTP lists each u
 walk counts every name in a level it created as free by proof (`LandingName::FreeInFreshFolder`), which a repeated name
 breaks: the second item goes for the name the first just took.
 
-- **A repeat is an ordinary clash.** The walk marks each entry whose name an earlier entry of the level listing had
-  (`Level::repeats`). Such a repeat drains the leaves in flight (so the first item has landed), probes the destination
-  afresh (`DestFolder::Unlisted`, never the level's index or "created by us"), and lands as `ExpectedFree` at most. The
-  probe finds the first item, so the conflict policy (or a prompt) settles the second, like a clash with anything the
-  user had.
+- **A repeat is a clash with the batch's own item.** The walk marks each entry whose name an earlier entry of the level
+  listing had, in any Unicode form (`Level::repeats`, keyed by the composed spelling: a composing destination lands two
+  form twins on one name, and any other meets them as look-alikes). Such a repeat drains the leaves in flight (so the
+  first item has landed), probes the destination afresh (`DestFolder::Unlisted`, never the level's index or "created by
+  us"), and lands as `ExpectedFree` at most. The probe finds the first item, which this operation placed, so Rename
+  lands the second beside it and every other policy skips it without a prompt (`../DETAILS.md` § "An item the batch
+  itself placed").
 - **Two same-named rows SELECTED** need nothing extra: the top-level driver probes each source's name itself.
-- Pinned by `repeated_name_tests.rs` (Rename lands both, Skip lands one) and app-side by
-  `operations_host/backend_suites/mtp_twins_test.rs` on a virtual MTP device.
+- Pinned by `repeated_name_tests.rs` (Rename lands both, Skip lands one), `batch_landing_tests.rs` (twins in one folder
+  onto a composing share), and app-side by `operations_host/backend_suites/mtp_twins_test.rs` on a virtual MTP device.
 
 ### A source is listed as a source
 
@@ -948,6 +1083,9 @@ addresses it by the entry's stored bytes from then on. **Why**: the end state mu
 conflict like any other (Skip, Overwrite, Rename, apply-to-all, and folder merge all behave as for an exact name), and
 because the resolver is handed the entry's own path, an Overwrite's safe-replace lands on it and a merge walks into it.
 
+- **Two form twins in ONE batch** (both spellings selected, or two twin folders merging): the second meets the first's
+  landing as its look-alike, an entry this operation placed, so it's skipped (Rename keeps both) rather than overwriting
+  it (#1691, `../DETAILS.md` § "An item the batch itself placed").
 - **Form only, never case** (`cmdr_fs::name_fold::differ_only_in_form`). A person can't tell NFC from NFD on screen, so
   two of them are never a choice anybody made; `Report` and `report` read as two names, and a case-sensitive destination
   keeps both on purpose (`merge_case_fold_tests.rs` still pins that).
@@ -2202,10 +2340,10 @@ child failure with that child's own path. When the directory's own `delete` then
 instead of the directory's `ENOTEMPTY` — the surviving child is the diagnosis and the parent's refusal is only its
 symptom, named after the folder the user selected. When the directory DOES go, the sweep returns `Ok`: nothing survived
 to report, and promoting a child failure there (a race with another deleter, say) would turn a finished move into a
-reported failure. The `remove_tree` caller (discarding a cross-type Overwrite's aside in `displaced_destination.rs`) and
-the into-zip move's source sweep only log, and they log `e.path` alongside the root they asked for, so the log names the
-leaf too. Rollback and partial cleanup don't reach this walker at all — they delete one node each, so their failure
-already names the only path they asked about.
+reported failure. The `remove_tree` caller (discarding a cross-type Overwrite's aside in `displaced_destination.rs`)
+only logs, and it logs `e.path` alongside the root it asked for, so the log names the leaf too; the into-zip move's
+source sweep reports `e.path` as a `SourceNotRemoved`, as the move below does. Rollback and partial cleanup don't reach
+this walker at all — they delete one node each, so their failure already names the only path they asked about.
 
 **A refused source delete is `SourceNotRemoved`, never a plain failure.** By the time `move_cross.rs` deletes the
 source, the copy has LANDED, so the item is in both places and nothing is lost. Reporting the refusal flat (a

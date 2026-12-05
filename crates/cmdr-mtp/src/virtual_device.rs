@@ -233,7 +233,7 @@ fn register_virtual_mtp_device_at(root: &Path, watch_backing_dirs: bool, shape: 
 
     // Clean slate: remove any leftover fixtures from a previous run
     if root.exists() {
-        fs::remove_dir_all(root).expect("failed to clean MTP fixture root");
+        cmdr_fs::dir_read::remove_dir_all(root).expect("failed to clean MTP fixture root");
     }
 
     // Create directory structure. Mirrors `test/e2e-shared/mtp-fixtures.ts`'s

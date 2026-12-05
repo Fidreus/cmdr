@@ -393,7 +393,6 @@ fn build_attached_location(
         device_readiness: None,
         usb_speed: None,
         capabilities: None,
-        favorite_shortcut: None,
         favorite_target: None,
         // An SMB share is called by its own name, whatever `/Volumes` dir it got.
         root_label: smb_info(mount).map(|info| info.share),

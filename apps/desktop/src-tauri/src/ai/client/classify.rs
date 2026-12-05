@@ -9,6 +9,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde_json::Value;
 
 use super::AiError;
+use crate::ai::custom_headers::CloudCredentials;
 
 /// Classifies a provider HTTP error status into the right [`AiError`] so the frontend can
 /// show a specific toast (key rejected vs. out of quota vs. generic server error). Branches
@@ -158,7 +159,15 @@ pub(in crate::ai) fn provider_error_message(body: &str) -> String {
 /// known transport variants instead of grepping the `Display` output. Shared with
 /// the agent LLM (`crate::agent::llm`), which maps `AiError` on to its own typed
 /// error, so the status-based classification lives in one place.
-pub(crate) fn map_genai_error(e: genai::Error) -> AiError {
+///
+/// `secrets` is the backend's key and custom headers: they're scrubbed out of a provider's body
+/// before it's logged or classified, and out of the result, because a gateway may echo the
+/// request's headers back (`AiError::scrubbed`).
+pub(crate) fn map_genai_error(e: genai::Error, secrets: &CloudCredentials) -> AiError {
+    map_unscrubbed(e, secrets).scrubbed(secrets)
+}
+
+fn map_unscrubbed(e: genai::Error, secrets: &CloudCredentials) -> AiError {
     use genai::Error as G;
     use genai::webc::Error as W;
 
@@ -172,12 +181,12 @@ pub(crate) fn map_genai_error(e: genai::Error) -> AiError {
         match error.downcast_ref::<G>() {
             Some(G::HttpError {
                 status, body, headers, ..
-            }) => return ai_error_for_failed_response(*status, headers, body),
+            }) => return ai_error_for_failed_response(*status, headers, &secrets.scrub(body)),
             Some(G::StreamResponseNotSse {
                 status,
                 content_type,
                 body,
-            }) => return ai_error_for_not_sse(*status, content_type, body),
+            }) => return ai_error_for_not_sse(*status, content_type, &secrets.scrub(body)),
             _ => {}
         }
     }
@@ -187,7 +196,7 @@ pub(crate) fn map_genai_error(e: genai::Error) -> AiError {
         body,
     } = &e
     {
-        return ai_error_for_not_sse(*status, content_type, body);
+        return ai_error_for_not_sse(*status, content_type, &secrets.scrub(body));
     }
 
     let webc = match &e {
@@ -201,7 +210,7 @@ pub(crate) fn map_genai_error(e: genai::Error) -> AiError {
             W::Reqwest(req) if req.is_connect() => return AiError::Unavailable,
             W::Reqwest(req) => return AiError::ServerError(format!("network error: {req}")),
             W::ResponseFailedStatus { status, body, headers } => {
-                return ai_error_for_failed_response(*status, headers, body);
+                return ai_error_for_failed_response(*status, headers, &secrets.scrub(body));
             }
             W::ResponseFailedNotJson { content_type, body } => {
                 return AiError::ParseError(format!(
@@ -218,4 +227,32 @@ pub(crate) fn map_genai_error(e: genai::Error) -> AiError {
     }
 
     AiError::ServerError(e.to_string())
+}
+
+impl AiError {
+    /// This error with every secret in `credentials` taken out of its provider text. A gateway
+    /// that echoes the request's headers into an error body would otherwise put a key or a
+    /// custom header value on screen, in the log, and in an error report.
+    pub(crate) fn scrubbed(self, credentials: &CloudCredentials) -> Self {
+        if !credentials.carries_secret() {
+            return self;
+        }
+        let scrub = |text: String| credentials.scrub(&text);
+        match self {
+            Self::AuthFailed(text) => Self::AuthFailed(scrub(text)),
+            Self::RateLimited(text) => Self::RateLimited(scrub(text)),
+            Self::ModelNotInPlan(text) => Self::ModelNotInPlan(scrub(text)),
+            Self::RequestTooLarge(text) => Self::RequestTooLarge(scrub(text)),
+            Self::Overloaded { detail, retry_after } => Self::Overloaded {
+                detail: scrub(detail),
+                retry_after,
+            },
+            Self::NotFound(text) => Self::NotFound(scrub(text)),
+            Self::NotAnAiApi(text) => Self::NotAnAiApi(scrub(text)),
+            Self::BadRequest(text) => Self::BadRequest(scrub(text)),
+            Self::ServerError(text) => Self::ServerError(scrub(text)),
+            Self::ParseError(text) => Self::ParseError(scrub(text)),
+            other @ (Self::Unavailable | Self::Timeout | Self::EmptyResponse | Self::Managed(_)) => other,
+        }
+    }
 }

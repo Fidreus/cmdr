@@ -90,7 +90,7 @@ impl MoveLoop {
     /// The names directly inside `rel`, sorted — for asserting where a
     /// rename-aside actually landed without hard-coding the reserved name.
     fn names_in(&self, rel: &str) -> Vec<String> {
-        let mut names: Vec<String> = std::fs::read_dir(self.path(rel))
+        let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(self.path(rel))
             .expect("read_dir")
             .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
             .collect();

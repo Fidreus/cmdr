@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Запуск…",
+  "ai.local.statusStarting": "Загрузка модели…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Работает",
   "@ai.local.statusRunning": {
@@ -548,6 +548,42 @@
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741"
   },
+  "ai.local.statusUnloaded": "Модель выгружена для экономии памяти",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "загрузится при следующем использовании",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "выгрузится через {duration}",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "не включится, пока вы его не запустите",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Не удалось запустить",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "повторите попытку или загрузите модель заново",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Загрузить сейчас",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Повторить попытку",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "ИИ Cmdr {size} после загрузки",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
+  },
   "ai.local.ramLegendProjected": "Прогноз",
   "@ai.local.ramLegendProjected": {
     "sourceHash": "e394afa"
@@ -627,6 +663,14 @@
   "ai.secretError.removeBody": "{platform, select, macos {Откройте приложение «Связка ключей», найдите запись «Cmdr» и удалите ее там.} windows {Откройте «Диспетчер учетных данных», найдите запись «Cmdr» в разделе «Учетные данные Windows» и удалите ее там.} linuxGnome {Разблокируйте хранилище ключей в приложении «Пароли и ключи» и попробуйте еще раз.} linuxKde {Разблокируйте бумажник KDE в приложении KWalletManager и попробуйте еще раз.} other {Разблокируйте хранилище ключей и попробуйте еще раз.}}",
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
+  },
+  "ai.secretError.authorizationHeaderTitle": "Ваши пользовательские заголовки уже содержат учетные данные этого поставщика.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Удалите этот заголовок из списка под полем «URL сервиса», чтобы использовать API-ключ.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
   },
   "ai.managed.aiOff": "Ваша организация выключила ИИ в Cmdr.",
   "@ai.managed.aiOff": {

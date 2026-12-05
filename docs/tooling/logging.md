@@ -47,10 +47,12 @@ Pass a value raw (`{ error: e }`): the bridge renders every placeholder through 
 fails the build on them (it autofixes). `{*}` renders the whole property bag and satisfies the rule, but it's a blunt
 instrument: prefer naming what matters.
 
-Name a path or identity placeholder from `REDACTOR_KEY_BY_PLACEHOLDER` in `log-bridge.ts` (`{path}`, `{dir}`,
+Name a path or identity placeholder from `apps/desktop/src/lib/logging/redactor-placeholders.json` (`{path}`, `{dir}`,
 `{fileName}`, `{volumeName}`, `{server}`, …): the bridge writes it as a keyed field with the value marked by its kind (§
-"Marked values"). Log a typed error as itself (`{error}`), never as prose built from its fields: `describeForLog` marks
-its `path`, `name`, `source`, `deviceName`, and other identity values the same way.
+"Marked values"). Any other name goes out raw, so `cmdr/no-unredacted-log-placeholder` fails a path-, name-, host-, ID-,
+or typed-text-shaped one the table doesn't list; add a table entry when no existing name fits. Log a typed error as
+itself (`{error}`), never as prose built from its fields: `describeForLog` marks its `path`, `name`, `source`,
+`deviceName`, and other identity values the same way.
 
 ### Log levels
 
@@ -99,6 +101,11 @@ while genuinely idle, which is enough to tell "idle" from "dead".
 
 When you do demote a line to Trace, say in a comment why a bundle doesn't need it, and leave the per-path detail
 reachable through a `RUST_LOG` recipe below.
+
+**A log storm gets sampled.** A call site that logs at a steady rate for an hour (or 600+ a minute for ten minutes) gets
+one `WARN log_storm` line naming it (`module::path:line`), then one line in N plus a `suppressed N similar lines`
+summary every five minutes. Search `log_storm` to find one; mechanism and thresholds:
+`apps/desktop/src-tauri/src/logging/DETAILS.md` § "Log-storm watchdog".
 
 ### Enabling debug logs for a feature
 

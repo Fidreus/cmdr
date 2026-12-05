@@ -89,7 +89,11 @@ The remote ORIGINAL is byte-for-byte untouched until the very last swap:
   copy engine's file Overwrite lands the same way), so the remote edit inherits its one-step replace, its recorded
   aside, its refusal rules, and its outage settle instead of keeping a third copy of them. The ledger records each
   aside's destination, so nothing parses aside names back, and the next launch's (or arrival's) sweep restores an
-  orphaned original instead of the next edit in that folder.
+  orphaned original instead of the next edit in that folder. So does the next listing of its folder, once per session
+  (`OperationVolumes::on_folder_listed`, `../in_flight_listeners.rs`): the share never left, so no arrival comes, and
+  the folder the user opened is missing the archive. The sweep asks the server itself (a stat, then a no-clobber rename)
+  whether the name is free, ❌ never a listing compared byte for byte, so a case-insensitive server answers in its own
+  case rules.
 
 **The swap's ledger home is the parent's id** (`pull_apply_upload_swap`'s `parent_volume_id`). An archive edit's state
 names no destination volume (a move out extracts onto one volume and rewrites the archive on another), so the swap names
@@ -103,14 +107,17 @@ delete can reach the share), and a swap step the transport cut off is settled on
 again, a gone temp counts as landed only when the archive holds exactly the edited bytes, and anything else uploads
 again. A wait that ends without the share gives the swap up under the refusal rules (the original put back, or its aside
 kept recorded for the share's return) and says "Lost the connection to {server}" (`ServerConnectionLost`), unless the
-landing's own outcome (`NewDataKeptAt`) outranks it; a Cancel reads as the cancel it is, and its `write-cancelled` names
-a landing it kept or a ` (recovered)` archive it saved (`engine.rs::EditLeftovers`, the `LandsWhenBack` and `Rescued`
-lines a copy's carries), as a failure does beside its cause (`NewFilesKept`). A blip with nothing to wait for takes the
-per-file retry's backoff, then the same settle (`transfer/retry.rs::after_a_cut_off_landing_wait`). Neither shape ever
-leaves the share without a whole archive: a one-step replace never empties the name, and an aside swap keeps the
-original whole at its aside. Pinned by `remote_outage_tests.rs` (a drop at the pull, the upload, and each step of the
-swap, both shapes, a stale error on the move aside, a share that stays gone before and after the move aside, a Cancel in
-either wait, and a refusal that fails at once).
+landing's own outcome (`NewDataKeptAt`) outranks it, and an original left at its aside wraps it in `OriginalsKeptAside`,
+naming the aside (`EditLeftovers`, #1697: the archive's name stays empty until the share is back); a Cancel reads as the
+cancel it is, and its `write-cancelled` names a landing it kept or a ` (recovered)` archive it saved
+(`engine.rs::EditLeftovers`, the `LandsWhenBack` and `Rescued` lines a copy's carries), as a failure does beside its
+cause (`NewFilesKept`). A blip with nothing to wait for takes the per-file retry's backoff, then the same settle
+(`transfer/retry.rs::after_a_cut_off_landing_wait`). Neither shape ever leaves the share without a whole archive: a
+one-step replace never empties the name, and an aside swap keeps the original whole at its aside. Pinned by
+`remote_outage_tests.rs` (a drop at the pull, the upload, and each step of the swap, both shapes, a stale error on the
+move aside, a share that stays gone before and after the move aside, a Cancel in either wait, a refusal that fails at
+once, and a drop at the stat after a refused move aside, which waits and takes the spare temp away:
+`transfer/DETAILS.md` § the aside-first swap, #1696).
 
 A cancel at ANY point before the swap's landing rename leaves the remote original whole (the local scratch dir and any
 partial remote temp are cleaned up: a RAII `ScratchDir` and the staged write's abandon). Pinned by `remote_tests`
@@ -126,11 +133,14 @@ future in-place-append optimization). Remote backends don't carry the archive fi
 the way local `copyfile` does; the upload mints a fresh remote object.
 
 **An upload temp the abandon couldn't delete.** The share was out, or refused, so the temp stays listed. Every edit's
-terminal (`engine.rs::EditLeftovers::of`, a compress's included) hands it to the background cleanup on the parent's
-drive, in the parent's path space, as a copy's stop does (`../transfer/leftover_cleanup.rs`): removed once the share is
-back, else left to the drive's next arrival, ❌ never to the next launch (#574), and `write-cancelled` names it
-(`Refused` / `RemovedWhenBack`). Pinned by
-`engine_tests.rs::a_temp_a_stopped_edit_left_on_a_share_that_is_out_waits_for_the_drives_next_arrival`.
+terminal (`engine.rs::EditLeftovers::of`, a compress's and a move-out's rewrite included) hands it to the background
+cleanup on the parent's drive, in the parent's path space, as a copy's stop does (`../transfer/leftover_cleanup.rs`):
+removed once the share is back, else left to the drive's next arrival, ❌ never to the next launch (#574), and
+`write-cancelled` names it (`Refused` / `RemovedWhenBack`); a failure names the new archives it kept beside its cause
+(`EditLeftovers::beside`). The move-out had skipped it (#1696's other path), so its rewrite's temps went unreported and
+waited for the next launch. Pinned by
+`engine_tests.rs::a_temp_a_stopped_edit_left_on_a_share_that_is_out_waits_for_the_drives_next_arrival` and
+`move_out_tests.rs::move_out_whose_rewrite_stops_names_the_temp_it_left`.
 
 **Stale upload-temp reaping.** A crash or kill between the upload finishing and the swap's landing can leave the
 fully-uploaded temp on the remote under its `<archive>.cmdr-tmp-<uuid>` name. It's harmless (the original is intact and
@@ -188,10 +198,10 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   is the operation id, not a path (the FE reads it as an op handle).
 - **Changeset per op.** mkdir → `{ mkdir }`; mkfile → `{ add }` (empty bytes); rename inside → `{ rename }`; delete
   inside → `{ delete }` (batched across a multi-select in one zip); copy/move INTO → one `{ add + mkdir }` for the whole
-  transfer (`route_archive_copy_into` walks the LOCAL sources with `walkdir`). A move INTO deletes the top-level sources
-  after the commit, and only when nothing was skipped (the move invariant — never delete a source whose bytes didn't
-  land). The removal takes a LEDGER, ❌ never the tree: before anything reads them, `materialize_sources` stamps each
-  original through its volume (`transfer::volume::stamp_source`, local and remote alike), and after the commit
+  transfer (`route_archive_copy_into` walks the LOCAL sources with `dir_read::walk`). A move INTO deletes the top-level
+  sources after the commit, and only when nothing was skipped (the move invariant — never delete a source whose bytes
+  didn't land). The removal takes a LEDGER, ❌ never the tree: before anything reads them, `materialize_sources` stamps
+  each original through its volume (`transfer::volume::stamp_source`, local and remote alike), and after the commit
   `sweep_carried_source` removes only what's still in the ledger AND still matches its stamp. A file saved over or added
   in the source during the pull or the rewrite exists only there, so it stays, and the completion event counts it on
   `appearedDuringMove` (the toast's "changed / appeared during the move" sentences). The mechanism and its gaps:
@@ -439,6 +449,19 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   `copy_into.rs`); the match itself was a 26-line clone across the two, free to drift. An archive edit reports
   `top_level_skipped: None`: its `skipped_count` is unrepresentable entries and in-zip clashes, not items a user picked
   in a pane, so the FE words the summary from `files_skipped` alone.
+- **A move whose sources couldn't be removed says so, both directions, as a plain cross-volume move does**
+  (`WriteOperationError::SourceNotRemoved`, `transfer/volume/DETAILS.md` § "A refused source delete is
+  `SourceNotRemoved`"). Into a zip: once the edit commits, `copy_into.rs::delete_originals` sweeps each carried source
+  (`sweep_carried_source`, which waits out a dropped share), and the first refusal stops the sweep with
+  `SourceNotRemoved` naming the leaf that refused and, as `landed_at`, the archive; the sources after it stay. Out of a
+  zip: a rewrite that fails after a clean extract names the first entry it would have dropped and the destination
+  folder, the rewrite's refusal as `cause`; when the extract failed too, its failure stays the one reported. **Why**
+  (#1695): the into-zip sweep only logged a refusal, so the move ended in `write-complete` with `files_skipped: 0` and
+  the originals still there, and a bare rewrite refusal reads as "nothing moved", which sends a retry into the copies
+  that landed. Pinned by
+  `copy_into_remote_tests.rs::move_into_whose_source_refuses_the_delete_reports_the_source_not_removed`,
+  `move_out_tests.rs::move_out_whose_rewrite_is_refused_reports_the_sources_not_removed`, and the harness input in
+  `fuzzing/judge_tests.rs::a_move_into_a_zip_whose_source_stays_says_so`.
 - **Move OUT of a zip is a compound op** (`route_archive_move_out`), NOT a per-file `Volume::delete` (the
   `ArchiveVolume` is read-only). One managed Move op runs two phases on ONE lifecycle: (1) extract the selected entries
   to the destination through the ordinary cross-volume copy engine (`copy_volumes_with_progress`, wrapped in a
@@ -456,32 +479,43 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   never n per-entry rewrites. It sets `Changeset::deletes_spare_hidden`, so a dir source takes only the entries the
   reader's tree SHOWED under it, which are exactly what extracted: a raw entry the tree hides (a `..` component, a file
   under a file, a file at a folder's path) never landed, so a raw-name prefix match would have deleted its only copy
-  (#525, pinned by `move_out_of_a_folder_keeps_the_entries_the_reader_hid_under_it`). F8 keeps the prefix match. **The
-  deep-skip count is load-bearing**: a merge child resolved to Skip is invisible to the driver's top-level accounting,
-  so the copy engine folds each source's `CreatedPaths::skipped_file_count` into `files_skipped`; without that fold a
-  directory source with a deep skip would report zero skips and the delete would drop its whole subtree (data loss).
-  Progress is two honest phases (extract bytes, then rewrite bytes). Pinned by the `move_out_*` tests (incl. the
-  deep-skipped-child, partial-converge, durable-prefix-on-error, and rollback pins).
+  (#525, pinned by `move_out_of_a_folder_keeps_the_entries_the_reader_hid_under_it`). F8 keeps the prefix match for a
+  FOLDER. A FILE, F8'd or moved, takes its entry alone, so what's stored hidden under it stays and shows as a folder of
+  that name (mutation DETAILS § "a delete or Overwrite of a FILE takes that entry alone"). **The deep-skip count is
+  load-bearing**: a merge child resolved to Skip is invisible to the driver's top-level accounting, so the copy engine
+  folds each source's `CreatedPaths::skipped_file_count` into `files_skipped`; without that fold a directory source with
+  a deep skip would report zero skips and the delete would drop its whole subtree (data loss). Progress is two honest
+  phases (extract bytes, then rewrite bytes). Pinned by the `move_out_*` tests (incl. the deep-skipped-child,
+  partial-converge, durable-prefix-on-error, and rollback pins).
 - **Conflicts.** An add whose inner path already exists is resolved against the archive index. BOTH the pre-resolved
   policies and Stop PLAN inside the managed op (`archive_copy_into_start`), against the working copy `run_managed_edit`
   hands the closure — the real archive for a LOCAL parent, the pulled-local copy for a REMOTE one. Planning up front
   against the archive path would break a REMOTE edit (`LocalFileSource::open` on a direct-SMB / MTP path fails, or opens
   the OS mount the design routes around); planning inside the op is what keeps a remote plan on the pulled bytes. A
   pre-resolved policy resolves each collision non-interactively (`build_copy_into_changeset`): Skip drops the add;
-  Overwrite deletes the existing entry then adds (a clean replace); Rename picks a unique ` (n)` name;
-  OverwriteSmaller/Older compare size/mtime (strict). **Crossing types takes a person's consent**: an incoming FILE
-  landing on an archive DIRECTORY of that name reduces to Skip under the pre-resolved policy and under a same-kind
-  latched "* all", so neither can delete the directory and everything under it. What does replace is a plain Overwrite
-  answered on the prompt for that shape, and the "* all" it latched into the file-over-folder bucket — the person saw
-  both kinds named. `conflicts.rs::resolve_effective` routes every arm through the shared
+  Overwrite replaces the existing entry then adds: a FOLDER goes whole (`deletes`), a FILE goes alone
+  (`replaced_files`), keeping any entry hidden beneath it, which a folder replacing it then shows and plans against
+  (`copy_into_plan.rs::Views`, mutation DETAILS § "an Overwrite of a FILE takes that entry alone"); Rename picks a
+  unique ` (n)` name; OverwriteSmaller/Older compare size/mtime (strict). **Crossing types takes a person's consent**:
+  an incoming FILE landing on an archive DIRECTORY of that name reduces to Skip under the pre-resolved policy and under
+  a same-kind latched "* all", so neither can delete the directory and everything under it. What does replace is a plain
+  Overwrite answered on the prompt for that shape, and the "* all" it latched into the file-over-folder bucket — the
+  person saw both kinds named. `conflicts.rs::resolve_effective` routes every arm through the shared
   `../conflict.rs::resolution_for_clash`, which the local-FS and cross-volume engines answer with too; the conditional
   variants stay refused whoever asked, having no honest question to ask here anyway (a directory node carries no size
-  and no mtime). The mirror direction never consults the policy at all: a source DIRECTORY meeting a same-named FILE
-  entry just skips its `mkdir` and adds its children under the name. Pinned by
-  `copy_into_tests.rs::a_blanket_overwrite_never_replaces_an_archive_directory_with_a_file`. **The Stop policy prompts
-  interactively** (`build_copy_into_changeset_interactive`): the op is registered so `resolve_write_conflict(op_id)` can
-  reach the oneshot, and each FILE collision emits a `write-conflict` and blocks on the answer, reusing the pure
-  `ApplyToAll` latch
+  and no mtime). The mirror direction is the same clash: a source FOLDER meeting a same-named FILE goes through
+  `resolve_effective` too (the zip can't hold both: every reader drops an entry whose parent is a file), so only an
+  answered Overwrite replaces the file, Rename moves the folder, and everything else skips it
+  (`copy_into_clash_tests.rs`). Pinned by
+  `copy_into_tests.rs::a_blanket_overwrite_never_replaces_an_archive_directory_with_a_file`. **An earlier item of the
+  same batch is a destination too** (`copy_into_plan.rs::Planned`): every planned add and mkdir records its kind and
+  local source, so a file and a folder of one name in one batch meet as the folder-vs-file clash they are (the prompt
+  names both kinds and shows the earlier item's facts), ❌ never a file-vs-file prompt or the mutator's `EntryUnderFile`
+  backstop, and two files of one name meet as a file clash, ❌ never two adds at one name. An Overwrite there supersedes
+  the earlier item (a folder with everything planned under it); it never reaches the zip, so it counts as skipped and a
+  move keeps every source (#591). **The Stop policy prompts interactively** (`build_copy_into_changeset_interactive`):
+  the op is registered so `resolve_write_conflict(op_id)` can reach the oneshot, and each FILE collision emits a
+  `write-conflict` and blocks on the answer, reusing the pure `ApplyToAll` latch
   - the oneshot plumbing (store the sender BEFORE the emit). Dir-vs-dir collisions merge silently — only files prompt
     (the app-wide rule). A cancel during a pending prompt drops the sender → the planner bails → the archive is
     untouched. Every Skip (a conflict resolved to Skip, a conditional policy that declines to overwrite, or an

@@ -20,5 +20,6 @@ pub use crate::importance::evals;
 /// what a measurement run does. In the app the scheduler drives the same code
 /// through its own incremental path.
 pub use crate::importance::scheduler::{
-    MeasureOutcome, OriginComparison, compare_walks_for_incremental, recompute_index_to_db, sample_origins,
+    MeasureOutcome, OriginComparison, SampleCost, SamplePick, compare_walks_for_incremental, measure_last_used_sample,
+    recompute_index_to_db, sample_origins,
 };

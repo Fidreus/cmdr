@@ -635,16 +635,23 @@ async fn an_outage_that_outlasts_the_wait_after_the_move_aside_keeps_the_origina
         let label = ran.label();
         // In the concurrent window a sibling can meet the dead share first,
         // and the first failure is the operation's.
+        // ❗ The failure names where the original is, around its cause: the
+        // name is empty until the share is back.
+        let Err(WriteOperationError::OriginalsKeptAside { cause, recovered }) = &ran.result else {
+            panic!("{label}: the failure names the original's aside, got {:?}", ran.result);
+        };
         if site != Site::Concurrent {
             assert!(
-                matches!(ran.result, Err(WriteOperationError::ServerConnectionLost { .. })),
-                "{label}: the failure says it was the connection, got {:?}",
-                ran.result
+                matches!(**cause, WriteOperationError::ServerConnectionLost { .. }),
+                "{label}: the failure says it was the connection, got {cause:?}"
             );
-        } else {
-            assert!(ran.result.is_err(), "{label}: the op fails");
         }
         let aside = ran.assert_original_kept_aside().await;
+        assert!(
+            recovered.iter().any(|original| Path::new(&original.kept_at) == aside
+                && original.reason == crate::types::KeptAsideReason::ReplaceInterrupted),
+            "{label}: the failure names {aside:?} as an interrupted replace, got {recovered:?}"
+        );
         ran.assert_the_arrival_puts_the_original_back(&aside).await;
     }
 }

@@ -41,8 +41,9 @@ trait's app-side wiring, backends, capability matrix). App-wide error convention
   `tcc_paths::tcc_denial_is_plausible` (which probes the gate), never the coarse `is_potentially_tcc_restricted` filter.
   Swapping in the filter sends everyone whose share has a root-owned folder to Full Disk Access for a grant they hold.
   The reasons and why they differ: `DETAILS.md` § The permission-denied split.
-- **A share's filesystem comes from the mount table, ❌ never a `statfs`** (`tcc_paths::network_share_of`): a server
-  refusing this Mac refuses the `statfs` too, and the share stops looking like one (#1651).
+- **A share's filesystem and source come from the mount table, ❌ never a `statfs`** (`tcc_paths::network_share_of`): a
+  server refusing this Mac refuses the `statfs` too, and the share stops looking like one (#1651). `NfsMountRefused`'s
+  `mounted_from` (the host Servers opens) is that record's `f_mntfromname`.
 - **`raw_detail` is plain text, never markdown** (errno name + code, or the git kind token). It's rendered verbatim in
   the technical-details disclosure, not through snarkdown.
 

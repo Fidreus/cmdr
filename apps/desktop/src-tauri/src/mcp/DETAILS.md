@@ -137,7 +137,7 @@ If `CMDR_MCP_TOKEN` is set and non-empty (after trim) when the server starts, th
 
 ### Connecting an external MCP client
 
-To let an external MCP client (for example Claude Code) connect, export `CMDR_MCP_TOKEN` for the running Cmdr and add a matching header to the server entry in `.mcp.json`:
+The way that keeps the per-launch token is a client that reads `mcp.port` and `mcp.token` for every request: David's Claude Code sessions reach Cmdr through the `mcp-slim` stdio proxy that does exactly that (`docs/tooling/mcp.md` § Authentication), so a relaunch needs no reconnect. A client that can only send a static header needs the fixed token instead: export `CMDR_MCP_TOKEN` for the running Cmdr and add a matching header to the client's server entry:
 
 ```json
 {

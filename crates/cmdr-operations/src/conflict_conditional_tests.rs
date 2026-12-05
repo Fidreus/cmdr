@@ -332,3 +332,56 @@ fn older_works_with_systemtime_offsets_from_now() {
         "dst from now must NOT be overwritten by src from an hour ago"
     );
 }
+
+/// The local twin of the volume rule (#1694): a stat that fails while a
+/// conditional is decided fails the item instead of reading as "unknown" and
+/// skipping with no word. Here the source sits in a folder nobody may search,
+/// so its `stat` answers `EACCES`.
+#[cfg(unix)]
+#[test]
+fn a_conditional_whose_source_stat_fails_fails_the_item_instead_of_skipping() {
+    use crate::event_sinks::CollectorEventSink;
+    use crate::testing::TestOperations;
+    use std::os::unix::fs::PermissionsExt;
+    // Root stats through a `0o000` folder (the Linux Docker lane runs as root).
+    if cmdr_fs::testing::is_root() {
+        return;
+    }
+    let dir = unique_dir();
+    let closed = dir.path().join("closed");
+    fs::create_dir(&closed).unwrap();
+    let src = temp_with_size_and_mtime(&closed, "f.bin", 1000, 1_700_000_000);
+    let dst = temp_with_size_and_mtime(dir.path(), "f.bin", 100, 1_600_000_000);
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o000)).unwrap();
+    let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(0)));
+
+    let results: Vec<_> = [ConflictResolution::OverwriteOlder, ConflictResolution::OverwriteSmaller]
+        .into_iter()
+        .map(|policy| {
+            let config = WriteOperationConfig {
+                conflict_resolution: policy,
+                ..WriteOperationConfig::default()
+            };
+            let result = resolve_conflict(
+                &src,
+                &dst,
+                IncomingItem::Leaf,
+                &config,
+                &CollectorEventSink::new(),
+                "op-local-conditional-stat-fails",
+                &state,
+                &mut ApplyToAll::default(),
+            );
+            (policy, result)
+        })
+        .collect();
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o700)).unwrap();
+
+    for (policy, result) in results {
+        assert!(
+            matches!(&result, Err(WriteOperationError::PermissionDenied { path, .. }) if *path == src.display().to_string()),
+            "{policy:?}: the source's refused stat fails the item, got {result:?}"
+        );
+    }
+    assert_eq!(fs::read(&dst).unwrap().len(), 100, "the destination is untouched");
+}

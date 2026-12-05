@@ -27,7 +27,7 @@ use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 
 use super::super::state::WriteOperationState;
-use super::super::types::{StagedLeftoverFate, StagedLeftovers, WriteOperationError};
+use super::super::types::{RecoveredOriginal, StagedLeftoverFate, StagedLeftovers, WriteOperationError};
 use super::super::unique_name::{AppNameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling_app};
 use super::staged_paths::{Spelled, Temp};
 use super::volume::into_std;
@@ -228,6 +228,37 @@ impl KeptNewData {
         ]
         .into_iter()
         .flatten()
+    }
+}
+
+/// Takes the originals `state`'s replaces left at their asides for the drive's
+/// next arrival (`WriteOperationState::kept_originals`), so one terminal event
+/// names them: a failure as `WriteOperationError::OriginalsKeptAside` around its
+/// cause, a stop on its summary's `recovered`.
+///
+/// ❗ A swap through an aside that the share cut off and never came back for
+/// leaves the original's name EMPTY and its bytes only at the aside. Without
+/// this the failure said "lost the connection" and nothing about where the file
+/// went (the generated-sequences harness's move out of a zip on S3).
+pub(crate) fn take_kept_originals(state: &WriteOperationState) -> Vec<RecoveredOriginal> {
+    std::mem::take(&mut *state.kept_originals.lock_ignore_poison())
+}
+
+/// `failure`, naming the originals in `kept` as kept aside around it
+/// (`WriteOperationError::OriginalsKeptAside`); untouched when there are none.
+pub(crate) fn with_originals_kept(failure: WriteOperationError, kept: Vec<RecoveredOriginal>) -> WriteOperationError {
+    if kept.is_empty() {
+        return failure;
+    }
+    match failure {
+        WriteOperationError::OriginalsKeptAside { cause, mut recovered } => {
+            recovered.extend(kept);
+            WriteOperationError::OriginalsKeptAside { cause, recovered }
+        }
+        failure => WriteOperationError::OriginalsKeptAside {
+            cause: Box::new(failure),
+            recovered: kept,
+        },
     }
 }
 

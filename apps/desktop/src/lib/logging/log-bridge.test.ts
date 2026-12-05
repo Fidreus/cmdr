@@ -8,7 +8,8 @@ vi.mock('@tauri-apps/api/core', () => ({
 import { invoke } from '@tauri-apps/api/core'
 import { TypedFailure } from '#lib/ipc/typed-failure.js'
 import cases from './bridge-redaction-cases.json'
-import { getTauriBridgeSink, stopBridge } from './log-bridge'
+import { REDACTOR_KEY_BY_PLACEHOLDER, getTauriBridgeSink, stopBridge } from './log-bridge'
+import markerTable from './log-markers.json'
 
 // The markers `log-markers.json` assigns, spelled out so a test reads the bytes it pins.
 const P = '\ufdd0'
@@ -247,6 +248,15 @@ describe('log-bridge', () => {
       ['share', 'share', VOLUME],
       ['host', 'host', HOST],
       ['server', 'server', HOST],
+      ['selectName', 'file', NAME],
+      ['currentPath', 'path', DIR_PATH],
+      ['newPath', 'path', DIR_PATH],
+      ['leftPath', 'path', DIR_PATH],
+      ['rightPath', 'path', DIR_PATH],
+      ['initialVolumePath', 'path', DIR_PATH],
+      ['editedPath', 'path', P],
+      ['parentDir', 'dir', DIR_PATH],
+      ['selector', 'volumeName', VOLUME],
     ]
     for (const [placeholder, key, opener] of cases) {
       vi.mocked(invoke).mockClear()
@@ -255,6 +265,24 @@ describe('log-bridge', () => {
         placeholder,
       ).toBe(`at ${key}="${opener}Summer (Lake House)${C}"`)
     }
+  })
+
+  it('writes an absent name or path as a bare none, with nothing to mark', async () => {
+    expect(
+      await renderedMessage({
+        rawMessage: 'loadDirectory: path={path}, selectName={selectName}, skipped {name}',
+        message: ['loadDirectory: path=', '/a', ', selectName=', undefined, ', skipped ', null, ''],
+      }),
+    ).toBe(`loadDirectory: path="${P}/a${C}", selectName=none, skipped file=none`)
+  })
+
+  it('tokenizes a holding volume by its ID key', async () => {
+    expect(
+      await renderedMessage({
+        rawMessage: 'on {holder}',
+        message: ['on ', 'smb-nas-0123456789abcdef', ''],
+      }),
+    ).toBe('on volumeId="smb-nas-0123456789abcdef"')
   })
 
   it("escapes a hostile name's own markers, raw or as text, so its span can't close early", async () => {
@@ -376,5 +404,16 @@ describe('log-bridge', () => {
 
     // Should not throw
     await vi.advanceTimersByTimeAsync(100)
+  })
+})
+
+describe('REDACTOR_KEY_BY_PLACEHOLDER', () => {
+  // The JSON import is cast to `PlaceholderField`, so a typo'd kind would type-check and mark nothing.
+  it('marks every placeholder with a real log kind', () => {
+    const allowed = new Set<string | null>([...Object.keys(markerTable.openers), 'detail', null])
+    for (const [name, field] of Object.entries(REDACTOR_KEY_BY_PLACEHOLDER)) {
+      expect(allowed.has(field.kind), name).toBe(true)
+      expect(field.key, name).toMatch(/^[a-zA-Z]+$/)
+    }
   })
 })

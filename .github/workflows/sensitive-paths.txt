@@ -39,11 +39,14 @@ apps/desktop/src-tauri/tauri*.conf.json
 **/package.json
 **/pnpm-lock.yaml
 **/pnpm-workspace.yaml
+**/.cargo/config.toml
 **/.mise.toml
 **/rust-toolchain.toml
 vendor/**
 **/deny.toml
 **/osv-scanner.toml
+# Renovate's config: it sets the 3-day release-age gate and what automerges without a human.
+renovate.json
 
 # The checks that judge every change: a fix that weakens one could land anything after it. `CI OK` runs them, and
 # lane markers record which of them passed.

@@ -192,7 +192,7 @@ fn a_cross_drive_move_asks_before_copying_and_move_anyway_takes_the_read_only_or
     {
         let (state, dst, seen) = (Arc::clone(&state), fixture.dst.clone(), Arc::clone(&at_the_question));
         events.answer_locked_with(move |_| {
-            *seen.lock_ignore_poison() = Some(std::fs::read_dir(&dst).expect("list dst").count());
+            *seen.lock_ignore_poison() = Some(cmdr_fs::dir_read::read_dir(&dst).expect("list dst").count());
             state.locked_sources.answer(LockedSourcesAnswer::MoveAnyway);
         });
     }

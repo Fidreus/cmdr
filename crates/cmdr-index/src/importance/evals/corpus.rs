@@ -294,7 +294,7 @@ const LABELS_SUFFIX: &str = ".labels.json";
 /// when there's ground truth to score against. A missing dir yields an empty vec
 /// (the committed suite stays green with no corpus present).
 pub fn load_corpus_scenarios(dir: &Path) -> Vec<Scenario> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return Vec::new();
     };
     let mut scenarios = Vec::new();

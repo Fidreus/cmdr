@@ -693,7 +693,7 @@ async fn a_rename_placeholder_someone_wrote_into_is_never_cleared() {
         Some(THEIRS),
         "❗ what they wrote into the name stays"
     );
-    let leftovers: Vec<String> = std::fs::read_dir(dest_dir.path())
+    let leftovers: Vec<String> = cmdr_fs::dir_read::read_dir(dest_dir.path())
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .filter(|n| n.contains(".cmdr-tmp-"))

@@ -1396,21 +1396,21 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} 在 Cmdr 往它拷贝了 {done} 个文件（共 {total} 个）之后断开了连接。你的原文件都还在原处，没有被动过，所以什么都没丢失。",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, =1 {{volumeName} 断开了连接，这时 Cmdr 已往它拷贝了 {done} 个文件（共 # 个）。你的原文件还在原处，没有被动过，所以什么都没丢失。} other {{volumeName} 断开了连接，这时 Cmdr 已往它拷贝了 {done} 个文件（共 # 个）。你的原文件都还在原处，没有被动过，所以什么都没丢失。}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "d2310de"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "{volumeName} 在 Cmdr 完成这次移动之前断开了连接，所以你的文件都还在 {counterpart} 上。",
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "sourceHash": "7da0918"
   },
-  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} 在 Cmdr 往 {counterpart} 拷贝了 {done} 个文件（共 {total} 个）之后断开了连接。其余的都还在这个驱动器上。",
+  "errors.write.deviceDisconnected.sided.source.copy": "{total, plural, other {{volumeName} 断开了连接，这时 Cmdr 已往 {counterpart} 拷贝了 {done} 个文件（共 # 个）。还没拷贝的文件都还在 {volumeName} 上。}}",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "33d82bb"
   },
-  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} 在 Cmdr 往 {counterpart} 移动了 {done} 个文件（共 {total} 个）之后断开了连接。其余的都还在这个驱动器上。",
+  "errors.write.deviceDisconnected.sided.source.move": "{total, plural, other {{volumeName} 断开了连接，这时 Cmdr 已往 {counterpart} 移动了 {done} 个文件（共 # 个）。还没移动的文件都还在 {volumeName} 上。}}",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "d5cb775"
   },
   "errors.write.moveNotConfirmed.title": "无法确认这次移动",
   "@errors.write.moveNotConfirmed.title": {
@@ -1704,37 +1704,37 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {你选中的项目里有 {count} 个，macOS 不让 Cmdr 碰。} windows {你选中的项目里有 {count} 个，Windows 不让 Cmdr 碰。} other {你选中的项目里有 {count} 个，Cmdr 没有权限碰。}}",
+  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {{count, plural, other {macOS 不让 Cmdr 碰 # 个项目。}}} windows {{count, plural, other {Windows 不让 Cmdr 碰 # 个项目。}}} other {{count, plural, other {Cmdr 没有权限碰 # 个项目。}}}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "9040546"
   },
-  "errors.write.trashRefused.message.locked": "你选中的项目里有 {count} 个已锁定，macOS 不移动已锁定的项目，所以它们留在了原处。",
+  "errors.write.trashRefused.message.locked": "{count, plural, other {macOS 不移动已锁定的项目，所以有 # 个项目留在了原处。}}",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "df10ebf"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "你选中的项目里有 {count} 个，Cmdr 没有权限修改它们所在的文件夹，所以它们留在了原处。",
+  "errors.write.trashRefused.message.folderNotWritable": "{count, plural, other {Cmdr 没有权限修改 # 个项目所在的文件夹，所以项目留在了原处。}}",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "3c73124"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {你选中的项目里有 {count} 个属于这台 Mac 上的另一个账户，而它们所在的文件夹只允许项目的所有者移动它。} windows {你选中的项目里有 {count} 个属于这台电脑上的另一个账户，而它们所在的文件夹只允许项目的所有者移动它。} other {你选中的项目里有 {count} 个属于这台电脑上的另一个账户，而它们所在的文件夹只允许项目的所有者移动它。}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {{count, plural, other {这台 Mac 上的另一个账户拥有 # 个项目，而项目所在的文件夹只允许项目的所有者移动它。}}} windows {{count, plural, other {这台电脑上的另一个账户拥有 # 个项目，而项目所在的文件夹只允许项目的所有者移动它。}}} other {{count, plural, other {这台电脑上的另一个账户拥有 # 个项目，而项目所在的文件夹只允许项目的所有者移动它。}}}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "2ad40cf"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {你选中的项目里有 {count} 个，因为这个驱动器上的回收站不让 Cmdr 放入任何东西，所以它们留在了原处。} other {你选中的项目里有 {count} 个，因为这个驱动器上的废纸篓不让 Cmdr 放入任何东西，所以它们留在了原处。}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, other {这个驱动器上的回收站不让 Cmdr 放入任何东西，所以有 # 个项目留在了原处。}}} other {{count, plural, other {这个驱动器上的废纸篓不让 Cmdr 放入任何东西，所以有 # 个项目留在了原处。}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "f312676"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {你选中的项目里有 {count} 个，macOS 找不到对应的废纸篓。} windows {你选中的项目里有 {count} 个，Windows 找不到对应的回收站。} other {你选中的项目里有 {count} 个，Cmdr 找不到对应的回收站。}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {{count, plural, other {macOS 找不到废纸篓来存放 # 个项目。}}} windows {{count, plural, other {Windows 找不到回收站来存放 # 个项目。}}} other {{count, plural, other {Cmdr 找不到回收站来存放 # 个项目。}}}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "fe7b856"
   },
-  "errors.write.trashRefused.message.inUse": "你选中的项目里有 {count} 个，另一个 App 正开着它们，所以它们留在了原处。",
+  "errors.write.trashRefused.message.inUse": "{count, plural, other {有 # 个项目正被另一个 App 打开着，所以留在了原处。}}",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "4768e4e"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {你选中的项目里有 {count} 个，macOS 没有移到废纸篓。} windows {你选中的项目里有 {count} 个，Windows 没有移到回收站。} other {你选中的项目里有 {count} 个，Cmdr 没能移到回收站。}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {{count, plural, other {macOS 拒绝把 # 个项目移到废纸篓。}}} windows {{count, plural, other {Windows 拒绝把 # 个项目移到回收站。}}} other {{count, plural, other {Cmdr 没能把 # 个项目移到回收站。}}}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "993e872"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {这些项目可能放在 macOS 自己留着的地方。Finder 有时还是能移动它们，因为它可以问你要密码。} windows {这些项目可能放在 Windows 自己留着的地方。文件资源管理器有时还是能移动它们，因为它可以请求管理员权限。} other {这些项目可能放在只有管理员才能更改的地方。请检查文件夹的权限，或问问管理这台电脑的人。}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1832,9 +1832,9 @@
   "@errors.write.permissionDenied.message.delete": {
     "sourceHash": "0c03fc4"
   },
-  "errors.write.permissionDenied.deletedSoFar": "Cmdr 停下来时已经删除了 {done} 个文件（共 {total} 个）。",
+  "errors.write.permissionDenied.deletedSoFar": "{total, plural, other {Cmdr 停下来时已经删除了 {done} 个文件（共 # 个）。}}",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "1c666fe"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {你没有权限在这里把文件移到回收站。} other {你没有权限在这里把文件移到废纸篓。}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1920,9 +1920,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "有 {count} 个文件太大，无法存入这个驱动器。驱动器采用 FAT32 格式，无法存储大于 {maxSize} 的文件。",
+  "errors.write.filesTooLargeForFilesystem.message.many": "{count, plural, other {有 # 个文件太大，无法存入这个驱动器。这个驱动器采用 FAT32 格式，无法存储大于 {maxSize} 的文件。}}",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "5932ebc"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "若要存储这么大的文件，请改用 exFAT 格式的驱动器，它没有这个限制。",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2027,6 +2027,18 @@
   "errors.write.archiveMissingPart.suggestion": "把 {part} 放回其他分卷旁边，然后再试一次。",
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
+  },
+  "errors.write.archiveEntryDamaged.title": "这个压缩文件里有一个文件已损坏",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr 无法解压“{path}”，因为这个文件在压缩文件里的数据已损坏。",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "再试一次也不会有变化。换一份新的压缩文件：重新下载一次，或者向发送者要一份新的。最常见的原因是下载中途被打断。",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
   },
   "errors.write.sourceInColdStorage.title": "这个文件已存档",
   "@errors.write.sourceInColdStorage.title": {
@@ -2212,9 +2224,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "有几个文件夹占了你 {count} 个文件的名字，所以这些文件现在都换了名字。什么都没被扔掉；下面的技术详情里每一个都列出来了。",
+  "errors.write.originalsKeptAside.message.many": "{count, plural, other {你有 # 个文件的名字被文件夹占了，所以这些文件现在换了新名字。什么都没被扔掉；下面的技术详情里每一个都列出来了。}}",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "f30c3da"
   },
   "errors.write.originalsKeptAside.suggestion.one": "打开 {keptAt} 看一下。等你把那个文件夹挪开，就可以把文件的名字改回来。",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2223,6 +2235,22 @@
   "errors.write.originalsKeptAside.suggestion.many": "下面的详情里写了每个文件在哪儿。等你把那些文件夹挪开，就可以把名字都改回来。",
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Cmdr 替换 {path} 时连接断开了，所以你的原文件现在在 {keptAt}。什么都没被扔掉。",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, other {Cmdr 替换 # 个文件时连接断开了，所以原文件现在用的是临时名字。什么都没被扔掉；下面的技术详情里每一个都列出来了。}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "下次连上这个共享时，Cmdr 会自己把原文件放回原处。现在就想看看的话，打开 {keptAt}。",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "下次连上这个共享时，Cmdr 会自己把原文件放回原处。现在就想看看的话，下面的技术详情里写了每个文件在哪儿。",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
   },
   "errors.write.sourceNotRemoved.title": "副本已经到了，但原文件还在原处",
   "@errors.write.sourceNotRemoved.title": {
@@ -2240,17 +2268,17 @@
   "@errors.write.newFilesKept.landing.one": {
     "sourceHash": "ae7aea2"
   },
-  "errors.write.newFilesKept.landing.many": "有 {count} 个完整的文件暂时用着临时名称，在 {volumeName} 上等待。Cmdr 下次连接到 {volumeName} 时，会给每个文件换上正式的名称。",
+  "errors.write.newFilesKept.landing.many": "{count, plural, other {有 # 个完整的文件暂时用着临时名称，在 {volumeName} 上等待。Cmdr 下次连接到 {volumeName} 时，会给每个文件换上正式的名称。}}",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "c7c06a7"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr 已把一个完整的新文件保存到 {volumeName} 上，名为 {name}，因为这个文件没能用上正式的名称。先看看这个文件，再把它改成你想要的名字。",
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "4c10d90"
   },
-  "errors.write.newFilesKept.rescued.many": "Cmdr 已把 {count} 个完整的新文件保存到 {volumeName} 上，名称里带有“(recovered)”，因为这些文件没能用上正式的名称。先看看这些文件，再把它们改成你想要的名字。",
+  "errors.write.newFilesKept.rescued.many": "{count, plural, other {Cmdr 已把 # 个完整的新文件保存到 {volumeName} 上，名称里都带有“(recovered)”，因为这些文件没能用上正式的名称。先看看这些文件，再把它们改成你想要的名字。}}",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "1200dc7"
   },
   "errors.write.fallback.title.copy": "无法拷贝",
   "@errors.write.fallback.title.copy": {
@@ -2404,6 +2432,10 @@
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
   },
+  "errors.volume.archiveDamaged": "这个压缩文件已损坏，所以 Cmdr 读不到里面的内容。试试换一份新的副本。",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
+  },
   "errors.volume.nestedArchive": "“{path}”是套在另一个压缩文件里的压缩文件，Cmdr 还不能打开这类压缩文件。",
   "@errors.volume.nestedArchive": {
     "sourceHash": "d648960"
@@ -2552,9 +2584,9 @@
   "@errors.eject.unmountRefusedByProcess": {
     "sourceHash": "a1a2c6d"
   },
-  "errors.eject.unmountRefusedByProcesses": "有 {countText} 个进程还在使用那里的某些内容，分别是 {processes}。（Cmdr 拿不到 App 名称，只有进程名。）",
+  "errors.eject.unmountRefusedByProcesses": "{count, plural, other {有 # 个进程还在使用那里的某些内容，分别是 {processes}。（Cmdr 拿不到 App 名称，只有进程名。）}}",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "1ca3022"
   },
   "errors.eject.otherProcesses": "其他进程",
   "@errors.eject.otherProcesses": {

@@ -45,7 +45,7 @@
     import SmbLinkConsentDialog from '../network/SmbLinkConsentDialog.svelte'
     import ErrorPane from './alt-views/ErrorPane.svelte'
     import ListingStalledView from './alt-views/ListingStalledView.svelte'
-    import type { ListingPhase, StalledOn } from '#lib/ipc/bindings.js'
+    import type { ListingPhase, NfsMountSource, StalledOn } from '#lib/ipc/bindings.js'
     import VolumeUnreachableBanner from './alt-views/VolumeUnreachableBanner.svelte'
     import SearchResultsView from './search-results/SearchResultsView.svelte'
     import type {
@@ -196,6 +196,11 @@
         /** Called when user clicks "Open home folder" on the unreachable banner or the error screen */
         onOpenHome?: () => void
         /**
+         * "Connect through Servers" on an NFS server-refusal screen: this pane to the Servers
+         * list, and the add sheet on the server the mount table named (`null`: none).
+         */
+        onConnectThroughServers?: (server: NfsMountSource | null) => void
+        /**
          * Whether this pane's active tab can walk back in history. Drives the error
          * screen's "Go back" button, which stays hidden when `nav.back` would no-op
          * (a first-paint error: history isn't persisted across sessions).
@@ -245,6 +250,7 @@
         unreachable = null,
         onRetryUnreachable,
         onOpenHome,
+        onConnectThroughServers,
         canGoBack = false,
         onGoBack,
         onCommand,
@@ -2273,6 +2279,7 @@
                 onReviewLinkConsent={() => {
                     linkConsentPair = friendlyError?.linkConsent ?? null
                 }}
+                {onConnectThroughServers}
                 {isFocused}
             />
             {#if linkConsentPair}

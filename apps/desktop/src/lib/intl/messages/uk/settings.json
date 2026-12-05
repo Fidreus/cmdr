@@ -698,9 +698,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Готово — шукайте свої фото за описом.",
+  "settings.mediaIndex.clip.ready": "Готово. Шукайте свої фото, описуючи їх.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Незабаром.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1300,7 +1300,19 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
-  "settings.aboutThis.aiVerdict.label": "Коментар ШІ в «Розкажи про це»",
+  "settings.ai.localUnloadWhenIdle.label": "Вивантажувати модель під час бездіяльності",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Звільняє памʼять моделі після пʼяти хвилин без використання ШІ. Під час вашого наступного запиту модель знову завантажиться, на це піде кілька секунд.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "RAM, оперативна памʼять, простій, бездіяльність, вивантаження, звільнити, сон, батарея, локальна, економія",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
+  "settings.aboutThis.aiVerdict.label": "Коментар ШІ в «Розкажіть про це»",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
   },
@@ -1457,9 +1469,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr виявляє телефони Android, пристрої Kindle і камери, підʼєднані USB-кабелем, щоб ви могли переглядати й передавати файли. На Android пошукайте щось на кшталт «Налаштування» > «Налаштування USB»; «Android Auto» теж підходить. Залежить від пристрою.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr виявляє телефони Android, пристрої Kindle і камери, підʼєднані USB-кабелем, щоб ви могли переглядати й передавати файли. На Android пошукайте щось на кшталт «Налаштування» > «Параметри USB» і виберіть «Передавання файлів» (на деяких телефонах: «Передавання файлів / Android Auto»). Залежить від пристрою.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "На телефоні виберіть для USB-зʼєднання «Передавання файлів» або подібний режим.",
   "@settings.fileOperations.mtpEnabled.summary": {
@@ -1568,6 +1580,10 @@
   "settings.viewer.showTextCursor.keywords": "каретка, курсор вставлення, блимання, вибір, текст, клавіатура",
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
+  },
+  "settings.viewer.searchCaseSensitive.label": "Пошук у переглядачі з урахуванням регістру",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "sourceHash": "76e3ed3"
   },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Увімкнути сервер MCP} other {Увімкнути сервер MCP}}",
   "@settings.developer.mcpEnabled.label": {
@@ -2485,11 +2501,11 @@
   "@settings.behavior.adbHintDismissed.keywords": {
     "sourceHash": "c520d8c"
   },
-  "settings.aboutThis.aiHintDismissed.label": "Не показувати підказку ШІ в «Розкажи про це»",
+  "settings.aboutThis.aiHintDismissed.label": "Не показувати підказку ШІ в «Розкажіть про це»",
   "@settings.aboutThis.aiHintDismissed.label": {
     "sourceHash": "fd81e08"
   },
-  "settings.aboutThis.aiHintDismissed.description": "Коли ШІ вимкнено або ще не налаштовано, картка «Розкажи про це» показує під кнопками рядок про те, що ШІ додає глибший аналіз. Якщо закрити цей рядок кнопкою ×, цей параметр увімкнеться. Вимкніть його, щоб знову бачити рядок.",
+  "settings.aboutThis.aiHintDismissed.description": "Коли ШІ вимкнено або ще не налаштовано, картка «Розкажіть про це» показує під кнопками рядок про те, що ШІ додає глибший аналіз. Якщо закрити цей рядок кнопкою ×, цей параметр увімкнеться. Вимкніть його, щоб знову бачити рядок.",
   "@settings.aboutThis.aiHintDismissed.description": {
     "sourceHash": "7141d88"
   },

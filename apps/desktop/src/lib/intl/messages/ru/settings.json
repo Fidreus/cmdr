@@ -698,9 +698,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Готово — ищите фотографии по описанию.",
+  "settings.mediaIndex.clip.ready": "Готово. Ищите фотографии, описывая их.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Уже скоро.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1300,6 +1300,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "Выгружать модель при бездействии",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Освобождает память модели после пяти минут без использования ИИ. При следующем запросе модель снова загрузится, это займет несколько секунд.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "ОЗУ, оперативная память, простой, бездействие, выгрузка, освободить, сон, батарея, локальная, экономия",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "Комментарий ИИ в карточке «Расскажите об этом»",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1457,9 +1469,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr обнаруживает телефоны Android, Kindle и камеры, подключенные USB-кабелем, чтобы вы могли просматривать и передавать файлы. На Android поищите что-то вроде «Настройки > Настройки USB»; подойдет и «Android Auto». Зависит от устройства.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr обнаруживает телефоны Android, Kindle и камеры, подключенные USB-кабелем, чтобы вы могли просматривать и передавать файлы. На Android поищите что-то вроде «Настройки > Настройки USB» и выберите «Передача файлов» (на некоторых телефонах это «Передача файлов / Android Auto»). Зависит от устройства.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "На телефоне выберите для USB-подключения режим «Передача файлов» или похожий.",
   "@settings.fileOperations.mtpEnabled.summary": {
@@ -1568,6 +1580,10 @@
   "settings.viewer.showTextCursor.keywords": "окно просмотра, просмотр, курсор, каретка, текст, точка вставки, мигание, выделение",
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
+  },
+  "settings.viewer.searchCaseSensitive.label": "Поиск в окне просмотра с учетом регистра",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "sourceHash": "76e3ed3"
   },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Включить сервер MCP} other {Включить сервер MCP}}",
   "@settings.developer.mcpEnabled.label": {

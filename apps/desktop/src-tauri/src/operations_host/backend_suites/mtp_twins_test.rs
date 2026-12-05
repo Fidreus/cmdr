@@ -27,7 +27,7 @@ const REPORT: &str = "Quarterly report: Q4 2025 placeholder content.\n";
 
 /// What every file in `dir` whose name starts with `notes` holds.
 fn notes_landed_in(dir: &Path) -> BTreeSet<String> {
-    std::fs::read_dir(dir)
+    cmdr_fs::dir_read::read_dir(dir)
         .unwrap_or_else(|e| panic!("reading {}: {e}", dir.display()))
         .map(|entry| entry.expect("a readable entry").path())
         .filter(|path| {

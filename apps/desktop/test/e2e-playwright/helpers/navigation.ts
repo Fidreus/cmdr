@@ -44,7 +44,7 @@ export async function navigateToRoute(tauriPage: PageLike, path: string): Promis
  */
 export async function executeViaCommandPalette(tauriPage: PageLike, query: string): Promise<void> {
   await tauriPage.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', {
-        key: 'p', ctrlKey: ${String(CTRL_OR_META === 'Control')}, metaKey: ${String(CTRL_OR_META === 'Meta')}, shiftKey: true, bubbles: true
+        key: 'p', ctrlKey: ${String(CTRL_OR_META === 'Control')}, metaKey: ${String(CTRL_OR_META === 'Meta')}, shiftKey: true, bubbles: true, cancelable: true
     }))`)
   await tauriPage.waitForSelector('.palette-overlay', 5000)
   await tauriPage.fill('.palette-overlay input.text-field-control', query)

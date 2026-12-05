@@ -53,7 +53,7 @@ fn volume_uuid_for_mount(mount_path: &str) -> Option<String> {
     // `/proc/mounts` may name the device through a symlink (`/dev/disk/by-label/…`)
     // while `by-uuid` links to the real node, so compare canonicalized paths.
     let device_node = std::fs::canonicalize(&device.device).ok()?;
-    for entry in std::fs::read_dir("/dev/disk/by-uuid").ok()?.flatten() {
+    for entry in cmdr_fs::dir_read::read_dir("/dev/disk/by-uuid").ok()?.flatten() {
         if std::fs::canonicalize(entry.path()).is_ok_and(|target| target == device_node) {
             return entry.file_name().to_str().map(str::to_string);
         }

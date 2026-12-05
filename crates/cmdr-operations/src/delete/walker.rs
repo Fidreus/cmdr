@@ -1,4 +1,4 @@
-//! The local-FS delete: a `walkdir`-style scan, then `fs::remove_*` per entry.
+//! The local-FS delete: a depth-first scan, then `fs::remove_*` per entry.
 //! The volume-aware twin is `volume_walker.rs`.
 
 use std::fs;

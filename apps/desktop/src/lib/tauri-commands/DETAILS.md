@@ -19,11 +19,12 @@ commands, and notable non-obvious placements.
 - **`native-paths.ts`**: the one door from native path text to app text (#1311): `onAppPathDragDrop` (the webview's
   drag-drop events, `enter` and `drop` paths crossed, events kept in OS order through one promise queue, positions in
   CSS pixels: Windows reports physical ones, divided by `devicePixelRatio`; on Windows it also hears Cmdr's own drop
-  target's `native-drag-drop`, whose paths arrive crossed, `../file-explorer/drag/DETAILS.md` § Windows),
-  `pickOneAsAppPath` (`plugin-dialog`'s `open` for one item), and `chooseSaveTarget` (`save`, typed `cancelled` /
-  `chosen` / `refused`). All cross through `commands.appPathsFromNative` (`src-tauri/src/commands/native_paths.rs`); a
-  path no app path names comes back counted in `refused`, ❌ never as native text. `no-restricted-imports` sends new
-  callers here; an OS-only path (the adb binary, an SFTP key file, a macOS `.app`) opts out with a reasoned disable.
+  target's `native-drag-drop`, whose paths arrive crossed, `../file-explorer/drag/DETAILS.md` § Windows; a path the drag
+  lists twice arrives once, since some apps' drags repeat items, cr#141), `pickOneAsAppPath` (`plugin-dialog`'s `open`
+  for one item), and `chooseSaveTarget` (`save`, typed `cancelled` / `chosen` / `refused`). All cross through
+  `commands.appPathsFromNative` (`src-tauri/src/commands/native_paths.rs`); a path no app path names comes back counted
+  in `refused`, ❌ never as native text. `no-restricted-imports` sends new callers here; an OS-only path (the adb
+  binary, an SFTP key file, a macOS `.app`) opts out with a reasoned disable.
 - **`file-listing.ts`**: virtual-scroll listing API, the revision-checked selection reads `getSelectionSnapshot` (atomic
   selected paths and counts) and `getSelectionEntries` (full entries, for delete), the only way a selection's row
   numbers reach the backend (pane protocol in `../file-explorer/pane/DETAILS.md` § Compare directories), `getFileBeside`
@@ -66,7 +67,9 @@ commands, and notable non-obvious placements.
   resolves to its typed refusal, which only reaches a log.
 - **`favorites.ts`**: user-editable switcher favorites: `addFavorite`, `removeFavorite`, `renameFavorite`,
   `reorderFavorites`, plus `stripFavoritePrefix` (recover the bare id from a `fav-…` switcher id). Listing rides
-  `listVolumes` / `volumes-changed`; there's no `listFavorites`.
+  `listVolumes` / `volumes-changed`; there's no `listFavorites`. Also the picker letters' two setters,
+  `setFavoriteShortcut` and `setVolumeShortcut` (any non-favorite row, by volume id); the letters themselves ride the
+  same listing as its `shortcuts` map.
 - **`icons.ts`**: icon fetching (`getIcons`, `getCustomFolderIconIds`, `refreshDirectoryIcons`) and cache invalidation.
 - **`app-state.ts`**: MCP pane state, dialog open/close tracking, menu context, view settings, `showMainWindow`,
   child-window rect persistence (`get/setChildWindowRect`), `updateMenuAccelerator`.

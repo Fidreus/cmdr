@@ -503,7 +503,7 @@ fn sight(path: String, reported_by_netfs: bool) -> MountSighting {
 /// `starts_with` between the two spellings of `café` never matches and leaves a
 /// mounted share looking unmounted.
 fn volumes_named_like(share: &str) -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir("/Volumes") else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir("/Volumes") else {
         return Vec::new();
     };
     let prefix = folded(share);

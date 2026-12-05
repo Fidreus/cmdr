@@ -58,6 +58,19 @@ pub trait OperationVolumes: VolumeLookup {
     /// the reconnect: it returns at once and hands real work to a task.
     fn on_volume_arrival(&self, listener: Box<dyn Fn(&str) + Send + Sync>);
 
+    /// Tells `listener` whenever a pane starts listing a folder: the volume's
+    /// id and the folder, as the pane addressed it. The ledger settles the
+    /// originals set aside, and edits landing, waiting there (`in_flight_listeners.rs`). A host without
+    /// panes never calls it.
+    ///
+    /// ❗ The listener runs INSIDE the listing's start: it returns at once and
+    /// hands real work to a task.
+    #[allow(
+        clippy::type_complexity,
+        reason = "the same boxed-listener shape as `on_volume_arrival`, one arg wider; a public alias would widen the crate surface for one seam"
+    )]
+    fn on_folder_listed(&self, _listener: Box<dyn Fn(&str, &AppPath) + Send + Sync>) {}
+
     /// Why nothing is registered under `volume_id`. Ask it only after a lookup
     /// came back empty: it doesn't consult the registry. ❗ Asking never dials.
     fn unregistered<'a>(&'a self, volume_id: &'a str) -> VolumeAnswer<'a, UnregisteredVolume>;

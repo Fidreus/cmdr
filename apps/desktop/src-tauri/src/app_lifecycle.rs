@@ -45,7 +45,8 @@ pub(crate) fn quit_through_gate<R: tauri::Runtime>(app: &AppHandle<R>) -> quit::
 
 /// Per-window signals: focus re-checks the FDA gate, closing the main window quits
 /// the app through the quit gate, closing a child window runs its animated, WebKit-safe
-/// close, and a destroyed viewer window frees its session.
+/// close, a viewer's move or resize records the shared viewer frame, and a destroyed viewer
+/// window frees its session.
 pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
     // Main-window focus re-checks the FDA gate so the Downloads
     // watcher starts/stops on transitions. Covers the "user
@@ -84,6 +85,12 @@ pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
     {
         api.prevent_close();
         child_window_lifecycle::close(window.app_handle(), window.label());
+    }
+    // A viewer's frame persists across launches, shared by every viewer (#1604).
+    if let tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) = event
+        && crate::child_window_state::is_viewer_label(window.label())
+    {
+        crate::child_window_state::record_viewer_frame(window);
     }
     if let tauri::WindowEvent::Destroyed = event
         && child_window_lifecycle::is_child_window(window.label())
@@ -161,6 +168,7 @@ pub fn on_run_event(app: &AppHandle<Wry>, event: tauri::RunEvent) {
             // "Delete all Cmdr data": that would write a fresh state back.
             if !data_wipe::has_wiped() {
                 window_state::save_on_exit(app);
+                crate::child_window_state::save_on_exit(app);
             }
 
             // Stop any live search walk. Coverage stays honest either way

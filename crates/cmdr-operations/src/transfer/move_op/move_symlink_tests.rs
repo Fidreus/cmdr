@@ -99,7 +99,7 @@ fn a_dir_link_child_meeting_a_real_dir_is_skipped_not_merged() {
         "skip: the skipped link stays in the source, still a link"
     );
     assert_eq!(
-        fs::read_dir(dst_dir.join("link")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(dst_dir.join("link")).unwrap().count(),
         0,
         "skip: the destination's real directory stays empty"
     );
@@ -140,7 +140,7 @@ fn a_dir_link_child_meeting_a_real_dir_lands_aside_on_rename() {
         "rename: and still points where it always did"
     );
     assert_eq!(
-        fs::read_dir(dst_dir.join("link")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(dst_dir.join("link")).unwrap().count(),
         0,
         "rename: the destination's real directory is kept, untouched"
     );
@@ -271,7 +271,7 @@ fn a_top_level_dir_link_meeting_a_real_dir_is_skipped_not_merged() {
     fx.assert_target_untouched("top level");
     assert!(is_link(&source), "the skipped link stays where it is");
     assert_eq!(
-        fs::read_dir(fx.dst_root.join("link")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(fx.dst_root.join("link")).unwrap().count(),
         0,
         "the destination's real directory stays empty"
     );
@@ -299,7 +299,7 @@ fn a_staged_dir_link_meeting_a_real_dir_is_skipped_not_merged() {
     fx.assert_target_untouched("staged");
     assert!(is_link(&source), "the skipped link keeps its original");
     assert_eq!(
-        fs::read_dir(fx.dst_root.join("link")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(fx.dst_root.join("link")).unwrap().count(),
         0,
         "the destination's real directory stays empty"
     );

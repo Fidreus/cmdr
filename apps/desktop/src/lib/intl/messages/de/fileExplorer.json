@@ -229,6 +229,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "Über „Server“ verbinden",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "SMB-Einstellungen öffnen",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
@@ -1930,9 +1934,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "„..“ hat dich zu den Freigaben von {server} gebracht. Soll der oberste Ordner der Freigabe lieber wie ein oberster Ordner aussehen, schalte „..“ hier aus. Du kannst das jederzeit im Menü der Freigabe in der Volume-Auswahl ändern.",
+  "fileExplorer.shareParentRow.hint": "„..“ hat dich zu den Freigaben von {server} gebracht. Du willst „..“ hier nicht? Schalte es unten aus oder jederzeit im Menü der Freigabe in der Volume-Auswahl.",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "Für diese Freigabe deaktivieren",
   "@fileExplorer.shareParentRow.turnOffForShare": {

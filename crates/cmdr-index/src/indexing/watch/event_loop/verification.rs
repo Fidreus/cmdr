@@ -358,7 +358,7 @@ fn verify_affected_dirs_with(affected_paths: &HashSet<String>, writer: &IndexWri
         // entire listing of a directory that merely went unreadable. A directory the
         // user really deleted still loses its rows, from its PARENT's pass, whose
         // listing genuinely stops mentioning it.
-        let read_dir = match std::fs::read_dir(parent_path) {
+        let read_dir = match cmdr_fs::dir_read::read_dir(parent_path) {
             Ok(rd) => rd,
             Err(_) => continue,
         };

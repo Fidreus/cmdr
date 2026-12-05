@@ -250,7 +250,7 @@ fn make_fixtures(target: &Target) {
     let src = target.local.join("src");
     if !src.join(".ready").exists() {
         say("making the local fixtures");
-        let _ = std::fs::remove_dir_all(&src);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&src);
         std::fs::create_dir_all(src.join("small")).expect("local small");
         let random = |bytes: usize| -> Vec<u8> {
             let mut buf = vec![0u8; bytes];
@@ -284,7 +284,7 @@ impl Side {
 /// `(files, dirs)` under `dir`, through the mount: `readdir` plus `lstat`.
 fn walk(dir: &Path) -> (usize, usize) {
     let mut counts = (0, 0);
-    for entry in std::fs::read_dir(dir).expect("readdir") {
+    for entry in cmdr_fs::dir_read::read_dir(dir).expect("readdir") {
         let entry = entry.expect("entry");
         let meta = std::fs::symlink_metadata(entry.path()).expect("lstat");
         if meta.is_dir() {
@@ -494,7 +494,7 @@ async fn measure(
         _ => {}
     }
     if scenario.starts_with("download") {
-        std::fs::remove_dir_all(&local_dest).expect("local cleanup");
+        cmdr_fs::dir_read::remove_dir_all(&local_dest).expect("local cleanup");
     }
     target.server("rm -rf work && mkdir work");
     (took, volume)
@@ -584,7 +584,7 @@ pub(crate) fn main() {
         run(Command::new(&target.server_shell[0])
             .args(&target.server_shell[1..])
             .arg(format!("rm -rf {}/{ROOT}", target.server_share_path)));
-        let _ = std::fs::remove_dir_all(target.local.join("src"));
+        let _ = cmdr_fs::dir_read::remove_dir_all(target.local.join("src"));
         say("removed the fixtures");
     }
 }

@@ -4917,7 +4917,7 @@
     "chosen": "USB 偏好設定",
     "confidence": "high",
     "sources": "AOSP packages/apps/Settings res/values-zh-rTW/strings.xml usb_preference → USB 偏好設定, settings_label → 設定, usb_use_file_transfers → 檔案傳輸 (aosp-mirror main, 2026-11-18)",
-    "note": "Android phone label quoted in settings.fileOperations.mtpEnabled.description: 「設定 > USB 偏好設定」."
+    "note": "Android phone label quoted in settings.fileOperations.mtpEnabled.description: 「設定 > USB 偏好設定」 (AOSP values-zh-rTW usb_preference), with the mode 「檔案傳輸」 (usb_use_file_transfers); the OEM 「檔案傳輸 / Android Auto」 is composed, not AOSP."
   },
   "mac-os-extended": {
     "chosen": "Mac OS 擴充格式",
@@ -5035,5 +5035,24 @@
         "why": "the catalog's word for a place on disk (location, a path's 位置), so a photo's 位置 reads as where the file is stored"
       }
     ]
+  },
+  "idle": {
+    "chosen": "閒置",
+    "accept": ["未使用", "閒下來"],
+    "forms": "the model unused for a while → 閒置時; a device or the user → 閒下來 (casual)",
+    "confidence": "high",
+    "sources": "MS terminology zh-Hant (idle → 閒置, idle time → 閒置時間); Thunar zh-TW (閒置裝置); KDE kwalletd6 zh-TW (閒置的錢包); GNOME keywords zh-TW (閒置)"
+  },
+  "http-header": {
+    "chosen": "標頭",
+    "forms": "自訂標頭; 標頭名稱 / 標頭值",
+    "avoid": [
+      {
+        "form": "標題",
+        "why": "a heading or title; MS lists it for the document sense"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft terminology (zh-Hant/microsoft-terminology/CHINESE (TRADITIONAL).tbx: HTTP header → HTTP 標頭, HKG and TWN)"
   }
 }

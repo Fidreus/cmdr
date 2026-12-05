@@ -2,7 +2,8 @@
 
 Generic key-value secret storage with pluggable backends. The trait stores opaque `&[u8]` / `Vec<u8>`; callers own
 their serialization. Consumers: `network/keychain.rs` (SMB creds, `username\0password` under `smb://server/share` keys),
-`ai/api_keys.rs` (cloud AI API keys, raw UTF-8 under `ai.apiKey.<provider>` keys), and `licensing/key_storage.rs` (the
+`ai/api_keys.rs` (cloud AI API keys, raw UTF-8 under `ai.apiKey.<provider>` keys), `ai/custom_headers/` (gateway
+headers, JSON under `ai.customHeaders.<provider>`), and `licensing/key_storage.rs` (the
 license key and short code, JSON under `license.key`). `data_wipe/` lists (`keys`) and deletes them all.
 
 ## Module map

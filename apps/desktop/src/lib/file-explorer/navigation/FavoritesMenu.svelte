@@ -9,10 +9,10 @@
      * and ⌥↑/⌥↓ reorder), keyboard-vs-pointer mode, drag, focus, and placement. This
      * component owns the two keys that swap menus; the rows come from
      * `favorites-menu.svelte.ts`, and a favorite row's label and shortcut field from
-     * `FavoriteRowLabel` / `FavoriteShortcutField`, which the switcher shares.
+     * `FavoriteRowLabel` / `RowShortcutField`, which the switcher shares.
      */
     import { onDestroy } from 'svelte'
-    import { getVolumes } from '#lib/stores/volume-store.svelte.js'
+    import { getRowShortcuts, getVolumes } from '#lib/stores/volume-store.svelte.js'
     import { getCachedIcon, iconCacheVersion } from '#lib/icon-cache.js'
     import { dependOn } from '#lib/utils/reactivity.js'
     import { eventMatchesCommand } from '#lib/shortcuts/index.js'
@@ -25,7 +25,8 @@
     import { chooserCommandFor, otherChooserCommandFor } from './header-menu-keys'
     import type { VolumeChangePayload } from '../pane/types'
     import FavoriteRowLabel from './FavoriteRowLabel.svelte'
-    import FavoriteShortcutField from './FavoriteShortcutField.svelte'
+    import RowShortcutField from './RowShortcutField.svelte'
+    import { createRowLetters } from './row-letters.svelte'
     import { createFavoritesMenu, FAVORITES_SECTION_ID, type FavoritesRow } from './favorites-menu.svelte'
     import { reportFavoritesMenuOpened, type FavoritesMenuOpenTrigger } from './favorites-analytics'
 
@@ -71,6 +72,8 @@
         return getCachedIcon('dir')
     })
 
+    const letters = createRowLetters({ getLetters: () => getRowShortcuts(), getInputRef: () => shortcutInputRef })
+
     const favorites = createFavoritesMenu({
         getVolumes: () => getVolumes(),
         getPaneId: () => paneId,
@@ -78,7 +81,7 @@
         getPaneCurrentPath: () => currentPath,
         getDirIconFallback: () => dirIconFallback,
         getRenameInputRef: () => renameInputRef,
-        getShortcutInputRef: () => shortcutInputRef,
+        letters,
         go: (target) => { onVolumeChange?.(target) },
     })
 
@@ -174,7 +177,7 @@
     {#snippet trailing(ctx: MenuRowContext<FavoritesRow>)}
         {@const row = ctx.item.data}
         {#if row?.kind === 'favorite'}
-            <FavoriteShortcutField {favorites} volume={row.volume} bind:shortcutInput={shortcutInputRef} />
+            <RowShortcutField {letters} rowId={row.volume.id} name={row.volume.name} bind:shortcutInput={shortcutInputRef} />
         {/if}
     {/snippet}
 </Menu>

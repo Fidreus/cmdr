@@ -18,13 +18,21 @@ import {
   cloudAiHostVerdicts,
   deleteAiApiKey,
   getAiApiKeyStatus,
+  getAiCustomHeadersStatus,
   saveAiApiKey,
+  saveAiCustomHeaders,
 } from '#lib/tauri-commands/index.js'
-import type { AiConnectionProblem, ManagedAiRefusal } from '#lib/ipc/bindings.js'
+import type {
+  AiConnectionProblem,
+  CustomHeaderProblem,
+  CustomHeadersStatus,
+  ManagedAiRefusal,
+} from '#lib/ipc/bindings.js'
 import { computeModelCacheKey, getCachedModels, setCachedModels } from '#lib/settings/ai-model-cache.js'
 import { describeSecretError, type SecretErrorMessage } from '#lib/settings/sections/ai-secret-error.js'
 import { isE2eRun } from '#lib/app-mode.js'
 import { getAppLogger } from '#lib/logging/logger.js'
+import { tString } from '#lib/intl/messages.svelte.js'
 import { providerHasEditableEndpoint } from './provider-setup-plan'
 
 export type ConnectionStatus =
@@ -62,6 +70,28 @@ function statusForProblem(problem: ConnectionProblem): ConnectionStatus {
   }
 }
 
+/**
+ * One custom HTTP header row (an enterprise gateway's), as the endpoint step edits it. A saved
+ * value never comes back from the backend, so a saved row starts with `value: ''` and `kept: true`,
+ * and saving it sends `null` ("keep what's stored under this name"). Typing a value, or renaming
+ * the row, makes it a new value the user has to type.
+ */
+export interface CustomHeaderRow {
+  id: string
+  name: string
+  value: string
+  kept: boolean
+  /** Why the backend refused this row on the last save, for the surface to word. */
+  problem: CustomHeaderProblem | null
+}
+
+/** What the list editor hands back: the rows' ids, names, and typed values. */
+export interface CustomHeaderEdit {
+  id: string
+  name: string
+  value: string
+}
+
 export interface ProviderSetupOptions {
   /** Logger scope, so a warning says which surface it came from. */
   logScope: string
@@ -72,7 +102,8 @@ export interface ProviderSetupOptions {
    */
   onSecretErrorChange?: (error: SecretErrorMessage | null) => void
   /**
-   * Fires after a key lands in, or leaves, the secret store for the CURRENT provider.
+   * Fires after a key or the custom headers land in, or leave, the secret store for the CURRENT
+   * provider.
    * Settings uses it to re-push the AI config; the wizard pushes once, from its own "Next"
    * handler.
    */
@@ -113,6 +144,17 @@ export class ProviderSetupController {
   #keyFingerprint = $state('')
   #model = $state('')
   #baseUrl = $state('')
+
+  /** The custom headers on screen, in order. Only the `byoEndpoint` providers show them. */
+  #headerRows = $state<CustomHeaderRow[]>([])
+  /** The backend's opaque handle for the stored headers; empty when none are stored. */
+  #headersFingerprint = $state('')
+  #headersError = $state<SecretErrorMessage | null>(null)
+  #headerSaveTimer: ReturnType<typeof setTimeout> | null = null
+  #pendingHeaderSave: { providerId: string; rows: CustomHeaderRow[] } | null = null
+  /** Bumped per header save, so only the latest save's answer lands. */
+  #headerSaveSeq = 0
+  #nextHeaderRowId = 0
 
   #status = $state<ConnectionStatus>('idle')
   #problem = $state<ConnectionProblem | null>(null)
@@ -171,6 +213,21 @@ export class ProviderSetupController {
   get secretError(): SecretErrorMessage | null {
     return this.#secretError
   }
+  get headerRows(): CustomHeaderRow[] {
+    return this.#headerRows
+  }
+  /** Why the custom headers couldn't be read or saved (the secret store refused), if it did. */
+  get headersError(): SecretErrorMessage | null {
+    return this.#headersError
+  }
+  /** Whether any custom header is stored for this provider. Stands in for a key (a gateway's). */
+  get hasHeaders(): boolean {
+    return this.#headersFingerprint !== ''
+  }
+  /** Whether this provider takes custom headers: the user's own endpoint does, presets don't. */
+  get supportsCustomHeaders(): boolean {
+    return this.preset?.setup.kind === 'byoEndpoint'
+  }
   /** Which policy rule refuses this endpoint, set exactly while `status` is `managed`. */
   get managedRefusal(): ManagedAiRefusal | null {
     return this.#managedRefusal
@@ -192,7 +249,8 @@ export class ProviderSetupController {
   /** Whether there's enough config to be worth a round trip. */
   get hasCheckableConfig(): boolean {
     const requiresApiKey = this.preset?.requiresApiKey ?? false
-    if (requiresApiKey && !this.#keyIsSet && this.#apiKey === '') return false
+    // A gateway's custom headers stand in for a key (the backend agrees: `CloudCredentials`).
+    if (requiresApiKey && !this.#keyIsSet && this.#apiKey === '' && !this.hasHeaders) return false
     return this.resolvedBaseUrl !== ''
   }
 
@@ -205,10 +263,11 @@ export class ProviderSetupController {
    */
   setProvider(id: string): void {
     this.flushPendingApiKeySave()
+    this.flushPendingHeaderSave()
     this.#providerId = id
     this.#resetConnectionState()
     this.#loadFromStore(id)
-    void this.#loadKeyStatus(id).then(async () => {
+    void Promise.all([this.#loadKeyStatus(id), this.#loadHeadersStatus(id)]).then(async () => {
       if (await this.#refusedByPolicy()) return
       await this.populateOnOpen()
     })
@@ -224,9 +283,20 @@ export class ProviderSetupController {
     void this.#persistApiKey(pending.providerId, pending.value)
   }
 
+  /** Commits header edits still in the save debounce. Idempotent; safe on teardown. */
+  flushPendingHeaderSave(): void {
+    if (!this.#headerSaveTimer || !this.#pendingHeaderSave) return
+    clearTimeout(this.#headerSaveTimer)
+    const pending = this.#pendingHeaderSave
+    this.#headerSaveTimer = null
+    this.#pendingHeaderSave = null
+    void this.#persistHeaders(pending.providerId, pending.rows)
+  }
+
   /** Flushes pending typing and drops timers. Call from `onDestroy`. */
   destroy(): void {
     this.flushPendingApiKeySave()
+    this.flushPendingHeaderSave()
     if (this.#connectionCheckTimer) {
       clearTimeout(this.#connectionCheckTimer)
       this.#connectionCheckTimer = null
@@ -277,6 +347,39 @@ export class ProviderSetupController {
     this.#options.onKeyChanged?.()
   }
 
+  /**
+   * Takes the list editor's new rows. A saved row stays "kept" (its stored value rides along
+   * unseen) until the user types a value or renames it. Saved after the same debounce as the key,
+   * through the backend's validator, whose per-row refusals land on `problem`.
+   */
+  handleHeadersChange(edits: CustomHeaderEdit[]): void {
+    const previous = this.#headerRows
+    this.#headerRows = edits.map((edit) => {
+      const before = previous.find((row) => row.id === edit.id)
+      const untouched =
+        before !== undefined &&
+        before.kept &&
+        edit.value === '' &&
+        edit.name.trim().toLowerCase() === before.name.trim().toLowerCase()
+      return { id: edit.id, name: edit.name, value: edit.value, kept: untouched, problem: before?.problem ?? null }
+    })
+    this.#headersError = null
+    this.#pendingHeaderSave = { providerId: this.#providerId, rows: this.#headerRows }
+    if (this.#headerSaveTimer) clearTimeout(this.#headerSaveTimer)
+    this.#headerSaveTimer = setTimeout(() => {
+      const pending = this.#pendingHeaderSave
+      this.#headerSaveTimer = null
+      this.#pendingHeaderSave = null
+      if (pending) void this.#persistHeaders(pending.providerId, pending.rows)
+    }, API_KEY_SAVE_DEBOUNCE_MS)
+  }
+
+  /** A fresh id for a row the list editor adds. */
+  newHeaderRowId(): string {
+    this.#nextHeaderRowId += 1
+    return `header-${String(this.#nextHeaderRowId)}`
+  }
+
   saveModel(value: string): void {
     this.#model = value
     this.#writeProviderConfig({ model: value })
@@ -304,7 +407,7 @@ export class ProviderSetupController {
     if (!this.hasCheckableConfig) return
     const idAtStart = this.#providerId
     const seqAtStart = this.#checkSeq
-    const fingerprint = await this.#cacheKey(idAtStart, this.resolvedBaseUrl, this.#keyFingerprint)
+    const fingerprint = await this.#cacheKey(idAtStart, this.resolvedBaseUrl, this.#credentialsFingerprint)
     // A check that started meanwhile owns the state; a cache hit mustn't paint over it.
     if (idAtStart !== this.#providerId || seqAtStart !== this.#checkSeq) return
     const cached = fingerprint === null ? undefined : getCachedModels(fingerprint)
@@ -337,6 +440,65 @@ export class ProviderSetupController {
     this.#keyIsSet = false
     this.#keyFingerprint = ''
     this.#setSecretError(null)
+    this.#headerRows = []
+    this.#headersFingerprint = ''
+    this.#headersError = null
+  }
+
+  async #loadHeadersStatus(id: string): Promise<void> {
+    if (getCloudProvider(id)?.setup.kind !== 'byoEndpoint') return
+    try {
+      const status = await getAiCustomHeadersStatus(id)
+      if (id !== this.#providerId) return
+      this.#headerRows = status.headers.map((header) => ({
+        id: this.newHeaderRowId(),
+        name: header.name,
+        value: '',
+        kept: true,
+        problem: null,
+      }))
+      this.#headersFingerprint = status.fingerprint
+    } catch (e) {
+      if (id !== this.#providerId) return
+      this.#log.warn("Couldn't read the custom headers for provider {provider}: {error}", { provider: id, error: e })
+      this.#headersError = describeHeadersError(e)
+    }
+  }
+
+  async #persistHeaders(id: string, rows: CustomHeaderRow[]): Promise<void> {
+    const seq = ++this.#headerSaveSeq
+    let outcome
+    try {
+      outcome = await saveAiCustomHeaders(
+        id,
+        rows.map((row) => ({ name: row.name, value: row.kept ? null : row.value })),
+      )
+    } catch (e) {
+      this.#log.warn("Couldn't save the custom headers for provider {provider}: {error}", { provider: id, error: e })
+      if (id === this.#providerId && seq === this.#headerSaveSeq) this.#headersError = describeHeadersError(e)
+      return
+    }
+    if (id !== this.#providerId || seq !== this.#headerSaveSeq) return
+    // The rows on screen may have moved on since; an answer lands by row id, so a row typed
+    // after this save waits for its own.
+    const ids = rows.map((row) => row.id)
+    if (outcome.kind === 'refused') {
+      const issues = outcome.issues
+      const problemOf = (id: string) => issues.find((issue) => ids[issue.row] === id)?.problem ?? null
+      this.#headerRows = this.#headerRows.map((row) => ({ ...row, problem: problemOf(row.id) }))
+      return
+    }
+    this.#headerRows = this.#headerRows.map((row) => (ids.includes(row.id) ? { ...row, problem: null } : row))
+    this.#applyHeadersStatus(outcome.status)
+  }
+
+  #applyHeadersStatus(status: CustomHeadersStatus): void {
+    if (status.fingerprint === this.#headersFingerprint) return
+    this.#headersFingerprint = status.fingerprint
+    // New credentials: the backend reads them on the next config push, and the last check
+    // answered for the old ones.
+    this.#options.onKeyChanged?.()
+    this.#scheduleConnectionCheck()
   }
 
   async #loadKeyStatus(id: string): Promise<void> {
@@ -416,7 +578,7 @@ export class ProviderSetupController {
     // Captured so the result is cached under the config it was fetched for, even if the
     // user keeps typing while the request is in flight.
     const baseUrlAtStart = this.resolvedBaseUrl
-    const fingerprintAtStart = this.#keyFingerprint
+    const fingerprintAtStart = this.#credentialsFingerprint
     const idAtStart = this.#providerId
 
     this.#status = 'checking'
@@ -494,6 +656,13 @@ export class ProviderSetupController {
     return false
   }
 
+  /** The key's and the custom headers' fingerprints together: the model cache misses when either changes. */
+  get #credentialsFingerprint(): string {
+    return this.#headersFingerprint === ''
+      ? this.#keyFingerprint
+      : `${this.#keyFingerprint}+${this.#headersFingerprint}`
+  }
+
   async #cacheModels(providerId: string, baseUrl: string, keyFingerprint: string, models: string[]): Promise<void> {
     const key = await this.#cacheKey(providerId, baseUrl, keyFingerprint)
     if (key !== null) setCachedModels(key, models)
@@ -532,4 +701,13 @@ export class ProviderSetupController {
     this.#secretError = error
     this.#options.onSecretErrorChange?.(error)
   }
+}
+
+/**
+ * A custom-headers read or save the secret store refused, worded for the endpoint step. The
+ * guidance (which app to open) is the API key's, since both live in the same store.
+ */
+function describeHeadersError(e: unknown): SecretErrorMessage {
+  const forKey = describeSecretError(e, 'save')
+  return { ...forKey, title: tString('onboarding.cloudSetup.headers.saveFailedTitle') }
 }

@@ -116,34 +116,43 @@ sections compose).
   (`settings-ai-provider-managed`; `../../managed-policy/DETAILS.md` § The UI).
 - **`AiCloudSection.svelte`**: Cloud provider config: the preset dropdown, then the SAME numbered setup steps the
   onboarding wizard shows (`#lib/ai-provider-setup/`), then the connection-status block, all in one unlabeled
-  `SectionCard` (no `anyVisible` gate: the section mounts only when `provider === 'cloud'`). Endpoint, key, and model
-  are controls inside those steps now, not three `SettingRow`s; they were all one setting (`ai.cloudProviderConfigs`)
-  before, so the block's single `shouldShow('ai.cloudProviderConfigs')` gate is the same search visibility the rows had.
-  See § "The setup steps are shared with onboarding". The provider row is the one hand-rolled `Select` in settings;
-  every other dropdown here goes through `SettingSelect`. A preset the organization refuses stays listed as a `disabled`
-  item with the reason as its description (`followPresetHostVerdicts`, `#lib/ai-provider-setup/DETAILS.md` § The
-  organization's policy). Under the steps, a `.model-limits` note names the chosen model's context window and, when the
-  service reports it, its longest reply (`getAiModelLimits`, read from the backend's capability cache and re-read on
-  `onAiModelCapabilitiesChanged`). A window from Cmdr's built-in table says "about … (from Cmdr's built-in list)", so a
-  guess never passes for the service's word; an unknown window shows nothing. Not asked while `locked`. Beside it, the
-  reasoning picker (`ai.reasoningEfforts`, a JSON map keyed `"<provider id>/<model>"`; pure half in `ai-effort.ts`)
-  takes the provider's own name for the knob: "Reasoning effort", "Effort" (Anthropic), or "Thinking level" (Gemini, and
-  the fallback for a provider with no name of its own). Decision/Why: users already know the term from their provider's
-  docs and console. The term is data on each preset (`CloudProviderPreset.effortTerm`, sources listed on `EffortTerm`),
-  resolved by `effortLabelKey`; the registry label (search, MCP) is the fallback. It offers what
-  `getAiModelLimits().effort` lists: Recommended (naming its level when anything knows it), then its levels. No Off:
-  thinking stays on for users, and a stored `off` from an older build reads as Recommended (`readEffortChoice`, as the
-  backend's `EffortChoice::parse` does). Hidden for a model known not to reason; Recommended alone, with a note, when
-  nothing knows the levels. A stored pick the model can't take shows as the nearest it can (`effectiveEffortChoice`,
-  mirroring `agent::chat::effort::resolve_effort`, which is the actual guard).
+  `SectionCard` (no `anyVisible` gate: the section mounts only when `provider === 'cloud'`). Endpoint (plus the custom
+  provider's custom headers), key, and model are controls inside those steps now, not three `SettingRow`s; they were all
+  one setting (`ai.cloudProviderConfigs`) before, so the block's single `shouldShow('ai.cloudProviderConfigs')` gate is
+  the same search visibility the rows had. See § "The setup steps are shared with onboarding". The provider row is the
+  one hand-rolled `Select` in settings; every other dropdown here goes through `SettingSelect`. A preset the
+  organization refuses stays listed as a `disabled` item with the reason as its description (`followPresetHostVerdicts`,
+  `#lib/ai-provider-setup/DETAILS.md` § The organization's policy). Under the steps, a `.model-limits` note names the
+  chosen model's context window and, when the service reports it, its longest reply (`getAiModelLimits`, read from the
+  backend's capability cache and re-read on `onAiModelCapabilitiesChanged`). A window from Cmdr's built-in table says
+  "about … (from Cmdr's built-in list)", so a guess never passes for the service's word; an unknown window shows
+  nothing. Not asked while `locked`. Beside it, the reasoning picker (`ai.reasoningEfforts`, a JSON map keyed
+  `"<provider id>/<model>"`; pure half in `ai-effort.ts`) takes the provider's own name for the knob: "Reasoning
+  effort", "Effort" (Anthropic), or "Thinking level" (Gemini, and the fallback for a provider with no name of its own).
+  Decision/Why: users already know the term from their provider's docs and console. The term is data on each preset
+  (`CloudProviderPreset.effortTerm`, sources listed on `EffortTerm`), resolved by `effortLabelKey`; the registry label
+  (search, MCP) is the fallback. It offers what `getAiModelLimits().effort` lists: Recommended (naming its level when
+  anything knows it), then its levels. No Off: thinking stays on for users, and a stored `off` from an older build reads
+  as Recommended (`readEffortChoice`, as the backend's `EffortChoice::parse` does). Hidden for a model known not to
+  reason; Recommended alone, with a note, when nothing knows the levels. A stored pick the model can't take shows as the
+  nearest it can (`effectiveEffortChoice`, mirroring `agent::chat::effort::resolve_effort`, which is the actual guard).
 - **`AiLocalSection.svelte`**: Local llama-server lifecycle, model install with multi-step tracking, context window
   "Apply" (server restart), RAM gauge, delete confirmation. Only the context-window registry-row cluster (`SettingRow`
   - the RAM gauge) is wrapped in an unlabeled `SectionCard`, and that wrapper sits INSIDE the
-    `{#if modelInstalled && shouldShow('ai.localContextSize')}` guard, so no empty card renders before the model is
-    installed. The `.status-card`, install/`.actions` buttons, and the delete dialog stay OUTSIDE any card on purpose
-    (already visually distinct full-bleed blocks). **The window starts at 32,768**: below that an Ask Cmdr turn can't
-    fit its own prefix plus a paged tool result, so smaller sizes are absent from the picker and a stored one resolves
-    to the 32,768 default (`agent/chat/DETAILS.md` § A local window too small to use).
+    `{#if modelInstalled && (shouldShow('ai.localContextSize') || shouldShow('ai.localUnloadWhenIdle'))}` guard, so no
+    empty card renders before the model is installed. The `.status-card`, install/`.actions` buttons, and the delete
+    dialog stay OUTSIDE any card on purpose (already visually distinct full-bleed blocks). **The window starts at
+    32,768**: below that an Ask Cmdr turn can't fit its own prefix plus a paged tool result, so smaller sizes are absent
+    from the picker and a stored one resolves to the 32,768 default (`agent/chat/DETAILS.md` § A local window too small
+    to use). **The Server row renders the backend's `serverState`** (`notInstalled` / `stopped` / `failed` / `unloaded`
+    / `loading` / `running`, from `apps/desktop/src-tauri/src/ai/on_demand.rs`) through the pure `local-server-row.ts`,
+    and decides nothing itself: each state has its copy and ONE button (Stop server while loaded or loading, Load now
+    when unloaded, Try again after a failed start, Start server after a Stop). The "unloads in" countdown is
+    `unloadsInSecs`, rounded up to whole minutes and refreshed with the 5 s memory poll while running; every state
+    change also arrives as an event (`ai-starting`, `ai-server-ready`, `ai-server-down`). The RAM gauge counts the model
+    only while it's loaded; unloaded, its size shows as the faded segment with "Cmdr AI ~N GB when loaded". A
+    context-size change while unloaded goes straight to the backend (`pushConfigToBackend`), since the next load uses
+    it; while loaded it still needs Apply. The `ai.localUnloadWhenIdle` switch shares the card.
 - **`DeleteAiModelDialog.svelte`**: the "Delete the local AI model?" confirmation `AiLocalSection` opens
   (`dialogId: 'delete-ai-model'`, `role="alertdialog"`). Props are `modelSizeFormatted` / `isDeleting` / `onConfirm` /
   `onCancel`; the section owns the flags and the `uninstallAi()` call, so the dialog performs nothing itself. While
@@ -305,6 +314,8 @@ sections compose).
   `configure_ai` hands its `secretStoreError` back as a bare wire value rather than a throw, so `asAiSecretError`
   accepts that shape too. Used by `AiCloudSection`, `#lib/onboarding/CloudProviderSetup.svelte`, and `../ai-config.ts`
 - **`license-section-utils.ts`**: Pure label/status formatters extracted from `LicenseSection` for testability
+- **`local-server-row.ts`**: Pure: `AiLocalSection`'s Server row (status text, grey detail, and its one button) from the
+  backend's `LocalServerState`, so every state is pinned by `local-server-row.test.ts`.
 - **`ram-gauge-utils.ts`**: Pure stacked-bar segment math for `AiLocalSection`'s memory gauge (used → projected → free,
   plus warning thresholds)
 - **`beta-email-signup.svelte.ts`**: `createBetaEmailSignup()`, the beta contact email field's per-mount state and

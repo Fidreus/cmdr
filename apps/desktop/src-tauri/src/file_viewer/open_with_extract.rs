@@ -139,7 +139,7 @@ pub(super) fn reap_open_with_temps_with(
     // Only last run's: a right-click this session may already have made a stand-in.
     let stand_ins = dir.join(STAND_IN_DIRNAME);
     if left_by_an_earlier_run(&stand_ins, started)
-        && let Err(e) = std::fs::remove_dir_all(&stand_ins)
+        && let Err(e) = cmdr_fs::dir_read::remove_dir_all(&stand_ins)
         && e.kind() != std::io::ErrorKind::NotFound
     {
         log::debug!(target: "cmdr_lib::file_viewer", "couldn't remove the open-with stand-ins: {e}");
@@ -396,7 +396,7 @@ pub(super) fn launch_paths_in(paths: &[PathBuf], dir: &Path, cap: u64) -> Result
             Ok(None) => launched.push(path.clone()),
             Err(refused) => {
                 for folder in &copy_folders {
-                    if let Err(e) = std::fs::remove_dir_all(folder) {
+                    if let Err(e) = cmdr_fs::dir_read::remove_dir_all(folder) {
                         log::debug!(target: "cmdr_lib::file_viewer", "couldn't remove unlaunched copy {}: {e}", LogPrivate::path(folder));
                     }
                 }

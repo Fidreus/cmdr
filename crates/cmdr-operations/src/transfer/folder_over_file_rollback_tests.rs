@@ -131,7 +131,7 @@ fn a_rollback_mid_folder_over_file_overwrite_puts_the_file_back() {
     );
 
     // And nothing of the reversed copy is left lying around.
-    let mut names: Vec<String> = fs::read_dir(&dst_root)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(&dst_root)
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .collect();
@@ -187,7 +187,7 @@ fn a_completed_folder_over_file_overwrite_replaces_the_file_and_drops_the_aside(
     assert_eq!(fs::read_to_string(dest.join("a.txt")).unwrap(), "source-a");
     assert_eq!(fs::read_to_string(dest.join("nested/deep.txt")).unwrap(), "source-deep");
 
-    let mut names: Vec<String> = fs::read_dir(&dst_root)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(&dst_root)
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .collect();
@@ -246,7 +246,7 @@ fn a_stopped_folder_over_file_overwrite_keeps_the_users_file_beside_the_folder()
         fs::read_to_string(dst_root.join("thing (recovered)")).ok().as_deref(),
         Some("the user's only copy"),
         "the displaced file must survive beside it; dst holds {:?}",
-        fs::read_dir(&dst_root)
+        cmdr_fs::dir_read::read_dir(&dst_root)
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
             .collect::<Vec<_>>()
@@ -258,6 +258,7 @@ fn a_stopped_folder_over_file_overwrite_keeps_the_users_file_beside_the_folder()
         vec![super::super::types::RecoveredOriginal::new(
             &dst_root.join("thing"),
             &dst_root.join("thing (recovered)"),
+            super::super::types::KeptAsideReason::FolderTookName,
         )],
         "the cancel event names where the displaced original went"
     );

@@ -575,6 +575,78 @@
   "@onboarding.cloudSetup.step.endpointPlaceholder": {
     "sourceHash": "dbc7343"
   },
+  "onboarding.cloudSetup.headers.title": "Đầu đề tùy chỉnh (không bắt buộc)",
+  "@onboarding.cloudSetup.headers.title": {
+    "sourceHash": "b2e0269"
+  },
+  "onboarding.cloudSetup.headers.hint": "Dành cho cổng của công ty cần nhiều hơn một khóa API, như Azure API Management hoặc Cloudflare AI Gateway. Cmdr gửi các đầu đề này kèm mọi yêu cầu tới điểm cuối này và giữ các giá trị cùng với khóa API của bạn, không bao giờ lưu trong tệp cài đặt của Cmdr.",
+  "@onboarding.cloudSetup.headers.hint": {
+    "sourceHash": "a1c11fd"
+  },
+  "onboarding.cloudSetup.headers.nameLabel": "Tên đầu đề",
+  "@onboarding.cloudSetup.headers.nameLabel": {
+    "sourceHash": "c1dcc8f"
+  },
+  "onboarding.cloudSetup.headers.valueLabel": "Giá trị đầu đề",
+  "@onboarding.cloudSetup.headers.valueLabel": {
+    "sourceHash": "f9a9058"
+  },
+  "onboarding.cloudSetup.headers.namePlaceholder": "Tên",
+  "@onboarding.cloudSetup.headers.namePlaceholder": {
+    "sourceHash": "dcd1d52"
+  },
+  "onboarding.cloudSetup.headers.valuePlaceholder": "Giá trị",
+  "@onboarding.cloudSetup.headers.valuePlaceholder": {
+    "sourceHash": "8e37953"
+  },
+  "onboarding.cloudSetup.headers.savedPlaceholder": "Đã lưu, nhập để thay thế",
+  "@onboarding.cloudSetup.headers.savedPlaceholder": {
+    "sourceHash": "fcb6588"
+  },
+  "onboarding.cloudSetup.headers.add": "Thêm đầu đề",
+  "@onboarding.cloudSetup.headers.add": {
+    "sourceHash": "1192c90"
+  },
+  "onboarding.cloudSetup.headers.remove": "Gỡ bỏ {name}",
+  "@onboarding.cloudSetup.headers.remove": {
+    "sourceHash": "e6a3c4a"
+  },
+  "onboarding.cloudSetup.headers.removeUnnamed": "Gỡ bỏ đầu đề này",
+  "@onboarding.cloudSetup.headers.removeUnnamed": {
+    "sourceHash": "4f8e174"
+  },
+  "onboarding.cloudSetup.headers.saveFailedTitle": "Không thể lưu các đầu đề tùy chỉnh của bạn.",
+  "@onboarding.cloudSetup.headers.saveFailedTitle": {
+    "sourceHash": "47a93d2"
+  },
+  "onboarding.cloudSetup.headers.problem.missingName": "Hãy thêm tên cho đầu đề này.",
+  "@onboarding.cloudSetup.headers.problem.missingName": {
+    "sourceHash": "fc375cf"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidName": "Tên đầu đề không được chứa dấu cách, dấu hai chấm hoặc chữ cái có dấu.",
+  "@onboarding.cloudSetup.headers.problem.invalidName": {
+    "sourceHash": "ffdb824"
+  },
+  "onboarding.cloudSetup.headers.problem.missingValue": "Hãy thêm giá trị cho đầu đề này.",
+  "@onboarding.cloudSetup.headers.problem.missingValue": {
+    "sourceHash": "1299b34"
+  },
+  "onboarding.cloudSetup.headers.problem.invalidValue": "Giá trị đầu đề không được chứa dấu xuống dòng.",
+  "@onboarding.cloudSetup.headers.problem.invalidValue": {
+    "sourceHash": "355b376"
+  },
+  "onboarding.cloudSetup.headers.problem.reserved": "Cmdr tự đặt đầu đề này nên bạn không thể dùng nó ở đây.",
+  "@onboarding.cloudSetup.headers.problem.reserved": {
+    "sourceHash": "e7fd192"
+  },
+  "onboarding.cloudSetup.headers.problem.duplicate": "Bạn đã thêm một đầu đề có tên này rồi.",
+  "@onboarding.cloudSetup.headers.problem.duplicate": {
+    "sourceHash": "b1abfca"
+  },
+  "onboarding.cloudSetup.headers.problem.authorizationWithApiKey": "Khóa API của bạn đã được gửi trong đầu đề này. Hãy gỡ bỏ khóa để gửi giá trị của riêng bạn.",
+  "@onboarding.cloudSetup.headers.problem.authorizationWithApiKey": {
+    "sourceHash": "f23196b"
+  },
   "onboarding.cloudSetup.step.pasteKey": "Dán khóa API của bạn",
   "@onboarding.cloudSetup.step.pasteKey": {
     "sourceHash": "e35b296"

@@ -160,6 +160,11 @@ pub struct VolumesChanged {
     /// local part". Unlike it, it's no verdict on the listing: the UI keeps its
     /// "may be missing" state and a pending retry until a non-pending event.
     pub discovery_pending: bool,
+    /// The location picker's letters by row id: `fav-<id>` for a favorite, the volume id for
+    /// every other row, the Servers row's `network` included (`favorites/letters.rs`). A map
+    /// beside the rows, ❌ not a field on them: the Servers row is the frontend's own, and a
+    /// saved place keeps its letter while no row stands for it.
+    pub shortcuts: std::collections::BTreeMap<String, String>,
 }
 
 /// Typed `volume-mounted` Tauri event (per-volume, carries the mount path).
@@ -337,8 +342,8 @@ pub enum VolumeContextActionKind {
     ForgetServer,
     /// Rename a favorite row.
     RenameFavorite,
-    /// Assign or change a favorite's single-letter menu shortcut.
-    EditFavoriteShortcut,
+    /// Assign, change, or clear a row's picker letter (a favorite's or any other row's).
+    EditShortcut,
     /// Remove a favorite row.
     RemoveFavorite,
 }
@@ -415,6 +420,15 @@ pub fn emit_volume_root_changed(change: VolumeRootChanged) {
 // Emission
 // ============================================================================
 
+/// The production `complete` of a round: the finished rows, then the picker's letters as they are
+/// when the event goes out.
+async fn complete_with_letters(local: Vec<LocationInfo>) -> round::Completed {
+    round::Completed {
+        data: volume_listing::complete(local).await,
+        shortcuts: crate::favorites::store::published_row_shortcuts().await,
+    }
+}
+
 /// Runs one broadcast round: discovers the local volumes and emits the list.
 ///
 /// Discovery gets a timeout of its own here rather than going through
@@ -429,7 +443,7 @@ async fn do_emit() {
 
     let discovery = volume_listing::discover_local(LIST_TIMEOUT);
     BROADCASTER
-        .round(discovery, volume_listing::complete, |payload| {
+        .round(discovery, complete_with_letters, |payload| {
             debug!(
                 "Emitting volumes-changed ({} volumes, timed_out={}, discovery_pending={})",
                 payload.data.len(),

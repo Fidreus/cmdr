@@ -534,7 +534,7 @@ fn reap_sibling_temps(archive_path: &Path) {
     };
     // The mint's own prefix, so a temp shortened to fit is matched too.
     let prefix = temp_sibling_prefix(&file_name.to_string_lossy());
-    let Ok(entries) = std::fs::read_dir(parent) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(parent) else {
         return;
     };
     for entry in entries.flatten() {

@@ -2,6 +2,12 @@ use super::*;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
+use crate::ai::custom_headers::CloudCredentials;
+
+fn key(api_key: &str) -> CloudCredentials {
+    CloudCredentials::key_only(api_key)
+}
+
 /// Without cloud consent the check answers at once, typed, and reaches nothing: no key read,
 /// no URL validation, no client, no request.
 #[test]
@@ -77,14 +83,14 @@ fn with_cloud_consent_the_check_goes_ahead() {
 
 #[test]
 fn scrub_secrets_removes_bearer_tokens() {
-    let out = scrub_secrets("error: invalid auth Bearer sk-abc123secret rejected", "");
+    let out = scrub_secrets("error: invalid auth Bearer sk-abc123secret rejected", &key(""));
     assert!(out.contains("Bearer <redacted>"), "got: {out}");
     assert!(!out.contains("sk-abc123secret"), "token leaked: {out}");
 }
 
 #[test]
 fn scrub_secrets_removes_the_key_wherever_it_appears() {
-    let out = scrub_secrets(r#"{"echo":{"x-api-key":"sk-ant-secret"}}"#, "sk-ant-secret");
+    let out = scrub_secrets(r#"{"echo":{"x-api-key":"sk-ant-secret"}}"#, &key("sk-ant-secret"));
     assert!(!out.contains("sk-ant-secret"), "key leaked: {out}");
     assert!(out.contains("<redacted>"), "got: {out}");
 }
@@ -467,27 +473,27 @@ fn each_special_preset_gets_its_own_protocol() {
 
 #[test]
 fn validate_url_allows_https() {
-    assert!(validate_ai_base_url("https://api.openai.com/v1", "sk-secret").is_ok());
-    assert!(validate_ai_base_url("https://api.openai.com/v1", "").is_ok());
+    assert!(validate_ai_base_url("https://api.openai.com/v1", &key("sk-secret")).is_ok());
+    assert!(validate_ai_base_url("https://api.openai.com/v1", &key("")).is_ok());
 }
 
 #[test]
 fn validate_url_allows_http_loopback() {
     // Ollama / LM Studio presets, with or without a key.
-    assert!(validate_ai_base_url("http://localhost:11434/v1", "key").is_ok());
-    assert!(validate_ai_base_url("http://127.0.0.1:1234/v1", "key").is_ok());
-    assert!(validate_ai_base_url("http://[::1]:8080/v1", "key").is_ok());
-    assert!(validate_ai_base_url("http://localhost:11434/v1", "").is_ok());
+    assert!(validate_ai_base_url("http://localhost:11434/v1", &key("key")).is_ok());
+    assert!(validate_ai_base_url("http://127.0.0.1:1234/v1", &key("key")).is_ok());
+    assert!(validate_ai_base_url("http://[::1]:8080/v1", &key("key")).is_ok());
+    assert!(validate_ai_base_url("http://localhost:11434/v1", &key("")).is_ok());
 }
 
 #[test]
 fn validate_url_rejects_http_remote_with_key() {
     assert_eq!(
-        validate_ai_base_url("http://api.openai.com/v1", "sk-secret"),
+        validate_ai_base_url("http://api.openai.com/v1", &key("sk-secret")),
         Err(EndpointRejection::Insecure)
     );
     assert_eq!(
-        validate_ai_base_url("http://10.0.0.5:1234/v1", "key"),
+        validate_ai_base_url("http://10.0.0.5:1234/v1", &key("key")),
         Err(EndpointRejection::Insecure)
     );
 }
@@ -495,17 +501,191 @@ fn validate_url_rejects_http_remote_with_key() {
 #[test]
 fn validate_url_allows_http_remote_without_key() {
     // No secret to leak, so plaintext to a remote host is allowed.
-    assert!(validate_ai_base_url("http://api.openai.com/v1", "").is_ok());
-    assert!(validate_ai_base_url("http://10.0.0.5:1234/v1", "").is_ok());
+    assert!(validate_ai_base_url("http://api.openai.com/v1", &key("")).is_ok());
+    assert!(validate_ai_base_url("http://10.0.0.5:1234/v1", &key("")).is_ok());
 }
 
 #[test]
 fn validate_url_rejects_garbage() {
     for url in ["not a url", "ftp://example.com", ""] {
         assert_eq!(
-            validate_ai_base_url(url, "key"),
+            validate_ai_base_url(url, &key("key")),
             Err(EndpointRejection::Invalid),
             "{url}"
         );
     }
+}
+
+// --- Custom headers (enterprise gateways) ---
+
+fn gateway() -> CloudCredentials {
+    CloudCredentials::for_tests("", &[("Ocp-Apim-Subscription-Key", "GATEWAY-SECRET")])
+}
+
+/// The model list, and so the settings check, the capability refresh, and the silent-stream
+/// probe, all carry the gateway's headers.
+#[tokio::test]
+async fn the_model_list_carries_custom_headers() {
+    use wiremock::matchers::header;
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/models"))
+        .and(header("ocp-apim-subscription-key", "GATEWAY-SECRET"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"data":[{"id":"m"}]}"#))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(401))
+        .mount(&server)
+        .await;
+
+    let result = probe_ai_endpoint_with(
+        format!("{}/v1", server.uri()),
+        gateway(),
+        ModelListProtocol::OpenAiCompatible,
+    )
+    .await;
+
+    assert_eq!(result.problem, None);
+    assert_eq!(result.models, vec!["m".to_string()]);
+}
+
+/// A gateway with a non-Bearer scheme puts its credential in a custom `Authorization`; with no
+/// key, that's the one sent.
+#[tokio::test]
+async fn a_custom_authorization_goes_out_when_no_key_is_set() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"data":[{"id":"m"}]}"#))
+        .mount(&server)
+        .await;
+
+    probe_ai_endpoint_with(
+        format!("{}/v1", server.uri()),
+        CloudCredentials::for_tests("", &[("Authorization", "Token gw-123")]),
+        ModelListProtocol::OpenAiCompatible,
+    )
+    .await;
+
+    let requests = server.received_requests().await.unwrap();
+    let auth: Vec<_> = requests[0].headers.get_all("authorization").iter().collect();
+    assert_eq!(auth, vec!["Token gw-123"]);
+}
+
+/// reqwest strips only its own list of auth headers on a cross-host hop, so a custom secret header
+/// would ride a 302 to another host. With custom headers set, the hop isn't followed.
+#[tokio::test]
+async fn a_cross_origin_redirect_is_not_followed_while_custom_headers_are_set() {
+    let elsewhere = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"data":[{"id":"m"}]}"#))
+        .mount(&elsewhere)
+        .await;
+    let gateway_server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/models"))
+        .respond_with(ResponseTemplate::new(302).insert_header("location", format!("{}/v1/models", elsewhere.uri())))
+        .mount(&gateway_server)
+        .await;
+
+    let result = probe_ai_endpoint_with(
+        format!("{}/v1", gateway_server.uri()),
+        gateway(),
+        ModelListProtocol::OpenAiCompatible,
+    )
+    .await;
+
+    assert!(result.models.is_empty(), "the probe stopped at the 302");
+    let reached = elsewhere.received_requests().await.map_or(0, |r| r.len());
+    assert_eq!(reached, 0, "the other host saw nothing, so no header either");
+}
+
+/// The same 302 without custom headers is followed, as before: only a custom header tightens it.
+#[tokio::test]
+async fn a_cross_origin_redirect_is_followed_without_custom_headers() {
+    let elsewhere = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"data":[{"id":"m"}]}"#))
+        .mount(&elsewhere)
+        .await;
+    let first = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/models"))
+        .respond_with(ResponseTemplate::new(302).insert_header("location", format!("{}/v1/models", elsewhere.uri())))
+        .mount(&first)
+        .await;
+
+    let result = probe_ai_endpoint(
+        format!("{}/v1", first.uri()),
+        String::new(),
+        ModelListProtocol::OpenAiCompatible,
+    )
+    .await;
+
+    assert_eq!(result.models, vec!["m".to_string()]);
+}
+
+/// A hop that stays on the endpoint's origin keeps working, headers and all.
+#[tokio::test]
+async fn a_same_origin_redirect_keeps_the_custom_headers() {
+    use wiremock::matchers::header;
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/models"))
+        .respond_with(ResponseTemplate::new(302).insert_header("location", "/v2/models"))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/v2/models"))
+        .and(header("ocp-apim-subscription-key", "GATEWAY-SECRET"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"data":[{"id":"m"}]}"#))
+        .mount(&server)
+        .await;
+
+    let result = probe_ai_endpoint_with(
+        format!("{}/v1", server.uri()),
+        gateway(),
+        ModelListProtocol::OpenAiCompatible,
+    )
+    .await;
+
+    assert_eq!(result.models, vec!["m".to_string()]);
+}
+
+/// A custom header alone is a secret: plaintext `http://` to a non-loopback host is refused.
+#[test]
+fn plaintext_to_a_remote_host_is_refused_with_custom_headers_and_no_key() {
+    assert_eq!(
+        validate_ai_base_url("http://gateway.example.com/v1", &gateway()),
+        Err(EndpointRejection::Insecure)
+    );
+    assert!(validate_ai_base_url("http://localhost:4000/v1", &gateway()).is_ok());
+    assert!(validate_ai_base_url("https://gateway.example.com/v1", &gateway()).is_ok());
+}
+
+/// A gateway that reflects the request's headers into an error body doesn't get the value onto
+/// the screen.
+#[tokio::test]
+async fn a_reflected_header_value_is_scrubbed_from_the_problem_detail() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(500)
+                .set_body_string(r#"{"error":{"message":"bad request, ocp-apim-subscription-key: GATEWAY-SECRET"}}"#),
+        )
+        .mount(&server)
+        .await;
+
+    let result = probe_ai_endpoint_with(
+        format!("{}/v1", server.uri()),
+        gateway(),
+        ModelListProtocol::OpenAiCompatible,
+    )
+    .await;
+
+    let Some(AiConnectionProblem::ProviderRefused { detail, .. }) = result.problem else {
+        panic!("expected ProviderRefused, got {:?}", result.problem);
+    };
+    assert!(!detail.contains("GATEWAY-SECRET"), "{detail}");
 }

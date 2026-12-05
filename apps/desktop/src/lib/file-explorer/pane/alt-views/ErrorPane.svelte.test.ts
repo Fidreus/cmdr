@@ -61,6 +61,50 @@ describe('a folder behind a link to another server', () => {
   })
 })
 
+describe('an NFS server refusing this Mac', () => {
+  const server = { host: 'testnas.local', export: '/share/Public' }
+  const friendly: FriendlyError = {
+    ...base,
+    category: 'needs_action',
+    retryHint: true,
+    listingReason: 'nfsMountRefused',
+    nfsRefusal: { server },
+  }
+
+  it('offers Connect through Servers in the action row, which hands over the server the mount named', async () => {
+    const onConnectThroughServers = vi.fn()
+    const target = mountPane({ friendly, onConnectThroughServers })
+    await tick()
+    const button = [...target.querySelectorAll('.cta button')].find(
+      (b) => b.textContent.trim() === 'Connect through Servers',
+    )
+    expect(button, 'a real button in the pane-chrome row, keyboard-reachable like its siblings').toBeInstanceOf(
+      HTMLButtonElement,
+    )
+    ;(button as HTMLButtonElement).click()
+    expect(onConnectThroughServers).toHaveBeenCalledExactlyOnceWith(server)
+    target.remove()
+  })
+
+  it('still offers it when the mount table named no server, handing over none', async () => {
+    const onConnectThroughServers = vi.fn()
+    const target = mountPane({ friendly: { ...friendly, nfsRefusal: { server: null } }, onConnectThroughServers })
+    await tick()
+    ;[...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Connect through Servers')?.click()
+    expect(onConnectThroughServers).toHaveBeenCalledExactlyOnceWith(null)
+    target.remove()
+  })
+
+  it('offers it on no other refusal', async () => {
+    const target = mountPane({
+      friendly: { ...base, category: 'needs_action', retryHint: false, listingReason: 'remotePermissionDenied' },
+    })
+    await tick()
+    expect(buttonTexts(target)).not.toContain('Connect through Servers')
+    target.remove()
+  })
+})
+
 function mountPane(props: Partial<Parameters<typeof ErrorPane>[1]> & { friendly: FriendlyError }): HTMLDivElement {
   const target = document.createElement('div')
   document.body.appendChild(target)

@@ -100,7 +100,7 @@ impl VisionBackend for RacyBackend {
         &self,
         input: &ImageInput,
         want_vision: bool,
-        want_clip: bool,
+        clip_stamp: Option<&str>,
     ) -> Result<MediaAnalysis, VisionError> {
         self.started.fetch_add(1, Ordering::SeqCst);
         let cur = self.in_flight.fetch_add(1, Ordering::SeqCst) + 1;
@@ -118,7 +118,7 @@ impl VisionBackend for RacyBackend {
             // busy long enough for the pool's queueing behavior to be observable
             std::thread::sleep(self.delay);
         }
-        let result = self.inner.analyze_media(input, want_vision, want_clip);
+        let result = self.inner.analyze_media(input, want_vision, clip_stamp);
         self.in_flight.fetch_sub(1, Ordering::SeqCst);
         result
     }
@@ -176,9 +176,9 @@ fn the_racy_backend_detects_a_repeat() {
         kind: MediaKind::Image,
         bytes: None,
     };
-    let _ = backend.analyze_media(&input, true, false);
+    let _ = backend.analyze_media(&input, true, None);
     assert_eq!(backend.max_calls_for_any_path(), 1);
-    let _ = backend.analyze_media(&input, true, false);
+    let _ = backend.analyze_media(&input, true, None);
     assert_eq!(backend.max_calls_for_any_path(), 2, "a repeat must be visible");
 }
 

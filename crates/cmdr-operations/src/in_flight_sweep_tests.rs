@@ -8,9 +8,12 @@
 use super::*;
 use crate::host::testing::{FakeVolumes, RecordingEngineEvents};
 use crate::transfer_sides::test_hook;
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::VolumeError;
 use cmdr_local::LocalVolume;
 
 /// The host a cell's sweep runs on: a registry holding only the drives the
@@ -757,4 +760,112 @@ async fn a_volume_rescue_of_a_backslash_name_stays_in_its_folder() {
     assert_eq!(kept, Some(PathBuf::from("/dst/a\\b (recovered).txt")));
     assert!(volume.exists(app_path!("/dst/a\\b (recovered).txt")).await);
     assert!(!volume.exists(app_path!("/dst/a/b (recovered).txt")).await);
+}
+
+/// A case-insensitive server over an [`InMemoryVolume`]: a stat finds an entry
+/// under any case of its name, and a no-clobber rename refuses a name taken in
+/// any case, the way an SMB share on APFS or NTFS, or a phone's FAT card, does.
+struct CaseInsensitiveServer {
+    inner: Arc<cmdr_fs::volume::InMemoryVolume>,
+}
+
+impl CaseInsensitiveServer {
+    /// The entry `path` names as this server reads it: its stored spelling.
+    async fn stored(&self, path: &AppPath) -> Option<AppPathBuf> {
+        let parent = path.parent()?;
+        let name = path.to_text().ok()?.rsplit('/').next()?.to_string();
+        let entries = self.inner.list_directory(parent, None).await.ok()?;
+        let entry = entries
+            .into_iter()
+            .find(|entry| entry.name.eq_ignore_ascii_case(&name))?;
+        AppPathBuf::from_text(&entry.path).ok()
+    }
+}
+
+impl Volume for CaseInsensitiveServer {
+    crate::transfer::volume::forward_volume_methods!(inner =>
+        name, root, list_directory, exists, is_directory, create_file, create_directory, delete,
+        get_space_info, supports_streaming, open_read_stream,
+    );
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn get_metadata<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            match self.stored(path).await {
+                Some(stored) => self.inner.get_metadata(&stored).await,
+                None => self.inner.get_metadata(path).await,
+            }
+        })
+    }
+    fn rename<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        force: bool,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            if !force && self.stored(to).await.is_some() {
+                return Err(VolumeError::AlreadyExists(
+                    to.to_text().unwrap_or_default().into_owned(),
+                ));
+            }
+            self.inner.rename(from, to, force).await
+        })
+    }
+}
+
+/// ❗ A swap's original was set aside and its name is empty in OUR spelling,
+/// but the case-insensitive server holds `NOTES.txt` there now (someone saved
+/// it since): that IS the name to the server. The sweep asks the server (one
+/// stat, then a no-clobber rename), never a listing compared by bytes, so the
+/// original is kept beside it under a findable name: never put over the other
+/// file, and never removed (#591).
+#[tokio::test]
+async fn an_aside_whose_name_a_case_insensitive_server_holds_in_another_case_is_kept_beside_it() {
+    use cmdr_fs::app_path;
+    use cmdr_fs::volume::InMemoryVolume;
+    let inner = Arc::new(InMemoryVolume::new("Server"));
+    inner.create_directory(app_path!("/dst")).await.expect("the folder");
+    inner
+        .create_file(app_path!("/dst/notes.txt.cmdr-temp-1234"), b"the user's original")
+        .await
+        .expect("the aside");
+    inner
+        .create_file(app_path!("/dst/NOTES.txt"), b"someone else's")
+        .await
+        .expect("the file saved since");
+    let server: Arc<dyn Volume> = Arc::new(CaseInsensitiveServer {
+        inner: Arc::clone(&inner),
+    });
+
+    let outcome = settle_kind(
+        &sweep_host().host,
+        &Surface::Volume(server),
+        &ItemKind::FileAside {
+            destination: PathBuf::from("/dst/notes.txt"),
+            expected_size: 4096,
+        },
+        Path::new("/dst/notes.txt.cmdr-temp-1234"),
+        Some(Path::new("/dst/notes.txt")),
+        None,
+    )
+    .await;
+
+    assert_eq!(outcome, Outcome::Recovered);
+    let mut names: Vec<String> = inner
+        .list_directory(app_path!("/dst"), None)
+        .await
+        .expect("list")
+        .into_iter()
+        .map(|entry| entry.name)
+        .collect();
+    names.sort();
+    assert_eq!(
+        names,
+        vec!["NOTES.txt".to_string(), "notes (recovered).txt".to_string()]
+    );
 }

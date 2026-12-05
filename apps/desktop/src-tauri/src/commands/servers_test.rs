@@ -282,6 +282,35 @@ async fn forgetting_a_server_tells_the_panes_before_it_takes_the_row_away() {
     );
 }
 
+/// A forgotten server's picker letter goes with it, or the letter stays reserved
+/// for a row that no longer exists. (A merely disconnected one keeps it.)
+#[tokio::test]
+#[allow(
+    clippy::await_holding_lock,
+    reason = "the lock serializes the process-global broadcast recorders for the whole cell; holding it across the await IS the point"
+)]
+async fn forgetting_a_server_frees_its_picker_letter() {
+    let _recorder = crate::volume_broadcast::recorder_test_lock();
+    let host = "192.0.2.75";
+    sftp_known_servers::remember(sftp_entry(host, true));
+    let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
+    crate::favorites::store::set_volume_shortcut(&volume_id, Some("Q"));
+    assert_eq!(
+        crate::favorites::store::row_shortcuts()
+            .get(&volume_id)
+            .map(String::as_str),
+        Some("Q")
+    );
+
+    assert!(forget_server(volume_id.clone()).await, "the entry was there");
+
+    assert_eq!(
+        crate::favorites::store::row_shortcuts().get(&volume_id),
+        None,
+        "the letter left with the server"
+    );
+}
+
 /// An id nothing saved answers no and tells nobody: a spurious `VolumeUnmounted`
 /// would send a pane home for no reason.
 #[tokio::test]

@@ -260,7 +260,7 @@ fn cancel_midway_leaves_the_original_intact_and_no_temp_behind() {
         "original untouched by a cancelled edit"
     );
     // No `.cmdr-tmp-` sibling lingers after a cancel.
-    let leftovers: Vec<_> = std::fs::read_dir(tmp.path())
+    let leftovers: Vec<_> = cmdr_fs::dir_read::read_dir(tmp.path())
         .expect("read dir")
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().contains(".cmdr-tmp-"))
@@ -467,7 +467,7 @@ mod archive_file_metadata {
         );
         assert_eq!(std::fs::read(&path).expect("read the original"), before);
         assert!(has_acl(&path));
-        let names: Vec<_> = std::fs::read_dir(&*fixture)
+        let names: Vec<_> = cmdr_fs::dir_read::read_dir(&*fixture)
             .expect("list")
             .flatten()
             .map(|e| e.file_name())

@@ -169,7 +169,7 @@ test.describe('Programmatic drop entry (MTP)', () => {
 
     await tauriPage.evaluate(`(function(){
         var ov = document.querySelector('${TRANSFER_DIALOG} .modal-overlay') || document.querySelector('.modal-overlay');
-        if (ov) ov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (ov) ov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     })()`)
     await expect
       .poll(async () => !(await tauriPage.isVisible(TRANSFER_DIALOG)), { timeout: waitBudget(3000) })
@@ -197,7 +197,7 @@ test.describe('Programmatic drop entry (MTP)', () => {
 
     await tauriPage.evaluate(`(function(){
         var ov = document.querySelector('${TRANSFER_DIALOG} .modal-overlay') || document.querySelector('.modal-overlay');
-        if (ov) ov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (ov) ov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     })()`)
     await expect
       .poll(async () => !(await tauriPage.isVisible(TRANSFER_DIALOG)), { timeout: waitBudget(3000) })
@@ -220,7 +220,7 @@ test.describe('Programmatic drop entry (MTP)', () => {
 
     await tauriPage.evaluate(`(function(){
         var ov = document.querySelector('${TRANSFER_DIALOG} .modal-overlay') || document.querySelector('.modal-overlay');
-        if (ov) ov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (ov) ov.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     })()`)
     await expect
       .poll(async () => !(await tauriPage.isVisible(TRANSFER_DIALOG)), { timeout: waitBudget(3000) })

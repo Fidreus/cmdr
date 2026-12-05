@@ -143,7 +143,7 @@ export function createParkedQuestionHost<E extends ParkedQuestionEvent>(options:
           label,
           operationId,
           how,
-          outcome: String(outcome),
+          outcome,
         })
         drop(operationId)
       } catch (error) {

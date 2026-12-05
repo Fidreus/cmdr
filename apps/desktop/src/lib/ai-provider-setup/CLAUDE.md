@@ -26,7 +26,8 @@ controls), `preset-hosts.svelte.ts` (which presets the organization refuses). Pr
   `desktop-i18n-source` can only match `<tag>`s to snippets when it can see the key. The plan says which steps and in
   what order; this file says what they read.
 - **The key never comes back from the backend**, so the field starts empty behind a "your key is saved" placeholder and
-  `keyIsSet` (from `getAiApiKeyStatus`) drives the gate. `docs/security.md` § "AI API keys".
+  `keyIsSet` (from `getAiApiKeyStatus`) drives the gate. Custom header values don't either: a saved row is `kept` and
+  saves as `value: null`. `docs/security.md` § "AI API keys", DETAILS § Custom headers.
 - **Every async answer is compared against `providerId` before it lands**, and a check also against `#checkSeq`, so only
   the LATEST check for the same provider lands (an endpoint edit or Recheck mid-check). ❌ Never render a stale answer.
 - **The backend sends a typed `problem`, never a sentence.** Each surface words every kind with its own key;

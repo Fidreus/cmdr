@@ -12,8 +12,8 @@ use cmdr_menu::spec::Platform;
 use tauri::{AppHandle, Manager, Window};
 
 use super::menu::{
-    MenuAnchor, PaneContextMenuFacts, breadcrumb_rows, focus_for_context_menu, image_index_menu_state, pane_facts,
-    parent_row_rows, stash_file_context,
+    MenuAnchor, PaneContextMenuFacts, breadcrumb_rows, image_index_menu_state, pane_facts, parent_row_rows,
+    stash_file_context,
 };
 use crate::menu::{MenuState, SameKindTarget};
 
@@ -166,8 +166,12 @@ pub async fn open_context_menu_in_page(
         }
         InPageContextMenuRequest::QueueRow { entries, shortcuts } => (queue_row_menu(&entries), shortcuts, None),
     };
-    // The window the menu opens over is the one a pick acts in, as the native path makes it.
-    focus_for_context_menu(&window);
+    // ❌ No `focus_for_context_menu` here: a pick names its own window (`pick_context_menu_item`,
+    // `PickWindow::Page`), so nothing needs focus moved, and a `set_focus` on a window without it
+    // bounces focus out and back. That window `blur` can land after the page drew the menu, which
+    // closes it on the spot (the page's menu closes on a window blur, as a native one does).
+    // Regression anchor (#1546): the Linux lane's first right-click after a relaunch, on an X
+    // session with no window manager, drew a menu that was gone before the test could see it.
     let (token, rows) =
         crate::menu::page_context::open(&state, &rows, &shortcuts, &mut |slot, live| slots.fill(slot, live));
     slots.keep(&state);

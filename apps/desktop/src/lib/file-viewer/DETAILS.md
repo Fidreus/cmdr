@@ -41,10 +41,14 @@ Depth and rationale for the frontend file viewer. `CLAUDE.md` holds the must-kno
 
 ## Gotchas
 
-- **Window position isn't remembered across sessions.** `apps/desktop/src-tauri/src/window_state` persists the main
-  window only, and each viewer label is unique (timestamp-based) anyway, so there's no stable identifier to key on (the
-  same file can be opened multiple times). Within a session, viewers cascade from the main window's top-left (+24px per
-  opened viewer, wrapping at 8) via `lib/window-positioning.ts` so successive opens don't pile up.
+- **All viewers share ONE remembered frame, across launches** (#1604). Each viewer label is unique (timestamp-based), so
+  there's no per-window identity to key on; the backend records every viewer's moves and resizes into the single
+  `"viewer"` slot of `src-tauri/src/child_window_state.rs` (`viewer-window-state.json`), skipping the slide-in, hidden,
+  minimized, maximized, and fullscreen frames, so the last viewer the user moved or resized wins. `open-viewer.ts` reads
+  it and `resolveViewerRect` (`lib/window-positioning-utils.ts`) places the new viewer: at the frame when no other
+  viewer is open; cascaded +24 pt per open viewer (wrapping at 8) otherwise, like TextEdit and Preview cascade new
+  documents; then fitted onto one connected monitor (moved off an unplugged display, shrunk to a smaller one). With
+  nothing saved, the default 800 × 600 cascades from main's top-left as before.
 - **Text mode decodes bytes, while Binary and Hex read originals.** Text/log files still use the three indexed text
   backends; the route's `RawByteView` reads bounded byte ranges from the same session for byte-accurate inspection.
 - **Search uses byte offsets internally, converted to UTF-16 code units for JS.** Rust searches over raw bytes for

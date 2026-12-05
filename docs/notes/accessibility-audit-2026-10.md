@@ -270,9 +270,10 @@ video, flashing, or time limits beyond toasts; native menu bar and context menus
   `command-handlers/view-handlers.ts`, `settings/reactive-settings.svelte.ts`.
 - **1.4.5 Images of text**: Supports. All text is live text; no images of text in the UI.
 - **1.4.10 Reflow**: Partially supports. Dialogs and Settings are single-column and their minimum widths scale with
-  text. The main window has a 950×550 minimum and a dual-pane, columnar layout that needs two dimensions (the exception
-  for content that requires 2-D layout covers the file grid, not the chrome). Pending a manual check at 200% zoom plus
-  large system text. Evidence: `src-tauri/tauri.conf.json`, `settings/settings-window.ts`, `file-viewer/open-viewer.ts`.
+  text. The main window has a 700×550 minimum (half a 13" screen, #1601) and a dual-pane, columnar layout that needs two
+  dimensions (the exception for content that requires 2-D layout covers the file grid, not the chrome). Pending a manual
+  check at 200% zoom plus large system text. Evidence: `src-tauri/tauri.conf.json`, `settings/settings-window.ts`,
+  `file-viewer/open-viewer.ts`.
 - **1.4.11 Non-text contrast**: Partially supports. Checkbox and switch borders use `--color-control-border` (about
   3.7:1), and text field borders `--color-field-border` (the same token, 3.1:1 worst on the dialog surface) since #440,
   2026-10-15, gated by `non_text_states.go`. Under Increase contrast every focus ring gains a `--color-focus-ink` layer

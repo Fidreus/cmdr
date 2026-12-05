@@ -80,7 +80,7 @@ fn assert_listing_matches_restat(lister: Lister, dir: &Path, is_volume_root: boo
     } else {
         HashSet::new()
     };
-    let raw_paths: Vec<PathBuf> = fs::read_dir(dir)
+    let raw_paths: Vec<PathBuf> = cmdr_fs::dir_read::read_dir(dir)
         .expect("read the dir")
         .map(|entry| entry.expect("a dir entry").path())
         .collect();

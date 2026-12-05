@@ -321,7 +321,7 @@ pub struct WalkStats {
 /// to this for a directory it couldn't decode whole.
 pub fn std_read_dir(path: &Path, progress: &ReadProgress) -> std::io::Result<Vec<RawDirEntry>> {
     let mut out = Vec::new();
-    for entry in std::fs::read_dir(path)? {
+    for entry in cmdr_fs::dir_read::read_dir(path)? {
         // The iterator yields one entry per `readdir` step, so every turn of this
         // loop is real progress the watchdog can see.
         progress.record_entries(1);

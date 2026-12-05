@@ -169,7 +169,7 @@ fn cross_fs_move_skip_preserves_source_and_dest() {
 /// source directory must NOT be removed wholesale (it still holds the skipped
 /// child).
 ///
-/// Pre-fix, Phase 4's `fs::remove_dir_all(source)` deleted the WHOLE source
+/// Pre-fix, Phase 4's `cmdr_fs::dir_read::remove_dir_all(source)` deleted the WHOLE source
 /// directory, including the child that was skipped (and thus never landed at
 /// the destination). That's silent data loss for the skipped child.
 #[test]

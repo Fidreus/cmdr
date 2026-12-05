@@ -585,9 +585,10 @@ What a visitor reaches that the desktop hands to the OS, answered the way a page
   gesture. A browser refusal rejects with a string, as Tauri does. Reading the clipboard stays out
   (`readClipboardText`): a page reads it only behind a permission prompt, so Go to path opens without its prefill.
 - **Favorites** (`favorites.ts`): in memory, seeded with the four the volume list always had, with the desktop store's
-  rules (`src-tauri/src/favorites/store.rs`: a re-add moves the folder to the end, a letter has one owner, a reorder
-  never drops an entry). Each edit sends `volumes-changed` with the new list to every window, as `emit_volumes_changed`
-  does, so Add to favorites shows in the favorites menu and the volume picker at once.
+  rules (`src-tauri/src/favorites/store.rs`: a re-add moves the folder to the end, a letter has one owner across the
+  favorites and the disk row, whose default is `C`, a reorder never drops an entry). Each edit sends `volumes-changed`
+  with the new list and its `shortcuts` map to every window, as `emit_volumes_changed` does, so Add to favorites shows
+  in the favorites menu and the volume picker at once.
 - **A viewer's setting write** (`persist_restricted_window_setting`: Word wrap, the binary warning) goes to the main
   window as `persist-restricted-setting`, which persists it, as the desktop forwards it.
 - Verified in headless Chromium against `pnpm build:demo` (2026-11-19): see `apps/website/e2e/demo.spec.ts`.

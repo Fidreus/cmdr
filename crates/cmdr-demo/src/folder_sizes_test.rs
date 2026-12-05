@@ -264,7 +264,11 @@ async fn a_write_tells_each_pane_above_it_its_moved_row_and_its_own_total() {
     .await;
     assert_eq!(made["type"], "done", "{made}");
     let of = |id: &'static str| move |p: &Value| p["listingId"] == id;
+    // Both panes: one publish tells them in `open_listing_paths` order, which isn't
+    // fixed, so `home`'s event can land before `deep`'s (8 of 300 under load read
+    // `deep` too early, 2026-12-04).
     events.wait_for("listing-index-sizes-changed", of("home")).await;
+    events.wait_for("listing-index-sizes-changed", of("deep")).await;
     let home = events
         .last("listing-index-sizes-changed", of("home"))
         .expect("home heard it");

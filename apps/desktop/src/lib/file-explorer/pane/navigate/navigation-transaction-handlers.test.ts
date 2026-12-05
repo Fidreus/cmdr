@@ -140,6 +140,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => {
         { id: 'ext', name: 'Ext', path: '/Volumes/Ext', category: 'attached_volume', isEjectable: true },
       ],
       timedOut: false,
+      shortcuts: {},
     }),
     getBusyVolumeIds: vi.fn().mockResolvedValue([]),
     getEjectingVolumeIds: vi.fn().mockResolvedValue([]),

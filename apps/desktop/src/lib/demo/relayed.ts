@@ -7,7 +7,7 @@
  */
 import type { AnswerTable, CommandName } from './answer-types.js'
 import type { EventTarget } from './backend.js'
-import { FAVORITE_COMMANDS, favoriteAnswers } from './favorites.js'
+import { FAVORITE_COMMANDS, demoRowShortcuts, favoriteAnswers } from './favorites.js'
 import type { RestrictedWindowPersistableSetting } from '#lib/ipc/bindings.js'
 import { demoLocations } from './volumes.js'
 
@@ -16,6 +16,7 @@ type Emit = (event: string, payload: unknown, target: EventTarget) => void
 /** The setting id each restricted-window setting writes, as the desktop's `setting_id` names it. */
 const SETTING_IDS: Record<RestrictedWindowPersistableSetting, string> = {
   viewerWordWrap: 'viewer.wordWrap',
+  viewerSearchCaseSensitive: 'viewer.searchCaseSensitive',
   fileViewerSuppressBinaryWarning: 'fileViewer.suppressBinaryWarning',
   compareAlignChanges: 'compare.alignChanges',
 }
@@ -29,7 +30,11 @@ export const RELAYED_COMMANDS = [
 export function relayedAnswers(emit: Emit): AnswerTable {
   return {
     ...favoriteAnswers(() => {
-      emit('volumes-changed', { data: demoLocations(), timedOut: false, discoveryPending: false }, { kind: 'everyone' })
+      emit(
+        'volumes-changed',
+        { data: demoLocations(), timedOut: false, discoveryPending: false, shortcuts: demoRowShortcuts() },
+        { kind: 'everyone' },
+      )
     }),
     persistRestrictedWindowSetting: (p) => {
       const id = SETTING_IDS[p.setting as RestrictedWindowPersistableSetting]

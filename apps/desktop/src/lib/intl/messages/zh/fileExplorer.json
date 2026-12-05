@@ -227,6 +227,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "通过“服务器”连接",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "打开 SMB 设置",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
@@ -1919,9 +1923,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "“..”把你带到了 {server} 的共享。如果你希望共享的顶层文件夹表现得像个顶层文件夹，可以在这里关闭。之后随时可以在宗卷选择器里这个共享的菜单中更改。",
+  "fileExplorer.shareParentRow.hint": "“..”把你带到了 {server} 的共享。不想在这里看到它？在下面关闭它，或者随时在宗卷选择器里这个共享的菜单中关闭。",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "对这个共享关闭",
   "@fileExplorer.shareParentRow.turnOffForShare": {

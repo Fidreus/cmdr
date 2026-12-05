@@ -88,6 +88,7 @@ pub(crate) use transfer_error::unregistered_volume_error;
 /// delete walker maps its own volume failures through it too.
 pub(crate) use transfer_error::{
     PathRole, failed_native, failed_path_text, map_failure_after_wait, map_finalize_failure, map_volume_error,
+    source_not_removed,
 };
 
 /// A both-local transfer's source as the native engines walk it: re-rooted on
@@ -128,12 +129,39 @@ mod safety_oracle;
 // The network-server scenarios (`crates/cmdr-operations/src/network_*_test_support.rs`)
 // assert through the same oracle, so a live backend is held to the words the
 // in-memory grid is.
+/// How many sources a copy between two volumes runs at once, which the
+/// harness records per step to name the driver it took (`fuzzing/routes.rs`).
+#[cfg(feature = "fuzzing")]
+pub(crate) use copy::transfer_concurrency;
+/// The step oracle, which the generated-sequences harness judges every step
+/// through (`fuzzing/judge.rs`).
+#[cfg(feature = "fuzzing")]
+pub(crate) use safety_oracle::{
+    Judged, Leniency, Outcome, ProgramWatch, Snapshot, StepAct, Transfer, ZipChange, assert_step_was_safe, entry_path,
+    messages,
+};
 #[cfg(any(test, feature = "testing"))]
 #[allow(unused_imports, reason = "used by the network scenario suites outside this facade")]
 pub use safety_oracle::{SafetySpec, assert_operation_was_safe};
 
-/// The shared fault injector (`FaultyVolume`) and the forwarding macro every
-/// `Volume` double in this directory builds on.
+/// The forwarding macro every `Volume` double builds on (`forward_volume_methods!`).
+#[cfg(any(test, feature = "testing"))]
+#[path = "forward_volume_test_support.rs"]
+mod forward_volume;
+/// What the macro's `traced by` shape names at run time (only the fuzzing
+/// harness traces).
+#[cfg(feature = "fuzzing")]
+#[path = "forward_volume_traced_test_support.rs"]
+mod forward_volume_traced;
+#[cfg(feature = "fuzzing")]
+pub(crate) use forward_volume_traced::{
+    CannotFail, FailsWithError, FaultProbe, Firing, TracedArg, TracesNothing, TracesPaths, fire_on_result, then_after,
+};
+/// The macro's coverage of the trait, and its full forward over a live inner volume.
+#[cfg(test)]
+mod forward_volume_tests;
+
+/// The shared fault injector (`FaultyVolume`).
 #[cfg(any(test, feature = "testing"))]
 #[path = "faulty_volume_test_support.rs"]
 mod faulty_volume;
@@ -179,6 +207,10 @@ mod swap_landing_tests;
 #[cfg(test)]
 mod safe_replace_grid_tests;
 
+/// The routes a plain `InMemoryVolume` reaches through its server knobs.
+#[cfg(test)]
+mod double_routes_tests;
+
 /// The same Overwrite at the same five sites, with the share dropping inside
 /// the swap: the landing waits, settles, and finishes or keeps the new bytes.
 #[cfg(test)]
@@ -204,6 +236,9 @@ mod refused_class_tests;
 #[cfg(test)]
 mod top_level_name_tests;
 
+/// Two items of one batch landing on one name never cost the first (#1691).
+#[cfg(test)]
+mod batch_landing_tests;
 /// A stopped transfer names the new files its stop kept at the destination.
 #[cfg(test)]
 mod kept_new_data_tests;

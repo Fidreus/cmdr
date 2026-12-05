@@ -1613,6 +1613,15 @@ export const commands = {
        */
       | { type: 'archive_missing_part'; path: string; part: string }
       /**
+       *  Reading a copy/move source out of an archive hit damaged data: the entry's
+       *  compressed bytes don't decode, or the archive's structure doesn't parse
+       *  (`VolumeError::ArchiveDamaged`). `path` is the entry being read; `message`
+       *  is what the decoder said, for the technical details. ❌ No Retry: reading
+       *  again decodes the same bytes. An expected refusal, so no auto-sent report
+       *  (cmdr-reports#142).
+       */
+      | { type: 'archive_entry_damaged'; path: string; message: string }
+      /**
        *  A cross-volume Overwrite wrote the new file completely, then couldn't give
        *  it the destination's name, and the destination it was replacing is
        *  already gone (the safe-replace deletes it between the last byte and the
@@ -1647,10 +1656,14 @@ export const commands = {
           path: string
         }
       /**
-       *  The operation failed, and a folder that was replacing one of the user's
-       *  files had already taken its name. Everything that landed is kept, so the
-       *  folder stays; the file it displaced is beside it under a ` (recovered)`
-       *  name rather than being thrown away with the aside.
+       *  The operation failed, and a replacement had already moved one of the
+       *  user's entries off its name: a folder replacing a file took the name, so
+       *  the file it displaced is beside it under a ` (recovered)` name rather
+       *  than being thrown away with the aside; or a swap or publish set the
+       *  original aside and the destination stopped answering before it could
+       *  go back, so it waits at its `.cmdr-temp-*` aside, recorded for the
+       *  drive's return, whose sweep puts it back (`kept_at` is that aside).
+       *  Each original's `reason` says which, set where it was kept.
        *
        *  ❗ `recovered` is the whole point of the variant, and it is never empty:
        *  nothing else in the app tells the user their file changed names. `cause`
@@ -2569,7 +2582,8 @@ export const commands = {
   getRestrictedPaths: () => __TAURI_INVOKE<string[]>('get_restricted_paths'),
   /**
    *  Returns the saved rect for a child window label, or `None` if no entry
-   *  exists (first open in this session, or never opened).
+   *  exists (first open in this session, or never opened). `"viewer"` is the
+   *  viewers' shared frame, remembered across launches.
    */
   getChildWindowRect: (label: string) =>
     __TAURI_INVOKE<{
@@ -2580,7 +2594,9 @@ export const commands = {
     } | null>('get_child_window_rect', { label }),
   /**
    *  Saves the rect for a child window label. Called from the frontend's
-   *  move/resize listeners on the child windows (`trackOwnRect`).
+   *  move/resize listeners on the child windows (`trackOwnRect`). The viewers'
+   *  shared persisted slot is the backend's to record (`record_viewer_frame`), so a
+   *  write to it from a page is ignored.
    */
   setChildWindowRect: (label: string, rect: ChildWindowRect) =>
     __TAURI_INVOKE<void>('set_child_window_rect', { label, rect }),
@@ -3488,14 +3504,19 @@ export const commands = {
   getAiModelInfo: () => __TAURI_INVOKE<AiModelInfo>('get_ai_model_info'),
   // Returns the full runtime status of the AI subsystem.
   getAiRuntimeStatus: () => __TAURI_INVOKE<AiRuntimeStatus>('get_ai_runtime_status'),
-  // Stops the local llama-server without uninstalling.
+  /**
+   *  Stops the local llama-server without uninstalling: the person's Stop button.
+   *
+   *  A Stop is sticky (`manually_stopped`): no AI request loads the model again until Start, so
+   *  the button never quietly undoes itself. `ai/DETAILS.md` § Idle unload and on-demand load.
+   */
   stopAiServer: () => __TAURI_INVOKE<void>('stop_ai_server'),
   /**
    *  Checks connectivity to the given provider's AI API endpoint.
    *
-   *  Takes a provider ID, NOT a key: the key is read here from the OS secret store, so it never
-   *  travels through a webview. See `api_keys.rs`. A key that can't be read probes unauthenticated,
-   *  which surfaces as the auth error it effectively is.
+   *  Takes a provider ID, NOT a key: the key and any custom headers are read here from the OS secret
+   *  store, so they never travel through a webview. See `api_keys.rs` and `custom_headers/`. A key
+   *  that can't be read probes unauthenticated, which surfaces as the auth error it effectively is.
    */
   checkAiConnection: (baseUrl: string, providerId: string) =>
     __TAURI_INVOKE<AiConnectionCheckResult>('check_ai_connection', { baseUrl, providerId }),
@@ -3586,6 +3607,20 @@ export const commands = {
     typedError<AiApiKeyStatus, AiApiKeyError>(__TAURI_INVOKE('get_ai_api_key_status', { providerId })),
   deleteAiApiKey: (providerId: string) =>
     typedError<null, AiApiKeyError>(__TAURI_INVOKE('delete_ai_api_key', { providerId })),
+  /**
+   *  Replaces the provider's custom headers with `headers`. A row with `value: None` keeps the
+   *  value stored under its name. Refused rows come back typed, and then nothing is saved.
+   */
+  saveAiCustomHeaders: (providerId: string, headers: CustomHeaderInput[]) =>
+    typedError<SaveCustomHeadersOutcome, AiApiKeyError>(
+      __TAURI_INVOKE('save_ai_custom_headers', { providerId, headers }),
+    ),
+  /**
+   *  Names plus per-value fingerprints. ❌ Don't add a command that returns a value: the backend
+   *  reads them itself wherever a request needs them.
+   */
+  getAiCustomHeadersStatus: (providerId: string) =>
+    typedError<CustomHeadersStatus, AiApiKeyError>(__TAURI_INVOKE('get_ai_custom_headers_status', { providerId })),
   // Returns whether the MCP server is currently running.
   getMcpRunning: () => __TAURI_INVOKE<boolean>('get_mcp_running'),
   // Returns the port the MCP server is actually listening on, or null if not running.
@@ -4202,9 +4237,10 @@ export const commands = {
    *  on change. The one atomic gates BOTH sides: `search_semantic` returns nothing when off,
    *  and `clip::current_stamp` returns `None` when off so no pass embeds CLIP.
    *
-   *  Turning it OFF stops future CLIP work without deleting anything (a running pass simply
-   *  stops embedding CLIP; existing embeddings stay searchable until the user turns it back
-   *  on or deletes the model). Turning it ON while a model is installed makes every image
+   *  Turning it OFF stops future CLIP work without deleting any embedding (a running pass
+   *  simply stops embedding CLIP; existing embeddings stay searchable until the user turns it
+   *  back on or deletes the model). It does drop a staged model download, since the upgrade
+   *  that would finish it stops too. Turning it ON while a model is installed makes every image
    *  CLIP-stale again, so it kicks the ready passes to embed now (like a fresh model
    *  install); with no model installed there's nothing to embed, so no kick.
    */
@@ -4497,9 +4533,21 @@ export const commands = {
    */
   renameFavorite: (id: string, name: string) =>
     typedError<null, DeadlineError>(__TAURI_INVOKE('rename_favorite', { id, name })),
-  // Assigns or clears the letter that opens a favorite from its menu. Reusing a letter transfers it.
+  /**
+   *  Assigns or clears a favorite's picker letter. Reusing a letter transfers it from whichever row
+   *  held it (`favorites/letters.rs`).
+   */
   setFavoriteShortcut: (id: string, shortcut: string | null) =>
-    typedError<null, SetFavoriteShortcutError>(__TAURI_INVOKE('set_favorite_shortcut', { id, shortcut })),
+    typedError<null, SetShortcutError>(__TAURI_INVOKE('set_favorite_shortcut', { id, shortcut })),
+  /**
+   *  Assigns or clears the picker letter of a row that isn't a favorite (a drive, a cloud drive, the
+   *  Servers row, a saved place, a phone), by its volume id. The id needn't be listed right now: a
+   *  saved share keeps its letter while it's away. Reusing a letter transfers it from whichever row
+   *  held it (`favorites/letters.rs`). A letter also pins a saved server's row; clearing it doesn't
+   *  unpin.
+   */
+  setVolumeShortcut: (volumeId: string, shortcut: string | null) =>
+    typedError<null, SetShortcutError>(__TAURI_INVOKE('set_volume_shortcut', { volumeId, shortcut })),
   /**
    *  Reorders the favorites to match `ordered_ids`. Unknown ids are ignored; favorites missing from
    *  the list are appended in their current order, so a stale order never drops an entry.
@@ -5268,9 +5316,9 @@ export const commands = {
   recheckAdbInstall: () => __TAURI_INVOKE<AdbInstallStatus>('recheck_adb_install'),
   /**
    *  Lists all mounted volumes, including connected MTP devices, each enriched
-   *  with what its registered backend can do.
+   *  with what its registered backend can do, plus the picker's letters.
    */
-  listVolumes: () => __TAURI_INVOKE<TimedOut<LocationInfo[]>>('list_volumes'),
+  listVolumes: () => __TAURI_INVOKE<VolumeList>('list_volumes'),
   /**
    *  Resolves a path to its containing volume without enumerating all volumes.
    *  Reads the mount table for filesystem paths (`statfs` on macOS,
@@ -6158,6 +6206,15 @@ export const commands = {
       __TAURI_INVOKE('connect_saved_place', { volumeId, attemptId, secret, username }),
     ),
   /**
+   *  The volume id of the saved NFS place an OS-mounted share comes from, or `None`
+   *  when nothing saved matches (`nfs_known_places::saved_place_for_mount`), for the
+   *  NFS server-refusal screen's "Connect through Servers": a match opens that place
+   *  through Cmdr's own client, a miss opens the add sheet. Reads the store only,
+   *  ❌ never the wire.
+   */
+  savedNfsPlaceForMount: (mountedFrom: NfsMountSource) =>
+    __TAURI_INVOKE<string | null>('saved_nfs_place_for_mount', { mountedFrom }),
+  /**
    *  Dials a server the user just typed, in add mode.
    *
    *  A successful dial registers the volume AND saves the server, so the second
@@ -6814,6 +6871,7 @@ export const events = {
   aiInstallComplete: makeEvent<AiInstallComplete>('ai-install-complete'),
   aiInstalling: makeEvent<AiInstalling>('ai-installing'),
   aiModelCapabilitiesChanged: makeEvent<AiModelCapabilitiesChanged>('ai-model-capabilities-changed'),
+  aiServerDown: makeEvent<AiServerDown>('ai-server-down'),
   aiServerReady: makeEvent<AiServerReady>('ai-server-ready'),
   aiStarting: makeEvent<AiStarting>('ai-starting'),
   aiVerifying: makeEvent<AiVerifying>('ai-verifying'),
@@ -7624,6 +7682,11 @@ export type AiApiKeyError =
   | { type: 'not_found'; message: string }
   | { type: 'access_denied'; message: string }
   | { type: 'other'; message: string }
+  /**
+   *  A non-empty key while the provider's custom headers carry `Authorization`: both would claim
+   *  the same header, so neither silently wins. Remove the header, or leave the key empty.
+   */
+  | { type: 'authorization_header_set'; message: string }
 
 /**
  *  What a renderer may know about a stored key: whether there is one, and an opaque handle that
@@ -7763,6 +7826,16 @@ export type AiPolicyView = {
 
 // Runtime status of the AI subsystem, returned to frontend.
 export type AiRuntimeStatus = {
+  /**
+   *  What the Server row shows. `server_running` / `server_starting` are its two loaded cases,
+   *  kept for the readers that only ask "is it up".
+   */
+  serverState: LocalServerState
+  /**
+   *  Seconds until the idle unload while the model is loaded and unused, else `None` (the
+   *  setting is off, or a request is using it).
+   */
+  unloadsInSecs: number | null
   serverRunning: boolean
   serverStarting: boolean
   pid: number | null
@@ -7775,6 +7848,12 @@ export type AiRuntimeStatus = {
   kvBytesPerToken: number
   baseOverheadBytes: number
 }
+
+/**
+ *  The local server went down: unloaded after idling, stopped, or its start didn't work. Ends
+ *  any "AI starting" notice and tells Settings > AI to re-read the Server row.
+ */
+export type AiServerDown = null
 
 export type AiServerReady = null
 
@@ -10292,6 +10371,65 @@ export type CustomFolderIconId = {
    *  gold plain folder with this emoji on top in its own colors (#814).
    */
   emoji: string | null
+}
+
+/**
+ *  One row as the settings UI sends it. `value: None` keeps the value already stored under the
+ *  same name (case-insensitive): the UI never gets a stored value back, so an untouched row has
+ *  nothing to resend.
+ */
+export type CustomHeaderInput = {
+  name: string
+  value: string | null
+}
+
+// A refused row: its index in the list the UI sent, and why.
+export type CustomHeaderIssue = {
+  row: number
+  problem: CustomHeaderProblem
+}
+
+// Why a row can't be saved, for the UI to word inline under that row.
+export type CustomHeaderProblem =
+  // A value with no name.
+  | 'missingName'
+  // Not an HTTP header name (RFC 9110 `token`): a space, a colon, a non-ASCII letter.
+  | 'invalidName'
+  // A name with no value (and none stored to keep).
+  | 'missingValue'
+  // A line break, a NUL, or another character a header value can't hold.
+  | 'invalidValue'
+  /**
+   *  A header Cmdr's HTTP stack owns (`Host`, `Content-Length`, `Proxy-*`, …): setting it would
+   *  break the request.
+   */
+  | 'reserved'
+  // The same name as an earlier row, ignoring case.
+  | 'duplicate'
+  /**
+   *  `Authorization` while an API key is set: both would claim the same header. Clear the key,
+   *  or remove this row.
+   */
+  | 'authorizationWithApiKey'
+
+/**
+ *  What a renderer may know about one stored header: its name, and an opaque handle that changes
+ *  with its value. Never the value.
+ */
+export type CustomHeaderStatus = {
+  name: string
+  fingerprint: string
+}
+
+// What a renderer may know about a provider's custom headers.
+export type CustomHeadersStatus = {
+  // In the order the user entered them.
+  headers: CustomHeaderStatus[]
+  /**
+   *  Changes whenever any name or value does; empty when none are stored. The settings UI folds
+   *  it into its model-list cache key, which must miss when a gateway's credentials change.
+   */
+  fingerprint: string
 }
 
 // Why a wipe didn't start. Nothing was deleted in either case.
@@ -13703,6 +13841,29 @@ export type ItemOutcome = 'done' | 'skipped' | 'failed' | 'rolledBack'
  */
 export type ItemText = string
 
+/**
+ *  Why a [`RecoveredOriginal`] isn't at its own name.
+ *
+ *  ❗ The FE picks its copy from this, ❌ never from the cause's words or the
+ *  shape of `kept_at`: the two cases need opposite advice (rename it back
+ *  yourself vs. Cmdr puts it back by itself).
+ */
+export type KeptAsideReason =
+  /**
+   *  Something holds its name and it couldn't go back: a folder replacing it
+   *  kept the name (or the put-back was refused), so it's beside it under a
+   *  ` (recovered)` name. It stays there until the person renames it back.
+   */
+  | 'folderTookName'
+  /**
+   *  The destination stopped answering mid-replace (an Overwrite's swap or a
+   *  zip edit's publish), so the original waits at its `.cmdr-temp-*` aside,
+   *  recorded in the in-flight ledger. The ledger's sweep puts it back at its
+   *  still-empty name on the share's next arrival, a listing of its folder,
+   *  or the next launch (`in_flight_listeners.rs`).
+   */
+  | 'replaceInterrupted'
+
 // What a [`LeftoversKeptEvent`] kept.
 export type KeptLeftover =
   /**
@@ -14586,6 +14747,12 @@ export type ListingErrorReason =
       reason: 'nfsMountRefused'
       // The path the failure was about.
       path: string
+      /**
+       *  The server and export the share was mounted from, as the kernel's mount
+       *  table names them (`f_mntfromname`), so the error screen can open that
+       *  server in Servers. `None` when the table doesn't spell a `host:/export`.
+       */
+      mountedFrom: NfsMountSource | null
     }
   /**
    *  An object store account (S3) refused a path: its keys may lack the
@@ -15034,6 +15201,24 @@ export type LocalAiError =
   // Anything else: extraction, the download, the size check, the spawn.
   | { type: 'failed'; detail: string }
 
+// What the local server is doing, as Settings > AI shows it on its Server row.
+export type LocalServerState =
+  // The model isn't on disk (yet): never downloaded, mid-download, or deleted.
+  | 'notInstalled'
+  // The person pressed Stop, or another provider is picked. Nothing loads it until Start.
+  | 'stopped'
+  /**
+   *  The last start didn't work. Nothing loads it until Start, so a broken model isn't
+   *  relaunched on every request.
+   */
+  | 'failed'
+  // Not in memory, and the next AI request loads it.
+  | 'unloaded'
+  // Starting up: the process runs, its health check hasn't passed yet.
+  | 'loading'
+  // Loaded and answering.
+  | 'running'
+
 /**
  *  Snapshot of the system pane labels we surface in user-facing copy.
  *
@@ -15183,8 +15368,6 @@ export type LocationInfo = {
    *  discovery constructor.
    */
   capabilities: VolumeCapabilities | null
-  // Single-letter menu shortcut, present only on favorite rows.
-  favoriteShortcut: string | null
   /**
    *  Present only on a favorite row: which volume it lives on and whether a pick can get there
    *  (`favorites/target.rs`). `None` on every other row.
@@ -17247,6 +17430,21 @@ export type NfsIdentitySourceWire =
    */
   | 'this_mac'
 
+/**
+ *  Where an OS-mounted NFS share comes from: its server and export, read from the
+ *  kernel's mount table (`f_mntfromname`, `host:/export`), ❌ never asked of the
+ *  server, which may be the one refusing.
+ */
+export type NfsMountSource = {
+  /**
+   *  The server's host name or address, as the mount named it (an IPv6 address
+   *  without its brackets).
+   */
+  host: string
+  // The export's path on the server, `/share/Public`.
+  export: string
+}
+
 // What answered instead of an AI API. The UI words each in its own translated copy.
 export type NonApiAnswer =
   // An HTML page, by its content type or its first character.
@@ -19142,7 +19340,10 @@ export type ProviderReadiness =
   | 'cloudNeedsEndpoint'
   // Local is picked and its model isn't downloaded yet (or is still downloading).
   | 'localNotSetUp'
-  // Local is picked, the model is there, and its server is neither running nor starting.
+  /**
+   *  Local is picked, the model is there, and its server won't serve a request: stopped, or its
+   *  last start didn't work. An unloaded model isn't this: the request loads it.
+   */
   | 'localNotRunning'
 
 /**
@@ -19525,8 +19726,8 @@ export type ReconnectError =
     }
 
 /**
- *  One original the operation kept under a new name because its old name was
- *  occupied by the replacement. Shared by failure and cancellation payloads so
+ *  One original the operation left under another name: its own was taken by
+ *  the replacement, or the share dropped before it could go back. Shared by failure and cancellation payloads so
  *  every terminal path can tell the user where their bytes are.
  */
 export type RecoveredOriginal = {
@@ -19537,6 +19738,11 @@ export type RecoveredOriginal = {
    *  back out of prose.
    */
   keptAt: string
+  /**
+   *  Why it isn't at its name, which decides what the person reads and does
+   *  next. Set where the original was kept, the one place that knows.
+   */
+  reason: KeptAsideReason
 }
 
 /**
@@ -20109,9 +20315,10 @@ export type RestrictedPathsChangedPayload = {
  *  [`Self::setting_id`] below, so keep its arms one `Self::X => "id"` each.
  *
  *  ❌ A setting belongs here ONLY when a restricted window itself has a control
- *  that writes it: `W` for word wrap, the banner's "Never show this warning again"
- *  button for the binary warning, the compare window's "Align changes" toggle. A
- *  setting the viewer only READS goes in
+ *  that writes it: `W` for word wrap, the search bar's `Aa` toggle for case
+ *  sensitivity, the banner's "Never show this warning again" button for the
+ *  binary warning, the compare window's "Align changes" toggle. A setting the
+ *  viewer only READS goes in
  *  [`crate::settings::RestrictedWindowSettings`] and stops there, the way
  *  `viewer.showTextCursor` and every `appearance.*` one do — adding it here to
  *  "complete the pattern" hands the app's highest-risk webview a write it has no
@@ -20119,6 +20326,7 @@ export type RestrictedPathsChangedPayload = {
  */
 export type RestrictedWindowPersistableSetting =
   | 'viewerWordWrap'
+  | 'viewerSearchCaseSensitive'
   | 'fileViewerSuppressBinaryWarning'
   | 'compareAlignChanges'
 
@@ -20135,6 +20343,8 @@ export type RestrictedWindowPersistableSetting =
 export type RestrictedWindowSettings = {
   viewerWordWrap: boolean | null
   viewerShowTextCursor: boolean | null
+  // Whether the viewer's ⌘F search starts case-sensitive (its `Aa` toggle, remembered).
+  viewerSearchCaseSensitive: boolean | null
   fileViewerSuppressBinaryWarning: boolean | null
   appearanceTextSize: number | null
   appearanceAppColor: string | null
@@ -20845,6 +21055,14 @@ export type SameKindTarget =
   | { kind: 'sameExtension'; extension: string }
   // The cursor is on an extension-less file: every other one.
   | { kind: 'noExtension' }
+
+/**
+ *  What a save did: stored (with the new status), or refused with every row's reason, in which
+ *  case nothing changed.
+ */
+export type SaveCustomHeadersOutcome =
+  | { kind: 'saved'; status: CustomHeadersStatus }
+  | { kind: 'refused'; issues: CustomHeaderIssue[] }
 
 /**
  *  What a finished save wrote, so the viewer can say so when it isn't the UTF-8 text
@@ -22710,8 +22928,13 @@ export type SessionStartedEvent = {
 }
 
 // A shortcut must be one ASCII letter; deadline variants match the other favorite edits.
-export type SetFavoriteShortcutError =
+export type SetShortcutError =
   | { type: 'invalidLetter' }
+  /**
+   *  `set_volume_shortcut` named a favorite's row (`fav-…`) or no row at all: a favorite's letter
+   *  goes through `set_favorite_shortcut`.
+   */
+  | { type: 'notAVolumeRow' }
   | { type: 'timedOut' }
   | { type: 'unexpected'; detail: string }
 
@@ -26532,8 +26755,8 @@ export type VolumeContextActionKind =
   | 'forget-server'
   // Rename a favorite row.
   | 'rename-favorite'
-  // Assign or change a favorite's single-letter menu shortcut.
-  | 'edit-favorite-shortcut'
+  // Assign, change, or clear a row's picker letter (a favorite's or any other row's).
+  | 'edit-shortcut'
   // Remove a favorite row.
   | 'remove-favorite'
 
@@ -26745,6 +26968,16 @@ export type VolumeError =
    *  the same until someone puts the part back.
    */
   | { type: 'missingArchivePart'; data: string }
+  /**
+   *  The archive itself is damaged: its structure doesn't parse, or an entry's
+   *  compressed bytes don't decode (a truncated download, a bad sector). Carries
+   *  what the decoder said, for the technical-details panel and the log.
+   *
+   *  A fact about the data, ❌ never an [`IoError`](Self::IoError): that one
+   *  offers a Retry and counts toward an auto-sent error report, and reading
+   *  the same bytes again decodes them the same way (cmdr-reports#142).
+   */
+  | { type: 'archiveDamaged'; data: string }
   /**
    *  The destination can't hold this name, whatever it's asked to do with it.
    *
@@ -27113,6 +27346,17 @@ export type VolumeLimit =
   | 'unreachable'
 
 /**
+ *  The volume list as `list_volumes` answers it: the rows, whether the local listing timed out
+ *  (`TimedOut`'s meaning), and every picker row's letter, as `volumes-changed` carries them.
+ */
+export type VolumeList = {
+  data: LocationInfo[]
+  timedOut: boolean
+  // The location picker's letters by row id (`favorites/letters.rs`).
+  shortcuts: { [key in string]: string }
+}
+
+/**
  *  Typed `volume-mounted` Tauri event (per-volume, carries the mount path).
  *  Emitted by both the macOS (`NSWorkspace`) and Linux (`/proc/mounts` + GVFS)
  *  watchers. The struct name kebab-cases to `volume-mounted`.
@@ -27279,6 +27523,13 @@ export type VolumesChanged = {
    *  "may be missing" state and a pending retry until a non-pending event.
    */
   discoveryPending: boolean
+  /**
+   *  The location picker's letters by row id: `fav-<id>` for a favorite, the volume id for
+   *  every other row, the Servers row's `network` included (`favorites/letters.rs`). A map
+   *  beside the rows, ❌ not a field on them: the Servers row is the frontend's own, and a
+   *  saved place keeps its letter while no row stands for it.
+   */
+  shortcuts: { [key in string]: string }
 }
 
 /**
@@ -28233,6 +28484,15 @@ export type WriteOperationError =
    */
   | { type: 'archive_missing_part'; path: string; part: string }
   /**
+   *  Reading a copy/move source out of an archive hit damaged data: the entry's
+   *  compressed bytes don't decode, or the archive's structure doesn't parse
+   *  (`VolumeError::ArchiveDamaged`). `path` is the entry being read; `message`
+   *  is what the decoder said, for the technical details. ❌ No Retry: reading
+   *  again decodes the same bytes. An expected refusal, so no auto-sent report
+   *  (cmdr-reports#142).
+   */
+  | { type: 'archive_entry_damaged'; path: string; message: string }
+  /**
    *  A cross-volume Overwrite wrote the new file completely, then couldn't give
    *  it the destination's name, and the destination it was replacing is
    *  already gone (the safe-replace deletes it between the last byte and the
@@ -28267,10 +28527,14 @@ export type WriteOperationError =
       path: string
     }
   /**
-   *  The operation failed, and a folder that was replacing one of the user's
-   *  files had already taken its name. Everything that landed is kept, so the
-   *  folder stays; the file it displaced is beside it under a ` (recovered)`
-   *  name rather than being thrown away with the aside.
+   *  The operation failed, and a replacement had already moved one of the
+   *  user's entries off its name: a folder replacing a file took the name, so
+   *  the file it displaced is beside it under a ` (recovered)` name rather
+   *  than being thrown away with the aside; or a swap or publish set the
+   *  original aside and the destination stopped answering before it could
+   *  go back, so it waits at its `.cmdr-temp-*` aside, recorded for the
+   *  drive's return, whose sweep puts it back (`kept_at` is that aside).
+   *  Each original's `reason` says which, set where it was kept.
    *
    *  ❗ `recovered` is the whole point of the variant, and it is never empty:
    *  nothing else in the app tells the user their file changed names. `cause`

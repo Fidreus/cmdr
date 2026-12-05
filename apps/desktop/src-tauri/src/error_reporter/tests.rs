@@ -52,6 +52,7 @@ fn sample_manifest() -> BundleManifest {
         },
         breadcrumbs: Vec::new(),
         state_history: Vec::new(),
+        log_watch: Default::default(),
         user_note: Some("This thing failed".to_string()),
         diag_id: "diag_00000000-0000-4000-8000-000000000000".to_string(),
         email: None,

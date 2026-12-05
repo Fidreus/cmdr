@@ -16,9 +16,9 @@
 
 use std::collections::HashMap;
 
-/// The most folders to query per pass. A guess until measured on a real home;
-/// measured cost goes in `docs/notes/`. Kept modest so a pass never spends
-/// unbounded time in MDItem.
+/// The most folders to query per pass: ~0.3 ms each, so ~160 ms, about 2% of a full
+/// pass on a ~900,000-folder home index. A bigger cap buys coverage at the same linear
+/// cost. Measured: `docs/notes/performance/spotlight-last-used-sample-2026-12-03.md`.
 ///
 /// Defined on every platform (the sample itself is macOS-only) so a caller can hand
 /// [`sample_last_used`] the paths it can actually use rather than the whole volume's.
@@ -32,25 +32,26 @@ pub fn is_available() -> bool {
     cfg!(target_os = "macos")
 }
 
-/// Sample `kMDItemLastUsedDate` for up to `SAMPLE_CAP` of `volume_id`'s folders,
-/// given as the INDEX-relative paths a walk produces, returning `path → last-used
-/// Unix seconds` keyed by those same paths. macOS only; a stub on other platforms
-/// returns an empty map. Runs the MDItem queries on a dedicated OS thread with an
-/// autoreleasepool and joins it, so the caller (a blocking recompute task) stays
-/// off the framework thread-stack hazard.
+/// Sample `kMDItemLastUsedDate` for up to `cap` of `volume_id`'s folders (a pass
+/// passes [`SAMPLE_CAP`]; the measurement tool passes others), given as the
+/// INDEX-relative paths a walk produces, returning `path → last-used Unix seconds`
+/// keyed by those same paths. macOS only; a stub on other platforms returns an empty
+/// map. Runs the MDItem queries on a dedicated OS thread with an autoreleasepool and
+/// joins it, so the caller (a blocking recompute task) stays off the framework
+/// thread-stack hazard.
 ///
 /// ❗ Spotlight is asked about each folder where it sits on disk
 /// (`paths::routing::local_path_of`): an external drive's index stores `/photos`
 /// for `/Volumes/Ext/photos`, and asking about `/photos` asks about a boot-disk
 /// folder that isn't there. A volume the host can't place samples nothing.
 #[cfg(target_os = "macos")]
-pub fn sample_last_used(volume_id: &str, paths: &[String]) -> HashMap<String, u64> {
+pub fn sample_last_used(volume_id: &str, paths: &[String], cap: usize) -> HashMap<String, u64> {
     // Cap the sample. Taking the first N is fine: folder order from the index walk
     // isn't meaningful, and the cap is about bounding cost, not fairness. A future
     // refinement could bias toward recently-listed folders.
     let sample: Vec<(String, String)> = paths
         .iter()
-        .take(SAMPLE_CAP)
+        .take(cap)
         .filter_map(|indexed| {
             crate::indexing::paths::routing::local_path_of(volume_id, indexed).map(|on_disk| (indexed.clone(), on_disk))
         })
@@ -87,7 +88,7 @@ pub fn sample_last_used(volume_id: &str, paths: &[String]) -> HashMap<String, u6
 }
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
-pub fn sample_last_used(_volume_id: &str, _paths: &[String]) -> HashMap<String, u64> {
+pub fn sample_last_used(_volume_id: &str, _paths: &[String], _cap: usize) -> HashMap<String, u64> {
     HashMap::new()
 }
 
@@ -212,7 +213,7 @@ mod tests {
         *QUERY.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(spotlight_knows_the_drives_photos);
         let _restore = RealSpotlight;
 
-        let sampled = sample_last_used("ext-drive", &["/photos".to_string(), "/music".to_string()]);
+        let sampled = sample_last_used("ext-drive", &["/photos".to_string(), "/music".to_string()], SAMPLE_CAP);
 
         assert_eq!(sampled, HashMap::from([("/photos".to_string(), 1_700_000_000)]));
     }

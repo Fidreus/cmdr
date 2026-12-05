@@ -26,6 +26,7 @@ pub(crate) mod provenance;
 pub mod ram_gauge;
 pub(crate) mod rotating_file;
 pub mod startup;
+pub mod storm_watch;
 mod target_style;
 
 use std::path::{Path, PathBuf};
@@ -143,7 +144,7 @@ fn strip_prefix_ascii_case_insensitive<'a>(haystack: &'a str, prefix: &str) -> O
 /// (no numeric suffix) sorts ahead of rotated siblings as long as its mtime is fresher,
 /// which is the case during normal operation.
 pub fn list_recent_log_files(log_dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(log_dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(log_dir) else {
         return Vec::new();
     };
 
@@ -172,7 +173,7 @@ pub fn list_recent_log_files(log_dir: &Path) -> Vec<PathBuf> {
 /// upgrade. Per-file errors are logged at WARN and don't abort the sweep. Returns the
 /// number of files removed.
 pub fn cleanup_legacy_log_files(log_dir: &Path) -> usize {
-    let Ok(entries) = std::fs::read_dir(log_dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(log_dir) else {
         return 0;
     };
     let mut deleted = 0usize;

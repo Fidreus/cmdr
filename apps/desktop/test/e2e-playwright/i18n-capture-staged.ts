@@ -179,7 +179,7 @@ export async function captureQuickLookHint(
     await main.evaluate(`(function(){
       var pane = document.querySelector('.file-pane.is-focused') || document.querySelector('.file-pane');
       var target = pane || document.body;
-      target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }));
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
     })()`)
   })
 }

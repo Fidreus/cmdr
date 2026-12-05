@@ -209,7 +209,7 @@ pub(crate) fn sweep_at_launch() {
 /// Removes every installer an earlier session left in `dir`: the names `download_file_name` gives
 /// Windows and Linux, nothing else.
 fn sweep_installers_in(dir: &std::path::Path) {
-    let entries = match std::fs::read_dir(dir) {
+    let entries = match cmdr_fs::dir_read::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
         Err(e) => {

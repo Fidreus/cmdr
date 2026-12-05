@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Starten…",
+  "ai.local.statusStarting": "Model wordt geladen…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Actief",
   "@ai.local.statusRunning": {
@@ -552,6 +552,42 @@
     "sourceHash": "93e2741",
     "sameAsSourceJustification": "'Cmdr' is the brand name (do-not-translate) and 'AI' is kept in Dutch (glossary: AI kept as-is); '{size}' is a placeholder. Nothing to translate."
   },
+  "ai.local.statusUnloaded": "Vrijgegeven om geheugen te besparen",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "laadt bij het volgende gebruik",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "wordt over {duration} vrijgegeven",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "blijft uit tot je hem start",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Kon niet starten",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "probeer het opnieuw of download het model nog eens",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Laad nu",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Probeer opnieuw",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "Cmdr AI {size} eenmaal geladen",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
+  },
   "ai.local.ramLegendProjected": "Verwacht",
   "@ai.local.ramLegendProjected": {
     "sourceHash": "e394afa"
@@ -634,6 +670,14 @@
   "ai.secretError.removeBody": "{platform, select, macos {Open Sleutelhangertoegang, zoek het onderdeel ‘Cmdr’ en verwijder het daar.} windows {Open Referentiebeheer, zoek de referentie ‘Cmdr’ onder Windows-referenties en verwijder die daar.} linuxGnome {Ontgrendel je sleutelbos in Wachtwoorden en sleutels en probeer het opnieuw.} linuxKde {Ontgrendel je portefeuille in KWalletManager en probeer het opnieuw.} other {Ontgrendel je sleutelhanger en probeer het opnieuw.}}",
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
+  },
+  "ai.secretError.authorizationHeaderTitle": "Je aangepaste headers bevatten al de inloggegevens van deze aanbieder.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Verwijder die header onder ‘Eindpunt-URL’ om een API-sleutel te gebruiken.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
   },
   "ai.managed.aiOff": "Je organisatie heeft AI in Cmdr uitgezet.",
   "@ai.managed.aiOff": {

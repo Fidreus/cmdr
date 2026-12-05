@@ -96,6 +96,23 @@ impl Record {
         }
     }
 
+    /// Whether this record's thing sits directly in `folder` on `volume_id`,
+    /// compared in the record's own path space, as [`Self::names`] compares.
+    pub(crate) fn sits_in(&self, volume_id: &str, root: &Path, folder: &Path) -> bool {
+        let Self::Tracked(item) = self else {
+            return false;
+        };
+        let in_record_space = match &item.home {
+            ItemHome::Local => return false,
+            ItemHome::VolumeSpace { volume_id: id } if id == volume_id => {
+                RecordHome::volume_space(id).record_path(folder)
+            }
+            ItemHome::Mount { volume_id: id } if id == volume_id => RecordHome::mount(id, root).record_path(folder),
+            ItemHome::VolumeSpace { .. } | ItemHome::Mount { .. } => return false,
+        };
+        item.path.parent() == Some(in_record_space.as_path())
+    }
+
     /// The path the record names, as the record holds it (relative to its
     /// volume's root for a mount-homed [`Record::Tracked`]).
     ///
@@ -217,6 +234,20 @@ pub(crate) enum ItemKind {
 }
 
 impl ItemKind {
+    /// Whether this item holds bytes the user is missing from its folder: an
+    /// original set aside under a `.cmdr-temp-*` name so a replacement could
+    /// take its name, or a complete landing on its way to its name.
+    pub(crate) fn holds_bytes_the_user_misses(&self) -> bool {
+        match self {
+            Self::FileAside { .. }
+            | Self::DisplacedFile { .. }
+            | Self::DirOverwriteAside { .. }
+            | Self::VolumeAside { .. }
+            | Self::Landing { .. } => true,
+            Self::Temp | Self::StagingDir => false,
+        }
+    }
+
     /// Where this item belongs if it has to go back, for the kinds that
     /// displaced something.
     pub(crate) fn destination(&self) -> Option<&Path> {

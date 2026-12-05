@@ -4460,9 +4460,9 @@
   },
   "usb-preferences": {
     "chosen": "USB-voorkeuren",
-    "confidence": "tentative",
-    "sources": "catalog (settings.fileOperations.mtpEnabled.description: Instellingen > USB-voorkeuren); no pile source carries Android's strings",
-    "note": "Quote the label Dutch Android shows on the phone; the path's first step is Android's Instellingen app."
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-nl/strings.xml (main, fetched 2026-12-03): usb_preference → USB-voorkeuren; usb_use_file_transfers → Bestandsoverdracht",
+    "note": "Quote the label Dutch Android shows on the phone; the path's first step is Android's Instellingen app. The USB mode to pick is Bestandsoverdracht (AOSP usb_use_file_transfers); the OEM label File transfer / Android Auto isn't in AOSP, so it's rendered Bestandsoverdracht / Android Auto."
   },
   "mac-os-extended": {
     "chosen": "Mac OS Uitgebreid",
@@ -4582,5 +4582,25 @@
     "confidence": "high",
     "forms": "the Theme card → Thema; Theme mode → Themamodus; system theme color → systeemthemakleur; compounds close up",
     "sources": "Microsoft terminology (theme → thema, NLD, BEL); Double Commander (Icon theme → Pictogramthema); shipped catalog (settings.theme.mode.label, settings.appearance.card.theme, settings.appearance.appColor.*)"
+  },
+  "idle": {
+    "chosen": "inactief",
+    "accept": ["inactie", "niet-actief", "niet actief", "inactiviteit", "niet bezig", "niet meer bezig"],
+    "forms": "the model unused for a while → bij inactiviteit; a device → niet bezig (Thunar)",
+    "confidence": "high",
+    "sources": "MS terminology (idle → niet-actief, idle timeout → time-out bij inactiviteit); KDE kwalletd6 (inactieve portefeuilles); Thunar (apparaten die niet bezig zijn)"
+  },
+  "http-header": {
+    "chosen": "header",
+    "accept": ["headers", "Header"],
+    "forms": "de header, pl. headers; compounds close up (headernaam, headerwaarde)",
+    "confidence": "high",
+    "sources": "Microsoft terminology (nl/microsoft-terminology/DUTCH.tbx: HTTP header → HTTP-header; header → header)"
+  },
+  "accent": {
+    "chosen": "accent",
+    "forms": "an accented letter → letter met een accent",
+    "confidence": "high",
+    "sources": "Shipped catalog (errors.listing.ambiguousName.explanation: een letter met een accent)"
   }
 }

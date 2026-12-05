@@ -414,6 +414,7 @@ describe('readCancelRollback', () => {
             {
               path: '/Volumes/Photos/Scans',
               keptAt: '/Volumes/Photos/Scans (recovered)',
+              reason: 'folderTookName',
             },
           ],
         }),
@@ -435,7 +436,7 @@ describe('readCancelRollback', () => {
         rollback({
           outcome: 'rolledBack',
           reversed: 4,
-          recovered: [{ path: '/old', keptAt: '/old (recovered)' }],
+          recovered: [{ path: '/old', keptAt: '/old (recovered)', reason: 'folderTookName' }],
         }),
         'copy',
       )

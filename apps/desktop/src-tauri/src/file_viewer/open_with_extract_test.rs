@@ -54,7 +54,7 @@ fn an_ordinary_path_launches_as_it_is() {
     let got = launch_paths_in(std::slice::from_ref(&plain), dir.path(), CAP).expect("no extraction needed");
     assert_eq!(got, vec![plain]);
     assert_eq!(
-        std::fs::read_dir(dir.path()).expect("read dir").count(),
+        cmdr_fs::dir_read::read_dir(dir.path()).expect("read dir").count(),
         0,
         "nothing written"
     );
@@ -129,7 +129,7 @@ fn an_oversize_file_is_refused_before_anything_is_written() {
         refused.error
     );
     assert_eq!(
-        std::fs::read_dir(dir.path()).expect("read dir").count(),
+        cmdr_fs::dir_read::read_dir(dir.path()).expect("read dir").count(),
         0,
         "nothing left behind"
     );
@@ -440,7 +440,7 @@ fn into(trash: &Path) -> impl Fn(&Path) -> Result<(), String> + '_ {
 }
 
 fn open_with_temps(dir: &Path) -> Vec<PathBuf> {
-    std::fs::read_dir(dir)
+    cmdr_fs::dir_read::read_dir(dir)
         .expect("read dir")
         .flatten()
         .map(|entry| entry.path())

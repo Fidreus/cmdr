@@ -1,0 +1,376 @@
+//! A step's interrupt, fired at an exact volume call: the [`Script`] every
+//! side's `ScriptedVolume` asks on each call (the shared `CallTrace`'s hook),
+//! armed for one step at a time. A call's place in the step is its count since
+//! the step was armed, across both sides; the interrupt fires once, at the
+//! first call at or past its `k` where it can (a fault on a call that answers a
+//! `Result`, a cancel or pause once the step's operation is registered, a
+//! session drop on a side under the outage double, a late landing on a write to
+//! a volume whose cut-off uploads land late). What each kind does:
+//! `DETAILS.md` § "Interrupts".
+
+use std::sync::{Arc, Mutex, Weak};
+use std::time::Duration;
+
+use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
+use cmdr_operation_log::types::OperationId;
+use tokio::runtime::Handle;
+use tokio::task::JoinHandle;
+
+use super::program::{Fault, Interrupt, InterruptKind};
+use super::scripted_volume::{Call, CallHook, Side};
+use crate::Operations;
+use crate::transfer::outage_volume_test_support::ForwardingOutageVolume;
+use crate::transfer::volume::Firing;
+
+/// How long a pause holds before its resume (or cancel) lands, in virtual
+/// time: under the paused clock it lands exactly when everything else waits.
+const PAUSE_HOLD: Duration = Duration::from_secs(1);
+
+/// What the script reaches on one side.
+pub(crate) struct SideHooks {
+    pub(crate) side: Side,
+    /// The outage double, when the side's personality draws one.
+    pub(crate) outage: Option<Arc<ForwardingOutageVolume>>,
+    /// The store, for planting a late partial (another writer's write, so untraced).
+    pub(crate) store: Arc<InMemoryVolume>,
+}
+
+/// Where and when an interrupt fired.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Fired {
+    /// The call's count within its step.
+    pub(crate) at: usize,
+    pub(crate) side: Side,
+    pub(crate) method: &'static str,
+    /// The call's path arguments.
+    pub(crate) paths: Vec<AppPathBuf>,
+    /// For a late landing: where the partial was planted, once it was.
+    pub(crate) planted: Option<AppPathBuf>,
+}
+
+/// One step's interrupt, armed.
+pub(crate) struct Armed {
+    interrupt: Interrupt,
+    /// The step's index, which makes a late partial's bytes unique.
+    step: usize,
+    /// The trace's length when the step was armed: call `k` is `start + k`.
+    start: usize,
+    engine: Weak<crate::Inner>,
+    sides: Vec<SideHooks>,
+    handle: Handle,
+    phase: Phase,
+    /// The pause's resume (or cancel), stopped when the step is disarmed.
+    tasks: Vec<JoinHandle<()>>,
+}
+
+impl Armed {
+    /// Arms `interrupt` for step `step`, whose calls count from `start`.
+    pub(crate) fn new(
+        interrupt: Interrupt,
+        step: usize,
+        start: usize,
+        engine: &Operations,
+        sides: Vec<SideHooks>,
+    ) -> Self {
+        Self {
+            interrupt,
+            step,
+            start,
+            engine: Arc::downgrade(&engine.inner),
+            sides,
+            handle: Handle::current(),
+            phase: Phase::Waiting,
+            tasks: Vec::new(),
+        }
+    }
+
+    fn hooks(&self, side: Side) -> Option<&SideHooks> {
+        self.sides.iter().find(|hooks| hooks.side == side)
+    }
+
+    /// The step's operation, once the engine has registered it.
+    fn operation(&self) -> Option<(Operations, OperationId)> {
+        let engine = Operations {
+            inner: self.engine.upgrade()?,
+        };
+        let id = engine.live_operation_ids().into_iter().next()?;
+        Some((engine, id))
+    }
+
+    /// What firing at `call` does, or `None` when the interrupt can't fire
+    /// there and waits for a later call.
+    fn fire(&mut self, at: usize, call: &Call, fallible: bool) -> Option<Action> {
+        let fired = Fired {
+            at,
+            side: call.side,
+            method: call.method,
+            paths: call.paths.clone(),
+            planted: None,
+        };
+        let action = match self.interrupt.kind {
+            InterruptKind::None => return None,
+            InterruptKind::Fail(fault) if fallible => Action::Fail(fault_error(fault, call)),
+            InterruptKind::Fail(_) => return None,
+            InterruptKind::Cancel | InterruptKind::CancelWithRollback => {
+                let (engine, id) = self.operation()?;
+                let rollback = self.interrupt.kind == InterruptKind::CancelWithRollback;
+                Action::Cancel { engine, id, rollback }
+            }
+            InterruptKind::PauseThenResume | InterruptKind::PauseThenCancel => {
+                let (engine, id) = self.operation()?;
+                let then_cancel = self.interrupt.kind == InterruptKind::PauseThenCancel;
+                Action::Pause {
+                    engine,
+                    id,
+                    then_cancel,
+                }
+            }
+            InterruptKind::SessionBlip | InterruptKind::SessionGone => {
+                let outage = Arc::clone(self.hooks(call.side)?.outage.as_ref()?);
+                let blip = self.interrupt.kind == InterruptKind::SessionBlip;
+                Action::Session { outage, blip }
+            }
+            InterruptKind::LateLanding => {
+                let lands_late = self.hooks(call.side)?.store.cut_off_write_may_land_late();
+                let target = call.paths.first()?;
+                if !(lands_late && fallible && call.method == "write_from_stream") {
+                    return None;
+                }
+                self.phase = Phase::Planting {
+                    fired,
+                    target: target.clone(),
+                };
+                return Some(Action::Fail(VolumeError::IoError {
+                    message: "the upload was cut off".into(),
+                    raw_os_error: None,
+                }));
+            }
+        };
+        self.phase = Phase::Fired(fired);
+        Some(action)
+    }
+
+    /// For a late landing: at the engine's next call on the cut-off write's
+    /// target, plant its partial there once that call returns, the way a
+    /// server that reads the dropped request late stores what arrived.
+    fn plant(&mut self, call: &Call) -> Option<Action> {
+        let Phase::Planting { fired, target } = &self.phase else {
+            return None;
+        };
+        if call.side != fired.side || !call.paths.contains(target) {
+            return None;
+        }
+        let store = Arc::clone(&self.hooks(call.side)?.store);
+        let target = target.clone();
+        let mut fired = fired.clone();
+        fired.planted = Some(target.clone());
+        self.phase = Phase::Fired(fired);
+        let bytes = format!("late{}|a cut-off upload's partial", self.step).into_bytes();
+        Some(Action::Plant { store, target, bytes })
+    }
+}
+
+/// Where an armed interrupt is.
+enum Phase {
+    /// Not fired yet.
+    Waiting,
+    /// A late landing's write failed; its partial lands at the next call on `target`.
+    Planting { fired: Fired, target: AppPathBuf },
+    /// Done.
+    Fired(Fired),
+}
+
+/// What a firing does, outside the script's lock.
+enum Action {
+    Fail(VolumeError),
+    Cancel {
+        engine: Operations,
+        id: OperationId,
+        rollback: bool,
+    },
+    Pause {
+        engine: Operations,
+        id: OperationId,
+        then_cancel: bool,
+    },
+    Session {
+        outage: Arc<ForwardingOutageVolume>,
+        blip: bool,
+    },
+    Plant {
+        store: Arc<InMemoryVolume>,
+        target: AppPathBuf,
+        bytes: Vec<u8>,
+    },
+}
+
+impl Fired {
+    /// The paths a delete the interrupt fired on didn't take: a fault answered
+    /// it, or it met the dropped session. The volume turned that delete down,
+    /// as a share that refuses deletes does, so Cmdr's scratch there may stay
+    /// (clause 8's refused-delete leniency).
+    pub(crate) fn refused_deletes(&self, interrupt: InterruptKind) -> &[AppPathBuf] {
+        let deletes = matches!(
+            self.method,
+            "delete" | "delete_with_cancel" | "delete_directory" | "delete_files"
+        );
+        let refused = matches!(
+            interrupt,
+            InterruptKind::Fail(_) | InterruptKind::SessionBlip | InterruptKind::SessionGone
+        );
+        if deletes && refused { &self.paths } else { &[] }
+    }
+}
+
+/// The error a failed call answers with.
+fn fault_error(fault: Fault, call: &Call) -> VolumeError {
+    match fault {
+        Fault::Io => VolumeError::IoError {
+            message: "the volume answered with an I/O error".into(),
+            raw_os_error: None,
+        },
+        Fault::PermissionDenied => VolumeError::PermissionDenied {
+            path: call
+                .paths
+                .first()
+                .map_or_else(|| "/".to_owned(), |path| path.as_str().to_owned()),
+            raw_os_error: None,
+        },
+        Fault::StorageFull => VolumeError::StorageFull {
+            message: "the volume is full".into(),
+        },
+        Fault::DeviceDisconnected => VolumeError::DeviceDisconnected("the device went away".into()),
+    }
+}
+
+/// The interrupt both sides' wrappers ask on every call: armed for one step at
+/// a time by `run.rs`, idle between steps.
+// DEFAULT-OK: an unarmed script fires nothing, which is the truth between steps.
+#[derive(Default)]
+pub(crate) struct Script {
+    armed: Mutex<Option<Armed>>,
+}
+
+impl std::fmt::Debug for Script {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let interrupt = self.armed.lock_ignore_poison().as_ref().map(|armed| armed.interrupt);
+        f.debug_struct("Script").field("armed", &interrupt).finish()
+    }
+}
+
+impl Script {
+    /// Arms one step's interrupt.
+    pub(crate) fn arm(&self, armed: Armed) {
+        *self.armed.lock_ignore_poison() = Some(armed);
+    }
+
+    /// Ends the step: stops the pause's pending task and answers where the
+    /// interrupt fired (`None`: it never did).
+    pub(crate) fn disarm(&self) -> Option<Fired> {
+        let armed = self.armed.lock_ignore_poison().take()?;
+        for task in &armed.tasks {
+            task.abort();
+        }
+        match armed.phase {
+            Phase::Waiting => None,
+            Phase::Planting { fired, .. } | Phase::Fired(fired) => Some(fired),
+        }
+    }
+
+    /// The pause's other half: after [`PAUSE_HOLD`], resume `id` (or cancel
+    /// it, keeping what it copied).
+    fn hold_then_release(&self, engine: &Operations, id: OperationId, then_cancel: bool) {
+        let mut guard = self.armed.lock_ignore_poison();
+        let Some(armed) = guard.as_mut() else { return };
+        // A blocking thread parked on the gate holds the paused clock still, so
+        // its park releases the pause too: the op reached the gate, and no
+        // virtual second can pass until something opens it.
+        let parks = engine.registry().get(&id).map(|state| state.pause_gate.sync_parks());
+        let engine = Arc::downgrade(&engine.inner);
+        let task = armed.handle.spawn(async move {
+            let parked = async move {
+                match parks {
+                    Some(mut parks) => {
+                        let _ = parks.changed().await;
+                    }
+                    None => std::future::pending().await,
+                }
+            };
+            tokio::select! {
+                biased;
+                () = crate::rt::time::sleep(PAUSE_HOLD) => {}
+                () = parked => {}
+            }
+            let Some(inner) = engine.upgrade() else { return };
+            let engine = Operations { inner };
+            if then_cancel {
+                engine.cancel_write_operation(&id, false);
+            } else {
+                crate::testing::resume_write_operation(&engine, &id);
+            }
+        });
+        armed.tasks.push(task);
+    }
+}
+
+impl CallHook for Script {
+    /// Fires the interrupt if this is its call.
+    fn on_call(&self, index: usize, call: &Call, fallible: bool) -> Firing {
+        let action = {
+            let mut guard = self.armed.lock_ignore_poison();
+            let Some(armed) = guard.as_mut() else {
+                return Firing::default();
+            };
+            let at = index.saturating_sub(armed.start);
+            match armed.phase {
+                Phase::Waiting if at >= usize::from(armed.interrupt.k) => armed.fire(at, call, fallible),
+                Phase::Planting { .. } => armed.plant(call),
+                Phase::Waiting | Phase::Fired(_) => None,
+            }
+        };
+        match action {
+            None => Firing::default(),
+            Some(Action::Fail(error)) => Firing {
+                fail: Some(error),
+                after: None,
+            },
+            Some(Action::Cancel { engine, id, rollback }) => {
+                engine.cancel_write_operation(&id, rollback);
+                Firing::default()
+            }
+            Some(Action::Pause {
+                engine,
+                id,
+                then_cancel,
+            }) => {
+                crate::testing::pause_write_operation(&engine, &id);
+                self.hold_then_release(&engine, id, then_cancel);
+                Firing::default()
+            }
+            Some(Action::Session { outage, blip }) => {
+                outage.go_away();
+                if blip {
+                    outage.become_reachable();
+                }
+                Firing::default()
+            }
+            Some(Action::Plant { store, target, bytes }) => Firing {
+                fail: None,
+                after: Some(Box::pin(async move {
+                    if !store.exists(&target).await {
+                        store
+                            .import_file_at(&target, bytes, None)
+                            .await
+                            .expect("a late partial lands in its folder");
+                    }
+                })),
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "interrupt_tests.rs"]
+mod tests;

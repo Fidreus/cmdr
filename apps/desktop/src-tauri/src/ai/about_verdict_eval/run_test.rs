@@ -244,7 +244,7 @@ pub(super) struct Caller {
 
 impl Caller {
     pub(super) fn cloud(class: Class, key: &str, call: CallSettings) -> Self {
-        let backend = AiBackend::remote(
+        let backend = AiBackend::remote_for_tests(
             key.to_string(),
             super::super::smoke_providers::ANTHROPIC.base_url.to_string(),
             class.model().to_string(),

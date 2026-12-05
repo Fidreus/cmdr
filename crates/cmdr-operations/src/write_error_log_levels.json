@@ -20,6 +20,14 @@
     {
       "level": "warn",
       "error": {
+        "type": "archive_entry_damaged",
+        "path": "/Users/test_user_11/Downloads/test-album.zip/03 Track.flac",
+        "message": "Deflate: Failed to decompress due to invalid data."
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "archive_entry_name_refused",
         "entry": "Reports/..\\notes.txt",
         "reason": "parentTraversal"
@@ -341,7 +349,8 @@
         "recovered": [
           {
             "path": "/Volumes/archive/documents/reports/2026-annual-report",
-            "keptAt": "/Volumes/archive/documents/reports/2026-annual-report (recovered)"
+            "keptAt": "/Volumes/archive/documents/reports/2026-annual-report (recovered)",
+            "reason": "folderTookName"
           }
         ]
       }

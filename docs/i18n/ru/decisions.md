@@ -196,7 +196,7 @@ Finder's sidebar is `боковое меню`, so Ask Cmdr's is `боковая 
 
 ## Hedges and totals stay honest (`errors.write.trashRefused.message.*`, `errors.write.insufficientSpace.*`)
 
-The count can be all of them (`не перемещено: {count}`), ❌ `часть`. Space is an estimate: `Возможно`,
+The count can be all of them (`# объект остался на месте`), ❌ `часть`. Space is an estimate: `Возможно`,
 `Может потребоваться до {required}`, ❌ `только`.
 
 ## Counts without a plural param (`queue.chip.ariaLabel`, `*TimeoutUnit`, `queryUi.age.*`, `transfer.fileOnly.*`, `*chatMemoryChanged`)
@@ -210,7 +210,8 @@ read-only lines `{deviceName}: доступ только для чтения.` (
 
 ## Disconnect mid-transfer (`errors.write.deviceDisconnected.sided.*`)
 
-`(скопировано: {done} из {total})` (no plural); `на том {counterpart}` (accusative = nominative).
+`{done} из # файла` / `файлов` in the `{total}` plural; singular wording (`Оригинал`, `Файл`) only in `=1`, since `one`
+covers 21. `на том {counterpart}` (accusative = nominative).
 
 ## Cloud folders: active voice (`errors.provider.*`)
 

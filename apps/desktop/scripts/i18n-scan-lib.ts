@@ -19,7 +19,14 @@
  *    insert with a suffix glued on.
  */
 
-import { SYSTEM_TOKENS, TYPE, astOrUndefined, isRawKey } from './i18n-catalog-lib.ts'
+import {
+  SYSTEM_TOKENS,
+  TYPE,
+  astOrUndefined,
+  isRawKey,
+  platformBranches,
+  rawPluralRenderings,
+} from './i18n-catalog-lib.ts'
 import type { AstElement } from './i18n-catalog-lib.ts'
 
 /** Stands in for a value Cmdr inserts at runtime: never copy, never punctuation. */
@@ -184,10 +191,25 @@ export function placeholderKind(name: string): InsertKind {
 /** A value's renderings, see the file comment. A raw family or unparseable ICU reads literally. */
 export function scanValue(key: string, value: string, locale: string): ScannedText[] {
   const ast = isRawKey(key) ? undefined : astOrUndefined(value, locale)
-  const variants = ast ? render(ast, undefined) : [literal(isRawKey(key) ? value : value.replace(/''/g, "'"))]
+  const variants = ast
+    ? render(ast, undefined)
+    : isRawKey(key)
+      ? rawRenderings(value).map(literal)
+      : [literal(value.replace(/''/g, "'"))]
   // Two branches that read alike render alike: keep one.
   const unique = new Map(variants.map((variant) => [JSON.stringify(variant), variant]))
   return [...unique.values()].map((variant) => markdownPass(variant))
+}
+
+/**
+ * A raw value's renderings: itself, or, where it carries a `{name, plural, …}` block, each combination of its plural
+ * branches (`#` as the count's `{name}` insert), read inside each platform branch with the frame kept around it.
+ */
+function rawRenderings(value: string): string[] {
+  const branches = platformBranches(value)
+  if (branches.length === 1 && branches[0].name === null) return rawPluralRenderings(value)
+  if (!branches.some(({ text }) => rawPluralRenderings(text).length > 1)) return [value]
+  return branches.flatMap(({ text }) => rawPluralRenderings(text))
 }
 
 /** A raw value: each `{token}` an insert. */

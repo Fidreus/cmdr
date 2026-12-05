@@ -678,7 +678,7 @@ test.describe('Command palette', () => {
     // Open command palette via keyboard shortcut
     const isMac = process.platform === 'darwin'
     await tauriPage.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', {
-            key: 'p', ctrlKey: ${String(!isMac)}, metaKey: ${String(isMac)}, shiftKey: true, bubbles: true
+            key: 'p', ctrlKey: ${String(!isMac)}, metaKey: ${String(isMac)}, shiftKey: true, bubbles: true, cancelable: true
         }))`)
 
     await tauriPage.waitForSelector('.palette-overlay', 5000)

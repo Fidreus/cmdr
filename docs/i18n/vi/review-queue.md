@@ -97,6 +97,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   `Xóa nhảy tới` isn't a phrase. Confirm both read naturally to a screen-reader user.
 - **DFS link** (`*.linkTargetUnreachable*`): “sits behind a link” became `nằm sau một liên kết`, on the catalog's
   `nằm sau tường lửa`; `liên kết` stands apart from `liên kết mềm` only by context. Confirm it reads as a network link.
+- **HTTP header** (`onboarding.cloudSetup.headers.*`, `ai.secretError.authorizationHeader*`): `đầu đề` (MS TBX), since
+  `tiêu đề` is the catalog's title; developers often keep `header`. Confirm, or switch to the loanword (`http-header`).
 
 ## Layout
 

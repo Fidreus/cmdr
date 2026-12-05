@@ -82,6 +82,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
       { id: 'dropbox', name: 'Dropbox', path: '/Users/test/Dropbox', category: 'cloud_drive', isEjectable: false },
     ],
     timedOut: false,
+    shortcuts: {},
   }),
   resolvePathVolume: vi.fn().mockResolvedValue({
     volume: { id: 'root', name: 'Macintosh HD', path: '/', category: 'main_volume', isEjectable: false },
@@ -180,6 +181,7 @@ vi.mock('#lib/stores/volume-store.svelte.js', () => ({
   getVolumes: vi
     .fn()
     .mockReturnValue([{ id: 'root', name: 'Macintosh HD', path: '/', category: 'main_volume', isEjectable: false }]),
+  getRowShortcuts: () => ({}),
   getVolumesTimedOut: vi.fn().mockReturnValue(false),
   isVolumesRefreshing: vi.fn().mockReturnValue(false),
   isVolumeRetryFailed: vi.fn().mockReturnValue(false),

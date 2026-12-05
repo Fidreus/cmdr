@@ -12,6 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::error_classification::classify_io_error;
 use super::event_sinks::OperationEventSink;
 use super::host::EngineHost;
 use super::look_alike::is_look_alike_clash;
@@ -316,6 +317,39 @@ pub(super) fn resolution_for_clash(
     }
 }
 
+/// What a clash with an entry THIS operation placed resolves to
+/// (`placed_entries.rs`): Rename keeps both, and everything else, every
+/// overwrite and Stop included, skips the later item without asking.
+///
+/// An Overwrite's consent covers what was at the destination before the
+/// operation, ❌ never an item the same batch just put there: a move has
+/// usually swept that item's source by now, so replacing it loses the item
+/// outright (#1691). A skipped item keeps its source, so the later one stays
+/// where it was and is reported skipped. ❌ No prompt: the only answer that
+/// could destroy nothing the person didn't have is Skip or Rename, and the
+/// dialog would offer Overwrite. Runs on the effective resolution (policy and
+/// latch), before the Stop arm, in both engines' resolvers.
+/// `transfer/DETAILS.md` § "An item the batch itself placed".
+pub(super) fn resolution_onto_own_landing(
+    resolution: ConflictResolution,
+    destination: LogPrivate<'_>,
+) -> ConflictResolution {
+    match resolution {
+        ConflictResolution::Rename | ConflictResolution::Skip => resolution,
+        ConflictResolution::Stop
+        | ConflictResolution::Overwrite
+        | ConflictResolution::OverwriteSmaller
+        | ConflictResolution::OverwriteOlder => {
+            log::info!(
+                target: "conflict_resolution",
+                // allowed-log-private: `destination` arrives as a `LogPrivate`
+                "{resolution:?}: skipping the item bound for {destination}, which this operation placed there itself"
+            );
+            ConflictResolution::Skip
+        }
+    }
+}
+
 /// [`resolution_for_clash`] for the answer a person has just given on a Stop
 /// prompt for this very clash.
 ///
@@ -354,9 +388,12 @@ pub(super) fn resolve_conflict(
     apply_to_all_resolution: &mut ApplyToAll,
 ) -> Result<Option<ResolvedDestination>, WriteOperationError> {
     // Pre-fetch metadata once; reused for the conflict event and the
-    // conditional-variant reduction.
-    let source_meta = fs::metadata(source).ok();
-    let dest_meta = fs::metadata(dest_path).ok();
+    // conditional-variant reduction. Kept as the stat's answer: the event shows
+    // what it got, and a conditional ❌ never reads a failure as "unknown"
+    // ([`reduce_with_stats`], #1694).
+    let source_stat = fs::metadata(source);
+    let dest_stat = fs::metadata(dest_path);
+    let (source_meta, dest_meta) = (source_stat.as_ref().ok(), dest_stat.as_ref().ok());
     // Whether the destination is a folder is asked of the ENTRY, not of what it
     // points at: a symlink is a leaf whatever its target is, so a link facing a
     // real directory is a cross-type clash. `dest_meta` follows links and would
@@ -371,6 +408,13 @@ pub(super) fn resolve_conflict(
     // this very shape does, because a person answered for it.
     let latched = apply_to_all_effective(apply_to_all_resolution, kind);
     let resolution = resolution_for_clash(latched, config.conflict_resolution, kind, LogPrivate::path(dest_path));
+    // An entry this operation placed itself is never replaced by a later item of
+    // it, and nobody is asked ([`resolution_onto_own_landing`], #1691).
+    let resolution = if state.placed.holds(dest_path) {
+        resolution_onto_own_landing(resolution, LogPrivate::path(dest_path))
+    } else {
+        resolution
+    };
 
     match resolution {
         ConflictResolution::Stop => {
@@ -384,7 +428,7 @@ pub(super) fn resolve_conflict(
             let destination_is_directory = destination_is_real_dir == Some(true);
             let source_side = ClashSide {
                 path: source,
-                meta: source_meta.as_ref(),
+                meta: source_meta,
                 is_directory: source_is_directory,
                 size_for_dir: if source_is_directory {
                     lookup_indexed_size(state.scope().host(), source)
@@ -394,7 +438,7 @@ pub(super) fn resolve_conflict(
             };
             let destination_side = ClashSide {
                 path: dest_path,
-                meta: dest_meta.as_ref(),
+                meta: dest_meta,
                 is_directory: destination_is_directory,
                 size_for_dir: if destination_is_directory {
                     lookup_indexed_size(state.scope().host(), dest_path)
@@ -472,7 +516,7 @@ pub(super) fn resolve_conflict(
                     // against this file's already-fetched metadata, and apply.
                     let answered =
                         answered_resolution_for_clash(response.resolution, kind, LogPrivate::path(dest_path));
-                    let effective = reduce_conditional_resolution(answered, source_meta.as_ref(), dest_meta.as_ref());
+                    let effective = reduce_with_stats(answered, (source, &source_stat), (dest_path, &dest_stat))?;
                     apply_resolution(effective, dest_path, state.scope().host())
                 }
                 Err(_) => {
@@ -489,10 +533,44 @@ pub(super) fn resolve_conflict(
         }
         ConflictResolution::Rename => apply_resolution(ConflictResolution::Rename, dest_path, state.scope().host()),
         ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder => {
-            let effective = reduce_conditional_resolution(resolution, source_meta.as_ref(), dest_meta.as_ref());
+            let effective = reduce_with_stats(resolution, (source, &source_stat), (dest_path, &dest_stat))?;
             apply_resolution(effective, dest_path, state.scope().host())
         }
     }
+}
+
+/// [`reduce_conditional_resolution`] over both sides' stats, for a resolution
+/// that may be conditional. A conditional needs both sides' facts, and a stat
+/// that FAILED is ❌ never "unknown" (#1694): it fails the item, reported and
+/// named, where reading it as unknown skipped the file the person approved with
+/// no word. Only `NotFound` is an answer (nothing there to compare, which
+/// skips). Any other resolution passes through without looking at the stats.
+fn reduce_with_stats(
+    resolution: ConflictResolution,
+    (source, source_stat): (&Path, &std::io::Result<fs::Metadata>),
+    (dest, dest_stat): (&Path, &std::io::Result<fs::Metadata>),
+) -> Result<ConflictResolution, WriteOperationError> {
+    if !matches!(
+        resolution,
+        ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder
+    ) {
+        return Ok(resolution);
+    }
+    fn facts<'a>(
+        path: &Path,
+        stat: &'a std::io::Result<fs::Metadata>,
+    ) -> Result<Option<&'a fs::Metadata>, WriteOperationError> {
+        match stat {
+            Ok(meta) => Ok(Some(meta)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(classify_io_error(e, path.display().to_string())),
+        }
+    }
+    Ok(reduce_conditional_resolution(
+        resolution,
+        facts(source, source_stat)?,
+        facts(dest, dest_stat)?,
+    ))
 }
 
 /// Maps the conditional variants (`OverwriteSmaller` / `OverwriteOlder`) to a

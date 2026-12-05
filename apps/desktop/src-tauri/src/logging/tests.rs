@@ -85,7 +85,7 @@ fn eager_prune_handles_zero() {
 #[test]
 fn eager_prune_handles_missing_dir() {
     let dir = make_temp_dir("missing");
-    fs::remove_dir_all(&dir).ok();
+    cmdr_fs::dir_read::remove_dir_all(&dir).ok();
     assert!(!dir.exists());
     let deleted = eager_prune(&dir, 4).expect("prune missing dir");
     assert_eq!(deleted, 0);

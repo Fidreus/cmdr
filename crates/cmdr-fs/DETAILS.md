@@ -57,11 +57,12 @@ the next section.
   `usb_speed.rs` (❗ its doc comment reaches `bindings.ts`); `in_memory.rs` (the store and its knobs;
   `in_memory/volume_impl.rs` is its `impl Volume`; `src/volume/in_memory/keys.rs` the store's keys, § "App paths";
   `src/volume/in_memory/imports.rs` its door for outside bytes, the browser demo's dropped files, stored as real bytes
-  beside the synthetic ones, no clobber); `conformance.rs` (+ `conformance/directory_creation.rs`, the three
-  `create_directory_all` promises, and `conformance/modification_date.rs`, the two date ones,
-  `src/volume/conformance/xattrs.rs`, the xattr one, and `src/volume/conformance/link_landing.rs`, what `can_hold_links`
-  promises); and `host/` (what a backend needs from the app, as named traits; read `src/volume/host/CLAUDE.md` before
-  writing a backend).
+  beside the synthetic ones, no clobber, each door with an app-path `_at` twin, plus the `testing`-only
+  `replace_file_from_outside`, another client changing a file in place); `conformance.rs` (+
+  `conformance/directory_creation.rs`, the three `create_directory_all` promises, and
+  `conformance/modification_date.rs`, the two date ones, `src/volume/conformance/xattrs.rs`, the xattr one, and
+  `src/volume/conformance/link_landing.rs`, what `can_hold_links` promises); and `host/` (what a backend needs from the
+  app, as named traits; read `src/volume/host/CLAUDE.md` before writing a backend).
 - `app_path/`: the typed app path. `mod.rs` (the types and their arithmetic), `parse.rs` (normalizing and validating
   text), `escape.rs` (the lossless escape), `native.rs` (the pure native conversions), `text.rs` (the text a path is
   stored and sent as, and its door back), `bridge.rs` (the transition bridge), `shape.rs` (root shapes and the compared
@@ -90,6 +91,9 @@ the next section.
 - `deadline/`: the timeouts and budgets every blocking wait goes through (`Deadline`, `BlockingBudget`, the detaching
   `timeout_detached_*` / `race_detached` helpers, `TimedOut`, `DeadlineError`), shared by the app's IPC commands and the
   subsystems under them. Must-knows in `src/deadline/CLAUDE.md`.
+- `dir_read/`: THE folder reader, walker, and remover (`read_dir`, `walk`, `remove_dir_all`), shaped like `std`'s and
+  `walkdir`'s but with `closedir`'s refusal a logged, typed non-event. `platform/` holds the libc stream (macOS, Linux)
+  and `std`'s (Windows, the browser). § "Reading a folder whose drive can leave".
 - `staging.rs`: `StagingTemp`, the ONLY way to name a scratch file. `src/staging/names.rs` is the one name builder
   behind it (and behind `temp_sibling_name` / `_path` / `_prefix` for the backends that name their own upload temps).
 - Leaves: `apple_double.rs` (whether a listed `._name` is the AppleDouble sidecar the kernel serves as `name`'s xattrs
@@ -531,11 +535,13 @@ allows:
   the ambient runtime by design), because `InMemoryVolume`, the scan clocks, and `deadline` run in the browser too;
   `testing/` opts out with a reasoned module-level `#[allow]`, and `lib.rs` lifts the bans for its own tests.
 - **What else `rt` carries for the write engine**: `rt::wall_now()` (`std`'s `SystemTime`, re-based from the page's
-  clock in the browser), `rt::spawn_ambient` (`tokio::spawn` natively, the page's loop in the browser; only for
-  `deadline`'s ambient design), `rt::task::{JoinSet, Id, AbortHandle, yield_now}` (tokio's natively; in the browser a
-  set over `spawn_local` that, like tokio's, aborts what's left when dropped, whose `spawn_blocking_on` runs the closure
-  inline and enters it as an already-finished task that joins in turn, and a macrotask yield so the page paints and
-  fires timers, which tokio's microtask-shaped yield with no runtime would starve), and
+  clock in the browser; a `testing` build can stop it process-wide with `rt::freeze_wall_clock`, which the generated
+  write sequences do so a replayed archive edit dates its new entries the same way), `rt::spawn_ambient` (`tokio::spawn`
+  natively, the page's loop in the browser; only for `deadline`'s ambient design),
+  `rt::task::{JoinSet, Id, AbortHandle, yield_now}` (tokio's natively; in the browser a set over `spawn_local` that,
+  like tokio's, aborts what's left when dropped, whose `spawn_blocking_on` runs the closure inline and enters it as an
+  already-finished task that joins in turn, and a macrotask yield so the page paints and fires timers, which tokio's
+  microtask-shaped yield with no runtime would starve), and
   `rt::time::{timeout_at, interval_delayed, Interval, Elapsed}`. In the browser `JoinError::is_panic` is always `false`:
   `panic = "abort"` ends the module first. `smoke.mjs` runs `rtSelfTest` (`src/rt_self_test.rs`) against the real
   `.wasm`: join order, abort, inline blocking work in a set and in `deadline::blocking_typed_result_with_timeout_on`,
@@ -571,6 +577,35 @@ because it's the OS's own diagnostic, shown in the technical details and kept ac
 macOS's BSD extras, the Win32 and Winsock codes, and none in the browser build. `InUseByAnotherApp` (a Windows sharing
 or lock violation) has no Unix code, so no Unix errno produces it (`src/os_error/tests.rs` sweeps every errno to 4096;
 `EBUSY` is `Busy`).
+
+## Reading a folder whose drive can leave
+
+`std`'s Unix `ReadDir` asserts on `closedir`'s answer when it drops, passing only `EINTR` (verified in Rust 1.100.0,
+`std::sys::fs::unix`'s `impl Drop for DirStream`, 2026-12-03). macOS answers `ENXIO` when the drive under an open
+listing leaves, so the drop panicked whichever thread was reading: a background thread in getcmdr/cmdr-reports#140.
+`walkdir` and `std::fs::remove_dir_all` hold the same stream. Windows' `FindClose` answer is only `debug_assert`ed, so
+it can't panic a release build.
+
+- **`dir_read` is the one reader.** On macOS and Linux it's `opendir` / `readdir` / `closedir` over libc; on Windows and
+  in the browser it wraps `std`'s. The types mirror `std`'s (`DirEntry::path`, `file_name`, `file_type`, `metadata`),
+  with its own `FileType` (dir, file, link, other), because `std`'s can't be built from a `d_type`.
+- **A refused close is a non-event.** The stream is released either way (POSIX leaves a failed `closedir`'s stream
+  unusable, so there's nothing to retry). `Drop` logs one `warn` on `cmdr_fs::dir_read`; `ReadDir::close` answers the
+  refusal as a `CloseError` (its errno and `OsErrorClass`). `EINTR` counts as closed, as `std` agrees. The drive's
+  absence reports itself through the NEXT read's error, which callers already handle.
+- **Every Cmdr crate refuses the `std` and `walkdir` doors** through `clippy.toml`'s `disallowed-methods`
+  (`std::fs::read_dir`, `std::fs::remove_dir_all`, `walkdir::WalkDir::new`, and tokio's two wrappers), in the root file
+  and every per-crate copy (clippy reads only the nearest one). App-internal reads of the data dir go through it too:
+  one rule, no "is this folder on a drive that can leave?" judgment per site.
+- **`walk` reads each folder whole and closes it before yielding its first child**, so a walk holds one open stream
+  however deep it goes, and a refused close lands before the walk moves on. Pre-order, depth-first, the OS's order
+  within a folder. The root is followed when it's a link, as `walkdir`'s default; a link below it never is. An
+  unopenable folder is one `WalkError` at its own depth, and the walk goes on.
+- **`remove_dir_all` is `std`'s algorithm over the tolerant stream**: descriptor-relative (`openat` `O_NOFOLLOW`,
+  `unlinkat`), so a folder swapped for a link mid-delete can't redirect it (CVE-2022-21658); a link at the root is
+  removed, never followed; a child that vanished meanwhile is fine.
+- **The test seam is the close itself** (`platform::Closer`): tests swap in one that really closes, then answers
+  `ENXIO`, since no test can pull a drive (`src/dir_read/tests.rs`, `walk_tests.rs`).
 
 ## A walk never loops through a link it can't see
 
@@ -1009,6 +1044,12 @@ leftover by. Bytes are the only count needed: a UTF-16 unit never costs fewer UT
 per-file matcher (an archive edit reaping its own builds) asks `temp_sibling_prefix` for the mint's fitted prefix.
 Consequence: a final name past the destination's limit fails at the LANDING rename instead of the temp's create, so
 landing errors must keep a refused name typed (`NameTooLong` / `InvalidName`), never a generic IO failure.
+
+Replayable names (`testing` only): every scratch-name UUID comes from `staging::scratch_uuid()`.
+`mint_scratch_uuids_in_order()` makes it count (one-way, process-wide), and `restart_scratch_uuids_in_order()` counts
+from the first again, so a replay mints the same names its last run did: an archive's local working copy lists a folder
+in APFS's name-hash order, so a different name packed a leftover temp in another order. Only between replays, with
+nothing that minted a name still running: the in-flight registry trusts a name to be one operation's.
 
 ## Private files
 
@@ -1564,9 +1605,9 @@ nobody listens.
 - **`subtree(path, &scan)`** counts AND records a subtree whose children nobody walked (the trait's per-path default):
   the caller gets an opaque folder with known totals, and the transfer discovers its children live.
 - **`counted(&scan)` + `recorder()`** are for a walk that can't await the boundary per entry: the local backend's
-  blocking `WalkDir` (the recorder is `Arc`-held for that closure), and the in-memory and archive batches, which record
-  from their index under a lock. They record each entry themselves and fold the totals in without a second, opaque
-  record. ❌ Never `subtree` after recording the entries: the recorder would see the folder twice.
+  blocking `dir_read::walk` (the recorder is `Arc`-held for that closure), and the in-memory and archive batches, which
+  record from their index under a lock. They record each entry themselves and fold the totals in without a second,
+  opaque record. ❌ Never `subtree` after recording the entries: the recorder would see the folder twice.
 - `testing::scan_recording::ScanRecording` keeps what a scan reported, for the per-backend cells that pin it.
 
 ## Server-side work: `copy_on_server`, `copy_within`, and a rename that copies
@@ -1905,6 +1946,33 @@ models something a real backend genuinely does:
 A fault the caller wants to arm on a call COUNT rather than on a path belongs one layer up, in the app's `FaultyVolume`
 wrapper (`crates/cmdr-operations/src/transfer/volume/faulty_volume_test_support.rs`): it wraps any volume and fails the
 Nth call to a named operation. ❌ Don't grow this list with fault shapes that aren't about what a real backend does.
+
+## The server answers `InMemoryVolume` can be told to give
+
+Not faults: capability answers that pick the transfer engine's routes, so a plain double (no wrapper) reaches each one
+(`src/volume/in_memory/server.rs`; the engine cells are
+`crates/cmdr-operations/src/transfer/volume/double_routes_tests.rs`). Each stands in for a named backend, and all are
+off by default:
+
+- **`with_atomic_replace_rename()`**: `supports_atomic_replace_rename` answers `true` (local disk, NFS, SMB's
+  `ReplaceIfExists`), so a file→file Overwrite lands in one forced rename. Honest: the store's forced rename already
+  replaces in one map update.
+- **`with_copy_within()`**: `supports_copy_within` answers `true` and `copy_within` copies a file inside this very
+  instance (SMB, SFTP, WebDAV, ADB), creating or replacing `to` whole once progress lets it go on, so a cancel leaves no
+  partial. It passes `conformance::assert_copy_within_matches_what_is_offered`; `server_copies()` counts its copies.
+- **`with_single_shot_writes()`**: `write_is_single_shot` answers `true` for a known length (SMB's compound write).
+  Honest: the double lands a write only at its stream's end, and a failed one leaves nothing at the name even with
+  `with_continuable_writes`.
+- **`with_remote_window(n)`**: `operations_are_local` answers `false` and `max_concurrent_ops` answers `n`: one is MTP's
+  serial transport, more is SMB's `network.smbConcurrency`.
+- **`with_object_store_renames()`**: renames as S3 does (`cmdr-s3`'s `mutation.rs::rename_impl`): a file in one call, a
+  server copy and then a delete of the source, so a refused delete (`with_delete_failing`) fails the rename with both
+  names holding the bytes; a folder is `NotSupported`, and its `rename_work` answers `CopyThenDelete`, the bucket's top
+  `OneCall`. Unlike `with_renames_by_copy` (every entry copies, `rename` refuses), the zip edit's swap and a file move
+  take the rename S3 really answers.
+- **`with_frozen_clock(secs)`**: every date the store stamps on its own (a write, a new folder, a parent touched by a
+  child landing or leaving) is `secs`, never the wall clock, so a replayed run stamps the same dates however long it
+  took (`cmdr-operations`' generated sequences, which freeze it past every seeded date).
 
 ## `InMemoryVolume` as one device (the browser demo)
 

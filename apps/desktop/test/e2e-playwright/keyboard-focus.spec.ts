@@ -86,7 +86,7 @@ async function expectKeysReach(tauriPage: PageLike, pane: 'left' | 'right'): Pro
 /** Opens the command palette with ⌘⇧P (Ctrl+Shift+P off macOS). */
 async function openPalette(tauriPage: PageLike): Promise<void> {
   await tauriPage.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', {
-    key: 'p', ctrlKey: ${String(CTRL_OR_META === 'Control')}, metaKey: ${String(CTRL_OR_META === 'Meta')}, shiftKey: true, bubbles: true
+    key: 'p', ctrlKey: ${String(CTRL_OR_META === 'Control')}, metaKey: ${String(CTRL_OR_META === 'Meta')}, shiftKey: true, bubbles: true, cancelable: true
   }))`)
   await tauriPage.waitForSelector('.palette-overlay', waitBudget(3000))
 }

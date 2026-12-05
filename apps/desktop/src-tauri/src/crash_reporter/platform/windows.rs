@@ -111,3 +111,15 @@ pub(crate) fn current_thread_count() -> usize {
 pub(crate) fn module_backtrace_frames() -> Option<Vec<String>> {
     Some(exception_filter::module_frames())
 }
+
+/// None: a thread Windows names without Rust (`SetThreadDescription`) is rare in this process,
+/// and `std` already reports the ones Rust named.
+pub(crate) fn os_thread_name() -> Option<String> {
+    None
+}
+
+/// Always `None`: Windows names frames through `module_backtrace_frames` (`DETAILS.md` § Stale
+/// binary on disk).
+pub(crate) fn stale_image_frames() -> Option<Vec<String>> {
+    None
+}

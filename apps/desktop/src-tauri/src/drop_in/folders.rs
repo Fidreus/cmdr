@@ -106,7 +106,7 @@ impl DropFolders {
 
     /// Removes every drop folder under the root. Startup only: nothing reads them yet.
     pub(crate) fn sweep(&self) {
-        let Ok(entries) = std::fs::read_dir(&self.root) else {
+        let Ok(entries) = cmdr_fs::dir_read::read_dir(&self.root) else {
             return;
         };
         for entry in entries.flatten() {
@@ -136,7 +136,7 @@ fn is_drop_id(id: &str) -> bool {
 }
 
 fn remove_dir(dir: &Path) -> bool {
-    match std::fs::remove_dir_all(dir) {
+    match cmdr_fs::dir_read::remove_dir_all(dir) {
         Ok(()) => true,
         Err(e) if e.kind() == io::ErrorKind::NotFound => false,
         Err(e) => {

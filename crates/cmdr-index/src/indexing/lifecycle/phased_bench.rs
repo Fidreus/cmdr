@@ -491,7 +491,7 @@ impl Bench {
         }
         drop(conn);
 
-        let Ok(entries) = std::fs::read_dir(dir) else {
+        let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
             return Some(id);
         };
         for entry in entries.flatten() {
@@ -1035,7 +1035,7 @@ impl Browser {
 /// What showing a folder costs the disk and the index: the real `readdir` a pane
 /// does, plus the enrichment read of that folder's rows and their sizes.
 fn open_listing(conn: &Connection, path: &Path) {
-    if let Ok(entries) = std::fs::read_dir(path) {
+    if let Ok(entries) = cmdr_fs::dir_read::read_dir(path) {
         for entry in entries.flatten() {
             let _ = entry.metadata();
         }
@@ -1245,7 +1245,7 @@ impl Report {
 /// Disk Access reads less of the drive and finishes faster, so every number here
 /// has to be read next to this answer.
 fn has_fda() -> bool {
-    std::fs::read_dir(home_dir().join("Library/Application Support/com.apple.TCC")).is_ok()
+    cmdr_fs::dir_read::read_dir(home_dir().join("Library/Application Support/com.apple.TCC")).is_ok()
 }
 
 // ── Guarding the harness itself ──────────────────────────────────────

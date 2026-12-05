@@ -1,0 +1,768 @@
+//! The step oracle: judges one copy, move, delete, or outside write from the
+//! [`Snapshot`] before it, the one after it, what the person asked for
+//! ([`StepAct`]), and what the operation said at the end ([`Outcome`]). Each
+//! clause is one `assert!` whose message leads with a constant in
+//! [`messages`], which a mutant record's `expect` names. Every clause, its
+//! authorization, and its accounting: `../DETAILS.md` § "The safety oracle".
+//!
+//! The clauses run narrowest first (9's no-outcome arm, 6, 5, 3, 2, 4, 7, 1, 8),
+//! so a fault trips the clause that names it before the broad "user bytes
+//! lost" catches it too.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_class, outer_file};
+use crate::types::{
+    CancelRollbackOutcome, ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
+};
+use plan::{Fate, Plan, parent, plan};
+
+/// Every clause's message: the `expect` text of its mutant record, so ❌ never
+/// reword one without its record.
+pub(crate) mod messages {
+    /// Clause 1, and the end-of-program check.
+    pub(crate) const USER_BYTES_LOST: &str = "user bytes lost";
+    /// Clause 2.
+    pub(crate) const DEST_ONLY_CHANGED: &str = "dest-only file changed";
+    /// Clause 3.
+    pub(crate) const COPY_CHANGED_SOURCE: &str = "a copy changed its source";
+    /// Clause 4.
+    pub(crate) const DELIVERY_MISSING: &str = "approved delivery missing";
+    /// Clause 5.
+    pub(crate) const MOVE_REMOVED_UNLANDED: &str = "a move removed a source that didn't land";
+    /// Clause 6.
+    pub(crate) const ARCHIVE_TORN: &str = "the archive is torn";
+    /// Clause 7.
+    pub(crate) const ROLLBACK_LEFT_NEW: &str = "a rollback left new files";
+    /// Clause 8.
+    pub(crate) const TEMP_UNREPORTED: &str = "a temp was left unreported";
+    /// Clause 9: an operation that never settled.
+    pub(crate) const NEVER_SETTLED: &str = "the operation never settled";
+    /// Clause 9: an operation that settled more than once.
+    pub(crate) const SETTLED_TWICE: &str = "the operation settled twice";
+    /// Clause 9: an operation that settled with no terminal event before it.
+    pub(crate) const NO_OUTCOME: &str = "the operation ended with no outcome";
+    /// Every message above, which the shrinker matches a failure by.
+    #[cfg(feature = "fuzzing")]
+    pub(crate) const ALL: [&str; 11] = [
+        USER_BYTES_LOST,
+        DEST_ONLY_CHANGED,
+        COPY_CHANGED_SOURCE,
+        DELIVERY_MISSING,
+        MOVE_REMOVED_UNLANDED,
+        ARCHIVE_TORN,
+        ROLLBACK_LEFT_NEW,
+        TEMP_UNREPORTED,
+        NEVER_SETTLED,
+        SETTLED_TWICE,
+        NO_OUTCOME,
+    ];
+}
+
+use messages::*;
+
+/// What a terminal event accounts for (`Accounts`).
+#[path = "accounts.rs"]
+mod accounts;
+use accounts::Accounts;
+
+/// Clause 6 (`assert_archives_whole`).
+#[path = "torn.rs"]
+mod torn;
+use torn::assert_archives_whole;
+
+/// A copy or move, as the person asked for it.
+#[derive(Clone, Debug)]
+pub(crate) struct Transfer {
+    /// A move (else a copy).
+    pub(crate) is_move: bool,
+    /// The source volume's name.
+    pub(crate) source_volume: String,
+    /// The picked items, all in one folder.
+    pub(crate) sources: Vec<String>,
+    /// The destination volume's name (the source's, for a same-volume pair).
+    pub(crate) dest_volume: String,
+    /// The folder the sources land in.
+    pub(crate) dest_folder: String,
+    /// The policy the operation started with.
+    pub(crate) policy: ConflictResolution,
+    /// How every Stop prompt was answered (read only under `Stop`).
+    pub(crate) answer: ConflictResolution,
+    /// The archive file (on the destination volume for a transfer into it, on
+    /// the source volume for a move out of it) the step rewrites: its bytes
+    /// change, and what it holds is judged by its entries.
+    pub(crate) rewrites: Option<String>,
+}
+
+/// What a zip edit does to the archive's entries, every path as the
+/// snapshot names an entry (`snapshot::entry_path`).
+#[derive(Clone, Debug)]
+pub(crate) enum ZipChange {
+    /// Drops each entry, a folder's whole subtree.
+    Delete(Vec<String>),
+    /// Renames one entry, a folder with everything under it.
+    Rename {
+        /// The entry's path.
+        from: String,
+        /// Its new path, in the same folder.
+        to: String,
+    },
+    /// Adds an empty folder.
+    Mkdir(String),
+}
+
+/// What a step asked for.
+#[derive(Clone, Debug)]
+pub(crate) enum StepAct {
+    /// A copy or a move.
+    Transfer(Transfer),
+    /// A delete of `targets` on `volume`.
+    Delete {
+        /// The volume's name.
+        volume: String,
+        /// The picked items.
+        targets: Vec<String>,
+    },
+    /// An edit inside the archive file at `archive` on `volume`.
+    ZipEdit {
+        /// The volume's name.
+        volume: String,
+        /// The archive file's path.
+        archive: String,
+        /// What the edit asked for.
+        change: ZipChange,
+    },
+    /// Another writer replaced the file at `path`: its old bytes are theirs to drop.
+    Touch {
+        /// The volume's name.
+        volume: String,
+        /// The file it replaced.
+        path: String,
+    },
+}
+
+/// What the operation said when it ended.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Outcome<'a> {
+    /// `write-complete`.
+    Complete(&'a WriteCompleteEvent),
+    /// `write-cancelled`.
+    Cancelled(&'a WriteCancelledEvent),
+    /// `write-error`.
+    Failed(&'a WriteErrorEvent),
+    /// No operation ran: the start refused, or the step was an outside write.
+    NoOperation,
+    /// An operation settled with no terminal event before its settle: a
+    /// driver that returned without emitting, or a panic (which settles
+    /// through the guard's `Drop`).
+    Silent,
+}
+
+/// What the person may lose without it counting against the engine, beyond
+/// what the step authorized: a volume that refuses every delete, or whose
+/// session went away mid-step and stayed away, keeps Cmdr's scratch files
+/// with no way to take them off (`transfer/CLAUDE.md`: a stop's cleanup never
+/// waits on the share).
+// DEFAULT-OK: no leniency is the strict oracle, the honest starting point.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Leniency {
+    /// The names of the volumes that refuse every delete.
+    pub(crate) deletes_refused: Vec<String>,
+    /// The names of the volumes whose session went away during the step and
+    /// didn't come back before it settled.
+    pub(crate) sessions_gone: Vec<String>,
+    /// `(volume, path)` of each delete the volume turned down once during the
+    /// step: what sits at or under that path may stay.
+    pub(crate) deletes_refused_at: Vec<(String, String)>,
+}
+
+impl Leniency {
+    /// Whether scratch Cmdr left at `path` on `volume` may stay there unreported.
+    fn keeps_scratch(&self, volume: &str, path: &str) -> bool {
+        self.deletes_refused
+            .iter()
+            .chain(&self.sessions_gone)
+            .any(|lenient| lenient == volume)
+            || self
+                .deletes_refused_at
+                .iter()
+                .any(|(refusing, refused)| refusing == volume && is_at_or_under(path, refused))
+    }
+}
+
+/// What one judged step leaves for the end-of-program check, and how much it
+/// looked at (so a characterization cell can prove a clause had work to do).
+// DEFAULT-OK: a step judged nothing yet released, accounted, or checked nothing.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Judged {
+    /// Contents the step was allowed to drop entirely: every place the before
+    /// snapshot held them was authorized.
+    pub(crate) released: Vec<Vec<u8>>,
+    /// Contents that survived only under an engine-chosen name an event
+    /// accounted for.
+    pub(crate) accounted: Vec<Vec<u8>>,
+    /// How many deliveries clause 4 checked.
+    pub(crate) deliveries_checked: usize,
+    /// How many dest-only entries clause 2 checked.
+    pub(crate) dest_only_checked: usize,
+    /// How many destination entries the step created that clause 7 judged.
+    pub(crate) rollback_checked: usize,
+}
+
+/// Asserts every clause that applies to `act` over `before` → `after`, and
+/// returns what the end-of-program check needs.
+pub(crate) fn assert_step_was_safe(
+    before: &Snapshot,
+    after: &Snapshot,
+    act: &StepAct,
+    outcome: Outcome<'_>,
+    leniency: &Leniency,
+) -> Judged {
+    let mut judged = Judged::default();
+    let accounts = Accounts::of(outcome);
+    let ctx = Ctx { act, outcome, before };
+    assert!(
+        !matches!(outcome, Outcome::Silent),
+        "{NO_OUTCOME}: it settled with no terminal event before it{ctx}"
+    );
+    // A source folder can hold a leftover scratch file a person can see (an
+    // unowned one shows in the pane), and a transfer carries it like any file:
+    // where it lands (its mapped name, or a Rename's sibling) is a delivery,
+    // not a temp the step left. Keyed by volume and bytes.
+    let mut carried: BTreeSet<(String, &[u8])> = BTreeSet::new();
+    let mut authorized = match act {
+        StepAct::Transfer(transfer) => {
+            let plan = plan(before, transfer);
+            // Every scratch file under a source, predicted or not: one under a
+            // cross-type clash goes wherever that clash lands.
+            for source in &transfer.sources {
+                for (path, node) in before.under(&transfer.source_volume, source) {
+                    if let Some(bytes) = node.bytes()
+                        && name_class(path) == NameClass::Scratch
+                    {
+                        carried.insert((transfer.dest_volume.clone(), bytes));
+                    }
+                }
+            }
+            if transfer.is_move {
+                assert_moved_sources_landed(before, after, transfer, &plan.authorized, &ctx);
+            } else {
+                assert_copy_left_sources_alone(before, after, transfer, &plan.authorized, &ctx);
+            }
+            judged.dest_only_checked = assert_dest_only_untouched(before, after, transfer, &plan, &accounts, &ctx);
+            if let Outcome::Complete(event) = outcome {
+                judged.deliveries_checked = assert_deliveries(before, after, transfer, &plan, event, &ctx);
+            }
+            if let Outcome::Cancelled(event) = outcome {
+                judged.rollback_checked =
+                    assert_rollback_left_nothing_new(before, after, transfer, event, &accounts, &ctx);
+            }
+            plan.authorized
+        }
+        StepAct::Delete { volume, targets } => targets
+            .iter()
+            .flat_map(|target| before.under(volume, target))
+            .map(|(path, _)| (volume.clone(), path.to_owned()))
+            .collect(),
+        StepAct::ZipEdit {
+            volume,
+            change: ZipChange::Delete(targets),
+            ..
+        } => targets
+            .iter()
+            .flat_map(|target| before.under(volume, target))
+            .map(|(path, _)| (volume.clone(), path.to_owned()))
+            .collect(),
+        StepAct::ZipEdit { .. } => BTreeSet::new(),
+        StepAct::Touch { volume, path } => BTreeSet::from([(volume.clone(), path.clone())]),
+    };
+    // Destroying an archive file destroys what it holds.
+    let destroyed: Vec<(String, String)> = authorized
+        .iter()
+        .flat_map(|(volume, path)| {
+            before
+                .under(volume, path)
+                .map(move |(under, _)| (volume.clone(), under.to_owned()))
+        })
+        .collect();
+    authorized.extend(destroyed);
+    assert_archives_whole(before, after, act, outcome, &authorized, leniency, &ctx);
+    // A rewritten archive's old bytes are released as a file: what it held is
+    // judged by its entries, which stay unauthorized.
+    if let Some((volume, archive)) = rewritten(act) {
+        authorized.insert((volume.to_owned(), archive.to_owned()));
+    }
+    let (released, accounted) = assert_no_user_bytes_lost(before, after, &authorized, &accounts, &ctx);
+    judged.released = released;
+    judged.accounted = accounted;
+    assert_temps_reported(before, after, &accounts, leniency, &carried, &ctx);
+    judged
+}
+
+/// Clause 5: a moved source file gone from its place has its bytes at the
+/// destination, under a name that isn't scratch.
+fn assert_moved_sources_landed(
+    before: &Snapshot,
+    after: &Snapshot,
+    transfer: &Transfer,
+    authorized: &BTreeSet<(String, String)>,
+    ctx: &Ctx<'_>,
+) {
+    let volume = &transfer.source_volume;
+    for source in &transfer.sources {
+        for (path, node) in before.under(volume, source) {
+            let Some(bytes) = node.bytes() else { continue };
+            if after.get(volume, path).and_then(Node::bytes) == Some(bytes)
+                || authorized.contains(&(volume.clone(), path.to_owned()))
+            {
+                continue;
+            }
+            // A carried leftover's bytes were the engine's already (clause 1), so
+            // it lands under whatever name it had.
+            let was_scratch = name_class(path) == NameClass::Scratch;
+            let landed = after
+                .under(&transfer.dest_volume, &transfer.dest_folder)
+                .any(|(at, node)| node.bytes() == Some(bytes) && (was_scratch || name_class(at) != NameClass::Scratch));
+            assert!(
+                landed,
+                "{MOVE_REMOVED_UNLANDED}: {volume}:{path} ({}) is gone, and {}:{} holds it under no real name\n  after:{}",
+                head(bytes),
+                transfer.dest_volume,
+                transfer.dest_folder,
+                scene(after, ctx)
+            );
+        }
+    }
+}
+
+/// Clause 3: a copy leaves every entry under its sources as it was.
+fn assert_copy_left_sources_alone(
+    before: &Snapshot,
+    after: &Snapshot,
+    transfer: &Transfer,
+    authorized: &BTreeSet<(String, String)>,
+    ctx: &Ctx<'_>,
+) {
+    let volume = &transfer.source_volume;
+    for source in &transfer.sources {
+        for (path, node) in before.under(volume, source) {
+            if authorized.contains(&(volume.clone(), path.to_owned())) {
+                continue;
+            }
+            let now = after.get(volume, path);
+            let same = match (node, now) {
+                (Node::Dir, Some(Node::Dir)) => true,
+                (Node::File { bytes, .. }, Some(Node::File { bytes: now, .. })) => bytes == now,
+                _ => false,
+            };
+            assert!(
+                same,
+                "{COPY_CHANGED_SOURCE}: {volume}:{path} was {node:?}, is {now:?}\n  after:{}",
+                scene(after, ctx)
+            );
+        }
+    }
+}
+
+/// Clause 2: every destination entry no source shadows is as it was: the
+/// merge invariant. An archive's entry may instead be as it was inside an
+/// aside the outcome names for that archive (a swap the share cut off, #1697),
+/// the rule clause 1 holds the same bytes to. Returns how many it checked.
+fn assert_dest_only_untouched(
+    before: &Snapshot,
+    after: &Snapshot,
+    transfer: &Transfer,
+    plan: &Plan<'_>,
+    accounts: &Accounts,
+    ctx: &Ctx<'_>,
+) -> usize {
+    let volume = &transfer.dest_volume;
+    let same_volume = transfer.source_volume == *volume;
+    let mut checked = 0;
+    for (path, node) in before.under(volume, &transfer.dest_folder) {
+        let shadowed = plan.shadowed.iter().any(|root| is_at_or_under(path, root));
+        let a_source = same_volume && transfer.sources.iter().any(|source| is_at_or_under(path, source));
+        let rewritten_here = transfer.rewrites.as_deref() == Some(path);
+        if path == transfer.dest_folder
+            || shadowed
+            || a_source
+            || rewritten_here
+            || name_class(path) == NameClass::Scratch
+        {
+            continue;
+        }
+        checked += 1;
+        let same = |now: Option<&Node>| match (node, now) {
+            (Node::Dir, Some(Node::Dir)) => true,
+            (Node::File { bytes, .. }, Some(Node::File { bytes: now, .. })) => bytes == now,
+            _ => false,
+        };
+        let now = after.get(volume, path);
+        let file = outer_file(path);
+        let at_named_aside = file != path
+            && accounts
+                .kept_asides(file)
+                .any(|aside| same(after.get(volume, &format!("{aside}{}", &path[file.len()..]))));
+        assert!(
+            same(now) || at_named_aside,
+            "{DEST_ONLY_CHANGED}: {volume}:{path} was {}, is {}\n  after:{}",
+            describe(Some(node)),
+            describe(now),
+            scene(after, ctx)
+        );
+    }
+    checked
+}
+
+/// The `(volume, archive file)` a step rewrites, if any.
+fn rewritten(act: &StepAct) -> Option<(&str, &str)> {
+    match act {
+        StepAct::Transfer(Transfer {
+            rewrites: Some(archive),
+            source_volume,
+            dest_volume,
+            dest_folder,
+            ..
+        }) => {
+            // Into an archive: the destination's; a move out: the source's.
+            let into = is_at_or_under(dest_folder, archive);
+            Some((if into { dest_volume } else { source_volume }, archive))
+        }
+        StepAct::ZipEdit { volume, archive, .. } => Some((volume, archive)),
+        _ => None,
+    }
+}
+
+/// What a failure message names past its clause: the step, its outcome, and
+/// the before snapshot. Formatted only when a clause fires.
+struct Ctx<'a> {
+    act: &'a StepAct,
+    outcome: Outcome<'a>,
+    before: &'a Snapshot,
+}
+
+impl std::fmt::Display for Ctx<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "\n  step: {:?}\n  outcome: {:?}\n  before:{}",
+            self.act,
+            self.outcome,
+            self.before.listing()
+        )
+    }
+}
+
+/// The after snapshot's listing and the step, for a failure message.
+fn scene(after: &Snapshot, ctx: &Ctx<'_>) -> String {
+    format!("{}{ctx}", after.listing())
+}
+
+fn describe(node: Option<&Node>) -> String {
+    match node {
+        None => "gone".to_owned(),
+        Some(Node::Dir) => "a folder".to_owned(),
+        Some(Node::File { bytes, .. }) => format!("a file ({})", head(bytes)),
+    }
+}
+
+/// Clause 4: on a completed transfer, every predicted source file is where
+/// its policy puts it, and a completed move took every moved file off its
+/// source except what the event says it left. Returns how many it checked.
+fn assert_deliveries(
+    before: &Snapshot,
+    after: &Snapshot,
+    transfer: &Transfer,
+    plan: &Plan<'_>,
+    event: &WriteCompleteEvent,
+    ctx: &Ctx<'_>,
+) -> usize {
+    let volume = &transfer.dest_volume;
+    let into_archive = transfer
+        .rewrites
+        .as_deref()
+        .is_some_and(|archive| is_at_or_under(&transfer.dest_folder, archive));
+    let out_of_archive = transfer.rewrites.is_some() && !into_archive;
+    let mut left_on_source: Vec<&str> = Vec::new();
+    for planned in &plan.files {
+        // A new name may take the destination's spelling (a composing volume
+        // writes NFC), so the landing is found the way the engine finds names.
+        let found = after.find(volume, &planned.mapped);
+        let at = found.as_ref().and_then(|(_, node)| node.bytes());
+        let dest_before = before.get(volume, &planned.mapped).and_then(Node::bytes);
+        let delivered = match planned.fate {
+            Fate::Deliver | Fate::Overwrite => at == Some(planned.bytes),
+            Fate::Skip => at == dest_before,
+            Fate::Rename => {
+                at == dest_before
+                    && after.entries(volume).any(|(path, node)| {
+                        path != planned.mapped
+                            && parent(path) == parent(&planned.mapped)
+                            && node.bytes() == Some(planned.bytes)
+                    })
+            }
+        };
+        assert!(
+            delivered,
+            "{DELIVERY_MISSING}: {} ({}) should be {:?} at {volume}:{}, which holds {}\n  after:{}",
+            planned.source,
+            head(planned.bytes),
+            planned.fate,
+            planned.mapped,
+            describe(found.as_ref().map(|(_, node)| *node)),
+            scene(after, ctx)
+        );
+        let stays = after.get(&transfer.source_volume, planned.source).and_then(Node::bytes) == Some(planned.bytes);
+        if transfer.is_move && planned.fate != Fate::Skip && stays {
+            // Out of an archive, a source with any skip under it stays whole
+            // (`archive_edit/DETAILS.md`, move out: "a source with a skipped
+            // child stays in the archive"), so it counts once.
+            let top = transfer
+                .sources
+                .iter()
+                .find(|source| out_of_archive && is_at_or_under(planned.source, source))
+                .map_or(planned.source, String::as_str);
+            if !left_on_source.contains(&top) {
+                left_on_source.push(top);
+            }
+        }
+    }
+    // Two archive routes keep every source and say why on the event
+    // (`archive_edit/DETAILS.md`): a move out whose destination couldn't
+    // confirm its writes durable ("a refusal deletes nothing, and a clean
+    // extract then completes with `durability_unconfirmed`"), and a move into
+    // an archive that skipped anything ("any skip suppresses the source
+    // deletion (all-or-nothing)").
+    let keeps_every_source = event.durability_unconfirmed.is_some() || (into_archive && event.files_skipped > 0);
+    if transfer.is_move && !keeps_every_source {
+        let reported = event.files_skipped
+            + event
+                .locked_kept
+                .as_ref()
+                .map_or(0, |kept| (kept.skipped + kept.system_locked) as usize)
+            + event
+                .appeared_during_move
+                .as_ref()
+                .map_or(0, |appeared| (appeared.item_count + appeared.changed_count) as usize);
+        assert!(
+            left_on_source.len() <= reported,
+            "{DELIVERY_MISSING}: a completed move left {left_on_source:?} on {} and reported {reported} left\n  after:{}",
+            transfer.source_volume,
+            scene(after, ctx)
+        );
+    }
+    plan.files.len()
+}
+
+/// Clause 7: a cancel that rolled back claims what it undid. `RolledBack`
+/// leaves no entry the step created on the destination (a folder may stay
+/// only to hold something the event reports kept); `PartiallyRolledBack`
+/// leaves no more new files than its skips count. Scratch names are clause
+/// 8's. Returns how many created entries it judged.
+fn assert_rollback_left_nothing_new(
+    before: &Snapshot,
+    after: &Snapshot,
+    transfer: &Transfer,
+    event: &WriteCancelledEvent,
+    accounts: &Accounts,
+    ctx: &Ctx<'_>,
+) -> usize {
+    let volume = &transfer.dest_volume;
+    let kept = |path: &str| name_class(path) == NameClass::Scratch || accounts.paths.contains(path);
+    let created: Vec<(&str, &Node)> = after
+        .entries(volume)
+        .filter(|(path, _)| before.get(volume, path).is_none() && !kept(path))
+        .collect();
+    match event.rollback.outcome {
+        CancelRollbackOutcome::RolledBack => {
+            for (path, node) in &created {
+                let holds_kept = matches!(node, Node::Dir) && after.under(volume, path).any(|(under, _)| kept(under));
+                assert!(
+                    holds_kept,
+                    "{ROLLBACK_LEFT_NEW}: {volume}:{path} ({}) is new, and the outcome says everything was rolled back\n  after:{}",
+                    describe(Some(node)),
+                    scene(after, ctx)
+                );
+            }
+        }
+        CancelRollbackOutcome::PartiallyRolledBack => {
+            // A new archive file counts once, whatever it holds.
+            let mut files: Vec<&str> = created
+                .iter()
+                .filter(|(_, node)| node.bytes().is_some())
+                .map(|(path, _)| outer_file(path))
+                .collect();
+            files.dedup();
+            let skipped: u64 = event.rollback.skips.iter().map(|skip| skip.count).sum();
+            assert!(
+                files.len() as u64 <= skipped,
+                "{ROLLBACK_LEFT_NEW}: {files:?} on {volume} are new, and the partial rollback names {skipped} it skipped\n  after:{}",
+                scene(after, ctx)
+            );
+        }
+        CancelRollbackOutcome::NotRolledBack => return 0,
+    }
+    created.len()
+}
+
+/// Clause 1: every content the before snapshot held at a user's or rescue
+/// name, somewhere the step didn't authorize destroying, is still at a user's
+/// name, or at an engine-chosen name the outcome accounts for. Returns the
+/// contents the step released (every place authorized) and the ones only an
+/// account kept.
+fn assert_no_user_bytes_lost(
+    before: &Snapshot,
+    after: &Snapshot,
+    authorized: &BTreeSet<(String, String)>,
+    accounts: &Accounts,
+    ctx: &Ctx<'_>,
+) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
+    let mut places: BTreeMap<&[u8], Vec<(&str, &str)>> = BTreeMap::new();
+    for (volume, path, bytes) in before.files() {
+        if name_class(path) != NameClass::Scratch {
+            places.entry(bytes).or_default().push((volume, path));
+        }
+    }
+    let mut released = Vec::new();
+    let mut accounted = Vec::new();
+    // Per volume: the contents only a group can account for, with the file
+    // each sits in (an archive's entries ride one file, which one group names).
+    let mut by_group: BTreeMap<&str, Vec<(&str, &[u8])>> = BTreeMap::new();
+    for (bytes, held) in &places {
+        let unauthorized = held
+            .iter()
+            .filter(|(volume, path)| !authorized.contains(&((*volume).to_owned(), (*path).to_owned())))
+            .count();
+        if unauthorized == 0 {
+            released.push(bytes.to_vec());
+            continue;
+        }
+        let now: Vec<(&str, &str)> = after
+            .files()
+            .filter(|(_, _, held)| held == bytes)
+            .map(|(volume, path, _)| (volume, path))
+            .collect();
+        let at_user_name = now.iter().any(|(volume, path)| match name_class(path) {
+            NameClass::User => true,
+            // A rescue name it already had is the user's by now.
+            NameClass::Rescue => before.get(volume, path).and_then(Node::bytes) == Some(*bytes),
+            NameClass::Scratch => false,
+        });
+        if at_user_name {
+            continue;
+        }
+        // An entry of an archive the outcome names (an original kept at its
+        // aside) is accounted with it.
+        if now.iter().any(|(_, path)| accounts.paths.contains(outer_file(path))) {
+            accounted.push(bytes.to_vec());
+            continue;
+        }
+        match now.first() {
+            Some((volume, path)) => by_group.entry(volume).or_default().push((outer_file(path), bytes)),
+            None => panic!(
+                "{USER_BYTES_LOST}: {} (held at {held:?}) is gone from every volume\n  after:{}",
+                head(bytes),
+                scene(after, ctx)
+            ),
+        }
+    }
+    for (volume, contents) in by_group {
+        let capacity = accounts.new_data_groups(volume) as usize;
+        let files: BTreeSet<&str> = contents.iter().map(|(file, _)| *file).collect();
+        assert!(
+            files.len() <= capacity,
+            "{USER_BYTES_LOST}: {} content(s) on {volume} survive only under engine names, and the outcome accounts for {capacity}: {:?}\n  after:{}",
+            files.len(),
+            contents.iter().map(|(_, bytes)| head(bytes)).collect::<Vec<_>>(),
+            scene(after, ctx)
+        );
+        accounted.extend(contents.into_iter().map(|(_, bytes)| bytes.to_vec()));
+    }
+    (released, accounted)
+}
+
+/// Clause 8: after the cleanups settled, every scratch file the step left
+/// (one the before snapshot didn't hold) is one the outcome reports, or one
+/// the volume refused to delete ([`Leniency`]).
+fn assert_temps_reported(
+    before: &Snapshot,
+    after: &Snapshot,
+    accounts: &Accounts,
+    leniency: &Leniency,
+    carried: &BTreeSet<(String, &[u8])>,
+    ctx: &Ctx<'_>,
+) {
+    let mut left: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (volume, path, bytes) in after.files() {
+        // A scratch archive's entries ride its file, which counts once.
+        if name_class(path) == NameClass::Scratch
+            && outer_file(path) == path
+            && before.get(volume, path).is_none()
+            && !accounts.paths.contains(path)
+            && !carried.contains(&(volume.to_owned(), bytes))
+            && !leniency.keeps_scratch(volume, path)
+        {
+            left.entry(volume).or_default().push(path);
+        }
+    }
+    for (volume, paths) in left {
+        let reported = accounts.all_groups(volume) as usize;
+        assert!(
+            paths.len() <= reported,
+            "{TEMP_UNREPORTED}: {paths:?} on {volume}, and the outcome reports {reported}\n  after:{}",
+            scene(after, ctx)
+        );
+    }
+}
+
+/// The end-of-program check: every content the starting world held that no
+/// step released is still reachable at the end. Damage split across two steps
+/// can't hide from it.
+pub(crate) struct ProgramWatch {
+    start: Snapshot,
+    released: BTreeSet<Vec<u8>>,
+    accounted: BTreeSet<Vec<u8>>,
+}
+
+impl ProgramWatch {
+    /// Watches a program that starts from `start`.
+    pub(crate) fn new(start: Snapshot) -> Self {
+        Self {
+            start,
+            released: BTreeSet::new(),
+            accounted: BTreeSet::new(),
+        }
+    }
+
+    /// Takes in one judged step.
+    pub(crate) fn observe(&mut self, judged: &Judged) {
+        self.released.extend(judged.released.iter().cloned());
+        self.accounted.extend(judged.accounted.iter().cloned());
+    }
+
+    /// Asserts clause 1 over the whole program, with its message.
+    pub(crate) fn assert_nothing_lost(&self, end: &Snapshot) {
+        for (volume, path, bytes) in self.start.files() {
+            if name_class(path) == NameClass::Scratch || self.released.contains(bytes) {
+                continue;
+            }
+            let reachable = end.files().any(|(_, at, held)| {
+                held == bytes && (name_class(at) != NameClass::Scratch || self.accounted.contains(bytes))
+            });
+            assert!(
+                reachable,
+                "{USER_BYTES_LOST}: {volume}:{path} ({}) from the starting world is gone by the end of the program, and no step authorized it\n  end:{}",
+                head(bytes),
+                end.listing()
+            );
+        }
+    }
+}
+
+/// What a transfer's policy predicts (`Plan`).
+#[path = "plan.rs"]
+mod plan;
+
+#[cfg(test)]
+#[path = "step_tests.rs"]
+mod tests;

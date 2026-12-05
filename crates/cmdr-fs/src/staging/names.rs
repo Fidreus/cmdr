@@ -53,13 +53,13 @@ pub const MAX_SCRATCH_NAME_BYTES: usize = 143;
 /// [`StagingTemp::mint`](super::StagingTemp::mint), which names it the same way
 /// and registers it.
 pub fn temp_sibling_name(file_name: &str) -> String {
-    scratch_name(file_name, STAGING_TEMP_MARKER, uuid::Uuid::new_v4())
+    scratch_name(file_name, STAGING_TEMP_MARKER, super::scratch_uuid())
 }
 
 /// The name a delete moves the folder `folder_name` aside to, with a fresh
 /// UUID: `album.cmdr-deleting-<uuid>`, shortened the same way.
 pub fn deleting_sibling_name(folder_name: &str) -> String {
-    scratch_name(folder_name, STAGING_DELETING_MARKER, uuid::Uuid::new_v4())
+    scratch_name(folder_name, STAGING_DELETING_MARKER, super::scratch_uuid())
 }
 
 /// [`temp_sibling_name`] with the UUID chosen by the caller: the name

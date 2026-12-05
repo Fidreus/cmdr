@@ -36,6 +36,7 @@ import {
 import { readReportFacts } from './telemetry/error-report-amend'
 import { PRESIGN_TTL_HOURS, buildPresignedUrl } from './telemetry/error-report'
 import { osOfRow } from './client-os'
+import { readLogWatchColumn } from './log-watch'
 import type { Bindings } from './types'
 
 /**
@@ -178,7 +179,7 @@ export async function fileErrorReportCards(env: Bindings): Promise<void> {
   // (`fileFeedbackCards`), so a report whose feedback still owes a card is held back. Logs that
   // arrive after the feedback card was filed get their own card, pointing at it.
   const { results } = await env.TELEMETRY_DB.prepare(
-    `SELECT id, short_id, created_at, kind, app_version, os_version, arch, size_bytes, r2_key, user_note, email,
+    `SELECT id, short_id, created_at, kind, app_version, os_version, arch, size_bytes, r2_key, user_note, email, log_watch,
             (SELECT f.issue_number FROM feedback f WHERE f.error_report_id = error_reports.short_id ORDER BY f.id DESC LIMIT 1) AS feedback_issue
          FROM error_reports
          WHERE issue_number IS NULL AND build_mode = 'release'
@@ -203,6 +204,7 @@ export async function fileErrorReportCards(env: Bindings): Promise<void> {
       r2_key: string
       user_note: string | null
       email: string | null
+      log_watch: string | null
       feedback_issue: number | null
     }>()
 
@@ -224,6 +226,7 @@ export async function fileErrorReportCards(env: Bindings): Promise<void> {
           uploadedUnixSeconds: Math.floor(Date.parse(`${row.created_at.replace(' ', 'T')}Z`) / 1000),
           email: row.email,
           feedbackCard: row.feedback_issue,
+          logWatch: readLogWatchColumn(row.log_watch),
         }),
         personalComment: buildPersonalComment({
           userNote: row.user_note,

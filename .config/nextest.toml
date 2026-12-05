@@ -147,6 +147,15 @@ filter = 'test(rar_oracle_regenerate)'
 slow-timeout = { period = "120s", terminate-after = 1 }
 
 [[profile.default.overrides]]
+# The CLIP compute-unit measurement harness (`clip/macos/compute_units_bench.rs`,
+# macOS-only, `#[ignore]`d and env-gated: without `CMDR_CLIP_MODEL_DIR` it returns at
+# once). With it set, one arm decodes ~200 real images and runs ~600 serial predicts
+# plus 60 queries: 4–15 s depending on the compute units and machine load.
+# allowed-unmatched-nextest-filter: macos-only, Core ML has no Linux counterpart
+filter = 'test(compute_units_throughput_latency_and_residency)'
+slow-timeout = { period = "120s", terminate-after = 1 }
+
+[[profile.default.overrides]]
 # The replay-budget measurement harness (`watch/event_loop/replay_cost_bench.rs`,
 # macOS-only, `#[ignore]`d and env-gated: without `CMDR_REPLAY_BENCH_DB` it returns at
 # once). With it set, one arm replays the whole FSEvents journal or walks all of `/`

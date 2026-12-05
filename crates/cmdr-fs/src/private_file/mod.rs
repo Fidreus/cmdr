@@ -68,7 +68,7 @@ fn sweep_crashed_temps(path: &Path) {
         _ => Path::new("."),
     };
     let prefix = crate::staging::temp_sibling_prefix(name);
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = crate::dir_read::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {

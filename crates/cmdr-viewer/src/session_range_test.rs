@@ -336,7 +336,7 @@ fn write_range_to_file_writes_atomically() {
     assert_eq!(written, "alpha\nbeta\ngamma\n");
 
     // No leftover temp file in the dir.
-    let leftover = fs::read_dir(&dir)
+    let leftover = cmdr_fs::dir_read::read_dir(&dir)
         .unwrap()
         .filter_map(|e| e.ok())
         .any(|e| e.file_name().to_string_lossy().contains("cmdr-tmp"));
@@ -366,7 +366,7 @@ fn write_range_to_file_propagates_out_of_range_error() {
 
 /// The `.cmdr-tmp-<uuid>` file a save writes before its rename, if one is there.
 fn save_temp_file(dir: &Path) -> Option<PathBuf> {
-    fs::read_dir(dir)
+    cmdr_fs::dir_read::read_dir(dir)
         .ok()?
         .filter_map(|e| e.ok())
         .map(|e| e.path())

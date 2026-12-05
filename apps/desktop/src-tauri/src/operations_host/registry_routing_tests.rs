@@ -326,7 +326,7 @@ async fn rename_managed_routes_an_in_archive_rename_to_the_edit_driver() {
         matches!(cross, MutationError::RenameOutOfArchive),
         "a cross-boundary rename should suggest a move instead, got: {cross:?}"
     );
-    let _ = std::fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 // ============================================================================

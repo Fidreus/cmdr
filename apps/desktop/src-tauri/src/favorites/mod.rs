@@ -9,7 +9,12 @@
 //!
 //! See `favorites/CLAUDE.md` for the seed-once contract and the read side's rules.
 
+pub(crate) mod letters;
+mod model;
 mod platform;
 pub(crate) mod reach;
 pub mod store;
 pub mod target;
+
+/// What a favorite's picker row id starts with: the row of favorite `x` is `fav-x`.
+pub(crate) const FAVORITE_ROW_PREFIX: &str = "fav-";

@@ -70,7 +70,7 @@ pub fn memo_says_in_a_restic_view(volume_id: &str, path: &AppPath) -> bool {
 /// Reads `folder` with `std::fs` and asks `is_restic_repo`, giving up past
 /// [`MAX_REPO_ROOT_ENTRIES`]. Any failure to read is "not a repo".
 fn local_folder_is_a_repo(folder: &Path) -> bool {
-    let Ok(read) = std::fs::read_dir(folder) else {
+    let Ok(read) = cmdr_fs::dir_read::read_dir(folder) else {
         return false;
     };
     let mut entries = Vec::new();

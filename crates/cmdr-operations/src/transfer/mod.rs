@@ -49,6 +49,9 @@ pub(super) use staged_write::StagedWrite;
 #[allow(unused_imports, reason = "used by transaction_integration_test")]
 pub(crate) use super::ledger::CopyTransaction;
 
+/// Every capability answer a volume gives the engine, for wrapper cells.
+#[cfg(test)]
+pub(crate) mod capability_answers_test_support;
 #[cfg(test)]
 mod conflict_policy_latch_tests;
 #[cfg(test)]
@@ -74,7 +77,15 @@ mod move_integration_test;
 mod move_read_only_windows_tests;
 #[cfg(test)]
 mod named_leaves_engine_tests;
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        unused_imports,
+        reason = "the arming API serves this crate's cells and harnesses; a `testing` build that compiles none of them calls none of it"
+    )
+)]
 pub(crate) mod outage_volume_test_support;
 #[cfg(test)]
 mod self_collision_tests;

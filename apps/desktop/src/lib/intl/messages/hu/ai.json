@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Indítás…",
+  "ai.local.statusStarting": "Modell betöltése…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Fut",
   "@ai.local.statusRunning": {
@@ -549,6 +549,42 @@
     "sourceHash": "93e2741",
     "sameAsSourceJustification": "Brand + placeholder only: 'Cmdr AI {size}'. 'Cmdr' is the kept brand, 'AI' is kept verbatim per glossary, '{size}' is a preformatted amount. No surrounding words to translate. Listed as legitimately identical-to-English in glossary (ai.json pass)."
   },
+  "ai.local.statusUnloaded": "Memóriatakarékosságból kiürítve",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "a következő használatkor betöltődik",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "{duration} múlva kiürül",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "kikapcsolva marad, amíg el nem indítod",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Nem sikerült elindítani",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "próbáld újra, vagy töltsd le ismét a modellt",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Betöltés most",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Próbáld újra",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "Cmdr AI {size} betöltés után",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
+  },
   "ai.local.ramLegendProjected": "Várható",
   "@ai.local.ramLegendProjected": {
     "sourceHash": "e394afa"
@@ -628,6 +664,14 @@
   "ai.secretError.removeBody": "{platform, select, macos {Nyisd meg a Kulcskarika-elérés appot, keresd meg a „Cmdr” bejegyzést, és ott töröld.} windows {Nyisd meg a Hitelesítőadat-kezelőt, keresd meg a „Cmdr” bejegyzést a „Windows hitelesítő adatok” szakaszban, és ott távolítsd el.} linuxGnome {Oldd fel a kulcstartódat a Jelszavak és kulcsok appban, majd próbáld újra.} linuxKde {Oldd fel a KDE jelszókezelőt a KWalletManager appban, majd próbáld újra.} other {Oldd fel a kulcstartódat, majd próbáld újra.}}",
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
+  },
+  "ai.secretError.authorizationHeaderTitle": "Az egyéni fejléceid már tartalmazzák ennek a szolgáltatónak a hitelesítő adatait.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Az API-kulcs használatához távolítsd el ezt a fejlécet a „Végpont URL-címe” mező alatt.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
   },
   "ai.managed.aiOff": "A szervezeted kikapcsolta az AI-t a Cmdrben.",
   "@ai.managed.aiOff": {

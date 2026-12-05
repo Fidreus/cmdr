@@ -379,8 +379,7 @@
   "aboutThis.download.noRecord": "No download record",
   "@aboutThis.download.noRecord": {
     "description": "Muted one-line answer on the \"Downloaded\" row of the \"Tell me about this\" card when the system recorded no download for the item (most files a person made themselves). Ordinary, not a warning. No closing period.",
-    "screenshot": "tell-me-about-this-still-filling.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "screenshot": "tell-me-about-this-still-filling.png"
   },
   "aboutThis.download.fromSite": "{platform, select, macos {macOS recorded this as downloaded from {host}{hasApp, select, yes { with {app}} other {}}{hasDate, select, yes { on <date></date>} other {}}.} other {Your browser recorded this as downloaded from {host}{hasApp, select, yes { with {app}} other {}}{hasDate, select, yes { on <date></date>} other {}}.}}",
   "@aboutThis.download.fromSite": {
@@ -1932,7 +1931,7 @@
   "aboutThis.removal.cantTell": "Cmdr can’t tell what depends on this.",
   "@aboutThis.removal.cantTell": {
     "description": "One line under \"What removing it means\" when Cmdr doesn't know enough to say. An honest answer, never a warning or advice.",
-    "screenshot": "tell-me-about-this-notable-a.png"
+    "screenshot": "tell-me-about-this-still-filling.png"
   },
   "aboutThis.removal.more": "{count, plural, one {One more} other {{countText} more}}",
   "@aboutThis.removal.more": {
@@ -2228,7 +2227,7 @@
   },
   "aboutThis.continueInAskCmdr.draft": "Tell me more about this.",
   "@aboutThis.continueInAskCmdr.draft": {
-    "description": "The question \"Continue in Ask Cmdr\" on the \"Tell me about this\" card types into Ask Cmdr's message box, unsent, with the item attached. The person can edit it before sending. Written as the person speaking to the assistant, in their own voice. Always this same sentence: it never quotes anything from the card."
+    "description": "The question \"Continue in Ask Cmdr\" on the \"Tell me about this\" card types into Ask Cmdr's message box, unsent, with the item attached. The person can edit it before sending. Written as the person speaking to the assistant, in their own voice. Always this same sentence: it never quotes anything from the card. The person is speaking to Cmdr here, so use the same formality (T/V) your language uses when Cmdr addresses the person."
   },
   "aboutThis.label.name": "Name",
   "@aboutThis.label.name": {

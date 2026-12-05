@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { EventTarget } from './backend.js'
 import { DEMO_HOME } from './demo-tree.js'
-import { demoFavorites, resetDemoFavorites } from './favorites.js'
+import { demoFavorites, demoRowShortcuts, resetDemoFavorites } from './favorites.js'
 import { RELAYED_COMMANDS, relayedAnswers } from './relayed.js'
 import { volumeAnswers } from './volumes.js'
 
@@ -59,6 +59,18 @@ describe('relayed answers', () => {
     expect(() => answers.setFavoriteShortcut({ id: 'fav-home', shortcut: '1' })).toThrow()
     expect(() => answers.setFavoriteShortcut({ id: 'fav-home', shortcut: '1' })).toThrow(
       expect.objectContaining({ type: 'invalidLetter' }) as Error,
+    )
+  })
+
+  it('shares one letter space between favorites and the disk, and publishes it beside the list', () => {
+    const { answers, emitted } = setup()
+    expect(demoRowShortcuts()).toMatchObject({ 'fav-home': 'H', root: 'C' })
+    answers.setVolumeShortcut({ volumeId: 'root', shortcut: 'h' })
+    expect(demoRowShortcuts().root).toBe('H')
+    expect(demoRowShortcuts()['fav-home']).toBeUndefined()
+    expect(emitted.at(-1)).toMatchObject({ event: 'volumes-changed', payload: { shortcuts: { root: 'H' } } })
+    expect(() => answers.setVolumeShortcut({ volumeId: 'fav-home', shortcut: 'X' })).toThrow(
+      expect.objectContaining({ type: 'notAVolumeRow' }) as Error,
     )
   })
 

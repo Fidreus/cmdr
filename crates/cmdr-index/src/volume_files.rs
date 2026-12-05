@@ -187,7 +187,7 @@ impl VolumeStore {
     /// or a sidecar whose database is gone. Each id once; an unreadable `dir`
     /// answers none.
     pub(crate) fn volume_ids_in(self, dir: &Path) -> Vec<String> {
-        let Ok(read_dir) = std::fs::read_dir(dir) else {
+        let Ok(read_dir) = cmdr_fs::dir_read::read_dir(dir) else {
             return Vec::new();
         };
         let mut volume_ids: Vec<String> = Vec::new();
@@ -479,7 +479,7 @@ pub(crate) fn retire_read_connections(dirs: &StoreDirs, volume_id: &str) {
 pub(crate) fn volume_ids_on_disk(dirs: &StoreDirs, why: Removal) -> Vec<String> {
     let mut volume_ids: Vec<String> = Vec::new();
     for dir in dirs.distinct() {
-        let read_dir = match std::fs::read_dir(dir) {
+        let read_dir = match cmdr_fs::dir_read::read_dir(dir) {
             Ok(read_dir) => read_dir,
             // A drive-index dir nothing has written yet, or one a cleaner emptied.
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,

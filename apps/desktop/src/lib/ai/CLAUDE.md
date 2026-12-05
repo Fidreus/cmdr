@@ -53,7 +53,8 @@ No circular dependency: `ai-state.svelte.ts` never imports from the sync or cont
 
 - **Local LLM needs Apple Silicon**: Intel Macs use the cloud provider; the "Local LLM" toggle is disabled on Intel with
   a tooltip (gated on `AiRuntimeStatus.localAiSupported`).
-- **llama-server is not auto-restarted**: a crash leaves AI down until app restart ("AI unavailable").
+- **The local model unloads after five idle minutes and loads on the next request**, shown as the "AI starting…" notice
+  (`ai-starting` until `ai-server-ready` / `ai-server-down`). `src-tauri/src/ai/DETAILS.md` § Idle unload.
 - **Switching the selected model needs download + app restart** (no hot-swap).
 - **Folder suggestions degrade gracefully**: a failed suggestion stream ends quietly, and the UI hides the section with
   no error.

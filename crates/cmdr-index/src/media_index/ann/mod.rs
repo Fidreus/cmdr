@@ -126,7 +126,7 @@ impl AnnSpace {
     /// `clip_stamp` staleness and those re-embeds flow through writer upserts.
     pub(crate) fn current_model_id(self) -> &'static str {
         match self {
-            AnnSpace::Clip => super::clip::install::CLIP_MODEL_ID,
+            AnnSpace::Clip => super::clip::pins::CLIP_MODEL_ID,
         }
     }
 }
@@ -240,10 +240,9 @@ pub(crate) fn verify_index_checksum(db_path: &Path, space: AnnSpace, meta: &AnnM
     Ok(())
 }
 
-/// SHA-256 of the on-disk index file (streamed; reuses the CLIP installer's hasher).
+/// SHA-256 of the on-disk index file (streamed; reuses the CLIP pins' hasher).
 fn index_file_checksum(db_path: &Path, space: AnnSpace) -> Result<String, AnnError> {
-    super::clip::install::sha256_file(&index_path(db_path, space))
-        .map_err(|e| AnnError::Io(std::io::Error::other(e.to_string())))
+    super::clip::pins::sha256_file(&index_path(db_path, space)).map_err(AnnError::Io)
 }
 
 /// Read and validate the sidecar against the CURRENT format and `model_id`.

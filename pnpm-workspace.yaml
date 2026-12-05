@@ -105,10 +105,12 @@ overrides:
   # Dependabot alerts #201–#206 (2026-12-01). `eslint` 10.15.0 still asks for
   # `cross-spawn` 7.0.x; `miniflare`, `happy-dom`, `puppeteer-core`, and others
   # pin `ws` below 8.23.0; `@typescript-eslint/*` and `eslint` resolve `minimatch`
-  # 11.0.5 and `glob` 14.0.4.
-  cross-spawn@7: ^7.1.0
+  # 11.0.5 and `glob` 14.0.4. Floors raised for alerts #212 and #215 (2026-12-05):
+  # cross-spawn GHSA-w3gc-668g-rf8f (fixed 7.1.1), minimatch fixed in 11.0.10.
+  # Drop each once its consumers ask for the fixed version themselves.
+  cross-spawn@7: ^7.1.1
   glob@14: ^14.0.6
-  minimatch@11: ^11.0.8
+  minimatch@11: ^11.0.10
   ws@8: ^8.23.0
 
 # pnpm 11 requires explicit per-package build-script approval. The legacy

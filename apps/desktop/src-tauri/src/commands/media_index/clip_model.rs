@@ -61,14 +61,43 @@ pub async fn media_index_download_clip_model(app: AppHandle) -> Result<(), Strin
         return Err("CLIP semantic search needs Apple silicon".to_string());
     }
     let data_dir = crate::config::resolved_app_data_dir(&app)?;
-    // The index decides which artifacts exist and where they land; the app only carries
-    // the bytes. An unpublished model comes back as `NotConfigured`, never a download.
-    let downloads = clip::install::downloads(&data_dir).map_err(|e| e.to_string())?;
+    let downloads = plan_downloads(data_dir).await?;
+    fetch_and_swap_in(&app, downloads, || false).await
+}
 
+/// Which towers to fetch, OFF the IPC thread: an install from before identity markers
+/// hashes its weights once. An unpublished model comes back as `NotConfigured`.
+async fn plan_downloads(data_dir: std::path::PathBuf) -> Result<Vec<clip::install::ClipDownload>, String> {
+    tauri::async_runtime::spawn_blocking(move || clip::install::downloads(&data_dir))
+        .await
+        .map_err(|e| format!("clip download plan task panicked: {e}"))?
+        .map_err(|e| e.to_string())
+}
+
+/// Fetch each planned tower, stage and verify it beside the live model (the install that
+/// completes the set swaps the new model in), and kick the ready passes so images embed
+/// under it. The live model keeps serving search and enrichment until the swap. The index
+/// decides which artifacts exist and where they land; the app only carries the bytes.
+async fn fetch_and_swap_in(
+    app: &AppHandle,
+    downloads: Vec<clip::install::ClipDownload>,
+    is_cancelled: impl Fn() -> bool + Copy,
+) -> Result<(), String> {
     for download in downloads {
-        // Fetch (resumable); the shared GET emits generic download-progress events.
-        crate::ai::download::download_file(&app, download.url, &download.destination, || false).await?;
-        // Verify + unzip OFF the IPC thread (a blocking hash + extract).
+        // Fetch (resumable). No progress goes anywhere: `ai-download-progress` is the local
+        // LLM's event, and the CLIP card shows no transfer progress.
+        crate::ai::download::download_file(
+            download.url,
+            &download.destination,
+            download.size_bytes,
+            is_cancelled,
+            |_| {},
+        )
+        .await?;
+        if is_cancelled() {
+            return Ok(());
+        }
+        // Verify + unzip into staging OFF the IPC thread (blocking hashes + extract).
         tauri::async_runtime::spawn_blocking(move || download.install().map_err(|e| e.to_string()))
             .await
             .map_err(|e| format!("clip install task panicked: {e}"))??;
@@ -77,9 +106,59 @@ pub async fn media_index_download_clip_model(app: AppHandle) -> Result<(), Strin
     // Newly installed ⇒ every already-enriched image is CLIP-stale: kick the ready passes so
     // they embed CLIP now (Vision stays current — two-part staleness), like a threshold drop.
     if gate::is_enabled() {
-        kick_all_ready_passes_for(&app);
+        kick_all_ready_passes_for(app);
     }
     Ok(())
+}
+
+/// At launch, settle the on-disk CLIP model, then upgrade an installed one that's older than
+/// the pinned one, in the background and without asking.
+///
+/// 1. `install::recover` finishes (or rolls back) a swap a crash or I/O error left half
+///    done, and clears leftovers once the pinned model is live.
+/// 2. With semantic search off, the same call drops a staged download.
+/// 3. Otherwise an installed, outdated model fetches the pinned one: the user opted in by
+///    installing a model, and the old one keeps serving until the new one is verified and
+///    swapped in. Stops if semantic search is turned off or the model is deleted. A failed
+///    fetch is logged and retried on the next launch.
+pub(crate) fn spawn_recover_and_upgrade(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let Ok(data_dir) = crate::config::resolved_app_data_dir(&app) else {
+            return;
+        };
+        recover_off_ipc(data_dir.clone()).await;
+        // Only an install the user already has: with nothing installed there's no opt-in.
+        if !crate::ai::is_local_ai_supported()
+            || !clip::install::state(&data_dir).installed
+            || !gate::semantic_search_enabled()
+        {
+            return;
+        }
+        let downloads = match plan_downloads(data_dir.clone()).await {
+            Ok(downloads) if downloads.is_empty() => return,
+            Ok(downloads) => downloads,
+            Err(e) => {
+                log::warn!(target: "media_index", "couldn't check the CLIP model for an update: {e}");
+                return;
+            }
+        };
+        log::info!(target: "media_index", "the installed CLIP model is older than the pinned one; fetching the update");
+        let gone = || !gate::semantic_search_enabled() || !clip::install::state(&data_dir).installed;
+        match fetch_and_swap_in(&app, downloads, gone).await {
+            Ok(()) => log::info!(target: "media_index", "CLIP model update finished"),
+            Err(e) => log::warn!(target: "media_index", "CLIP model update didn't finish, retrying next launch: {e}"),
+        }
+    });
+}
+
+/// Settle the CLIP model on disk (`install::recover`), OFF the IPC thread. Turning semantic
+/// search off calls it so a half-fetched upgrade's staged download goes; the live model stays.
+pub(crate) async fn recover_off_ipc(data_dir: std::path::PathBuf) {
+    match tauri::async_runtime::spawn_blocking(move || clip::install::recover(&data_dir)).await {
+        Ok(Ok(_changed)) => {}
+        Ok(Err(e)) => log::warn!(target: "media_index", "couldn't settle the CLIP model on disk: {e}"),
+        Err(e) => log::warn!(target: "media_index", "CLIP model recovery task panicked: {e}"),
+    }
 }
 
 /// Delete the installed CLIP model and reclaim its disk: remove the on-disk model

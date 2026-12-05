@@ -1,6 +1,6 @@
 import { LogicalPosition } from '@tauri-apps/api/dpi'
 
-import { cascadeFromMain, clampToMonitor, nearestMonitor, readMainRect, readMonitors } from '#lib/window-positioning.js'
+import { readMainRect, readMonitors, resolveViewerRect } from '#lib/window-positioning.js'
 import { getMessage } from '#lib/intl/messages.svelte.js'
 import type { CompareInput } from './compare-inputs'
 
@@ -20,7 +20,7 @@ export function compareWindowUrl(left: CompareInput, right: CompareInput): strin
 
 /**
  * Monotonic per-session counter for cascading compare windows (reset on app launch). Wraps
- * inside `cascadeFromMain`, so a long session doesn't march windows off the screen.
+ * inside the cascade, so a long session doesn't march windows off the screen.
  */
 let cascadeIndex = 0
 
@@ -46,11 +46,9 @@ export async function openCompareWindow(left: CompareInput, right: CompareInput)
   // `center: true` if main isn't open.
   const [main, monitors] = await Promise.all([readMainRect(), readMonitors()])
   const size = { width: COMPARE_WIDTH, height: COMPARE_HEIGHT }
-  let rect = main ? cascadeFromMain(main, size, cascadeIndex++) : null
-  if (rect) {
-    const monitor = nearestMonitor(rect, monitors)
-    if (monitor) rect = clampToMonitor(rect, monitor)
-  }
+  // The viewer's rule with no saved frame: cascade from main, kept on a connected monitor.
+  const rect = resolveViewerRect({ size, main, monitors, saved: null, openViewers: 0, cascadeIndex })
+  if (main) cascadeIndex++
 
   const win = new WebviewWindow(label, {
     url: compareWindowUrl(left, right),

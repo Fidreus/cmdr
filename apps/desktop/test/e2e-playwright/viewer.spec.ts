@@ -246,12 +246,12 @@ test.describe('File viewer selection and copy', () => {
     // 1) Trigger ⌘A: simulate keydown directly because the test webview's keyboard
     //    layer is wired to the host OS, not to the JS event loop the viewer listens to.
     await viewer.evaluate(`
-            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ${PRIMARY_KEY_FLAG}: true }))
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ${PRIMARY_KEY_FLAG}: true, cancelable: true }))
         `)
     // 2) Trigger ⌘C the same way. The viewer's copy handler runs, reads the range, and
     //    writes to the clipboard.
     await viewer.evaluate(`
-            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ${PRIMARY_KEY_FLAG}: true }))
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ${PRIMARY_KEY_FLAG}: true, cancelable: true }))
         `)
 
     // 3) Wait for the success toast (info-band) so we know the read returned.
@@ -339,7 +339,7 @@ test.describe('File viewer selection and copy', () => {
 
     // The selection should now exist; ⌘C reads it.
     await viewer.evaluate(`
-            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ${PRIMARY_KEY_FLAG}: true }))
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ${PRIMARY_KEY_FLAG}: true, cancelable: true }))
         `)
 
     // Wait for the copy success toast.
@@ -366,7 +366,7 @@ test.describe('File viewer selection and copy', () => {
     // Open search: `openSearch()` focuses AND selects the input, so without the
     // gesture handing focus back to the viewer, ⌘C would land on the query text.
     await viewer.evaluate(`
-            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ${PRIMARY_KEY_FLAG}: true }))
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ${PRIMARY_KEY_FLAG}: true, cancelable: true }))
         `)
     await viewer.waitForSelector('.search-bar input.text-field-control', 5000)
     await expect
@@ -407,7 +407,7 @@ test.describe('File viewer selection and copy', () => {
     expect(inputStillFocused).toBe(false)
 
     await viewer.evaluate(`
-            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ${PRIMARY_KEY_FLAG}: true }))
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ${PRIMARY_KEY_FLAG}: true, cancelable: true }))
         `)
 
     await expect
@@ -456,7 +456,9 @@ test.describe('File viewer keyboard binding', () => {
     // window may die before the evaluate promise's `pw_result` fires back.
     // The poll on `listWindows()` below is the assertion that matters.
     viewer
-      .evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+      .evaluate(
+        `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+      )
       .catch(() => {
         /* window died mid-script before pw_result; expected */
       })

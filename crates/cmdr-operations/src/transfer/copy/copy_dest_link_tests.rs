@@ -81,7 +81,7 @@ fn assert_target_untouched(target: &Path, policy: &str) {
         OUTSIDE,
         "{policy}: the link's target must keep its own file"
     );
-    let mut names: Vec<String> = fs::read_dir(target)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(target)
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
@@ -92,7 +92,7 @@ fn assert_target_untouched(target: &Path, policy: &str) {
         "{policy}: nothing may land in the link's target"
     );
     assert_eq!(
-        fs::read_dir(target.join("deeper")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(target.join("deeper")).unwrap().count(),
         0,
         "{policy}: nothing may land deeper in the link's target either"
     );
@@ -216,7 +216,7 @@ fn an_answered_overwrite_replaces_a_deep_dest_link_never_its_target() {
     assert_eq!(fs::read_to_string(landed.join("new.txt")).unwrap(), "NEW");
     assert_eq!(fs::read_to_string(landed.join("deeper/leaf.txt")).unwrap(), "LEAF");
     assert!(landed.join("empty").is_dir());
-    let mut names: Vec<String> = fs::read_dir(dst.join("album"))
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dst.join("album"))
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();

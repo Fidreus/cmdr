@@ -1155,7 +1155,11 @@ fn a_local_copy_skips_a_name_the_destination_refuses() {
     assert!(matches!(result, Ok(FileVerdict::Skipped)), "{result:?}");
     assert_eq!(asked, 1);
     assert!(transaction.created_files().is_empty(), "a skipped file is in no ledger");
-    assert_eq!(fs::read_dir(&dest_dir).unwrap().count(), 0, "nothing landed");
+    assert_eq!(
+        cmdr_fs::dir_read::read_dir(&dest_dir).unwrap().count(),
+        0,
+        "nothing landed"
+    );
     assert!(source.exists());
     transaction.commit();
 }

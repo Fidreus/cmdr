@@ -169,19 +169,21 @@ pub trait VisionBackend: Send + Sync {
 
     /// Run the requested enrichment side(s) over one image from a SINGLE decode (plan M3
     /// Q5): the Vision analysis when `want_vision`, and the CLIP image embedding when
-    /// `want_clip`. The real macOS backend decodes once and runs whichever side(s) the
-    /// scheduler asked for on its dedicated worker thread; the CLIP side is a no-op
-    /// (`clip: None`) unless a CLIP model is loaded. This default implements the
-    /// Vision-only backend (no CLIP capability — the off-macOS fallback and any backend
-    /// without a model): it honors `want_vision` and always returns `clip: None`. A
-    /// backend that CAN embed CLIP overrides this.
+    /// `clip_stamp` is `Some`: the stamp the caller will store with it. The real macOS
+    /// backend embeds only through an image tower whose own stamp IS that one, and answers
+    /// `clip: None` otherwise (a model swap landed mid-pass), so a stored stamp always names
+    /// the model that produced its embedding. The CLIP side is a no-op (`clip: None`)
+    /// unless a CLIP model is loaded. This default implements the Vision-only backend (no
+    /// CLIP capability — the off-macOS fallback and any backend without a model): it
+    /// honors `want_vision` and always returns `clip: None`. A backend that CAN embed CLIP
+    /// overrides this.
     fn analyze_media(
         &self,
         input: &ImageInput,
         want_vision: bool,
-        want_clip: bool,
+        clip_stamp: Option<&str>,
     ) -> Result<MediaAnalysis, VisionError> {
-        let _ = want_clip;
+        let _ = clip_stamp;
         let vision = if want_vision { Some(self.analyze(input)?) } else { None };
         Ok(MediaAnalysis { vision, clip: None })
     }

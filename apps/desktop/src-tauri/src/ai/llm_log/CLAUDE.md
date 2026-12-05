@@ -25,7 +25,9 @@ metadata schema, privacy, setting wiring): `DETAILS.md`.
   `log::warn!`. Keep it that way — a full disk must not surface to the user.
 - **No API key ever reaches disk.** The logged request body is the genai `ChatRequest` (system + messages + tools), and
   auth is applied downstream of it by genai's web client, so the body carries no secret. Every file still passes through
-  `redact::redact_secrets` as a belt — don't remove it, and don't start logging headers/URLs without keeping it.
+  `redact::redact_secrets` as a belt — don't remove it, and don't start logging headers/URLs without keeping it. It
+  blanks every value under a `headers` map but `content-type` and `accept`: a gateway's custom headers carry
+  credentials under names no fixed list knows.
 - **Request fidelity is `request_struct`, not wire.** The byte-identical per-adapter wire payload sits behind genai's
   `to_web_request_data`, whose types are `pub(crate)` in genai 0.7.1 and unreachable from Cmdr
   (see DETAILS). The `ChatRequest` serialization still carries the full assembled prompt (system, tools, history,

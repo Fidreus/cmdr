@@ -8,8 +8,9 @@
 
 use super::download::{cleanup_partial, download_file};
 use super::extract::{LLAMA_SERVER_BINARY, extract_bundled_llama_server};
-use super::process::kill_and_reap_in_background;
-use super::server::{LocalAiError, StartupOutcome, spawn_and_track_server, wait_for_server_health};
+use super::server::{
+    LocalAiError, StartupOutcome, record_startup_outcome, spawn_and_track_server, stop_server, wait_for_server_health,
+};
 use super::state::{MANAGER, ManagerState, get_ai_dir, get_current_model, save_state};
 use super::{
     AiExtracting, AiInstallComplete, AiInstalling, AiVerifying, get_default_model, get_model_by_id,
@@ -154,10 +155,11 @@ pub async fn uninstall_ai() {
 fn uninstall_ai_sync() {
     let mut manager = MANAGER.lock_ignore_poison();
     if let Some(ref mut m) = *manager {
-        // Stop server if running
-        if let Some(pid) = m.child_pid.take() {
-            kill_and_reap_in_background(pid);
-        }
+        // Stop server if running. A failed start was about these files, so it goes with them.
+        stop_server(m);
+        // A Stop or a failed start was about the deleted model; a re-download starts fresh.
+        m.start_failed = false;
+        m.manually_stopped = false;
 
         // Delete files
         let model = get_model_by_id(&m.state.installed_model_id).unwrap_or_else(get_default_model);
@@ -253,7 +255,17 @@ async fn do_download<R: Runtime>(app: &AppHandle<R>) -> Result<(), LocalAiError>
     }
 
     // A cancel ends the transfer with an error too; the flag, not the error's wording, says which.
-    if let Err(detail) = download_file(app, model.url, &model_path, is_cancel_requested).await {
+    if let Err(detail) = download_file(
+        model.url,
+        &model_path,
+        model.size_bytes,
+        is_cancel_requested,
+        |progress| {
+            let _ = progress.emit(app);
+        },
+    )
+    .await
+    {
         return Err(if is_cancel_requested() {
             LocalAiError::Cancelled
         } else {
@@ -311,9 +323,20 @@ async fn do_download<R: Runtime>(app: &AppHandle<R>) -> Result<(), LocalAiError>
         let Some(ref mut m) = *manager else {
             return Err(String::from("AI manager not initialized").into());
         };
-        spawn_and_track_server(m)?
+        // Downloading the model is a request to run it, so it clears an earlier Stop.
+        m.manually_stopped = false;
+        m.start_failed = false;
+        let spawned = spawn_and_track_server(m)?;
+        // Loading, as the Server row and on-demand requests read it; the outcome clears it.
+        m.server_starting = true;
+        m.changes.send_replace(());
+        spawned
     };
-    match wait_for_server_health(&ai_dir, pid, port, cancel).await {
+    let outcome = wait_for_server_health(&ai_dir, pid, port, cancel).await;
+    // The same bookkeeping as every start (idle clock, watcher, a sticky failure), with the
+    // installer's own events instead of `ai-server-ready`.
+    let _ = record_startup_outcome(&outcome, pid);
+    match outcome {
         StartupOutcome::Ready => {}
         // The user switched away mid-install. The model is installed and state saved;
         // the server start was deliberately abandoned, so this isn't an install failure.

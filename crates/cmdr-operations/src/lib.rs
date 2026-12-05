@@ -133,6 +133,7 @@ mod operation_intent;
 mod outage_slot;
 #[cfg(not(target_family = "wasm"))]
 mod overwrite;
+mod placed_entries;
 // The engine half of "paste clipboard content as a file"; its only caller is macOS.
 #[cfg(target_os = "macos")]
 mod create_numbered;
@@ -274,6 +275,11 @@ pub mod testing;
 // them (this crate's cells and the browser demo's wasm test build).
 #[cfg(any(test, feature = "golden"))]
 pub mod golden;
+
+// The generated write-sequences harness the `write_sequences` fuzz target
+// drives (`fuzzing/CLAUDE.md`).
+#[cfg(feature = "fuzzing")]
+pub mod fuzzing;
 
 // ============================================================================
 // Reach for the engine's own modules: siblings and the tests below name these
@@ -436,6 +442,8 @@ mod named_leaf_undo_tests;
 mod named_leaves_tests;
 #[cfg(test)]
 mod named_leaves_volume_tests;
+#[cfg(test)]
+mod repeated_sources_tests;
 #[cfg(test)]
 mod trailing_separator_tests;
 // Every write path announces each own write before the syscall that makes it.

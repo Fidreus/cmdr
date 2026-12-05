@@ -156,7 +156,11 @@ async fn nothing_payload_writes_no_file_and_returns_none() {
         .unwrap();
     assert!(result.is_none(), "Nothing is a no-op returning Ok(None)");
     // Coverage: the dir stays empty (the no-op did nothing, not something wrong).
-    assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 0, "no file created");
+    assert_eq!(
+        cmdr_fs::dir_read::read_dir(tmp.path()).unwrap().count(),
+        0,
+        "no file created"
+    );
 }
 
 #[tokio::test]
@@ -196,7 +200,7 @@ async fn read_only_directory_fails_closed_without_writing() {
         "a read-only destination must fail, not silently drop the paste"
     );
     assert_eq!(
-        fs::read_dir(tmp.path()).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(tmp.path()).unwrap().count(),
         0,
         "no partial file left behind on failure"
     );

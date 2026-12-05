@@ -795,7 +795,7 @@ impl Machine {
     ///
     /// Only asked after a fruitless pass, so a healthy run never pays for it.
     fn report_a_vanished_volume_if_that_is_what_happened(&self) {
-        if std::fs::read_dir(&self.volume_root).is_ok() {
+        if cmdr_fs::dir_read::read_dir(&self.volume_root).is_ok() {
             return;
         }
         log::warn!(

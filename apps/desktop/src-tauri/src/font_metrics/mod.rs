@@ -105,7 +105,7 @@ pub fn load_all_metrics_from_disk<R: tauri::Runtime>(app: &tauri::AppHandle<R>) 
         return;
     };
     let metrics_dir = data_dir.join("font-metrics");
-    let Ok(entries) = fs::read_dir(&metrics_dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(&metrics_dir) else {
         return;
     };
 

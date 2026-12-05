@@ -115,6 +115,30 @@
   "@onboarding.stepOptional.mtp.desc": {
     "sourceHash": "2c4923a"
   },
+  "onboarding.cloudSetup.headers.hint": "Para una puerta de enlace de empresa que necesita algo más que una clave de API, como Azure API Management o Cloudflare AI Gateway. Cmdr envía estos encabezados con cada solicitud a este punto de conexión y conserva sus valores junto a tu clave de API, nunca en su archivo de configuración.",
+  "@onboarding.cloudSetup.headers.hint": {
+    "sourceHash": "be1461c"
+  },
+  "onboarding.cloudSetup.headers.add": "Agregar encabezado",
+  "@onboarding.cloudSetup.headers.add": {
+    "sourceHash": "5173555"
+  },
+  "onboarding.cloudSetup.headers.saveFailedTitle": "No se pudieron guardar tus encabezados personalizados.",
+  "@onboarding.cloudSetup.headers.saveFailedTitle": {
+    "sourceHash": "f4a9409"
+  },
+  "onboarding.cloudSetup.headers.problem.missingName": "Agrega un nombre para este encabezado.",
+  "@onboarding.cloudSetup.headers.problem.missingName": {
+    "sourceHash": "60939ef"
+  },
+  "onboarding.cloudSetup.headers.problem.missingValue": "Agrega un valor para este encabezado.",
+  "@onboarding.cloudSetup.headers.problem.missingValue": {
+    "sourceHash": "da36110"
+  },
+  "onboarding.cloudSetup.headers.problem.duplicate": "Ya agregaste un encabezado con este nombre.",
+  "@onboarding.cloudSetup.headers.problem.duplicate": {
+    "sourceHash": "b7000f5"
+  },
   "onboarding.cloudSetup.status.authError": "Esa clave no funcionó",
   "@onboarding.cloudSetup.status.authError": {
     "sourceHash": "577d37e"

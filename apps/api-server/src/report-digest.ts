@@ -1,7 +1,8 @@
 /**
  * The three-hour digest job: gather every release-build crash, error report, amendment, and
  * feedback message nobody has been mailed about, send ONE email (`email/digest.ts`), then stamp
- * `notified_at` on exactly the rows it carried. Nothing new, no email.
+ * `notified_at` on exactly the rows it carried. Nothing new, no email. Ops alerts and stuck Renovate
+ * PRs (`renovate-prs.ts`, newly stuck or a daily reminder) ride along the same way.
  *
  * Runs after the outbox on the same tick, so the cards it links were filed seconds earlier.
  *
@@ -18,6 +19,8 @@ import { humanReportRecipient } from './email/send'
 // Signups are the morning brief's to count, never an alert, so the digest neither mails nor stamps them.
 import { NOT_A_SIGNUP, type OpsEventKind } from './ops-events'
 import { parseOsFrames } from './report-outbox'
+import { readLogWatchColumn } from './log-watch'
+import { parseFailingChecks, readDueStuckPrs, stampStuckPrs, type StuckPrRow } from './renovate-prs'
 import { PRESIGN_TTL_HOURS, buildPresignedUrl } from './telemetry/error-report'
 import type { Bindings } from './types'
 
@@ -68,6 +71,7 @@ interface ErrorReportRow {
   r2_key: string
   user_note: string | null
   email: string | null
+  log_watch: string | null
   issue_number: number | null
 }
 
@@ -111,9 +115,11 @@ interface PendingRows {
   amendments: AmendmentRow[]
   feedback: FeedbackRow[]
   opsAlerts: OpsRow[]
+  /** Due ones only (`readDueStuckPrs`): newly stuck, or a day since the last mail. */
+  stuckPrs: StuckPrRow[]
 }
 
-async function readPending(db: D1Database): Promise<PendingRows> {
+async function readPending(db: D1Database, tick: Date): Promise<PendingRows> {
   const crashes = await db
     .prepare(
       `SELECT id, created_at, app_version, signal, top_function, short_id, email, panic_message, app_fate, image_base, os_exception, os_frames, issue_number
@@ -122,7 +128,7 @@ async function readPending(db: D1Database): Promise<PendingRows> {
     .all<CrashRow>()
   const errorReports = await db
     .prepare(
-      `SELECT id, short_id, kind, app_version, os_version, arch, size_bytes, r2_key, user_note, email, issue_number
+      `SELECT id, short_id, kind, app_version, os_version, arch, size_bytes, r2_key, user_note, email, log_watch, issue_number
          FROM error_reports WHERE notified_at IS NULL AND build_mode = 'release' ORDER BY id DESC`,
     )
     .all<ErrorReportRow>()
@@ -158,6 +164,7 @@ async function readPending(db: D1Database): Promise<PendingRows> {
     amendments: amendments.results,
     feedback: feedback.results,
     opsAlerts: opsAlerts.results,
+    stuckPrs: await readDueStuckPrs(db, tick),
   }
 }
 
@@ -236,7 +243,7 @@ async function feedbackLogs(env: Bindings, row: FeedbackRow): Promise<FeedbackEm
   }
 }
 
-async function toContent(env: Bindings, rows: PendingRows): Promise<DigestContent> {
+async function toContent(env: Bindings, rows: PendingRows, tick: Date): Promise<DigestContent> {
   // Logs sent with a feedback message in this digest show on that message's entry, so they aren't
   // listed again as an error report. They're still stamped with the rest (`handleReportDigest`).
   const logsOnFeedback = new Set(rows.feedback.map((row) => row.error_report_id).filter(Boolean))
@@ -267,6 +274,7 @@ async function toContent(env: Bindings, rows: PendingRows): Promise<DigestConten
       downloadUrl: await presignQuietly(env, row.r2_key),
       linkTtlHours: PRESIGN_TTL_HOURS,
       card: cardFor(env, row.issue_number),
+      logWatch: readLogWatchColumn(row.log_watch),
     })
   }
 
@@ -299,6 +307,15 @@ async function toContent(env: Bindings, rows: PendingRows): Promise<DigestConten
       kind: row.kind,
       message: opsAlertMessage(row),
     })),
+    stuckRenovatePrs: rows.stuckPrs.map((row) => ({
+      number: row.pr_number,
+      title: row.title,
+      url: row.url,
+      ageHours: (tick.getTime() - Date.parse(row.opened_at)) / 3_600_000,
+      ciOk: row.ci_ok,
+      failingChecks: parseFailingChecks(row.failing_checks),
+      reminderSince: row.notified_at === null ? null : row.stuck_since,
+    })),
   }
 }
 
@@ -319,11 +336,11 @@ export async function handleReportDigest(env: Bindings, tick: Date): Promise<voi
   const to = humanReportRecipient(env)
   if (!to || !env.SMTP2GO_API_KEY) return
 
-  const pending = await readPending(env.TELEMETRY_DB)
+  const pending = await readPending(env.TELEMETRY_DB, tick)
   const { alerts, quiet } = splitBelowThreshold(pending.opsAlerts)
   const rows = { ...pending, opsAlerts: alerts }
   const quietIds = quiet.map((row) => row.id)
-  const content = await toContent(env, rows)
+  const content = await toContent(env, rows, tick)
   if (digestSize(content) === 0) {
     await stamp(env.TELEMETRY_DB, 'ops_events', quietIds, new Date().toISOString())
     return
@@ -357,4 +374,9 @@ export async function handleReportDigest(env: Bindings, tick: Date): Promise<voi
     now,
   )
   await stamp(env.TELEMETRY_DB, 'ops_events', [...rows.opsAlerts.map((row) => row.id), ...quietIds], now)
+  await stampStuckPrs(
+    env.TELEMETRY_DB,
+    rows.stuckPrs.map((row) => row.pr_number),
+    now,
+  )
 }

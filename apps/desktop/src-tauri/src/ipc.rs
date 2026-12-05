@@ -95,7 +95,8 @@ use crate::window_events::{
 };
 // AI + system/misc events.
 use crate::ai::{
-    AiExtracting, AiInstallComplete, AiInstalling, AiServerReady, AiStarting, AiVerifying, DownloadProgress,
+    AiExtracting, AiInstallComplete, AiInstalling, AiServerDown, AiServerReady, AiStarting, AiVerifying,
+    DownloadProgress,
 };
 use crate::downloads::global_shortcut::GlobalShortcutFired;
 use crate::downloads::watcher::DownloadDetectedEvent;
@@ -391,6 +392,8 @@ macro_rules! ipc_command_manifest {
                     crate::ai::api_keys::save_ai_api_key,
                     crate::ai::api_keys::get_ai_api_key_status,
                     crate::ai::api_keys::delete_ai_api_key,
+                    crate::ai::custom_headers::store::save_ai_custom_headers,
+                    crate::ai::custom_headers::store::get_ai_custom_headers_status,
                     // set_mcp_enabled, set_mcp_port are generic (<R: Runtime>): excluded from specta
                     crate::commands::mcp::get_mcp_running,
                     crate::commands::mcp::get_mcp_port,
@@ -494,6 +497,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::favorites::remove_favorite,
                     crate::commands::favorites::rename_favorite,
                     crate::commands::favorites::set_favorite_shortcut,
+                    crate::commands::favorites::set_volume_shortcut,
                     crate::commands::favorites::reorder_favorites,
                     crate::commands::whats_new::get_whats_new,
                     crate::commands::whats_new::whats_new_dev_override,
@@ -770,6 +774,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::servers::saved_server_of_share_list,
                     crate::commands::servers::share_list_host,
                     crate::commands::servers::connect_saved_place,
+                    crate::commands::servers::saved_nfs_place_for_mount,
                     crate::commands::servers::connect_server,
                     crate::commands::servers::cancel_server_connect,
                     crate::commands::servers::disconnect_place,
@@ -1238,6 +1243,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             DownloadProgress, // event_name = "ai-download-progress"
             AiStarting,
             AiServerReady,
+            AiServerDown,
             AiVerifying,
             AiInstalling,
             AiInstallComplete,

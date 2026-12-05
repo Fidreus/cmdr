@@ -51,6 +51,9 @@ use cmdr_fs::volume::{Volume, VolumeError};
 ///
 /// A failure is the rename's (or the look's) own error at `source`, carrying
 /// the lost connection when a wait ended the item.
+///
+/// A landed rename puts this operation's own entry at `dest`
+/// (`placed_entries.rs`).
 pub(super) async fn rename_riding_out_drops(
     state: &Arc<WriteOperationState>,
     volume: &Arc<dyn Volume>,
@@ -62,7 +65,10 @@ pub(super) async fn rename_riding_out_drops(
     loop {
         let mut started_on = StartedOn::now(&volumes);
         let mut error = match volume.rename(source, dest, false).await {
-            Ok(()) => return Ok(()),
+            Ok(()) => {
+                state.placed.note_app(dest);
+                return Ok(());
+            }
             Err(refused) if refused.transport_fault().is_none() => {
                 return Err(PathedVolumeError::new(PathRole::Source, source, refused));
             }
@@ -81,6 +87,7 @@ pub(super) async fn rename_riding_out_drops(
                         target: "copy",
                         "a rename the connection cut off had landed; counting it as moved"
                     );
+                    state.placed.note_app(dest);
                     return Ok(());
                 }
                 // It didn't land: run it again.

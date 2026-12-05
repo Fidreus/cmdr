@@ -34,7 +34,9 @@ export function asAiSecretError(error: unknown): AiApiKeyError | null {
   if (thrown !== null) return thrown
   if (typeof error !== 'object' || error === null || !('type' in error)) return null
   const tag = error.type
-  return tag === 'not_found' || tag === 'access_denied' || tag === 'other' ? (error as AiApiKeyError) : null
+  return tag === 'not_found' || tag === 'access_denied' || tag === 'other' || tag === 'authorization_header_set'
+    ? (error as AiApiKeyError)
+    : null
 }
 
 export interface SecretErrorMessage {
@@ -71,6 +73,17 @@ export function describeSecretError(e: unknown, operation: 'save' | 'read' | 're
       body: denied ? tString('ai.secretError.removeBody') : tString('ai.secretError.genericBody'),
       detail,
       level: 'error',
+    }
+  }
+
+  // Not the store's fault: a custom `Authorization` header already carries this provider's
+  // credential, and a key would claim the same header.
+  if (failure?.type === 'authorization_header_set') {
+    return {
+      title: tString('ai.secretError.authorizationHeaderTitle'),
+      body: tString('ai.secretError.authorizationHeaderBody'),
+      detail,
+      level: 'warn',
     }
   }
 

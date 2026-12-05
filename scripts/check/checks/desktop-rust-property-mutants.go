@@ -29,6 +29,10 @@ func runPropertyMutants(ctx *CheckContext, kinds []propertyKind, workDir string)
 		return CheckResult{}, fmt.Errorf("%d mutant %s can't be applied; `pnpm check mutant-records` lists them:\n  - %s",
 			len(problems), Pluralize(len(problems), "record", "records"), strings.Join(problems, "\n  - "))
 	}
+	records, err = filterMutantRecords(records, os.Getenv("CMDR_MUTANT_PROPERTIES"), os.Getenv("CMDR_MUTANT_SKIP_PROPERTIES"))
+	if err != nil {
+		return CheckResult{}, err
+	}
 	if len(records) == 0 {
 		return Success("no mutant records to run"), nil
 	}
@@ -57,6 +61,30 @@ func runPropertyMutants(ctx *CheckContext, kinds []propertyKind, workDir string)
 	}
 	return Success(fmt.Sprintf("%d %s caught, each by the property it's recorded against",
 		len(records), Pluralize(len(records), "mutant", "mutants"))), nil
+}
+
+// filterMutantRecords keeps the records whose property the comma-separated
+// `CMDR_MUTANT_PROPERTIES` / `CMDR_MUTANT_SKIP_PROPERTIES` lists select
+// (`fuzz:write_sequences`, say), by selectNamed's rule: both empty keeps every
+// record, and a name no record carries fails. It lets one CI job run a slow
+// property's records while another skips them.
+func filterMutantRecords(records []mutantRecord, only, skip string) ([]mutantRecord, error) {
+	var properties []string
+	for _, r := range records {
+		if !slices.Contains(properties, r.Property) {
+			properties = append(properties, r.Property)
+		}
+	}
+	selected, err := selectNamed(properties, only, skip, "recorded property")
+	if err != nil {
+		return nil, err
+	}
+	if len(selected) == len(properties) {
+		return records, nil
+	}
+	return slices.DeleteFunc(slices.Clone(records), func(r mutantRecord) bool {
+		return !slices.Contains(selected, r.Property)
+	}), nil
 }
 
 // killMutants runs every catcher on the clean tree, which must pass, then once

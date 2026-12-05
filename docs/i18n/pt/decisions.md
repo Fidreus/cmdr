@@ -90,8 +90,9 @@ The non-obvious why behind `terms.json` rulings. Voice: `style.md`; open questio
 
 ## Trash buttons and refusals (`fileOperations.trash.*`, `commands.fileGoToTrash.*`, `errors.write.trashRefused.*`, `fileOperations.delete.cloudOnlineOnly*`)
 
-- `trashRefused`: `{count} dos itens que você escolheu` needs no plural; never suggest retrying.
-  `Desfazer mover para o Lixo` in command and menu (Finder `ME14`).
+- `trashRefused`: a bare `# itens` (no article: all or some) with `ficou` / `ficaram` inside each branch, over
+  `# dos itens`, which reads as "only some". Never suggest retrying. `Desfazer mover para o Lixo` in command and menu
+  (Finder `ME14`).
 - Online-only delete keeps four facts: the Trash would download first, so only deleting the WHOLE selection is offered,
   no copy stays in the Trash (don't soften it), and the ways out.
 

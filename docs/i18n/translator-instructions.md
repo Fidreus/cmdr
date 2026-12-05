@@ -53,7 +53,9 @@ style guide disagree, the style guide's general rule wins unless the ruling says
   Double every apostrophe (' becomes '').
 - **Raw families (no ICU)**: `errors.*` and the native `menu.*`, `licensing.windowTitle.*`, `main.instanceLock.*`. Use
   NORMAL apostrophes (a doubled '' renders as two on a real menu), keep {token} verbatim, treat <…> as literal text, and
-  pass markdown through untouched.
+  pass markdown through untouched. The one ICU shape an `errors.*` value takes is a `{count, plural, …}` block: write it
+  exactly as an ICU plural (your language's CLDR categories, # for the number, each branch a whole sentence), with no
+  apostrophe right before a brace inside it. The native families take none.
 - **Per-OS values** (`{platform, select, macos {…} windows {…} other {…}}`): one branch per OS. `macos` is macOS,
   `windows` is Windows, `other` is Linux, plus whichever of the two has no branch of its own. Keep the frame and the
   branch names exactly. **In a platform select, each branch uses that OS's own localized term (Windows' own word for the

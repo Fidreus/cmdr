@@ -11,26 +11,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - Screenshots: `mtp-browse.png` doesn't show the `mtp.readiness.connecting` row, and the AI suggestions dialog keys ship
   without any (the pills and fact lines need them most). Width budgets need pictures too: the Servers list's F-key bar
   (`fileExplorer.network.servers.addServerKey`) and the slot under the progress bars
-  (`fileOperations.transferProgress.outgrewCount`). Needs a `pnpm i18n:shots` run with the Mac left alone. (all)
-- Counted nouns in the RAW `errors.*` family can't take an ICU plural, so Slavic locales still need a colon form:
-  `errors.write.trashRefused.message.*`, `errors.write.deviceDisconnected.sided.*`,
-  `errors.eject.unmountRefusedByProcesses`, `errors.write.permissionDenied.deletedSoFar`. Word around the count, or give
-  the raw path a plural. Needs David (#739). (uk, cs, ru)
-- `menu.window.zoom` and `menu.view.zoom` are both "Zoom", so cs, fr, and uk keep a `zoom` exception; split the English
-  or accept it. Needs David: it renames a menu item. (uk)
-- "Couldn't X" sentences naming Cmdr as the subject (`search.coverage.line.failedRoots`) collide with an impersonal
-  pattern ("X ließ sich nicht öffnen") because `dont-translate` demands "Cmdr". May an actor-only "Cmdr" drop? Needs
-  David (#739). (de)
-- `aboutThis.what.file` ("File", the item kind) shares its English with `menu.bar.file`, which Apple localizes as a menu
-  name (sv `Arkiv`, de `Ablage`), so `term-consistency` needs a reasoned allowlist entry (sv and de added one). Needs
-  David's consent (#739). (sv, de)
-- `commands.fileTellMeAbout.label` and `aboutThis.continueInAskCmdr.draft` are the user speaking TO Cmdr, which no
-  formality ruling covers (de took du, fr vous, cs the vy-plural). Needs David (#739). (cs)
-- `menu.view.showMenuBar` and `settings.appearance.menuBar.label` share English, so `term-consistency` forces one form;
-  both use the settings form today. Split them with a reasoned allowlist entry if David prefers the menu register
-  (#739). (nl, ru)
-- `settings.fileOperations.mtpEnabled.description`: "“Android Auto” works too" is unclear (a USB mode that also allows
-  file transfer?). Needs David's meaning (#739). (all)
+  (`fileOperations.transferProgress.outgrewCount`), and the error screen's action row
+  (`fileExplorer.errorPane.connectThroughServers`). Needs a `pnpm i18n:shots` run with the Mac left alone. (all, de)
 - `operating-system`'s `match` "the system" hits "The system-wide combo"
   (`settings.behavior.fileSystemWatching.globalGoToLatestShortcut.binding.description`), a global shortcut, not the OS.
   Add "the system-wide" to its `notMatch`, then drop the key exceptions es, pt, and uk carry. (es, pt, uk, zh, zh-Hant)
@@ -57,12 +39,33 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `commands.shareMountBack.label`: "its list" is terse, and the `go-back` concept (history navigation) hits it. (uk)
 - GNOME "Preferences" capitals: the note should say to capitalize only where the language writes the window title as a
   name in prose (ru keeps «в параметрах»). (ru)
+- `ai.local.status*` / `*Detail`: the descriptions don't say WHAT each status is about. "Stopped" / "stays off until you
+  start it" is the server, "Unloaded to save memory" / "loads on next use" is the model, and gendered languages need the
+  subject (ru, uk, cs, es, pt, fr agree a participle or pronoun with it). Name it in each `@key`. (all)
+- `ai.local.statusFailed` ("Couldn’t start"): the `start` concept (a task starting) hits a server starting up, which is
+  closer to `start-up`; cs had no `start` ruling and got a tentative `spustit` from this key alone. Scope the concept or
+  add a `notMatch`. (cs, all)
+- `ai.local.statusUnloaded`: "to save memory" hit the `save` concept (storing); a key-scoped `notMatch` now holds it
+  out. "to free memory" would read the same and match nothing. (all)
+- `settings.fileOperations.mtpEnabled.description`: "File transfer / Android Auto" is an OEM label AOSP lacks, so every
+  locale composed it from AOSP's `usb_use_file_transfers`. Say so in the `@key` (es-419 is AOSP `values-es-rUS`). (all)
+- `fileExplorer.shareParentRow.hint`: "Don't want it here?" leaves "it" (the `..` row) to the description; fr, ru, and
+  sv named the row. English could say "Don't want the “..” row here?" (fr, ru, sv)
+- Custom-headers editor (`onboarding.cloudSetup.headers.*`, `ai.secretError.authorizationHeader*`): no screenshot, and
+  the hint's "Cmdr sends them" points at the heading in another key; every locale wrote "these headers". (all)
+- `onboarding.cloudSetup.headers.problem.authorizationWithApiKey`: "to send your own" leaves "own what" open; every
+  locale but es, fr, and pt added "value". "to send your own Authorization value" would settle it. (all)
 
 ## For the next translator pass
 
 Locale-side fixes translators found, beyond the stale and missing keys the checks list:
 
-- None open.
+- pt: `settings.fileOperations.mtpEnabled.summary` quotes “Transferência de arquivos”, but AOSP (and the description
+  beside it) says “Transferência de arquivo”. (pt)
+- nl: `fileOperations.transferTree.treeLabel` ships `bewerking` against the `transfer` ruling (`overdracht`); realign it
+  or record an exception. (nl)
+- Every locale: other `errors.*` keys outside this batch may still carry the "{count} of the items" subset frame that
+  this batch removed from `trashRefused`. Sweep them. (cs, fr)
 
 ## Process feedback
 
@@ -73,23 +76,37 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 
 - Brief size: per-OS and new-feature briefs still run 60–160k tokens. A keys-only first read (`--compact`), and no
   Translation memory when every key is a per-OS restale, would fit them in one or two Reads. (cs, hu, de, es, fr, nl,
-  sv, uk, zh, zh-Hant)
-- Overlays in batches: `--lang all` briefs and `i18n:values` leave out `es-419`, which gets no run directory. The brief
-  could pre-list the Spain-only forms a batch's `es` values would need a fork for (including tense: `es-419` forks the
-  compound perfect to the preterite), and flag a new key whose sibling is forked. A check could also flag an overlay
-  fork with a branch byte-identical to English. (es, es-419)
+  sv, uk, zh, zh-Hant; a 20-key batch was still 110 KB, four Reads)
+- Plural values: a per-OS plural key repeats three platforms × every CLDR branch, with `many` often a copy of `other`; a
+  values shorthand (or `i18n:apply` filling an omitted category from `other` on request) would save the typing and the
+  copy-paste risk. (es, fr, pt; 2026-12-04 raw-plural batch)
+- `pnpm i18n:values --help` fails with "Unknown option". (ru)
+- Overlays in batches: `--lang all` briefs and `i18n:values` leave out `es-419`, which gets no run directory (its
+  2026-12-04 forks went to the `es` run's `values-es-419.json`). The brief could pre-list the Spain-only forms a batch's
+  `es` values would need a fork for (including tense: `es-419` forks the compound perfect to the preterite), and flag a
+  new key whose sibling is forked. A check could also flag an overlay fork with a branch byte-identical to English. (es,
+  es-419; the 2026-12-04 damaged-archive batch hit the tense fork only when the es check failed, a second round)
+- `pnpm i18n:check-locale` takes one language per call, so a `--lang all` batch runs it 13 times; give it the
+  `--lang all` that `i18n:apply` has. (all, 2026-12-04 damaged-archive batch)
+- The `cut` concept matches "cut short" (a download cut off) and needed a key-scoped `notMatch` on
+  `errors.write.archiveEntryDamaged.suggestion`; if the phrase recurs, a pattern-level `notMatch` on "cut short" beats
+  one per key. (all)
 - Batch selection: a `--untranslated` brief selector (coverage's definition, so a second locale needs no hand-built
   `keys.txt`), `i18n:apply --keep-rest`, and a way to add keys to a run's batch. (de, nl, sv, fr, cs, ru, uk, hu)
 - "No ruling" terms: show how the catalog already words each one, and any `style.md` / `decisions.md` hit, beside the
   pile, so a first ruling doesn't flag shipped keys; a dry run of `i18n:apply` or `apply-terms` that reports
-  catalog-wide drift before writing; read a ruling's `forms` targets as accepted. (es, pt, nl, vi, fr, zh, zh-Hant)
+  catalog-wide drift before writing; read a ruling's `forms` targets as accepted. (es, pt, nl, vi, fr, zh, zh-Hant; the
+  `idle` rulings of the 2026-12-03 local-AI batch flagged seven shipped keys in seven locales on the next check)
 - `i18n:values`: a `--json` mode, a `--ref <rev>` that prints a past value with escapes, a filter for branches still in
-  English, and an `i18n:grep --lang <tag> <regex>` for "how did we ship this word". (fr, hu, de, all)
+  English, and an `i18n:grep --lang <tag> <regex>` for "how did we ship this word", able to emit a values file. (fr, hu,
+  de, uk, all)
 - Term-consistency allowlist: `i18n-terms` reports a stale entry but never rewrites
-  `i18n-term-consistency-allowlist.json`, unlike the shrink-wrapping allowlists. (es, pt)
-- Pile gaps worth adding to `i18n:pile-fetch`: AOSP Settings `strings.xml` (Android labels), xdg-user-dirs `po/`,
-  7-Zip's `Lang/*.txt` (archiver dialog terms), and a localized source for Windows shell labels ("This PC", "Empty
-  Recycle Bin", "Associated Handles", "Storage"), which every locale now records `tentative`. (all)
+  `i18n-term-consistency-allowlist.json`, unlike the shrink-wrapping allowlists; the zh-Hant "Starting" entry was
+  dropped by hand. (es, pt, zh-Hant)
+- Pile gaps worth adding to `i18n:pile-fetch`: AOSP Settings `strings.xml` (Android labels; all 13 locales curled it by
+  hand on 2026-12-03, and the `usb-preferences` concept still says no pile source has it), xdg-user-dirs `po/`, 7-Zip's
+  `Lang/*.txt` (archiver dialog terms), and a localized source for Windows shell labels ("This PC", "Empty Recycle Bin",
+  "Associated Handles", "Storage"), which every locale now records `tentative`. (all)
 - Per-OS rulings: a form scoped to `linuxKde` (beside `windows` / `other`), and per-OS forms that judge block branches
   only, so a Linux-only verb doesn't make plain values drift. Checks could warn when a `windows` branch still uses the
   base form, or when a "no ruling" concept is hit only in a Windows branch. (de, nl, sv, fr, vi)
@@ -102,11 +119,22 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   drift); every translator in the 2026-12-03 batch wrote that lookup by hand. Build
   `pnpm i18n:term <concept> --hits --lang <tag>`. (all)
 - Brief scope: concepts the lead asks to settle outside the batch, and keys outside the batch that quote a batch label
-  (a label that gained a per-OS branch dragged four Windows pointers along), appear nowhere in the brief. List both.
-  (hu, sv, pt, uk, fr, cs, vi)
+  (a label that gained a per-OS branch dragged four Windows pointers along), appear nowhere in the brief. List both. A
+  register fix pulled seven such keys in through `term-consistency`. (hu, sv, pt, uk, fr, cs, vi)
 - `--help` fails on `i18n:term`, `i18n:values`, and `i18n:apply` (unknown option); `i18n:values --keys` aborts on one
   unmatched glob and has no `--grep <English text>`; the scoped `check-locale` doesn't print the locale-wide drift count
   a translator must not grow; the brief doesn't say `i18n:apply` takes keys outside `keys.txt`, nor how to keep an empty
   per-OS branch. (all, nl, uk, de, cs)
 - Parallel runs: the `--parallel` block doesn't say whether `i18n-term-consistency-allowlist.json` counts as shared;
   this batch let each translator add a reasoned entry for its own locale. (fr)
+- `decisions.md`: no tool edits it, so es, nl, sv, vi, and zh replaced entries with one-off Python or `sed`. An
+  `i18n:apply-terms` decision mode, or a `note` append form (nl restated a whole note), would cover it. (es, nl, sv, vi,
+  zh)
+- `i18n:apply` `keep`: warn when the English diff adds a ruled concept the kept value lacks; ru's keep passed until the
+  termbase check caught the missing `transfer`. (ru)
+- "No concept yet": the brief lists 15 keys hitting "header" but doesn't say whether to create the concept; this run
+  added `http-header` plus 13 rulings, which took 13 `apply-terms` calls (no shell loop allowed). An
+  `apply-terms --lang all --patch <file keyed by tag>` would make it one. (all, batch four)
+- Stem accepts and spelling alternations: fr `replace` accepted `remplace`/`remplacé` but not the imperfect `remplaçait`
+  (c → ç before a/o), so the first imperfect in the catalog drifted; added `remplaç`. The matcher could fold `ç`/`c`
+  (and similar orthographic alternations) when matching a ruling's stems. (fr, #881 batch)

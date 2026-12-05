@@ -111,7 +111,7 @@ export async function escapeOverlay(tauriPage: PageLike, selector: string): Prom
   const sel = JSON.stringify(selector)
   await tauriPage.evaluate(`(function(){
         var el = document.querySelector(${sel});
-        if (el) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (el) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     })()`)
 }
 

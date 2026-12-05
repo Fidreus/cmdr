@@ -760,7 +760,7 @@ mod tests {
         let mut sources = Vec::new();
         let mut stack = vec![root.to_path_buf()];
         while let Some(dir) = stack.pop() {
-            let Ok(entries) = std::fs::read_dir(&dir) else {
+            let Ok(entries) = cmdr_fs::dir_read::read_dir(&dir) else {
                 continue;
             };
             for entry in entries.flatten() {

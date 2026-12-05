@@ -132,7 +132,7 @@ fn sample_request_info(user_message: &str) -> RequestInfo {
 
 /// The names currently in `session_dir`, sorted.
 fn log_file_names(session_dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(session_dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(session_dir)
         .map(|rd| rd.flatten().filter_map(|e| e.file_name().into_string().ok()).collect())
         .unwrap_or_default();
     names.sort();

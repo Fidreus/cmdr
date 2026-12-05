@@ -307,7 +307,7 @@ fn entries_that_went_with_a_replaced_watch_root_leave_the_listing() {
     });
 
     // The replacement: same path, new inode, entirely different contents.
-    std::fs::remove_dir_all(&watched).expect("scratch dir is writable");
+    cmdr_fs::dir_read::remove_dir_all(&watched).expect("scratch dir is writable");
     std::fs::create_dir(&watched).expect("scratch dir is writable");
     std::fs::write(watched.join("gamma.txt"), b"g").expect("scratch dir is writable");
 

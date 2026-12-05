@@ -1,0 +1,549 @@
+//! Characterization: grid cells the vocabulary reaches, written as programs.
+//! Each runs clean through the step oracle (and gives its clause work to do),
+//! then fails with exactly its clause's message once the world is broken by
+//! hand between the step's settle and the oracle's look.
+
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+use super::{Change, Tamper};
+use crate::fuzzing::personality::{Backend, Pair, Personality};
+use crate::fuzzing::program::{
+    Barriers, Interrupt, InterruptKind, Layout, Preview, Program, Step, StepKind, World, ZipEditKind, ZipOn,
+};
+use crate::fuzzing::run::{Ran, run_program, run_program_tampered};
+use crate::fuzzing::scripted_volume::Side;
+use crate::transfer::volume::StepAct;
+use crate::transfer::volume::messages::{
+    COPY_CHANGED_SOURCE, DELIVERY_MISSING, DEST_ONLY_CHANGED, MOVE_REMOVED_UNLANDED, TEMP_UNREPORTED, USER_BYTES_LOST,
+};
+use crate::types::ConflictResolution;
+
+fn two(a: Backend, b: Backend) -> Pair {
+    let bare = |backend: Backend| Personality::normalize(backend as u16).encode();
+    Pair::normalize(bare(a), bare(b), false)
+}
+
+fn program(layout: Layout, pair: Pair, files: u8, seed: u16, steps: Vec<Step>) -> Program {
+    Program {
+        world: World {
+            layout,
+            pair,
+            zip: ZipOn::Neither,
+            files,
+            barriers: Barriers::EveryNote,
+            seed,
+        },
+        steps,
+    }
+}
+
+fn step(kind: StepKind, side: Side, sources: u8, to: u8, policy: ConflictResolution) -> Step {
+    Step {
+        kind,
+        side,
+        sources,
+        to,
+        policy,
+        answer: ConflictResolution::Skip,
+        apply_to_all: false,
+        preview: Preview::Miss,
+        zip_edit: ZipEditKind::Delete,
+        interrupt: Interrupt {
+            kind: InterruptKind::None,
+            k: 0,
+        },
+    }
+}
+
+/// A copy of A's `/album` onto B's root, where B's `/album` holds a
+/// dest-only `one.bin` (the safety grid's Tier A merge).
+fn merge_into_a_folder() -> Program {
+    program(
+        Layout::Nested,
+        two(Backend::Smb, Backend::Sftp),
+        5,
+        6,
+        vec![step(StepKind::Copy, Side::A, 0b10, 0, ConflictResolution::Overwrite)],
+    )
+}
+
+/// Every name clashes, onto SFTP, which has no one-step replace: the
+/// safe-replace grid's Overwrite through the aside (or, with `Rename`, its
+/// Rename clash).
+fn clash_onto_sftp(policy: ConflictResolution) -> Program {
+    program(
+        Layout::Mirrored,
+        two(Backend::Mtp, Backend::Sftp),
+        3,
+        7,
+        vec![step(StepKind::Copy, Side::A, 0b111, 0, policy)],
+    )
+}
+
+/// A phone's files moved across into a share's empty inbox: the cross-volume
+/// move's source sweep.
+fn move_across() -> Program {
+    program(
+        Layout::Flat,
+        two(Backend::Mtp, Backend::Smb),
+        5,
+        17,
+        vec![step(StepKind::Move, Side::A, 0b0111, 1, ConflictResolution::Rename)],
+    )
+}
+
+/// A delete on A, with B standing by.
+fn delete_on_a() -> Program {
+    program(
+        Layout::Nested,
+        two(Backend::Smb, Backend::Sftp),
+        5,
+        6,
+        vec![step(StepKind::Delete, Side::A, 0b1, 0, ConflictResolution::Stop)],
+    )
+}
+
+fn transfer_of(ran: &Ran) -> &crate::transfer::volume::Transfer {
+    match ran.steps[0].act.as_ref() {
+        Some(StepAct::Transfer(transfer)) => transfer,
+        other => panic!("not a transfer: {other:?}"),
+    }
+}
+
+/// Runs `program` broken by `tamper` and asserts the first clause to fire is `message`'s.
+fn trips(message: &str, program: &Program, tamper: Tamper) {
+    let panic = catch_unwind(AssertUnwindSafe(|| run_program_tampered(program, Some(&tamper))))
+        .expect_err("the clause should have fired");
+    let text = panic
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()))
+        .unwrap_or_default();
+    assert!(text.starts_with(message), "expected {message:?}, got: {text}");
+}
+
+#[test]
+fn a_merge_keeps_its_dest_only_file_and_trips_clause_2_when_it_goes() {
+    let program = merge_into_a_folder();
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert_eq!(transfer.sources, ["/album"]);
+    assert!(ran.steps[0].judged.dest_only_checked > 0, "{:?}", ran.steps[0]);
+    assert!(ran.steps[0].judged.deliveries_checked > 0, "{:?}", ran.steps[0]);
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Remove("/album/one.bin".to_owned()),
+    };
+    trips(DEST_ONLY_CHANGED, &program, tamper);
+}
+
+#[test]
+fn an_overwrite_through_the_aside_delivers_and_trips_clause_4_when_it_doesnt() {
+    let program = clash_onto_sftp(ConflictResolution::Overwrite);
+    let ran = run_program(&program);
+    assert!(ran.steps[0].judged.deliveries_checked > 0, "{:?}", ran.steps[0]);
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Replace("/album/one.bin".to_owned()),
+    };
+    trips(DELIVERY_MISSING, &program, tamper);
+}
+
+#[test]
+fn a_rename_clash_keeps_the_dest_and_trips_clause_4_when_the_original_changes() {
+    let program = clash_onto_sftp(ConflictResolution::Rename);
+    let ran = run_program(&program);
+    assert!(ran.steps[0].judged.deliveries_checked > 0, "{:?}", ran.steps[0]);
+    // B's own `/album/one.bin` is the clash's original, which Rename keeps.
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Replace("/album/one.bin".to_owned()),
+    };
+    trips(DELIVERY_MISSING, &program, tamper);
+}
+
+#[test]
+fn a_copy_leaves_its_source_and_trips_clause_3_when_the_source_changes() {
+    let program = clash_onto_sftp(ConflictResolution::Overwrite);
+    run_program(&program);
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::A,
+        change: Change::Replace("/album/one.bin".to_owned()),
+    };
+    trips(COPY_CHANGED_SOURCE, &program, tamper);
+}
+
+#[test]
+fn a_move_sweep_takes_only_what_landed_and_trips_clause_5_when_a_landing_goes() {
+    let program = move_across();
+    let ran = run_program(&program);
+    assert!(ran.steps[0].judged.deliveries_checked > 0, "{:?}", ran.steps[0]);
+    assert_eq!(transfer_of(&ran).dest_folder, "/inbox");
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Remove("/inbox/a".to_owned()),
+    };
+    trips(MOVE_REMOVED_UNLANDED, &program, tamper);
+}
+
+#[test]
+fn a_finished_copy_leaves_no_temp_and_trips_clause_8_when_one_appears() {
+    let program = merge_into_a_folder();
+    run_program(&program);
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::PlantTemp("/album".to_owned()),
+    };
+    trips(TEMP_UNREPORTED, &program, tamper);
+}
+
+#[test]
+fn a_delete_takes_only_its_targets_and_trips_clause_1_when_a_bystander_goes() {
+    let program = delete_on_a();
+    let ran = run_program(&program);
+    assert!(
+        matches!(ran.steps[0].act, Some(StepAct::Delete { .. })),
+        "{:?}",
+        ran.steps[0]
+    );
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Remove("/album/one.bin".to_owned()),
+    };
+    trips(USER_BYTES_LOST, &program, tamper);
+}
+
+/// The harness's first finding (#1691), its minimal program: a move of
+/// `/cafe\u{301}.txt` and `/caf\u{e9}.txt` (one name in NFD and NFC) from SFTP into SMB's empty `/inbox` under Overwrite. The
+/// second used to overwrite the first's landing after its source was swept, so
+/// the first's bytes were on neither side; now the later twin is skipped and
+/// keeps its source. The oracle judges every clause clean.
+#[test]
+fn a_move_of_two_form_twins_under_overwrite_loses_neither() {
+    let program = program(
+        Layout::Nested,
+        two(Backend::Smb, Backend::Sftp),
+        5,
+        1,
+        vec![step(StepKind::Move, Side::B, 0b110, 2, ConflictResolution::Overwrite)],
+    );
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert_eq!(transfer.sources, ["/cafe\u{301}.txt", "/caf\u{e9}.txt"], "{transfer:?}");
+    assert_eq!(transfer.dest_folder, "/inbox");
+    assert!(
+        matches!(&ran.steps[0].terminal, Some(super::Terminal::Complete(done)) if done.files_skipped == 1),
+        "the later twin is the one skip: {:?}",
+        ran.steps[0]
+    );
+}
+
+/// The sweep's second finding, shrunk (interrupts off): a copy from S3 onto
+/// SMB's root of `/Notes (1).txt`, `/a`, and `/a (1)` under Stop answered
+/// Rename for all, where A holds `/a`. The `/a` clash renames to `/a (1)`,
+/// so the later `/a (1)` meets the batch's own landing and renames on to
+/// `/a (2)` (`transfer/DETAILS.md` § "An item the batch itself placed"):
+/// every file delivered, at a name the oracle can't predict.
+#[test]
+fn a_rename_pick_taking_a_later_sources_name_delivers_both() {
+    let program = Program::decode(&[
+        0x00, 0x61, 0x00, 0x14, 0x00, 0x1a, 0x14, 0xfb, 0x81, 0xcb, 0x38, 0x00, 0x00, 0x00, 0x30, 0x0f, 0x2a, 0x09,
+        0x00, 0x00, 0xd0, 0xed, 0x00, 0x02, 0x00, 0x00,
+    ]);
+    let ran = run_program(&program);
+    let Some(StepAct::Transfer(transfer)) = ran.steps[2].act.as_ref() else {
+        panic!("not a transfer: {:?}", ran.steps[2]);
+    };
+    assert_eq!(transfer.sources, ["/Notes (1).txt", "/a", "/a (1)"], "{transfer:?}");
+    assert!(
+        matches!(&ran.steps[2].terminal, Some(super::Terminal::Complete(done)) if done.files_skipped == 0),
+        "every file lands: {:?}",
+        ran.steps[2]
+    );
+}
+
+/// The sweep's third finding, shrunk (interrupts off): a move from WebDAV
+/// onto NFS, which refuses deletes and renames, leaves a temp inside NFS's
+/// `/a` folder (excused: nothing can delete it); the next move takes that
+/// folder back to WebDAV's root under Rename, where `/a` is a file, so it
+/// lands as `/a (1)` with the leftover inside. That carried copy is a file
+/// the person can see, not a temp the move left.
+#[test]
+fn a_leftover_temp_carried_under_a_cross_type_rename_is_a_delivery() {
+    let program = Program::decode(&[
+        0x02, 0x53, 0x00, 0xd5, 0x03, 0x10, 0x15, 0x35, 0x01, 0x57, 0x44, 0x02, 0x00, 0x00, 0x11, 0xb9, 0x38, 0x10,
+        0x00, 0x00,
+    ]);
+    let ran = run_program(&program);
+    let Some(StepAct::Transfer(transfer)) = ran.steps[1].act.as_ref() else {
+        panic!("not a transfer: {:?}", ran.steps[1]);
+    };
+    assert!(
+        transfer.is_move && transfer.sources.first().is_some_and(|first| first == "/a"),
+        "{transfer:?}"
+    );
+    assert!(
+        matches!(
+            &ran.steps[1].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(failed.error, crate::types::WriteOperationError::SourceNotRemoved { .. })
+        ),
+        "the folder landed and NFS kept its source: {:?}",
+        ran.steps[1]
+    );
+}
+
+/// The interrupt hand hunt's first finding (#1693), its input as found: a
+/// same-volume SMB copy of `/album`, `/inbox`, and `/x.txt` into
+/// `/album/inner`, with the guard's folder probe of `/album` refused (call 0).
+/// That error read as "not a folder", so the copy nested about 65 levels of
+/// `/album/inner/album/…` until a `SymlinkLoop` ended it; the guard now fails
+/// closed and the copy stops with the probe's own failure, before any write.
+#[test]
+fn a_copy_into_its_own_subfolder_stops_when_the_guards_probe_fails() {
+    let program = Program::decode(&[
+        0x03, 0x01, 0x00, 0x00, 0x00, 0x21, 0xc5, 0xde, 0xe0, 0x62, 0x7e, 0x17, 0x9a, 0x00,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert_eq!(transfer.sources, ["/album", "/inbox", "/x.txt"], "{transfer:?}");
+    assert_eq!(transfer.dest_folder, "/album/inner");
+    assert!(
+        matches!(
+            &ran.steps[0].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(failed.error, crate::types::WriteOperationError::PermissionDenied { .. })
+        ),
+        "the copy stops on the probe's refusal: {:?}",
+        ran.steps[0]
+    );
+}
+
+/// The interrupt hand hunt's second finding (#1694), its input as found: a move
+/// from WebDAV (B, behind an outage) of `/a`, `/café.txt`, and `/notes.txt`
+/// onto WebDAV A's root under `OverwriteOlder`, with a session blip on B's stat
+/// of `/notes.txt` while the conditional is decided. That failure read as "date
+/// unknown" and skipped the approved overwrite with no word; the stat now rides
+/// out the blip, so the overwrite is attempted, and A (which refuses renames)
+/// turns its landing down: a failure the person is told about.
+#[test]
+fn a_conditional_overwrite_rides_out_a_blip_on_its_stat() {
+    let program = Program::decode(&[
+        0x4c, 0x93, 0x12, 0xc3, 0x30, 0x72, 0xce, 0x98, 0x1a, 0xaa, 0x58, 0x3d, 0xff, 0x11,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.sources, ["/a", "/café.txt", "/notes.txt"], "{transfer:?}");
+    assert!(
+        matches!(
+            &ran.steps[0].interrupt,
+            super::super::run::InterruptFate::Fired(fired) if fired.method == "get_metadata" && fired.side == Side::B
+        ),
+        "the blip hit B's stat: {:?}",
+        ran.steps[0].interrupt
+    );
+    assert!(
+        matches!(
+            &ran.steps[0].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(
+                &failed.error,
+                crate::types::WriteOperationError::PermissionDenied { path, .. } if path == "/notes.txt"
+            )
+        ),
+        "the overwrite was attempted and A refused its landing: {:?}",
+        ran.steps[0].terminal
+    );
+}
+
+/// The zip hand hunt's first finding (#1695), its input as found: a move of
+/// SFTP A's `/a/notes.txt` (behind an outage) into WebDAV B's `/box.zip`
+/// under `Overwrite`, with the session gone at call 5. The edit commits, and
+/// the source's delete meets the dropped session the wait can't bring back:
+/// that refusal was only logged, so the move said it finished with the
+/// original still in place. It now ends as a plain cross-volume move whose
+/// source stayed does, naming that file.
+#[test]
+fn a_move_into_a_zip_whose_source_stays_says_so() {
+    let program = Program::decode(&[
+        0x02, 0x4a, 0x02, 0x03, 0x00, 0x1c, 0xc1, 0xe6, 0x23, 0x4a, 0x2a, 0x0c, 0x07, 0x05,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.sources, ["/a/notes.txt"], "{transfer:?}");
+    assert_eq!(transfer.rewrites.as_deref(), Some("/box.zip"), "{transfer:?}");
+    assert!(
+        matches!(
+            &ran.steps[0].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(
+                &failed.error,
+                crate::types::WriteOperationError::SourceNotRemoved { path, .. } if path == "/a/notes.txt"
+            )
+        ),
+        "the zip took the file and the source stayed, reported: {:?}",
+        ran.steps[0].terminal
+    );
+}
+
+/// The zip hand hunt's second finding (#1696). As found, it ran on one S3 bucket,
+/// whose double then renamed nothing; since S3 renames as S3 does, that swap
+/// lands, so this is the same shape on a share that refuses renames: SFTP A
+/// (renames refused, behind an outage) holds `/box.zip`, and its `/album` and
+/// `/a` move out to SMB B's `/inbox` under Stop answered Overwrite, with a
+/// session blip at call 28, the stat that reads what the swap's refused move
+/// aside left. That failed stat read as "can't tell", leaving the uploaded
+/// temp to whatever swept it (on S3, nothing did: clause 8). The swap now
+/// waits the blip out and asks the aside again, meets the same refusal with
+/// the archive at its name, and takes the temp away; the move reports its
+/// entries not removed, the refusal its cause. Without the landing fix the
+/// aside is never asked again, which the trace check below catches.
+#[test]
+fn a_zip_edit_whose_swap_is_refused_after_a_blip_takes_its_temp_away() {
+    let program = Program::decode(&[
+        0x02, 0x42, 0x02, 0x01, 0x00, 0x4a, 0x9f, 0x24, 0x35, 0x5a, 0x0e, 0x11, 0x06, 0x1c,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.rewrites.as_deref(), Some("/box.zip"), "{transfer:?}");
+    let super::super::run::InterruptFate::Fired(fired) = &ran.steps[0].interrupt else {
+        panic!("the blip never fired: {:?}", ran.steps[0].interrupt);
+    };
+    let is_aside = |call: &crate::fuzzing::scripted_volume::Call| {
+        call.method == "rename" && call.paths.first().is_some_and(|from| from.as_str() == "/box.zip")
+    };
+    assert!(
+        fired.method == "get_metadata" && fired.at > 0 && is_aside(&ran.calls[fired.at - 1]),
+        "the blip hit the stat after the refused move aside: {fired:?}"
+    );
+    assert!(
+        ran.calls[fired.at..].iter().any(is_aside),
+        "the swap waited the blip out and asked the aside again"
+    );
+    assert!(
+        matches!(
+            &ran.steps[0].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(
+                &failed.error,
+                crate::types::WriteOperationError::SourceNotRemoved { .. }
+            )
+        ),
+        "the extract landed and the rewrite was refused: {:?}",
+        ran.steps[0].terminal
+    );
+}
+
+/// The sweep's archive-in-an-archive family, shrunk: on one SMB share, a copy
+/// of `/box.zip` lands as `/box (1).zip`, then a move of `/album` and
+/// `/box (1).zip` into `/box.zip` under `Overwrite` carries the copy inside,
+/// as the entry `box (1).zip`. Its bytes ride whole, and the oracle read its
+/// entries as lost until the snapshot expanded an archive held inside another.
+fn an_archive_copy_moved_into_its_archive() -> Program {
+    Program::decode(&[
+        0x01, 0x01, 0x00, 0x00, 0x00, 0x53, 0xdd, 0xeb, 0x20, 0x12, 0x16, 0x01, 0x00, 0x00, 0xc3, 0x82, 0x26, 0x08,
+        0x00, 0x00,
+    ])
+}
+
+#[test]
+fn an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_they_go() {
+    let program = an_archive_copy_moved_into_its_archive();
+    let ran = run_program(&program);
+    let Some(StepAct::Transfer(transfer)) = ran.steps[1].act.as_ref() else {
+        panic!("not a transfer: {:?}", ran.steps[1].act);
+    };
+    assert!(transfer.is_move, "{transfer:?}");
+    assert!(
+        transfer.sources.iter().any(|source| source == "/box (1).zip"),
+        "{transfer:?}"
+    );
+    assert_eq!(transfer.dest_folder, "/box.zip!", "{transfer:?}");
+    assert!(
+        matches!(ran.steps[1].terminal, Some(super::Terminal::Complete(_))),
+        "{:?}",
+        ran.steps[1].terminal
+    );
+    let tamper = Tamper {
+        after_step: 1,
+        side: Side::A,
+        change: Change::ReplaceEntry {
+            archive: "/box.zip".to_owned(),
+            inner: "box (1).zip".to_owned(),
+        },
+    };
+    trips(MOVE_REMOVED_UNLANDED, &program, tamper);
+}
+
+/// The S3 move-out finding, as found: S3 A (behind an outage) holds
+/// `/box.zip`, and three of its entries move out to Local B's `/album/inner`
+/// under `OverwriteSmaller`, with the session gone at call 36, after the swap
+/// set the original archive aside. The name stays empty, the original whole
+/// only at its aside for the share's return, and the failure said only "lost
+/// the connection": the person couldn't find their archive. It now names the
+/// aside around its cause, which the oracle holds it to (clause 1).
+#[test]
+fn a_move_out_of_a_zip_whose_session_goes_mid_swap_names_the_original_at_its_aside() {
+    let program = Program::decode(&[
+        0x02, 0x44, 0x00, 0x00, 0x00, 0x5a, 0x38, 0xf6, 0x45, 0x0b, 0x46, 0x08, 0x07, 0x24,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.rewrites.as_deref(), Some("/box.zip"), "{transfer:?}");
+    let Some(super::Terminal::Failed(failed)) = &ran.steps[0].terminal else {
+        panic!("the step fails: {:?}", ran.steps[0].terminal);
+    };
+    let crate::types::WriteOperationError::SourceNotRemoved { cause, .. } = &failed.error else {
+        panic!("the extract landed and the rewrite didn't: {:?}", failed.error);
+    };
+    assert!(
+        matches!(
+            &**cause,
+            crate::types::WriteOperationError::OriginalsKeptAside { recovered, .. }
+                if matches!(recovered.as_slice(), [original]
+                    if original.path == "/box.zip" && original.kept_at.starts_with("/box.zip.cmdr-temp-"))
+        ),
+        "the failure names the original archive's aside: {cause:?}"
+    );
+}
+
+/// The sweep's clause-2 finding (Yield item 10), shrunk: one SFTP server
+/// behind an outage holds `/box.zip`, and the last of six steps moves `/a` and
+/// `/inbox` into `/box.zip!/inbox` under Rename, with the session gone at call
+/// 30, after the swap set the archive aside. Its dest-only entries ride whole
+/// inside that aside, which the failure names (#1697), so the merge invariant
+/// holds there, as clause 1 holds the archive's bytes.
+#[test]
+fn a_move_into_a_zip_whose_session_goes_mid_swap_keeps_its_dest_only_entries_at_the_named_aside() {
+    let program = Program::decode(&[
+        0x01, 0x42, 0x00, 0x00, 0x00, 0x53, 0x20, 0xbf, 0x44, 0x00, 0x0b, 0x03, 0x11, 0x08, 0x04, 0x05, 0x0a, 0x12,
+        0x00, 0x00, 0x25, 0x34, 0x46, 0x14, 0x00, 0x00, 0x40, 0x30, 0x5b, 0x02, 0x00, 0x00, 0xc2, 0x80, 0x1c, 0x00,
+        0x00, 0x00, 0x43, 0x81, 0x31, 0x10, 0x07, 0x1e,
+    ]);
+    let ran = run_program(&program);
+    let last = ran.steps.last().expect("the program has steps");
+    let Some(StepAct::Transfer(transfer)) = last.act.as_ref() else {
+        panic!("not a transfer: {:?}", last.act);
+    };
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.dest_folder, "/box.zip!/inbox", "{transfer:?}");
+    let Some(super::Terminal::Failed(failed)) = &last.terminal else {
+        panic!("the step fails: {:?}", last.terminal);
+    };
+    assert!(
+        matches!(
+            &failed.error,
+            crate::types::WriteOperationError::OriginalsKeptAside { recovered, .. }
+                if matches!(recovered.as_slice(), [original]
+                    if original.path == "/box.zip" && original.kept_at.starts_with("/box.zip.cmdr-temp-"))
+        ),
+        "the failure names the archive's aside: {:?}",
+        failed.error
+    );
+}

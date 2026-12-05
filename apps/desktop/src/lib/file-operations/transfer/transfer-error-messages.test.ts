@@ -196,7 +196,7 @@ describe('getUserFriendlyMessage', () => {
         const result = getUserFriendlyMessage(error, 'copy', progress)
 
         expect(result.message).toContain('Tëstkamera')
-        expect(result.message).toContain(`${formatInteger(1284)} of ${formatInteger(12900)} files`)
+        expect(result.message).toContain(`copied ${formatInteger(1284)} of ${formatInteger(12900)} files`)
         expect(result.message).toContain('Your originals are untouched')
       })
 
@@ -224,7 +224,7 @@ describe('getUserFriendlyMessage', () => {
 
         expect(result.message).toContain('Tëstkamera was disconnected')
         expect(result.message).toContain('to Macintosh HD')
-        expect(result.message).toContain('The rest are still on the drive')
+        expect(result.message).toContain('The rest are still on Tëstkamera')
       })
 
       it('says what a move took off the drive before it left', () => {
@@ -232,7 +232,7 @@ describe('getUserFriendlyMessage', () => {
         const result = getUserFriendlyMessage(error, 'move', progress)
 
         expect(result.message).toContain(`moved ${formatInteger(1284)} of ${formatInteger(12900)} files`)
-        expect(result.message).toContain('The rest are still on the drive')
+        expect(result.message).toContain('The rest are still on Tëstkamera')
       })
 
       // A backend session that dropped (MTP, SMB) has no mount table behind it.

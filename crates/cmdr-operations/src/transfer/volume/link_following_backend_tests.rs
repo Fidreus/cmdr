@@ -272,7 +272,7 @@ async fn a_link_racing_into_a_freed_name_is_never_merged_into() {
         "the folder that couldn't land stays home"
     );
     assert!(result.is_err(), "the taken name refuses the landing, got {result:?}");
-    let kept = std::fs::read_dir(root.join("dst/album"))
+    let kept = cmdr_fs::dir_read::read_dir(root.join("dst/album"))
         .expect("list dst/album")
         .map(|e| e.expect("entry").path())
         .filter(|p| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file()))
@@ -680,7 +680,7 @@ async fn an_answered_overwrite_replaces_a_deep_dest_link_never_its_target(
     assert!(!is_link(root, "dst/album/link"), "the folder replaced the link");
     assert_eq!(read(root, "dst/album/link/inside.txt"), b"INCOMING");
     assert_eq!(read(root, "dst/album/link/new.txt"), b"NEW");
-    let leftovers: Vec<_> = std::fs::read_dir(root.join("dst/album"))
+    let leftovers: Vec<_> = cmdr_fs::dir_read::read_dir(root.join("dst/album"))
         .expect("list dst/album")
         .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
         .filter(|name| name != "link" && name != "plain.txt")

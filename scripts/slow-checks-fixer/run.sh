@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # The slow-checks fixer, run hourly on the M1 box as the restricted `agents` user by a launchd daemon. It looks for an
 # open `slow-checks` issue (opened by the nightly workflow's `report` job), and when that issue names a red run nobody
-# has handled yet, it readies a worktree and starts a headless Claude Code run to diagnose and fix it. See CLAUDE.md
-# here for what the agent may and may not do, and DETAILS.md for the credentials and the paths.
+# has handled yet, it readies a worktree and starts a headless Claude Code run to diagnose and fix it. With no such
+# issue, the hour goes to a red Renovate PR instead (`renovate.sh`, sourced below). See CLAUDE.md here for what the
+# agent may and may not do, and DETAILS.md for the credentials and the paths.
 #
-# Hourly and cheap: with no open issue, or one whose newest red run was already handled, a run is one or two anonymous
-# GitHub API calls (the repo is public) and mints no token.
+# Hourly and cheap: with nothing to do, a run is a handful of anonymous GitHub API calls (the repo is public) and mints
+# no token.
 # launchd never starts a second copy while one is still going, and `handled-runs` stops a red run being picked up twice.
 set -euo pipefail
 
@@ -81,13 +82,37 @@ trap cleanup EXIT
 
 # Removes one run's worktree, its local branch, and its files (the target clone is inside the worktree). The pushed
 # branch stays on GitHub: a fix that waits for David lives on in its PR.
+# It never runs git INSIDE the worktree: a Renovate run's sandboxed agent can write there, `.git` file included, and a
+# `.git` pointing at a gitdir of its making (say, `core.fsmonitor` set to a command) would run code out here, where the
+# token is. The branch comes from the clone's own worktree list, and the worktree goes by `rm` plus `prune`.
 remove_run() {
   local dir="$1" branch
-  branch="$(git -C "$dir/cmdr" branch --show-current 2>/dev/null || true)"
-  git -C "$clone" worktree remove --force "$dir/cmdr" 2>/dev/null || true
+  branch="$(git -C "$clone" worktree list --porcelain 2>/dev/null |
+    awk -v wt="worktree $dir/cmdr" '$0 == wt { found = 1; next } found && /^branch / { sub(/^branch refs\/heads\//, ""); print; exit } /^$/ { found = 0 }')"
   rm -rf -- "$dir"
   git -C "$clone" worktree prune || true
   if [[ -n "$branch" ]]; then git -C "$clone" branch -D --quiet "$branch" 2>/dev/null || true; fi
+}
+
+# Our own clone, HTTPS, nobody else's. Nobody works in it, so it simply follows origin/main.
+sync_clone() {
+  if [[ -d "$clone/.git" ]]; then
+    git -C "$clone" fetch --quiet --prune origin
+    git -C "$clone" checkout --quiet -B main origin/main
+  else
+    git clone --quiet https://github.com/getcmdr/cmdr.git "$clone"
+  fi
+}
+
+# Whatever a killed run left behind (launchd never runs two at once, so everything in runs/ is a leftover).
+sweep_leftovers() {
+  local leftover
+  for leftover in "$runs"/*/; do
+    if [[ -d "$leftover" ]]; then
+      log "removing a leftover run: $leftover"
+      remove_run "${leftover%/}"
+    fi
+  done
 }
 
 # The lookup needs no token (the repo is public), so an idle hour mints none. Anonymous REST is 60 calls an hour per IP,
@@ -133,7 +158,14 @@ for entry in "${watched[@]}"; do
   issue="$candidate"
   break
 done
-[[ -n "$issue" ]] || exit 0
+# No red-run issue to work on: the hour goes to a red Renovate PR, if one waits (renovate.sh, DETAILS.md § Red Renovate
+# PRs). Sourced, so it shares the token, the helpers, and the cleanup trap; it always exits.
+if [[ -z "$issue" ]]; then
+  # Not followed: shellcheck checks renovate.sh on its own, and following it reads its final `exit` as ending this file.
+  # shellcheck source=/dev/null
+  source "$here/renovate.sh"
+  exit 0
+fi
 # When the workflow reported this run: the issue's creation for the body's run, else its "went red" comment. A
 # maintainer's comment after this means someone's already on it (claim.sh).
 reported_at=$(jq -rn --argjson issue "$body" --argjson comments "$comments" --arg run "$run_id" '
@@ -166,21 +198,8 @@ log "=== #$issue, red run $run_id: claimed at $claimed_at, starting the fixer (c
 ( while sleep 1800; do mint_token || log "re-minting the App token didn't work; gh and git use the old one until it expires"; done ) &
 refresher=$!
 
-# Our own clone, HTTPS, nobody else's. Nobody works in it, so it simply follows origin/main.
-if [[ -d "$clone/.git" ]]; then
-  git -C "$clone" fetch --quiet --prune origin
-  git -C "$clone" checkout --quiet -B main origin/main
-else
-  git clone --quiet https://github.com/getcmdr/cmdr.git "$clone"
-fi
-
-# Whatever a killed run left behind (launchd never runs two at once, so everything in runs/ is a leftover).
-for leftover in "$runs"/*/; do
-  if [[ -d "$leftover" ]]; then
-    log "removing a leftover run: $leftover"
-    remove_run "${leftover%/}"
-  fi
-done
+sync_clone
+sweep_leftovers
 
 run_dir="$runs/$run_id"
 wt="$run_dir/cmdr"

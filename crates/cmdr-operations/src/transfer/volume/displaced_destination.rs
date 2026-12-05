@@ -20,8 +20,8 @@ use std::sync::{Arc, Mutex};
 
 use super::super::super::in_flight_temps::{self, ItemKind, NotOnDisk, RecordHome, TrackedRecord};
 use super::super::super::state::WriteOperationState;
-use super::super::super::types::RecoveredOriginal;
-use super::super::recovered_name::rescue_out_of_temp_space;
+use super::super::super::types::{KeptAsideReason, RecoveredOriginal};
+use super::super::recovered_name::{rescue_out_of_temp_space, take_kept_originals};
 use super::super::staged_paths::{native_spelling, typed_aside};
 use super::super::volume_outage::{OutageEnd, OutageFailure, StartedOn, lost_connection, wait_after_failure};
 use super::cleanup::{TreeRemoval, remove_tree};
@@ -200,12 +200,15 @@ async fn settle_unfinished_aside(displaced: DisplacedDestination, volume: &Arc<d
     match volume.get_metadata(&displaced.aside_app).await {
         Err(VolumeError::NotFound(_)) => displaced.forget(),
         Ok(_) => {
-            if let Some(kept_at) = displaced.restore(volume).await {
+            let state = Arc::clone(&displaced.state);
+            let original = displaced.original.clone();
+            if let Some(kept) = displaced.restore(volume).await {
                 log::warn!(
                     target: "copy",
                     "an Overwrite's aside couldn't go back to its name, so it's kept at {}",
-                    LogPrivate::file_path(&kept_at)
+                    LogPrivate::file_path(&kept.at)
                 );
+                state.kept_originals.lock_ignore_poison().push(kept.of(&original));
             }
         }
         Err(_) => displaced.keep_for_arrival(),
@@ -226,7 +229,7 @@ fn retire(state: &Arc<WriteOperationState>, record: Option<&TrackedRecord>) {
 /// path the typed mint leaves alone (a bridge value, an escape-range name), through
 /// `std::path` as it always was.
 fn mint_aside(original: &AppPath, state: &Arc<WriteOperationState>) -> (StagingTemp, AppPathBuf) {
-    let uuid = uuid::Uuid::new_v4();
+    let uuid = cmdr_fs::staging::scratch_uuid();
     if let Some((app, name)) = typed_aside(original, uuid) {
         let path = native_spelling(&app).into_owned();
         return (StagingTemp::adopt_named(path, name, state.liveness_token()), app);
@@ -234,6 +237,22 @@ fn mint_aside(original: &AppPath, state: &Arc<WriteOperationState>) -> (StagingT
     let aside = StagingTemp::mint_aside(&native_spelling(original), uuid, state.liveness_token());
     let app = AppPath::legacy_unchecked(aside.path()).into_owned();
     (aside, app)
+}
+
+/// Where [`DisplacedDestination::restore`] left an original that couldn't go
+/// home, and why: the two need opposite advice, so the reason rides with the
+/// path to the [`RecoveredOriginal`] the person reads.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct KeptAside {
+    pub(crate) at: PathBuf,
+    pub(crate) reason: KeptAsideReason,
+}
+
+impl KeptAside {
+    /// The original that was at `path`, as the failure names it.
+    pub(crate) fn of(&self, path: &Path) -> RecoveredOriginal {
+        RecoveredOriginal::new(path, &self.at, self.reason)
+    }
 }
 
 impl DisplacedDestination {
@@ -296,12 +315,36 @@ impl DisplacedDestination {
         retire(&self.state, self.record.as_ref());
     }
 
-    /// Whether it was set aside can't be told while the share is out: the
-    /// record waits for the share's next arrival, whose sweep settles it.
+    /// Whether it was set aside can't be told while the share is out (or it
+    /// couldn't go back): the record waits for the share's next arrival, whose
+    /// sweep settles it, and the operation's failure or stop names the aside
+    /// as where the original is (`WriteOperationState::kept_originals`), so the
+    /// person whose file's name is empty knows where it went.
     pub(crate) fn keep_for_arrival(self) {
+        let kept_at = self.aside.path().to_path_buf();
+        self.report_kept_at(&kept_at);
+        self.keep_record_for_arrival();
+    }
+
+    /// The record waits for the share's next arrival; the caller names where
+    /// the original is itself.
+    fn keep_record_for_arrival(self) {
         if let Some(record) = self.record {
             in_flight_temps::keep_for_arrival(&self.state, record);
         }
+    }
+
+    /// Notes that the original sits at `kept_at`, for the operation's terminal
+    /// event to name.
+    fn report_kept_at(&self, kept_at: &Path) {
+        self.state
+            .kept_originals
+            .lock_ignore_poison()
+            .push(RecoveredOriginal::new(
+                &self.original,
+                kept_at,
+                KeptAsideReason::ReplaceInterrupted,
+            ));
     }
 
     /// The replacement landed, so the entry it replaced goes. Best-effort: a
@@ -369,11 +412,14 @@ impl DisplacedDestination {
 
     /// The replacement never landed, so the user's file comes home.
     ///
-    /// `None` when it did. `Some(kept_at)` when even THAT rename refused: the
-    /// bytes then wear a ` (recovered)` name beside where they belong (or, if
-    /// nothing landed at all, still the aside's), and the caller has to name
-    /// that path in the failure the user reads, because it is the only place
-    /// their file is.
+    /// `None` when it did. `Some(kept)` when it couldn't, and the caller has to
+    /// name `kept.at` in the failure the user reads, because it is the only
+    /// place their file is. Two ways, told apart by `kept.reason`: the share
+    /// stopped answering, so the bytes wait at the aside for its return
+    /// ([`KeptAsideReason::ReplaceInterrupted`]); or the rename back was
+    /// REFUSED (a folder holds the name), so they wear a ` (recovered)` name
+    /// beside it, or the aside's if even that refused
+    /// ([`KeptAsideReason::FolderTookName`]).
     ///
     /// ❗ A rename back that fails on the transport may have been performed, so
     /// one stat of the aside classifies it before anything acts on a guess: gone
@@ -381,7 +427,7 @@ impl DisplacedDestination {
     /// more; a share that doesn't answer keeps the record for its next arrival,
     /// and the bytes are where the aside is. A rescue on the raw error would
     /// report a file that was already home as kept under its scratch name.
-    pub(crate) async fn restore(self, volume: &Arc<dyn Volume>) -> Option<PathBuf> {
+    pub(crate) async fn restore(self, volume: &Arc<dyn Volume>) -> Option<KeptAside> {
         let mut result = volume.rename(&self.aside_app, &self.original_app, false).await;
         if let Err(cut_off) = &result
             && cut_off.transport_fault().is_some()
@@ -390,9 +436,12 @@ impl DisplacedDestination {
                 Err(VolumeError::NotFound(_)) => result = Ok(()),
                 Ok(_) => result = volume.rename(&self.aside_app, &self.original_app, false).await,
                 Err(_) => {
-                    let kept_at = self.aside.path().to_path_buf();
-                    self.keep_for_arrival();
-                    return Some(kept_at);
+                    let at = self.aside.path().to_path_buf();
+                    self.keep_record_for_arrival();
+                    return Some(KeptAside {
+                        at,
+                        reason: KeptAsideReason::ReplaceInterrupted,
+                    });
                 }
             }
         }
@@ -419,7 +468,10 @@ impl DisplacedDestination {
                 } else {
                     retire(&self.state, self.record.as_ref());
                 }
-                Some(kept_at)
+                Some(KeptAside {
+                    at: kept_at,
+                    reason: KeptAsideReason::FolderTookName,
+                })
             }
         }
     }
@@ -478,12 +530,18 @@ impl DisplacedLedger {
 
     /// The operation was ROLLED BACK: what replaced each entry is already gone
     /// (the reversal ran first), so each comes home, newest first. One that
-    /// can't is kept beside its name under a ` (recovered)` one, and answered.
-    pub(super) async fn restore_all(&self, volume: &Arc<dyn Volume>) -> Vec<RecoveredOriginal> {
+    /// can't is kept beside its name under a ` (recovered)` one, and answered,
+    /// as is every original a swap left at its aside (`kept_originals`).
+    pub(super) async fn restore_all(
+        &self,
+        volume: &Arc<dyn Volume>,
+        state: &WriteOperationState,
+    ) -> Vec<RecoveredOriginal> {
         let mut recovered = Vec::new();
         for held in self.take().into_iter().rev() {
             restore_into(held.displaced, volume, &mut recovered).await;
         }
+        recovered.extend(take_kept_originals(state));
         recovered
     }
 
@@ -494,8 +552,13 @@ impl DisplacedLedger {
     /// comes home, and when a half-built folder already holds its name it is kept
     /// beside it under a ` (recovered)` name instead, which is answered so the
     /// failure can say where it went. Run it AFTER the partial cleanup, so a
-    /// name a partial was holding is free again.
-    pub(super) async fn settle_interrupted(&self, volume: &Arc<dyn Volume>) -> Vec<RecoveredOriginal> {
+    /// name a partial was holding is free again. Every original a swap left at
+    /// its aside for the drive's return is answered too (`kept_originals`).
+    pub(super) async fn settle_interrupted(
+        &self,
+        volume: &Arc<dyn Volume>,
+        state: &WriteOperationState,
+    ) -> Vec<RecoveredOriginal> {
         let mut recovered = Vec::new();
         for held in self.take().into_iter().rev() {
             if held.landed {
@@ -504,6 +567,7 @@ impl DisplacedLedger {
                 restore_into(held.displaced, volume, &mut recovered).await;
             }
         }
+        recovered.extend(take_kept_originals(state));
         recovered
     }
 
@@ -520,14 +584,14 @@ async fn restore_into(
     recovered: &mut Vec<RecoveredOriginal>,
 ) {
     let original = displaced.original.clone();
-    if let Some(kept_at) = displaced.restore(volume).await {
+    if let Some(kept) = displaced.restore(volume).await {
         log::warn!(
             target: "copy",
             "kept the entry an Overwrite set aside at {} beside its name, at {}",
             LogPrivate::path(&original),
-            LogPrivate::path(&kept_at)
+            LogPrivate::path(&kept.at)
         );
-        recovered.push(RecoveredOriginal::new(&original, &kept_at));
+        recovered.push(kept.of(&original));
     }
 }
 

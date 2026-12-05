@@ -698,9 +698,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Sẵn sàng — tìm kiếm ảnh của bạn bằng mô tả.",
+  "settings.mediaIndex.clip.ready": "Sẵn sàng. Tìm kiếm ảnh của bạn bằng cách mô tả chúng.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Sắp ra mắt.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1300,6 +1300,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "Giải phóng mô hình khi rảnh",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Giải phóng bộ nhớ của mô hình sau năm phút không dùng AI. Mô hình sẽ tải lại ở yêu cầu tiếp theo của bạn, mất vài giây.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "RAM, không dùng, nhàn rỗi, gỡ, ngủ, pin, cục bộ, tiết kiệm",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "Nhận xét của AI trong “Cho tôi biết về mục này”",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1457,9 +1469,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr phát hiện điện thoại Android, Kindle và máy ảnh cắm qua cáp USB để bạn duyệt và truyền tệp. Trên Android, hãy tìm đại loại như Cài đặt > Lựa chọn ưu tiên về USB; “Android Auto” cũng được. Tùy thiết bị mà khác nhau.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr phát hiện điện thoại Android, Kindle và máy ảnh cắm qua cáp USB để bạn duyệt và truyền tệp. Trên Android, hãy tìm đại loại như Cài đặt > Lựa chọn ưu tiên về USB rồi chọn “Truyền tệp” (trên một số điện thoại là “Truyền tệp / Android Auto”). Tùy thiết bị mà khác nhau.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "Trên điện thoại, hãy đặt kết nối USB thành “Truyền tệp” hoặc tùy chọn tương tự.",
   "@settings.fileOperations.mtpEnabled.summary": {
@@ -1568,6 +1580,10 @@
   "settings.viewer.showTextCursor.keywords": "trình xem, con trỏ, con trỏ văn bản, dấu nháy, văn bản, điểm chèn, nhấp nháy, vùng chọn, lựa chọn",
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
+  },
+  "settings.viewer.searchCaseSensitive.label": "Tìm kiếm trong trình xem có phân biệt chữ hoa/thường",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "sourceHash": "76e3ed3"
   },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Bật máy chủ MCP} other {Bật máy chủ MCP}}",
   "@settings.developer.mcpEnabled.label": {

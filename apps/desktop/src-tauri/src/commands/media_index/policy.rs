@@ -177,16 +177,24 @@ pub async fn media_index_set_excluded_folder(app: AppHandle, folder: String, exc
 /// on change. The one atomic gates BOTH sides: `search_semantic` returns nothing when off,
 /// and `clip::current_stamp` returns `None` when off so no pass embeds CLIP.
 ///
-/// Turning it OFF stops future CLIP work without deleting anything (a running pass simply
-/// stops embedding CLIP; existing embeddings stay searchable until the user turns it back
-/// on or deletes the model). Turning it ON while a model is installed makes every image
+/// Turning it OFF stops future CLIP work without deleting any embedding (a running pass
+/// simply stops embedding CLIP; existing embeddings stay searchable until the user turns it
+/// back on or deletes the model). It does drop a staged model download, since the upgrade
+/// that would finish it stops too. Turning it ON while a model is installed makes every image
 /// CLIP-stale again, so it kicks the ready passes to embed now (like a fresh model
 /// install); with no model installed there's nothing to embed, so no kick.
 #[tauri::command]
 #[specta::specta]
 pub fn media_index_set_semantic_search_enabled(app: AppHandle, enabled: bool) {
     gate::set_semantic_search_enabled(enabled);
-    if !enabled || !gate::is_enabled() {
+    if !enabled {
+        // A half-fetched model upgrade stops at its next chunk; its partial download goes.
+        if let Ok(data_dir) = crate::config::resolved_app_data_dir(&app) {
+            tauri::async_runtime::spawn(super::clip_model::recover_off_ipc(data_dir));
+        }
+        return;
+    }
+    if !gate::is_enabled() {
         return;
     }
     // Only worth a pass if a model is actually installed (else `current_stamp` is `None`

@@ -628,8 +628,8 @@ it, and runs `land` again.
 
 ## Open points
 
-- **Renovate automerge**: Renovate uses GitHub's native auto-merge (`platformAutomerge`). Whether GitHub honors an app's
-  bypass for auto-merge is unverified; if Renovate PRs stall on the approval rule, set `platformAutomerge: false` so
-  Renovate merges through the API itself. Its merges so far are GitHub squash commits, signed by GitHub (PR #485,
-  `3b903143a`, `committer: GitHub`, verified, 2026-10-30), so they pass a required-signatures rule; keep `squash` in
-  `allowed_merge_methods` for it.
+- **Renovate automerge**: Renovate merges through the API itself (`platformAutomerge: false`), using its bypass on the
+  approval rule; GitHub's native auto-merge waited for the approval regardless (verified 2026-12-04, #1599;
+  `docs/guides/update-dependencies.md` § How a Renovate PR merges). Its merges are GitHub squash commits, signed by
+  GitHub (PR #485, `3b903143a`, `committer: GitHub`, verified, 2026-10-30), so they pass a required-signatures rule;
+  keep `squash` in `allowed_merge_methods` for it.

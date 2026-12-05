@@ -233,6 +233,12 @@ pub struct PauseGate {
     condvar_mutex: Mutex<()>,
     condvar: Condvar,
     notify: tokio::sync::Notify,
+    /// How many times a sync waiter parked, for a test harness whose paused
+    /// clock can't advance while a blocking thread sits on the condvar: it
+    /// releases a pause on the park instead of on a timer that can't fire
+    /// (`fuzzing/DETAILS.md` § "Determinism").
+    #[cfg(any(test, feature = "testing"))]
+    sync_parks: tokio::sync::watch::Sender<u64>,
     /// The operation's human-wait accounting, driven from the same two calls
     /// that flip the flag so the two can't disagree. A pause is somebody
     /// thinking, and the ETA must not charge the transfer for it. See
@@ -247,8 +253,17 @@ impl PauseGate {
             condvar_mutex: Mutex::new(()),
             condvar: Condvar::new(),
             notify: tokio::sync::Notify::new(),
+            #[cfg(any(test, feature = "testing"))]
+            sync_parks: tokio::sync::watch::Sender::new(0),
             human_wait,
         }
+    }
+
+    /// A receiver that sees every later park of a sync waiter (the
+    /// generated-sequences harness is its one reader).
+    #[cfg(any(test, feature = "fuzzing"))]
+    pub(crate) fn sync_parks(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.sync_parks.subscribe()
     }
 
     /// Returns whether the op is currently paused.
@@ -319,6 +334,10 @@ impl PauseGate {
     /// gate with nobody left to open it.
     pub fn wait_while_paused_sync_until(&self, should_stop: &dyn Fn() -> bool) {
         let mut guard = lock_ignore_poison(&self.condvar_mutex);
+        #[cfg(any(test, feature = "testing"))]
+        if self.is_paused() && !should_stop() {
+            self.sync_parks.send_modify(|parks| *parks += 1);
+        }
         while self.is_paused() && !should_stop() {
             // Recover from poison the same way `lock_ignore_poison` does: a
             // panic elsewhere shouldn't abort the app, and this guards no real

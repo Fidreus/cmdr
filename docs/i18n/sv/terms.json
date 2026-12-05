@@ -2007,7 +2007,7 @@
     "sources": "macOS Finder (Lokal volym, Lokala volymer); catalog (Lokal LLM, lokala volymer)"
   },
   "load": {
-    "accept": ["läser in", "lästs in", "läsa in", "lästes in", "läste in", "läst in"],
+    "accept": ["läser in", "lästs in", "läsa in", "lästes in", "läste in", "läst in", "läses in"],
     "chosen": "läs in",
     "confidence": "high",
     "forms": "Läser in…; Läs in 50 till",
@@ -4189,9 +4189,9 @@
   },
   "usb-preferences": {
     "chosen": "USB-inställningar",
-    "confidence": "tentative",
-    "sources": "catalog (settings.fileOperations.mtpEnabled.description: Inställningar > USB-inställningar); no pile source carries Android's strings",
-    "note": "Quote the label Swedish Android shows on the phone; the path's first step is Android's Inställningar app."
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-sv/strings.xml (main, fetched 2026-12-03): usb_preference → USB-inställningar, usb_use_file_transfers → Filöverföring",
+    "note": "Quote the label Swedish Android shows on the phone; the path's first step is Android's Inställningar app. The USB mode to pick is Filöverföring (AOSP usb_use_file_transfers); the OEM label File transfer / Android Auto isn't in AOSP and is rendered Filöverföring / Android Auto."
   },
   "mac-os-extended": {
     "chosen": "Mac OS Extended",
@@ -4326,5 +4326,20 @@
     "forms": "without its location → utan var den togs; camera details and location → kamerauppgifter och var den togs; a label naming the field may say Plats (Apple Photos' info field)",
     "note": "Swedish has no everyday noun for where a photo was taken that doesn't also read as Finder's Plats (where a file sits), so prose names it with the clause var den togs, as the location ruling's form already says.",
     "sources": "macOS Finder (Location → Plats, PV5/PV56 preview field); MS terminology (location → plats, geographic sense); shipped catalog (three keys)"
+  },
+  "idle": {
+    "chosen": "inaktiv",
+    "accept": ["inaktiv", "utan aktivitet", "inte används", "inte är upptagen"],
+    "forms": "the model unused for a while → vid inaktivitet; a device → när den inte används; the user → tills du inte är upptagen",
+    "confidence": "high",
+    "sources": "MS terminology (idle → inaktiv, idle timeout → tidsgräns för inaktivitet); Thunar (inaktiva enheter); GNOME keywords (inaktiv); KDE kwalletd6 (utan aktivitet)"
+  },
+  "http-header": {
+    "chosen": "huvud",
+    "accept": ["huvuden", "huvudet", "huvudena"],
+    "forms": "n.: ett huvud, huvudet, pl. huvuden; Huvudets namn / värde; custom headers → anpassade huvuden",
+    "confidence": "tentative",
+    "sources": "Microsoft terminology (sv/microsoft-terminology/SWEDISH.tbx: header, the information-structure sense → huvud; rubrik is the heading sense); git sv (git.po: header → huvud)",
+    "note": "Swedish developers often say header; huvud follows MS and git. A native reviewer may prefer HTTP-huvud or the loanword."
   }
 }

@@ -16,7 +16,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isRawKey, platformBranches, visibleLiterals } from './i18n-catalog-lib.ts'
+import { isRawKey, platformBranches, rawPluralRenderings, visibleLiterals } from './i18n-catalog-lib.ts'
 import type { PlatformSelectBranch } from '../src/lib/intl/platform-select.ts'
 
 /** One recurring English concept, shared by every locale. */
@@ -417,7 +417,8 @@ export function englishMatchText(key: string, value: string): string {
 export function englishMatchTexts(key: string, value: string): string[] {
   return platformBranches(value).map(({ text: branch }) => {
     const literals = isRawKey(key) ? undefined : visibleLiterals(branch)
-    const text = (literals ?? stripRawIdentifiers(branch)).replace(/`[^`\n]*`/g, '').replace(PATH_OR_DOMAIN, '')
+    const raw = isRawKey(key) ? rawPluralRenderings(branch).join(' ') : branch
+    const text = (literals ?? stripRawIdentifiers(raw)).replace(/`[^`\n]*`/g, '').replace(PATH_OR_DOMAIN, '')
     return isRawKey(key) ? text : text.replace(/''/g, "'")
   })
 }

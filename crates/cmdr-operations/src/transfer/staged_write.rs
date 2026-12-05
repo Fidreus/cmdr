@@ -269,7 +269,7 @@ impl StagedWrite {
             | WriteStaging::StageInFreshFolder
             | WriteStaging::StageOntoClaimedName
             | WriteStaging::StageOverOriginal => {
-                let staged = Temp::mint(final_path, uuid::Uuid::new_v4(), state.liveness_token());
+                let staged = Temp::mint(final_path, cmdr_fs::staging::scratch_uuid(), state.liveness_token());
                 in_flight_temps::track_temp(state, home_of(home_volume.as_deref()), staged.path());
                 Some(staged)
             }

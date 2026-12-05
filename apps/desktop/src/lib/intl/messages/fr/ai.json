@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Démarrage…",
+  "ai.local.statusStarting": "Chargement du modèle…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "En cours d’exécution",
   "@ai.local.statusRunning": {
@@ -548,6 +548,42 @@
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741"
   },
+  "ai.local.statusUnloaded": "Déchargé pour économiser la mémoire",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "se recharge à la prochaine utilisation",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "déchargement dans {duration}",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "reste arrêté jusqu’à ce que vous le démarriez",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Impossible de démarrer",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "réessayez ou téléchargez à nouveau le modèle",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Charger maintenant",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Réessayer",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "IA de Cmdr {size} une fois chargée",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
+  },
   "ai.local.ramLegendProjected": "Projeté",
   "@ai.local.ramLegendProjected": {
     "sourceHash": "e394afa"
@@ -627,6 +663,14 @@
   "ai.secretError.removeBody": "{platform, select, macos {Ouvrez Trousseaux d’accès, trouvez l’entrée « Cmdr » et supprimez-la.} windows {Ouvrez le Gestionnaire d’identification, trouvez l’entrée « Cmdr » sous Informations d’identification Windows et supprimez-la.} linuxGnome {Déverrouillez votre trousseau dans Mots de passe et clés, puis réessayez.} linuxKde {Déverrouillez votre portefeuille dans KWalletManager, puis réessayez.} other {Déverrouillez votre trousseau, puis réessayez.}}",
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
+  },
+  "ai.secretError.authorizationHeaderTitle": "Vos en-têtes personnalisés contiennent déjà les identifiants de ce fournisseur.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Retirez cet en-tête sous « URL du point de terminaison » pour utiliser une clé d’API.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
   },
   "ai.managed.aiOff": "Votre organisation a désactivé l’IA dans Cmdr.",
   "@ai.managed.aiOff": {

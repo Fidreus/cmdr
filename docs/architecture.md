@@ -686,8 +686,9 @@ is an ordinary member.
   watcher event IDs and `sinceWhen` replay, and the panes' per-listing watch every event (lost-history flags anchored
   above the folder included). macOS-only. See `crates/fsevent-stream/CLAUDE.md`
 - `fuzz/` (repo root, outside the workspace): libFuzzer targets for the parsers that read bytes someone else chose (ADB,
-  WebDAV, S3, archives, PDF, image headers), reached through each crate's `fuzzing` feature. Run by `pnpm check fuzz`
-  and the slow CI lane. See `fuzz/CLAUDE.md`
+  WebDAV, S3, archives, PDF, image headers), plus `write_sequences`, generated write-engine sequences judged by the
+  safety oracle (`crates/cmdr-operations/src/fuzzing/CLAUDE.md`), reached through each crate's `fuzzing` feature. Run by
+  `pnpm check fuzz` and the slow CI lane. See `fuzz/CLAUDE.md`
 
 ## Other apps
 
@@ -835,11 +836,13 @@ The check runner and E2E testing docs live colocated with their code:
 ### Dependency management
 
 [Renovate](https://docs.renovatebot.com/) (`renovate.json` in repo root) tracks every dependency (npm, Cargo, Go) and
-auto-merges four lanes unattended: website, Cloudflare apps, linters and formatters, and security advisories. The
-desktop and major lanes are dashboard-only (no PR) and land through the weekly, user-level `/weekly-upgrades` pass
-instead, because a lockfile touch always leaves the generated third-party notices stale and minor Rust bumps break
-compilation for real; `guides/update-dependencies.md` has the procedure and the full rationale. For adding deps by hand,
-see [add an npm dependency](guides/add-npm-dependency.md), [add a Rust crate](guides/add-rust-dependency.md), and
+automerges every lane on green CI, merging through its bypass of the approval rule.
+`.github/workflows/renovate-finisher.yml` commits back what a bump leaves stale (the third-party notices, the fuzz lock,
+formatting), so lockfile bumps go green unattended. The self-update path (every Tauri update, and majors of the
+updater's trust chain) waits for dashboard approval; red PRs wait for a human or the weekly, user-level
+`/weekly-upgrades` pass. A weekly lock file maintenance PR refreshes transitive deps (age-gated).
+`guides/update-dependencies.md` has the procedure and the full rationale. For adding deps by hand, see
+[add an npm dependency](guides/add-npm-dependency.md), [add a Rust crate](guides/add-rust-dependency.md), and
 [update dependencies](guides/update-dependencies.md).
 
 ### External services

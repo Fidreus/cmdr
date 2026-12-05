@@ -500,6 +500,16 @@ pub enum WriteOperationError {
         path: String,
         part: String,
     },
+    /// Reading a copy/move source out of an archive hit damaged data: the entry's
+    /// compressed bytes don't decode, or the archive's structure doesn't parse
+    /// (`VolumeError::ArchiveDamaged`). `path` is the entry being read; `message`
+    /// is what the decoder said, for the technical details. ❌ No Retry: reading
+    /// again decodes the same bytes. An expected refusal, so no auto-sent report
+    /// (cmdr-reports#142).
+    ArchiveEntryDamaged {
+        path: String,
+        message: cmdr_fs::error_detail::ErrorDetail,
+    },
     /// A cross-volume Overwrite wrote the new file completely, then couldn't give
     /// it the destination's name, and the destination it was replacing is
     /// already gone (the safe-replace deletes it between the last byte and the
@@ -528,10 +538,14 @@ pub enum WriteOperationError {
         /// The name the new file was meant to take, still holding what was there.
         path: String,
     },
-    /// The operation failed, and a folder that was replacing one of the user's
-    /// files had already taken its name. Everything that landed is kept, so the
-    /// folder stays; the file it displaced is beside it under a ` (recovered)`
-    /// name rather than being thrown away with the aside.
+    /// The operation failed, and a replacement had already moved one of the
+    /// user's entries off its name: a folder replacing a file took the name, so
+    /// the file it displaced is beside it under a ` (recovered)` name rather
+    /// than being thrown away with the aside; or a swap or publish set the
+    /// original aside and the destination stopped answering before it could
+    /// go back, so it waits at its `.cmdr-temp-*` aside, recorded for the
+    /// drive's return, whose sweep puts it back (`kept_at` is that aside).
+    /// Each original's `reason` says which, set where it was kept.
     ///
     /// ❗ `recovered` is the whole point of the variant, and it is never empty:
     /// nothing else in the app tells the user their file changed names. `cause`
@@ -628,6 +642,7 @@ macro_rules! item_path_of {
         match $error {
             WriteOperationError::IoError { path, .. }
             | WriteOperationError::ReadError { path, .. }
+            | WriteOperationError::ArchiveEntryDamaged { path, .. }
             | WriteOperationError::WriteError { path, .. }
             | WriteOperationError::SourceNotFound { path }
             | WriteOperationError::SourceAlreadyAtDestination { path, .. }

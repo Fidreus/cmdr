@@ -83,9 +83,11 @@ writing: clearing it re-sends the message, and setting it drops one.
 ### The digest email
 
 Every three hours the API server's cron mails David ONE digest of every crash, error report, amendment, and feedback
-message that arrived since the last one (none arrived, no email), each entry linking its card on the board. Recipient is
-`FEEDBACK_NOTIFICATION_EMAIL`, falling back to `CRASH_NOTIFICATION_EMAIL`. Rendering, the reply-to rule, and why the job
-stamps `notified_at` after the send rather than before: `apps/api-server/DETAILS.md` § Cron handler.
+message that arrived since the last one (none arrived, no email), each entry linking its card on the board. Ops alerts
+ride along, and so do stuck Renovate PRs (open over three days or `CI OK` red), each mailed once when it gets stuck and
+then at most daily (`apps/api-server/DETAILS.md` § Stuck Renovate PRs). Recipient is `FEEDBACK_NOTIFICATION_EMAIL`,
+falling back to `CRASH_NOTIFICATION_EMAIL`. Rendering, the reply-to rule, and why the job stamps `notified_at` after the
+send rather than before: `apps/api-server/DETAILS.md` § Cron handler.
 
 ## Error reports (R2 bucket `cmdr-error-reports-eu`)
 
@@ -182,7 +184,10 @@ npx wrangler d1 execute TELEMETRY_DB --remote --json \
 Each zip holds `manifest.json` plus `logs/cmdr.log` (and any rotated logs), all PII-redacted. The manifest includes
 `kind` (`user`/`auto`), `appVersion`, `osVersion`, `arch`, `generatedAt`, `buildMode`, `userNote` (Flow A only), the
 `diagId`, `activeSettings`, `logLevels` (`stdoutCurrent` + `stdoutModuleOverrides`), and a `breadcrumbs` ring (`kind`,
-`at`, `message`, `ctx`) that's the best triage trail. For field semantics and the redaction rules, read
+`at`, `message`, `ctx`) that's the best triage trail. `logWatch` lists log storms (call sites the app's watchdog caught
+logging at a steady rate for an hour, or 600+ a minute for ten, with their suppressed-line counts) and per-target counts
+of third-party `error` lines; the digest and the card show the same as "Log storms" and "Third-party errors" lines, from
+the `error_reports.log_watch` column. For field semantics and the redaction rules, read
 `apps/desktop/src-tauri/src/error_reporter/CLAUDE.md` and its `DETAILS.md`.
 
 **Check `activeSettings.fullDiskAccessChoice` and `.osFullDiskAccess` early on any macOS permission-shaped report.** A

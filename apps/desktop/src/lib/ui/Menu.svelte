@@ -501,7 +501,7 @@
                     {:else if section.heading}
                         <div class="menu-heading" data-menu-heading="" aria-hidden="true">{section.heading}</div>
                     {/if}
-                    <!-- A folded section's rows aren't rendered, walked, or claiming keys. -->
+                    <!-- A folded section's rows aren't rendered, walked, or claiming digits (their letters still work). -->
                     {#if section.disclosure?.expanded !== false}
                     {#if section.items.length === 0 && section.emptyLabel}
                         <!-- A real (empty) state, not a missing section: present, said, and unfocusable. -->

@@ -1008,7 +1008,13 @@
     "distinct": ["copy", "paste"],
     "en": "Cut",
     "match": ["cut"],
-    "sense": "The clipboard cut command (to paste as a move)."
+    "sense": "The clipboard cut command (to paste as a move).",
+    "notMatch": [
+      {
+        "key": "errors.write.archiveEntryDamaged.suggestion",
+        "why": "\"a download that was cut short\" means interrupted, not the clipboard Cut command"
+      }
+    ]
   },
   "damaged": {
     "en": "damaged",
@@ -3507,6 +3513,10 @@
       {
         "key": "aboutThis.ownerPlace.savedState",
         "why": "the literal macOS Library folder name Saved Application State, kept as the system names it"
+      },
+      {
+        "key": "ai.local.statusUnloaded",
+        "why": "to save memory means to conserve RAM by unloading the model, not to store something so it persists"
       }
     ]
   },
@@ -4697,5 +4707,10 @@
     "match": ["system drive", "system disk"],
     "sense": "The drive Windows (system drive) or Linux (system disk) runs from: the other systems' counterpart of the macOS startup disk.",
     "distinct": ["startup-disk"]
+  },
+  "http-header": {
+    "en": "header",
+    "match": ["header", "headers"],
+    "sense": "An HTTP header: a name and a value Cmdr sends with each request to an AI endpoint (the custom-headers editor, the Authorization header)."
   }
 }

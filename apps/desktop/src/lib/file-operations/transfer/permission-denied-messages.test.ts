@@ -32,6 +32,14 @@ describe('a refused permanent delete', () => {
     )
   })
 
+  // The plural rides on the total, so a one-file delete reads "1 of 1 file", never "1 of 1 files".
+  it('agrees the noun with the total', () => {
+    const one: ProgressAtStop = { ...progress(1), filesTotal: 1 }
+    expect(getUserFriendlyMessage(error, 'delete', one).message).toContain(
+      'Cmdr had already deleted 1 of 1 file when it stopped.',
+    )
+  })
+
   it('says nothing about it when nothing was removed, or for another operation', () => {
     expect(getUserFriendlyMessage(error, 'delete', progress(0)).message).not.toContain('already deleted')
     expect(getUserFriendlyMessage(error, 'delete').message).not.toContain('already deleted')

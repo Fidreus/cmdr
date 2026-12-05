@@ -265,6 +265,83 @@ pub fn recompute_index_to_db(
     })
 }
 
+/// Which folders a [`measure_last_used_sample`] run asks Spotlight about.
+#[cfg(any(test, feature = "tooling"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SamplePick {
+    /// The first `cap` folders that can score, in walk order: what a full pass hands the
+    /// sampler.
+    FirstScorable,
+    /// The first `cap` folders in walk order, floored ones included: the pick a full pass
+    /// used before it skipped floored folders, kept for the before/after comparison.
+    FirstAny,
+    /// `cap` folders spread evenly across the whole walk, floored ones included.
+    Spread,
+}
+
+/// What one Spotlight `kMDItemLastUsedDate` sample cost and found.
+#[cfg(any(test, feature = "tooling"))]
+#[derive(Debug, Clone, Copy)]
+pub struct SampleCost {
+    /// Folders queried.
+    pub queried: usize,
+    /// How many of them sit under the home folder.
+    pub under_home: usize,
+    /// How many of them floor by path, so get no weight row and gain nothing from a date.
+    pub floored: usize,
+    /// How many came back with a last-used date.
+    pub dated: usize,
+    /// How many came back dated AND can score: the scored folders the sample reached.
+    pub scored_reached: usize,
+    /// Wall clock of the sample, the dedicated sampler thread's spawn and join included.
+    pub elapsed: std::time::Duration,
+}
+
+/// Walk a real boot-disk index READ-ONLY once and return the folder count, then time a
+/// `kMDItemLastUsedDate` sample of `cap` folders picked by `pick`, through the same
+/// sampler a pass uses. Boot-disk only: the root volume's index path IS the on-disk
+/// path, so no volume host is needed to place it. Reports counts only.
+#[cfg(any(test, feature = "tooling"))]
+pub fn measure_last_used_sample(
+    index_db: &std::path::Path,
+    home: &str,
+    runs: &[(SamplePick, usize)],
+) -> Result<(usize, Vec<SampleCost>), String> {
+    use crate::importance::classify::floors_by_path;
+
+    let conn = IndexStore::open_read_connection(index_db).map_err(|e| e.to_string())?;
+    let never = CancellationToken::new();
+    let space = PathSpace::new(home, crate::importance::classify::Disk::Boot);
+    let mut folders = walk_index_folders(&conn, space, &never).map_err(|e| e.to_string())?;
+    let total = folders.len();
+    let home_prefix = format!("{}/", home.trim_end_matches('/'));
+    let mut out = Vec::with_capacity(runs.len());
+    for &(pick, cap) in runs {
+        let paths = match pick {
+            SamplePick::FirstScorable => folders
+                .first_scorable_paths(cap, space, &never)
+                .map_err(|e| format!("{e:?}"))?,
+            SamplePick::FirstAny => folders.first_paths(cap),
+            SamplePick::Spread => folders.spread_paths(cap),
+        };
+        let under_home = paths.iter().filter(|p| p.starts_with(&home_prefix)).count();
+        let floored = paths.iter().filter(|p| floors_by_path(p, space)).count();
+        let queried = paths.len();
+        let started = std::time::Instant::now();
+        let dated = crate::importance::last_used::sample_last_used(crate::ROOT_VOLUME_ID, &paths, cap);
+        let elapsed = started.elapsed();
+        out.push(SampleCost {
+            queried,
+            under_home,
+            floored,
+            dated: dated.len(),
+            scored_reached: dated.keys().filter(|p| !floors_by_path(p, space)).count(),
+            elapsed,
+        });
+    }
+    Ok((total, out))
+}
+
 /// How much the process's `phys_footprint` has grown since `before`, or `None` when
 /// either reading failed (or the platform has no Mach `task_info`).
 #[cfg(any(test, feature = "tooling"))]
@@ -461,15 +538,21 @@ pub(super) fn incremental_rescore(
 
     // Sample Spotlight only when the kind's mask allows it (SMB has none, and
     // sampling would touch the mount). When unavailable the map is empty and the
-    // `last_used` weight redistributes. Hand over only as many paths as the sample
-    // can use — it queries the first `SAMPLE_CAP` and drops the rest.
+    // `last_used` weight redistributes. Hand over only folders that can score (a
+    // floored one gets no row, so its date is a query spent on nothing), and only as
+    // many as the sample can use — it queries the first `SAMPLE_CAP` and drops the rest.
     let last_used = if inputs.available.last_used_available {
         let subset_paths: Vec<String> = subset
             .iter()
+            .filter(|(folder, path)| super::walk::can_score(folder, path, inputs.space))
             .take(crate::importance::last_used::SAMPLE_CAP)
             .map(|(_, path)| path.clone())
             .collect();
-        crate::importance::last_used::sample_last_used(inputs.volume_id, &subset_paths)
+        crate::importance::last_used::sample_last_used(
+            inputs.volume_id,
+            &subset_paths,
+            crate::importance::last_used::SAMPLE_CAP,
+        )
     } else {
         HashMap::new()
     };

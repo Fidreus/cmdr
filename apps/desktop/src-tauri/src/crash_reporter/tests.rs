@@ -538,6 +538,37 @@ fn the_hook_stores_a_sanitized_thread_name() {
     assert!(sanitize_thread_name(&"t".repeat(500)).chars().count() <= THREAD_NAME_MAX_CHARS + 1);
 }
 
+/// A panic on a thread Rust didn't name still says where it ran (getcmdr/cmdr-reports#140).
+#[test]
+fn an_unnamed_rust_thread_reports_the_os_name_sanitized() {
+    assert_eq!(
+        report_thread_name(None, || Some("com.apple.root.default-qos".to_owned())).as_deref(),
+        Some("com.apple.root.default-qos")
+    );
+    let redacted = report_thread_name(None, || Some("scan /Users/test_user_4/Secret".to_owned())).expect("named");
+    assert!(!redacted.contains("Secret"), "{redacted}");
+    assert_eq!(report_thread_name(None, || None), None);
+}
+
+#[test]
+fn a_rust_name_wins_without_asking_the_os() {
+    let name = report_thread_name(Some("index-writer"), || panic!("the OS isn't asked"));
+    assert_eq!(name.as_deref(), Some("index-writer"));
+}
+
+/// The real OS read: `std` passes a spawned thread's name down to the OS, so it reads back.
+#[cfg(unix)]
+#[test]
+fn the_os_reports_a_named_threads_name() {
+    let name = std::thread::Builder::new()
+        .name("cmdr-crash-name".to_owned())
+        .spawn(platform::os_thread_name)
+        .expect("spawn")
+        .join()
+        .expect("join");
+    assert_eq!(name.as_deref(), Some("cmdr-crash-name"));
+}
+
 #[tokio::test]
 async fn send_reloads_every_payload_field_from_disk_and_attaches_only_explicit_email() {
     let dir = crate::test_support::TestDir::new("crash-send-authoritative");

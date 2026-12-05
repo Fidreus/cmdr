@@ -50,7 +50,7 @@ fn rename_config() -> WriteOperationConfig {
 /// Lists the child names of a directory, sorted. Fails the test if the path
 /// isn't a readable directory.
 fn dir_children(dir: &std::path::Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
         .expect("dir should be readable")
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .collect();

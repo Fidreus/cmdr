@@ -117,6 +117,13 @@ impl Drop for RoundGuard<'_> {
     }
 }
 
+/// What a round's `complete` hands back: the finished rows and the picker's letters
+/// (`favorites/letters.rs`), the two halves of a `volumes-changed`.
+pub(super) struct Completed {
+    pub(super) data: Vec<LocationInfo>,
+    pub(super) shortcuts: std::collections::BTreeMap<String, String>,
+}
+
 /// The snapshot, plus the lock that keeps events in the order the snapshot moved.
 pub(super) struct Broadcaster {
     local: Mutex<LocalSnapshot>,
@@ -143,13 +150,14 @@ impl Broadcaster {
     /// `discovery_pending: true`, then emits again when discovery lands.
     ///
     /// `complete` turns a local part into the published list (`volume_listing::complete`
-    /// in production: devices, servers, registry enrichment), and it runs at EMIT time,
-    /// so every event carries the server rows as they are when it goes out.
+    /// in production: devices, servers, registry enrichment) plus the picker's letters, and it
+    /// runs at EMIT time, so every event carries the server rows and letters as they are when it
+    /// goes out.
     pub(super) async fn round<D, C, CF, E>(&self, discovery: D, complete: C, mut emit: E)
     where
         D: Future<Output = ListingOutcome>,
         C: Fn(Vec<LocationInfo>) -> CF,
-        CF: Future<Output = Vec<LocationInfo>>,
+        CF: Future<Output = Completed>,
         E: FnMut(VolumesChanged),
     {
         let guard = RoundGuard {
@@ -178,15 +186,16 @@ impl Broadcaster {
     async fn compose_and_emit<C, CF, E>(&self, complete: &C, emit: &mut E)
     where
         C: Fn(Vec<LocationInfo>) -> CF,
-        CF: Future<Output = Vec<LocationInfo>>,
+        CF: Future<Output = Completed>,
         E: FnMut(VolumesChanged),
     {
         let (local, timed_out, discovery_pending) = self.local.lock_ignore_poison().local_part();
-        let data = complete(local).await;
+        let Completed { data, shortcuts } = complete(local).await;
         emit(VolumesChanged {
             data,
             timed_out,
             discovery_pending,
+            shortcuts,
         });
     }
 }

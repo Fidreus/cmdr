@@ -521,7 +521,7 @@ mod macos_fs_tests {
         std::fs::write(&plain, b"x").unwrap();
         assert_eq!(read_tags(&plain), Vec::<TagRef>::new());
 
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
     }
 
     /// Finder-fidelity: the tags Cmdr writes must be readable by macOS's OWN
@@ -588,7 +588,7 @@ mod macos_fs_tests {
             "macOS reads Cmdr's colorless Work tag: {names:?}"
         );
 
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
     }
 
     /// Guard: the bulk listing path must NOT read tags (that's the deferred
@@ -613,6 +613,6 @@ mod macos_fs_tests {
             "list_directory_core must not read tags (deferred to enrich_tags)"
         );
 
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
     }
 }

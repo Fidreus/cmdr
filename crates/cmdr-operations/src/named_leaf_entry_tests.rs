@@ -106,7 +106,11 @@ fn fixture(tag: &str) -> (TestDir, PathBuf, PathBuf) {
 
 fn assert_untouched(source: &std::path::Path, dest: &std::path::Path) {
     assert_eq!(std::fs::read(source).expect("the source stays"), b"payload");
-    assert_eq!(std::fs::read_dir(dest).expect("dest").count(), 0, "nothing landed");
+    assert_eq!(
+        cmdr_fs::dir_read::read_dir(dest).expect("dest").count(),
+        0,
+        "nothing landed"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

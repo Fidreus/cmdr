@@ -54,7 +54,7 @@ fn a_text_file_in_a_snapshot_reads_through_a_temp_that_is_gone_afterwards() {
     };
     assert_eq!(text.window.as_ref().unwrap().content, "line one\nline two\n");
 
-    let leftovers: Vec<_> = std::fs::read_dir(&*extract_dir)
+    let leftovers: Vec<_> = cmdr_fs::dir_read::read_dir(&*extract_dir)
         .expect("read the extract dir")
         .flatten()
         .map(|e| e.path())

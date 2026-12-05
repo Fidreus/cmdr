@@ -673,7 +673,7 @@ async fn a_trash_frees_its_preview_instead_of_waiting_on_it() {
 /// A Compress confirmed mid-scan awaits its preview instead of walking
 /// concurrently with it.
 ///
-/// The archive changeset planner runs its own `WalkDir` and never consumes a
+/// The archive changeset planner runs its own `dir_read::walk` and never consumes a
 /// cached result, so awaiting buys serialization, not reuse: today the
 /// frontend's scan-wait provides that serialization, and deleting it without
 /// threading `preview_id` through this route would put ⌥F5's sampling preview

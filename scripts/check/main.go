@@ -59,10 +59,13 @@ type cliFlags struct {
 	printNightly      bool   // print the pinned nightly toolchain (used by CI) and exit
 	printCargoModules bool   // print the pinned cargo-modules version (used by CI) and exit
 	printNextest      bool   // print the pinned cargo-nextest version (used by CI) and exit
+	printCargoFuzz    bool   // print the pinned cargo-fuzz version (used by CI) and exit
 	// print the CMDR_RUST_TEST_SCOPE value for the change since this ref ("-": paths on stdin) and exit
 	printRustTestScope string
 	// print the host cargo lanes' package selection and features (`HostCargoLaneArgs`) and exit
 	printHostCargoArgs bool
+	// print the test build of the app's executable (for the macOS framework floor in CI) and exit
+	printDesktopTestBinary bool
 	// ensure the E2E binary is built from the current tree, print its path, and exit
 	ensureE2EBinary bool
 }
@@ -322,8 +325,10 @@ func parseFlags(args []string) (*cliFlags, error) {
 		printNightly      = fs.Bool("print-nightly", false, "Print the pinned nightly toolchain cargo-udeps runs on, and exit")
 		printCargoModules = fs.Bool("print-cargo-modules-version", false, "Print the pinned cargo-modules version module-cycles runs on, and exit")
 		printNextest      = fs.Bool("print-nextest-version", false, "Print the pinned cargo-nextest version the test lanes run on, and exit")
+		printCargoFuzz    = fs.Bool("print-cargo-fuzz-version", false, "Print the pinned cargo-fuzz version the fuzz lane runs on, and exit")
 		printRustScope    = fs.String("print-rust-test-scope", "", "Print the Rust test scope (CMDR_RUST_TEST_SCOPE) for the change since this ref, or for the paths on stdin with -, and exit")
 		printHostArgs     = fs.Bool("print-host-cargo-args", false, "Print the package selection and features every host cargo lane passes, one argument per line, and exit")
+		printTestBinary   = fs.Bool("print-desktop-test-binary", false, "Print the path of the Rust test lane's build of the app executable (nothing when CMDR_RUST_TEST_SCOPE selects no crate), and exit")
 		ensureE2E         = fs.Bool("ensure-e2e-binary", false, "Build the E2E binary unless the one on disk matches this tree, print its path, and exit")
 		help              = fs.Bool("help", false, "Show help message")
 		h                 = fs.Bool("h", false, "Show help message")
@@ -377,8 +382,11 @@ func parseFlags(args []string) (*cliFlags, error) {
 		printNightly:       *printNightly,
 		printCargoModules:  *printCargoModules,
 		printNextest:       *printNextest,
+		printCargoFuzz:     *printCargoFuzz,
 		printRustTestScope: *printRustScope,
 		printHostCargoArgs: *printHostArgs,
+
+		printDesktopTestBinary: *printTestBinary,
 
 		ensureE2EBinary: *ensureE2E,
 	}
@@ -705,8 +713,10 @@ func showUsage() {
 	fmt.Println("    --print-nightly          Print the pinned nightly toolchain cargo-udeps runs on, and exit")
 	fmt.Println("    --print-cargo-modules-version  Print the pinned cargo-modules version module-cycles runs on, and exit")
 	fmt.Println("    --print-nextest-version  Print the pinned cargo-nextest version the test lanes run on, and exit")
+	fmt.Println("    --print-cargo-fuzz-version  Print the pinned cargo-fuzz version the fuzz lane runs on, and exit")
 	fmt.Println("    --print-rust-test-scope REF  Print which crates' Rust tests the change since REF can affect (- reads paths from stdin), and exit")
 	fmt.Println("    --print-host-cargo-args  Print the package selection and features every host cargo lane passes, one per line, and exit")
+	fmt.Println("    --print-desktop-test-binary  Print the Rust test lane's build of the app executable (empty if the scope selects no crate), and exit")
 	fmt.Println("    --ensure-e2e-binary     Build the E2E binary unless the one on disk matches this tree, print its path, and exit")
 	fmt.Println("    -h, --help               Show this help message")
 	fmt.Println()
@@ -781,18 +791,4 @@ func showUsage() {
 			fmt.Printf("    - %s\n", id)
 		}
 	}
-}
-
-// pinToPrint answers the `--print-*` flags that let CI install the exact tool
-// version a check pins, without duplicating the version in a workflow file.
-func pinToPrint(flags *cliFlags) (string, bool) {
-	switch {
-	case flags.printNightly:
-		return checks.NightlyToolchain(), true // cargo-udeps's nightly
-	case flags.printCargoModules:
-		return checks.CargoModulesVersion(), true // module-cycles's cargo-modules
-	case flags.printNextest:
-		return checks.NextestVersion, true // every nextest lane's cargo-nextest
-	}
-	return "", false
 }

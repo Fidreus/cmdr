@@ -37,7 +37,7 @@ use cmdr_sftp::SftpConnectionParams;
 // Every core lives below `commands` (`saved_servers`), where Ask Cmdr reads and saves too.
 use crate::saved_servers::{
     SavedEntry, nfs_places, outcome_from_s3, outcome_from_sftp, outcome_from_webdav, save_edit, save_target,
-    saved_by_id, smb_hosts, target_ids, webdav_params,
+    saved_by_id, set_pinned, smb_hosts, target_ids, webdav_params,
 };
 pub use crate::saved_servers::{SavedPlaceRefusal, ServerConnectOutcome};
 use crate::saved_servers::{SavedServer, ServerTarget};
@@ -109,6 +109,19 @@ pub async fn connect_saved_place(
     username: Option<String>,
 ) -> Result<ServerConnectOutcome, SavedPlaceRefusal> {
     crate::saved_servers::connect_saved_place(&volume_id, &attempt_id, secret, username).await
+}
+
+/// The volume id of the saved NFS place an OS-mounted share comes from, or `None`
+/// when nothing saved matches (`nfs_known_places::saved_place_for_mount`), for the
+/// NFS server-refusal screen's "Connect through Servers": a match opens that place
+/// through Cmdr's own client, a miss opens the add sheet. Reads the store only,
+/// ❌ never the wire.
+#[tauri::command]
+#[specta::specta]
+pub async fn saved_nfs_place_for_mount(
+    mounted_from: cmdr_fs::volume::friendly_error::NfsMountSource,
+) -> Option<String> {
+    nfs_known_places::saved_place_for_mount(&mounted_from).map(|place| place.volume_id())
 }
 
 /// Dials a server the user just typed, in add mode.
@@ -254,16 +267,7 @@ pub fn set_place_pinned(volume_id: String, pinned: bool) -> bool {
 
 /// The body of [`set_place_pinned`], so a cell can call it without a `String`.
 fn set_place_pinned_inner(volume_id: &str, pinned: bool) -> bool {
-    let Some(saved) = saved_by_id(volume_id) else {
-        return false;
-    };
-    let moved = match saved {
-        SavedEntry::Sftp(entry) => sftp_known_servers::set_pinned(&entry.host, entry.port, &entry.username, pinned),
-        SavedEntry::Webdav(entry) => webdav_known_servers::set_pinned(&entry.url, &entry.username, pinned),
-        SavedEntry::S3(_) => s3_known_places::set_pinned(volume_id, pinned),
-        SavedEntry::Nfs(_) => nfs_known_places::set_pinned(volume_id, pinned),
-        SavedEntry::Smb(_) => known_shares::set_share_pinned(volume_id, pinned),
-    };
+    let moved = set_pinned(volume_id, pinned);
     if moved {
         crate::volume_broadcast::emit_volumes_changed();
     }
@@ -345,6 +349,7 @@ pub async fn forget_server(id: String) -> bool {
             // mounted, so there's no pane to send home and no session to drop.
             let forgotten = known_shares::forget_rows(std::slice::from_ref(&row)) > 0;
             if forgotten {
+                crate::favorites::store::forget_volume_letters(std::slice::from_ref(&id));
                 crate::volume_broadcast::emit_volumes_changed();
             }
             return forgotten;
@@ -353,6 +358,8 @@ pub async fn forget_server(id: String) -> bool {
     if !forgotten {
         return false;
     }
+    // A forgotten place's picker letter goes with it (`favorites/DETAILS.md` § Picker letters).
+    crate::favorites::store::forget_volume_letters(std::slice::from_ref(&id));
     crate::volume_broadcast::emit_volume_gone(&id, root.as_deref().unwrap_or_default());
     // ❗ AFTER the gone event: the wiring requests its own `volumes-changed`, so
     // disconnecting first would put the republish ahead of the redirect.
@@ -657,6 +664,18 @@ pub fn forget_saved_smb_host(id: String, app: tauri::AppHandle) -> bool {
     let rows = known_shares::forget_rows(&group.rows);
     let forgotten = manual || rows > 0;
     if forgotten {
+        // The host's and every saved share's picker letters go with them
+        // (`favorites/DETAILS.md` § Picker letters).
+        let gone: Vec<String> = std::iter::once(id.clone())
+            .chain(
+                group
+                    .rows
+                    .iter()
+                    .filter(|row| row.is_share())
+                    .map(known_shares::place_id),
+            )
+            .collect();
+        crate::favorites::store::forget_volume_letters(&gone);
         crate::volume_broadcast::emit_volumes_changed();
     }
     forgotten

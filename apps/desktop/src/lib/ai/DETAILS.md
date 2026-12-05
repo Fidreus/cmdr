@@ -57,7 +57,8 @@ The backend refuses every LLM request, model download, and server start the MDM 
 
 `ai.provider`, `ai.cloudProvider`, `ai.cloudProviderConfigs`, and `ai.localContextSize` are defined in
 `settings-registry.ts`. The main layout calls `configureAi(...)` after `initSettingsApplier()` to push config to the
-backend (the API key is fetched separately from the OS secret store).
+backend (the API key and a custom endpoint's headers are read by the backend from the OS secret store; they never ride
+the push).
 
 The settings-applier listens for `ai.provider` / `ai.cloudProvider` / `ai.cloudProviderConfigs` changes and pushes fresh
 config to Rust via `lib/settings/ai-config.ts::pushConfigToBackend()`.

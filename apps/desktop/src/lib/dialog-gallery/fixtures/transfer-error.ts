@@ -442,6 +442,7 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
         {
           path: '/Volumes/archive/documents/reports/2026-annual-report',
           keptAt: '/Volumes/archive/documents/reports/2026-annual-report (recovered)',
+          reason: 'folderTookName',
         },
       ],
     },
@@ -522,6 +523,14 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
       type: 'archive_missing_part',
       path: '/Users/test_user_11/Downloads/test-backup.part1.rar/spanning.bin',
       part: 'test-backup.part2.rar',
+    },
+  },
+  archive_entry_damaged: {
+    operationType: 'copy',
+    error: {
+      type: 'archive_entry_damaged',
+      path: '/Users/test_user_11/Downloads/test-album.zip/03 Track.flac',
+      message: 'Deflate: Failed to decompress due to invalid data.',
     },
   },
 }

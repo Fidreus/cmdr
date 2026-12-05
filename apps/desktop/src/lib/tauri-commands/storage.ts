@@ -24,17 +24,23 @@ const log = getAppLogger('storage')
 /** Default volume ID for the root filesystem */
 export const DEFAULT_VOLUME_ID = 'root'
 
+/** The volume list plus the location picker's letters by row id (`src-tauri/src/favorites/letters.rs`). */
+export interface VolumeListing extends TimedOut<VolumeInfo[]> {
+  shortcuts: Record<string, string>
+}
+
 /**
- * Lists all mounted volumes.
+ * Lists all mounted volumes, plus the picker's letters.
  * Available on macOS and Linux.
  * @returns Array of VolumeInfo objects, sorted with root first
  */
-export async function listVolumes(): Promise<TimedOut<VolumeInfo[]>> {
+export async function listVolumes(): Promise<VolumeListing> {
   try {
-    return (await commands.listVolumes()) as TimedOut<VolumeInfo[]>
+    const listed = await commands.listVolumes()
+    return { data: listed.data as VolumeInfo[], timedOut: listed.timedOut, shortcuts: listed.shortcuts }
   } catch {
     // Command not available (non-macOS) - return empty array
-    return { data: [], timedOut: false }
+    return { data: [], timedOut: false, shortcuts: {} }
   }
 }
 
@@ -187,6 +193,8 @@ export interface VolumesChangedPayload {
    * another event follows. Like `timedOut`, don't retire anything by its absence.
    */
   discoveryPending: boolean
+  /** The location picker's letters by row id: `fav-<id>` for a favorite, the volume id otherwise. */
+  shortcuts: Record<string, string>
 }
 
 /**

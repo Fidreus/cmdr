@@ -63,7 +63,7 @@ use std::sync::Mutex;
 use super::super::super::conflict::ApplyToAll;
 use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::state::WriteOperationState;
-use super::super::super::types::{RecoveredOriginal, VolumeCopyConfig, WriteOperationError};
+use super::super::super::types::{VolumeCopyConfig, WriteOperationError};
 use super::super::dest_name_index::{DestLookup, DestNameIndex};
 use super::super::volume_outage::{OutageFailure, through_outages};
 use super::conflict::{ResolvedConflict, resolve_volume_conflict};
@@ -641,9 +641,9 @@ async fn rename_replacing(
             let Some(displaced) = displaced else { return Err(cause) };
             Err(match displaced.restore(ctx.volume).await {
                 None => cause,
-                Some(kept_at) => WriteOperationError::OriginalsKeptAside {
+                Some(kept) => WriteOperationError::OriginalsKeptAside {
                     cause: Box::new(cause),
-                    recovered: vec![RecoveredOriginal::new(target, &kept_at)],
+                    recovered: vec![kept.of(target)],
                 },
             })
         }

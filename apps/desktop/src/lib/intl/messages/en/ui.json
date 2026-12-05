@@ -161,7 +161,8 @@
   },
   "ui.toast.onceNote": "You’ll only see this once.",
   "@ui.toast.onceNote": {
-    "description": "Small gray note inside a one-time notification toast (a tip or explainer Cmdr shows only the first time something happens), just above its buttons, or at the bottom when it has none. It tells the user this toast never comes back, however they close it, so they read it now. \"this\" refers to the toast itself. Keep it short and friendly."
+    "description": "Small gray note inside a one-time notification toast (a tip or explainer Cmdr shows only the first time something happens), just above its buttons, or at the bottom when it has none. It tells the user this toast never comes back, however they close it, so they read it now. \"this\" refers to the toast itself. Keep it short and friendly.",
+    "screenshot": "quick-filter-intro.png"
   },
   "ui.toast.age": "{durationText} ago",
   "@ui.toast.age": {
@@ -176,7 +177,9 @@
     "placeholders": {
       "countText": "how many files, already formatted for display (for example 1,234)",
       "count": "the same number of files (drives the singular/plural form of the noun)"
-    }
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "ui.loadingIcon.loaded": "Loaded {countText} {count, plural, one {file} other {files}}…",
   "@ui.loadingIcon.loaded": {
@@ -208,12 +211,14 @@
   },
   "ui.loadingIcon.openingFolder": "Opening folder…",
   "@ui.loadingIcon.openingFolder": {
-    "description": "Loading message shown briefly while a folder is being opened, before its entries start arriving."
+    "description": "Loading message shown briefly while a folder is being opened, before its entries start arriving.",
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "ui.loadingIcon.loading": "Loading…",
   "@ui.loadingIcon.loading": {
     "description": "Generic loading message shown centered in a pane while content is being fetched.",
-    "screenshot": "listing-stalled.png",
+    "screenshot": "servers-hub.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "ui.loadingIcon.cancelHint": "Press <key></key> to cancel and go back",
@@ -222,7 +227,7 @@
     "placeholders": {
       "key": "position of the inline Esc key pill (a styled chip the app fills in); keep the empty wrapper tag"
     },
-    "screenshot": "listing-stalled.png",
+    "screenshot": "servers-hub.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "ui.numberInput.decrease": "Decrease {label}",

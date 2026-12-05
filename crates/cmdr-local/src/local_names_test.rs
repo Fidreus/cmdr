@@ -198,7 +198,7 @@ mod win32_tests {
 
     /// The names in `dir` as the OS lists them, sorted, each with its byte count.
     fn on_disk(dir: &Path) -> Vec<(OsString, u64)> {
-        let mut names: Vec<(OsString, u64)> = std::fs::read_dir(dir)
+        let mut names: Vec<(OsString, u64)> = cmdr_fs::dir_read::read_dir(dir)
             .expect("the folder lists")
             .map(|entry| {
                 let entry = entry.expect("an entry");

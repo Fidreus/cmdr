@@ -1,0 +1,87 @@
+name: Renovate finisher sweep
+
+# Daily (and on demand, from `main` only): every open Renovate PR whose head is still Renovate's own
+# commit and whose `CI OK` isn't green gets Renovate's "rebase/retry" box ticked, unless a push run
+# of `renovate-finisher.yml` already finished that head or is finishing it. Renovate then rebases
+# the branch onto `main` and pushes, and the push-triggered finisher runs `main`'s current fixers on
+# it. That's how a finisher fix that lands reaches the PRs it would have saved (#1599 sat red on a
+# refusal the fix had since allowed). `docs/guides/update-dependencies.md` § The Renovate finisher.
+#
+# ❌ Never call `renovate-finisher-run.yml` from here: this runs in `main`'s context, and that run
+# executes code the bump brought in, which could poison `main`'s Actions cache (CodeQL
+# `actions/cache-poisoning/poisonable-step`). This workflow checks out and runs no repo code; it
+# only reads PRs and checks and edits a PR body.
+
+on:
+  schedule:
+    - cron: '41 6 * * *' # 06:41 UTC daily, off the hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A manual sweep replaces a scheduled one still going.
+concurrency:
+  group: renovate-finisher-sweep
+  cancel-in-progress: true
+
+jobs:
+  sweep:
+    name: Ask Renovate to retry the red heads
+    # Only from `main`, so a dispatch on another branch can't run that branch's copy.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # each head's commit author
+      pull-requests: write # read the open Renovate PRs, and tick a PR body's rebase/retry box
+      checks: read # each head's `CI OK`
+      actions: read # each head's push-triggered finisher runs
+    steps:
+      - name: Tick rebase/retry on each red head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RENOVATE_EMAIL: 29139614+renovate[bot]@users.noreply.github.com
+        run: |
+          unticked='- [ ] <!-- rebase-check -->'
+          ticked='- [x] <!-- rebase-check -->'
+          prs=$(gh pr list -R "$REPO" --author app/renovate --state open --limit 200 \
+            --json number,headRefName,headRefOid,isCrossRepository)
+          while IFS=$'\t' read -r number branch sha; do
+            if [[ "$branch" != renovate/* ]]; then
+              echo "#$number: $branch isn't a renovate/ branch; skipping."
+              continue
+            fi
+            email=$(gh api "repos/$REPO/commits/$sha" --jq .commit.author.email)
+            if [[ "$email" != "$RENOVATE_EMAIL" ]]; then
+              echo "#$number: the head $sha isn't Renovate's own commit (the finisher's or a person's); skipping."
+              continue
+            fi
+            ci=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=CI%20OK&filter=latest" \
+              --jq '[.check_runs[] | .conclusion // .status] | first // "missing"')
+            if [[ "$ci" == "success" ]]; then
+              echo "#$number: CI OK is green on $sha; nothing to finish."
+              continue
+            fi
+            # A push run that succeeded found nothing stale (a commit would have moved the head),
+            # so a retry can't help; one still going will finish it.
+            if gh api "repos/$REPO/actions/workflows/renovate-finisher.yml/runs?head_sha=$sha&event=push" \
+              --jq '[.workflow_runs[] | .conclusion // .status]' |
+              jq -e 'any(.[]; . == "success" or . == "queued" or . == "in_progress" or . == "waiting" or . == "pending" or . == "requested")' >/dev/null; then
+              echo "#$number: a push run already finished $sha or is finishing it; skipping."
+              continue
+            fi
+            body=$(gh api "repos/$REPO/pulls/$number" --jq .body)
+            if grep -qF -- "$ticked" <<<"$body"; then
+              echo "#$number: rebase/retry is already ticked; Renovate hasn't got to it yet."
+              continue
+            fi
+            if ! grep -qF -- "$unticked" <<<"$body"; then
+              echo "::warning::#$number: CI OK is $ci on $sha, but its body has no rebase/retry box to tick."
+              continue
+            fi
+            jq -n --arg body "${body/"$unticked"/"$ticked"}" '{body: $body}' >"$RUNNER_TEMP/body.json"
+            gh api -X PATCH "repos/$REPO/pulls/$number" --input "$RUNNER_TEMP/body.json" >/dev/null
+            echo "#$number: CI OK is $ci on $sha and no push run finished it; ticked rebase/retry."
+          done < <(jq -r '.[] | select(.isCrossRepository | not) | [.number, .headRefName, .headRefOid] | @tsv' <<<"$prs")

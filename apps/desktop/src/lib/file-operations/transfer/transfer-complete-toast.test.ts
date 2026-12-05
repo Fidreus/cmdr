@@ -606,39 +606,37 @@ describe('composeTrashRefusedToast', () => {
   it('names how many items stayed behind on Windows, naming the Recycle Bin', () => {
     onTestFinished(withPlatform('windows'))
     expect(composeTrashRefusedToast({ itemCount: 1, reason: 'notPermitted' })).toBe(
-      'Windows wouldn’t let Cmdr touch 1 of the items you picked.',
+      'Windows wouldn’t let Cmdr touch 1 item.',
     )
     expect(composeTrashRefusedToast({ itemCount: 3, reason: 'noTrashForVolume' })).toBe(
-      'Windows couldn’t find a Recycle Bin for 3 of the items you picked.',
+      'Windows couldn’t find a Recycle Bin for 3 items.',
     )
     expect(composeTrashRefusedToast({ itemCount: 2, reason: 'other' })).toBe(
-      'Windows wouldn’t move 2 of the items you picked to the Recycle Bin.',
+      'Windows wouldn’t move 2 items to the Recycle Bin.',
     )
   })
 
   it('names how many items stayed behind on Linux, with Cmdr as the subject', () => {
     onTestFinished(withPlatform('linux'))
     expect(composeTrashRefusedToast({ itemCount: 1, reason: 'notPermitted' })).toBe(
-      'Cmdr wasn’t allowed to touch 1 of the items you picked.',
+      'Cmdr wasn’t allowed to touch 1 item.',
     )
     expect(composeTrashRefusedToast({ itemCount: 3, reason: 'noTrashForVolume' })).toBe(
-      'Cmdr couldn’t find a trash for 3 of the items you picked.',
+      'Cmdr couldn’t find a trash for 3 items.',
     )
-    expect(composeTrashRefusedToast({ itemCount: 2, reason: 'other' })).toBe(
-      'Cmdr couldn’t move 2 of the items you picked to the trash.',
-    )
+    expect(composeTrashRefusedToast({ itemCount: 2, reason: 'other' })).toBe('Cmdr couldn’t move 2 items to the trash.')
   })
 
   it('names how many items stayed behind, worded by the reason', () => {
     onTestFinished(withPlatform('macos'))
     expect(composeTrashRefusedToast({ itemCount: 1, reason: 'notPermitted' })).toBe(
-      'macOS wouldn’t let Cmdr touch 1 of the items you picked.',
+      'macOS wouldn’t let Cmdr touch 1 item.',
     )
     expect(composeTrashRefusedToast({ itemCount: 3, reason: 'noTrashForVolume' })).toBe(
-      'macOS couldn’t find a trash for 3 of the items you picked.',
+      'macOS couldn’t find a trash for 3 items.',
     )
     expect(composeTrashRefusedToast({ itemCount: 2, reason: 'other' })).toBe(
-      'macOS wouldn’t move 2 of the items you picked to the trash.',
+      'macOS wouldn’t move 2 items to the trash.',
     )
   })
 

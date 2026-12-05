@@ -62,13 +62,13 @@ fn build_dispatch_for_test(rust_log: Option<&str>, file_chain_enabled: bool, col
         stdout_chain = stdout_chain.level_for(module, level);
     }
 
-    let mut root = root_dispatch().chain(stdout_chain);
+    let mut chains = fern::Dispatch::new().chain(stdout_chain);
 
     if file_chain_enabled {
-        root = root.chain(file_chain(Box::new(SharedBufferWriter(file_buf.clone()))));
+        chains = chains.chain(file_chain(Box::new(SharedBufferWriter(file_buf.clone()))));
     }
 
-    let (filter, logger) = root.into_log();
+    let (filter, logger) = guarded_root(chains).into_log();
     TestDispatch {
         filter,
         logger,
@@ -170,6 +170,32 @@ fn mdns_sd_debug_stays_out_of_the_file() {
     let f = buf_to_string(&d.file);
     assert!(!f.contains("mdns-debug-dump"), "{f}");
     assert!(f.contains("mdns-warning"), "{f}");
+}
+
+/// `genai`'s adapter streamers log a failed stream's raw body, which a header-echoing gateway fills
+/// with the key and custom header values. Cmdr logs its own scrubbed copy, so theirs reach nothing.
+#[test]
+fn no_genai_streamer_line_reaches_either_chain() {
+    let _g = test_lock();
+    let d = build_dispatch_for_test(Some("trace"), true, false);
+    for target in [
+        "genai::adapter::adapters::openai::streamer",
+        "genai::adapter::adapters::anthropic::streamer",
+        "genai::adapter::adapters::openai_resp::streamer",
+    ] {
+        dispatch(&*d.logger, log::Level::Error, target, "a-reflected-secret");
+    }
+    // genai's other lines (an unsupported parameter it didn't send) still reach the log.
+    dispatch(
+        &*d.logger,
+        log::Level::Warn,
+        "genai::adapter::adapters::openai_resp::adapter_impl",
+        "genai-kept",
+    );
+    for (chain, text) in [("terminal", buf_to_string(&d.stdout)), ("file", buf_to_string(&d.file))] {
+        assert!(!text.contains("a-reflected-secret"), "{chain}: {text:?}");
+        assert!(text.contains("genai-kept"), "{chain}: {text:?}");
+    }
 }
 
 /// `rmcp` logs a request's arguments at Debug, so an `unlock` password would land in the file and in

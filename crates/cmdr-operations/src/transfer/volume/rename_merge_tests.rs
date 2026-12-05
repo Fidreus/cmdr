@@ -391,6 +391,65 @@ async fn move_into_own_descendant_is_rejected() {
     assert!(exists(root, "A/file.txt"), "source untouched on a rejected move");
 }
 
+/// The same guard fails CLOSED on a move too (#1693): a folder probe that
+/// errors never reads as "not a folder", so `/A` never moves into `/A/sub`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn move_into_own_descendant_refuses_when_the_folder_probe_fails() {
+    use super::faulty_volume::{FaultyOp, FaultyVolume};
+    use cmdr_fs::app_path;
+    use cmdr_fs::volume::{InMemoryVolume, VolumeError};
+    let engine = TestOperations::new();
+    let inner = Arc::new(InMemoryVolume::new("V").with_space_info(10_000_000, 10_000_000));
+    inner.create_directory(app_path!("/A")).await.unwrap();
+    inner.create_directory(app_path!("/A/sub")).await.unwrap();
+    inner.create_file(app_path!("/A/file.txt"), b"x").await.unwrap();
+    let faulty = FaultyVolume::wrapping(Arc::clone(&inner))
+        .failing_call(
+            FaultyOp::IsDirectory,
+            1,
+            VolumeError::PermissionDenied {
+                path: "/A".into(),
+                raw_os_error: None,
+            },
+        )
+        .arc();
+    let volume: Arc<dyn Volume> = faulty.clone();
+
+    let events = Arc::new(CollectorEventSink::new());
+    let state = make_state(&engine);
+    let result = tokio::time::timeout(
+        Duration::from_secs(5),
+        move_within_same_volume_with_progress(
+            events.clone(),
+            "op-dest-inside-probe-fails",
+            &state,
+            Arc::clone(&volume),
+            &[PathBuf::from("/A")],
+            Path::new("/A/sub"),
+            &VolumeCopyConfig::default(),
+        ),
+    )
+    .await
+    .expect("the move settles");
+
+    assert!(
+        faulty.fault_fired(FaultyOp::IsDirectory),
+        "the guard's probe met the fault"
+    );
+    assert!(
+        matches!(result, Err(WriteOperationError::PermissionDenied { .. })),
+        "expected the probe's PermissionDenied, got {result:?}",
+    );
+    assert!(
+        inner.get_metadata(app_path!("/A/file.txt")).await.is_ok(),
+        "source untouched"
+    );
+    assert!(
+        inner.get_metadata(app_path!("/A/sub/A")).await.is_err(),
+        "nothing moved inside"
+    );
+}
+
 // ============================================================================
 // Symlinks moved as opaque entries
 // ============================================================================

@@ -35,7 +35,7 @@ async fn answering_server() -> MockServer {
 }
 
 fn remote_backend(server: &MockServer) -> AiBackend {
-    AiBackend::remote("test-key".into(), format!("{}/v1", server.uri()), "gpt-4o-mini".into())
+    AiBackend::remote_for_tests("test-key".into(), format!("{}/v1", server.uri()), "gpt-4o-mini".into())
 }
 
 fn hosts(entries: &[&str]) -> ManagedPolicy {

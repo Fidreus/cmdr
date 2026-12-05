@@ -244,7 +244,10 @@ These are reporter gates, not release-pipeline behavior.
 - App uptime, thread count.
 - Panic message (`panicMessage`) and thread name (`threadName`). The hook stores them through `sanitize_panic_message`
   / `sanitize_thread_name` (the shared `crate::redact` pipeline, then a 2,000-char / 100-char cap; a byte-index cut
-  would panic inside the hook). Delivery re-redacts both with the report's context and re-caps. `None` for signal
+  would panic inside the hook). The thread name is `std`'s, else the OS's (`report_thread_name`, via
+  `platform::os_thread_name`: `pthread_getname_np` on macOS and Linux, `None` on Windows), so a panic on a thread Rust
+  didn't name (a dispatch queue's worker carries its label) still says
+  where it ran. Delivery re-redacts both with the report's context and re-caps. `None` for signal
   crashes, which carry no payload. Paths matter here because `unwrap()` on an `io::Error` embeds the file path in the
   panic message. The cap exists because the ingestion endpoint rejects a report body over 64 KB, so an
   uncapped `assert_eq!` dump would cost the whole report. Redaction catches paths and identities, not arbitrary words
@@ -600,10 +603,39 @@ their own they can't be compared between two launches, let alone two users. `ima
   `-l 0x100000000` and the offset plus `0x100000000` (`-l 0` with the bare offset resolves nothing). Turning on `debug = true` for real dSYMs costs longer builds, hundreds of MB per release to retain, and a
   change to the signed/notarized release pipeline, all to add line numbers.
 - **Scope check before investing in any of that.** The panic path already carries real function names (the hook captures
-  `std::backtrace`), so symbols only matter for the SIGSEGV/SIGBUS/SIGABRT path, and only for frames in our own compiled
+  `std::backtrace`, or reads the running image's own symbol table when the file is stale: § Stale binary on disk), so
+  symbols only matter for the SIGSEGV/SIGBUS/SIGABRT path, and only for frames in our own compiled
   code. Native crashes commonly land almost entirely in system frameworks, where our symbols wouldn't help either way:
   the WebKit teardown crash in `docs/notes/child-window-close-webkit-crash.md` had ~23 WebKit/AppKit frames and only
   event-loop boilerplate of ours. For those, macOS's own `.ips` is the better tool.
+
+## Stale binary on disk
+
+`std::backtrace` names frames by reading the executable FILE (`backtrace-rs`'s gimli backend mmaps it, then searches its
+symbol table). A silent update replaces `Cmdr.app` on disk while the old process keeps running until relaunch, so a panic
+in that window got every frame named from the NEW build: plausible names, all wrong. CRASH-6AUVK (0.62.0, macOS 27.0.1,
+2026-12-05) blamed `media_index_find_similar` and `reqwest` for an `NSOpenPanel` panic; 0.62.0's `lang_start_internal`
+address lands exactly on `ConnectingTcpRemote::poll` in 0.63.0's binary (verified with `nm -n` on both releases'
+`aarch64.app.tar.gz`, 2026-12-05). Only frames near the start of `__TEXT` (`_main`, `lang_start`) stayed right.
+
+- **The check**: `platform/macos.rs::stale_image_frames` compares the running image's `LC_UUID` (read from its mach
+  header in memory) with the file's (`current_exe`, the slice for our CPU in a universal binary). Equal, or no running
+  UUID: `None`, and the hook keeps `std`'s names. Different or unreadable: the hook walks the stack itself (`backtrace()`
+  from execinfo) and names each frame in our image from the symbol table dyld keeps mapped in `__LINKEDIT`
+  (`platform/macho.rs`, demangled with `rustc-demangle`). A frame with no symbol renders as `Cmdr+0x…`, a system frame
+  bare, as on the signal path.
+- **Why names, not bare offsets**: the server's `top_function` skips panic machinery and picks the first `cmdr_lib::`
+  frame by NAME, and the hook's own frames are in our image too, so offsets alone would group every stale-binary panic
+  as `unknown`.
+- **Why not always the in-memory table**: it's the rare path, and `std`'s names are what every existing crash group is
+  keyed on. Behavior only changes when the file provably isn't this image.
+- **Same window, other symptom**: AppKit's out-of-process panels can refuse a process whose bundle was replaced, which is
+  what CRASH-6AUVK itself was (`+[NSOpenPanel openPanel]` returned nil; rfd issue #111 has the same repro). Our own
+  picker handles nil (`file_system/DETAILS.md` § Open with), and so does `tauri-plugin-dialog`'s `rfd` through our
+  vendored copy (`vendor/rfd/CMDR-PATCH.md`, Change 2).
+- **Known gap**: Linux and Windows keep `std`'s names. A Linux package upgrade can replace the binary the same way; it'd
+  need the ELF build id compared the same way.
+- **Tested** by `macho_tests.rs`, end to end: a copy of the test binary replaces its own file, then names its frames.
 
 ## What we never send
 

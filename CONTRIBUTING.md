@@ -137,14 +137,14 @@ mirror the maintainer's setup, whether you use Claude Code, Codex, or something 
 
 ### MCP servers
 
-`.mcp.json` lists three, and Claude Code picks them up from there:
-
-- **`cmdr-dev`** (`http://127.0.0.1:19225/mcp`) and **`cmdr-prod`** (`http://127.0.0.1:19224/mcp`): Cmdr's own MCP
-  server inside a running dev or prod build, for driving the app and reading its state. Every request needs a bearer
-  token: start Cmdr with `CMDR_MCP_TOKEN` exported and send it as `Authorization: Bearer <token>`. Details:
-  `docs/tooling/mcp.md` § Authentication.
-- **`tauri`**: [MCP Server Tauri](https://github.com/hypothesi/mcp-server-tauri), for screenshots, clicks, the DOM, and
-  front-end logs. For `claude-code`, `cursor`, `vscode`, or `windsurf`, there's autoconfig:
+- **Cmdr's own MCP server**, inside a running dev or prod build, drives the app and reads its state. `.mcp.json` doesn't
+  list it, because its port and bearer token change on every launch. `./scripts/mcp-call.sh` finds both by itself. To
+  wire it into your client instead, start Cmdr with `CMDR_MCP_TOKEN` exported (that fixes the token) and send it as
+  `Authorization: Bearer <token>` to the port in the data dir's `mcp.port`. Details: `docs/tooling/mcp.md` §
+  Authentication.
+- **`tauri`**, which `.mcp.json` lists and Claude Code picks up from there:
+  [MCP Server Tauri](https://github.com/hypothesi/mcp-server-tauri), for screenshots, clicks, the DOM, and front-end
+  logs. For `claude-code`, `cursor`, `vscode`, or `windsurf`, there's autoconfig:
   `npx -y install-mcp @hypothesi/tauri-mcp-server --client <your-client>`.
 
 Codex reads MCP servers from TOML instead: put this in `~/.codex/config.toml`, or in a project `.codex/config.toml`

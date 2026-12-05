@@ -189,7 +189,7 @@ fn a_batch_past_the_folder_cap_reports_the_cap_and_no_more() {
 #[test]
 fn every_live_loop_owns_a_real_activity_tap() {
     fn collect(dir: &std::path::Path, prefix: &str, out: &mut Vec<(String, std::path::PathBuf)>) {
-        for entry in std::fs::read_dir(dir).expect("event_loop dir") {
+        for entry in cmdr_fs::dir_read::read_dir(dir).expect("event_loop dir") {
             let path = entry.expect("dir entry").path();
             let name = native_name(path.file_name().expect("filename")).into_owned();
             let rel = if prefix.is_empty() {

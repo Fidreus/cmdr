@@ -1925,7 +1925,9 @@
   "idle": {
     "chosen": "nicht mehr beschäftigt",
     "confidence": "high",
-    "sources": "catalog (indexing.enrich.pausedIdle)"
+    "sources": "catalog (indexing.enrich.pausedIdle)",
+    "accept": ["Leerlauf"],
+    "forms": "a device with no transfer → nicht mehr beschäftigt; the local AI model unused for a while → im Leerlauf"
   },
   "image": {
     "accept": ["Bilder"],
@@ -4651,9 +4653,9 @@
   },
   "usb-preferences": {
     "chosen": "USB-Einstellungen",
-    "confidence": "tentative",
-    "sources": "catalog (settings.fileOperations.mtpEnabled.description: Einstellungen > USB-Einstellungen); no pile source carries Android's strings",
-    "note": "Quote the label German Android shows on the phone; the path's first step is Android's Einstellungen app."
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-de/strings.xml (main, fetched 2026-12-03): usb_preference → USB-Einstellungen, usb_use_file_transfers → Dateiübertragung",
+    "note": "Quote the label German Android shows on the phone; the path's first step is Android's Einstellungen app. The USB mode is AOSP's Dateiübertragung; the OEM variant „Dateiübertragung / Android Auto“ isn't in AOSP (Google's Android Auto help forum and Xiaomi's de FAQ show it, tentative)."
   },
   "mac-os-extended": {
     "chosen": "Mac OS Extended",
@@ -4762,5 +4764,17 @@
     "forms": "without its location → ohne Aufnahmeort; camera details and location → die Kameraangaben und der Aufnahmeort",
     "confidence": "high",
     "sources": "catalog, three keys agree (ai.cloudConsent.aboutThis.lookInside, ai.cloudConsent.askCmdr.item.contents, aboutThis.verdict.given.cameraDetails); the pile's Location → Ort / Standort (Finder) is the file-place or device sense, so the photo's GPS place takes the photo word"
+  },
+  "http-header": {
+    "chosen": "Header",
+    "forms": "m., pl. Header: eigene Header; compounds hyphenate (Header-Name, Header-Wert)",
+    "avoid": [
+      {
+        "form": "Kopfzeile",
+        "why": "the page-header sense (a document's top line), not an HTTP header"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft terminology (de/microsoft-terminology/GERMAN.tbx: HTTP header → HTTP-Header; header → Header); git de (git.po: header → Header)"
   }
 }

@@ -94,6 +94,7 @@ fn restricted_window_settings_parse_set_values() {
     let json = r#"{
         "viewer.wordWrap": true,
         "viewer.showTextCursor": true,
+        "viewer.searchCaseSensitive": false,
         "fileViewer.suppressBinaryWarning": true,
         "appearance.textSize": 125,
         "appearance.appColor": "blue",
@@ -102,6 +103,7 @@ fn restricted_window_settings_parse_set_values() {
     let parsed = parse_restricted_window_settings(json);
     assert_eq!(parsed.viewer_word_wrap, Some(true));
     assert_eq!(parsed.viewer_show_text_cursor, Some(true));
+    assert_eq!(parsed.viewer_search_case_sensitive, Some(false));
     assert_eq!(parsed.file_viewer_suppress_binary_warning, Some(true));
     assert_eq!(parsed.appearance_text_size, Some(125.0));
     assert_eq!(parsed.appearance_app_color.as_deref(), Some("blue"));

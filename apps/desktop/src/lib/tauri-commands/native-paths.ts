@@ -86,7 +86,7 @@ export async function onAppPathDragDrop(handler: (event: AppPathDragDropEvent) =
   const deliver = (type: AppPathDragDropEvent['type'], next: () => Promise<AppPathDragDropEvent>) => {
     queue = queue
       .then(async () => {
-        handler(await next())
+        handler(withoutRepeats(await next()))
       })
       .catch((error: unknown) => {
         log.error('A drag-drop handler threw on a {type} event: {error}', { type, error })
@@ -129,6 +129,16 @@ function fromCmdrDropTarget(payload: NativeDragDrop): AppPathDragDropEvent {
   }
   if (payload.type === 'over') return { type: 'over', position: toCssPixels(payload.position) }
   return { type: 'leave' }
+}
+
+/**
+ * The event with each path named once, first appearance kept. Some apps' drags list a file
+ * twice (a mail app's did, cr#141), and the drop's dialog would count items the operation
+ * never lands: the write starts collapse repeats too (`cmdr-operations`' `distinct_sources`).
+ */
+function withoutRepeats(event: AppPathDragDropEvent): AppPathDragDropEvent {
+  if (event.type !== 'enter' && event.type !== 'drop') return event
+  return { ...event, paths: [...new Set(event.paths)] }
 }
 
 /** A broken bridge crosses nothing: every path counts as refused, so no native text slips by. */

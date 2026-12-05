@@ -89,13 +89,10 @@ func checkFuzzMutantRecord(rootDir string, r mutantRecord) []string {
 func runFuzzMutantCatcher(tree string, r mutantRecord) (mutantRun, error) {
 	_, target := r.kindAndName()
 	fuzzDir := filepath.Join(tree, "fuzz")
-	cargoFuzz := func(args ...string) *exec.Cmd {
-		// `-O -a`, like the fuzz lane, so a debug assertion counts here too.
-		cmd := exec.Command("cargo", append([]string{"+" + nightlyToolchain, "fuzz"}, args...)...)
-		cmd.Dir = fuzzDir
-		return cmd
-	}
-	if output, err := RunCommand(cargoFuzz("build", "-O", "-a", target), true); err != nil {
+	// Built as the fuzz lane builds it: `-O -a`, so a debug assertion counts here
+	// too, and a target's own `RUSTFLAGS` and target dir (fuzzTargetRustflags),
+	// inside the mirror's `fuzz/target/`.
+	if output, err := RunCommand(cargoFuzzTargetCmd(fuzzDir, "build", target), true); err != nil {
 		return mutantRun{}, fmt.Errorf("the target doesn't build\n%s", indentOutput(trimBuildNoise(output)))
 	}
 
@@ -104,7 +101,7 @@ func runFuzzMutantCatcher(tree string, r mutantRecord) (mutantRun, error) {
 		return mutantRun{}, err
 	}
 	defer cleanup()
-	output, err := RunCommand(cargoFuzz("run", "-O", "-a", target, input, "--", "-timeout=20"), true)
+	output, err := RunCommand(cargoFuzzTargetCmd(fuzzDir, "run", target, input, "--", "-timeout=20"), true)
 	// A red run saves its input under `artifacts/`; the record already has it.
 	_ = os.RemoveAll(filepath.Join(fuzzDir, "artifacts", target))
 	var exitErr *exec.ExitError

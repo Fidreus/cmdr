@@ -7,13 +7,36 @@
 //! holding their own copy. This module also owns reading/writing `ai-state.json` and
 //! the install-status / model-info facts derived from disk.
 
+use super::custom_headers::CloudCredentials;
 use super::extract::{LLAMA_SERVER_BINARY, REQUIRED_DYLIB};
 use super::{AiState, ModelInfo, get_default_model, get_model_by_id};
 use crate::ignore_poison::IgnorePoison;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Runtime};
+
+/// The server's lifecycle events, as the webviews hear them (`ai-starting`, `ai-server-ready`,
+/// `ai-server-down`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ServerEvent {
+    Starting,
+    Ready,
+    Down,
+}
+
+/// Sends a [`ServerEvent`] to the webviews. Built by `manager::init` around the app handle and
+/// carried in [`ManagerState::events`], so paths with no handle (a request's on-demand load, the
+/// idle watcher) can still announce.
+pub(super) type ServerEvents = Arc<dyn Fn(ServerEvent) + Send + Sync>;
+
+/// Sends `event` if anyone listens. Call it outside the `MANAGER` lock.
+pub(super) fn announce(events: Option<&ServerEvents>, event: ServerEvent) {
+    if let Some(events) = events {
+        // allowed-discarded-outcome: a `Fn(ServerEvent)` returns `()`; the check matched the name `events`
+        events(event);
+    }
+}
 
 /// Global manager state, accessible from Tauri commands.
 pub(super) static MANAGER: Mutex<Option<ManagerState>> = Mutex::new(None);
@@ -43,16 +66,38 @@ pub(super) struct ManagerState {
     /// stored under, and which model-list protocol and capability catalog apply
     /// (`model_capabilities`).
     pub(super) cloud_provider_id: String,
-    /// Cloud-AI provider API key (stored here so suggestions.rs can read without settings files)
-    pub(super) cloud_api_key: String,
+    /// Cloud-AI provider API key and custom headers, read from the OS secret store by
+    /// `configure_ai` (held here so every request path reads them without the store)
+    pub(super) cloud_credentials: CloudCredentials,
     /// Cloud-AI provider base URL (e.g. `https://api.openai.com/v1`, `https://api.anthropic.com/v1/`)
     pub(super) cloud_base_url: String,
     /// Cloud-AI provider model name (e.g. `gpt-4o-mini`, `claude-sonnet-5-5`, `gemini-2.5-flash`)
     pub(super) cloud_model: String,
-    /// Whether the selected cloud provider needs an API key. The frontend owns this fact
-    /// (`requiresApiKey` per provider preset); keyless endpoints (Ollama, LM Studio, a custom
-    /// OpenAI-compatible endpoint) set it `false` so an empty key isn't treated as "not configured".
+    /// Whether the selected cloud provider needs credentials. The frontend owns this fact
+    /// (`requiresApiKey` per provider preset); keyless endpoints (Ollama, LM Studio) set it `false`
+    /// so an empty key isn't treated as "not configured". A custom endpoint sets it `true`, and a
+    /// gateway's custom headers satisfy it without a key (`CloudCredentials::carries_secret`).
     pub(super) cloud_requires_api_key: bool,
+    /// `ai.localUnloadWhenIdle`: unload the model after [`super::on_demand::IDLE_UNLOAD_AFTER`]
+    /// without use. Off keeps it loaded from launch, as before the setting existed.
+    pub(super) unload_when_idle: bool,
+    /// The person pressed Stop. Nothing starts the server again until they press Start, switch
+    /// to another provider and back, or relaunch: a Stop never quietly undoes itself.
+    pub(super) manually_stopped: bool,
+    /// The last start didn't work (bad model file, crash on load). Sticky like a Stop, so a broken
+    /// model isn't relaunched (and reported) on every AI request; Start tries again.
+    pub(super) start_failed: bool,
+    /// AI requests using the local server right now (`on_demand::LocalLease`). A streaming reply
+    /// holds its lease until the stream drops, so it's never unloaded mid-answer.
+    pub(super) leases: u32,
+    /// When the server was last in use: the last lease's end, or the moment it became ready.
+    /// The idle clock runs from here.
+    pub(super) last_used: tokio::time::Instant,
+    /// Bumped on every change the lifecycle waits on (a start's end, a stop, a lease's end, the
+    /// setting): on-demand requests waiting for a load and the idle watcher re-decide on it.
+    pub(super) changes: tokio::sync::watch::Sender<()>,
+    /// Emits the server's lifecycle events to the webviews. Set by `init`; `None` in unit tests.
+    pub(super) events: Option<ServerEvents>,
 }
 
 const STATE_FILENAME: &str = "ai-state.json";
@@ -80,17 +125,18 @@ pub(super) fn new_manager_state(ai_dir: PathBuf, state: AiState) -> ManagerState
         provider: String::from("local"),
         context_size: DEFAULT_CONTEXT_SIZE,
         cloud_provider_id: String::new(),
-        cloud_api_key: String::new(),
+        cloud_credentials: CloudCredentials::default(),
         cloud_base_url: String::from("https://api.openai.com/v1"),
         cloud_model: String::from("gpt-4o-mini"),
         cloud_requires_api_key: false,
+        unload_when_idle: true,
+        manually_stopped: false,
+        start_failed: false,
+        leases: 0,
+        last_used: tokio::time::Instant::now(),
+        changes: tokio::sync::watch::Sender::new(()),
+        events: None,
     }
-}
-
-/// Returns the port the llama-server is listening on, if running.
-pub fn get_port() -> Option<u16> {
-    let manager = MANAGER.lock_ignore_poison();
-    manager.as_ref().and_then(|m| m.state.port)
 }
 
 /// Returns the current AI provider stored in manager state.
@@ -110,12 +156,18 @@ pub fn get_local_context_size() -> u32 {
     manager.as_ref().map(|m| m.context_size).unwrap_or(DEFAULT_CONTEXT_SIZE)
 }
 
-/// Returns the cloud-AI config (api_key, base_url, model) stored in manager state.
-pub fn get_cloud_config() -> (String, String, String) {
+/// Returns the cloud-AI config (credentials, base_url, model) stored in manager state.
+pub fn get_cloud_config() -> (CloudCredentials, String, String) {
     let manager = MANAGER.lock_ignore_poison();
     manager
         .as_ref()
-        .map(|m| (m.cloud_api_key.clone(), m.cloud_base_url.clone(), m.cloud_model.clone()))
+        .map(|m| {
+            (
+                m.cloud_credentials.clone(),
+                m.cloud_base_url.clone(),
+                m.cloud_model.clone(),
+            )
+        })
         .unwrap_or_default()
 }
 

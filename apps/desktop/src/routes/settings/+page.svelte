@@ -14,6 +14,7 @@
     import { initDisplayAccessibility, cleanupDisplayAccessibility } from '#lib/display-accessibility.js'
     import { initTextSize, cleanupTextSize, getEffectiveScale } from '#lib/text-size.svelte.js'
     import { initSystemStrings } from '#lib/system-strings.svelte.js'
+    import { initSettingsWindowLiveState } from '#lib/settings/settings-window-live-state.js'
     import {
         SETTINGS_BASE_MIN_HEIGHT,
         settingsMaxWidth,
@@ -74,6 +75,8 @@
     let unlistenWindowFocus: UnlistenFn | undefined
     let unlistenRectTracking: (() => void) | undefined
     let unsubscribeLanguage: (() => void) | undefined
+    let stopLiveState: (() => void) | undefined
+    let destroyed = false
 
     function safeParseSectionParam(raw: string): string[] | null {
         try {
@@ -133,7 +136,8 @@
 
     // Handle search input
     function handleSearch(query: string) {
-        log.debug('Search query changed: {query}', { query })
+        // The length only: typed text can hold anything, a name or a path included.
+        log.debug('Search query changed: length={queryLength}', { queryLength: query.length })
         searchQuery = query
     }
 
@@ -290,6 +294,15 @@
             // Hydrate localized macOS pane labels for the Network and Appearance sections.
             await initSystemStrings()
 
+            // The mounted volumes and image-enrichment progress that Image indexing shows. Not
+            // awaited: listing volumes can wait on network discovery, and nothing else here needs it.
+            void initSettingsWindowLiveState().then((stop) => {
+                if (destroyed) stop()
+                else stopLiveState = stop
+            }).catch((err: unknown) => {
+                log.warn('Volumes and image-indexing progress did not start: {err}', { err })
+            })
+
             // Load last viewed section, but a `?section=...` URL param wins so callers (like
             // the volume picker's "Network (disabled)" entry) can deep-link. The param is a
             // JSON-encoded string array so section names with `/` (like "SMB/Network shares")
@@ -414,6 +427,8 @@
         unlistenWindowFocus?.()
         unlistenRectTracking?.()
         unsubscribeLanguage?.()
+        destroyed = true
+        stopLiveState?.()
         cleanupAccentColor()
         cleanupGlassMaterial()
         cleanupDisplayAccessibility()

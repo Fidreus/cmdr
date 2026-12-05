@@ -171,7 +171,7 @@ mod tests {
         assert!(dir.join("secrets.json").exists());
 
         // No temp files remain after a successful write.
-        let leftover_temps: Vec<_> = std::fs::read_dir(&dir)
+        let leftover_temps: Vec<_> = cmdr_fs::dir_read::read_dir(&dir)
             .unwrap()
             .filter_map(Result::ok)
             .filter(|e| e.file_name().to_string_lossy().contains("cmdr-tmp-"))

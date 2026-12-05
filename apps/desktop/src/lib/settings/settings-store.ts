@@ -94,7 +94,8 @@ async function getStore(): Promise<Store> {
     const storePath = await resolveStorePath('settings.json', (e) => {
       log.warn('Could not resolve isolated settings path, using default: {error}', { error: e })
     })
-    log.debug('Creating new store instance for {storeName}', { storeName: storePath })
+    // An isolated instance's store path is absolute, under the user's home, so it's marked.
+    log.debug('Creating new store instance for {path}', { path: storePath })
     // Load WITHOUT seeding registry defaults. The store file must hold only the
     // keys an actor explicitly set, so no save can ever flush a registry default
     // into `settings.json` as if it were a user choice (the bug that pinned
@@ -220,6 +221,7 @@ async function initializeSettingsRestricted(): Promise<void> {
     const mapped: Partial<Record<SettingId, unknown>> = {
       'viewer.wordWrap': snapshot.viewerWordWrap,
       'viewer.showTextCursor': snapshot.viewerShowTextCursor,
+      'viewer.searchCaseSensitive': snapshot.viewerSearchCaseSensitive,
       'fileViewer.suppressBinaryWarning': snapshot.fileViewerSuppressBinaryWarning,
       'appearance.textSize': snapshot.appearanceTextSize,
       'appearance.appColor': snapshot.appearanceAppColor,

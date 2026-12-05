@@ -97,7 +97,7 @@ impl AgentLlm for GenaiAgentLlm {
             // relies on — and the silent-stream check with it. `response` is the raw genai
             // event stream (already tapped for logging inside `AiBackend`).
             let cancel_signal = cancel.clone();
-            let stream = map_stream(response, origin, silent_check)
+            let stream = map_stream(response, origin, silent_check, self.backend.scrub())
                 .take_until(async move { cancel_signal.cancelled().await })
                 .boxed();
 
@@ -118,10 +118,13 @@ impl AgentLlm for GenaiAgentLlm {
 /// A stream that ends having said NOTHING (keep-alives aside: no text, no tool call, no
 /// reasoning, no `End`, no error) runs `silent_check` and ends with its answer, when it has one.
 /// That's what a 2xx answer that isn't server-sent events reduces to (`ERR-V6AR3`).
+///
+/// `scrub` takes the backend's key and custom header values out of any error's provider text.
 fn map_stream<S>(
     events: S,
     origin: ReasoningOrigin,
     silent_check: Option<BoxFuture<'static, Option<AgentLlmError>>>,
+    scrub: std::sync::Arc<crate::ai::custom_headers::CloudCredentials>,
 ) -> AgentDeltaStream
 where
     S: futures_util::Stream<Item = genai::Result<ChatStreamEvent>> + Send + 'static,
@@ -131,7 +134,7 @@ where
     let said_something = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let said = said_something.clone();
     let mapped = events.filter_map(move |item| {
-        let delta = map_stream_event(item, &origin).filter(|delta| match delta {
+        let delta = map_stream_event(item, &origin, &scrub).filter(|delta| match delta {
             Ok(AgentDelta::ToolCallStarted { call_id, .. }) => started.insert(call_id.clone()),
             _ => true,
         });
@@ -483,6 +486,7 @@ fn genai_tool_call_to_agent(call: &GenaiToolCall, origin: &ReasoningOrigin) -> A
 fn map_stream_event(
     item: genai::Result<ChatStreamEvent>,
     origin: &ReasoningOrigin,
+    scrub: &crate::ai::custom_headers::CloudCredentials,
 ) -> Option<Result<AgentDelta, AgentLlmError>> {
     match item {
         // Shown as nothing, but passed on: they are what tells the stall check the provider is
@@ -506,7 +510,13 @@ fn map_stream_event(
             let message = build_agent_message_from_stream_end(&end, origin, now_secs());
             Some(Ok(AgentDelta::End { stop, usage, message }))
         }
-        Err(error) => Some(Err(AgentLlmError::from(map_genai_error(error)))),
+        Err(error) => {
+            // genai's own line for this is dropped (`logging::dispatch::never_logged`): it carries
+            // the raw body. This one is scrubbed of the backend's key and custom header values.
+            let error = map_genai_error(error, scrub);
+            log::warn!(target: LOG_TARGET, "the model stream ended with an error: {error}");
+            Some(Err(AgentLlmError::from(error)))
+        }
     }
 }
 

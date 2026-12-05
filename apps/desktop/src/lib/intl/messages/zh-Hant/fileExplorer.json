@@ -227,6 +227,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "透過「伺服器」連線",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "開啟 SMB 設定",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
@@ -1919,9 +1923,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "「..」帶你來到了 {server} 的共享資料夾。如果你希望共享資料夾的最上層資料夾就停在最上層，可以在這裡關閉這個功能。之後也隨時可以從卷宗切換器裡這個共享資料夾的選單更改。",
+  "fileExplorer.shareParentRow.hint": "「..」帶你來到了 {server} 的共享資料夾。不想在這裡看到「..」？在下面關閉它，或隨時到卷宗切換器裡這個共享資料夾的選單關閉。",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "為這個共享資料夾關閉",
   "@fileExplorer.shareParentRow.turnOffForShare": {

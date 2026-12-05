@@ -33,7 +33,7 @@ impl InMemoryVolume {
     pub fn plant_symlink(&self, path: &Path, target: &Path) {
         let normalized = self.normalize(&app_of(path)).into_owned();
         let mut entries = self.entries.write_ignore_poison();
-        Self::insert_link(&mut entries, normalized, target);
+        self.insert_link(&mut entries, normalized, target);
     }
 
     /// Gives the symlink row already at `path` its `target`, stored as given, for a
@@ -118,13 +118,18 @@ impl InMemoryVolume {
 impl InMemoryVolume {
     /// A symlink row holding `target`, stored as given: a leaf with no bytes,
     /// reported as the link whatever it points at.
-    pub(super) fn insert_link(entries: &mut HashMap<AppPathBuf, InMemoryEntry>, normalized: AppPathBuf, target: &Path) {
+    pub(super) fn insert_link(
+        &self,
+        entries: &mut HashMap<AppPathBuf, InMemoryEntry>,
+        normalized: AppPathBuf,
+        target: &Path,
+    ) {
         let metadata = FileEntry {
             size: Some(0),
-            modified_at: Some(Self::now_secs()),
+            modified_at: Some(self.now_secs()),
             ..FileEntry::new(name_of(&normalized), shown(&normalized), false, true)
         };
-        Self::touch_parent_of(entries, &normalized);
+        self.touch_parent_of(entries, &normalized);
         let mut entry = InMemoryEntry::new(metadata, Some(super::InMemoryContent::bytes(Vec::new())));
         entry.link_target = Some(target.to_path_buf());
         entries.insert(normalized, entry);

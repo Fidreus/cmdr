@@ -11,7 +11,7 @@
  * Gotcha/Why: ERR-VEZUB (a `DeleteDialog` render crash) reached the report as
  * `detail="[object Object]"`; the cause had to be found by reproducing it.
  *
- * Flags, in a `getAppLogger(...)` logger call:
+ * Flags, in an app logger call (`app-logger-calls.js`):
  *   - `String(x)` as a property value, or as a branch of `??`, `||`, `&&`, or `?:` there
  *     → fixed to `x`;
  *   - `x instanceof Error ? <anything> : String(x)` (or `: x`) → fixed to `x`;
@@ -201,7 +201,7 @@ export default {
       return `\`${body}\``
     }
 
-    return appLoggerCallVisitors((call) => {
+    return appLoggerCallVisitors(context, (call) => {
       const message = call.arguments[0]
       if (message && message.type === 'TemplateLiteral') checkTemplateMessage(call, message)
 

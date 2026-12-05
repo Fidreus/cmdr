@@ -611,10 +611,20 @@ pub(super) async fn validate_aliases(
         let archive_path = cmdr_fs::volume::remote_paths::normalize_remote_path(archive_path);
         for source_path in source_paths {
             let source_path = cmdr_fs::volume::remote_paths::normalize_remote_path(source_path);
-            let meta = source.get_metadata(&AppPath::legacy_unchecked(&source_path)).await.ok();
-            if source_path == archive_path
-                || meta.is_some_and(|entry| entry.is_directory && archive_path.starts_with(&source_path))
-            {
+            // Fails CLOSED (#1693): only a folder can hold the archive, and a
+            // stat that doesn't answer is ❌ never read as "not a folder", or the
+            // compressor walks a folder it is writing into.
+            let inside_a_folder = source_path != archive_path
+                && archive_path.starts_with(&source_path)
+                && source
+                    .get_metadata(&AppPath::legacy_unchecked(&source_path))
+                    .await
+                    .map_err(|error| WriteOperationError::ReadError {
+                        path: source_path.display().to_string(),
+                        message: ErrorDetail::of(error),
+                    })?
+                    .is_directory;
+            if source_path == archive_path || inside_a_folder {
                 return Err(WriteOperationError::DestinationInsideSource {
                     source: source_path.display().to_string(),
                     destination: archive_path.display().to_string(),

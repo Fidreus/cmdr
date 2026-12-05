@@ -9,7 +9,7 @@ them.
 
 - `listing.rs` (+ `smb_hosts.rs`, `s3_accounts.rs`, `nfs_places.rs`): every saved server as the Servers list reads it, one row
   per account or host; `saved_now` adds each SMB host's address and rows, for a caller that checks against them.
-  `saved.rs`: the saved entry a place's volume id names (`saved_by_id`).
+  `saved.rs`: the saved entry a place's volume id names (`saved_by_id`), and its pin (`set_pinned`).
 - `saves.rs`: an add without a dial (`save_target`) or an edit (`save_edit`: in place, or a move through
   `server_move.rs`; `save_place_edit`: only the editable fields, the rest as stored). `smb_hosts::edit_host` is an SMB
   host's edit. `target_ids.rs`: the id a `ServerTarget` names.

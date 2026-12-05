@@ -277,6 +277,13 @@ pub struct WriteOperationState {
     /// `rescue`): complete files, possibly the only copy, that the stop's
     /// summary or the failure names, ❌ never just a log line.
     pub(crate) rescued_landings: std::sync::Mutex<Vec<PathBuf>>,
+    /// Originals a replace set aside and couldn't settle before the operation
+    /// stopped (`DisplacedDestination::keep_for_arrival`): the user's file is
+    /// whole under a `.cmdr-temp-*` name, recorded for the drive's next
+    /// arrival, whose sweep puts it back. The stop's summary or the failure
+    /// names each one (`recovered_name::take_kept_originals`), ❌ never just a
+    /// log line: an archive's or a file's name may be empty until then.
+    pub(crate) kept_originals: std::sync::Mutex<Vec<super::types::RecoveredOriginal>>,
     /// A test's own persisted ledger, which the in-flight temps above are also
     /// recorded in (`with_in_flight_ledger`, test builds only). `None`, always so
     /// in the app, means the engine's, through the scope; `in_flight_temps`
@@ -298,6 +305,9 @@ pub struct WriteOperationState {
     raised_totals: super::raised_totals::RaisedTotals,
     /// The names it handed out but hasn't written yet: [`super::unique_name::ClaimedNames`].
     pub(crate) claimed_names: super::unique_name::ClaimedNames,
+    /// What it put at its destination itself, which no later item of it may
+    /// replace: [`super::placed_entries::PlacedEntries`].
+    pub(crate) placed: super::placed_entries::PlacedEntries,
     /// What this operation couldn't carry of its sources' metadata, per class,
     /// for the note on its completion: [`super::metadata_losses`].
     pub(crate) metadata_losses: super::metadata_losses::MetadataLosses,
@@ -340,6 +350,7 @@ impl WriteOperationState {
         let tree_events = Arc::clone(scope.host().events_arc());
         let backend_cancel = CancellationToken::new();
         let stop_work = backend_cancel.child_token();
+        let barriers = scope.host().device_barriers();
         Self {
             scope,
             intent: IntentCell::running(),
@@ -372,13 +383,15 @@ impl WriteOperationState {
             in_flight_temps: std::sync::Mutex::new(Vec::new()),
             kept_landings: std::sync::Mutex::new(Vec::new()),
             rescued_landings: std::sync::Mutex::new(Vec::new()),
+            kept_originals: std::sync::Mutex::new(Vec::new()),
             in_flight_ledger: None,
             last_progress: std::sync::Mutex::new(None),
             raised_totals: super::raised_totals::RaisedTotals::default(),
             liveness: std::sync::Mutex::new(Some(Arc::new(()))),
             claimed_names: super::unique_name::ClaimedNames::default(),
+            placed: super::placed_entries::PlacedEntries::default(),
             metadata_losses: super::metadata_losses::MetadataLosses::default(),
-            barriers: cmdr_fs::durable::DeviceBarriers::new(),
+            barriers,
             #[cfg(target_os = "macos")]
             extract_quarantine: std::sync::OnceLock::new(),
             transfer_tree: super::transfer_tree::TransferTreeSlot::new(tree_events),

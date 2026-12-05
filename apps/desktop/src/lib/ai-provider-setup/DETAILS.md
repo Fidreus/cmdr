@@ -43,6 +43,25 @@ one file. What the two actually share is the state machine and the numbered list
 "Recheck" and "Test connection" buttons that the wizard deliberately doesn't. So each surface renders its own, reading
 `controller.status` / `controller.problem`.
 
+## Custom headers
+
+The custom provider's endpoint step (`setup.kind === 'byoEndpoint'`, `controller.supportsCustomHeaders`) carries a
+"Custom headers" list under the URL, for an enterprise gateway that wants more than an API key. The list is
+`lib/ui/KeyValueList.svelte` with `secretValues`; this module owns the state and the wording.
+
+- **A saved value never comes back**, like the key: `getAiCustomHeadersStatus` answers names plus fingerprints, so a
+  saved row loads with an empty value, `kept: true`, and a "Saved, type to replace" placeholder. Saving sends a kept row
+  as `value: null` (keep what's stored under that name). Typing a value, or renaming the row, clears `kept`, and then
+  the value has to be typed.
+- **The backend validates; the UI words.** Edits save after the key's 300 ms debounce through `saveAiCustomHeaders`,
+  which answers `saved` or `refused` with a typed problem per row index. Refusals land on the rows by id (a row typed
+  after the save waits for its own answer), and `ProviderSetupSteps` words each `CustomHeaderProblem` with a literal
+  key. A secret-store failure is `headersError`, with the key's guidance.
+- **Headers are credentials.** Stored headers satisfy `hasCheckableConfig` without a key (a gateway that authenticates
+  by header has no Bearer key), a save that changes them calls `onKeyChanged` (the config push) and schedules a check,
+  and their fingerprint joins the key's in the model-cache key. A key paste refused because a custom `Authorization`
+  carries the credential comes back as `AiApiKeyError` `authorization_header_set`, worded by `describeSecretError`.
+
 ## Connection problems and the check sequence
 
 - **The backend sends a typed `AiConnectionProblem`, never a sentence**, so each surface words it in its own translated

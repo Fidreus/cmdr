@@ -109,7 +109,7 @@ async fn streams_multiple_chunks_in_order() {
     ])
     .await;
 
-    let backend = AiBackend::remote(String::from("test-key"), base_url, String::from("gpt-4o-mini"));
+    let backend = AiBackend::remote_for_tests(String::from("test-key"), base_url, String::from("gpt-4o-mini"));
 
     let mut stream = chat_completion_stream(&backend, SYSTEM, USER, &opts())
         .await
@@ -127,7 +127,7 @@ async fn streams_multiple_chunks_in_order() {
 async fn empty_stream_ends_cleanly() {
     // Server emits only [DONE], no content. Stream yields nothing, ends Ok.
     let base_url = spawn_server(vec![Frame::Done]).await;
-    let backend = AiBackend::remote(String::from("test-key"), base_url, String::from("gpt-4o-mini"));
+    let backend = AiBackend::remote_for_tests(String::from("test-key"), base_url, String::from("gpt-4o-mini"));
 
     let mut stream = chat_completion_stream(&backend, SYSTEM, USER, &opts())
         .await
@@ -157,7 +157,7 @@ async fn cancel_via_drop_closes_connection() {
         Frame::Done,
     ])
     .await;
-    let backend = AiBackend::remote(String::from("test-key"), base_url, String::from("gpt-4o-mini"));
+    let backend = AiBackend::remote_for_tests(String::from("test-key"), base_url, String::from("gpt-4o-mini"));
 
     let mut stream = chat_completion_stream(&backend, SYSTEM, USER, &opts())
         .await
@@ -191,7 +191,7 @@ async fn logging_tap_writes_the_assembled_request_and_response_end_to_end() {
     ])
     .await;
 
-    let backend = AiBackend::remote(String::from("test-key-SECRET"), base_url, String::from("gpt-4o-mini"))
+    let backend = AiBackend::remote_for_tests(String::from("test-key-SECRET"), base_url, String::from("gpt-4o-mini"))
         .with_log_context(LlmLogContext::folder_suggestions());
 
     let mut stream = chat_completion_stream(&backend, SYSTEM, USER, &opts())
@@ -240,7 +240,7 @@ async fn logging_tap_writes_the_assembled_request_and_response_end_to_end() {
 
 /// The names currently in `session_dir`, sorted.
 fn log_file_names(session_dir: &std::path::Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(session_dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(session_dir)
         .map(|rd| rd.flatten().filter_map(|e| e.file_name().into_string().ok()).collect())
         .unwrap_or_default();
     names.sort();
@@ -270,7 +270,7 @@ async fn http_500_maps_to_server_error() {
         axum::serve(listener, app).await.ok();
     });
     let base_url = format!("http://{addr}/v1");
-    let backend = AiBackend::remote(String::from("test-key"), base_url, String::from("gpt-4o-mini"));
+    let backend = AiBackend::remote_for_tests(String::from("test-key"), base_url, String::from("gpt-4o-mini"));
 
     // The stream may open Ok (HTTP 500 isn't read until we start polling), or fail at
     // open if genai checks status eagerly. Both are valid; we just want a ServerError

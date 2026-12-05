@@ -2,9 +2,10 @@
 //! entry's stat says beyond std's portable fields. The listing loop, the tally, and the
 //! entry's shape stay in `reading.rs`, the same on every OS.
 
+use cmdr_fs::dir_read::ReadDir;
 use std::borrow::Cow;
 use std::collections::HashSet;
-use std::fs::{Metadata, ReadDir};
+use std::fs::Metadata;
 use std::io;
 use std::path::{Path, PathBuf};
 

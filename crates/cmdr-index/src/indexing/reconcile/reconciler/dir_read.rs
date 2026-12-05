@@ -185,7 +185,7 @@ fn bulk_children(dir_path: &Path, space: &IndexPathSpace, read: scanner::BulkDir
 /// The portable read: `read_dir` plus a `symlink_metadata` per child. The macOS
 /// path uses it only to re-read a directory whose bulk read lost a record.
 pub(super) fn read_fs_children_via_read_dir(dir_path: &Path, space: &IndexPathSpace) -> Option<Listing> {
-    let read_dir = match std::fs::read_dir(dir_path) {
+    let read_dir = match cmdr_fs::dir_read::read_dir(dir_path) {
         Ok(rd) => rd,
         Err(e) => {
             // TRACE for the same reason as the bulk read's arm above.

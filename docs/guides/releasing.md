@@ -336,12 +336,14 @@ check.
    gate). A commit landing after this sync ships too, unlisted in the changelog unless you add it.
    - **Then start the Catalina smoke test right away**, as a background command, so it finishes while steps 3–6 run. CI
      has no Catalina runner, and Catalina breaks without any check failing (0.59.0 shipped a blank window there), so the
-     Catalina test Mac (`ssh air`) is the only gate for the macOS floor. Use the real-app recipe in
+     Catalina test Mac (`ssh air`) is the only runtime gate for the macOS floor. Use the real-app recipe in
      `docs/notes/system-requirements-and-es2025.md` § Testing the frontend on the Catalina Mac, built from the synced
-     `main`. It passes when the log shows `FE:` lines, both panes list a folder, and there's no "Nothing showed the main
-     window" line and no crash report. A failure gets fixed and landed like any bug, then `main` is synced again and the
-     smoke test re-run, all before step 7. If the Air doesn't answer, tell David and ask whether to release without it;
-     don't skip it silently.
+     `main`. Before copying the build to the Air, run
+     `CMDR_MACOS_BINARY=<the smoke binary> pnpm check -m macos-framework-floor`, so a too-new framework shows up as a
+     clear message instead of a dyld error over ssh. It passes when the log shows `FE:` lines, both panes list a folder,
+     and there's no "Nothing showed the main window" line and no crash report. A failure gets fixed and landed like any
+     bug, then `main` is synced again and the smoke test re-run, all before step 7. If the Air doesn't answer, tell
+     David and ask whether to release without it; don't skip it silently.
 3. **Draft the CHANGELOG** from the git commits since the last release, per § Writing the CHANGELOG, and present the
    draft for review.
    - **Draft the Security section from both sources**: the fix commits since the last release (our own flaws and
@@ -373,10 +375,11 @@ check.
      `apps/website/src/lib/features-page.ts`, and a `planned` → `alpha` flip moves its card out of the `planned`
      chapter, or the page fails to build; `release.sh` lets that file (and `features.astro`) ride the release commit
      too. Present the diff for review.
-   - **If either file changed, start the website for David** so he can check `/roadmap` and `/features` live: stop any
-     running one first (`lsof -ti tcp:4829 -sTCP:LISTEN | xargs kill`; `astro dev stop` can't see it, since
-     `--ignore-lock` skips the lock file), then run `pnpm dev:website` as a background command, confirm the URL answers,
-     and give it to him. The script passes `--ignore-lock`, which keeps Astro in the foreground; without it, Astro
+   - **Start the website and open `/roadmap` and `/features` in David's Chrome**, every release, even when you changed
+     neither file: he often edits the roadmap himself during prep and wants to see it rendered. Stop any running server
+     first (`lsof -ti tcp:4829 -sTCP:LISTEN | xargs kill`; `astro dev stop` can't see it, since `--ignore-lock` skips
+     the lock file), run `pnpm dev:website` as a background command, confirm `http://localhost:4829/roadmap` answers,
+     then `open` both URLs. The script passes `--ignore-lock`, which keeps Astro in the foreground; without it, Astro
      7.3.8+ detaches the server whenever it detects an agent's env vars.
    - **Check the prep before asking for the go**: `pnpm check -m` (a plain full default run, about 5 minutes; `-m`
      because release prep happens in the main clone), and fix what it finds. The prep edits stay uncommitted until
@@ -452,7 +455,9 @@ check.
     names the archive folder and the three environment variables below.
     - **Run** `./scripts/release-evidence.sh evidence X.Y.Z` with `CMDR_RELEASE_EVIDENCE_ARCHIVE` (the archive folder,
       `//host/share/path`; `-archive` overrides it), `SMB2_USER`, and `SMB2_PASS_COMMAND` set. Add `-old-macos-smoke`
-      when § Pre-release smoke test on old macOS ran for this release. It runs step 12's checks again, then:
+      when § Pre-release smoke test on old macOS ran for this release, BEFORE the version
+      (`evidence -old-macos-smoke X.Y.Z`): Go's flag parsing stops at the first non-flag, so a trailing flag reads as a
+      second version and the script stops with "Give one release version". It runs step 12's checks again, then:
       - finds the runs: the full (`run_all`) `ci.yml` run on the tagged `chore(release)` commit, else on its parent (a
         hand-made security-only release, or one from before the release ran CI on its own commit; § The CI gate), the
         `codeql.yml` run on that same commit (the gate's dispatch, so the merge-back PR's later run can't displace it),

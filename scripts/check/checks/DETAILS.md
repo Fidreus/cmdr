@@ -1104,7 +1104,12 @@ verdict.
   binary. A file the last sync listed (`target/property-mutants/tree-files.txt`) and the tree lost is deleted; build
   output is never listed, so it stays.
 - **The fuzz kind builds in the mirror's own `fuzz/target/`**, ❌ never the fuzz lane's: two lanes uplifting the same
-  bin names into one directory could each run the other's binary.
+  bin names into one directory could each run the other's binary. It builds and runs through the lane's
+  `cargoFuzzTargetCmd`, so a target in `fuzzTargetRustflags` gets the same `RUSTFLAGS` and its own target dir inside the
+  mirror (`fuzz/DETAILS.md` § "Running and reproducing").
+- **One job can run some properties.** `CMDR_MUTANT_PROPERTIES` keeps only the records of the listed properties,
+  `CMDR_MUTANT_SKIP_PROPERTIES` drops them (comma-separated, named as records do: `fuzz:write_sequences`); with neither
+  set, every record runs. A name no record carries fails the lane, so a typo can't empty a job (`filterMutantRecords`).
 - **A mutant builds under its crate's own lints**, and some crates deny `unused` (`cmdr-nfs`), so a mutant that strands
   a binding doesn't build. Keep every binding used (`2 * asked` above, not `usize::MAX`).
 
@@ -2414,11 +2419,19 @@ How it decides:
   the binary's reach silently. Several entries are the release a framework left an umbrella and became loadable on its
   own (`CoreGraphics`, `CoreText`, and `ImageIO` left `ApplicationServices` in 10.8), which is the date that matters
   here.
-- **Where it runs.** It needs a built Mach-O, so it skips where there is none, which is every CI run (`ci.yml`'s macOS
-  job never links the app). Locally it reads `target/release/Cmdr` if there is one, else `target/debug/Cmdr`, so any Mac
-  that has run the app is covered. The gate that can't be skipped is `release-pipeline.yml`, which points
-  `CMDR_MACOS_BINARY` at the signed bundled binary right after its `sign` job bundles it; that's the only run that sees
-  what users actually get, which is also why `ci-coverage` counts it as wired without a `ci.yml` step.
+- **Where it runs.** It needs a built Mach-O and skips where there is none. Locally it reads `target/release/Cmdr` if
+  there is one, else `target/debug/Cmdr`, so any Mac that has run the app is covered. In CI, the macOS lane
+  (`macos-lane.yml`) runs it right after `desktop-rust-tests`, on that lane's test build of the app's `[[bin]] Cmdr`,
+  which `pnpm check --print-desktop-test-binary` finds in nextest's binary list (`DesktopTestBinary` in
+  `rust-test-build.go`, asking cargo the lane's exact question, so it compiles nothing). Decision/Why that binary: CI
+  doesn't build the app, and the bin target's test build links the same crates, so it carries the same `LC_LOAD_DYLIB`s,
+  and as a bin it also gets `build.rs`'s `rustc-link-arg-bins` flags, so the staged-WebKit entry is judged as strictly
+  as on the release binary (verified with `otool -l` on macOS 26, 2026-12-04). The lib's unit-test binary has the
+  frameworks but not that entry. That's what caught a framework link at land time after the Tauri 2.13 bump made the app
+  hard-link `UniformTypeIdentifiers` (macOS 11), which before reached only the pre-release Catalina smoke test. A PR
+  whose Rust test scope selects no crate builds no tests, so the step reads nothing and says so. The gate that can't be
+  skipped is `release-pipeline.yml`, which points `CMDR_MACOS_BINARY` at the signed bundled binary right after its
+  `sign` job bundles it, the only run that sees what users actually get.
 
 ## macOS symbol floor
 
@@ -2494,8 +2507,11 @@ Checks by app and tech:
   `rustdocDeniedLints` denied and any leftover warning failing the check too; the vendored fork is skipped because
   `--all-features` turns on two mutually exclusive arms there), cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz
   (CI-only and slow: every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens
-  its sanitizer limits only through `fuzzTargetOverrides`, each entry naming its upstream finding, and takes inputs past
-  its seeds' size only through `fuzzTargetMaxLen`), kani (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per
+  its sanitizer limits only through `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its
+  seeds' size only through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through
+  `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an
+  unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for a job to upload,
+  `fuzz/DETAILS.md` § "Running and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per
   crate on the pinned Kani; `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI nightly: the modules
   whose `unsafe` is pure Rust, under Miri; § "Miri"), mutant-records and property-mutants (every property has a recorded
   one-line change that makes it fail: the fast half checks the records still apply, the slow CI-only half applies each
@@ -2563,14 +2579,15 @@ Checks by app and tech:
   patch's reach and passes; skipped while there's no patch), fuzz-lock-in-step (every crate both `Cargo.lock` and
   `fuzz/Cargo.lock` resolve sits at the same version in each, compared per semver line so a crate on two lines (`zip` 4
   and 9) is judged line by line and a line only one lock has passes; nothing bumps the out-of-workspace fuzz lock, and
-  its lagging `twox-hash` once crashed a fuzz run on a bug the app never shipped; the failure prints a
-  `cargo update -p <crate> --precise <ver>` per drift, with `<crate>@<ver>` when the fuzz lock holds two copies),
-  fuzz-targets-compile (a quiet stable `cargo check --bins` of the out-of-workspace `fuzz/` crate, no nightly, no
-  cargo-fuzz, no instrumentation, so a signature change that breaks a target fails the Rust lane instead of the next
-  day's `desktop-rust-fuzz`; it builds into `target/fuzz-check/` because none of its ~320 units match a root lane's (own
-  lock, profile, and feature set: a run against the warm shared `target/debug` recompiled all of them), which also keeps
-  it off the shared build-dir lock and inside what rust-cache saves; ~15–20 s and 358 MB cold, ~0.5 s warm on an
-  M-series Mac, measured 2026-11-18), the five `<provider>-smoke` lanes (CI-only: one `--lib` module each against a live
+  its lagging `twox-hash` once crashed a fuzz run on a bug the app never shipped; a local run runs
+  `cargo update -p <crate> --precise <ver>` in `fuzz/` per drift, with `<crate>@<ver>` when the fuzz lock holds two
+  copies, and CI's failure prints those commands; the Renovate finisher relies on the local fix), fuzz-targets-compile
+  (a quiet stable `cargo check --bins` of the out-of-workspace `fuzz/` crate, no nightly, no cargo-fuzz, no
+  instrumentation, so a signature change that breaks a target fails the Rust lane instead of the next day's
+  `desktop-rust-fuzz`; it builds into `target/fuzz-check/` because none of its ~320 units match a root lane's (own lock,
+  profile, and feature set: a run against the warm shared `target/debug` recompiled all of them), which also keeps it
+  off the shared build-dir lock and inside what rust-cache saves; ~15–20 s and 358 MB cold, ~0.5 s warm on an M-series
+  Mac, measured 2026-11-18), the five `<provider>-smoke` lanes (CI-only: one `--lib` module each against a live
   provider, self-skipping without its key; `gemini-smoke` additionally has a warn-level "inconclusive" outcome — see §
   "Decision: a smoke lane has a THIRD outcome"), shipped-locales-fresh (regenerate-and-diff
   `intl/shipped_locales.gen.rs` from the message-catalog dirs, so the locale resolver's CLDR script table can't go stale
@@ -2622,7 +2639,8 @@ doubles as production code.
   dialogs gallery, and every row names a registered id), btn-restyle, typography (hand-rolled `font-size` /
   `font-weight` / `--color-text-*` in a component, which takes a `.type-*` class instead; opt-out
   `/* allowed-typography: <reason> */`), focus-ring (a component's own `outline` ring, or `outline: none` with no
-  replacement indicator; opt-out `/* allowed-focus-ring: <reason> */`), bare-poll, ipc-unused (every `tauri-commands`
+  replacement indicator; opt-out `/* allowed-focus-ring: <reason> */`), bare-poll, key-cancelable (every E2E
+  `KeyboardEvent` init is `cancelable`, itself or through `keyEventInit`; #1426), ipc-unused (every `tauri-commands`
   wrapper and `commands.*` binding has a caller; § "IPC dead code"), e2e-stale-selector (ERROR; a Playwright selector
   naming a class or `data-*` attribute that appears nowhere in `apps/desktop/src`, see § "E2E stale selectors"),
   svelte-check (TypeScript 7 via `--tsgo`; § "svelte-check runs on TS 7 with a TS 6 backstop"), svelte-check-ts6

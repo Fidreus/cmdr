@@ -466,6 +466,38 @@ export const REPRESENTATIVE_SCREENSHOTS: RepresentativeMapping[] = [
     screenshot: 'settings-indexing-drive-indexing.png',
     note: 'Settings > Indexing > Drive indexing, pictured here. Your string is the small badge on a row the main switch overrides, shown only while that switch is off.',
   },
+  // Image indexing's states the capture can't stage (`test/e2e-playwright/i18n-capture-image-index.ts`):
+  // what sits behind a native confirm, a drag, or a running download.
+  {
+    prefix: 'settings.mediaIndex.clip.',
+    screenshot: 'settings-image-indexing-chosen-folders.png',
+    note:
+      'Settings > Indexing > Image indexing, pictured here with its Semantic search card at the bottom. Your string belongs ' +
+      'to a state this screenshot doesn’t show: the Download button while the model downloads, the Delete button while it ' +
+      'deletes, the note when deleting didn’t work, or the confirmation macOS shows when you press Delete.',
+  },
+  {
+    prefix: 'settings.mediaIndex.reclaim.',
+    screenshot: 'settings-image-indexing-on.png',
+    note:
+      'Settings > Indexing > Image indexing, pictured here with the offer to free space under the folder choice. Your string ' +
+      'is the confirmation macOS shows when you press that button, or the message that pops up in the corner once the ' +
+      'space is freed (or couldn’t be).',
+  },
+  {
+    prefix: 'settings.mediaIndex.networkVolumes.none',
+    screenshot: 'settings-image-indexing-on.png',
+    note:
+      'Settings > Indexing > Image indexing, pictured here with two network drives listed in the Folders to index card. ' +
+      'Your string is the line that takes their place when no network drive is connected.',
+  },
+  {
+    prefix: 'settings.mediaIndex.importanceThreshold.delta',
+    screenshot: 'settings-image-indexing-importance.png',
+    note:
+      'Settings > Indexing > Image indexing, pictured here with its slider. Your string is the short line under the slider ' +
+      'that appears only while you drag it, saying how many images the new position adds or leaves out.',
+  },
   {
     // Only rendered while the downloads watcher lacks Full Disk Access, which the capture machine has.
     prefix: 'common.downloadsFdaHint',

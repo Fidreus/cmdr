@@ -73,7 +73,7 @@ fn test_safe_overwrite_basic() {
     assert!(source.exists(), "source should still exist");
 
     // No leftover temp / set-aside files
-    for entry in fs::read_dir(&temp_dir).unwrap() {
+    for entry in cmdr_fs::dir_read::read_dir(&temp_dir).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().to_string();
         assert!(!name.contains(".cmdr-tmp-"), "temp file should be cleaned up: {name}");
         assert!(!name.contains(".cmdr-temp-"), "aside file should be cleaned up: {name}");
@@ -82,7 +82,7 @@ fn test_safe_overwrite_basic() {
 
 /// Every name in `dir` that's one of Cmdr's scratch files.
 fn scratch_left_in(dir: &Path) -> Vec<String> {
-    fs::read_dir(dir)
+    cmdr_fs::dir_read::read_dir(dir)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .filter(|name| cmdr_fs::staging::is_staging_temp_name(name))
@@ -235,7 +235,7 @@ fn test_safe_overwrite_file_replaces_existing_folder() {
     assert_eq!(fs::read_to_string(&dest).unwrap(), "I am a file now");
 
     // No cmdr-temp / cmdr-tmp artifacts remain
-    for entry in fs::read_dir(&temp_dir).unwrap() {
+    for entry in cmdr_fs::dir_read::read_dir(&temp_dir).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().to_string();
         assert!(
             !name.contains(".cmdr-tmp-") && !name.contains(".cmdr-temp-"),
@@ -269,7 +269,7 @@ fn displace_with_directory_keeps_the_file_until_the_transaction_answers() {
         fs::symlink_metadata(&dest).unwrap().is_dir(),
         "a fresh directory stands where the file was"
     );
-    let asides: Vec<String> = fs::read_dir(&temp_dir)
+    let asides: Vec<String> = cmdr_fs::dir_read::read_dir(&temp_dir)
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .filter(|n| n.contains(".cmdr-temp-"))
@@ -289,7 +289,7 @@ fn displace_with_directory_keeps_the_file_until_the_transaction_answers() {
 
     assert!(fs::symlink_metadata(&dest).unwrap().is_file(), "the file is back");
     assert_eq!(fs::read_to_string(&dest).unwrap(), "the user's only copy");
-    for entry in fs::read_dir(&temp_dir).unwrap() {
+    for entry in cmdr_fs::dir_read::read_dir(&temp_dir).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().to_string();
         assert!(!name.contains(".cmdr-temp-"), "the aside is gone: {name}");
     }
@@ -310,7 +310,7 @@ fn a_committed_transaction_drops_what_it_displaced() {
         fs::symlink_metadata(&dest).unwrap().is_dir(),
         "the directory that replaced it stays"
     );
-    for entry in fs::read_dir(&temp_dir).unwrap() {
+    for entry in cmdr_fs::dir_read::read_dir(&temp_dir).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().to_string();
         assert!(!name.contains(".cmdr-temp-"), "commit drops the aside: {name}");
     }
@@ -348,7 +348,7 @@ fn test_safe_overwrite_dir_materializes_folder_over_existing_file() {
     assert_eq!(fs::read_to_string(dest.join("b.txt")).unwrap(), "b");
 
     // No cmdr-temp artifacts remain in parent
-    for entry in fs::read_dir(&temp_dir).unwrap() {
+    for entry in cmdr_fs::dir_read::read_dir(&temp_dir).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().to_string();
         assert!(
             !name.contains(".cmdr-temp-") && !name.contains(".cmdr-tmp-"),
@@ -399,7 +399,7 @@ fn test_safe_overwrite_dir_restores_original_on_materialize_failure() {
     );
 
     // No cmdr-temp aside remains
-    for entry in fs::read_dir(&temp_dir).unwrap() {
+    for entry in cmdr_fs::dir_read::read_dir(&temp_dir).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().to_string();
         assert!(
             !name.contains(".cmdr-temp-"),
@@ -475,7 +475,7 @@ fn test_safe_overwrite_dir_over_folder_dest_replaces_contents() {
     assert!(dest.join("new.txt").exists(), "new file should be present");
     assert!(!dest.join("old.txt").exists(), "old file should be gone (no merge)");
 
-    for entry in fs::read_dir(&temp_dir).unwrap() {
+    for entry in cmdr_fs::dir_read::read_dir(&temp_dir).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().to_string();
         assert!(
             !name.contains(".cmdr-temp-"),

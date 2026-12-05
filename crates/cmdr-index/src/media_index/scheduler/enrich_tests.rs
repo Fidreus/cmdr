@@ -1256,7 +1256,7 @@ fn delete_clip_model_reports_a_prune_that_did_not_land() {
 
 #[test]
 fn delete_clip_model_removes_the_model_and_every_volumes_embeddings() {
-    use crate::media_index::clip::install;
+    use crate::media_index::clip::{install, pins};
     // Two enriched volumes, each with a CLIP embedding + stamp, plus a fake installed
     // model on disk (both towers). Deleting must remove the model dir (status →
     // not-installed) AND every volume's CLIP rows, while keeping the Vision side.
@@ -1285,11 +1285,16 @@ fn delete_clip_model_removes_the_model_and_every_volumes_embeddings() {
         writer.shutdown();
     }
     // Fake an installed model (both towers) so status reads installed.
-    let model_dir = install::clip_model_dir(data_dir);
-    for tower in install::CLIP_TOWERS {
+    let model_dir = pins::clip_model_dir(data_dir);
+    for tower in pins::CLIP_TOWERS {
         std::fs::create_dir_all(model_dir.join(tower.package_dir)).expect("mk tower dir");
+        crate::media_index::clip::identity::mark_current_for_test(&model_dir, tower);
     }
     assert!(install::is_installed(data_dir), "the fake model reads as installed");
+    // A partial upgrade download beside it goes too.
+    let staging = data_dir.join("clip-model.staging");
+    std::fs::create_dir_all(&staging).expect("mk staging");
+    std::fs::write(staging.join("clip-image.mlpackage.zip"), b"partial").expect("partial archive");
 
     let backend: std::sync::Arc<dyn crate::media_index::backend::VisionBackend> =
         std::sync::Arc::new(FakeVisionBackend::new());
@@ -1297,6 +1302,7 @@ fn delete_clip_model_removes_the_model_and_every_volumes_embeddings() {
 
     let removed = scheduler.delete_clip_model().expect("every volume's prune lands");
     assert_eq!(removed, 2, "one CLIP embedding removed per volume");
+    assert!(!staging.exists(), "the partial download is removed with the model");
 
     // Status transitions back to not-installed (the on-disk artifacts are gone).
     assert!(

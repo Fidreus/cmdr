@@ -131,15 +131,15 @@ Writing them:
   `maintenance.md`.
 - `tools/`: dev tooling outside every workspace and check: `tools/intellij-plugin/` and `tools/demo-video/CLAUDE.md`
   (Remotion videos).
-- `vendor/`: third-party crates we patch (today `notify`, `rc-zip`, and `tauri-plugin-store`), swapped in via
+- `vendor/`: third-party crates we patch (`notify`, `rc-zip`, `rfd`, `tauri-plugin-store`), swapped in via
   `[patch.crates-io]` and identical to upstream apart from the fix its `CMDR-PATCH.md` lists. Tooling skips it;
   `desktop-rust-vendor-patch-applied` guards the patch.
 - `scripts/check/`: the Go check runner. `.github/workflows/`: CI.
 
 ## Dependencies
 
-- ❌ Never add a dep without checking `cargo deny check` and verifying latest version in npm / crates.io / GitHub. Don't
-  trust training data. Renovate bot handles routine updates.
+- ❌ Never add a dep without `cargo deny check` and the registry's latest version (not training data). Cargo refuses
+  crates under three days; `smb2` / `mtp-rs` override it (`docs/guides/update-dependencies.md`).
 - After bumping npm deps, run `pnpm dedupe`. Without it, nested transitive deps stay pinned to old versions and cause
   false-positive failures (stylelint misparsing Svelte styles, Playwright version skew).
 

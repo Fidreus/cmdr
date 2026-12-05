@@ -8,7 +8,7 @@ advising. The enrichment + query plumbing rides the existing subsystem unchanged
 - **OpenAI CLIP ViT-B/32**, HF `openai/clip-vit-base-patch32`, **MIT-licensed** weights (a commercial product can ship
   them; Apple's MobileCLIP is research-only and can't — `docs/notes/clip-coreml-rust-spike.md`). Embedding dim 512,
   image 224×224, text context 77.
-- **Two Core ML `.mlpackage` towers** pinned in `install.rs` (`CLIP_TOWERS`): the **image tower is 8-bit k-means
+- **Two Core ML `.mlpackage` towers** pinned in `pins.rs` (`CLIP_TOWERS`): the **image tower is 8-bit k-means
   palettized** (M5b, 2026-07-23), the **text tower stays fp**. Image ~83 MB (cosine min 0.9988 / mean 0.9995 vs torch
   fp32 over a 50-image fixture), text ~184 MB (cosine 1.0000), combined ~267 MB (down from ~392 MB non-palettized). The
   text tower stays fp because its 8-bit Core ML inference is all-NaN; 6-bit on the image tower falls below the 0.99 gate
@@ -23,7 +23,7 @@ advising. The enrichment + query plumbing rides the existing subsystem unchanged
   CHW `[0,1]` tensor; the Rust side resizes + center-crops the decoded CGImage to 224 and divides by 255
   (`clip_pixels_from_cgimage` in `../backend/vision`), and the model bakes the normalization.
 - **Models are hosted on the public Hugging Face repo `veszelovszki/cmdr-clip-vit-b32-coreml`** (uploads only with
-  David's explicit approval; `hf` CLI + `secret HF_TOKEN`): the pinned `url` in `install.rs` must serve the exact pinned
+  David's explicit approval; `hf` CLI + `secret HF_TOKEN`): the pinned `url` in `pins.rs` must serve the exact pinned
   bytes, else the checksum-verified download fails and the feature stays honestly gated off. The `resolve` URLs redirect
   to a CDN (reqwest follows) and support Range resume (verified 2026-07-16).
 
@@ -36,13 +36,15 @@ two would silently rank across incompatible spaces.
 Staleness is two-part (`store::needs_enrichment` for Vision by `engine_version`; `store::needs_clip` for CLIP by
 `clip_stamp`), decoupled on purpose (plan M3 Q5): installing/upgrading the CLIP model re-embeds CLIP for every image
 WITHOUT re-running OCR/tags for everyone, and a Vision engine bump re-runs OCR/tags WITHOUT re-embedding CLIP.
-`clip_stamp` is `clip;model={id};os={major.minor.patch}` (the OS component re-embeds after an upgrade, which recompiles
-`.mlmodelc` and can drift ANE output); `None` when no model is installed ⇒ CLIP is never attempted.
+`clip_stamp` is `clip;model={id or unpinned};img={image weights sha, 12 hex};os={major.minor.patch}` (the `img`
+component names the image artifact that produced the row, so an embedding from any other artifact re-embeds; the OS
+component re-embeds after an upgrade, which recompiles `.mlmodelc` and can drift ANE output); `None` when no model is
+installed ⇒ CLIP is never attempted.
 
 ## One decode, two writer paths
 
 The enrich core (`enrich_and_gc_scoped`, and the network core) computes `want_vision || want_clip` per image and calls
-`backend.analyze_media(input, want_vision, want_clip)` — ONE decode runs the requested side(s). The macOS backend
+`backend.analyze_media(input, want_vision, clip_stamp)` — ONE decode runs the requested side(s). The macOS backend
 decodes via ImageIO, runs the Vision requests when `want_vision`, and (when `want_clip`) resizes/center-crops the same
 decode to 224 and hands the pixel buffer to the CLIP worker thread. Persistence is two INDEPENDENT writer messages
 (`apply_media_upsert`): `upsert` writes the Vision row (identity + `engine_version` + OCR/tags/feature-print);
@@ -134,65 +136,47 @@ that won't load leaves enrichment's image tower working.
 
 ## What holding the towers costs
 
-**A loaded tower's weights are held for the process lifetime and the process never gets them back**, whether or not
-anything encodes again and whether or not the user turns semantic search off afterwards. Nothing drops a loaded tower;
-what a session controls is which towers it loads at all. Both towers together cost 307-412 MB of `MALLOC_LARGE` plus
-~120-176 MB of `MALLOC_SMALL` (measured on an M1 Max, macOS 26.5, debug build, `MLComputeUnits::All`, 2026-08-21, by
-`clip::macos::residency_test`). This is the steady-state idle cost named in
-`../../../../../docs/notes/performance/idle-malloc-large-clip-towers-2026-08-21.md`.
+**A loaded tower is held for the process lifetime.** Nothing drops it; what a session controls is which towers it loads
+at all (§ "Each tower loads on demand, and reclaims its own source"). What that costs is decided by the compute units
+Core ML loads them under, `COMPUTE_UNITS` in `macos.rs`.
 
-**What a real session pays** (re-measured on an M1 Max, macOS 26.6, debug build, `MLComputeUnits::All`, 2026-08-27,
-`.mlmodelc` cache warm):
+**Decision: `CPUAndNeuralEngine`, never the GPU.** **Why:** the GPU path (`All`, `CPUAndGPU`) materializes every weight
+into its own buffer, while the CPU and Neural Engine path reads the weights from the mmap'd `weight.bin` and holds only
+scratch buffers. Measured on an M3 Max, macOS 27.2.1, release-profile harness, 2026-12-03
+(`../../../../../docs/notes/performance/clip-compute-units-2026-12-03.md`):
 
-- enrichment only, through the production `Towers` path: **58,982,400 bytes** of `MALLOC_LARGE`, 25 regions, all of them
-  the image tower's palettized MLP matrices. No `101,187,584` region, which is proof the text tower never loaded rather
-  than an inference from a total (`an_enrichment_only_session_never_materializes_the_text_towers_weights`).
-- one typed query and no enrichment: 245,891,072 bytes, 39 regions.
-- both: 304,873,472 bytes, 64 regions, the exact sum of the two.
+- Memory with both towers held: **~10 MB** against ~280 MB under `All` in a fresh process (~70 MB after Vision has run
+  in the same process, since the two share GPU state).
+- Speed: a CLIP predict takes 11 ms against 5, and a warm query 8.5 ms against 2.9. An enrichment pass loses 3% (first
+  pass, Vision dominates) to 13% (CLIP-only re-embed) of its images/s, and ~13 ms more CPU per image.
+- That's the rule David set on #232: switch if enrichment stays within ~25% and a warm query under ~50 ms. It also
+  closed #233: at ~10 MB there's nothing worth unloading after idle.
 
-⚠️ **It sits in `MALLOC_LARGE`, not in the Rust heap reading.** Core ML allocates through the SYSTEM allocator. In a
-mimalloc build that's outside the Rust heap entirely, so `query_rust_heap` reports none of it; in a system-allocator
-build (macOS by default) Core ML's large blocks still show under `MALLOC_LARGE`, where the region-size fingerprint below
-names them.
+⚠️ **`CPUAndNeuralEngine` runs on the CPU for these towers**: it matched `CPUOnly` to the decimal, so the Neural Engine
+takes no part. ⚠️ **Where a GPU-path bill shows up depends on the OS**: on macOS 26 / M1 Max (2026-08) it was
+`MALLOC_LARGE` regions shaped like the weight matrices, 307–412 MB, with the fp32 text tower carrying ~80%
+(`../../../../../docs/notes/performance/idle-malloc-large-clip-towers-2026-08-21.md`); on macOS 27 / M3 Max it's
+untagged VM, and the image tower alone costs ~280 MB. So read a live app's CLIP cost by footprint, not by region
+fingerprint.
 
-The regions are the model's weight matrices, one malloc each, and they add up to the byte (310,444,032 on the reference
-run):
-
-- `101,187,584` x 1-2: the text tower's `49,408 x 512` fp32 token embedding. The sharpest fingerprint in the process,
-  because nothing else is this size. The copy count varies run to run, and that variance IS the 307-412 MB spread.
-- `4,194,304` x ~24: text-tower MLP matrices, `512 x 2048` fp32, two per block.
-- `3,145,728` x ~14: text-tower fused QKV projections, `512 x 1536` fp32, one per block.
-- `2,359,296` x ~25: image-tower MLP matrices at the shipped 8-bit palettization, `768 x 3072 x 1 byte`.
-
-**The split between the towers is measured, not inferred** (`CMDR_CLIP_TOWER=image|text` loads one alone): the image
-tower is 59.0-64.6 MB of `MALLOC_LARGE` plus 54.3-65.5 MB of `MALLOC_SMALL`, the **text tower 245.9-251.5 MB plus
-73.6-84.8 MB** (the spread is across the 2026-08-21 and 2026-08-27 runs; Core ML's region counts move by one or two). So
-the tower whose only job is encoding a typed query is about 80% of the bill, and the one enrichment runs in a loop is
-the cheap half, because it ships 8-bit palettized and the text tower ships fp32.
-
-**The compute-unit assignment decides the whole bill**, which is the lead any fix starts from (`CMDR_CLIP_COMPUTE_UNITS`
-in the residency test switches it):
-
-- `All` (shipped) and `CPUAndGPU`: ~410 MB. The GPU path materializes every weight matrix as its own buffer.
-- `CPUOnly` and `CPUAndNeuralEngine`: **11.8 MB, two regions.** Core ML leaves the weights in the mmap'd `weight.bin`
-  and allocates two scratch buffers (9,437,184 and 2,359,296 bytes).
-
-⚠️ Those numbers are load-and-predict-once residency, not a claim about throughput. Dropping the GPU would trade ~400 MB
-of permanent residency against enrichment speed, and that trade has NOT been measured. The `CLAUDE.md` guardrail against
-changing `load_model_at`'s `MLComputeUnits::All` on the memory number alone rests on exactly this gap.
-
-Scope is settled: each tower loads on demand (§ "Each tower loads on demand, and reclaims its own source"), so an
-enrichment pass no longer pays for a text tower it will never call. What is left on the memory side is dropping a tower
-that has gone idle, and the compute-unit trade above; both are open, and both carry a question that memory alone can't
-answer.
+**The residency harness** is `clip::macos::residency_test` (`#[ignore]`d, env-gated: it needs the real model on disk).
+Its contract is the shipped assignment: both towers under `COMPUTE_UNITS` grow `phys_footprint` by under 64 MB. The
+speed side is `clip::macos::compute_units_bench`; the note above has the command.
 
 ## Model install (`install.rs`, media_index Decision 9)
 
 New code reusing only `ai::download::download_file` (the resumable HTTP GET). Distinct from the GGUF two-flag gate: Core
-ML models are `.mlpackage` DIRECTORY bundles (zipped), so this adds a zip extractor (with a zip-slip guard) and — unlike
-`ai/`'s size-only check — a **SHA-256 verify BEFORE unpacking**. A truncated/tampered download never reaches the
+ML models are `.mlpackage` DIRECTORY bundles (zipped), so this adds a zip extractor (with a zip-slip guard) and, unlike
+`ai/`'s size-only check, a **SHA-256 verify BEFORE unpacking**. A truncated/tampered download never reaches the
 extractor, so a half-model can never load and mis-embed (data safety, `verify_checksum` red→green tests).
-`installed_stamp` builds the `clip_stamp`.
+`identity::installed_stamp` builds the `clip_stamp`.
+
+**Decision: the pins are their own module.** `pins.rs` holds the model id, the tower table (`ClipTowerSpec`,
+`CLIP_TOWERS`), each tower's paths (`clip_model_dir`, `package_path`, `compiled_path`), and the SHA-256 hasher. **Why:**
+`install.rs` and `identity.rs` both need that vocabulary, and `install.rs` also calls `identity.rs` (presence, the swap
+lock, markers), so keeping the vocabulary in `install.rs` welded the two into a cycle (`module-cycles`). With `pins.rs`
+underneath both, `install` → `identity` → `pins` is one direction. The stamp's OS component (`os_version`) sits behind
+the `platform/` seam (`docs/guides/platform-seams.md`), one file per OS.
 
 **The M5a package reclaim (plan M5a).** The model dir would otherwise be 1.1 GB, keeping BOTH the ~550 MB combined
 downloaded `.mlpackage` sources and the compiled `.mlmodelc`. Instead, on the `clip-worker` thread's first load of a
@@ -203,11 +187,58 @@ loads on demand, and reclaims its own source". **Tradeoff:** the `.mlmodelc` is 
 can invalidate it, and with the source gone we can't recompile locally. `load_tower` handles this: it prefers the cached
 `.mlmodelc`; if it won't load it drops the stale compiled and, if a `.mlpackage` is still present, recompiles from it;
 if NEITHER a loadable compiled model nor a source remains, it returns `NotAvailable` having deleted the stale compiled —
-so `is_installed` (now **`.mlpackage` OR `.mlmodelc` present per tower**) flips to `false` and the standard
+so `is_installed` (**`.mlpackage` OR `.mlmodelc` present per tower**) flips to `false` and the standard
 `media_index_download_clip_model` flow refetches the pinned zip (same sha contract). A rare ~200 MB re-download vs ~550
 MB saved on every launch, and never a crash or a silently-dead feature. The filesystem decisions (`is_installed`,
 `reclaim_source_package`, `drop_compiled`) are unit tested; the FFI compile/load around them isn't (needs Core ML + the
 real model).
+
+**Decision: a tower is known by its weights, and an embedding is stamped by the tower that made it.** **Why:** an
+install check that only looked for the tower directories read an older model under the same names as the pinned one, so
+the app never upgraded it and stamped the older model's embeddings with the pinned model's id. The mechanics
+(`identity.rs`, `install.rs`, both over the shared pins in `pins.rs`):
+
+- **Identity**: the SHA-256 of a tower's `weight.bin`, which Core ML copies verbatim into the compiled `.mlmodelc`
+  (verified on macOS 27.2.1 against both pinned towers, 2026-12-03), so `ClipTowerSpec::weights_sha256` recognizes the
+  pinned model before and after the source reclaim. It's cached in a `<package_dir>.sha256` marker; an install from
+  before markers hashes its weights once (~340 MB) and records whatever it finds, pinned or not.
+- **An older install keeps serving.** `is_installed` is presence only, so search and enrichment carry on, and its rows
+  stamp `model=unpinned;img=<its own weights>`.
+- **No needless download**: `downloads` fetches only towers whose identity isn't the pinned one, so an unmarked install
+  of the pinned model needs nothing.
+- **Upgrades stage, then swap.** A download unpacks into `clip-model.staging/`, where its archive hash AND weights hash
+  are checked; the install that completes the set (every tower pinned, live or staged) then swaps it in through
+  `recover_for`: under `identity::swap_lock`, per tower, it drops the live marker, moves the live files to
+  `staging/retired/`, moves the staged source in, and its marker last, then bumps `identity::GENERATION`. `Towers` reads
+  identity and loads under the same lock, and drops both slots when the generation moves, so the next job loads the new
+  tower. Only a complete set swaps, so the two towers never come from different models.
+- **Decision: one idempotent `install::recover` settles every state a swap can stop in.** **Why:** a crash or I/O error
+  between moving the live tower aside and moving the staged one in left a tower missing, so `installed` read false (the
+  launch upgrade skipped) and the planner saw a pinned staged copy (the manual download planned nothing): stranded for
+  good. `recover` commits a complete verified staged set, restores a missing live tower from `retired/` otherwise, bumps
+  the generation whenever it touched the live set (even when a move errored halfway, so a loaded tower never outlives
+  its files), fsyncs both dirs, and removes the whole staging dir once the live set is the pinned model. Every step's
+  order (marker out first, marker in last) leaves a state the next `recover` finishes. It runs at launch
+  (`commands/media_index/clip_model.rs`, `spawn_recover_and_upgrade`), first in every `downloads` plan, and after every
+  staged install.
+- **The background upgrade** runs at launch when a model is installed and `install::downloads` still lists a tower. It
+  stops if semantic search is turned off or the model is deleted, and an upgrade planned over an installed model
+  (`ClipDownload::replaces_live`) never swaps into a model deleted meanwhile. Turning semantic search off, or launching
+  with it off, drops the staging dir (`recover` checks the gate); deleting the model (`install::remove`, which the
+  scheduler's `delete_clip_model` calls) removes it too.
+- **A staged archive never retries forever.** `ClipDownload::size_bytes` lets `ai::download::download_file` treat a file
+  already at full size (a quit during install) as fetched with no request, and a 416 to a resume as fetched too; the
+  install verifies either way. An archive that fails verification is deleted, since the download resumes by appending
+  and the same bytes would fail on every launch. An I/O failure keeps it for a resume.
+- **The CLIP transfer reports no progress.** `download_file` reports through its caller's callback only: the local LLM's
+  install emits `ai-download-progress`, and the CLIP path passes a no-op (the settings card shows no transfer progress),
+  so a background CLIP upgrade never drives the local-AI section or toast.
+- **Truthful stamps across a swap.** A pass reads its stamp once, so the image encode carries that stamp
+  (`VisionBackend::analyze_media`'s `clip_stamp`, `Towers::encode_image_as`) and the worker refuses (`NotAvailable`)
+  unless the loaded image tower's own stamp is that one. The row stays unstamped and re-embeds next pass under the new
+  stamp. Until a row re-embeds, its old vector stays searchable (the same window any model or OS change has).
+- **The `img=` component re-embeds every row stamped before it, once**: those rows' producing tower is unknown, since
+  the older check couldn't tell. CLIP-only, through the normal `needs_clip` path; Vision data is untouched.
 
 ## The query path
 
@@ -221,14 +252,12 @@ off, no model is installed, or the volume has no CLIP embeddings — so the UI v
 `media.db`.
 
 **Latency:** the text tower loads on the FIRST query of the process and stays warm after it, so that one query wears the
-cold Core ML load and every later one is a warm encode. Measured on an M1 Max, macOS 26.6, debug build, warm `.mlmodelc`
-cache, 2026-08-27: **677 ms** for the first query, **8–10 ms** warm. The very first query after an install costs **2.14
-s** instead, because the tower still has a `.mlpackage` source and pays the one-time reclaim guard encode; that happens
-once ever. ⚠️ Before the towers loaded lazily, an enrichment pass that ran earlier in the session left the text tower
-warm, so a user who searched after enrichment saw the 8 ms path. They now see 677 ms once per launch. That is the cost
-side of not holding 245.9 MB, and it is the same latency the "unload after idle" idea would pay on every reload. The
-vector top-k is brute force below ~50k stored vectors and the per-volume ANN index at or above it (`../ann/DETAILS.md` —
-the engine decision went to `usearch` by a measured spike; `sqlite-vec` was disqualified as not actually ANN).
+cold Core ML load and every later one is a warm encode. Under the shipped `CPUAndNeuralEngine` (M3 Max, macOS 27.2.1,
+release-profile harness, warm `.mlmodelc` cache, 2026-12-03): **~270 ms** for the first query, **~8.5 ms** warm. The
+very first query after an install also pays the one-time reclaim guard encode while the tower still has its `.mlpackage`
+source (2.14 s on an M1 Max under `All`, 2026-08-27); that happens once ever. The vector top-k is brute force below ~50k
+stored vectors and the per-volume ANN index at or above it (`../ann/DETAILS.md` — the engine decision went to `usearch`
+by a measured spike; `sqlite-vec` was disqualified as not actually ANN).
 
 **The residency harness** behind § "What holding the towers costs" is `clip::macos::residency_test`, `#[ignore]`d and
 env-gated because it needs the real ~267 MB model on disk:
@@ -238,9 +267,9 @@ CMDR_CLIP_MODEL_DIR=~/Library/Application\ Support/com.veszelovszki.cmdr/clip-mo
   cargo nextest run -p cmdr-index --run-ignored only clip::macos::residency_test --no-capture
 ```
 
-`CMDR_CLIP_COMPUTE_UNITS=cpu|cpu-gpu|cpu-ane` re-runs the same measurement under the other assignments, and
+`CMDR_CLIP_COMPUTE_UNITS=all|cpu-gpu|cpu|cpu-ane` re-runs the same measurement under another assignment, and
 `CMDR_CLIP_TOWER=image|text` loads one tower alone to attribute the bill between them. Only the shipped configuration
-(both towers, `All`) carries assertions; every other combination reports its numbers and returns.
+(both towers, `COMPUTE_UNITS`) carries assertions; every other combination reports its numbers and returns.
 
 ## Frontend
 

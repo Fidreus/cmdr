@@ -87,6 +87,8 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   arrivals, the CI line, and the tripwires. § Cron handler job 10.
 - **`ci-health.ts`**, **`ci-brief.ts`**, **`ci-github.ts`**: GitHub Actions health for the public repo, into the digest
   and the brief. § CI health.
+- **`renovate-prs.ts`**: Renovate PRs that sit unmerged (open over three days, or `CI OK` red), into the digest. § Stuck
+  Renovate PRs.
 - The six are tested against a REAL SQLite built from the migrations (`sqlite-d1-test-helper.ts`), because the risk of
   an outbox is a row a WHERE clause quietly skips: `report-outbox.test.ts`, `report-digest.test.ts`,
   `report-retention.test.ts`, `morning-brief.test.ts`, `report-ratings.test.ts`, `report-replies.test.ts`.
@@ -95,6 +97,11 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   wiring, and `email-path-probe.test.ts` the daily liveness check, with the D1/env fakes in `cron-test-helpers.ts`.
 - **`user-agent.ts`**: `classifyUaFamily` / `resolveUaFamily`, shared by the download write path and the funnel read
   path so neither area imports the other. It judges a UA against the downloaded file's OS.
+- **`log-watch.ts`**: the error report's `logWatch` section (log storms and third-party error counts): `parseLogWatch`
+  re-checks it field by field at intake (names must be code-shaped, else the entry drops), `logWatchColumn` /
+  `readLogWatchColumn` store it on `error_reports.log_watch` (migration `0034`), and `logWatchLines` renders the "Log
+  storms" and "Third-party errors" lines the digest card and the board card share. Code locations and numbers only,
+  never log text.
 - **`client-os.ts`**: `ClientOs` (`macos` / `windows` / `linux`), `parseClientOs` (the lenient read every intake route
   uses for the app's `os` field), and `osOfRow` (a stored row's OS, falling back to its `os_version` for rows from older
   clients). `src/telemetry/DETAILS.md` § The OS field. `client-os-migration.test.ts` holds migration `0033` to the
@@ -329,16 +336,17 @@ country; `0031_install_country_channel_summary.sql`, the heartbeat's `country` /
 `install_summary` table, both `src/admin/DETAILS.md` § Install summary; `0026_feedback_error_report_id.sql`, the logs a
 feedback message came with, § The reports repo; `0025_feedback_answered_at.sql`, when a feedback message stopped owing a
 reply, § Feedback replies; `0023_card_ratings.sql`, the triage comments the rating job has applied or flagged, § Card
-ratings; `0022_report_outbox.sql`, the report outbox: `error_reports`, `error_report_amendments`, `ops_events`, and
-`issue_number` on crashes and feedback, § The reports repo; `0021_license_adjustments.sql` is the refund and chargeback
-record `/webhook/paddle` keeps beside the ledger (`src/licensing/DETAILS.md` § Refunds);
-`0020_heartbeat_uptime_and_events.sql` is `heartbeat.uptime_seconds` and the `analytics_event` table `/heartbeat` relays
-feature events into; `0017_manual_licenses.sql` is the `source` / `organization_name` / `expires_at` / `revoked_at` /
-`note` columns that turn `license_issuance` into the ledger for hand-issued licenses as well as purchases;
-`0016_feedback_notified_at.sql` is the `feedback.notified_at` column the report digest reads, which also stamps the
-pre-existing rows so the first tick doesn't mail the backlog; `0015_crash_app_fate.sql` adds the nullable `app_fate`
-column the crash email ranks rows by; `0014_downloads_daily_unique.sql` is the distinct-downloader rollup the retention
-sweep writes; `0013_minimize_stored_identifiers.sql` adds `downloads.ua_family` and erases the crash-table IP hashes;
+ratings; `0034_error_report_log_watch.sql`, `error_reports.log_watch` (`log-watch.ts`); `0022_report_outbox.sql`, the
+report outbox: `error_reports`, `error_report_amendments`, `ops_events`, and `issue_number` on crashes and feedback, §
+The reports repo; `0021_license_adjustments.sql` is the refund and chargeback record `/webhook/paddle` keeps beside the
+ledger (`src/licensing/DETAILS.md` § Refunds); `0020_heartbeat_uptime_and_events.sql` is `heartbeat.uptime_seconds` and
+the `analytics_event` table `/heartbeat` relays feature events into; `0017_manual_licenses.sql` is the `source` /
+`organization_name` / `expires_at` / `revoked_at` / `note` columns that turn `license_issuance` into the ledger for
+hand-issued licenses as well as purchases; `0016_feedback_notified_at.sql` is the `feedback.notified_at` column the
+report digest reads, which also stamps the pre-existing rows so the first tick doesn't mail the backlog;
+`0015_crash_app_fate.sql` adds the nullable `app_fate` column the crash email ranks rows by;
+`0014_downloads_daily_unique.sql` is the distinct-downloader rollup the retention sweep writes;
+`0013_minimize_stored_identifiers.sql` adds `downloads.ua_family` and erases the crash-table IP hashes;
 `0012_license_issuance.sql` is the fulfillment record; `0011_crash_panic_message.sql` adds the nullable `panic_message`
 column; `0007_feedback.sql` adds the `feedback` table; `0006_crash_diag_email.sql` adds the nullable `diag_id` + `email`
 columns; `0005_heartbeat.sql` adds the `heartbeat` table). Apply with `wrangler d1 migrations apply TELEMETRY_DB` before
@@ -393,13 +401,14 @@ failure from the rest and raises the alarm for it (§ Cron alarms):
    `postAmendmentsToBoard` file every pending report as a card. § The reports repo. Then `applyCardRatings` sets the
    Severity, Impact, and Size the triage agent wrote on each card it triaged (§ Card ratings), and `syncFeedbackReplies`
    copies each feedback card's "owes a reply" onto `answered_at` (§ Feedback replies). Then `handleCiHealth` reads
-   GitHub Actions and records a `ci-health` ops event on any change (§ CI health), before the digest so it's in this
-   tick's email.
+   GitHub Actions and records a `ci-health` ops event on any change (§ CI health), and `handleStuckRenovatePrs`
+   refreshes `stuck_renovate_prs` (§ Stuck Renovate PRs), both before the digest so it's in this tick's email.
 2. **Report digest** (every invocation, right after the board, so it can link the cards just filed):
    `handleReportDigest` (`report-digest.ts`) sends ZERO OR ONE email covering every release-build crash, error report
    (hand-written and auto-sent), amendment, and feedback message whose `notified_at` is NULL, then stamps exactly those
-   rows. Rendering is `src/email/digest.ts`, composing `crash.ts` (a table), `error-report.ts` and `feedback.ts`
-   (cards). Recipient is `FEEDBACK_NOTIFICATION_EMAIL ?? CRASH_NOTIFICATION_EMAIL` (`david@getcmdr.com`).
+   rows. Ops alerts and the stuck Renovate PRs that are due (newly stuck, or a day since their last mail) ride along and
+   are stamped the same way. Rendering is `src/email/digest.ts`, composing `crash.ts` (a table), `error-report.ts` and
+   `feedback.ts` (cards). Recipient is `FEEDBACK_NOTIFICATION_EMAIL ?? CRASH_NOTIFICATION_EMAIL` (`david@getcmdr.com`).
    - **The subject IS the alert**:
      `Cmdr digest: 1 crash, 2 errors, 1 note added, 4 feedback in the past 3h (2026-11-10 03:00 UTC)`, naming only the
      kinds that arrived. A phone notification shows nothing else, so it's built for "is anything urgent?". The cron tick
@@ -572,6 +581,9 @@ triage value live in the other columns, and there's no privacy reason to lose th
   personal data, so the privacy policy has nothing to promise about it.
 - **`ci_health`** (migration `0030`): never swept, one row per CI signal (§ CI health). A signal name, a state, and two
   times; no personal data.
+- **`stuck_renovate_prs`** (migration `0035`): a row lives while its Renovate PR is stuck; the next tick that sees it
+  closed or unstuck deletes it. A PR number, title, and link, check names, a CI state, and times; no personal data. §
+  Stuck Renovate PRs.
 - **`cron_job_streaks`**: a row lives only while a cron job keeps throwing; its next clean run deletes it. A job label
   and a tick time, no personal data. § Cron alarms.
 - **`license_adjustments`**: never swept, for the same audit reason; it's how we know a license was revoked by a refund.
@@ -664,7 +676,9 @@ predate the outbox), and a positive number is the card. Every three-hour tick ru
 - **Why a job THROWS after a failed filing** (having tried the rest): `runCronJob` turns it into the alarm. "Cards
   aren't reaching the board" must never be quiet. A tripped cap is not a failure; the rest wait for tomorrow.
 - **Why `error_reports` holds the note and the reply-to**: the cron can't read them back out of a zip, and a card's
-  personal comment needs them. The retention sweep deletes the row at the bundle's 90 days.
+  personal comment needs them. `log_watch` is there for the same reason: the card body and the digest show the report's
+  log storms and third-party error counts, which are technical (code locations and numbers), so they go in the BODY,
+  unlike the note. The retention sweep deletes the row at the bundle's 90 days.
 
 **What earns a card.** Everything from a `release` build, hand-written and auto-sent alike. An auto-send flood is what
 the daily cap absorbs: 20 cards per source per UTC day (`gh_issue_count:{source}:{date}` keys in `ERROR_REPORT_META`),
@@ -827,6 +841,32 @@ three-hour job), `ci-brief.ts` (the brief's line), `ci-github.ts` (the reads). O
 - **Token**: every read works unauthenticated on a public repo, but Workers share Cloudflare's egress IPs and their
   60-an-hour budget, so `GITHUB_PROJECT_TOKEN` rides along when set (a classic PAT reads public repos whatever its
   scope). Only sent, never widened.
+
+## Stuck Renovate PRs
+
+Renovate automerges its PRs on a green `CI OK`, so one that sits is one David has to look at, and nothing else tells
+him. Code: `renovate-prs.ts` (the three-hour job and the digest's reads), rendered by `src/email/digest.ts`. Off when
+`CI_HEALTH_REPO` is unset, like CI health, and reads through the same `ci-github.ts` with the same token rules.
+
+- **Stuck**: an open PR authored by `renovate[bot]` that's been open more than 72 hours, or whose `CI OK` check run is
+  red (`failure`, `timed_out`, `startup_failure`). A PR already stuck stays stuck while `CI OK` is pending, because
+  Renovate rebases and a rerun would otherwise drop the row and re-alert it as new on the next red. Verdicts come from
+  check-run `status`/`conclusion` only.
+- **State**: `stuck_renovate_prs` holds exactly the stuck set, refreshed each tick (title, CI state, and failing checks
+  updated; `stuck_since` and `notified_at` kept). A PR that closes, merges, or turns green while young loses its row,
+  silently: good news isn't an alert.
+- **Dedup**: the digest carries a row when `notified_at` is NULL (it just got stuck) or at least 23 hours old (the daily
+  reminder; an hour short of 24 so it lands on the same tick each day), then stamps it after the send like every other
+  row. A stuck PR that isn't due stays out of a digest sent for something else, so it's never repeated every three
+  hours. A due PR alone is enough to send a digest; one that isn't due never is.
+- **Each entry**: the PR number linking the PR, its title, its age, why it's stuck, and the failing check names (the
+  `CI OK` gate itself left out when anything below it failed), plus "still stuck, since …" on a reminder. The subject
+  counts them (`1 stuck Renovate PR`), and the footer says they aren't on the reports board.
+- **GitHub refusing a read throws**, into the cron alarm with the every-tick grace; the table is written only after
+  every read succeeded, so an outage never fakes a recovery.
+- **API budget**: one PR listing plus one check-runs read per open Renovate PR, per tick. Both read a public repo
+  without a token (verified unauthenticated against `getcmdr/cmdr`, 2026-12-04), so the `project`-scoped
+  `GITHUB_PROJECT_TOKEN` only raises the rate limit here.
 
 ## Synthetic heartbeats
 

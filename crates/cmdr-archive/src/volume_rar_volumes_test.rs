@@ -210,7 +210,7 @@ async fn a_replaced_later_part_invalidates_the_cached_listing() {
         .and_then(|file| file.set_modified(later))
         .expect("date the replacement");
     assert!(
-        matches!(root_names(&volume).await, Err(VolumeError::IoError { .. })),
+        matches!(root_names(&volume).await, Err(VolumeError::ArchiveDamaged(_))),
         "the replaced part re-parses"
     );
 }

@@ -7,7 +7,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use uuid::Uuid;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::staging::StagingTemp;
@@ -15,7 +14,7 @@ use cmdr_fs::staging::StagingTemp;
 use super::host::{AsideAttempt, OperationErrorReport};
 use super::in_flight_temps::{self, ItemKind, TrackedRecord};
 use super::state::WriteOperationState;
-use super::types::{RecoveredOriginal, WriteOperationError};
+use super::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
 use super::unique_name::{NameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling};
 
 /// `rename(2)` that fails with `AlreadyExists` instead of clobbering `dest`.
@@ -124,7 +123,7 @@ impl DisplacedEntry {
             match rename_no_replace(self.aside.path(), &candidate) {
                 Ok(()) => {
                     in_flight_temps::retire(&self.state, &self.record);
-                    return RecoveredOriginal::new(&self.original, &candidate);
+                    return RecoveredOriginal::new(&self.original, &candidate, KeptAsideReason::FolderTookName);
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
                 Err(e) => {
@@ -138,7 +137,7 @@ impl DisplacedEntry {
                             error: e.to_string(),
                         });
                     in_flight_temps::keep_for_arrival(&self.state, self.record.clone());
-                    return RecoveredOriginal::new(&self.original, self.aside.path());
+                    return RecoveredOriginal::new(&self.original, self.aside.path(), KeptAsideReason::FolderTookName);
                 }
             }
             if candidates.attempts() >= RESCUE_NAME_ATTEMPTS {
@@ -147,7 +146,7 @@ impl DisplacedEntry {
                     LogPrivate::path(&recovered)
                 );
                 in_flight_temps::keep_for_arrival(&self.state, self.record.clone());
-                return RecoveredOriginal::new(&self.original, self.aside.path());
+                return RecoveredOriginal::new(&self.original, self.aside.path(), KeptAsideReason::FolderTookName);
             }
             candidate = candidates.current();
             candidates.advance();
@@ -160,7 +159,7 @@ impl DisplacedEntry {
     pub(crate) fn discard(self) {
         let aside = self.aside.path();
         let removed = if aside.is_dir() {
-            fs::remove_dir_all(aside)
+            cmdr_fs::dir_read::remove_dir_all(aside)
         } else {
             fs::remove_file(aside)
         };
@@ -189,7 +188,7 @@ pub(super) fn displace_with_directory(
     state: &Arc<WriteOperationState>,
     dest: &Path,
 ) -> Result<DisplacedEntry, WriteOperationError> {
-    let aside = StagingTemp::mint_aside(dest, Uuid::new_v4(), state.liveness_token());
+    let aside = StagingTemp::mint_aside(dest, cmdr_fs::staging::scratch_uuid(), state.liveness_token());
     // Recorded before the rename, for the same reason `stage_and_land_file`
     // records its aside there: a crash in between would leave the user's file
     // under a scratch name with nothing that knows what it is.

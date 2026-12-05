@@ -36,7 +36,14 @@ members = [
   "crates/index-query",
   "crates/operation-log-dump",
 ]
-exclude = ["benchmarks/smb", "vendor/notify", "vendor/rc-zip", "vendor/tauri-plugin-store"]
+exclude = [
+  "benchmarks/smb",
+  "vendor/notify",
+  "vendor/rc-zip",
+  "vendor/rfd",
+  "vendor/tauri-plugin-playwright",
+  "vendor/tauri-plugin-store",
+]
 resolver = "2"
 
 [workspace.dependencies]
@@ -57,6 +64,14 @@ tauri-plugin-store = { path = "vendor/tauri-plugin-store" }
 # (a `Flag::Rescan` event, a `Remove` of the root), where 8.2.2 dropped both silently (#1128,
 # #1330). notify 9.0 ships the same fix; drop this with that bump.
 notify = { path = "vendor/notify" }
+# The E2E-only Playwright bridge (`playwright-e2e` feature) on gtk 0.19 / webkit2gtk 3, so it
+# resolves next to Tauri 2.13 (both gtk lines link `gtk-3`). Upstream PR
+# srsholmes/tauri-playwright#17 makes the same change; drop this when a release carries it.
+tauri-plugin-playwright = { path = "vendor/tauri-plugin-playwright" }
+# The file dialogs' Save panel filters by extension when `UTType` is missing (macOS 10.15,
+# where the app weak-links UniformTypeIdentifiers), where 0.18.0 would panic. Drop this
+# when an rfd release carries the fallback (`vendor/rfd/CMDR-PATCH.md`).
+rfd = { path = "vendor/rfd" }
 
 # Optimized builds cross crate boundaries. Cargo's default (`lto = false`,
 # `codegen-units = 16`) inlines only `#[inline]` and generic functions between
@@ -197,8 +212,10 @@ unused = { level = "deny", priority = -1 }
 # Redundant path prefixes (`std::path::Path` where `Path` is already imported).
 unused_qualifications = "warn"
 # `cfg(kani)` is set only when `cargo kani` builds the Kani proofs, so every
-# other build skips them (`docs/tooling/testing.md` § "Kani proofs").
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+# other build skips them (`docs/tooling/testing.md` § "Kani proofs"). `cargo fuzz`
+# sets `cfg(fuzzing)`, and the generated-sequences fuzz build adds
+# `cfg(tokio_unstable)` to seed tokio's RNG (`crates/cmdr-operations/src/fuzzing/DETAILS.md`).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)", "cfg(fuzzing)", "cfg(tokio_unstable)"] }
 
 [workspace.lints.clippy]
 # Use the `log::*` macros, so error-report bundles capture the context.

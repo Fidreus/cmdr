@@ -85,9 +85,10 @@ const QUOTE_OPENERS = new Set(['{', '}', '<', '>'])
 /**
  * The index of the `}` matching the `{` at `open`, or -1 when the braces don't
  * balance. Reads ICU apostrophe quoting: `''` is a literal apostrophe, and `'`
- * before a quote opener starts a run that the next lone `'` ends.
+ * before a quote opener starts a run that the next lone `'` ends. Shared with the
+ * raw plural reader (`raw-plural.ts`), so both raw splitters brace-match alike.
  */
-function matchingBrace(value: string, open: number): number {
+export function matchingBrace(value: string, open: number): number {
   let depth = 0
   let i = open
   while (i < value.length) {

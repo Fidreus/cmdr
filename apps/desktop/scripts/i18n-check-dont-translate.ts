@@ -24,23 +24,61 @@
  * Settings search keyword lists (`isSearchKeywordsKey`) are exempt: they add
  * synonyms, and brands live in the row's language-neutral `terms`.
  *
+ * An actor-only "Cmdr" (`@key.brandActorOnly: true` on the `en` key) may drop:
+ * where English names Cmdr only as the one doing or failing an action ("Cmdr
+ * couldn’t open X"), a language whose natural form is impersonal ("X couldn’t be
+ * opened") loses nothing by leaving it out. The field frees "Cmdr" alone, never
+ * another brand, and only on the key that carries it; a malformed one (not
+ * `true`, or on a key whose English has no "Cmdr") fails the check, so a stale
+ * flag can't linger. Rule: `docs/guides/i18n-translation.md` § Term-choice
+ * principles.
+ *
  * Warn-only by design: a judgment-call quality signal, so it never blocks a build.
  *
  * Library module invoked by `i18n-check-catalogs.ts` and `i18n-check-locale.ts`.
  */
 
 import {
+  BASE_LOCALE,
   BRAND_WORDS,
   SYSTEM_TOKENS,
   hasWholeWord,
   hasBrandPresent,
   isSearchKeywordsKey,
   judgedBranchPairs,
+  loadCatalog,
 } from './i18n-catalog-lib.ts'
-import { runLocaleCheck } from './i18n-locale-check-lib.ts'
+import type { Catalog } from './i18n-catalog-lib.ts'
+import { EXIT_ERROR, runLocaleCheck } from './i18n-locale-check-lib.ts'
 import type { LocaleCheckOptions } from './i18n-locale-check-lib.ts'
 
 export { BRAND_WORDS, SYSTEM_TOKENS }
+
+/** The one brand an `en` key's `brandActorOnly` lets a translation drop. */
+const ACTOR_BRAND = 'Cmdr'
+
+/**
+ * The `en` keys whose "Cmdr" is only the sentence's actor (`@key.brandActorOnly: true`),
+ * plus one line per malformed flag: a value other than `true`, or a key whose
+ * English doesn't carry "Cmdr" (so the flag would excuse nothing).
+ * @param base the `en` catalog
+ */
+export function actorOnlyKeys(base: Catalog): { keys: Set<string>; problems: string[] } {
+  const keys = new Set<string>()
+  const problems: string[] = []
+  for (const [key, meta] of Object.entries(base.metadata)) {
+    if (!('brandActorOnly' in meta)) continue
+    const english = base.messages[key] as string | undefined
+    if (meta.brandActorOnly !== true) {
+      problems.push(`@${key}.brandActorOnly must be true (or absent)`)
+    } else if (english === undefined || !hasWholeWord(english, ACTOR_BRAND)) {
+      problems.push(`@${key}.brandActorOnly is set, but the English has no "${ACTOR_BRAND}" to drop; remove it`)
+    } else {
+      keys.add(key)
+    }
+  }
+  return { keys, problems }
+}
 
 /**
  * Lists the don't-translate tokens that English carries for a key but the locale's
@@ -55,18 +93,21 @@ export { BRAND_WORDS, SYSTEM_TOKENS }
  * a drop names its branch. Exposed for unit tests.
  * @param englishValue the English value
  * @param localeValue the locale's value
+ * @param opts.actorOnly the key's "Cmdr" is only the actor (`@key.brandActorOnly`), so dropping it is fine
  * @returns dropped tokens, in branch order, each branch's sorted and deduped
  */
-export function droppedTokens(englishValue: string, localeValue: string): string[] {
+export function droppedTokens(englishValue: string, localeValue: string, opts: { actorOnly?: boolean } = {}): string[] {
+  const actorOnly = opts.actorOnly ?? false
   return judgedBranchPairs(englishValue, localeValue).flatMap(({ name, source, locale }) =>
-    droppedFromText(source, locale).map((token) => (name === null ? token : `${token} (${name} branch)`)),
+    droppedFromText(source, locale, actorOnly).map((token) => (name === null ? token : `${token} (${name} branch)`)),
   )
 }
 
 /** `droppedTokens` for one plain pair of texts. */
-function droppedFromText(englishValue: string, localeValue: string): string[] {
+function droppedFromText(englishValue: string, localeValue: string, actorOnly: boolean): string[] {
   const dropped: string[] = []
   for (const word of BRAND_WORDS) {
+    if (actorOnly && word === ACTOR_BRAND) continue
     // Casings listed together (`git` / `Git`) are one brand: German capitalizes the noun, and that keeps it.
     const casings = BRAND_WORDS.filter((other) => other.toLowerCase() === word.toLowerCase())
     if (hasWholeWord(englishValue, word) && !casings.some((casing) => hasBrandPresent(localeValue, casing))) {
@@ -85,6 +126,19 @@ function droppedFromText(englishValue: string, localeValue: string): string[] {
  * @param opts.write output sink, one line at a time (for tests)
  */
 export function runDontTranslateCheck(opts: LocaleCheckOptions = {}): number {
+  const write =
+    opts.write ??
+    ((line: string) => {
+      console.log(line)
+    })
+  // A fact about the English key, so it's read from `en` itself: an overlay's layered source would let its base
+  // locale's `@key` blocks replace `en`'s.
+  const { keys: actorOnly, problems } = actorOnlyKeys(loadCatalog(BASE_LOCALE, opts.messagesRoot))
+  if (problems.length > 0) {
+    write(`Malformed @key.brandActorOnly in ${BASE_LOCALE}:`)
+    for (const problem of problems) write(`  - ${problem}`)
+    return EXIT_ERROR
+  }
   return runLocaleCheck({
     title: "Don't-translate tokens",
     messagesRoot: opts.messagesRoot,
@@ -100,7 +154,7 @@ export function runDontTranslateCheck(opts: LocaleCheckOptions = {}): number {
         if (englishValue === undefined) continue
         // A keyword list adds synonyms; the row's language-neutral `terms` already carry its brands.
         if (isSearchKeywordsKey(key)) continue
-        const dropped = droppedTokens(englishValue, localeValue)
+        const dropped = droppedTokens(englishValue, localeValue, { actorOnly: actorOnly.has(key) })
         if (dropped.length > 0) findings.add(key, `dropped ${dropped.join(', ')} (keep verbatim)`)
       }
     },

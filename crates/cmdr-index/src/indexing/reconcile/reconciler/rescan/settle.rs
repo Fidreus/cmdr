@@ -156,7 +156,7 @@ mod tests {
         // The parent is indexed (as after a scan); the ephemeral subtree never was.
         ensure_path_in_db(&db_path, &native_text(test_dir.path()), &writer);
         // ...and the updater deletes it while the anchor is still settling.
-        std::fs::remove_dir_all(&anchor).expect("the updater cleans up");
+        cmdr_fs::dir_read::remove_dir_all(&anchor).expect("the updater cleans up");
 
         let work = crate::indexing::hold::VolumeWork::for_test("settle-test");
         let summary = reconcile_subtree(&anchor, &IndexPathSpace::root(), &conn, &writer, &work, None).expect("walks");

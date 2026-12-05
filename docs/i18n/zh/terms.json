@@ -4478,5 +4478,30 @@
         "why": "reserved for a file-system location in this catalog"
       }
     ]
+  },
+  "idle": {
+    "chosen": "空闲",
+    "accept": ["闲置", "未使用"],
+    "forms": "the model unused for a while → 空闲时",
+    "confidence": "high",
+    "sources": "MS terminology (idle → 空闲的, idle timeout → 空闲超时); Thunar (空闲设备); KDE kwalletd6 (空闲密码库); GNOME keywords (空闲)"
+  },
+  "http-header": {
+    "chosen": "标头",
+    "forms": "自定义标头; 标头名称 / 标头值",
+    "avoid": [
+      {
+        "form": "标题",
+        "why": "a heading or title; MS lists it for the document sense"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft terminology (zh/microsoft-terminology/CHINESE (SIMPLIFIED).tbx: header → 标头; HTTP header → HTTP 头)"
+  },
+  "accent": {
+    "chosen": "重音",
+    "forms": "an accented letter → 带重音的字母",
+    "confidence": "high",
+    "sources": "Shipped catalog (errors.listing.ambiguousName.explanation: 带重音的字母)"
   }
 }

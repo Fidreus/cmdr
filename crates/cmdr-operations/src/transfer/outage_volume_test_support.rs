@@ -3,8 +3,8 @@
 //!
 //! It behaves like the SMB share in `#398`. While its session is down, every
 //! call fails at once with `DeviceDisconnected` and
-//! [`Volume::connection_state`] reads `Disconnected` (what `cmdr-smb`'s
-//! `check_connection` does). [`Volume::attempt_reconnect`] succeeds only once
+//! [`Volume::connection_state`](cmdr_fs::volume::Volume::connection_state) reads `Disconnected` (what `cmdr-smb`'s
+//! `check_connection` does). [`Volume::attempt_reconnect`](cmdr_fs::volume::Volume::attempt_reconnect) succeeds only once
 //! the test has made the server reachable again, and a test can also arm the
 //! session to drop at the start of the Nth write, which is the mid-copy outage,
 //! at the Nth read-stream open (a copy FROM the share), or around the Nth rename: before the server sees it, or after the server
@@ -17,7 +17,7 @@
 //! reconnect can hang, as an SMB handshake a server accepted and never answered
 //! does (`#406`).
 //!
-//! Like SMB it reports a session generation ([`Volume::connection_generation`]),
+//! Like SMB it reports a session generation ([`Volume::connection_generation`](cmdr_fs::volume::Volume::connection_generation)),
 //! bumped by every reconnect that brings the session back. A test can make a
 //! rename answer a LATE error: the session drops and someone else reconnects it
 //! while the rename is in flight, so the rename fails with the old session's
@@ -32,11 +32,21 @@
 //! (`Volume::copy_within`), and it counts where every write went, so a cell can
 //! tell a landing resumed from its temp from a file streamed again.
 //!
+//! The session can also drop as a copy's start-up steps start: the
+//! destination folder's creation, or the free-space query.
+//!
 //! Its copy scan is the shared walk (`scan_walk`) over its own stat and listing,
 //! so the session can drop at a listing mid-walk.
 //!
 //! Wraps an `InMemoryVolume` (rather than owning one) so a test can read the
 //! destination back through the same handle after the copy.
+//!
+//! Two modes. [`wrap`](OutageVolume::wrap) is the SMB-shaped double above: it
+//! answers the capabilities from its OWN flags and takes the trait default for
+//! the rest. [`forwarding`](OutageVolume::forwarding)
+//! (`outage_volume_test_support_forwarding.rs`) is transparent: every answer is
+//! the inner volume's, so an outage applies to whatever backend the inner
+//! double plays, and only the session is the wrapper's.
 //!
 //! This file is the arming API a cell calls (the knobs and the counters);
 //! `outage_volume_test_support_impl.rs` is the `impl Volume` that fires them.
@@ -53,6 +63,10 @@ type Fut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 #[path = "outage_volume_test_support_impl.rs"]
 mod volume_impl;
+
+#[path = "outage_volume_test_support_forwarding.rs"]
+mod forwarding;
+pub(crate) use forwarding::ForwardingOutageVolume;
 
 pub(crate) struct OutageVolume {
     inner: Arc<InMemoryVolume>,
@@ -133,6 +147,10 @@ pub(crate) struct OutageVolume {
     /// Refuse the next deletes of this path that reach a live session, this
     /// many times.
     refuse_deletes_of: Mutex<Option<(PathBuf, usize)>>,
+    /// Drop the session as the next `create_directory_all` starts, once.
+    drop_at_directory_creation: AtomicBool,
+    /// Drop the session as the next space query starts, once.
+    drop_at_space_query: AtomicBool,
     /// Copy inside itself on the server (`Volume::copy_within`), counting each.
     copies_on_server: AtomicBool,
     server_copies: AtomicUsize,
@@ -141,6 +159,9 @@ pub(crate) struct OutageVolume {
     /// Which backend it stands in for: an SMB share unless a test says
     /// otherwise ([`serve_as`](Self::serve_as)).
     backend: Mutex<BackendKind>,
+    /// Built by [`forwarding`](Self::forwarding): the inner volume answers every
+    /// capability, so the SMB arming calls here would change nothing and refuse.
+    shape_is_the_inners: bool,
 }
 
 /// Which side of a rename the session drops on.
@@ -154,7 +175,11 @@ pub(crate) enum RenameDrop {
 
 impl OutageVolume {
     pub(crate) fn wrap(inner: Arc<InMemoryVolume>, lane: &str) -> Arc<Self> {
-        Arc::new(Self {
+        Arc::new(Self::new(inner, lane))
+    }
+
+    fn new(inner: Arc<InMemoryVolume>, lane: &str) -> Self {
+        Self {
             inner,
             lane: lane.to_owned(),
             up: Arc::new(AtomicBool::new(true)),
@@ -191,16 +216,29 @@ impl OutageVolume {
             drop_at_apply_metadata_of: Mutex::new(None),
             refuse_metadata_of: Mutex::new(None),
             refuse_deletes_of: Mutex::new(None),
+            drop_at_directory_creation: AtomicBool::new(false),
+            drop_at_space_query: AtomicBool::new(false),
             copies_on_server: AtomicBool::new(false),
             server_copies: AtomicUsize::new(0),
             generation: AtomicU64::new(0),
             backend: Mutex::new(BackendKind::Smb),
-        })
+            shape_is_the_inners: false,
+        }
+    }
+
+    /// Refuses an SMB arming call on a [`forwarding`](Self::forwarding) double,
+    /// whose inner volume's knobs own that answer.
+    fn arms_its_own_shape(&self, knob: &str) {
+        assert!(
+            !self.shape_is_the_inners,
+            "`{knob}` arms the SMB shape, and a forwarding outage answers with the inner volume's: set the inner's knob"
+        );
     }
 
     /// Stands in for `kind` instead of an SMB share: a phone over ADB holds a
     /// session the same way, and is still a device rather than a server.
     pub(crate) fn serve_as(&self, kind: BackendKind) {
+        self.arms_its_own_shape("serve_as");
         *self.backend.lock_ignore_poison() = kind;
     }
 
@@ -230,7 +268,7 @@ impl OutageVolume {
         }
     }
 
-    /// The session generation [`Volume::connection_generation`] reports.
+    /// The session generation [`Volume::connection_generation`](cmdr_fs::volume::Volume::connection_generation) reports.
     pub(crate) fn generation(&self) -> u64 {
         self.generation.load(Ordering::SeqCst)
     }
@@ -289,12 +327,14 @@ impl OutageVolume {
     /// Lands every write in one indivisible shot, as SMB's compound write does
     /// for a small file, so the transfer writes straight to the final name.
     pub(crate) fn write_single_shot(&self) {
+        self.arms_its_own_shape("write_single_shot");
         self.single_shot.store(true, Ordering::SeqCst);
     }
 
     /// Replaces a file in one forced rename, as SMB's `ReplaceIfExists` does,
     /// so a swap lands in that one step rather than delete-then-rename.
     pub(crate) fn replace_atomically(&self) {
+        self.arms_its_own_shape("replace_atomically");
         self.replaces_atomically.store(true, Ordering::SeqCst);
     }
 
@@ -399,9 +439,23 @@ impl OutageVolume {
         *self.refuse_deletes_of.lock_ignore_poison() = Some((path.to_path_buf(), times));
     }
 
+    /// The session drops (and the server goes away) as the next
+    /// `create_directory_all` starts: a copy's making sure of its destination
+    /// folder, before any file moves.
+    pub(crate) fn drop_at_directory_creation(&self) {
+        self.drop_at_directory_creation.store(true, Ordering::SeqCst);
+    }
+
+    /// The session drops (and the server goes away) as the next space query
+    /// starts: a copy's free-space pre-flight.
+    pub(crate) fn drop_at_space_query(&self) {
+        self.drop_at_space_query.store(true, Ordering::SeqCst);
+    }
+
     /// Copies inside itself on the server from now on, the way SFTP's
     /// `copy-data` does.
     pub(crate) fn copy_on_the_server(&self) {
+        self.arms_its_own_shape("copy_on_the_server");
         self.copies_on_server.store(true, Ordering::SeqCst);
     }
 

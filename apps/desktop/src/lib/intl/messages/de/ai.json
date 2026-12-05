@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Wird gestartet …",
+  "ai.local.statusStarting": "Modell wird geladen …",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Läuft",
   "@ai.local.statusRunning": {
@@ -551,6 +551,42 @@
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741"
   },
+  "ai.local.statusUnloaded": "Entladen, um Speicher zu sparen",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "wird bei der nächsten Nutzung geladen",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "wird in {duration} entladen",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "bleibt aus, bis du den Server startest",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Ließ sich nicht starten",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "versuche es erneut oder lade das Modell noch einmal herunter",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Jetzt laden",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Erneut versuchen",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "Cmdr-KI {size} nach dem Laden",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
+  },
   "ai.local.ramLegendProjected": "Voraussichtlich",
   "@ai.local.ramLegendProjected": {
     "sourceHash": "e394afa"
@@ -630,6 +666,14 @@
   "ai.secretError.removeBody": "{platform, select, macos {Öffne die Schlüsselbundverwaltung, suche den Eintrag „Cmdr“ und lösche ihn dort.} windows {Öffne die Anmeldeinformationsverwaltung, suche den Eintrag „Cmdr“ unter „Windows-Anmeldeinformationen“ und entferne ihn dort.} linuxGnome {Entsperre deinen Schlüsselbund in „Passwörter und Verschlüsselung“ und versuche es erneut.} linuxKde {Entsperre deinen Passwortspeicher in KWalletManager und versuche es erneut.} other {Entsperre deinen Schlüsselbund und versuche es erneut.}}",
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
+  },
+  "ai.secretError.authorizationHeaderTitle": "Deine eigenen Header enthalten bereits die Anmeldedaten dieses Anbieters.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Entferne diesen Header unter „Endpunkt-URL“, um einen API-Schlüssel zu verwenden.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
   },
   "ai.managed.aiOff": "Deine Organisation hat die KI in Cmdr ausgeschaltet.",
   "@ai.managed.aiOff": {

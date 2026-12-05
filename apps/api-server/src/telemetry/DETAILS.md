@@ -380,8 +380,9 @@ the 200, like every other side effect here: the sidecar is already stored, so a 
 
 ### The outbox row and the digest
 
-Every upload writes an `error_reports` row before the 200 (`queueErrorReport`), and every amendment an
-`error_report_amendments` row (`queueAmendment`, a 502 on failure since the sidecar alone reaches nobody). The routes
+Every upload writes an `error_reports` row before the 200 (`queueErrorReport`; its `log_watch` column is the manifest's
+`logWatch` re-checked by `../log-watch.ts`, NULL when absent or nothing in it holds, never a 400), and every amendment
+an `error_report_amendments` row (`queueAmendment`, a 502 on failure since the sidecar alone reaches nobody). The routes
 mail nothing and file nothing: the three-hour cron files the card (`../report-outbox.ts`) and mails the one digest
 (`../report-digest.ts`), auto-sends included. A flood of auto-sends costs the board 20 cards a day and the inbox one
 longer digest per tick. `apps/api-server/DETAILS.md` §§ The reports repo, Cron handler.

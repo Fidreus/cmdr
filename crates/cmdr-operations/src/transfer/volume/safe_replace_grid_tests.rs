@@ -648,13 +648,24 @@ async fn a_name_that_takes_nothing_rescues_the_new_bytes_and_keeps_the_original_
     for site in Site::ALL {
         let ran = run(site, Arm::OrigTakesNothing).await;
         let label = ran.label();
-        match &ran.result {
-            Err(WriteOperationError::NewDataKeptAt { path, kept_at, .. }) => {
-                assert_eq!(path, site.orig(), "{label}");
-                assert_eq!(kept_at, site.recovered(), "{label}: the failure names the rescue");
+        // Both facts: the original's aside around where the new bytes went.
+        let named_aside = match &ran.result {
+            Err(WriteOperationError::OriginalsKeptAside { cause, recovered }) => {
+                match &**cause {
+                    WriteOperationError::NewDataKeptAt { path, kept_at, .. } => {
+                        assert_eq!(path, site.orig(), "{label}");
+                        assert_eq!(kept_at, site.recovered(), "{label}: the failure names the rescue");
+                    }
+                    other => panic!("{label}: the failure names where the new bytes went, got {other:?}"),
+                }
+                let [original] = recovered.as_slice() else {
+                    panic!("{label}: one original kept aside, got {recovered:?}");
+                };
+                assert_eq!(original.path, site.orig(), "{label}");
+                PathBuf::from(&original.kept_at)
             }
-            other => panic!("{label}: the failure names where the new bytes went, got {other:?}"),
-        }
+            other => panic!("{label}: the failure names the original's aside, got {other:?}"),
+        };
         assert_eq!(
             ran.dest_file(site.recovered()).await.as_deref(),
             Some(NEW),
@@ -674,6 +685,7 @@ async fn a_name_that_takes_nothing_rescues_the_new_bytes_and_keeps_the_original_
             panic!("{label}: ❗ exactly one aside holds the original: {asides:?}");
         };
         assert_eq!(read_all(&*ran.dest_inner, aside).await.as_deref(), Some(OLD), "{label}");
+        assert_eq!(aside, &named_aside, "{label}: the failure names that aside");
         assert_eq!(ran.temps_left().await, Vec::<String>::new(), "{label}: no temp left");
         if let Site::Move = site {
             assert!(ran.source_still_holds_the_file().await, "{label}: the source stays");
@@ -842,15 +854,25 @@ async fn a_concurrent_task_dropped_mid_swap_keeps_the_original_for_the_sweep_to_
         Some(NEW),
         "the temp held the whole new file at the hold"
     );
-    match result {
+    // The sibling's refusal ends the op, and the failure names where the
+    // dropped swap's original is.
+    let named_aside = match result {
         Err(failure) => match failure.error {
-            WriteOperationError::PermissionDenied { path, .. } => {
-                assert_eq!(path, "/z.txt", "the failure names the sibling");
+            WriteOperationError::OriginalsKeptAside { cause, recovered } => {
+                assert!(
+                    matches!(&*cause, WriteOperationError::PermissionDenied { path, .. } if path == "/z.txt"),
+                    "the failure names the sibling, got {cause:?}"
+                );
+                let [original] = recovered.as_slice() else {
+                    panic!("one original kept aside, got {recovered:?}");
+                };
+                assert_eq!(original.path, "/dest/notes.txt");
+                PathBuf::from(&original.kept_at)
             }
-            other => panic!("the sibling's refusal ends the op, got {other:?}"),
+            other => panic!("the sibling's refusal ends the op, naming the aside, got {other:?}"),
         },
         Ok(()) => panic!("a sibling's failure fails the op"),
-    }
+    };
     assert_eq!(
         read_all(&*dest_inner, Path::new("/dest/notes.txt")).await,
         None,
@@ -868,6 +890,7 @@ async fn a_concurrent_task_dropped_mid_swap_keeps_the_original_for_the_sweep_to_
         panic!("❗ exactly one aside holds the original: {asides:?}");
     };
     assert_eq!(read_all(&*dest_inner, aside).await.as_deref(), Some(OLD));
+    assert_eq!(aside, &named_aside, "the failure names that aside");
     let aside_recorded = Ledger::replay_log(&data_dir).iter().any(|record| {
         matches!(record, Record::Tracked(TrackedItem {
             kind: ItemKind::FileAside { destination, expected_size },

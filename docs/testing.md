@@ -126,6 +126,11 @@ vitest's 5 s timeout under load (`shortcuts-store.test.ts`).
 - **A property that must be able to fail** (a fuzz target's assertion, a Kani proof, a Shuttle interleaving test): a
   failing mutant on record beside it (`*.mutants.json`), enforced by `mutant-records` and `property-mutants`. See
   `scripts/check/checks/DETAILS.md` § "Property mutants". Example tests stay with `cargo mutants` triage
+- **An ordering of write operations nobody wrote** (a fault, cancel, or dropped session at one exact call, across a
+  backend pair, zips included): the generated-sequences fuzz target, `write_sequences`. It covers the volume engine on
+  `InMemoryVolume` doubles, ❌ not real backend bytes (Docker suites, hardware) or the local-disk engine (the grids). A
+  finding comes back as a shrunk program that becomes a seed plus a plain test beside the code:
+  `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A finding, start to end"
 - **A race between threads** (cancel versus finish, a flush versus its writer): a Shuttle test (`shuttle_*`), see
   `docs/tooling/testing.md` § "Shuttle". Ordinary tests only see the interleavings the machine happens to produce
 - **State machine transition**: Rust unit test, **drive via the public interface**, not by setting the atomic directly

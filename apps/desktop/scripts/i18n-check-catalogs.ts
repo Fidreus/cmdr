@@ -256,9 +256,11 @@ function buildSectionRunners(opts: {
     },
 
     'dont-translate': () => {
-      const { severity, lines } = runBuffered((write) =>
-        runDontTranslateCheck({ messagesRoot, write }) === EXIT_CLEAN ? 'clean' : 'warn',
-      )
+      const { severity, lines } = runBuffered((write) => {
+        const code = runDontTranslateCheck({ messagesRoot, write })
+        if (code === EXIT_CLEAN) return 'clean'
+        return code === EXIT_ERROR ? 'error' : 'warn'
+      })
       return { id: 'dont-translate', title: "Don't-translate tokens", severity, lines, ratcheted: [] }
     },
 

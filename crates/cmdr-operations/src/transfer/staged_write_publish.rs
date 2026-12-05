@@ -179,7 +179,7 @@ impl Publish {
             Replacing::SetAside(Some(displaced)) => displaced
                 .restore(dest_volume)
                 .await
-                .map(|kept_at| RecoveredOriginal::new(self.final_path.path(), &kept_at)),
+                .map(|kept| kept.of(self.final_path.path())),
             Replacing::SetAside(None) | Replacing::Atomically => None,
         };
         match dest_volume.delete(self.temp.app()).await {

@@ -8,14 +8,13 @@ import (
 	"strings"
 )
 
-// allowlistedLogErrorSites lists files where raw `log::error!` calls are intentional
-// (the macro definition itself). Anything outside this list must use `log_error!` so
-// the auto-dispatcher (Flow B) sees user-visible errors.
+// allowlistedLogErrorSites lists files where raw `log::error!` calls are intentional.
+// Anything outside this list must use `log_error!` so the auto-dispatcher (Flow B) sees
+// user-visible errors. Empty today: the macro's body (`error_reporter/log_error.rs`)
+// builds its record by hand, so it carries the caller's module and line.
 //
 // Paths are relative to the repo root.
-var allowlistedLogErrorSites = map[string]bool{
-	"apps/desktop/src-tauri/src/error_reporter/mod.rs": true,
-}
+var allowlistedLogErrorSites = map[string]bool{}
 
 type logErrorSite struct {
 	relPath string

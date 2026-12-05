@@ -92,7 +92,8 @@ impl OutageVolume {
         })
     }
 
-    fn gate(&self) -> Result<(), VolumeError> {
+    /// Whether the session is up: every call checks it first.
+    pub(super) fn gate(&self) -> Result<(), VolumeError> {
         if self.up.load(Ordering::SeqCst) {
             Ok(())
         } else {
@@ -285,6 +286,9 @@ impl Volume for OutageVolume {
     }
     fn create_directory_all<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<DirectoryCreation, VolumeError>> {
         Box::pin(async move {
+            if self.drop_at_directory_creation.swap(false, Ordering::SeqCst) {
+                self.go_away();
+            }
             self.gate()?;
             self.inner.create_directory_all(path).await
         })
@@ -412,6 +416,9 @@ impl Volume for OutageVolume {
     }
     fn get_space_info<'a>(&'a self) -> Fut<'a, Result<SpaceInfo, VolumeError>> {
         Box::pin(async move {
+            if self.drop_at_space_query.swap(false, Ordering::SeqCst) {
+                self.go_away();
+            }
             self.gate()?;
             self.inner.get_space_info().await
         })
@@ -494,7 +501,7 @@ impl Volume for OutageVolume {
                 .await?;
             if *self.drop_after_write.lock_ignore_poison() == Some(n) {
                 if self.drop_cuts_the_stamp.load(Ordering::SeqCst) {
-                    let servers_own = std::time::SystemTime::now()
+                    let servers_own = crate::rt::wall_now()
                         .duration_since(std::time::UNIX_EPOCH)
                         .map_or(0, |since| since.as_secs());
                     self.inner.set_modified_at(dest, Some(servers_own));

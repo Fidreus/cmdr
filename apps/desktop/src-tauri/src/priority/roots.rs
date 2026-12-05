@@ -308,7 +308,9 @@ impl WalkOrder<'_> {
         }
         match requirement {
             Requirement::Directory => path.is_dir(),
-            Requirement::NonEmptyDirectory => fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_some()),
+            Requirement::NonEmptyDirectory => {
+                cmdr_fs::dir_read::read_dir(path).is_ok_and(|mut entries| entries.next().is_some())
+            }
         }
     }
 }
@@ -341,7 +343,7 @@ fn cloud_roots(home: &Path, fda_pending: bool) -> Vec<PathBuf> {
 
     let cloud_storage = home.join(CLOUD_STORAGE_DIR);
     if !(fda_pending && tcc_paths::is_potentially_tcc_restricted(&cloud_storage))
-        && let Ok(entries) = fs::read_dir(&cloud_storage)
+        && let Ok(entries) = cmdr_fs::dir_read::read_dir(&cloud_storage)
     {
         let mut domains: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
         domains.sort();

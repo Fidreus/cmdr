@@ -168,8 +168,17 @@ Spotlight doesn't index answers "no record" for every folder, the same "availabl
 boot-disk folder gets. Pinned by `last_used::tests::an_external_drive_is_sampled_at_its_mount_point`, through a test
 stand-in for the MDItem query.
 
-`SAMPLE_CAP` is a guess until measured on a real home; the caller hands the sampler only the paths it can use, not the
-whole volume's, which is worth ~60 MB of transient on a local volume.
+**`SAMPLE_CAP` is 500 by measurement**: ~0.3 ms a query, so ~160 ms, ~2% of a full pass on a ~900,000-folder home index
+(M3 Max, macOS 27.2.1, `importance-measure --last-used`, 2026-12-03;
+`../../../../docs/notes/performance/spotlight-last-used-sample-2026-12-03.md`). A bigger cap buys coverage at the same
+linear cost. The caller hands the sampler only the paths it can use, not the whole volume's, which is worth ~60 MB of
+transient on a local volume.
+
+**Decision: the sample asks only about folders that can score.** Both passes filter through `walk::can_score` (scoring's
+own three floors) before taking `SAMPLE_CAP`: the full pass via `WalkedFolders::first_scorable_paths`, the incremental
+over its rescore subset. **Why:** a floored folder gets no row, so its date was a query spent on nothing; on the
+measured home index 73 of the first 500 floored, and the filter lifted scored folders reached per pass from 409 to 482
+for the same 500 queries.
 
 ## The visit signal (`apps/desktop/src-tauri/src/commands/importance.rs` + `visits-{id}.db`)
 
@@ -277,12 +286,12 @@ canonical tree.
 Three `crates/index-query` binaries, each documented next to the code it drives:
 
 - `importance-tune` — eyeball a real volume's ranking with `explain` breakdowns (`read/DETAILS.md`).
-- `importance-measure` — a full pass's row count, store size, phase split, and memory growth (`scheduler/DETAILS.md`).
+- `importance-measure` — a full pass's row count, store size, phase split, and memory growth (`scheduler/DETAILS.md`);
+  `--last-used` times the Spotlight sample at given caps (§ "Sampled `kMDItemLastUsedDate`").
 - `importance-snapshot` — dump an anonymized eval scenario from a real index (`evals/DETAILS.md`).
 
 ## What v1 still leaves out
 
 - No IPC surface beyond `record_visit`; no user-facing strings, no i18n (`record_visit` and the dev bins are invisible
   to the app UI).
-- Weight tuning against real trees and the `kMDItemLastUsedDate` sampling cost are both open — GitHub issues
-  [#228](https://github.com/getcmdr/cmdr/issues/228) and [#229](https://github.com/getcmdr/cmdr/issues/229).
+- Weight tuning against real trees is open: GitHub issue [#228](https://github.com/getcmdr/cmdr/issues/228).

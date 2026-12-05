@@ -599,7 +599,7 @@ fn compute_and_write(
         bytes: Some(bytes),
     };
     // ONE decode runs the requested side(s) from the fetched bytes.
-    let analysis = backend.analyze_media(&input, want_vision, want_clip);
+    let analysis = backend.analyze_media(&input, want_vision, cctx.clip_stamp.filter(|_| want_clip));
     // Re-check the LIVE veto AFTER the slow analyze: an exclusion landing during it must not
     // persist a row (the in-flight-analyze TOCTOU).
     if (cctx.is_excluded)(&os_path) {

@@ -74,7 +74,7 @@ fn modified_of(path: &Path) -> u64 {
 }
 
 fn is_empty(dir: &Path) -> bool {
-    std::fs::read_dir(dir).expect("read dest").next().is_none()
+    cmdr_fs::dir_read::read_dir(dir).expect("read dest").next().is_none()
 }
 
 fn quick_progress() -> VolumeCopyConfig {

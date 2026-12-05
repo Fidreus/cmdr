@@ -700,9 +700,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "已準備就緒 — 透過描述搜尋你的照片。",
+  "settings.mediaIndex.clip.ready": "已準備就緒。描述照片即可搜尋。",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "即將推出。",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1302,6 +1302,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "閒置時卸載模型",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "五分鐘未使用 AI 後，釋出模型佔用的記憶體。你下次發出請求時會重新載入，需要幾秒鐘。",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "記憶體, 閒置, 卸載, 釋放, 睡眠, 電池, 本機, 節省",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "「告訴我這是什麼」中的 AI 看法",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1459,9 +1471,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr 會偵測透過 USB 連接線接上的 Android 手機、Kindle 和相機，讓你瀏覽和傳輸檔案。在 Android 上，請找找類似「設定 > USB 偏好設定」的地方，選「Android Auto」也可以。實際位置因裝置而異。",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr 會偵測透過 USB 連接線接上的 Android 手機、Kindle 和相機，讓你瀏覽和傳輸檔案。在 Android 上，請找找類似「設定 > USB 偏好設定」的地方，選擇「檔案傳輸」（有些手機上是「檔案傳輸 / Android Auto」）。實際位置因裝置而異。",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "在手機上，把 USB 連線設為「檔案傳輸」或類似的選項。",
   "@settings.fileOperations.mtpEnabled.summary": {
@@ -1570,6 +1582,10 @@
   "settings.viewer.showTextCursor.keywords": "檢視器, 游標, 文字游標, 插入點, 文字, 閃爍, 選取",
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
+  },
+  "settings.viewer.searchCaseSensitive.label": "檢視器搜尋區分大小寫",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "sourceHash": "76e3ed3"
   },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {開啟 MCP 伺服器} other {啟用 MCP 伺服器}}",
   "@settings.developer.mcpEnabled.label": {

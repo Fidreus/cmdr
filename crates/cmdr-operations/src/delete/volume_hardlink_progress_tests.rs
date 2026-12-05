@@ -130,5 +130,5 @@ async fn volume_delete_hardlinked_files_reports_dedup_d_bytes() {
     );
 
     drop(payload_dir);
-    let _ = fs::remove_dir_all(&root);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&root);
 }

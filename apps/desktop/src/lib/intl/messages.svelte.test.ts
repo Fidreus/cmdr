@@ -305,6 +305,59 @@ describe('getMessage() raw accessor', () => {
   })
 })
 
+describe('getMessage() raw plurals', () => {
+  const KEY = 'errors.write.trashRefused.message.locked'
+
+  it('picks the active locale’s CLDR category and writes `#` in its digits', () => {
+    _setCatalogForTests('ru', {
+      [KEY]:
+        '{count, plural, one {# объект остался.} few {# объекта остались.} many {# объектов осталось.} other {# объекта осталось.}}',
+    })
+    onTestFinished(() => {
+      _setCatalogForTests('ru', null)
+    })
+    _setLocaleForTests('ru')
+    expect(getMessage(KEY, { count: 1 })).toBe('1 объект остался.')
+    expect(getMessage(KEY, { count: 3 })).toBe('3 объекта остались.')
+    expect(getMessage(KEY, { count: 25 })).toBe('25 объектов осталось.')
+    // Russian groups with a no-break space, the same digits `formatInteger` writes everywhere else.
+    expect(getMessage(KEY, { count: 1529 })).toBe('1\u00a0529 объектов осталось.')
+  })
+
+  it('uses Czech few and other', () => {
+    _setCatalogForTests('cs', { [KEY]: '{count, plural, one {# položka} few {# položky} other {# položek}}' })
+    onTestFinished(() => {
+      _setCatalogForTests('cs', null)
+    })
+    _setLocaleForTests('cs')
+    expect(getMessage(KEY, { count: 1 })).toBe('1 položka')
+    expect(getMessage(KEY, { count: 4 })).toBe('4 položky')
+    expect(getMessage(KEY, { count: 5 })).toBe('5 položek')
+  })
+
+  it('resolves a plural nested in a platform branch after the platform pick, tokens and apostrophes kept raw', () => {
+    _setCatalogForTests(TEST_LOCALE, {
+      [KEY]:
+        "{platform, select, macos {Open {system_settings}: {count, plural, one {# item isn't moving.} other {# items aren't moving.}}} other {Cmdr can’t move {count, plural, one {# item} other {# items}} in {path}.}}",
+    })
+    _setLocaleForTests(TEST_LOCALE)
+    onTestFinished(withPlatform('macos'))
+    expect(getMessage(KEY, { count: 1 })).toBe("Open {system_settings}: 1 item isn't moving.")
+    withPlatform('linux')
+    expect(getMessage(KEY, { count: 2 })).toBe('Cmdr can’t move 2 items in {path}.')
+  })
+
+  it('reads English plurals on a Mac whose region has no catalog', () => {
+    _setLocaleForTests('ja-JP')
+    expect(resolvedCatalogLocale('ja-JP')).toBe('en')
+    _setCatalogForTests('en', { [KEY]: '{count, plural, one {# item} other {# items}}' })
+    onTestFinished(() => {
+      _setCatalogForTests('en', null)
+    })
+    expect(getMessage(KEY, { count: 1 })).toBe('1 item')
+  })
+})
+
 describe('platform variants', () => {
   const ICU_BLOCK =
     // allowed-pluralize-noun: `} windows` is a platform block's branch keyword, not a count and a noun

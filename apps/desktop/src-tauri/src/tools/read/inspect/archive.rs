@@ -275,7 +275,7 @@ pub(crate) struct TempCleanup(pub(crate) PathBuf);
 
 impl Drop for TempCleanup {
     fn drop(&mut self) {
-        if let Err(e) = std::fs::remove_dir_all(&self.0) {
+        if let Err(e) = cmdr_fs::dir_read::remove_dir_all(&self.0) {
             log::debug!(
                 target: "agent::tools::inspect",
                 "inspect_file: could not remove the extraction temp {}: {e}",
@@ -285,8 +285,8 @@ impl Drop for TempCleanup {
     }
 }
 
-/// The typed status for an archive that couldn't be read. The archive layer collapses a
-/// failed parse to two kinds: `IoError` for a structurally damaged file (`corrupt`), and
+/// The typed status for an archive that couldn't be read. The archive layer types a
+/// failed parse two ways: `ArchiveDamaged` for a structurally damaged file (`corrupt`), and
 /// `NotSupported` for what it can't or won't serve (an unsupported codec, a non-archive,
 /// a tree past its DoS cap: `unsupported`). An unsupported codec is not a damaged file,
 /// and the model relays the word it gets.
@@ -295,7 +295,7 @@ pub(super) fn status_for_volume(path: String, err: VolumeError) -> FileRow {
         VolumeError::NotFound(_) => return FileRow::Missing { path },
         VolumeError::PermissionDenied { .. } => UnreadableReason::Permission,
         VolumeError::NeedsPassword { .. } => UnreadableReason::Encrypted,
-        VolumeError::IoError { .. } => UnreadableReason::Corrupt,
+        VolumeError::ArchiveDamaged(_) => UnreadableReason::Corrupt,
         VolumeError::NotSupported => UnreadableReason::Unsupported,
         _ => UnreadableReason::Io,
     };

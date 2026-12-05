@@ -354,7 +354,7 @@ fn candidate_domain_locations_in(home: &Path) -> Option<Vec<PathBuf>> {
     let mut candidates = Vec::new();
     for relative in CANDIDATE_DOMAIN_LOCATIONS {
         let location = home.join(relative);
-        match std::fs::read_dir(&location) {
+        match crate::dir_read::read_dir(&location) {
             Ok(entries) => {
                 // The location itself is a domain root for iCloud Drive and a
                 // plain parent for CloudStorage, so both it and its child
@@ -755,7 +755,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&cloud, std::fs::Permissions::from_mode(0o000)).expect("chmod");
         // Root lists it anyway (the Linux lane's container), so there's no refusal to see.
-        let refused = std::fs::read_dir(&cloud).is_err();
+        let refused = crate::dir_read::read_dir(&cloud).is_err();
         let unlisted = candidate_domain_locations_in(home.path());
         std::fs::set_permissions(&cloud, std::fs::Permissions::from_mode(0o755)).expect("chmod back");
         if refused {

@@ -33,7 +33,7 @@ fn store_at(app: &tauri::App<MockRuntime>, path: &Path) -> Arc<Store<MockRuntime
 }
 
 fn names_in(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
         .expect("read the store's dir")
         .map(|entry| entry.expect("a dir entry").file_name().to_string_lossy().into_owned())
         .collect();

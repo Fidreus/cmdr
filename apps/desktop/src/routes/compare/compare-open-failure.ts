@@ -85,9 +85,9 @@ function logLevelForCompare(error: CompareError | null): 'warn' | 'error' {
 export function handleCompareOpenFailure(log: Logger, action: string, e: unknown): CompareOpenFailure {
   const error = asCompareError(e)
   if (logLevelForCompare(error) === 'warn') {
-    log.warn('{action} failed: {error}', { action, error: String(e) })
+    log.warn('{action} failed: {error}', { action, error: e })
   } else {
-    log.error('{action} failed: {error}', { action, error: String(e) })
+    log.error('{action} failed: {error}', { action, error: e })
   }
   return copyFor(error)
 }

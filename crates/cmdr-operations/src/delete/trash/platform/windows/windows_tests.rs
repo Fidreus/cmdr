@@ -29,7 +29,7 @@ impl Drop for InBin {
             let _ = if meta.file_type().is_symlink() {
                 fs::remove_dir(item).or_else(|_| fs::remove_file(item))
             } else if meta.is_dir() {
-                fs::remove_dir_all(item)
+                cmdr_fs::dir_read::remove_dir_all(item)
             } else {
                 fs::remove_file(item)
             };

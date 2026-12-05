@@ -495,7 +495,7 @@ async fn remove_file_best_effort(dest_path: &Path) -> std::io::Result<()> {
 /// dest is a fresh Finder-created directory (no pre-existing user content).
 async fn remove_dir_all_best_effort(dest_path: &Path) -> std::io::Result<()> {
     let dest = dest_path.to_path_buf();
-    match tokio::task::spawn_blocking(move || std::fs::remove_dir_all(&dest)).await {
+    match tokio::task::spawn_blocking(move || cmdr_fs::dir_read::remove_dir_all(&dest)).await {
         Ok(r) => r,
         Err(_) => Ok(()),
     }

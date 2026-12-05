@@ -37,6 +37,7 @@ mod keys;
 mod links;
 mod panes;
 mod scan;
+mod server;
 mod subtree_totals;
 #[cfg(test)]
 #[path = "in_memory/subtree_totals_test.rs"]
@@ -214,6 +215,8 @@ pub struct InMemoryVolume {
     /// with `NotSupported`, so a caller that forgot to ask gets caught. Default
     /// `false`. Set via [`Self::with_renames_by_copy`].
     renames_by_copy: bool,
+    /// The server knobs' answers, all off by default (`in_memory/server.rs`).
+    server: server::ServerAnswers,
     /// What [`Volume::can_hold_links`] reports, and whether
     /// [`Volume::create_symlink`] makes one. Default `false`, a store with no
     /// links. Set via [`Self::with_links`].
@@ -312,6 +315,7 @@ impl InMemoryVolume {
             takes_unknown_lengths: false,
             cut_off_writes_land_late: false,
             renames_by_copy: false,
+            server: server::ServerAnswers::default(),
             holds_links: false,
             refuses_links: false,
             delete_batches: std::sync::Mutex::new(Vec::new()),
@@ -882,28 +886,36 @@ impl InMemoryVolume {
         {
             return Err(VolumeError::IsADirectory(shown(&normalized)));
         }
-        Self::insert_file(&mut entries, normalized, data);
+        self.insert_file(&mut entries, normalized, data);
         Ok(())
     }
 
     /// Puts a fresh file holding `data` at `normalized`, dated now, replacing
     /// whatever entry is there. The caller has already decided it may.
-    fn insert_file(entries: &mut HashMap<AppPathBuf, InMemoryEntry>, normalized: AppPathBuf, data: InMemoryContent) {
+    fn insert_file(
+        &self,
+        entries: &mut HashMap<AppPathBuf, InMemoryEntry>,
+        normalized: AppPathBuf,
+        data: InMemoryContent,
+    ) {
         let metadata = FileEntry {
             size: Some(data.len()),
-            modified_at: Some(Self::now_secs()),
-            created_at: Some(Self::now_secs()),
+            modified_at: Some(self.now_secs()),
+            created_at: Some(self.now_secs()),
             permissions: 0o644,
             owner: "testuser".to_string(),
             group: "staff".to_string(),
             ..FileEntry::new(name_of(&normalized), shown(&normalized), false, false)
         };
-        Self::touch_parent_of(entries, &normalized);
+        self.touch_parent_of(entries, &normalized);
         entries.insert(normalized, InMemoryEntry::new(metadata, Some(data)));
     }
 
     /// Gets current timestamp as seconds since Unix epoch.
-    fn now_secs() -> u64 {
+    fn now_secs(&self) -> u64 {
+        if let Some(frozen) = self.server.frozen_clock {
+            return frozen;
+        }
         // `std`'s clock panics on `wasm32-unknown-unknown`; `rt` reads the page's
         // there (`DETAILS.md` § "The browser build").
         crate::rt::wall_now()

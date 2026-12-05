@@ -9,8 +9,9 @@
 //! and a `?key=` URL comes out with no secret in it.
 //!
 //! Redaction is by KEY (never by value-substring guessing), so it can't over-redact ordinary
-//! prose: a value is scrubbed only when its object key names a credential, or when it is a
-//! URL string whose query carries a credential parameter.
+//! prose: a value is scrubbed only when its object key names a credential, when it sits in a
+//! `headers` map (all but `content-type` and `accept`), or when it is a URL string whose query
+//! carries a credential parameter.
 
 use serde_json::Value;
 
@@ -23,6 +24,10 @@ pub fn redact_secrets(value: &mut Value) {
             for (key, val) in map.iter_mut() {
                 if is_secret_key(key) {
                     *val = Value::String(REDACTED.to_string());
+                } else if is_headers_key(key)
+                    && let Value::Object(headers) = val
+                {
+                    redact_header_values(headers);
                 } else if is_url_key(key)
                     && let Value::String(text) = val
                 {
@@ -57,6 +62,21 @@ fn is_secret_key(key: &str) -> bool {
             | "clientsecret"
             | "password"
     )
+}
+
+/// Whether an object key holds a header map. A gateway's custom headers carry credentials under
+/// names no fixed list can know (`Ocp-Apim-Subscription-Key`, `cf-aig-authorization`), so a
+/// header map is redacted by allowlist instead: every value but the few that are never secret.
+fn is_headers_key(key: &str) -> bool {
+    normalize(key) == "headers"
+}
+
+fn redact_header_values(headers: &mut serde_json::Map<String, Value>) {
+    for (name, value) in headers.iter_mut() {
+        if !matches!(normalize(name).as_str(), "contenttype" | "accept") {
+            *value = Value::String(REDACTED.to_string());
+        }
+    }
 }
 
 /// Whether an object key holds a URL whose query may carry a credential parameter.
@@ -159,5 +179,28 @@ mod tests {
         assert_eq!(value["auth"]["api_key"], json!(REDACTED));
         assert_eq!(value["auth"]["apiKey"], json!(REDACTED));
         assert_eq!(value["nested"][0]["clientSecret"], json!(REDACTED));
+    }
+
+    /// A gateway's custom headers carry credentials under names no fixed list can know
+    /// (`Ocp-Apim-Subscription-Key`, `cf-aig-authorization`), so every value under a `headers`
+    /// object is redacted except the few that are never secret.
+    #[test]
+    fn redacts_every_header_value_except_content_negotiation() {
+        let mut value = json!({
+            "headers": {
+                "Ocp-Apim-Subscription-Key": "apim-SECRET",
+                "cf-aig-authorization": "Bearer cf-SECRET",
+                "x-portkey-config": "pk-SECRET",
+                "Content-Type": "application/json",
+                "accept": "text/event-stream"
+            }
+        });
+
+        redact_secrets(&mut value);
+
+        let serialized = serde_json::to_string(&value).unwrap();
+        assert!(!serialized.contains("SECRET"), "{serialized}");
+        assert_eq!(value["headers"]["Content-Type"], json!("application/json"));
+        assert_eq!(value["headers"]["accept"], json!("text/event-stream"));
     }
 }

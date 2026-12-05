@@ -779,7 +779,7 @@ fn mixed_storm_reaches_consistent_fixed_point() {
 
     // `rm -rf bulk` on disk, and add a NEW file to keep (a live create the
     // concurrent rescan of `keep` must discover and credit).
-    std::fs::remove_dir_all(&bulk).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(&bulk).unwrap();
     let new_keep_file = keep.join("k_new.dat");
     std::fs::write(&new_keep_file, b"zz").unwrap();
 
@@ -1205,7 +1205,7 @@ fn test_listings_complete_under_reconciler_load_and_rapid_navigation() {
                 let _ = &root_for_thread;
                 let t0 = Instant::now();
                 // 1) read_dir
-                let dir_entries: Vec<_> = match std::fs::read_dir(&path) {
+                let dir_entries: Vec<_> = match cmdr_fs::dir_read::read_dir(&path) {
                     Ok(rd) => rd.flatten().collect(),
                     Err(_) => Vec::new(),
                 };

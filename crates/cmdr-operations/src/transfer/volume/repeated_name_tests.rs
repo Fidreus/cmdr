@@ -68,7 +68,7 @@ async fn copy_twins_under(policy: ConflictResolution) -> BTreeSet<String> {
     .await
     .unwrap_or_else(|failure| panic!("{policy:?}: the copy must settle the clash, got {:?}", failure.error));
 
-    std::fs::read_dir(dest_dir.path().join("inbox/album"))
+    cmdr_fs::dir_read::read_dir(dest_dir.path().join("inbox/album"))
         .expect("the album landed")
         .map(|entry| std::fs::read_to_string(entry.expect("a dir entry").path()).expect("a landed file"))
         .collect()

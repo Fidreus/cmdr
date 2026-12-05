@@ -31,7 +31,8 @@ pub enum ProviderReadiness {
     CloudNeedsEndpoint,
     /// Local is picked and its model isn't downloaded yet (or is still downloading).
     LocalNotSetUp,
-    /// Local is picked, the model is there, and its server is neither running nor starting.
+    /// Local is picked, the model is there, and its server won't serve a request: stopped, or its
+    /// last start didn't work. An unloaded model isn't this: the request loads it.
     LocalNotRunning,
 }
 
@@ -44,7 +45,8 @@ pub struct ProviderFacts<'a> {
     pub cloud_key_set: bool,
     pub cloud_endpoint_set: bool,
     pub local_model_installed: bool,
-    /// Running, or starting: a server on its way up (the app's own launch) isn't a setup gap.
+    /// Running, loading, or unloaded to save memory (the request loads it): none is a setup gap.
+    /// Only a Stop or a failed start isn't (`ai::on_demand::LocalServerState::serves_requests`).
     pub local_server_up: bool,
 }
 
@@ -130,16 +132,17 @@ pub fn slot_status(app: &AppHandle) -> SlotStatus {
 
 fn live_readiness() -> ProviderReadiness {
     let provider = crate::ai::state::get_provider();
-    let (api_key, base_url, _model) = crate::ai::state::get_cloud_config();
+    let (credentials, base_url, _model) = crate::ai::state::get_cloud_config();
     // Only a local provider needs the install check, which reads the disk.
     let local = (provider == "local").then(crate::ai::manager::get_ai_runtime_status);
     provider_readiness(ProviderFacts {
         provider: &provider,
         cloud_requires_key: crate::ai::state::get_cloud_requires_api_key(),
-        cloud_key_set: !api_key.is_empty(),
+        // A gateway's custom headers stand in for a key.
+        cloud_key_set: credentials.carries_secret(),
         cloud_endpoint_set: !base_url.is_empty(),
         local_model_installed: local.as_ref().is_some_and(|s| s.model_installed),
-        local_server_up: local.as_ref().is_some_and(|s| s.server_running || s.server_starting),
+        local_server_up: local.as_ref().is_some_and(|s| s.server_state.serves_requests()),
     })
 }
 

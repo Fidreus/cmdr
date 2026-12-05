@@ -165,13 +165,15 @@ func TestRunnerCoreCoversWhatTheExecutorReaches(t *testing.T) {
 		"NightlyToolchain":    "printed by `--print-nightly` for CI's toolchain install; no check run touches it",
 		"CargoModulesVersion": "printed by `--print-cargo-modules-version` for CI's cargo-modules install; no check run touches it",
 		// The nextest lanes read it through `EnsureCargoNextest`, in the same file.
-		"NextestVersion": "printed by `--print-nextest-version` for CI's cache warmer; no check run touches it",
+		"NextestVersion":   "printed by `--print-nextest-version` for CI's cache warmer; no check run touches it",
+		"CargoFuzzVersion": "printed by `--print-cargo-fuzz-version` for the write-sequences job's cargo-fuzz install; no check run touches it",
 		// The lanes read the value it prints through `rustTestScopeFromEnv`, in the same file, so
 		// every lane that honors the scope already fingerprints it.
 		"ComputeRustTestScope": "printed by `--print-rust-test-scope` for CI to hand the Rust test lanes; no check run calls it",
 		"HostCargoLaneArgs":    "printed by `--print-host-cargo-args` for the Windows test job's own cargo calls; every lane that calls it fingerprints `cargo-workspace.go` through its own `Run`",
 		"BuildDocGraph":        "the `--docs-graph` renderer, which draws a diagram instead of running checks",
 		"DocGraph":             "the type that renderer hands around; same path, same reasoning",
+		"DesktopTestBinary":    "printed by `--print-desktop-test-binary` for the macOS lane's framework-floor step; it builds through `buildNextestLane`, which `desktop-rust-tests` reaches through its own `Run`, so that lane fingerprints `rust-test-build.go`",
 		"EnsureE2EBinary":      "`--ensure-e2e-binary` builds the E2E binary and exits; the Playwright lane reaches the same code through its own `Run`, so that lane fingerprints `e2e-build.go`",
 	}
 

@@ -229,7 +229,7 @@ async fn verdict_eval() {
         if let Some(key) = &key {
             let listed = super::connection_check::list_models(
                 super::smoke_providers::ANTHROPIC.base_url,
-                key,
+                &super::custom_headers::CloudCredentials::key_only(key.as_str()),
                 super::connection_check::ModelListProtocol::Anthropic,
             )
             .await

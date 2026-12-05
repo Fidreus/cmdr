@@ -245,6 +245,7 @@ pub(super) fn settle_landed_leaf(
         cmdr_operation_log::types::ItemOutcome::Done,
         crate::journal_landed::landed_node(ctx.state.scope(), &actual_dest, landed_meta.as_ref()),
     );
+    ctx.state.placed.note(&actual_dest);
     transaction.record_file(WrittenFile::local_stat(actual_dest, landed_meta.as_ref()));
     record_file_done(
         ctx,

@@ -255,7 +255,7 @@ mod tests {
         assert!(result.lines[2].ends_with(" C"));
         // Reached EOF, didn't cut.
         assert!(!result.hit_cutoff);
-        std::fs::remove_dir_all(p.parent().unwrap()).ok();
+        cmdr_fs::dir_read::remove_dir_all(p.parent().unwrap()).ok();
     }
 
     #[test]
@@ -274,7 +274,7 @@ mod tests {
         assert_eq!(result.lines.len(), 2);
         assert!(result.lines[0].ends_with(" short"));
         assert_eq!(result.lines[1], big_line);
-        std::fs::remove_dir_all(p.parent().unwrap()).ok();
+        cmdr_fs::dir_read::remove_dir_all(p.parent().unwrap()).ok();
     }
 
     #[test]
@@ -289,7 +289,7 @@ mod tests {
         let result = walk_tail(&p, now - SignedDuration::from_hours(24)).unwrap();
         assert_eq!(result.lines.len(), 2);
         assert!(result.lines[1].ends_with(" last-without-newline"));
-        std::fs::remove_dir_all(p.parent().unwrap()).ok();
+        cmdr_fs::dir_read::remove_dir_all(p.parent().unwrap()).ok();
     }
 
     #[test]
@@ -298,7 +298,7 @@ mod tests {
         let result = walk_tail(&p, Timestamp::now()).unwrap();
         assert!(result.lines.is_empty());
         assert!(!result.hit_cutoff);
-        std::fs::remove_dir_all(p.parent().unwrap()).ok();
+        cmdr_fs::dir_read::remove_dir_all(p.parent().unwrap()).ok();
     }
 
     #[test]
@@ -326,7 +326,7 @@ mod tests {
         assert!(joined.contains("frame 0"));
         assert!(joined.contains("frame 1"));
         assert!(joined.contains("recovered"));
-        std::fs::remove_dir_all(p.parent().unwrap()).ok();
+        cmdr_fs::dir_read::remove_dir_all(p.parent().unwrap()).ok();
     }
 
     #[test]
@@ -367,7 +367,7 @@ mod tests {
         assert!(!joined.contains("way-old"));
         assert!(!joined.contains(" old"));
         assert!(result.hit_cutoff);
-        std::fs::remove_dir_all(p.parent().unwrap()).ok();
+        cmdr_fs::dir_read::remove_dir_all(p.parent().unwrap()).ok();
     }
 
     #[test]
@@ -378,7 +378,7 @@ mod tests {
         let result = walk_tail(&p, now - SignedDuration::from_hours(24)).unwrap();
         assert_eq!(result.lines.len(), 1);
         assert!(!result.lines[0].ends_with('\r'));
-        std::fs::remove_dir_all(p.parent().unwrap()).ok();
+        cmdr_fs::dir_read::remove_dir_all(p.parent().unwrap()).ok();
     }
 
     #[test]

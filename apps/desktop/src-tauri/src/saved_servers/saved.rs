@@ -47,6 +47,21 @@ pub(crate) fn saved_by_id(volume_id: &str) -> Option<SavedEntry> {
     known_shares::share_by_volume_id(volume_id).map(SavedEntry::Smb)
 }
 
+/// Moves the pin of the saved place `volume_id` names, answering whether it moved. An id nothing
+/// saved answers `false`. Emits nothing: the caller republishes the volume list.
+pub(crate) fn set_pinned(volume_id: &str, pinned: bool) -> bool {
+    let Some(saved) = saved_by_id(volume_id) else {
+        return false;
+    };
+    match saved {
+        SavedEntry::Sftp(entry) => sftp_known_servers::set_pinned(&entry.host, entry.port, &entry.username, pinned),
+        SavedEntry::Webdav(entry) => webdav_known_servers::set_pinned(&entry.url, &entry.username, pinned),
+        SavedEntry::S3(_) => s3_known_places::set_pinned(volume_id, pinned),
+        SavedEntry::Nfs(_) => nfs_known_places::set_pinned(volume_id, pinned),
+        SavedEntry::Smb(_) => known_shares::set_share_pinned(volume_id, pinned),
+    }
+}
+
 /// Connection params for a saved WebDAV entry, or `None` when its address isn't
 /// an `http`/`https` URL.
 pub(crate) fn webdav_params(url: &str, username: &str, remote_root: &str) -> Option<WebdavConnectionParams> {

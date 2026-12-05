@@ -227,7 +227,7 @@ fn every_live_loop_owns_a_real_churn_observer() {
     /// relative to the `event_loop` root (so a subdirectory driver is named
     /// unambiguously in the failure message).
     fn collect(dir: &std::path::Path, prefix: &str, out: &mut Vec<(String, std::path::PathBuf)>) {
-        for entry in std::fs::read_dir(dir).expect("event_loop dir") {
+        for entry in cmdr_fs::dir_read::read_dir(dir).expect("event_loop dir") {
             let path = entry.expect("dir entry").path();
             let name = native_name(path.file_name().expect("filename")).into_owned();
             let rel = if prefix.is_empty() {

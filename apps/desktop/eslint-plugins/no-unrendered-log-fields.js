@@ -27,59 +27,21 @@
  *   - nested access (`{error.message}`, `{error?.cause}`, `{items[0]}`)
  *     renders its ROOT field, so `error` and `items` count as rendered.
  *
- * Only loggers bound from `getAppLogger(...)` are checked, so `console.error`
- * (whose second argument really is printed) and unrelated `.error()` methods
- * are never flagged.
+ * Only app loggers are checked (`app-logger-calls.js` says which receivers
+ * count), so `console.error` (whose second argument really is printed) and
+ * unrelated `.error()` methods are never flagged.
  *
  * Opt out per-line if a field is deliberately carried for a non-bridge sink:
  *   // eslint-disable-next-line cmdr/no-unrendered-log-fields -- <reason>
  */
 
-import { appLoggerCallVisitors, propertiesObject } from './app-logger-calls.js'
-
-/**
- * Extract the placeholder keys LogTape would resolve from a message template,
- * following the same scan as `parseMessageTemplate`.
- *
- * @param {string} template
- * @returns {{ keys: string[], rendersEverything: boolean }}
- */
-function parsePlaceholders(template) {
-  const keys = []
-  let rendersEverything = false
-  for (let i = 0; i < template.length; i++) {
-    const char = template[i]
-    if (char === '{') {
-      // `{{` is an escaped literal brace, not the start of a placeholder.
-      if (template[i + 1] === '{') {
-        i++
-        continue
-      }
-      const closeIndex = template.indexOf('}', i + 1)
-      // An unterminated `{` is literal text.
-      if (closeIndex === -1) continue
-      const key = template.slice(i + 1, closeIndex).trim()
-      if (key === '*') rendersEverything = true
-      else keys.push(key)
-      i = closeIndex
-    } else if (char === '}' && template[i + 1] === '}') {
-      i++
-    }
-  }
-  return { keys, rendersEverything }
-}
-
-/**
- * The field a placeholder resolves against: the segment before the first
- * nested-access operator (`.`, `[`, `?`).
- *
- * @param {string} key
- * @returns {string}
- */
-function rootField(key) {
-  const cut = key.search(/[.[?]/)
-  return cut === -1 ? key : key.slice(0, cut)
-}
+import {
+  appLoggerCallVisitors,
+  parsePlaceholders,
+  propertiesObject,
+  propertyKeyName,
+  rootField,
+} from './app-logger-calls.js'
 
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -97,7 +59,7 @@ export default {
     schema: [],
   },
   create(context) {
-    return appLoggerCallVisitors((node) => {
+    return appLoggerCallVisitors(context, (node) => {
       const template = node.arguments[0]
       // A computed template can't be analyzed; say nothing rather than guess.
       if (!template || template.type !== 'Literal' || typeof template.value !== 'string') return
@@ -114,13 +76,8 @@ export default {
       const rendered = new Set(keys.map(rootField))
 
       for (const property of properties.properties) {
-        if (property.type !== 'Property' || property.computed) continue
-        const key =
-          property.key.type === 'Identifier'
-            ? property.key.name
-            : property.key.type === 'Literal' && typeof property.key.value === 'string'
-              ? property.key.value
-              : null
+        if (property.type !== 'Property') continue
+        const key = propertyKeyName(property)
         if (key === null || rendered.has(key)) continue
         context.report({ node: property, messageId: 'unrenderedField', data: { field: key } })
       }

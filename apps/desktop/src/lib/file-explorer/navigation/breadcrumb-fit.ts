@@ -81,10 +81,30 @@ export function fitBreadcrumbSegments({
   let budget = availableWidth - separators * separatorWidth
   if (widths.reduce((sum, w) => sum + w, 0) <= budget) return texts
 
+  // The folder you're in is the one segment worth reading in a narrow pane (half a small screen,
+  // a deep path), so it stays whole and only its ancestors share what's left when either:
+  // - the whole path still fits with the ancestors shrunk as far as they go, or
+  // - nothing makes it fit (the ancestors alone overflow even as lone ellipses at their floors),
+  //   but the folder fits on its own: the bar then rests scrolled to its end, so the start clips
+  //   (`breadcrumb-fit-observer.svelte.ts`).
+  // Otherwise it gives way with the rest, so it can't make a path that could fit clip.
+  const last = texts.length - 1
+  const ellipsisWidth = measure(ELLIPSIS)
+  const leastAncestors = texts
+    .slice(0, last)
+    .reduce((sum, text, i) => sum + (text === '' ? 0 : Math.max(floor(i), Math.min(measure(text), ellipsisWidth))), 0)
+  const overflowsAnyway = leastAncestors > budget
+  const keepLast =
+    last > 0 &&
+    texts[last] !== '' &&
+    (overflowsAnyway ? widths[last] <= budget : widths[last] <= budget - leastAncestors)
+  if (keepLast) budget -= widths[last]
+  const sharing = keepLast ? widths.slice(0, last) : widths
+
   // Water-filling: walk the widths narrowest first, letting each one through whole while it's
   // within an even share of what's left. The first that isn't sets the cap for it and all wider.
-  const sorted = [...widths].sort((a, b) => a - b)
-  let cap = 0
+  const sorted = [...sharing].sort((a, b) => a - b)
+  let cap = Number.POSITIVE_INFINITY
   for (let i = 0; i < sorted.length; i++) {
     const share = budget / (sorted.length - i)
     if (sorted[i] > share) {
@@ -93,5 +113,7 @@ export function fitBreadcrumbSegments({
     }
     budget -= sorted[i]
   }
-  return texts.map((text, i) => (widths[i] > cap ? middleTruncate(text, cap, measure) : text))
+  return texts.map((text, i) =>
+    (keepLast && i === last) || widths[i] <= cap ? text : middleTruncate(text, cap, measure),
+  )
 }

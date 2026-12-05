@@ -168,10 +168,10 @@ itself; `other` stays desktop-neutral for every other desktop. Today's desktop w
 
 **The Linux actor rule.** Linux has no name for "the thing that refused": it may be the kernel, the desktop, or a
 security module. So where macOS says "macOS wouldn’t…" and Windows says "Windows wouldn’t…", the Linux sentence is
-rewritten with Cmdr or the item as its subject ("Cmdr wasn’t allowed to touch {count} of the items you picked.").
-Swapping "macOS" for "the system" isn't enough: the sentence gets a new subject. "Your system" stays where it names a
-place or a setting ("your system’s network settings"), "this computer" names the machine, and "Linux" appears only for a
-platform fact (a crash report sends the distribution name).
+rewritten with Cmdr or the item as its subject ("Cmdr wasn’t allowed to touch 3 items."). Swapping "macOS" for "the
+system" isn't enough: the sentence gets a new subject. "Your system" stays where it names a place or a setting ("your
+system’s network settings"), "this computer" names the machine, and "Linux" appears only for a platform fact (a crash
+report sends the distribution name).
 
 **A branch changes only for its OS.** A Windows or Linux branch differs from the macOS text only where that OS needs
 different words; anything else stays byte-identical, so its translations carry over.

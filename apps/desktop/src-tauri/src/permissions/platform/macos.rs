@@ -151,7 +151,7 @@ fn try_nsdata_read(path: &Path) -> std::io::Result<()> {
 /// as one of the multi-trigger fallbacks.
 fn try_read_dir_parent(path: &Path) -> std::io::Result<()> {
     let parent = path.parent().ok_or(std::io::Error::from(ErrorKind::InvalidInput))?;
-    std::fs::read_dir(parent).map(|_| ())
+    cmdr_fs::dir_read::read_dir(parent).map(|_| ())
 }
 
 /// Reads the `CMDR_MOCK_FDA` test override, if set and recognized.

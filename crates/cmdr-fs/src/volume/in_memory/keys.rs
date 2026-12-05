@@ -42,11 +42,11 @@ impl InMemoryVolume {
     /// Moves a folder's date to now when an entry lands in it or leaves it, as on
     /// every real store, so an engine test can tell a folder dated after its
     /// contents landed from one dated before them.
-    pub(super) fn touch_parent_of(entries: &mut HashMap<AppPathBuf, InMemoryEntry>, child: &AppPath) {
+    pub(super) fn touch_parent_of(&self, entries: &mut HashMap<AppPathBuf, InMemoryEntry>, child: &AppPath) {
         if let Some(parent) = child.parent().and_then(|parent| entries.get_mut(parent))
             && parent.metadata.is_directory
         {
-            parent.metadata.modified_at = Some(Self::now_secs());
+            parent.metadata.modified_at = Some(self.now_secs());
         }
     }
 

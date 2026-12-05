@@ -215,7 +215,6 @@ fn row(id: &str, name: &str, path: &Path, category: LocationCategory) -> Locatio
         device_readiness: None,
         usb_speed: None,
         capabilities: None,
-        favorite_shortcut: None,
         favorite_target: None,
         root_label: None,
         mount_account: None,

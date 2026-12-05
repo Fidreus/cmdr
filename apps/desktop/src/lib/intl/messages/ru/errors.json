@@ -1397,21 +1397,21 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "Том {volumeName} отключился, пока Cmdr копировал на него файлы (скопировано: {done} из {total}). Оригиналы остались на месте без изменений, так что ничего не потеряно.",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, =1 {Том {volumeName} отключился, когда Cmdr скопировал на него {done} из # файла. Оригинал остался на месте без изменений, так что ничего не потеряно.} one {Том {volumeName} отключился, когда Cmdr скопировал на него {done} из # файла. Оригиналы остались на месте без изменений, так что ничего не потеряно.} few {Том {volumeName} отключился, когда Cmdr скопировал на него {done} из # файлов. Оригиналы остались на месте без изменений, так что ничего не потеряно.} many {Том {volumeName} отключился, когда Cmdr скопировал на него {done} из # файлов. Оригиналы остались на месте без изменений, так что ничего не потеряно.} other {Том {volumeName} отключился, когда Cmdr скопировал на него {done} из # файла. Оригиналы остались на месте без изменений, так что ничего не потеряно.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "d2310de"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "Том {volumeName} отключился до того, как Cmdr завершил перемещение, поэтому все файлы по-прежнему на томе {counterpart}.",
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "sourceHash": "7da0918"
   },
-  "errors.write.deviceDisconnected.sided.source.copy": "Том {volumeName} отключился, пока Cmdr копировал файлы на том {counterpart} (скопировано: {done} из {total}). Остальные файлы по-прежнему на отключенном томе.",
+  "errors.write.deviceDisconnected.sided.source.copy": "{total, plural, =1 {Том {volumeName} отключился, когда Cmdr скопировал {done} из # файла на том {counterpart}. Файл по-прежнему на томе {volumeName}.} one {Том {volumeName} отключился, когда Cmdr скопировал {done} из # файла на том {counterpart}. Остальные файлы по-прежнему на томе {volumeName}.} few {Том {volumeName} отключился, когда Cmdr скопировал {done} из # файлов на том {counterpart}. Остальные файлы по-прежнему на томе {volumeName}.} many {Том {volumeName} отключился, когда Cmdr скопировал {done} из # файлов на том {counterpart}. Остальные файлы по-прежнему на томе {volumeName}.} other {Том {volumeName} отключился, когда Cmdr скопировал {done} из # файла на том {counterpart}. Остальные файлы по-прежнему на томе {volumeName}.}}",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "33d82bb"
   },
-  "errors.write.deviceDisconnected.sided.source.move": "Том {volumeName} отключился, пока Cmdr перемещал файлы на том {counterpart} (перемещено: {done} из {total}). Остальные файлы по-прежнему на отключенном томе.",
+  "errors.write.deviceDisconnected.sided.source.move": "{total, plural, =1 {Том {volumeName} отключился, когда Cmdr переместил {done} из # файла на том {counterpart}. Файл по-прежнему на томе {volumeName}.} one {Том {volumeName} отключился, когда Cmdr переместил {done} из # файла на том {counterpart}. Остальные файлы по-прежнему на томе {volumeName}.} few {Том {volumeName} отключился, когда Cmdr переместил {done} из # файлов на том {counterpart}. Остальные файлы по-прежнему на томе {volumeName}.} many {Том {volumeName} отключился, когда Cmdr переместил {done} из # файлов на том {counterpart}. Остальные файлы по-прежнему на томе {volumeName}.} other {Том {volumeName} отключился, когда Cmdr переместил {done} из # файла на том {counterpart}. Остальные файлы по-прежнему на томе {volumeName}.}}",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "d5cb775"
   },
   "errors.write.moveNotConfirmed.title": "Не удалось подтвердить перемещение",
   "@errors.write.moveNotConfirmed.title": {
@@ -1705,37 +1705,37 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS не позволила Cmdr изменить выделенные объекты (объектов: {count}).} windows {Windows не позволила Cmdr изменить выделенные объекты (объектов: {count}).} other {Cmdr не получил разрешения изменить выделенные объекты (объектов: {count}).}}",
+  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {{count, plural, one {macOS не позволила Cmdr изменить # объект.} few {macOS не позволила Cmdr изменить # объекта.} many {macOS не позволила Cmdr изменить # объектов.} other {macOS не позволила Cmdr изменить # объекта.}}} windows {{count, plural, one {Windows не позволила Cmdr изменить # объект.} few {Windows не позволила Cmdr изменить # объекта.} many {Windows не позволила Cmdr изменить # объектов.} other {Windows не позволила Cmdr изменить # объекта.}}} other {{count, plural, one {Cmdr не получил разрешения изменить # объект.} few {Cmdr не получил разрешения изменить # объекта.} many {Cmdr не получил разрешения изменить # объектов.} other {Cmdr не получил разрешения изменить # объекта.}}}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "9040546"
   },
-  "errors.write.trashRefused.message.locked": "macOS не перемещает защищенные объекты, поэтому выделенные объекты остались на месте (объектов: {count}).",
+  "errors.write.trashRefused.message.locked": "{count, plural, one {macOS не перемещает защищенные объекты, поэтому # объект остался на месте.} few {macOS не перемещает защищенные объекты, поэтому # объекта остались на месте.} many {macOS не перемещает защищенные объекты, поэтому # объектов осталось на месте.} other {macOS не перемещает защищенные объекты, поэтому # объекта осталось на месте.}}",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "df10ebf"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "Cmdr не разрешено изменять папку, где лежат выделенные объекты, поэтому они остались на месте (объектов: {count}).",
+  "errors.write.trashRefused.message.folderNotWritable": "{count, plural, =1 {Cmdr не разрешено изменять папку, где лежит # объект, поэтому он остался на месте.} one {Cmdr не разрешено изменять папку, где лежит # объект, поэтому они остались на месте.} few {Cmdr не разрешено изменять папку, где лежат # объекта, поэтому они остались на месте.} many {Cmdr не разрешено изменять папку, где лежат # объектов, поэтому они остались на месте.} other {Cmdr не разрешено изменять папку, где лежат # объекта, поэтому они остались на месте.}}",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "3c73124"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Выделенные объекты принадлежат другой учетной записи на этом Mac, а в их папке перемещать объект может только его владелец (объектов: {count}).} windows {Выделенные объекты принадлежат другой учетной записи на этом компьютере, а в их папке перемещать объект может только его владелец (объектов: {count}).} other {Выделенные объекты принадлежат другой учетной записи на этом компьютере, а в их папке перемещать объект может только его владелец (объектов: {count}).}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {{count, plural, =1 {Другой учетной записи на этом Mac принадлежит # объект, а в папке, где он лежит, перемещать объект может только его владелец.} one {Другой учетной записи на этом Mac принадлежит # объект, а в их папке перемещать объект может только его владелец.} few {Другой учетной записи на этом Mac принадлежат # объекта, а в их папке перемещать объект может только его владелец.} many {Другой учетной записи на этом Mac принадлежат # объектов, а в их папке перемещать объект может только его владелец.} other {Другой учетной записи на этом Mac принадлежат # объекта, а в их папке перемещать объект может только его владелец.}}} windows {{count, plural, =1 {Другой учетной записи на этом компьютере принадлежит # объект, а в папке, где он лежит, перемещать объект может только его владелец.} one {Другой учетной записи на этом компьютере принадлежит # объект, а в их папке перемещать объект может только его владелец.} few {Другой учетной записи на этом компьютере принадлежат # объекта, а в их папке перемещать объект может только его владелец.} many {Другой учетной записи на этом компьютере принадлежат # объектов, а в их папке перемещать объект может только его владелец.} other {Другой учетной записи на этом компьютере принадлежат # объекта, а в их папке перемещать объект может только его владелец.}}} other {{count, plural, =1 {Другой учетной записи на этом компьютере принадлежит # объект, а в папке, где он лежит, перемещать объект может только его владелец.} one {Другой учетной записи на этом компьютере принадлежит # объект, а в их папке перемещать объект может только его владелец.} few {Другой учетной записи на этом компьютере принадлежат # объекта, а в их папке перемещать объект может только его владелец.} many {Другой учетной записи на этом компьютере принадлежат # объектов, а в их папке перемещать объект может только его владелец.} other {Другой учетной записи на этом компьютере принадлежат # объекта, а в их папке перемещать объект может только его владелец.}}}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "2ad40cf"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Cmdr не может ничего положить в Корзину на этом диске, поэтому выделенные объекты остались на месте (объектов: {count}).} other {Cmdr не может ничего положить в Корзину на этом диске, поэтому выделенные объекты остались на месте (объектов: {count}).}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объект остался на месте.} few {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объекта остались на месте.} many {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объектов осталось на месте.} other {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объекта осталось на месте.}}} other {{count, plural, one {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объект остался на месте.} few {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объекта остались на месте.} many {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объектов осталось на месте.} other {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объекта осталось на месте.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "f312676"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS не нашла Корзину для выделенных объектов (объектов: {count}).} windows {Windows не нашла Корзину для выделенных объектов (объектов: {count}).} other {Cmdr не нашел Корзину для выделенных объектов (объектов: {count}).}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {{count, plural, one {macOS не нашла Корзину для # объекта.} few {macOS не нашла Корзину для # объектов.} many {macOS не нашла Корзину для # объектов.} other {macOS не нашла Корзину для # объекта.}}} windows {{count, plural, one {Windows не нашла Корзину для # объекта.} few {Windows не нашла Корзину для # объектов.} many {Windows не нашла Корзину для # объектов.} other {Windows не нашла Корзину для # объекта.}}} other {{count, plural, one {Cmdr не нашел Корзину для # объекта.} few {Cmdr не нашел Корзину для # объектов.} many {Cmdr не нашел Корзину для # объектов.} other {Cmdr не нашел Корзину для # объекта.}}}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "fe7b856"
   },
-  "errors.write.trashRefused.message.inUse": "Выделенные объекты открыты в другом приложении, поэтому они остались на месте (объектов: {count}).",
+  "errors.write.trashRefused.message.inUse": "{count, plural, one {# объект открыт в другом приложении, поэтому остался на месте.} few {# объекта открыты в другом приложении, поэтому остались на месте.} many {# объектов открыто в другом приложении, поэтому они остались на месте.} other {# объекта открыто в другом приложении, поэтому они остались на месте.}}",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "4768e4e"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS не переместила выделенные объекты в Корзину (объектов: {count}).} windows {Windows не переместила выделенные объекты в Корзину (объектов: {count}).} other {Cmdr не удалось переместить выделенные объекты в Корзину (объектов: {count}).}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {{count, plural, one {macOS не переместила # объект в Корзину.} few {macOS не переместила # объекта в Корзину.} many {macOS не переместила # объектов в Корзину.} other {macOS не переместила # объекта в Корзину.}}} windows {{count, plural, one {Windows не переместила # объект в Корзину.} few {Windows не переместила # объекта в Корзину.} many {Windows не переместила # объектов в Корзину.} other {Windows не переместила # объекта в Корзину.}}} other {{count, plural, one {Cmdr не удалось переместить # объект в Корзину.} few {Cmdr не удалось переместить # объекта в Корзину.} many {Cmdr не удалось переместить # объектов в Корзину.} other {Cmdr не удалось переместить # объекта в Корзину.}}}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "993e872"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {Возможно, объекты находятся там, куда macOS никого не пускает. Finder иногда все же может их переместить, потому что умеет запрашивать ваш пароль.} windows {Возможно, объекты находятся там, куда Windows никого не пускает. Проводник иногда все же может их переместить, потому что умеет запрашивать разрешение администратора.} other {Возможно, объекты находятся там, где что-то менять может только администратор. Проверьте права доступа к папке или обратитесь к тому, кто управляет этим компьютером.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1833,9 +1833,9 @@
   "@errors.write.permissionDenied.message.delete": {
     "sourceHash": "0c03fc4"
   },
-  "errors.write.permissionDenied.deletedSoFar": "До остановки Cmdr успел удалить часть файлов (удалено: {done} из {total}).",
+  "errors.write.permissionDenied.deletedSoFar": "{total, plural, one {До остановки Cmdr успел удалить {done} из # файла.} few {До остановки Cmdr успел удалить {done} из # файлов.} many {До остановки Cmdr успел удалить {done} из # файлов.} other {До остановки Cmdr успел удалить {done} из # файла.}}",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "1c666fe"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {У вас нет разрешения перемещать здесь файлы в Корзину.} other {У вас нет разрешения перемещать здесь файлы в Корзину.}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "Для этого диска слишком велики файлы ({count}): он отформатирован в FAT32, а эта файловая система не хранит файлы больше {maxSize}.",
+  "errors.write.filesTooLargeForFilesystem.message.many": "{count, plural, one {# файл слишком велик для этого диска, отформатированного в FAT32: эта файловая система не хранит файлы больше {maxSize}.} few {# файла слишком велики для этого диска, отформатированного в FAT32: эта файловая система не хранит файлы больше {maxSize}.} many {# файлов слишком велики для этого диска, отформатированного в FAT32: эта файловая система не хранит файлы больше {maxSize}.} other {# файла слишком велики для этого диска, отформатированного в FAT32: эта файловая система не хранит файлы больше {maxSize}.}}",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "5932ebc"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "Чтобы хранить такие большие файлы, используйте диск в формате exFAT: у него нет такого ограничения.",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2028,6 +2028,18 @@
   "errors.write.archiveMissingPart.suggestion": "Верните файл {part} к остальным частям и повторите попытку.",
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
+  },
+  "errors.write.archiveEntryDamaged.title": "Файл в этом архиве поврежден",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr не удалось распаковать файл «{path}», потому что его данные в архиве повреждены.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Повторная попытка ничего не изменит. Нужна новая копия архива: скачайте его еще раз или попросите отправителя прислать новую. Чаще всего причина в прерванной загрузке.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
   },
   "errors.write.sourceInColdStorage.title": "Этот файл в архивном хранилище",
   "@errors.write.sourceInColdStorage.title": {
@@ -2213,9 +2225,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "Папки заняли имена ваших файлов ({count}), поэтому эти файлы теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.",
+  "errors.write.originalsKeptAside.message.many": "{count, plural, =1 {Папка заняла имя # из ваших файлов, поэтому этот файл теперь под новым именем. Ничего не удалено, а где он теперь, указано в разделе «Технические подробности» ниже.} one {Папки заняли имена # из ваших файлов, поэтому эти файлы теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} few {Папки заняли имена # из ваших файлов, поэтому эти файлы теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} many {Папки заняли имена # из ваших файлов, поэтому эти файлы теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} other {Папки заняли имена # из ваших файлов, поэтому эти файлы теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.}}",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "f30c3da"
   },
   "errors.write.originalsKeptAside.suggestion.one": "Откройте {keptAt} для проверки. После перемещения мешающей папки можно вернуть прежнее имя файла.",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2224,6 +2236,22 @@
   "errors.write.originalsKeptAside.suggestion.many": "Где теперь каждый файл, смотрите в разделе «Технические подробности» ниже. Когда мешающие папки будут убраны, файлам можно вернуть прежние имена.",
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Соединение прервалось, пока Cmdr заменял файл {path}, поэтому оригинал теперь находится по пути {keptAt}. Ничего не удалено.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, =1 {Соединение прервалось, пока Cmdr заменял # файл, поэтому его оригинал теперь под временным именем. Ничего не удалено, а где он теперь, указано в разделе «Технические подробности» ниже.} one {Соединение прервалось, пока Cmdr заменял # файл, поэтому оригиналы теперь под временными именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} few {Соединение прервалось, пока Cmdr заменял # файла, поэтому оригиналы теперь под временными именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} many {Соединение прервалось, пока Cmdr заменял # файлов, поэтому оригиналы теперь под временными именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.} other {Соединение прервалось, пока Cmdr заменял # файла, поэтому оригиналы теперь под временными именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr сам вернет оригинал на место, когда снова сможет подключиться к общей папке. Чтобы проверить его сейчас, откройте {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr сам вернет оригиналы на место, когда снова сможет подключиться к общей папке. Чтобы проверить их сейчас, посмотрите в разделе «Технические подробности» ниже, где теперь каждый файл.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
   },
   "errors.write.sourceNotRemoved.title": "Копия доставлена, но оригинал остался",
   "@errors.write.sourceNotRemoved.title": {
@@ -2241,17 +2269,17 @@
   "@errors.write.newFilesKept.landing.one": {
     "sourceHash": "ae7aea2"
   },
-  "errors.write.newFilesKept.landing.many": "Полностью записанных файлов на томе {volumeName}: {count}. Они ждут под временными именами, и каждый получит свое настоящее имя, когда Cmdr в следующий раз подключится туда.",
+  "errors.write.newFilesKept.landing.many": "{count, plural, =1 {# полностью записанный файл ждет на томе {volumeName} под временным именем. Он получит свое настоящее имя, когда Cmdr в следующий раз подключится туда.} one {# полностью записанный файл ждет на томе {volumeName} под временными именами. Каждый получит свое настоящее имя, когда Cmdr в следующий раз подключится туда.} few {# полностью записанных файла ждут на томе {volumeName} под временными именами. Каждый получит свое настоящее имя, когда Cmdr в следующий раз подключится туда.} many {# полностью записанных файлов ждут на томе {volumeName} под временными именами. Каждый получит свое настоящее имя, когда Cmdr в следующий раз подключится туда.} other {# полностью записанного файла ждут на томе {volumeName} под временными именами. Каждый получит свое настоящее имя, когда Cmdr в следующий раз подключится туда.}}",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "c7c06a7"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr сохранил полностью записанный новый файл на томе {volumeName} под именем «{name}», потому что файлу не удалось получить свое настоящее имя. Проверьте файл, а затем дайте ему нужное имя.",
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "4c10d90"
   },
-  "errors.write.newFilesKept.rescued.many": "Cmdr сохранил полностью записанные новые файлы ({count}) на томе {volumeName} под именами с «(recovered)», потому что этим файлам не удалось получить свои настоящие имена. Проверьте их, а затем дайте им нужные имена.",
+  "errors.write.newFilesKept.rescued.many": "{count, plural, =1 {Cmdr сохранил # полностью записанный новый файл на томе {volumeName} под именем с «(recovered)», потому что файлу не удалось получить свое настоящее имя. Проверьте его, а затем дайте ему нужное имя.} one {Cmdr сохранил # полностью записанный новый файл на томе {volumeName} под именами с «(recovered)», потому что этим файлам не удалось получить свои настоящие имена. Проверьте их, а затем дайте им нужные имена.} few {Cmdr сохранил # полностью записанных новых файла на томе {volumeName} под именами с «(recovered)», потому что этим файлам не удалось получить свои настоящие имена. Проверьте их, а затем дайте им нужные имена.} many {Cmdr сохранил # полностью записанных новых файлов на томе {volumeName} под именами с «(recovered)», потому что этим файлам не удалось получить свои настоящие имена. Проверьте их, а затем дайте им нужные имена.} other {Cmdr сохранил # полностью записанного нового файла на томе {volumeName} под именами с «(recovered)», потому что этим файлам не удалось получить свои настоящие имена. Проверьте их, а затем дайте им нужные имена.}}",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "1200dc7"
   },
   "errors.write.fallback.title.copy": "Не удалось скопировать",
   "@errors.write.fallback.title.copy": {
@@ -2405,6 +2433,10 @@
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
   },
+  "errors.volume.archiveDamaged": "Этот архив поврежден, поэтому Cmdr не может прочитать его содержимое. Попробуйте новую копию архива.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
+  },
   "errors.volume.nestedArchive": "«{path}» — архив внутри другого архива, а такие архивы Cmdr пока не умеет открывать.",
   "@errors.volume.nestedArchive": {
     "sourceHash": "d648960"
@@ -2553,9 +2585,9 @@
   "@errors.eject.unmountRefusedByProcess": {
     "sourceHash": "a1a2c6d"
   },
-  "errors.eject.unmountRefusedByProcesses": "Там еще что-то используют процессы ({countText}): {processes}. (Cmdr известны только имена процессов, а не названия приложений.)",
+  "errors.eject.unmountRefusedByProcesses": "{count, plural, one {# процесс еще что-то там использует: {processes}. (Cmdr известны только имена процессов, а не названия приложений.)} few {# процесса еще что-то там используют: {processes}. (Cmdr известны только имена процессов, а не названия приложений.)} many {# процессов еще что-то там используют: {processes}. (Cmdr известны только имена процессов, а не названия приложений.)} other {# процесса еще что-то там используют: {processes}. (Cmdr известны только имена процессов, а не названия приложений.)}}",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "1ca3022"
   },
   "errors.eject.otherProcesses": "другие",
   "@errors.eject.otherProcesses": {

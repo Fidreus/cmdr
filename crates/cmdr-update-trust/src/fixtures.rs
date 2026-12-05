@@ -60,6 +60,10 @@ pub fn fixture_requirement() -> String {
 
 /// Packs `root`'s children into a `.tar.gz` at `archive`, the way the bundler does (`Cmdr.app/` at
 /// the top).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a test fixture listing the scratch folder it just built; this crate links no `cmdr-fs` to read through"
+)]
 pub fn tar_gz(root: &Path, archive: &Path) {
     let file = fs::File::create(archive).expect("test fixture: create the archive");
     let gz = flate2::write::GzEncoder::new(file, flate2::Compression::default());

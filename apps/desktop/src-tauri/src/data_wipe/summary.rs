@@ -9,7 +9,7 @@ use super::plan::WipeTarget;
 const AI_DIR: &str = "ai";
 const AI_MODEL_EXTENSION: &str = "gguf";
 /// The image-search (CLIP) model's folder, under the data dir (`cmdr-index`'s
-/// `media_index::clip::install::clip_model_dir`).
+/// `media_index::clip::pins::clip_model_dir`).
 const CLIP_MODEL_DIR: &str = "clip-model";
 
 /// Sizes in bytes.
@@ -30,7 +30,7 @@ pub fn measure(plan: &[WipeTarget], data_dir: &Path) -> Sizes {
 }
 
 fn model_bytes(data_dir: &Path) -> u64 {
-    let llm: u64 = std::fs::read_dir(data_dir.join(AI_DIR))
+    let llm: u64 = cmdr_fs::dir_read::read_dir(data_dir.join(AI_DIR))
         .map(|entries| {
             entries
                 .flatten()
@@ -53,7 +53,7 @@ fn size_of(path: &Path) -> u64 {
     if !metadata.is_dir() {
         return 0;
     }
-    std::fs::read_dir(path)
+    cmdr_fs::dir_read::read_dir(path)
         .map(|entries| entries.flatten().map(|e| size_of(&e.path())).sum())
         .unwrap_or(0)
 }

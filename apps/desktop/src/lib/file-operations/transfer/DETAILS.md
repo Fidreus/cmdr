@@ -350,6 +350,12 @@ destinations".
      `archive-edit-error-messages.ts`; the details block in `transfer-error-details.ts`, the two volume-went-away
      sentences in `transfer-error-volume-gone.ts`, the shared raw `errors.write.*` lookup in
      `transfer-error-catalog.ts`). All words live on the FE.
+   - `originals_kept_aside` opens with sentences from `kept-aside-sentences.ts`, picked by each original's typed
+     `reason` (❌ never the cause's words): `folderTookName` says a folder took the name and to rename it back;
+     `replaceInterrupted` (the share dropped mid-replace, the original at its `.cmdr-temp-*` aside) says Cmdr puts it
+     back by itself the next time it reaches the share. A mixed list takes the folder set, whose advice is safe for
+     both. Why the auto-restore claim holds: `crates/cmdr-operations/src/transfer/DETAILS.md` (search
+     `KeptAsideReason`).
    - Container colors and icon vary by category: error-bg + CircleAlert (`serious`), warning-bg + TriangleAlert
      (`transient`), neutral secondary-bg + Info (`needs_action`).
    - The failure's ONE frontend line (`reportOutcome`, and a refused start in `transfer-dispatch.ts`) logs the typed

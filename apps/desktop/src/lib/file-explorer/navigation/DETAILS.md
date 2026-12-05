@@ -40,10 +40,15 @@ used, in `../pane/DETAILS.md`. Only the layout facts that none of those carry li
   `…`, so short ancestors stay whole and a UUID or mangled project dir gives way. Decision/Why: the bar used to rely on
   `text-overflow: ellipsis`, which can't cut into an inline-block `<button>`, so a long segment vanished whole behind a
   trailing `…` until the window fit all of it. A truncated segment renders its short form `aria-hidden` plus its full
-  name `sr-only`, and the current folder's span gets a tooltip with the full name. Past a lone `…` per segment the
-  container clips, so the observer scrolls a keyboard-focused segment into view and resets the scroll on focus out. Each
-  segment's layout floor is `segmentLayoutFloor`: the hit floor minus both overhangs, and zero for the first segment,
-  whose floor is an overlay (`pane/DETAILS.md`, the location-bar bullet, says why).
+  name `sr-only`, and the current folder's span gets a tooltip with the full name. The current folder (the last segment)
+  stays whole when the rest can still fit around it, or when nothing makes the path fit but it fits alone (a deep path
+  in a half-screen window): the ancestors then share what's left, down to lone `…`. Past that the container clips, and
+  it rests scrolled to its END (`restAtEnd`, measured off the last segment's edge since the `sr-only` names inflate
+  `scrollWidth`), so the start clips and `…/…/chrome` shows. The observer scrolls a keyboard-focused segment into view
+  and returns to the end on focus out. `.path` carries no `text-overflow: ellipsis`: WebKit elides the line at the box's
+  unscrolled edge and paints nothing past it, which blanked the scrolled path. Each segment's layout floor is
+  `segmentLayoutFloor`: the hit floor minus both overhangs, and zero for the first segment, whose floor is an overlay
+  (`pane/DETAILS.md`, the location-bar bullet, says why).
 - **`eject-predicate.ts::isVolumeEjectable` is true when the OS says ejectable OR the row has a session to end**
   (`isLiveSession` or `showsDisconnect`), which is what puts SMB shares and dialed places behind the same `⏏` affordance
   as physical media. ❌ Never widen it back to "carries a connection state": `saved` and the two sign-in states would
@@ -657,13 +662,14 @@ seeing either way. The backend already logs the whole scan at `info`.
 A menu of its own, hanging off the same chip as the volume switcher: `FavoritesMenu.svelte` (the surface and the two
 keys that swap menus) over `favorites-menu.svelte.ts` (the rows, the `0` row's three states, what a pick does, and the
 three edits a favorite takes), with a favorite row's label and shortcut field in `FavoriteRowLabel.svelte` /
-`FavoriteShortcutField.svelte`. The switcher's favorites section reuses all three (§ The switcher's favorites section
-below). Favorites arrive from `volume-store` as `VolumeInfo` with `category: 'favorite'` and `id: 'fav-<favoriteId>'`
-(the backend `favorites/` store is the source of truth; see `src-tauri/src/favorites/CLAUDE.md`). Every mutation goes
-through the typed `commands.*` wrappers in `#lib/tauri-commands/favorites.ts`, each of which re-emits `volumes-changed`,
-so the menu re-renders live with no manual refresh. `stripFavoritePrefix(locationId)` recovers the bare favorite id
-(remove / rename / reorder take the bare id, never the `fav-…` switcher id). The optional `favoriteShortcut` arrives on
-the same volume row.
+`RowShortcutField.svelte` (the letter capture, shared with every switcher row, § Picker letters). The switcher's
+favorites section reuses all three (§ The switcher's favorites section below). Favorites arrive from `volume-store` as
+`VolumeInfo` with `category: 'favorite'` and `id: 'fav-<favoriteId>'` (the backend `favorites/` store is the source of
+truth; see `src-tauri/src/favorites/CLAUDE.md`). Every mutation goes through the typed `commands.*` wrappers in
+`#lib/tauri-commands/favorites.ts`, each of which re-emits `volumes-changed`, so the menu re-renders live with no manual
+refresh. `stripFavoritePrefix(locationId)` recovers the bare favorite id (remove / rename / reorder take the bare id,
+never the `fav-…` switcher id). A favorite's letter comes from the published letter map by its row id (§ Picker
+letters).
 
 **Why ⌃D** (David, 2026-09-16): it's what Total Commander and Double Commander bind for their favorites list ("Directory
 hotlist"), and it was free, so Duplicate keeps ⌘D and the error screen's ⌘D (Technical details) stays untouched. macOS
@@ -671,8 +677,8 @@ reads ⌃D as forward-delete inside a text field; the central typing guard alrea
 word everywhere (UI, command ids, code, events); "bookmark" and "hotlist" are palette keywords only.
 
 **Deliberately not built**: a favorites settings screen (the menu is where favorites get managed), an MCP "open the
-menu" tool (`select_volume` already reaches a favorite by name and the `favorites` tool edits the list), and letters or
-type-to-filter inside the menu.
+menu" tool (`select_volume` already reaches a favorite by name and the `favorites` tool edits the list), and
+type-to-filter inside the menu (a letter opens only the row it's assigned to, § Picker letters).
 
 **Two sections, and the primitive draws the separator between them**: the favorites (`reorderable`, with an `emptyLabel`
 so an emptied list still reads as a real state) and a one-row `add` section. The first nine favorites carry
@@ -746,11 +752,7 @@ the box keeps every keystroke. The broader guard is one level up: while ANY head
 `pane/input/key-dispatch.ts` swallows the key from the pane behind it, and `+page.svelte`'s `isExplorerOverlayOpen()`
 reads `explorerRef.isHeaderMenuOpen()` to suppress centralized dispatch.
 
-Set shortcut key focuses a read-only inline capture at the right of the row. An unmodified letter assigns it,
-Delete/Backspace clears it, and Escape cancels; the editor stops DOM propagation so typing cannot activate the menu or
-the pane behind it. The menu shows the new letter optimistically until `volumes-changed` catches up and drops the
-override on a rejected save. Assigning an occupied letter transfers it from the former favorite; the override hides that
-old letter during the save.
+Set shortcut key is § Picker letters below, the same on a favorite as on any switcher row.
 
 **Reorder** is pointer-drag within the section AND keyboard (⌥↑ / ⌥↓, since the app is keyboard-first; the row tooltip
 reads `⌥↑ / ⌥↓` on macOS, `Alt+↑ / Alt+↓` elsewhere, built by the pure `favorite-tooltip.ts`, which leads with the PATH
@@ -789,6 +791,35 @@ favorites (the favorites section's row teaches that key with its chip, so it has
 pane's switcher like Tab — ❗ `paneId` decides which is which, so ⌥F2 pressed over the left pane's favorites means the
 right pane's switcher. Both report `trigger: 'command'`.
 
+### Picker letters
+
+Any switcher row can carry an A–Z letter, like drive letters in Total Commander: a favorite, a drive, a cloud drive, the
+Servers row, a saved place, a phone (getcmdr/cmdr#560). Storage, the one-owner rule, the default letters (`C` boot disk,
+`S` Servers, `I` iCloud Drive, a letter per seeded favorite), and their once-only migration are Rust's:
+`src-tauri/src/favorites/DETAILS.md` § Picker letters.
+
+- **Read**: `volume-store`'s `getRowShortcuts()`, the map `volumes-changed` publishes beside the rows, keyed by row id
+  (`fav-<id>` for a favorite, the volume id otherwise, `network` for the synthesized Servers row). A row's `MenuItem`
+  carries it in the primitive's `shortcut` slot, which draws the right-aligned chip, sets `aria-keyshortcuts` (so
+  VoiceOver reads the key with the row), and activates the row on the unmodified key. A pick by letter is an ordinary
+  pick: a saved place that isn't connected dials, exactly as a click would.
+- **Write**: `row-letters.svelte.ts` (`createRowLetters`), ONE per surface, shared by all its rows: the switcher passes
+  its own to its favorites controller, so a letter moving from a favorite to Macintosh HD leaves the favorite and lands
+  on the drive in the same frame. "Set shortcut key…" (`edit-shortcut`, `row-menu.ts`; a volume row gets it through
+  `VolumeRowFacts.canSetShortcut`, which the Servers list leaves off since it shows no letters) opens
+  `RowShortcutField.svelte`, a read-only one-key capture labelled for screen readers with the row's name. A letter
+  assigns, Delete/Backspace clears, Escape cancels, and the field stops DOM propagation so typing can't activate the
+  menu or the pane behind it (`isEditing` covers it). On a volume row the capture takes the badges' place while open.
+- **Optimistic**: a save shows its letter at once and hides it on the old owner, until `volumes-changed` publishes the
+  same; a refused save drops the override with a toast. The save goes to `setFavoriteShortcut` (bare id) or
+  `setVolumeShortcut` by the row id's prefix.
+- **A folded favorites section still answers its letters** (`A`, `D`, `O`, `W`, any the user set), exactly as if it were
+  open: the primitive lets a folded row keep its assigned `shortcut` (a key bound to the row by name) but not its
+  positional digit. Lead decision, 2026-12-04, keyboard-first: the section is folded by default, so otherwise the
+  default favorite letters would do nothing for most people. The fold doesn't move.
+- **A letter pins a server row**, so a lettered server stays listed (and its key dials it) while disconnected; clearing
+  the letter keeps the pin. Rust's, with the why: `src-tauri/src/favorites/DETAILS.md` § Picker letters.
+
 ### The switcher's favorites section
 
 **Decision (David, 2026-10-10): favorites appear IN the switcher**, as a section folded by default whose open state is
@@ -803,15 +834,15 @@ default, so the switcher of someone who never uses favorites stays the drive lis
   `disclosureTrailing` snippet. ❌ No key handler or highlight here: Enter, Space, a click, →, and ← are the
   primitive's.
 - **The rows are the ⌃D menu's own.** `VolumeChooserMenu` builds a second `createFavoritesMenu` with
-  `surface: 'switcher'`, takes its `favoriteItems`, and renders `FavoriteRowLabel` / `FavoriteShortcutField` in its
-  snippets, so the icon, the dimming, the status tooltip, the row actions (`row-menu.ts`'s `favoriteRowMenu`), the
-  inline rename and shortcut fields (and `isEditing`), the optimistic reorder, and the open path (`open-favorite.ts`)
-  can't drift between the two. A pick, or a favorite's row action, goes to `favorites.select`; a pick reports
-  `favorite_opened` with `surface: 'switcher'`. A favorite row is told from a volume row by its `SwitcherRow` kind, and
-  a row action by its volume's `favorite` category.
+  `surface: 'switcher'`, takes its `favoriteItems`, and renders `FavoriteRowLabel` / `RowShortcutField` in its snippets,
+  so the icon, the dimming, the status tooltip, the row actions (`row-menu.ts`'s `favoriteRowMenu`), the inline rename
+  and shortcut fields (and `isEditing`), the optimistic reorder, and the open path (`open-favorite.ts`) can't drift
+  between the two. A pick, or a favorite's row action, goes to `favorites.select`; a pick reports `favorite_opened` with
+  `surface: 'switcher'`. A favorite row is told from a volume row by its `SwitcherRow` kind, and a row action by its
+  volume's `favorite` category.
 - **No digits.** The digit column is all-or-nothing per menu, so numbering the favorites would widen every volume row
-  too, and the digits are ⌃D's thing. An assigned LETTER still works and shows, but only while the section is open: the
-  primitive lets a folded row claim no key, since a hidden row opening on a keystroke would be a surprise.
+  too, and the digits are ⌃D's thing. An assigned LETTER shows while the section is open and works whether it's open or
+  folded (§ Picker letters).
 - **Reorderable** (drag and ⌥↑/⌥↓), because the row tooltip says so wherever a favorite shows.
 - **Empty**: the row stays, with a `0`, and opens on the ⌃D menu's "(Your favorites will show here)". It's where the
   feature gets discovered, and it carries the ⌃D chip, which the "See favorites" row did with no favorites too.

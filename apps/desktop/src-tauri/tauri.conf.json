@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Cmdr",
-  "version": "0.62.0",
+  "version": "0.63.0",
   "identifier": "com.veszelovszki.cmdr",
   "build": {
     "beforeDevCommand": "go run scripts/download-llama-server.go && pnpm dev",
@@ -17,7 +17,7 @@
         "title": "Cmdr",
         "width": 1080,
         "height": 720,
-        "minWidth": 950,
+        "minWidth": 700,
         "minHeight": 550,
         "visible": false
       }

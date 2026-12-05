@@ -226,7 +226,7 @@ pub(crate) fn reverse_copy_transaction(transaction: &mut CopyTransaction) -> Rev
 /// didn't write (a file the user dropped in, a neighbour a drifted sibling kept
 /// alive) stays, which is the whole point.
 pub(crate) fn remove_local_dir_if_empty(dir: &Path) -> ItemResult {
-    let mut entries = match fs::read_dir(dir) {
+    let mut entries = match cmdr_fs::dir_read::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return ItemResult::Skipped(SkipReason::AlreadyGone),
         Err(_) => return ItemResult::Skipped(SkipReason::Failed),

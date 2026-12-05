@@ -91,7 +91,7 @@
   "@ai.cloudConsent.selection": {
     "sourceHash": "1e1c3c3"
   },
-  "ai.cloudConsent.aboutThis.title": "<b>Розкажи про це</b> щоразу, коли ви відкриваєте картку файлу чи папки, без додаткових запитань:",
+  "ai.cloudConsent.aboutThis.title": "<b>Розкажіть про це</b> щоразу, коли ви відкриваєте картку файлу чи папки, без додаткових запитань:",
   "@ai.cloudConsent.aboutThis.title": {
     "sourceHash": "b60933c"
   },
@@ -183,7 +183,7 @@
   "@ai.cloudConsent.askCmdr.item.attachments": {
     "sourceHash": "b9ad2af"
   },
-  "ai.cloudConsent.askCmdr.item.aboutThis": "Коли Cmdr зʼясовує, що таке файл чи папка: ті самі факти, що надсилає «Розкажи про це», але без погляду всередину",
+  "ai.cloudConsent.askCmdr.item.aboutThis": "Коли Cmdr зʼясовує, що таке файл чи папка: ті самі факти, що надсилає «Розкажіть про це», але без погляду всередину",
   "@ai.cloudConsent.askCmdr.item.aboutThis": {
     "sourceHash": "1c8e78d"
   },
@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Запуск…",
+  "ai.local.statusStarting": "Завантаження моделі…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Працює",
   "@ai.local.statusRunning": {
@@ -548,6 +548,42 @@
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741"
   },
+  "ai.local.statusUnloaded": "Модель вивантажено, щоб заощадити памʼять",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "завантажиться під час наступного використання",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "вивантажиться через {duration}",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "не ввімкнеться, доки ви його не запустите",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Не вдалося запустити",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "спробуйте ще раз або викачайте модель заново",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Завантажити зараз",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Спробувати ще раз",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "ШІ Cmdr {size} після завантаження",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
+  },
   "ai.local.ramLegendProjected": "Прогноз",
   "@ai.local.ramLegendProjected": {
     "sourceHash": "e394afa"
@@ -627,6 +663,14 @@
   "ai.secretError.removeBody": "{platform, select, macos {Відкрийте програму «Ключар», знайдіть запис «Cmdr» і видаліть його там.} windows {Відкрийте Диспетчер облікових даних, знайдіть запис «Cmdr» у розділі «Облікові дані Windows» і вилучіть його там.} linuxGnome {Відімкніть вʼязку ключів у програмі «Паролі та ключі» і спробуйте ще раз.} linuxKde {Відімкніть торбинку KDE у програмі KWalletManager і спробуйте ще раз.} other {Відімкніть вʼязку ключів і спробуйте ще раз.}}",
   "@ai.secretError.removeBody": {
     "sourceHash": "cb3cd40"
+  },
+  "ai.secretError.authorizationHeaderTitle": "Ваші власні заголовки вже містять облікові дані цього постачальника.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "sourceHash": "e4ee88c"
+  },
+  "ai.secretError.authorizationHeaderBody": "Вилучіть цей заголовок під полем «URL-адреса кінцевої точки», щоб використовувати ключ API.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "sourceHash": "b8ad02d"
   },
   "ai.managed.aiOff": "Ваша установа вимкнула ШІ в Cmdr.",
   "@ai.managed.aiOff": {

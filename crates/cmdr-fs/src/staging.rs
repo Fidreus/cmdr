@@ -154,6 +154,56 @@ pub fn is_deleting_aside_name(name: &str) -> bool {
         .is_some_and(|(_, id)| id.len() == UUID_TEXT_LEN && uuid::Uuid::parse_str(id).is_ok())
 }
 
+/// The UUID a new scratch name carries: fresh and random, unless a test made
+/// them ordered ([`mint_scratch_uuids_in_order`]). Every scratch-name mint goes
+/// through here, ❌ never a bare `Uuid::new_v4`, so that switch reaches them all.
+pub fn scratch_uuid() -> uuid::Uuid {
+    #[cfg(any(test, feature = "testing"))]
+    if ORDERED_SCRATCH_UUIDS.load(std::sync::atomic::Ordering::Relaxed) {
+        let mut n = NEXT_SCRATCH_UUID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        // A v4-shaped UUID whose last group counts in decimal digits: unique in
+        // the process, and two of them sort in mint order both as text and
+        // under the panes' natural sort (hex `…69` sorts after `…6a` there).
+        let mut counter = 0u128;
+        for digit in 0..12 {
+            counter |= u128::from(n % 10) << (4 * digit);
+            n /= 10;
+        }
+        return uuid::Uuid::from_u128(0x0000_0000_0000_4000_8000_0000_0000_0000 | counter);
+    }
+    uuid::Uuid::new_v4()
+}
+
+/// Test seam: from now on, for the rest of the process, [`scratch_uuid`]
+/// counts instead of drawing at random, so two temps of one name list in the
+/// order they were minted on every run. A random UUID orders them differently
+/// each run, which a replayed call sequence can't tell from a different bug
+/// (`cmdr-operations`' generated sequences). One-way and process-wide: every
+/// UUID it mints is still unique in the process.
+#[cfg(any(test, feature = "testing"))]
+pub fn mint_scratch_uuids_in_order() {
+    ORDERED_SCRATCH_UUIDS.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Test seam: [`mint_scratch_uuids_in_order`], counting again from the first
+/// UUID, so a replay of one input mints exactly the names its last run did. A
+/// name decides where an archive's local copy lists an entry (APFS orders a
+/// folder by a hash of its names), so a run that minted later names packed a
+/// leftover temp in another order (`cmdr-operations`' generated sequences).
+/// ❗ Only between replays, with nothing that minted a name still running in
+/// the process: the in-flight registry trusts a name to be one operation's.
+#[cfg(any(test, feature = "testing"))]
+pub fn restart_scratch_uuids_in_order() {
+    NEXT_SCRATCH_UUID.store(1, std::sync::atomic::Ordering::SeqCst);
+    mint_scratch_uuids_in_order();
+}
+
+#[cfg(any(test, feature = "testing"))]
+static ORDERED_SCRATCH_UUIDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(any(test, feature = "testing"))]
+static NEXT_SCRATCH_UUID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
 /// The length of a hyphenated UUID, which is what `Uuid::to_string` writes, the
 /// only form [`is_staging_dir_name`] accepts, and the room every scratch
 /// filename keeps for its unique suffix (`staging/names.rs`).
@@ -217,7 +267,7 @@ impl StagingTemp {
     /// carry the suffix gets shortened in front of the marker
     /// ([`MAX_SCRATCH_NAME_BYTES`], `staging/names.rs`).
     pub fn mint(final_path: &Path, owner: StagingOwner) -> Self {
-        Self::mint_with_uuid(final_path, uuid::Uuid::new_v4(), owner)
+        Self::mint_with_uuid(final_path, scratch_uuid(), owner)
     }
 
     /// [`mint`](Self::mint) with the UUID chosen by the caller, for a
@@ -375,6 +425,15 @@ mod tests {
             .expect("a minted temp always has a filename")
             .to_string_lossy()
             .into_owned()
+    }
+
+    #[test]
+    fn restarted_ordered_uuids_mint_the_same_names_again() {
+        restart_scratch_uuids_in_order();
+        let first = [scratch_uuid(), scratch_uuid()];
+        restart_scratch_uuids_in_order();
+        assert_eq!([scratch_uuid(), scratch_uuid()], first);
+        assert!(first[0].to_string() < first[1].to_string(), "{first:?}");
     }
 
     #[test]

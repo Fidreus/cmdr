@@ -737,12 +737,19 @@ export interface SettingsValues {
   // Viewer
   'viewer.wordWrap': boolean
   'viewer.showTextCursor': boolean
+  /**
+   * Whether the viewer's ⌘F search is case-sensitive. Hidden remembered state: the search bar's
+   * `Aa` toggle writes it (through the restricted-window persist command), and the next search
+   * starts from it.
+   */
+  'viewer.searchCaseSensitive': boolean
   'fileViewer.suppressBinaryWarning': boolean
   'compare.alignChanges': boolean
 
   // AI
   'ai.provider': AiProvider
   'ai.localContextSize': AiLocalContextSize
+  'ai.localUnloadWhenIdle': boolean
   'ai.cloudProvider': string
   'ai.cloudProviderConfigs': string // JSON blob
   'ai.reasoningEfforts': string // JSON blob, keyed "<provider id>/<model>"

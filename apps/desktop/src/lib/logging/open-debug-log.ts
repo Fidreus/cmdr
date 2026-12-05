@@ -17,7 +17,7 @@ export async function openDebugLog(): Promise<void> {
     }
     await openFileViewer(path, 'root', { tail: true, logView: true })
   } catch (error) {
-    getAppLogger('logging').error('Could not open debug log: {error}', { error: String(error) })
+    getAppLogger('logging').error('Could not open debug log: {error}', { error })
     addToast(tString('commands.handler.viewDebugLog.unavailable'), { level: 'error' })
   }
 }

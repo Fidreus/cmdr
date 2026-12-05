@@ -20,7 +20,7 @@ resolves user-facing text from JSON catalogs under `messages/<locale>/`, reading
   and must not hit ICU's brace/apostrophe grammar, specifically the error pipeline (`#lib/error-messages` `compose.ts` +
   `expandSystemStrings` + snarkdown). Its `{system_settings}` tokens and `esc()` HTML entities would collide with ICU
   placeholders. Same fallback chain as `t()`, just no `format()`; a platform block comes back as this OS's branch (§
-  Platform variants).
+  Platform variants), and each plural block comes back as the branch its count reads (§ Raw plurals).
 - **`tStringIn(locale, key, params?)`** is `tString` in a given locale, down that locale's own chain. A non-reactive
   snapshot for the rare reader that needs text the user isn't reading: Settings search indexes English as a fallback
   (`../settings/DETAILS.md` § Search). Only for a language the window holds (§ Loading catalogs on demand). ❌ Never for
@@ -292,6 +292,36 @@ space after each comma). Never a block inside a sentence, never `{platform}` int
 - **Tests**: `withPlatform('macos' | 'windows' | 'linux')` from `#lib/platform/test-platform` moves both the select and
   the split, and `withPlatform('linux', 'gnome' | 'kde')` the desktop too (it moves the conventions to that row);
   Vitest's fallback is Linux on no named desktop, so an assertion on macOS text names macOS.
+
+### Raw plurals
+
+A raw value may carry `{<name>, plural, one {…} few {…} other {…}}` blocks, ICU's own syntax, and nothing else of ICU.
+`getMessage(key, counts)` resolves them AFTER the platform pick, so a block may sit inside a platform branch
+(`raw-plural.ts`, dependency-free like the splitter, which it shares `matchingBrace` with). The caller passes the raw
+number per block name (`{ count: 3 }`); the error helpers (`w()` in `transfer-error-catalog.ts`) split a params object
+into numbers (counts) and strings (`{token}` replacements).
+
+- **Picking**: an exact `=N` branch first, then the CLDR category from `Intl.PluralRules` for the RESOLVED catalog tag
+  (the tag `t()`'s engine is built with, memoized per tag), then `other`. ❌ Never hand-rolled categories. `#` becomes
+  `formatInteger(n)`, the digits every other count on screen uses.
+- **Everything else stays raw**: `{system_settings}`, `{path}`, and the rest are left for the caller's replacements,
+  `esc()` entities pass through, and apostrophes stay single. A block body takes no `'` right before a brace (ICU
+  quoting, which the brace matcher honours) and no nested plural.
+- **A missing count reads `other` with `#` left as is**, and a malformed value comes back unchanged: never a crash in
+  error copy. The call-site tests pin each caller's English; `i18n-catalogs` (`icu`) fails a malformed block first.
+- **Native keys (`menu.*` and the rest Rust draws) take no block**: `menu_t` has no resolver, so `icu` fails one there.
+- **Decision/Why**: the bare-count workaround ("…, 3 in all", "12 of 40 copied") read wrong at a count of one in English
+  and stiff in every language with noun agreement (David, 2026-12-04). A whole-sentence plural per branch reads
+  naturally with every number, at the cost of one more raw grammar rule; escaping the error copy into `t()` would have
+  broken its `{system_settings}` tokens and `esc()` entities instead.
+- **The checks hold a raw plural to `t()`'s rules** (`scripts/i18n-raw-plural-readers.ts`): parity requires a block on
+  the same count where the source has one (the caller passes a number, so a bare `{count}` would render literally),
+  plural coverage requires every CLDR category the locale uses, coverage reads English pasted under the locale's
+  categories as untranslated, `icu` fails a malformed or native block, and the word sweeps, pseudolocale, and screenshot
+  matcher read each branch whole.
+- **Tests**: `raw-plural.test.ts` (the reader: cs, ru, uk categories, `=N`, `#` digits, tokens and apostrophes beside a
+  block), `messages.svelte.test.ts` § raw plurals (the runtime, nesting, a `ja-JP` Mac), and
+  `scripts/i18n-raw-plurals.test.ts` (the checks).
 
 ### Path params
 

@@ -9,17 +9,18 @@
 
 use super::extract::{LLAMA_SERVER_BINARY, extract_bundled_llama_server};
 use super::process::{
-    SERVER_LOG_FILENAME, find_available_port, is_process_alive, kill_and_reap_in_background, kill_stale_llama_servers,
+    SERVER_LOG_FILENAME, find_available_port, is_child_running, kill_and_reap_in_background, kill_stale_llama_servers,
     log_diagnostics, read_log_tail, spawn_llama_server,
 };
-use super::state::{MANAGER, ManagerState, get_ai_dir, is_fully_installed, save_state};
-use super::{AiServerReady, AiStarting, get_default_model, get_model_by_id, is_local_ai_supported};
+use super::state::{
+    MANAGER, ManagerState, ServerEvent, ServerEvents, announce, get_ai_dir, is_fully_installed, save_state,
+};
+use super::{get_default_model, get_model_by_id, is_local_ai_supported};
 use crate::ignore_poison::IgnorePoison;
 use crate::managed_policy::ManagedAiRefusal;
 use crate::pluralize::pluralize;
 use std::path::Path;
 use tauri::{AppHandle, Runtime};
-use tauri_specta::Event as _;
 use tokio_util::sync::CancellationToken;
 
 /// Why `start_ai_server` or `start_ai_download` didn't do its job. Exported to `bindings.ts`
@@ -45,29 +46,64 @@ impl From<String> for LocalAiError {
     }
 }
 
-/// Stops the local llama-server without uninstalling.
+/// Stops the local llama-server without uninstalling: the person's Stop button.
+///
+/// A Stop is sticky (`manually_stopped`): no AI request loads the model again until Start, so
+/// the button never quietly undoes itself. `ai/DETAILS.md` § Idle unload and on-demand load.
 #[tauri::command]
 #[specta::specta]
 pub fn stop_ai_server() {
-    let mut manager = MANAGER.lock_ignore_poison();
-    if let Some(ref mut m) = *manager {
-        // Cancel an in-flight startup first, so its waiter sees an intentional stop
-        // rather than a crash.
-        if let Some(token) = m.start_cancel.take() {
-            token.cancel();
-        }
-        if let Some(pid) = m.child_pid.take() {
-            log::info!("AI: stopping server (PID {pid})");
-            kill_and_reap_in_background(pid);
-            m.state.port = None;
-            m.state.pid = None;
-            save_state(&m.ai_dir, &m.state);
-        }
-    }
+    let events = {
+        let mut manager = MANAGER.lock_ignore_poison();
+        let Some(ref mut m) = *manager else { return };
+        m.manually_stopped = true;
+        stop_server(m);
+        m.events.clone()
+    };
+    announce(events.as_ref(), ServerEvent::Down);
 }
 
-/// Starts the local llama-server with the given context size.
-/// Spawns the server in a background task and returns immediately.
+/// Stops the server (or its start in progress) and clears its tracking, for every stop: the
+/// person's, an idle unload, a provider switch, the organization's policy, an uninstall. Sets no
+/// sticky flag; the caller decides what the stop means.
+pub(super) fn stop_server(m: &mut ManagerState) {
+    // Cancel an in-flight startup first, so its waiter sees an intentional stop rather than a
+    // crash.
+    if let Some(token) = m.start_cancel.take() {
+        token.cancel();
+    }
+    m.server_starting = false;
+    if let Some(pid) = m.child_pid.take() {
+        log::info!("AI: stopping server (PID {pid})");
+        // A server that already exited was reaped by the liveness check; its pid may belong to
+        // another process by now, so only a running child gets the signal.
+        if is_child_running(pid) {
+            kill_and_reap_in_background(pid);
+        }
+        m.state.port = None;
+        m.state.pid = None;
+        save_state(&m.ai_dir, &m.state);
+    }
+    m.changes.send_replace(());
+}
+
+/// Clears the tracking of a server that already exited on its own (and was reaped), without
+/// signalling its pid, which the system may have reused.
+pub(super) fn forget_exited_server(m: &mut ManagerState) {
+    if let Some(token) = m.start_cancel.take() {
+        token.cancel();
+    }
+    m.server_starting = false;
+    m.child_pid = None;
+    m.state.port = None;
+    m.state.pid = None;
+    save_state(&m.ai_dir, &m.state);
+    m.changes.send_replace(());
+}
+
+/// Starts the local llama-server with the given context size: the person's Start, Load now,
+/// Try again, and the context size's Apply. Clears a Stop and a failed start, and returns
+/// immediately; the health check runs in the background.
 #[tauri::command]
 #[specta::specta]
 pub fn start_ai_server<R: Runtime>(app: AppHandle<R>, ctx_size: u32) -> Result<(), LocalAiError> {
@@ -87,59 +123,90 @@ pub fn start_ai_server<R: Runtime>(app: AppHandle<R>, ctx_size: u32) -> Result<(
         extract_bundled_llama_server(&app, &ai_dir)?;
     }
 
-    let spawn_result;
-    {
-        let mut manager = MANAGER.lock_ignore_poison();
-        let Some(ref mut m) = *manager else {
-            return Err(String::from("AI manager not initialized").into());
-        };
-        m.context_size = ctx_size;
+    let mut manager = MANAGER.lock_ignore_poison();
+    let Some(ref mut m) = *manager else {
+        return Err(String::from("AI manager not initialized").into());
+    };
+    m.context_size = ctx_size;
+    m.manually_stopped = false;
+    m.start_failed = false;
+    m.changes.send_replace(());
 
-        spawn_result = if is_fully_installed(m) && m.child_pid.is_none() {
-            match spawn_and_track_server(m) {
-                Ok((pid, port, cancel)) => {
-                    m.server_starting = true;
-                    Some((pid, port, cancel))
-                }
-                Err(e) => return Err(e),
-            }
-        } else {
-            None
-        };
+    if is_fully_installed(m) && m.child_pid.is_none() {
+        begin_start(m)?;
     }
-
-    if let Some((pid, port, cancel)) = spawn_result {
-        let _ = AiStarting.emit(&app);
-        tauri::async_runtime::spawn(async move {
-            handle_startup_outcome(wait_for_server_health(&ai_dir, pid, port, cancel).await, pid, &app);
-        });
-    }
-
     Ok(())
 }
 
-/// Logs a startup outcome at the right severity, emits `AiServerReady` only on success, and
-/// clears `server_starting` unless a newer startup has taken over the slot. A `Cancelled`
-/// outcome (provider switched away, server stopped, or superseded) is deliberately quiet:
-/// no ERROR, no event. That's the normal case when someone toggles local AI on and off.
-pub(super) fn handle_startup_outcome<R: Runtime>(outcome: StartupOutcome, pid: u32, app: &AppHandle<R>) {
-    match outcome {
-        StartupOutcome::Ready => {
-            log::info!("AI: server ready");
-            let _ = AiServerReady.emit(app);
+/// Spawns the server inside the lock and health-checks it in the background, for every start
+/// that isn't the installer's (which awaits its own): launch, Start, and a request's on-demand
+/// load (`on_demand::acquire`). The health check announces `Starting`, then `Ready` or `Down`,
+/// and bumps `changes` when it ends, which is what on-demand requests wait on.
+pub(super) fn begin_start(m: &mut ManagerState) -> Result<(), LocalAiError> {
+    if !is_local_ai_supported() {
+        return Err(LocalAiError::Unsupported);
+    }
+    let (pid, port, cancel) = match spawn_and_track_server(m) {
+        Ok(spawned) => spawned,
+        Err(e) => {
+            if !matches!(e, LocalAiError::Managed { .. }) {
+                m.start_failed = true;
+                m.changes.send_replace(());
+            }
+            return Err(e);
         }
+    };
+    m.server_starting = true;
+    m.changes.send_replace(());
+    let events = m.events.clone();
+    let ai_dir = m.ai_dir.clone();
+    tauri::async_runtime::spawn(async move {
+        announce(events.as_ref(), ServerEvent::Starting);
+        handle_startup_outcome(wait_for_server_health(&ai_dir, pid, port, cancel).await, pid);
+    });
+    Ok(())
+}
+
+/// Logs a startup outcome at the right severity, records it (`record_startup_outcome`), and
+/// announces `Ready` or `Down`. A `Cancelled` outcome (provider switched away, server stopped,
+/// or superseded) is deliberately quiet: no ERROR, no event. That's the normal case when
+/// someone toggles local AI on and off.
+pub(super) fn handle_startup_outcome(outcome: StartupOutcome, pid: u32) {
+    match &outcome {
+        StartupOutcome::Ready => log::info!("AI: server ready"),
         StartupOutcome::Cancelled => {
             log::debug!("AI server: startup cancelled (provider switched or server stopped)");
         }
         StartupOutcome::Failed(e) => crate::log_error!("AI manager: server didn't start: {e}"),
     }
-
-    let mut manager = MANAGER.lock_ignore_poison();
-    if let Some(ref mut m) = *manager
-        && startup_task_owns_slot(m.child_pid, pid)
-    {
-        m.server_starting = false;
+    let events = record_startup_outcome(&outcome, pid);
+    match outcome {
+        StartupOutcome::Ready => announce(events.as_ref(), ServerEvent::Ready),
+        StartupOutcome::Failed(_) => announce(events.as_ref(), ServerEvent::Down),
+        StartupOutcome::Cancelled => {}
     }
+}
+
+/// The bookkeeping every startup ends with, the installer's included: clears `server_starting`
+/// unless a newer startup has taken over the slot, marks a failure sticky, starts the idle clock
+/// on success, and bumps `changes` so waiting requests and the idle watcher re-decide. Returns the
+/// event sender for the caller to announce with, outside the lock.
+pub(super) fn record_startup_outcome(outcome: &StartupOutcome, pid: u32) -> Option<ServerEvents> {
+    let mut manager = MANAGER.lock_ignore_poison();
+    let m = manager.as_mut()?;
+    if startup_task_owns_slot(m.child_pid, pid) {
+        m.server_starting = false;
+        match outcome {
+            StartupOutcome::Ready => {
+                m.start_failed = false;
+                m.last_used = tokio::time::Instant::now();
+            }
+            StartupOutcome::Failed(_) => m.start_failed = true,
+            StartupOutcome::Cancelled => {}
+        }
+    }
+    m.changes.send_replace(());
+    m.events.clone()
 }
 
 /// Spawns llama-server and immediately tracks its PID in manager state.
@@ -219,8 +286,8 @@ pub(super) async fn wait_for_server_health(
         () = cancel.cancelled() => return StartupOutcome::Cancelled,
         () = tokio::time::sleep(std::time::Duration::from_millis(100)) => {}
     }
-    if !is_process_alive(pid) {
-        cleanup_failed_server(pid);
+    if !is_child_running(pid) {
+        cleanup_failed_server(pid, ServerProcess::Exited);
         let last_lines = read_log_tail(ai_dir, 20);
         crate::log_error!("AI server: process died immediately. Last log lines:\n{last_lines}");
         let log_path = ai_dir.join(SERVER_LOG_FILENAME);
@@ -235,16 +302,16 @@ pub(super) async fn wait_for_server_health(
             () = tokio::time::sleep(std::time::Duration::from_millis(500)) => {}
         }
 
-        if !is_process_alive(pid) {
+        if !is_child_running(pid) {
             // A genuine death: an intentional stop would have cancelled the token, and the
             // biased select above would have returned `Cancelled` before reaching here.
-            cleanup_failed_server(pid);
+            cleanup_failed_server(pid, ServerProcess::Exited);
             let last_lines = read_log_tail(ai_dir, 20);
             crate::log_error!("AI server: process died during startup. Last log lines:\n{last_lines}");
             return StartupOutcome::Failed(format!("llama-server process (PID {pid}) died during startup"));
         }
 
-        if super::client::health_check(port).await {
+        if health_check(port).await {
             log::debug!("AI server: healthy on port {port} after {}s", (i + 1) / 2);
             return StartupOutcome::Ready;
         }
@@ -261,16 +328,59 @@ pub(super) async fn wait_for_server_health(
     }
 
     // Timed out; kill the process instead of leaving it orphaned
-    cleanup_failed_server(pid);
+    cleanup_failed_server(pid, ServerProcess::Running);
     let last_lines = read_log_tail(ai_dir, 20);
     crate::log_error!("AI server: health check timed out. Last log lines:\n{last_lines}");
     StartupOutcome::Failed(String::from("llama-server failed to become healthy within 60s"))
 }
 
-/// Kills a server process and clears its tracking state.
+/// Checks if the local llama-server is healthy. Pings `/health` directly; `genai`
+/// doesn't expose this, and it's not a chat call anyway.
+async fn health_check(port: u16) -> bool {
+    let url = format!("http://127.0.0.1:{port}/health");
+
+    let client = match cmdr_http::client_builder()
+        .timeout(std::time::Duration::from_secs(2))
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            log::debug!("AI health_check: failed to build client: {e}");
+            return false;
+        }
+    };
+
+    match client.get(&url).send().await {
+        Ok(response) => {
+            let status = response.status();
+            if status.is_success() {
+                true
+            } else {
+                let body = response.text().await.unwrap_or_default();
+                log::debug!("AI health_check: HTTP {status}, body: {body}");
+                false
+            }
+        }
+        Err(e) => {
+            log::trace!("AI health_check: connection error (expected during startup): {e}");
+            false
+        }
+    }
+}
+
+/// Whether a failed server's process still runs (a timeout) or already exited and was reaped by
+/// `is_child_running` (a crash), whose pid must not be signalled again.
+enum ServerProcess {
+    Running,
+    Exited,
+}
+
+/// Stops a failed server's process (when it still runs) and clears its tracking state.
 /// Only clears state if the tracked PID still matches (avoids clobbering a newer spawn).
-fn cleanup_failed_server(pid: u32) {
-    kill_and_reap_in_background(pid);
+fn cleanup_failed_server(pid: u32, process: ServerProcess) {
+    if matches!(process, ServerProcess::Running) {
+        kill_and_reap_in_background(pid);
+    }
     let mut manager = MANAGER.lock_ignore_poison();
     if let Some(ref mut m) = *manager
         && m.child_pid == Some(pid)
@@ -278,6 +388,11 @@ fn cleanup_failed_server(pid: u32) {
         m.child_pid = None;
         m.state.port = None;
         m.state.pid = None;
+        // In the same critical section as the cleanup: between this and the outcome's own
+        // bookkeeping, a request would otherwise read `Unloaded` and relaunch the broken model.
+        m.server_starting = false;
+        m.start_failed = true;
+        m.changes.send_replace(());
         save_state(&m.ai_dir, &m.state);
     }
 }

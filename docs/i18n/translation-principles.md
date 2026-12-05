@@ -12,6 +12,9 @@ through `source-queue.md`.
 
 - **Voice**: Cmdr is casual, friendly, and plain. When two forms are both correct, pick the everyday one over the formal
   or bookish one.
+- **The person's words to Cmdr take Cmdr's register**: text the person says TO Cmdr (the “Tell me about this” command, a
+  message Cmdr drafts for them into Ask Cmdr) uses the same formality your locale uses when Cmdr addresses the person
+  (`formal-informal-decisions.md`): a vous locale writes “Parlez-moi”, a du locale “Erzähl mir”.
 - **Add nothing English doesn't say**: a vague amount stays vague ("a few days" and "for a while" never become a
   number), an unknown count stays number-neutral, and a time English leaves open stays open.
 - **Doing/done pairs share a verb**: a done label must read as finished. Where your language's past form of the English
@@ -70,12 +73,13 @@ through `source-queue.md`.
   an impersonal form where the first person would gender the user (a Slavic past tense).
 - **Counts**: no definite article before a formatted count ("the {countText} items" renders "the 1 item"); carry
   totality another way. A clause that must agree with the count goes inside the plural branches, and an `=0` / `=1` arm
-  is only for different wording ("Skip" vs "Skip all").
+  is only for different wording ("Skip" vs "Skip all"). In a language whose plural has only `other`, that branch shows 1
+  too, so nothing after `#` carries plural number: a bare noun, or no pronoun at all.
 - **Colon frames**: a value spliced after a frame's colon reads as a complete unit and doesn't repeat the frame's words,
   unless one value serves several frames.
-- **Counted nouns without a plural**: the English passes a plural wherever ICU can take one; a counted noun with none is
-  a source bug to queue. Only a native menu label (`menu.*`), which can't pluralize, takes a counted-label colon form
-  (“Items: {count}”).
+- **Counted nouns without a plural**: the English passes a plural wherever one can go (raw `errors.*` values included);
+  a counted noun with none is a source bug to queue. Only a native menu label (`menu.*`), which can't pluralize, takes a
+  counted-label colon form (“Items: {count}”).
 - **Search keywords cover every label**: when one setting shows different labels per context (a provider-specific name),
   its `*.keywords` carry every label the search label doesn't, so a search for the label on screen finds it.
 - **Example addresses**: keep RFC 2606 `example.com`; only the local part may translate.

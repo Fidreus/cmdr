@@ -10,9 +10,12 @@
 //! the load / verify / reclaim RULES be tested with no model on disk and no ANE.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 
 use super::ClipError;
-use super::install::{ClipTower, package_path, reclaim_source_package};
+use super::identity::{GENERATION, stamp_for_image_identity, swap_lock, tower_identity_locked};
+use super::install::{ClipTower, reclaim_source_package};
+use super::pins::package_path;
 use super::tokenizer::CONTEXT_LENGTH;
 
 /// The CLIP embedding dimensionality (OpenAI CLIP ViT-B/32). Both towers output this.
@@ -82,15 +85,24 @@ pub(crate) trait TowerEngine {
     fn encode(&self, model: &Self::Model, input: ClipInput<'_>) -> Result<Vec<f32>, ClipError>;
 }
 
-/// The worker's two towers, each loaded on the first job that needs it and then held for
-/// the process. A tower that fails to load caches its error, so a broken install costs one
-/// failed load rather than one per job, and a broken TEXT tower still leaves enrichment's
-/// image tower working.
+/// One loaded (or failed) tower and the identity of the model on disk when it loaded.
+struct Loaded<M> {
+    model: Result<M, ClipError>,
+    /// The tower's weights hash (`identity.rs`), `None` if it couldn't be read.
+    identity: Option<String>,
+}
+
+/// The worker's two towers, each loaded on the first job that needs it and then held until
+/// a model swap (`install::recover_for`) moves the swap generation on. A tower that fails
+/// to load caches its error, so a broken install costs one failed load rather than one per
+/// job, and a broken TEXT tower still leaves enrichment's image tower working.
 pub(crate) struct Towers<E: TowerEngine> {
     engine: E,
     model_dir: PathBuf,
-    image: Option<Result<E::Model, ClipError>>,
-    text: Option<Result<E::Model, ClipError>>,
+    image: Option<Loaded<E::Model>>,
+    text: Option<Loaded<E::Model>>,
+    /// The swap generation the slots were filled under.
+    generation: u64,
 }
 
 impl<E: TowerEngine> Towers<E> {
@@ -101,27 +113,59 @@ impl<E: TowerEngine> Towers<E> {
             model_dir,
             image: None,
             text: None,
+            generation: GENERATION.load(Ordering::Acquire),
         }
     }
 
     /// Encode `input` through the tower it belongs to, loading that tower on first use.
     pub(crate) fn encode(&mut self, input: ClipInput<'_>) -> Result<Vec<f32>, ClipError> {
-        let which = input.tower();
+        let (engine, loaded) = self.loaded(input.tower());
+        let model = loaded.model.as_ref().map_err(Clone::clone)?;
+        engine.encode(model, input)
+    }
+
+    /// Encode `pixels` through the image tower only if that tower's own stamp is `stamp`,
+    /// the one the caller will store with the embedding. A swap that landed after the pass
+    /// read its stamp makes this `NotAvailable`, so the row stays unstamped and re-embeds
+    /// next pass: a stored stamp always names the model that produced its embedding.
+    pub(crate) fn encode_image_as(&mut self, pixels: &[f32], stamp: &str) -> Result<Vec<f32>, ClipError> {
+        let (engine, loaded) = self.loaded(ClipTower::Image);
+        let model = loaded.model.as_ref().map_err(Clone::clone)?;
+        if loaded.identity.as_deref().map(stamp_for_image_identity).as_deref() != Some(stamp) {
+            return Err(ClipError::NotAvailable);
+        }
+        engine.encode(model, ClipInput::Pixels(pixels))
+    }
+
+    /// The `which` slot, loaded now if it's empty, after dropping both slots if a swap
+    /// moved the generation on since they were filled.
+    fn loaded(&mut self, which: ClipTower) -> (&E, &Loaded<E::Model>) {
+        let now = GENERATION.load(Ordering::Acquire);
+        if now != self.generation {
+            self.image = None;
+            self.text = None;
+            self.generation = now;
+        }
         let Towers {
             engine,
             model_dir,
             image,
             text,
+            ..
         } = self;
         let slot = match which {
             ClipTower::Image => image,
             ClipTower::Text => text,
         };
-        let model = slot
-            .get_or_insert_with(|| load_and_reclaim(engine, model_dir, which))
-            .as_ref()
-            .map_err(Clone::clone)?;
-        engine.encode(model, input)
+        let loaded = slot.get_or_insert_with(|| {
+            // Identity and load under one lock, so a swap can't land between them.
+            let _swap = swap_lock();
+            Loaded {
+                identity: tower_identity_locked(model_dir, which.spec()),
+                model: load_and_reclaim(engine, model_dir, which),
+            }
+        });
+        (engine, loaded)
     }
 
     /// Whether `which` has been loaded (or tried and cached as failed) yet.
@@ -181,7 +225,8 @@ mod tests {
     use std::cell::RefCell;
 
     use super::*;
-    use crate::media_index::clip::install::{ClipTowerSpec, clip_model_dir, compiled_path};
+    use crate::media_index::clip::identity::{bump_generation, mark_current_for_test, write_marker};
+    use crate::media_index::clip::pins::{ClipTowerSpec, clip_model_dir, compiled_path};
 
     /// A tower engine with no Core ML behind it: it records every load and every encode by
     /// tower, and can be told to emit an unusable embedding or to fail one tower's load, so
@@ -271,9 +316,78 @@ mod tests {
         for which in [ClipTower::Image, ClipTower::Text] {
             make_dir(&package_path(&model_dir, which.spec()));
             make_dir(&compiled_path(&model_dir, which.spec()));
+            mark_current_for_test(&model_dir, which.spec());
         }
         model_dir
     }
+
+    /// An older model on disk (another identity than the pin) keeps serving every job until
+    /// a swap: semantic search never stops working while an upgrade is pending.
+    #[test]
+    fn an_older_tower_keeps_serving_until_a_swap() {
+        let dir = tempfile::tempdir().unwrap();
+        let model_dir = clip_model_dir(dir.path());
+        make_dir(&compiled_path(&model_dir, ClipTower::Text.spec()));
+        write_marker(&model_dir, ClipTower::Text.spec(), OLDER).unwrap();
+        let mut towers = Towers::new(FakeEngine::healthy(), model_dir);
+
+        assert!(
+            towers.encode(ClipInput::Ids(&query_ids())).is_ok(),
+            "the older tower answers"
+        );
+    }
+
+    /// A swap moves the generation on, and the next job drops the old tower and loads the
+    /// new one; until then the loaded one keeps answering.
+    #[test]
+    fn a_swap_reloads_the_tower_on_the_next_job() {
+        let dir = tempfile::tempdir().unwrap();
+        let model_dir = model_dir_pending_reclaim(dir.path());
+        let mut towers = Towers::new(FakeEngine::healthy(), model_dir);
+        towers.encode(ClipInput::Ids(&query_ids())).unwrap();
+        towers.encode(ClipInput::Ids(&query_ids())).unwrap();
+        assert_eq!(towers.engine.loads.borrow().len(), 1, "held between jobs");
+
+        {
+            let _swap = swap_lock();
+            bump_generation();
+        }
+        towers.encode(ClipInput::Ids(&query_ids())).unwrap();
+
+        assert_eq!(
+            *towers.engine.loads.borrow(),
+            vec![ClipTower::Text, ClipTower::Text],
+            "the job after a swap reloads"
+        );
+    }
+
+    /// Regression: embeddings from an older image tower were stored under the pinned
+    /// model's stamp. An image encode for a stamp that isn't the loaded tower's own (a swap
+    /// landed after the pass read its stamp) is refused, so the row stays unstamped and
+    /// re-embeds next pass under the right one.
+    #[test]
+    fn an_image_encode_for_another_models_stamp_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let model_dir = clip_model_dir(dir.path());
+        make_dir(&compiled_path(&model_dir, ClipTower::Image.spec()));
+        write_marker(&model_dir, ClipTower::Image.spec(), OLDER).unwrap();
+        let mut towers = Towers::new(FakeEngine::healthy(), model_dir);
+        let pinned_stamp = stamp_for_image_identity(ClipTower::Image.spec().weights_sha256);
+
+        assert!(matches!(
+            towers.encode_image_as(&image_pixels(), &pinned_stamp),
+            Err(ClipError::NotAvailable)
+        ));
+        assert!(
+            towers
+                .encode_image_as(&image_pixels(), &stamp_for_image_identity(OLDER))
+                .is_ok(),
+            "its own stamp embeds"
+        );
+    }
+
+    /// The weights hash an older install's tower has (any value other than the pin).
+    const OLDER: &str = "0e6383d5a024391637e84ea8267288c41e3e09e1579b761e7630dda90e000219";
 
     fn image_pixels() -> Vec<f32> {
         vec![0.25f32; IMAGE_PIXELS]
@@ -360,6 +474,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let model_dir = clip_model_dir(dir.path());
         make_dir(&compiled_path(&model_dir, ClipTower::Text.spec()));
+        mark_current_for_test(&model_dir, ClipTower::Text.spec());
         let mut towers = Towers::new(FakeEngine::healthy(), model_dir);
 
         towers.encode(ClipInput::Ids(&query_ids())).unwrap();

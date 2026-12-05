@@ -53,7 +53,6 @@ export const SYNTHETIC_VOLUME_DEFAULTS: Omit<LocationInfo, 'id' | 'name' | 'path
   deviceReadiness: null,
   usbSpeed: null,
   capabilities: null,
-  favoriteShortcut: null,
   favoriteTarget: null,
   rootLabel: null,
   mountAccount: null,
@@ -61,11 +60,10 @@ export const SYNTHETIC_VOLUME_DEFAULTS: Omit<LocationInfo, 'id' | 'name' | 'path
 
 /** Re-broadcasts the real volume list with `rows` appended. */
 export async function publishSyntheticVolumes(tauriPage: PageLike, rows: SyntheticVolume[]): Promise<void> {
-  const real = await tauriPage.evaluate(
-    `window.__TAURI_INTERNALS__.invoke('list_volumes').then(function (r) { return r.data; })`,
-  )
+  const real = await tauriPage.evaluate<VolumesChanged>(`window.__TAURI_INTERNALS__.invoke('list_volumes')`)
   const payload: VolumesChanged = {
-    data: [...(real as LocationInfo[]), ...rows],
+    ...real,
+    data: [...real.data, ...rows],
     timedOut: false,
     discoveryPending: false,
   }

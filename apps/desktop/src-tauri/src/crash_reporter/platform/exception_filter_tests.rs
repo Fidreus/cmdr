@@ -104,7 +104,7 @@ fn crash_in_child(kind: &str) -> tempfile::TempDir {
 
 /// The raw crash files in `dir`: each process writes its own (`crash-report.<pid>-<ms>.raw`).
 fn raw_records(dir: &Path) -> Vec<PathBuf> {
-    std::fs::read_dir(dir)
+    cmdr_fs::dir_read::read_dir(dir)
         .expect("list the dir")
         .filter_map(Result::ok)
         .map(|entry| entry.path())

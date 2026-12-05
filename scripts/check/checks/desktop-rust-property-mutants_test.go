@@ -369,3 +369,54 @@ func TestFuzzMutantRecord_InputLivesInTheTargetsCorpus(t *testing.T) {
 		}
 	}
 }
+
+// twoPropertyRepo holds a caught record and a vacuous one, so a filter's effect
+// shows in the verdict: run both and the vacuous one fails the check.
+func twoPropertyRepo(t *testing.T) string {
+	vacuous := capRecord()
+	vacuous.Property = "toy:vacuous"
+	return newMutantRepo(t, []mutantRecord{capRecord(), vacuous})
+}
+
+func TestPropertyMutants_SkipLeavesOutAProperty(t *testing.T) {
+	root := twoPropertyRepo(t)
+	t.Setenv("CMDR_MUTANT_PROPERTIES", "")
+	t.Setenv("CMDR_MUTANT_SKIP_PROPERTIES", "toy:vacuous")
+	result, err := runToyMutants(t, root)
+	if err != nil {
+		t.Fatalf("the skipped vacuous record must not run, got: %v", err)
+	}
+	if !strings.Contains(result.Message, "1 mutant caught") {
+		t.Errorf("unexpected message %q", result.Message)
+	}
+}
+
+func TestPropertyMutants_OnlyRunsTheNamedProperty(t *testing.T) {
+	root := twoPropertyRepo(t)
+	t.Setenv("CMDR_MUTANT_PROPERTIES", "toy:vacuous")
+	t.Setenv("CMDR_MUTANT_SKIP_PROPERTIES", "")
+	_, err := runToyMutants(t, root)
+	if err == nil || !strings.Contains(err.Error(), "SURVIVED") || !strings.Contains(err.Error(), "1 of 1 mutant record") {
+		t.Fatalf("only the vacuous record should run, and fail, got: %v", err)
+	}
+}
+
+func TestPropertyMutants_NoFilterRunsEveryRecord(t *testing.T) {
+	root := twoPropertyRepo(t)
+	t.Setenv("CMDR_MUTANT_PROPERTIES", "")
+	t.Setenv("CMDR_MUTANT_SKIP_PROPERTIES", "")
+	_, err := runToyMutants(t, root)
+	if err == nil || !strings.Contains(err.Error(), "1 of 2 mutant records") {
+		t.Fatalf("both records should run and the vacuous one fail, got: %v", err)
+	}
+}
+
+func TestPropertyMutants_AFilterNamingNoRecordFails(t *testing.T) {
+	root := twoPropertyRepo(t)
+	t.Setenv("CMDR_MUTANT_PROPERTIES", "")
+	t.Setenv("CMDR_MUTANT_SKIP_PROPERTIES", "toy:vacous")
+	_, err := runToyMutants(t, root)
+	if err == nil || !strings.Contains(err.Error(), "toy:vacous") {
+		t.Fatalf("a typo in the filter must fail, naming it, got: %v", err)
+	}
+}

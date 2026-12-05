@@ -77,7 +77,7 @@ import {
   isEmptySourceBranch,
   isRawKey,
   pairPlatformBranches,
-  showsOnlySourceText,
+  showsOnlySourceTextFor,
   showsSameText,
   sourceHash,
 } from './i18n-catalog-lib.ts'
@@ -120,9 +120,9 @@ export function coverageStatus(
   const untranslated =
     localeValue === englishValue
       ? 'identical'
-      : // The raw `errors.*` family never reaches the ICU engine, so "is this still
-        // English" is a byte question there and an ICU parse would only misread it.
-        !isRawKey(key) && showsOnlySourceText(englishValue, localeValue)
+      : // Each family read in its own grammar: the raw `errors.*` family never reaches the ICU engine, so its
+        // plurals are read with the raw parser.
+        showsOnlySourceTextFor(key, englishValue, localeValue)
         ? 'sourceTextOnly'
         : null
   if (untranslated === null) return null
@@ -237,7 +237,7 @@ export function untranslatedPlatformBranches(
   const macosEnglish = pickPlatformBranch(englishValue, 'macos')
   const macosLocale = pickPlatformBranch(localeValue, 'macos')
   const showsEnglish = (source: string, text: string): boolean =>
-    text === source || (!isRawKey(key) && showsOnlySourceText(source, text))
+    text === source || showsOnlySourceTextFor(key, source, text)
   return pairPlatformBranches(englishValue, localeValue).flatMap(({ name, source, locale }) => {
     if (name === null || name === 'macos' || isEmptySourceBranch(source)) return []
     // English here reads like macOS: judged only when the macOS branch itself got translated.

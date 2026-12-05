@@ -237,7 +237,7 @@ fn an_overwrite_refuses_a_read_only_destination_as_locked_and_keeps_it() {
         result.err()
     );
     assert_eq!(std::fs::read(&dest).unwrap(), b"keep me");
-    let names: Vec<_> = std::fs::read_dir(dir.path())
+    let names: Vec<_> = cmdr_fs::dir_read::read_dir(dir.path())
         .unwrap()
         .flatten()
         .map(|e| e.file_name())

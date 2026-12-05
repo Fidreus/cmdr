@@ -218,7 +218,7 @@ impl MemoryStore {
         let mut forgotten = 0;
         let mut folders = vec![self.root.clone()];
         while let Some(folder) = folders.pop() {
-            let entries = match std::fs::read_dir(&folder) {
+            let entries = match cmdr_fs::dir_read::read_dir(&folder) {
                 Ok(entries) => entries,
                 // An absent root is nothing to forget, which is a success: the button exists
                 // before the agent has ever written anything.
@@ -247,7 +247,7 @@ impl MemoryStore {
         let mut total = 0;
         let mut folders = vec![self.root.clone()];
         while let Some(folder) = folders.pop() {
-            let Ok(entries) = std::fs::read_dir(&folder) else {
+            let Ok(entries) = cmdr_fs::dir_read::read_dir(&folder) else {
                 continue;
             };
             for entry in entries.flatten() {

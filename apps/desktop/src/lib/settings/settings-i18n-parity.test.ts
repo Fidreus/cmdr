@@ -62,7 +62,7 @@ describe('settings registry label/description parity (en)', () => {
   it('preserves the MTP description with quotes and apostrophes', () => {
     const def = getSettingDefinition('fileOperations.mtpEnabled')
     expect(def?.description).toBe(
-      'Cmdr detects Android phones, Kindles, and cameras on a USB cable so you can browse and transfer files. On Android, look somewhere like Settings > USB Preferences; “Android Auto” works too. It varies by device.',
+      'Cmdr detects Android phones, Kindles, and cameras on a USB cable so you can browse and transfer files. On Android, look somewhere like Settings > USB Preferences and pick “File transfer” (on some phones, “File transfer / Android Auto”). It varies by device.',
     )
   })
 

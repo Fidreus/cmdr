@@ -157,7 +157,16 @@ Note `is_on_any_monitor` checks the position the window will actually land on (v
   macOS both resolve to `~/Library/Application Support/<identifier>/` in production, so **upgrading users keep their
   window position**; in dev it additionally isolates per worktree session. See `docs/tooling/instance-isolation.md`.
 - **Multi-window machinery dropped**: `map_label`, denylist, `skip_initial_state`, and the state-flag bitfield. Only
-  `main` is persisted, so they were dead configuration.
+  `main` is persisted here, so they were dead configuration.
+
+## Why the viewer frame lives elsewhere
+
+The file viewers' shared frame (#1604) persists across launches too, but in `crate::child_window_state`
+(`viewer-window-state.json`), not here. A viewer is created by the frontend (`open-viewer.ts`), which needs the frame
+BEFORE creation in logical pixels (the `WebviewWindow` options' unit) to cascade and clamp it with the other child
+windows' helpers in `lib/window-positioning-utils.ts`. This module restores in Rust, after creation, in physical pixels.
+Recording is still backend-side (the viewer's own `Moved`/`Resized`, with `child_window_lifecycle::accepts_rect_write`
+dropping the slide), so the viewer webview needs no geometry permission or write path.
 
 ## On-disk schema
 

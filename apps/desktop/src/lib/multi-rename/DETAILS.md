@@ -187,9 +187,13 @@
   field `min-width` clip `[YMD]`), so both rows start and end on the same edges. Then Letter case, Greek to Latin,
   Remove diacritics, and Normalize Unicode (`WHOLE_NAME_TOGGLES`), each with its dim key chip. Each `Checkbox` sits in a
   wrapper span, since it renders more than one element.
-- **Minimum width** (`MIN_WIDTH_PX`, 880 px, under the app window's 950 px floor): the grid and the footer's four
-  buttons still fit; the footer's buttons sit in `ModalDialog`'s non-shrinking button row, so at the floor with Undo
-  rename showing, the summary beside Presets wraps (to three short lines) rather than a button's label leaving its chip.
+- **Narrow layout**: under an 800 px sheet (`.narrow`, measured by `useInlineSize`: no container queries below Safari
+  16), the chip column can't sit beside two field columns, so the insert chips take their own row under the masks and
+  the search options theirs under Search and Replace with. A short window keeps the preview at least 150 px tall and the
+  sheet scrolls instead.
+- **Minimum width** (`MIN_WIDTH_PX`, 600 px, under the app window's 700 px floor): the narrow grid and the footer's four
+  buttons still fit; the footer's buttons sit in `ModalDialog`'s non-shrinking button row, so at the floor the summary
+  beside Presets wraps rather than a button's label leaving its chip.
 - **Search option chips** (`SearchOptionChips`): Match case `Aa`, First match only `1×`, Include extension `.ext`,
   Regular expression `.*`, Replace whole name `^$` (the regex way to say "the whole string"). Code-editor style find
   toggles: house `Chip`s, `variant="toggle"` (`aria-pressed`, the full name as `aria-label`), mono glyphs, tinted when

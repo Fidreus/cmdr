@@ -452,7 +452,7 @@ mod tests {
         // Cross-run contamination is the second failure mode: a test that asserts
         // on a directory's contents has to start from a known-empty one.
         let dir = TestDir::new("fresh");
-        assert_eq!(std::fs::read_dir(&dir).expect("read_dir").count(), 0);
+        assert_eq!(crate::dir_read::read_dir(&dir).expect("read_dir").count(), 0);
     }
 
     #[test]

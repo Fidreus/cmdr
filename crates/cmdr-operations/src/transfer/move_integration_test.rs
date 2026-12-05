@@ -110,7 +110,7 @@ fn test_staging_cleanup_on_copy_failure() {
     assert!(staging_dir.join("file1.txt").exists());
 
     // On copy failure, move_with_staging calls remove_dir_all on staging
-    fs::remove_dir_all(&staging_dir).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(&staging_dir).unwrap();
 
     assert!(
         !staging_dir.exists(),
@@ -147,7 +147,7 @@ fn test_staging_cleanup_on_rename_failure() {
     fs::set_permissions(&dst_dir, fs::Permissions::from_mode(0o755)).unwrap();
 
     // On rename failure, move_with_staging calls remove_dir_all on staging
-    fs::remove_dir_all(&staging_dir).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(&staging_dir).unwrap();
 
     assert!(
         !staging_dir.exists(),
@@ -179,7 +179,7 @@ fn test_staging_source_preserved_on_failure() {
     // (second file copy "fails" -- we skip it)
 
     // On failure, clean up staging
-    fs::remove_dir_all(&staging_dir).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(&staging_dir).unwrap();
 
     // Source files must be intact (move_with_staging only deletes sources after full success)
     assert_eq!(

@@ -30,7 +30,6 @@ pub(super) fn gvfs_share_location(path: String, share: String) -> LocationInfo {
         device_readiness: None,
         usb_speed: None,
         capabilities: None,
-        favorite_shortcut: None,
         favorite_target: None,
         root_label: Some(share),
         mount_account: None,
@@ -52,7 +51,7 @@ pub(super) fn get_network_mounts() -> Vec<LocationInfo> {
         return Vec::new();
     }
 
-    let entries = match std::fs::read_dir(gvfs_path) {
+    let entries = match cmdr_fs::dir_read::read_dir(gvfs_path) {
         Ok(entries) => entries,
         Err(_) => return Vec::new(),
     };

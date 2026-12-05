@@ -25,7 +25,6 @@
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
-use uuid::Uuid;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{LandedMetadata, Unblock, apply_landed, clear_blockers};
@@ -146,7 +145,7 @@ where
     // when there is one), keeping the scratch out of the pane for as long as
     // it's on disk. One uuid covers both, so a crash leftover reads as two
     // halves of one overwrite.
-    let uuid = Uuid::new_v4();
+    let uuid = cmdr_fs::staging::scratch_uuid();
     let owner = state.liveness_token();
     let temp = StagingTemp::mint_with_uuid(dest, uuid, owner.clone());
     let temp_path = temp.path();
@@ -315,7 +314,7 @@ where
     // exact-size rule then settles it against the file that took its place.
     if let Some(aside) = &aside {
         let removed = if aside.path().is_dir() {
-            fs::remove_dir_all(aside.path())
+            cmdr_fs::dir_read::remove_dir_all(aside.path())
         } else {
             fs::remove_file(aside.path())
         };
@@ -380,7 +379,7 @@ where
     F: FnOnce(&Path) -> Result<(), WriteOperationError>,
 {
     let dest = dest.path();
-    let temp = StagingTemp::mint_with_uuid(dest, Uuid::new_v4(), state.liveness_token());
+    let temp = StagingTemp::mint_with_uuid(dest, cmdr_fs::staging::scratch_uuid(), state.liveness_token());
     let temp_path = temp.path();
     state.scope().host().announce(temp_path);
     state.scope().host().announce(dest);
@@ -538,7 +537,7 @@ where
     refuse_a_mount_inside(dest)?; // step 3 removes a folder aside as a tree
     // The guard lives to the end of this function, keeping the aside out of the
     // pane for as long as it's on disk.
-    let aside = StagingTemp::mint_aside(dest, Uuid::new_v4(), None);
+    let aside = StagingTemp::mint_aside(dest, cmdr_fs::staging::scratch_uuid(), None);
     let aside_path = aside.path();
     // And the ledger outlives the function, which is what the guard can't do: a
     // force-quit while `materialize` is halfway through a subtree leaves this
@@ -570,7 +569,7 @@ where
             // Step 3: Remove the aside. Best-effort; a leftover is recognizable
             // and keeps its record, so a sweep gives it a real name.
             let removed = if aside_path.is_dir() {
-                fs::remove_dir_all(aside_path)
+                cmdr_fs::dir_read::remove_dir_all(aside_path)
             } else {
                 fs::remove_file(aside_path)
             };
@@ -616,7 +615,7 @@ fn restore_after_materialize_failure(
     metadata: impl FnOnce(&Path) -> std::io::Result<fs::Metadata>,
 ) -> std::io::Result<()> {
     match metadata(dest) {
-        Ok(metadata) if metadata.is_dir() => fs::remove_dir_all(dest)?,
+        Ok(metadata) if metadata.is_dir() => cmdr_fs::dir_read::remove_dir_all(dest)?,
         Ok(_) => fs::remove_file(dest)?,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(e),

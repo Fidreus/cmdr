@@ -89,6 +89,11 @@ pub struct EngineHost {
     /// The person's own home folder on the default volume, which no delete or
     /// trash may remove (`home_folder.rs`). `None` guards nothing.
     home_folder: Option<PathBuf>,
+    /// Test seam: the interval every operation's device barriers (and a
+    /// cross-volume move's held-source sweep, which runs on their cadence) use
+    /// instead of `cmdr_fs::durable::BARRIER_INTERVAL`'s real-clock two seconds.
+    #[cfg(any(test, feature = "testing"))]
+    barrier_interval: Option<std::time::Duration>,
 }
 
 impl EngineHost {
@@ -110,6 +115,8 @@ impl EngineHost {
             pacing: Arc::new(NoPacing),
             name_order: Arc::new(EnglishNameOrder::new()),
             home_folder: None,
+            #[cfg(any(test, feature = "testing"))]
+            barrier_interval: None,
         }
     }
 
@@ -148,6 +155,22 @@ impl EngineHost {
     pub(crate) fn with_home_folder(mut self, home: PathBuf) -> Self {
         self.home_folder = Some(home);
         self
+    }
+
+    /// Builds every operation's device barriers on `interval`. Test seam.
+    #[cfg(any(test, feature = "testing"))]
+    pub(crate) fn with_barrier_interval(mut self, interval: std::time::Duration) -> Self {
+        self.barrier_interval = Some(interval);
+        self
+    }
+
+    /// A new operation's device barriers: on the real interval, or on a test's.
+    pub(crate) fn device_barriers(&self) -> cmdr_fs::durable::DeviceBarriers {
+        #[cfg(any(test, feature = "testing"))]
+        if let Some(interval) = self.barrier_interval {
+            return cmdr_fs::durable::DeviceBarriers::with_interval(interval);
+        }
+        cmdr_fs::durable::DeviceBarriers::new()
     }
 
     /// The person's own home folder, as the host gave it.

@@ -94,6 +94,7 @@ vi.mock('#lib/stores/volume-store.svelte.js', () => ({
     { id: 'root', name: 'Macintosh HD', path: '/', category: 'main_volume', isEjectable: false },
     { id: 'ext', name: 'External', path: '/Volumes/External', category: 'attached_volume', isEjectable: true },
   ],
+  getRowShortcuts: () => ({}),
   getVolumesTimedOut: () => false,
   isVolumesRefreshing: () => false,
   isVolumeRetryFailed: () => false,
@@ -127,7 +128,8 @@ import FavoritesMenu from './FavoritesMenu.svelte'
 import VolumeBreadcrumb from './VolumeBreadcrumb.svelte'
 import VolumeChooserMenu from './VolumeChooserMenu.svelte'
 import FavoriteRowLabel from './FavoriteRowLabel.svelte'
-import FavoriteShortcutField from './FavoriteShortcutField.svelte'
+import RowShortcutField from './RowShortcutField.svelte'
+import type { RowLetters } from './row-letters.svelte'
 import VolumeSpaceLine from './VolumeSpaceLine.svelte'
 import { SvelteMap, SvelteSet } from 'svelte/reactivity'
 import type { SpaceInfo } from '#lib/tauri-commands/index.js'
@@ -545,20 +547,13 @@ describe('favorite and volume row pieces a11y', () => {
   }
 
   /** Only what the two row pieces read off the controller; the rest isn't reached. */
-  function stubFavorites(state: {
-    renaming?: boolean
-    editingShortcut?: boolean
-    dimmed?: boolean
-  }): FavoritesMenuController {
+  function stubFavorites(state: { renaming?: boolean; dimmed?: boolean }): FavoritesMenuController {
     return {
       renamingFavoriteId: state.renaming ? favorite.id : null,
       renameDraft: favorite.name,
-      editingShortcutId: state.editingShortcut ? favorite.id : null,
       isDimmed: () => state.dimmed ?? false,
       handleRenameKeyDown: () => {},
       commitRename: () => Promise.resolve(),
-      handleShortcutKeyDown: () => {},
-      cancelShortcutEdit: () => {},
     } as unknown as FavoritesMenuController
   }
 
@@ -585,12 +580,16 @@ describe('favorite and volume row pieces a11y', () => {
 
   it('the shortcut capture has no violations while setting a shortcut', async () => {
     const target = hostElement()
-    mount(FavoriteShortcutField, {
-      target,
-      props: { favorites: stubFavorites({ editingShortcut: true }), volume: favorite },
-    })
+    // Only what the field reads; the controller itself is `row-letters.svelte.test.ts`'s.
+    const letters = {
+      editingRowId: 'root',
+      letterOf: () => 'C',
+      handleKeyDown: () => {},
+      cancelEdit: () => {},
+    } as unknown as RowLetters
+    mount(RowShortcutField, { target, props: { letters, rowId: 'root', name: 'Macintosh HD' } })
     await tick()
-    expect(target.querySelector('.favorite-shortcut-input')).not.toBeNull()
+    expect(target.querySelector('.row-shortcut-input')?.getAttribute('aria-label')).toContain('Macintosh HD')
     await expectNoA11yViolations(target)
   })
 

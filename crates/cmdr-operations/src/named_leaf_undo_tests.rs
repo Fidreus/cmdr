@@ -171,7 +171,7 @@ async fn undoing_a_copy_naming_each_item_deletes_exactly_its_copies() {
 
     let report = rig.undo(op_id).await;
     assert_eq!(report.skipped, 0, "nothing skipped, got {report:?}");
-    let mut left: Vec<String> = std::fs::read_dir(&dst)
+    let mut left: Vec<String> = cmdr_fs::dir_read::read_dir(&dst)
         .expect("dst")
         .flatten()
         .map(|e| e.file_name().to_string_lossy().into_owned())

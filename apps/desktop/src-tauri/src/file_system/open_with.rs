@@ -480,13 +480,27 @@ mod imp {
     }
 
     /// Shows a native `NSOpenPanel` filtered to `.app` bundles, returning the chosen
-    /// app's path or `None` if the user cancelled. Must be called on the main thread.
+    /// app's path or `None` if the user cancelled or macOS wouldn't make a panel. Must be
+    /// called on the main thread.
     pub fn pick_app_via_open_panel() -> Option<PathBuf> {
+        use objc2::{ClassType, msg_send};
         use objc2_app_kit::{NSModalResponse, NSModalResponseOK, NSOpenPanel};
         autoreleasepool(|_| {
-            let mtm =
+            // Asserts the main thread, which `+openPanel` needs; the typed binding took it as a
+            // parameter, and the raw send below doesn't.
+            let _mtm =
                 objc2::MainThreadMarker::new().expect("pick_app_via_open_panel must be called from the main thread");
-            let panel = NSOpenPanel::openPanel(mtm);
+            // ❌ Not `NSOpenPanel::openPanel(mtm)`: that binding panics when AppKit returns nil,
+            // and it did in the wild (CRASH-6AUVK, 0.62.0 on macOS 27.0.1, after an update had
+            // replaced the app bundle on disk under the running process). Nil reads as a cancel.
+            // SAFETY: `+[NSOpenPanel openPanel]` takes no arguments and returns an autoreleased
+            // `NSOpenPanel` or nil, which `Option<Retained<NSOpenPanel>>` models; we're on the
+            // main thread (asserted above), as AppKit requires.
+            let panel: Option<Retained<NSOpenPanel>> = unsafe { msg_send![NSOpenPanel::class(), openPanel] };
+            let Some(panel) = panel else {
+                log::warn!(target: "open_with", "macOS returned no open panel for \"Other…\", so nothing opens");
+                return None;
+            };
             panel.setTitle(Some(&NSString::from_str("Choose an app")));
             panel.setMessage(Some(&NSString::from_str("Pick an app to open the selected files")));
             panel.setCanChooseFiles(true);

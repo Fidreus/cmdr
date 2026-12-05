@@ -1,6 +1,13 @@
 import { LogicalPosition } from '@tauri-apps/api/dpi'
 
-import { cascadeFromMain, clampToMonitor, nearestMonitor, readMainRect, readMonitors } from '#lib/window-positioning.js'
+import {
+  countOpenViewers,
+  readMainRect,
+  readMonitors,
+  readSavedRect,
+  resolveViewerRect,
+  type Rect,
+} from '#lib/window-positioning.js'
 import { getMessage } from '#lib/intl/messages.svelte.js'
 import { lastName } from '#lib/path/grammar.js'
 
@@ -8,11 +15,31 @@ const VIEWER_WIDTH = 800
 const VIEWER_HEIGHT = 600
 
 /**
- * Monotonic per-session counter for cascading viewer windows. Reset on app
- * launch (module-scope). Wraps inside `cascadeFromMain` so a long session
- * doesn't march viewers off the screen.
+ * Monotonic per-session counter for cascading viewer windows from main while no
+ * frame is saved yet. Reset on app launch (module-scope). Wraps inside
+ * `cascadeFromMain` so a long session doesn't march viewers off the screen.
  */
 let cascadeIndex = 0
+
+/**
+ * Where a new viewer opens: the frame the user last gave a viewer (#1604; the backend records it,
+ * shared by every viewer, across launches), cascaded while other viewers are open, clamped to a
+ * connected monitor. With nothing saved, cascade the default size from main's top-left. `null`
+ * when neither is there, so the caller falls back to Tauri's `center: true`. `resolveViewerRect`
+ * has the rules.
+ */
+async function resolveViewerFrame(): Promise<Rect | null> {
+  const [main, monitors, saved, openViewers] = await Promise.all([
+    readMainRect(),
+    readMonitors(),
+    readSavedRect('viewer'),
+    countOpenViewers(),
+  ])
+  const size = { width: VIEWER_WIDTH, height: VIEWER_HEIGHT }
+  const rect = resolveViewerRect({ size, main, monitors, saved, openViewers, cascadeIndex })
+  if (!saved && main) cascadeIndex++
+  return rect
+}
 
 /**
  * Opens a file viewer window for the given file path. Multiple viewers can be open at
@@ -41,21 +68,13 @@ export async function openFileViewer(
   // webview over a Unix socket, so it doesn't need OS focus to drive the DOM.
   const isE2e = isE2eRun()
 
-  // Cascade from main's top-left so multiple viewers don't pile on top of each
-  // other. Falls back to Tauri's `center: true` if main isn't open.
-  const [main, monitors] = await Promise.all([readMainRect(), readMonitors()])
-  const size = { width: VIEWER_WIDTH, height: VIEWER_HEIGHT }
-  let rect = main ? cascadeFromMain(main, size, cascadeIndex++) : null
-  if (rect) {
-    const monitor = nearestMonitor(rect, monitors)
-    if (monitor) rect = clampToMonitor(rect, monitor)
-  }
+  const rect = await resolveViewerFrame()
 
   const win = new WebviewWindow(label, {
     url: `/viewer?path=${encodedPath}&volume=${encodedVolume}${tail ? '&tail=1' : ''}${logView ? '&log=1' : ''}`,
     title: decorateChildWindowTitle(lastName(filePath) || getMessage('viewer.window.fallbackTitle')),
-    width: VIEWER_WIDTH,
-    height: VIEWER_HEIGHT,
+    width: rect?.width ?? VIEWER_WIDTH,
+    height: rect?.height ?? VIEWER_HEIGHT,
     minWidth: 400,
     minHeight: 300,
     ...(rect ? { x: rect.x, y: rect.y } : { center: true }),

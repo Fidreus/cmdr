@@ -9,11 +9,11 @@ use cmdr_fs::app_path::AppPathBuf;
 use std::sync::Arc;
 
 use super::super::super::super::in_flight_temps;
-use super::super::super::recovered_name::{AfterARefusedDelete, FinalizeFailure, what_a_refused_delete_left};
+use super::super::super::recovered_name::{AfterARefusedDelete, FinalizeFailure};
 use super::super::super::volume::DisplacedDestination;
 use super::{
     CutOffAt, CutOffLanding, Landing, LandingError, Patience, Resumed, cut_off, holds_our_size, landing_not_recorded,
-    rescue, temp_is_gone,
+    rescue,
 };
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -102,13 +102,33 @@ async fn set_aside(
 
 /// The move aside answered `refused`: one stat says whether the original left
 /// its name anyway (the server can act and the answer still be lost).
+///
+/// ❗ A stat the transport cuts off is no answer: the swap is cut off at the
+/// move aside for the caller's wait, whose resume asks the aside again, and
+/// then the stat settles it (#1696: read as "can't tell", a session blip left
+/// the spare temp of a zip edit beside the archive).
 pub(super) async fn after_a_refused_aside(
     dest_volume: &Arc<dyn Volume>,
     mut landing: Landing,
     refused: VolumeError,
     patience: Patience,
 ) -> Result<(), LandingError> {
-    match what_a_refused_delete_left(dest_volume.as_ref(), &landing.final_path).await {
+    let left = match dest_volume.get_metadata(landing.final_path.app()).await {
+        Ok(_) => AfterARefusedDelete::StillThere,
+        Err(VolumeError::NotFound(_)) => AfterARefusedDelete::Gone,
+        Err(stat) if patience == Patience::Waits && stat.transport_fault().is_some() => {
+            return Err(cut_off(landing, CutOffAt::SettingAside, stat));
+        }
+        Err(stat) => {
+            log::warn!(
+                target: "copy",
+                "landing: couldn't tell whether {} left its name after a refused move aside ({stat})",
+                LogPrivate::file_path(landing.final_path()), stat = LogError(&stat),
+            );
+            AfterARefusedDelete::Unknown
+        }
+    };
+    match left {
         // It moved: the original is whole at its aside, so land.
         AfterARefusedDelete::Gone => rename_onto_aside(dest_volume, landing, patience).await,
         // Nothing moved: the original keeps its name, and the temp is a spare
@@ -128,8 +148,8 @@ pub(super) async fn after_a_refused_aside(
         }
         // Can't tell where the original is: its aside record waits for the
         // volume's next sweep, which puts it back to an empty name (dropping
-        // the landing hands it over). The temp stays a removable copy: the
-        // original is whole wherever it is.
+        // the landing hands it over). The temp stays a removable copy, listed
+        // for the operation's cleanup: the original is whole wherever it is.
         AfterARefusedDelete::Unknown => Err(LandingError::Failed(refused.into())),
     }
 }
@@ -155,22 +175,76 @@ pub(super) async fn rename_onto_aside(
             landing.original_replaced();
             Err(cut_off(landing, CutOffAt::RenameOntoAside, error))
         }
-        Err(refused) => {
-            if temp_is_gone(dest_volume, &landing).await {
+        Err(refused) => match what_a_refused_landing_left(dest_volume, &landing).await {
+            AfterARefusedLanding::Landed => {
                 log::info!(
                     target: "copy",
-                    "landing: the rename onto {} answered {refused}, but its temp is gone, so it landed",
+                    "landing: the rename onto {} answered {refused}, but our bytes are at the name, so it landed",
                     LogPrivate::file_path(landing.final_path()), refused = LogError(&refused),
                 );
                 landing.original_replaced();
                 landing.settled();
                 landing.discard_aside(dest_volume).await;
-                return Ok(());
+                Ok(())
             }
-            Err(LandingError::Failed(
+            AfterARefusedLanding::NotLanded => Err(LandingError::Failed(
                 put_the_original_back(dest_volume, landing, refused).await,
-            ))
+            )),
+            // Nothing proves either way, so nothing is put back and nothing
+            // is claimed: the temp (which may be the edit's only copy) becomes
+            // a recorded landing and the original keeps its aside record, and
+            // the volume's next sweep settles both from what the share shows,
+            // the landing first. The failure names no rescue path.
+            AfterARefusedLanding::Unknown => {
+                log::warn!(
+                    target: "copy",
+                    "landing: the rename onto {} answered {refused}, and neither its temp nor the name says whether it happened; both stay recorded for the volume's next sweep",
+                    LogPrivate::file_path(landing.final_path()), refused = LogError(&refused),
+                );
+                if let Some(aside) = landing.aside.take() {
+                    aside.keep_for_arrival();
+                }
+                landing.hold().await;
+                landing.keep_landing();
+                Err(LandingError::Failed(refused.into()))
+            }
+        },
+    }
+}
+
+/// Where a rename onto the vacated name that answered a refusal left things.
+enum AfterARefusedLanding {
+    /// The new bytes are at the name: the rename happened, its answer lost.
+    Landed,
+    /// Provably not: the temp is still there, or the name is still empty.
+    NotLanded,
+    /// Neither the temp nor the name can say.
+    Unknown,
+}
+
+/// Reads a refused landing's outcome without guessing. The temp answers
+/// first: there means no landing, gone (with nothing of ours having discarded
+/// it) means the rename happened. ❗ A temp whose stat fails says nothing, and
+/// reading that as "still there" put the original back over a landing that
+/// HAD happened, then reported the gone temp as where the new data was kept
+/// (#591). So the name answers next: the swap emptied it, so a file of exactly
+/// our size there is ours, and an empty name is no landing. Anything else
+/// leaves both records for the sweep, which settles them against the name.
+async fn what_a_refused_landing_left(dest_volume: &Arc<dyn Volume>, landing: &Landing) -> AfterARefusedLanding {
+    match dest_volume.get_metadata(landing.temp.app()).await {
+        Ok(_) => return AfterARefusedLanding::NotLanded,
+        Err(VolumeError::NotFound(_)) if !landing.discard_asked => return AfterARefusedLanding::Landed,
+        Err(_) => {}
+    }
+    if landing.discard_asked {
+        return AfterARefusedLanding::Unknown;
+    }
+    match dest_volume.get_metadata(landing.final_path.app()).await {
+        Ok(entry) if !entry.is_directory && !entry.is_symlink && entry.size == Some(landing.size) => {
+            AfterARefusedLanding::Landed
         }
+        Err(VolumeError::NotFound(_)) => AfterARefusedLanding::NotLanded,
+        _ => AfterARefusedLanding::Unknown,
     }
 }
 

@@ -104,6 +104,31 @@ describe('createViewerSearch toggles', () => {
     expect(after).toBe(false)
   })
 
+  it('remembers a case-sensitivity change the user makes', () => {
+    const rememberCaseSensitive = vi.fn()
+    const cleanup = $effect.root(() => {
+      const s = createViewerSearch({ ...emptyDeps(), rememberCaseSensitive })
+      s.toggleCaseSensitive()
+      s.setCaseSensitive(false) // no change, so nothing new to remember
+      s.setCaseSensitive(true)
+    })
+    cleanup()
+    expect(rememberCaseSensitive.mock.calls).toEqual([[false], [true]])
+  })
+
+  it('restores the remembered case sensitivity without writing it back', () => {
+    const rememberCaseSensitive = vi.fn()
+    let restored = true
+    const cleanup = $effect.root(() => {
+      const s = createViewerSearch({ ...emptyDeps(), rememberCaseSensitive })
+      s.restoreCaseSensitive(false)
+      restored = s.caseSensitive
+    })
+    cleanup()
+    expect(restored).toBe(false)
+    expect(rememberCaseSensitive).not.toHaveBeenCalled()
+  })
+
   it("setUseRegex is idempotent (no re-run if the value didn't change)", async () => {
     await new Promise<void>((resolve) => {
       const cleanup = $effect.root(() => {

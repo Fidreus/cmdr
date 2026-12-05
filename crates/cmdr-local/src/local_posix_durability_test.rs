@@ -75,7 +75,7 @@ async fn write_from_stream_owes_one_barrier_per_device_not_per_file() {
     volume.flush_writes().await.unwrap();
     let expected = if cfg!(target_os = "macos") { 1 } else { 0 };
     assert_eq!(volume.barriers_issued(), expected);
-    assert_eq!(std::fs::read_dir(&*vol_dir).unwrap().count(), FILES);
+    assert_eq!(cmdr_fs::dir_read::read_dir(&*vol_dir).unwrap().count(), FILES);
 }
 
 /// Streams one small file into `name` on `volume`.

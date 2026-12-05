@@ -39,6 +39,7 @@ import { applyCardRatings } from './report-ratings'
 import { syncFeedbackReplies } from './report-replies'
 import { MORNING_CRON, handleMorningBrief, isMorningBriefTick } from './morning-brief'
 import { handleCiHealth } from './ci-health'
+import { handleStuckRenovatePrs } from './renovate-prs'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -150,6 +151,8 @@ export default {
     await runEveryTick('Feedback replies', () => syncFeedbackReplies(env))
     // Also before the digest, so a CI change seen on this tick is in it. Never throws on GitHub.
     await runEveryTick('CI health', () => handleCiHealth(env))
+    // Before the digest too, which mails a PR the tick it gets stuck.
+    await runEveryTick('Stuck Renovate PRs', () => handleStuckRenovatePrs(env))
     await runEveryTick('Report digest', () => handleReportDigest(env, new Date(event.scheduledTime)))
 
     // Daily jobs: only run on the 00:00 UTC invocation

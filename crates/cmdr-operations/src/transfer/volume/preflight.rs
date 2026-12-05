@@ -44,7 +44,7 @@ use super::folder_metadata::SourceFolderDates;
 use super::link_carry::LinkCarry;
 use super::listed_name::{native_text, on_volume, std_of};
 use super::scan_wait::ScanWait;
-use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure, map_failure_after_wait};
+use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure, failed_path_text, map_failure_after_wait};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
     EntryKind, ListingProgress, ScanBoundary, ScanRecorder, ScanStop, ScanStopSignal, Volume, VolumeError,
@@ -493,16 +493,22 @@ async fn unsize_unknown_lengths(
     volume: &Arc<dyn Volume>,
     source_hints: &mut HashMap<AppPathBuf, SourceHint>,
 ) -> Vec<(AppPathBuf, usize)> {
+    // Asked in path order, ❌ never the map's: a `HashMap` reseeds per map, so
+    // the same copy would ask its source in a different order each run.
+    let mut paths: Vec<AppPathBuf> = source_hints.keys().cloned().collect();
+    paths.sort_unstable();
     let mut sources = Vec::new();
-    for (path, hint) in source_hints.iter_mut() {
-        let unknown = volume.unknown_length_files(path).await;
+    for path in paths {
+        let unknown = volume.unknown_length_files(&path).await;
         if unknown == 0 {
             continue;
         }
-        if !hint.is_directory {
+        if let Some(hint) = source_hints.get_mut(&path)
+            && !hint.is_directory
+        {
             hint.size = None;
         }
-        sources.push((path.clone(), unknown));
+        sources.push((path, unknown));
     }
     sources
 }
@@ -676,6 +682,45 @@ pub(super) async fn source_merges_as_a_directory(
             .map(|kind| kind == EntryKind::Directory)
             .map_err(|failure| WriteFailure::from(failure).error),
     }
+}
+
+/// The same-volume dest-inside-source guard, for a `source` the destination
+/// sits at or under (the caller compares the paths, by prefix as `Path` does:
+/// no `canonicalize`, since these aren't local paths): a FOLDER there is refused
+/// with `DestinationInsideSource`, because the walk re-lists each folder live
+/// and would re-discover what it just wrote until the volume fills.
+///
+/// Fails CLOSED (#1693): the probe rides out a dropped share
+/// ([`through_outages`]), and any answer but "a file" stops the operation. An
+/// error the wait can't cure (a refused stat, a session that stayed down, a
+/// source that's gone) is the operation's own failure, typed and on the source,
+/// so Retry runs the guard again; ❌ never read as "not a folder", which let
+/// `/A` copy into `/A/sub` about 65 levels deep on SMB and never settle on S3.
+/// A missing source refuses too: creating the destination would bring the
+/// source's path into being as a folder, and the walk would copy it into
+/// itself. `Volume::is_directory` follows a link, which only widens the
+/// refusal (a link to a folder that holds the destination is refused as well).
+pub(super) async fn refuse_destination_inside_source(
+    state: &Arc<WriteOperationState>,
+    volume: &Arc<dyn Volume>,
+    source: &AppPath,
+    destination: &AppPath,
+) -> Result<(), WriteFailure> {
+    let is_directory = through_outages(state, &[volume], || async {
+        volume
+            .is_directory(source)
+            .await
+            .map_err(|e| PathedVolumeError::new(PathRole::Source, source, e))
+    })
+    .await
+    .map_err(WriteFailure::from)?;
+    if is_directory {
+        return Err(WriteFailure::synthetic(WriteOperationError::DestinationInsideSource {
+            source: failed_path_text(source),
+            destination: failed_path_text(destination),
+        }));
+    }
+    Ok(())
 }
 
 /// `Volume::entry_kind` of `path` (on `role`'s side), riding out a dropped

@@ -229,6 +229,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "Anslut via Servrar",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "Öppna inställningar för SMB",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
@@ -1923,9 +1927,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "”..” tog dig till de delade mapparna på {server}. Om du hellre vill att den delade mappens rotmapp ska se ut som en rotmapp, stäng av det här. Du kan ändra det när som helst i den delade mappens meny i volymväljaren.",
+  "fileExplorer.shareParentRow.hint": "”..” tog dig till de delade mapparna på {server}. Vill du inte ha ”..”-raden här? Stäng av den nedan eller när som helst i den delade mappens meny i volymväljaren.",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "Stäng av för den här delade mappen",
   "@fileExplorer.shareParentRow.turnOffForShare": {

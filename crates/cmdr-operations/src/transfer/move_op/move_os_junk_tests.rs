@@ -39,7 +39,7 @@ fn state_leaving_out(engine: &TestOperations, os_junk: OsJunkFiles) -> Arc<Write
 }
 
 fn assert_no_os_junk_files_under(root: &Path) {
-    for entry in walkdir::WalkDir::new(root) {
+    for entry in cmdr_fs::dir_read::walk(root) {
         let entry = entry.unwrap();
         assert!(
             !cmdr_fs::os_junk_files::is_os_junk_file_name(entry.file_name()),

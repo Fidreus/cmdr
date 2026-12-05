@@ -134,7 +134,7 @@ fn tcc_denial_is_plausible_with(path: &Path, anchor_is_shut: impl Fn(&Path) -> b
 /// the first entry too.
 pub fn read_is_denied(dir: &Path) -> bool {
     let denied = |e: &std::io::Error| e.kind() == std::io::ErrorKind::PermissionDenied;
-    match std::fs::read_dir(dir) {
+    match crate::dir_read::read_dir(dir) {
         Err(e) => denied(&e),
         Ok(mut entries) => matches!(entries.next(), Some(Err(e)) if denied(&e)),
     }
@@ -205,6 +205,9 @@ pub struct NetworkShare {
     pub root: PathBuf,
     /// The share's filesystem.
     pub filesystem: NetworkFilesystem,
+    /// What the kernel's mount table says it was mounted from (`f_mntfromname`):
+    /// `host:/export` for NFS, `//user@host/share` for SMB.
+    pub mounted_from: String,
 }
 
 /// The mounted network share `path` sits on, as `/Volumes/<share>`. See
@@ -230,8 +233,13 @@ pub fn network_share_of(path: &Path) -> Option<NetworkShare> {
         // `<share>`
         let share = comps.next()?.as_os_str();
         let root = PathBuf::from("/Volumes").join(share);
-        let filesystem = NetworkFilesystem::from_fs_type(&mounted_fs_type(&root)?)?;
-        Some(NetworkShare { root, filesystem })
+        let (fs_type, mounted_from) = mount_at(&root)?;
+        let filesystem = NetworkFilesystem::from_fs_type(&fs_type)?;
+        Some(NetworkShare {
+            root,
+            filesystem,
+            mounted_from,
+        })
     }
     #[cfg(any(target_os = "linux", target_os = "windows", target_family = "wasm"))]
     {
@@ -245,12 +253,13 @@ fn network_volume_root(path: &Path) -> Option<PathBuf> {
     network_share_of(path).map(|share| share.root)
 }
 
-/// The fs type of whatever is mounted exactly at `mount_point`, from the kernel's mount
-/// table. `getfsstat(MNT_NOWAIT)` returns the cached table and never round-trips to a
+/// What is mounted exactly at `mount_point`, from the kernel's mount table: its
+/// `(f_fstypename, f_mntfromname)`, like `("nfs", "host:/export")`.
+/// `getfsstat(MNT_NOWAIT)` returns the cached table and never round-trips to a
 /// filesystem, so a refusing or wedged server can't change or stall the answer.
 /// `None` when nothing is mounted there or the table won't read.
 #[cfg(target_os = "macos")]
-fn mounted_fs_type(mount_point: &Path) -> Option<String> {
+fn mount_at(mount_point: &Path) -> Option<(String, String)> {
     use std::os::unix::ffi::OsStrExt;
 
     // SAFETY: the documented count query: a null buffer and zero size write nothing.
@@ -277,7 +286,12 @@ fn mounted_fs_type(mount_point: &Path) -> Option<String> {
         (on.to_bytes() == wanted).then(|| {
             // SAFETY: as above.
             let fs_type = unsafe { std::ffi::CStr::from_ptr(stat.f_fstypename.as_ptr()) };
-            fs_type.to_string_lossy().into_owned()
+            // SAFETY: as above.
+            let mounted_from = unsafe { std::ffi::CStr::from_ptr(stat.f_mntfromname.as_ptr()) };
+            (
+                fs_type.to_string_lossy().into_owned(),
+                mounted_from.to_string_lossy().into_owned(),
+            )
         })
     })
 }
@@ -477,7 +491,7 @@ mod tests {
         // so there'd be nothing to assert. Probing the dir directly answers "can this
         // process still read it?" for both cases at once, where an euid test only covers
         // the first (and would drag `libc`, a macOS-only dependency here, onto Linux).
-        if std::fs::read_dir(&dir).is_ok() {
+        if crate::dir_read::read_dir(&dir).is_ok() {
             std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).expect("restore mode");
             return;
         }
@@ -560,11 +574,14 @@ mod tests {
     }
 
     /// The mount table answers for a mount point without touching it: `/` is always in
-    /// it, and a folder that isn't a mount point isn't.
+    /// it, with what it was mounted from (a disk), and a folder that isn't a mount
+    /// point isn't.
     #[cfg(target_os = "macos")]
     #[test]
     fn the_mount_table_names_the_root_filesystem_and_nothing_below_it() {
-        assert_eq!(mounted_fs_type(Path::new("/")).as_deref(), Some("apfs"));
-        assert_eq!(mounted_fs_type(Path::new("/usr")), None);
+        let (fs_type, mounted_from) = mount_at(Path::new("/")).expect("`/` is mounted");
+        assert_eq!(fs_type, "apfs");
+        assert!(mounted_from.starts_with("/dev/disk"), "{mounted_from}");
+        assert!(mount_at(Path::new("/usr")).is_none());
     }
 }

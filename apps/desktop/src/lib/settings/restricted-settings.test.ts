@@ -39,6 +39,7 @@ let ipc: IpcRecorder
 const snapshot: RestrictedWindowSettings = {
   viewerWordWrap: true,
   viewerShowTextCursor: true,
+  viewerSearchCaseSensitive: false,
   fileViewerSuppressBinaryWarning: null,
   appearanceTextSize: 125,
   appearanceAppColor: 'cmdr-gold',
@@ -74,6 +75,8 @@ describe('initializeSettings({ restrictedWindow: true })', () => {
     await store.initializeSettings({ restrictedWindow: true })
 
     expect(store.getSetting('viewer.wordWrap')).toBe(true)
+    // The search bar's remembered `Aa` choice, against its `true` default.
+    expect(store.getSetting('viewer.searchCaseSensitive')).toBe(false)
     // The viewer has no control of its own for the text cursor, so the Settings toggle
     // only reaches it through this snapshot and the cross-window change event.
     expect(store.getSetting('viewer.showTextCursor')).toBe(true)

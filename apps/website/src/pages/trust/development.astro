@@ -203,6 +203,12 @@ const toc = [
             enforces that.
         </li>
         <li>
+            Dependency updates from Renovate merge by themselves once the same checks pass, apart from the ones that
+            wait for approval (see <a href="#dependencies">Dependencies</a>). The bot that adds the files a bump needs
+            regenerated, such as license notices, commits only those files, from a job that never runs the updated
+            code.
+        </li>
+        <li>
             The project's written engineering rules, which are public:
             <a href={`${repo}/blob/main/AGENTS.md`}>AGENTS.md</a> and a short guide next to each part of the code.
         </li>
@@ -222,6 +228,12 @@ const toc = [
             server, and a simulated phone for USB transfers.
         </li>
         <li>Property-based tests, which try many random inputs, for parts of the file index and the app.</li>
+        <li>
+            Generated sequences of file operations (copies, moves, deletes, and edits inside zip archives) run against
+            the file operation engine across simulated local, network, and phone storage, some of them interrupted
+            midway. After each step, a checker confirms that no file was lost, changed by mistake, or left half
+            written. Its saved programs replay before every change lands, and new ones are generated every night.
+        </li>
         <li>
             Proofs (Kani) that check every input up to a size bound, for two safety decisions: the archive name check
             that stops a file from extracting outside its folder (Zip Slip), and the rollback planner's choices about
@@ -257,9 +269,10 @@ const toc = [
             checks, unit and integration tests, and the end-to-end suite in Docker on Linux. When Rust code changed,
             also the Rust lints and tests on macOS, the Kani proofs, and the Shuttle interleaving tests, plus a build
             of the Finder extension for both chip types, against
-            the oldest macOS version Cmdr supports, when it changed. Rust changes also have to build, pass the Rust
-            lints, and pass the Rust tests on Windows, against a list of known Windows failures that can only shrink.
-            Nobody can skip this, the maintainer included.
+            the oldest macOS version Cmdr supports, when it changed. Rust changes also have to build and pass the Rust
+            lints on Windows. The Rust tests run on Windows too, against a list of known Windows failures that can only
+            shrink, but a red result there shows as a warning and doesn't block the change. Nobody can skip the
+            rest, the maintainer included.
             The macOS checks of the maintainer's own changes run on his Mac, registered as a GitHub Actions runner,
             when it's free. Changes from outside contributors and bots, and the full run before a release, use GitHub's
             own macOS machines.
@@ -275,13 +288,14 @@ const toc = [
             unused-dependency scan, and live tests against five AI providers' real APIs. Also fuzzing: random-input
             testing, 20 minutes each, of the parsers that read data from outside (Android phones, WebDAV, S3, and NFS
             server responses, archives, PDFs, image headers, and macOS's record of where a downloaded file came from), where each target checks real properties such as
-            round trips. Plus the mutant check and Miri, which runs
+            round trips, and 30 minutes of newly generated file operation sequences (five hours on Sundays). Plus the mutant check and Miri, which runs
             the tests of the pure-Rust <code>unsafe</code> code and reports undefined behavior. The macOS lints of the release build and a bundle
             size limit run on this schedule too, and before every release tag.
         </li>
         <li>
             <strong>Every release, on GitHub (macOS)</strong>: a check that the built app uses no macOS framework or
-            function newer than the oldest macOS version Cmdr supports.
+            function newer than the oldest macOS version Cmdr supports. The framework half also runs before every Rust
+            change lands.
         </li>
         <li><strong>On demand</strong>: a 30-minute stress test of repeated copies from an SMB server.</li>
     </ul>
@@ -310,8 +324,8 @@ const toc = [
         <li>
             <strong>Vulnerability and license policy (<code>cargo-deny</code>)</strong>: any known vulnerability in a
             Rust crate that ships in the Mac app fails the check, at any depth. Licenses must be on an allowlist, and
-            crates may only come from crates.io or from this repository (no Git sources, no wildcard versions). One advisory is ignored on
-            purpose, with a written reason: a timing issue in RSA that affects only SFTP logins with an RSA key file.
+            crates may only come from crates.io or from this repository (no Git sources, no wildcard versions). No
+            advisory is ignored.
         </li>
         <li>
             <strong>When the scans run</strong>: <code>cargo-deny</code> and <code>osv-scanner</code> run on the
@@ -321,7 +335,8 @@ const toc = [
         </li>
         <li>
             <strong>A three-day wait</strong>: a new version of any dependency is used only once it's been public for
-            three days. Renovate (the update bot) and pnpm (the JavaScript package manager) both enforce this. The
+            three days. Renovate (the update bot), pnpm (the JavaScript package manager), and Cargo (the Rust one) all
+            enforce this. The
             exceptions are two libraries the maintainer writes himself (<code>smb2</code> and <code>mtp-rs</code>).
         </li>
         <li>
@@ -331,13 +346,18 @@ const toc = [
         <li>
             <strong>Locked versions</strong>: both lockfiles are in the repository, and GitHub installs with the
             lockfile frozen. Tools and compilers have pinned versions too. A program downloaded during the build (the
-            local AI server) is checked against a fixed SHA-256 hash.
+            local AI server) is checked against a fixed SHA-256 hash. A few third-party crates are kept as patched
+            copies in the repository (<code>vendor/</code>), each identical to its upstream release apart from the
+            fix its <code>CMDR-PATCH.md</code> describes. A check fails if a version bump would quietly swap one back
+            for the unpatched crate.
         </li>
         <li>
-            <strong>How updates happen</strong>: Renovate proposes minor updates every Monday and major ones monthly.
-            Updates for the website and server merge automatically once their checks pass. Updates for the Mac app and
-            all major versions go through a weekly manual pass, because they often need code changes. Security
-            fixes skip the schedule: GitHub's Dependabot alerts tell Renovate about a vulnerable dependency, and
+            <strong>How updates happen</strong>: Renovate proposes minor updates every Monday, major ones monthly, and
+            a weekly refresh of the locked versions of indirect dependencies. Each one merges by itself once every
+            check passes; one that breaks something waits for the maintainer's weekly manual pass. Two kinds always
+            wait for the maintainer's approval, because a broken updater can't be fixed by a later release: every
+            update to Tauri (the app framework, which ships the updater), and major updates to the code that checks
+            and installs updates. Security fixes skip the schedule: GitHub's Dependabot alerts tell Renovate about a vulnerable dependency, and
             Renovate proposes the fixed version as soon as it's three days old.
         </li>
         <li>
@@ -474,8 +494,8 @@ const toc = [
         </li>
         <li>
             <strong>No automated test runs the app on an older macOS version.</strong> Three things stand in for one. A
-            release-time check catches system frameworks and functions that are too new for the oldest supported
-            version. Every build of the user interface fails if it uses a JavaScript function, regular expression
+            check catches system frameworks that are too new for the oldest supported version before a Rust change
+            lands, and again at every release, where it also checks system functions. Every build of the user interface fails if it uses a JavaScript function, regular expression
             feature, or CSS that Safari 15.4, the oldest web engine Cmdr supports, lacks. And before each release, the maintainer's process starts the
             app on a real Catalina Mac and checks that it lists folders. These exist because three releases
             (0.42.0 and 0.46.0 in September 2026, and 0.59.0 in November) broke on Catalina; each was fixed in a

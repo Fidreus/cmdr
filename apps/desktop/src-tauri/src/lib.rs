@@ -723,9 +723,9 @@ pub fn run() {
             // everywhere.
             app.manage(quick_look::init_state());
 
-            // In-session position cache for Settings + Debug windows. See
-            // `child_window_state.rs` for the why.
-            app.manage(child_window_state::ChildWindowRectStore::new());
+            // Child-window rect memory: in-session for Settings, Debug, and the like; across
+            // launches for the viewers' shared frame. See `child_window_state.rs` for the why.
+            child_window_state::init(app.handle());
 
             // The updater's offer, download, and staged update, shared by its commands and the
             // Restart hand-off (`updater/`).
@@ -798,6 +798,10 @@ pub fn run() {
             if let Some(scheduler) = cmdr_index::media_index::scheduler::MediaScheduler::start() {
                 app.manage(scheduler);
             }
+            // Settle the CLIP model on disk (a swap a crash left half done, leftovers), then
+            // update an installed one older than the pinned one in the background; the old
+            // one serves until the new one is swapped in.
+            commands::media_index::spawn_recover_and_upgrade(app.handle().clone());
 
             // Keep the search ranker's importance weight map fresh: subscribe to the
             // root volume's recompute-completed notifications and (re)load the
@@ -847,17 +851,15 @@ pub fn run() {
             // Restore the main window's saved position and size. Placement
             // only: the window is still hidden here. The frontend shows it once
             // it mounts, and `main_window_show` shows it anyway if that never
-            // happens. Only the main window persists across launches; Settings,
-            // Debug, and viewer windows deliberately start fresh (in-session
-            // position lives in `child_window_state`). See `window_state/`.
+            // happens. Settings and Debug deliberately start fresh each launch;
+            // viewers share one persisted frame. Both live in
+            // `child_window_state`. See `window_state/`.
             window_state::init(app.handle());
             if let Some(window) = app.get_webview_window("main") {
-                // Track BEFORE restoring: `restore` moves and resizes the
-                // window, which comes back as `Moved`/`Resized` events. With
-                // the handlers already live, the module's `restoring` flag
-                // suppresses them instead of letting them overwrite the state
-                // being restored. Registering afterwards would leave that flag
-                // guarding nothing.
+                // Track BEFORE restoring, so the handlers are live when
+                // restore's `Moved`/`Resized` come back. `apply_move` makes
+                // those a no-op for the values restore applied (no
+                // "restoring" flag: `window_state/DETAILS.md`).
                 window_state::track(&window);
                 window_state::restore(&window);
                 main_window_show::arm_fallback(window);

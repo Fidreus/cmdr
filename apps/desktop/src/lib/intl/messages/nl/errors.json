@@ -1397,21 +1397,21 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} werd losgekoppeld nadat Cmdr er {done} van {total} bestanden naartoe had gekopieerd. Je originelen zijn onaangeroerd en staan nog waar ze stonden, dus er is niets verloren gegaan.",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, one {{volumeName} werd losgekoppeld nadat Cmdr er {done} van # bestand naartoe had gekopieerd. Je origineel is onaangeroerd en staat nog waar het stond, dus er is niets verloren gegaan.} other {{volumeName} werd losgekoppeld nadat Cmdr er {done} van # bestanden naartoe had gekopieerd. Je originelen zijn onaangeroerd en staan nog waar ze stonden, dus er is niets verloren gegaan.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "d2310de"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "{volumeName} werd losgekoppeld voordat Cmdr het verplaatsen kon voltooien, dus al je bestanden staan nog op {counterpart}.",
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "sourceHash": "7da0918"
   },
-  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} werd losgekoppeld nadat Cmdr {done} van {total} bestanden naar {counterpart} had gekopieerd. De rest staat nog op de schijf.",
+  "errors.write.deviceDisconnected.sided.source.copy": "{total, plural, one {{volumeName} werd losgekoppeld nadat Cmdr {done} van # bestand naar {counterpart} had gekopieerd. Het bestand staat nog op {volumeName}.} other {{volumeName} werd losgekoppeld nadat Cmdr {done} van # bestanden naar {counterpart} had gekopieerd. De rest staat nog op {volumeName}.}}",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "33d82bb"
   },
-  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} werd losgekoppeld nadat Cmdr {done} van {total} bestanden naar {counterpart} had verplaatst. De rest staat nog op de schijf.",
+  "errors.write.deviceDisconnected.sided.source.move": "{total, plural, one {{volumeName} werd losgekoppeld nadat Cmdr {done} van # bestand naar {counterpart} had verplaatst. Het bestand staat nog op {volumeName}.} other {{volumeName} werd losgekoppeld nadat Cmdr {done} van # bestanden naar {counterpart} had verplaatst. De rest staat nog op {volumeName}.}}",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "d5cb775"
   },
   "errors.write.moveNotConfirmed.title": "Kon het verplaatsen niet bevestigen",
   "@errors.write.moveNotConfirmed.title": {
@@ -1705,37 +1705,37 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS liet Cmdr {count} van de onderdelen die je koos niet aanraken.} windows {Windows liet Cmdr {count} van de onderdelen die je koos niet aanraken.} other {Cmdr mocht {count} van de onderdelen die je koos niet aanraken.}}",
+  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {{count, plural, one {macOS liet Cmdr # onderdeel niet aanraken.} other {macOS liet Cmdr # onderdelen niet aanraken.}}} windows {{count, plural, one {Windows liet Cmdr # onderdeel niet aanraken.} other {Windows liet Cmdr # onderdelen niet aanraken.}}} other {{count, plural, one {Cmdr mocht # onderdeel niet aanraken.} other {Cmdr mocht # onderdelen niet aanraken.}}}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "9040546"
   },
-  "errors.write.trashRefused.message.locked": "macOS verplaatst geen beveiligde onderdelen en liet daarom {count} van de onderdelen die je koos gewoon staan.",
+  "errors.write.trashRefused.message.locked": "{count, plural, one {macOS verplaatst geen beveiligde onderdelen, dus er bleef # onderdeel op zijn plek.} other {macOS verplaatst geen beveiligde onderdelen, dus er bleven # onderdelen op hun plek.}}",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "df10ebf"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "Cmdr liet {count} van de onderdelen die je koos staan, want Cmdr mag hun map niet wijzigen.",
+  "errors.write.trashRefused.message.folderNotWritable": "{count, plural, one {Cmdr mag de map met # onderdeel niet wijzigen, dus het bleef op zijn plek.} other {Cmdr mag de map met # onderdelen niet wijzigen, dus ze bleven op hun plek.}}",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "3c73124"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Een ander account op deze Mac is eigenaar van {count} van de onderdelen die je koos, en hun map laat alleen de eigenaar van een onderdeel het verplaatsen.} windows {Een ander account op deze pc is eigenaar van {count} van de onderdelen die je koos, en hun map laat alleen de eigenaar van een onderdeel het verplaatsen.} other {Een ander account op deze computer is eigenaar van {count} van de onderdelen die je koos, en hun map laat alleen de eigenaar van een onderdeel het verplaatsen.}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {{count, plural, one {Een ander account op deze Mac is eigenaar van # onderdeel, en de map waarin het staat laat alleen de eigenaar van een onderdeel het verplaatsen.} other {Een ander account op deze Mac is eigenaar van # onderdelen, en de map waarin ze staan laat alleen de eigenaar van een onderdeel het verplaatsen.}}} windows {{count, plural, one {Een ander account op deze pc is eigenaar van # onderdeel, en de map waarin het staat laat alleen de eigenaar van een onderdeel het verplaatsen.} other {Een ander account op deze pc is eigenaar van # onderdelen, en de map waarin ze staan laat alleen de eigenaar van een onderdeel het verplaatsen.}}} other {{count, plural, one {Een ander account op deze computer is eigenaar van # onderdeel, en de map waarin het staat laat alleen de eigenaar van een onderdeel het verplaatsen.} other {Een ander account op deze computer is eigenaar van # onderdelen, en de map waarin ze staan laat alleen de eigenaar van een onderdeel het verplaatsen.}}}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "2ad40cf"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Cmdr mag niets in de prullenbak op deze schijf zetten en liet daarom {count} van de onderdelen die je koos gewoon staan.} other {Cmdr mag niets in de prullenmand op deze schijf zetten en liet daarom {count} van de onderdelen die je koos gewoon staan.}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr mag niets in de prullenbak op deze schijf zetten, dus er bleef # onderdeel op zijn plek.} other {Cmdr mag niets in de prullenbak op deze schijf zetten, dus er bleven # onderdelen op hun plek.}}} other {{count, plural, one {Cmdr mag niets in de prullenmand op deze schijf zetten, dus er bleef # onderdeel op zijn plek.} other {Cmdr mag niets in de prullenmand op deze schijf zetten, dus er bleven # onderdelen op hun plek.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "f312676"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS kon voor {count} van de onderdelen die je koos geen prullenmand vinden.} windows {Windows kon voor {count} van de onderdelen die je koos geen prullenbak vinden.} other {Cmdr kon voor {count} van de onderdelen die je koos geen prullenbak vinden.}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {{count, plural, one {macOS kon geen prullenmand vinden voor # onderdeel.} other {macOS kon geen prullenmand vinden voor # onderdelen.}}} windows {{count, plural, one {Windows kon geen prullenbak vinden voor # onderdeel.} other {Windows kon geen prullenbak vinden voor # onderdelen.}}} other {{count, plural, one {Cmdr kon geen prullenbak vinden voor # onderdeel.} other {Cmdr kon geen prullenbak vinden voor # onderdelen.}}}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "fe7b856"
   },
-  "errors.write.trashRefused.message.inUse": "Cmdr liet {count} van de onderdelen die je koos staan, want een andere app heeft ze open.",
+  "errors.write.trashRefused.message.inUse": "{count, plural, one {Een andere app heeft # onderdeel open, dus het bleef op zijn plek.} other {Een andere app heeft # onderdelen open, dus ze bleven op hun plek.}}",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "4768e4e"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS verplaatste {count} van de onderdelen die je koos niet naar de prullenmand.} windows {Windows verplaatste {count} van de onderdelen die je koos niet naar de prullenbak.} other {Cmdr kon {count} van de onderdelen die je koos niet naar de prullenbak verplaatsen.}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {{count, plural, one {macOS wilde # onderdeel niet naar de prullenmand verplaatsen.} other {macOS wilde # onderdelen niet naar de prullenmand verplaatsen.}}} windows {{count, plural, one {Windows wilde # onderdeel niet naar de prullenbak verplaatsen.} other {Windows wilde # onderdelen niet naar de prullenbak verplaatsen.}}} other {{count, plural, one {Cmdr kon # onderdeel niet naar de prullenbak verplaatsen.} other {Cmdr kon # onderdelen niet naar de prullenbak verplaatsen.}}}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "993e872"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {De onderdelen staan misschien op een plek die macOS voor zichzelf houdt. Finder kan ze soms toch verplaatsen, want Finder kan om je wachtwoord vragen.} windows {De onderdelen staan misschien op een plek die Windows voor zichzelf houdt. Verkenner kan ze soms toch verplaatsen, want Verkenner kan om beheerdersrechten vragen.} other {De onderdelen staan misschien op een plek die alleen een beheerder kan wijzigen. Controleer de bevoegdheden van de map, of vraag het aan wie deze computer beheert.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1833,9 +1833,9 @@
   "@errors.write.permissionDenied.message.delete": {
     "sourceHash": "0c03fc4"
   },
-  "errors.write.permissionDenied.deletedSoFar": "Toen Cmdr stopte, waren er al {done} van {total} bestanden verwijderd.",
+  "errors.write.permissionDenied.deletedSoFar": "{total, plural, one {Toen Cmdr stopte, was er al {done} van # bestand verwijderd.} other {Toen Cmdr stopte, waren er al {done} van # bestanden verwijderd.}}",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "1c666fe"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Je hebt geen bevoegdheid om hier bestanden naar de prullenbak te verplaatsen.} other {Je hebt geen bevoegdheid om hier bestanden naar de prullenmand te verplaatsen.}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "{count} bestanden zijn te groot voor deze schijf, die geformatteerd is als FAT32 en geen bestanden kan bewaren die groter zijn dan {maxSize}.",
+  "errors.write.filesTooLargeForFilesystem.message.many": "{count, plural, one {# bestand is te groot voor deze schijf, die als FAT32 is geformatteerd en geen bestanden kan bewaren die groter zijn dan {maxSize}.} other {# bestanden zijn te groot voor deze schijf, die als FAT32 is geformatteerd en geen bestanden kan bewaren die groter zijn dan {maxSize}.}}",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "5932ebc"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "Gebruik een schijf die geformatteerd is als exFAT om zulke grote bestanden te bewaren; die heeft zo'n beperking niet.",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2028,6 +2028,18 @@
   "errors.write.archiveMissingPart.suggestion": "Zet {part} terug bij de andere delen en probeer het opnieuw.",
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
+  },
+  "errors.write.archiveEntryDamaged.title": "Een bestand in dit archief is beschadigd",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr kon het bestand ‘{path}’ niet uitpakken, omdat de gegevens ervan in het archief beschadigd zijn.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Opnieuw proberen verandert daar niets aan. Zorg voor een nieuwe kopie van het archief: download het opnieuw, of vraag de afzender om een nieuwe. Meestal komt het door een download die halverwege is afgebroken.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
   },
   "errors.write.sourceInColdStorage.title": "Dit bestand is gearchiveerd",
   "@errors.write.sourceInColdStorage.title": {
@@ -2213,9 +2225,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "Mappen hebben de namen van {count} van je bestanden overgenomen, dus die bestanden staan nu onder nieuwe namen. Er is niets weggegooid; de technische details hieronder noemen ze allemaal.",
+  "errors.write.originalsKeptAside.message.many": "{count, plural, one {Een map heeft de naam van een van je bestanden overgenomen, dus dat bestand staat nu onder een nieuwe naam. Er is niets weggegooid; de technische details hieronder laten zien waar het staat.} other {Mappen hebben de namen van # van je bestanden overgenomen, dus die bestanden staan nu onder nieuwe namen. Er is niets weggegooid; de technische details hieronder noemen ze allemaal.}}",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "f30c3da"
   },
   "errors.write.originalsKeptAside.suggestion.one": "Open {keptAt} om het te bekijken. Zodra je de map opzij hebt gezet, kun je je bestand weer zijn eigen naam geven.",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2224,6 +2236,22 @@
   "errors.write.originalsKeptAside.suggestion.many": "In de details hieronder staat waar elk bestand is. Zodra je de mappen opzij hebt gezet, kun je ze weer hun eigen naam geven.",
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "De verbinding werd verbroken terwijl Cmdr {path} aan het vervangen was, dus je originele bestand staat nu op {keptAt}. Er is niets weggegooid.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {De verbinding werd verbroken terwijl Cmdr # bestand aan het vervangen was, dus het origineel staat nu onder een tijdelijke naam. Er is niets weggegooid; de technische details hieronder laten zien waar het staat.} other {De verbinding werd verbroken terwijl Cmdr # bestanden aan het vervangen was, dus de originelen staan nu onder tijdelijke namen. Er is niets weggegooid; de technische details hieronder noemen ze allemaal.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "Cmdr zet het origineel vanzelf terug zodra de gedeelde map weer bereikbaar is. Wil je het nu controleren, open dan {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "Cmdr zet de originelen vanzelf terug zodra de gedeelde map weer bereikbaar is. Wil je ze nu controleren, kijk dan in de technische details hieronder waar elk bestand staat.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
   },
   "errors.write.sourceNotRemoved.title": "De kopie is aangekomen, maar het origineel staat er nog",
   "@errors.write.sourceNotRemoved.title": {
@@ -2241,17 +2269,17 @@
   "@errors.write.newFilesKept.landing.one": {
     "sourceHash": "ae7aea2"
   },
-  "errors.write.newFilesKept.landing.many": "{count} voltooide bestanden wachten op {volumeName} onder tijdelijke namen. Elk krijgt de juiste naam de volgende keer dat Cmdr verbinding maakt met {volumeName}.",
+  "errors.write.newFilesKept.landing.many": "{count, plural, one {Er wacht # voltooid bestand op {volumeName} onder een tijdelijke naam. Het krijgt de juiste naam de volgende keer dat Cmdr verbinding maakt met {volumeName}.} other {Er wachten # voltooide bestanden op {volumeName} onder tijdelijke namen. Elk krijgt de juiste naam de volgende keer dat Cmdr verbinding maakt met {volumeName}.}}",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "c7c06a7"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr heeft een nieuw, voltooid bestand op {volumeName} bewaard als {name}, omdat het bestand de juiste naam niet kon krijgen. Controleer het en geef het daarna de naam die je wilt.",
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "4c10d90"
   },
-  "errors.write.newFilesKept.rescued.many": "Cmdr heeft {count} nieuwe, voltooide bestanden op {volumeName} bewaard onder namen met ‘(recovered)’, omdat de bestanden de juiste naam niet konden krijgen. Controleer ze en geef ze daarna de namen die je wilt.",
+  "errors.write.newFilesKept.rescued.many": "{count, plural, one {Cmdr heeft # nieuw, voltooid bestand op {volumeName} bewaard onder een naam met ‘(recovered)’, omdat het bestand de juiste naam niet kon krijgen. Controleer het en geef het daarna de naam die je wilt.} other {Cmdr heeft # nieuwe, voltooide bestanden op {volumeName} bewaard onder namen met ‘(recovered)’, omdat de bestanden de juiste naam niet konden krijgen. Controleer ze en geef ze daarna de namen die je wilt.}}",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "1200dc7"
   },
   "errors.write.fallback.title.copy": "Kopiëren lukte niet",
   "@errors.write.fallback.title.copy": {
@@ -2405,6 +2433,10 @@
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
   },
+  "errors.volume.archiveDamaged": "Dit archief is beschadigd, dus Cmdr kan de inhoud niet lezen. Probeer het met een nieuwe kopie.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
+  },
   "errors.volume.nestedArchive": "‘{path}’ is een archief in een ander archief, en zulke archieven kan Cmdr nog niet openen.",
   "@errors.volume.nestedArchive": {
     "sourceHash": "d648960"
@@ -2553,9 +2585,9 @@
   "@errors.eject.unmountRefusedByProcess": {
     "sourceHash": "a1a2c6d"
   },
-  "errors.eject.unmountRefusedByProcesses": "{countText} processen met de namen {processes} gebruiken daar nog iets. (Cmdr heeft geen appnamen, alleen de procesnamen.)",
+  "errors.eject.unmountRefusedByProcesses": "{count, plural, one {# proces met de naam {processes} gebruikt daar nog iets. (Cmdr heeft geen appnaam, alleen de procesnaam.)} other {# processen met de namen {processes} gebruiken daar nog iets. (Cmdr heeft geen appnamen, alleen de procesnamen.)}}",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "1ca3022"
   },
   "errors.eject.otherProcesses": "nog andere",
   "@errors.eject.otherProcesses": {

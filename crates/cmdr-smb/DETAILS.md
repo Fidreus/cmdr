@@ -1326,7 +1326,14 @@ every 16 MiB 961–1,084 MB/s; every 64 MiB 1,243–1,259 MB/s. From 16 MiB up t
 unflushed one: the FLUSH keeps the server's dirty data bounded instead of leaving it all to the last `finish`. So a
 checkpoint costs about 2 ms of loopback time, a LAN adds about one round trip to that, and at 64 MiB that's well under 1
 % even at gigabit speed (64 MiB is about 0.6 s there). 64 MiB keeps what an outage sends again to at most 64 MiB plus a
-window; smaller buys little and costs more round trips on a slow link. Not measured on a real NAS's disks.
+window; smaller buys little and costs more round trips on a slow link.
+
+**On a real NAS** (verified on David's QNAP TS-464, ksmbd, ZFS raidz1 of HDDs, over Wi-Fi at about 61 MB/s, 1 GiB × 5
+rounds interleaved, release build, three runs, 2026-12-04): a checkpoint costs about 8–10 ms, the same on a
+`sync=standard` dataset (a real intent-log commit) as on `sync=disabled` (a no-op FLUSH), so the drained window is most
+of it. Every 64 MiB costs 0.5–0.8 % of throughput, every 16 MiB 3–4 %, every 256 MiB nothing measurable; no speed-up
+like the fixture's. That's why 64 MiB stays. Numbers, method, and a `sync=disabled` caveat (the FLUSH is a lie there, so
+a NAS crash can undo a checkpoint): `docs/notes/smb-upload-checkpoint-interval-2026-12-04.md`.
 
 **smb2 gaps worth closing upstream** (not blocking): `FileWriter` could hand out the CREATE response's creation time
 beside `identity()`, saving the stat at the first checkpoint, and `WriteCheckpoint` / `resume_file_writer` could carry
@@ -2031,7 +2038,8 @@ Which side each one lives on, and why: § "Which side a test lives on" above.
     overwritten and trimmed; a temp past its checkpoint, truncated, replaced, reborn (same identity, another creation
     time), gone, or never checkpointed is refused with nothing created; a refusal that isn't the transport keeps
     nothing. Plus `smb_integration_checkpoint_cost`, the interval measurement: opt-in with
-    `CMDR_MEASURE_CHECKPOINT_COST=1` and `--nocapture`, a no-op in the fixture lane (a full run outran its nextest cap).
+    `CMDR_MEASURE_CHECKPOINT_COST=1` and `--nocapture`, a no-op in the fixture lane (a full run outran its nextest cap);
+    its `CHECKPOINT_COST_*` variables point it at a real server.
   - `wire_shape_integration_test.rs` — what a byte-path op COSTS, which neither of the above asks: the hinted read's ONE
     compound frame and the `quick_read_limit` boundary where it gives way to streaming (on a cold connection `(1, 3)` at
     512 KiB, `(1, 8)` one byte over (the open is a compound carrying its version), in two chunks; after a measuring

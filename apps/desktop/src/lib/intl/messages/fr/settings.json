@@ -702,9 +702,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Prêt : recherchez vos photos par description.",
+  "settings.mediaIndex.clip.ready": "Prêt. Recherchez vos photos en les décrivant.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Bientôt disponible.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1306,6 +1306,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "Décharger le modèle en cas d’inactivité",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Libère la mémoire du modèle après cinq minutes sans utiliser l’IA. Il se recharge à votre prochaine requête, ce qui prend quelques secondes.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "RAM, inactivité, décharger, libérer, veille, batterie, local, économiser",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "Commentaire de l’IA dans « Parlez-moi de ceci »",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1464,9 +1476,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr détecte les téléphones Android, les Kindles et les appareils photo branchés avec un câble USB pour que vous puissiez parcourir et transférer des fichiers. Sur Android, cherchez du côté de Paramètres > Préférences USB ; « Android Auto » fonctionne aussi. Cela varie selon l’appareil.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr détecte les téléphones Android, les Kindles et les appareils photo branchés avec un câble USB pour que vous puissiez parcourir et transférer des fichiers. Sur Android, cherchez du côté de Paramètres > Préférences USB et choisissez « Transfert de fichiers » (sur certains téléphones, « Transfert de fichiers / Android Auto »). Cela varie selon l’appareil.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "Sur votre téléphone, réglez la connexion USB sur « Transfert de fichiers » ou une option similaire.",
   "@settings.fileOperations.mtpEnabled.summary": {
@@ -1575,6 +1587,10 @@
   "settings.viewer.showTextCursor.keywords": "visionneuse, curseur, caret, texte, point d’insertion, insertion, clignoter, sélection",
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
+  },
+  "settings.viewer.searchCaseSensitive.label": "Respecter la casse dans la recherche de la visionneuse",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "sourceHash": "76e3ed3"
   },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Activer le serveur MCP} other {Activer le serveur MCP}}",
   "@settings.developer.mcpEnabled.label": {

@@ -155,7 +155,8 @@ is what `idle-cpu-attribution-2026-08-03.md` exists to prevent. Run the discrimi
    latency, which is a product call.
 3. **Reconsider `MLComputeUnits::All`.** Worth ~400 MB, but ❌ not on the strength of the memory number alone: the
    enrichment throughput cost of dropping the GPU has NOT been measured, and enrichment speed is a real user-facing
-   property. Measure both sides before touching it.
+   property. Measure both sides before touching it. **Done 2026-12-03**: measured, and the towers now load under
+   `CPUAndNeuralEngine` at ~10 MB (`clip-compute-units-2026-12-03.md`).
 4. **Convert the text tower to fp16.** It ships fp32 (253,750,976 bytes of weights on disk) while the image tower is
    8-bit palettized. `install.rs` records why: the text tower's 8-bit Core ML inference is all-NaN. fp16 was not tried,
    and it sits between the two.

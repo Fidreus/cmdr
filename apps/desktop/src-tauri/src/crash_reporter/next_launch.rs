@@ -65,7 +65,7 @@ fn raw_crash_records(raw_crash_path: &Path) -> Vec<std::path::PathBuf> {
     let Some(dir) = raw_crash_path.parent() else {
         return Vec::new();
     };
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return Vec::new();
     };
     let mut records: Vec<(std::time::SystemTime, std::path::PathBuf)> = entries
@@ -215,7 +215,7 @@ pub(super) fn convert_raw_signal_crash(crash_json_path: &Path, raw_crash_path: &
 
 /// What our own frames are called: the executable's file stem (`Cmdr` in a shipped build), the
 /// same name macOS files its reports under.
-fn own_image_name() -> String {
+pub(super) fn own_image_name() -> String {
     std::env::current_exe()
         .ok()
         .and_then(|exe| exe.file_stem().map(|stem| stem.to_string_lossy().into_owned()))

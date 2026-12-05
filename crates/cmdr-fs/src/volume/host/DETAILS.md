@@ -135,6 +135,10 @@ and documented in `apps/desktop/src-tauri/src/file_system/CLAUDE.md`; the seam p
 A `Handle` rather than a trait, because a backend needs the `JoinHandle` back: SMB's `stop_watcher` aborts the task it
 spawned. Wrapping that in a trait would be rebuilding tokio's API, worse.
 
+`runtime::fallback_runtime_built()` (`testing` only) says whether anything in the process has built the shared fallback.
+A harness that runs many inputs in one process (`cmdr-operations`' generated sequences) asserts it never was: a task
+spawned there outlives its input, on threads that input's paused clock doesn't stop.
+
 ### The state directory
 
 `VolumeHost::state_dir(backend)` is `<root>/<backend>`, a directory a backend keeps durable private state in. Its first

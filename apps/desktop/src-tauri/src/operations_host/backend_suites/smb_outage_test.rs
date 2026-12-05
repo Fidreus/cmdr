@@ -23,23 +23,24 @@
 //! it. Locally: `./apps/desktop/test/smb-servers/start.sh`, then
 //! `cargo nextest run smb_outage_test --run-ignored all`.
 
+// A child by path, so it rides this suite's platform cfg.
+#[path = "outage_cell_test_support.rs"]
+mod outage_cell_test_support;
+
 use super::outage_proxy_test_support::OutageProxy;
 use super::smb_test_support::*;
 use cmdr_fs::app_path::AppPath;
+use outage_cell_test_support::{ProgressTap, capture_warnings, explained, stall_report};
 
 use crate::test_support::{wait_until_async, wait_until_async_while_moving};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::ConnectionState;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_operations::testing::new_operation_state;
 use cmdr_operations::testing::{
     CleanupPolicy, CollectorEventSink, OutagePolicy, TestOperations, copy_volumes_with_progress,
 };
-use cmdr_operations::{
-    ConflictInfo, ConflictResolution, DryRunResult, OperationEventSink, ScanProgressEvent, VolumeCopyConfig,
-    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationPhase,
-    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
-};
+use cmdr_operations::testing::{WriteOperationState, new_operation_state};
+use cmdr_operations::{ConflictResolution, OperationEventSink, VolumeCopyConfig, WriteOperationPhase};
 use cmdr_smb::volume::{MountAnchor, SmbConnectionParams, SmbVolume, connect_smb_volume};
 use std::time::Instant;
 
@@ -125,51 +126,6 @@ fn content(index: usize) -> Vec<u8> {
     block.iter().copied().cycle().take(FILE_BYTES).collect()
 }
 
-/// Forwards everything to a collector, and shows `tap` every progress event
-/// first: the copy's own emit decides the moment a cell acts (pauses the copy,
-/// cuts the network), so the copy can't finish before the cell gets to.
-struct ProgressTap {
-    inner: Arc<CollectorEventSink>,
-    tap: Box<dyn Fn(&WriteProgressEvent) + Send + Sync>,
-}
-
-impl OperationEventSink for ProgressTap {
-    fn emit_progress(&self, event: WriteProgressEvent) {
-        (self.tap)(&event);
-        self.inner.emit_progress(event);
-    }
-    fn emit_complete(&self, event: WriteCompleteEvent) {
-        self.inner.emit_complete(event);
-    }
-    fn emit_cancelled(&self, event: WriteCancelledEvent) {
-        self.inner.emit_cancelled(event);
-    }
-    fn emit_error(&self, event: WriteErrorEvent) {
-        self.inner.emit_error(event);
-    }
-    fn emit_conflict(&self, event: cmdr_operations::ArmedConflict) {
-        self.inner.emit_conflict(event);
-    }
-    fn emit_conflict_resolved(&self, event: WriteConflictResolvedEvent) {
-        self.inner.emit_conflict_resolved(event);
-    }
-    fn emit_source_item_done(&self, event: WriteSourceItemDoneEvent) {
-        self.inner.emit_source_item_done(event);
-    }
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        self.inner.emit_scan_progress(event);
-    }
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        self.inner.emit_scan_conflict(conflict);
-    }
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        self.inner.emit_dry_run_complete(result);
-    }
-    fn emit_settled(&self, event: WriteSettledEvent) {
-        self.inner.emit_settled(event);
-    }
-}
-
 /// THE scenario from `#398`, against a real share: a folder copy loses the
 /// network part-way, waits (named, not failed), and finishes once the network is
 /// back, with every file byte-exact.
@@ -204,6 +160,7 @@ fn original(index: usize) -> Vec<u8> {
 /// `ConflictResolution::Overwrite` the share starts with an [`original`] at
 /// every name, so every file lands over one.
 async fn copy_through_a_cut(conflict_resolution: ConflictResolution) {
+    capture_warnings();
     // A direct connection seeds and verifies; the copy runs through the proxy.
     let direct = Arc::new(make_docker_volume().await);
     let base = test_dir_name();
@@ -232,6 +189,7 @@ async fn copy_through_a_cut(conflict_resolution: ConflictResolution) {
     let proxy = OutageProxy::start(guest_port()).await;
     let through_proxy: Arc<dyn Volume> =
         Arc::new(make_docker_volume_through(proxy.port(), crate::volume_host::host()).await);
+    let copys_volume = Arc::clone(&through_proxy);
 
     let local = tempfile::TempDir::new().expect("a local source dir");
     let folder = local.path().join("batch");
@@ -317,9 +275,19 @@ async fn copy_through_a_cut(conflict_resolution: ConflictResolution) {
     assert!(state.outage.waiting_for().is_some(), "and says what it's waiting for");
 
     proxy.restore();
-    while_copying(&clock, &events, "the copy to finish once the network is back", || {
-        copy.is_finished()
-    })
+    explained(
+        while_copying(&clock, &events, "the copy to finish once the network is back", || {
+            copy.is_finished()
+        }),
+        || {
+            format!(
+                "{}, proxy bytes {} to the share and {} back",
+                stall_report(&state, copys_volume.as_ref()),
+                proxy.bytes_to_server(),
+                proxy.bytes_to_client()
+            )
+        },
+    )
     .await;
     let result = copy.await.expect("the copy task itself must not panic");
     result.expect("a share that comes back within the budget must not fail the copy");
@@ -711,6 +679,16 @@ fn while_soaking<'a>(
     wait_until_async_while_moving(SOAK_QUIET, left, description, move || progress_of(events), condition)
 }
 
+/// [`stall_report`], plus where the flaky share's cycle stood.
+fn soak_report(state: &WriteOperationState, volume: &dyn Volume, share: &FlakyShare) -> String {
+    format!(
+        "{}, share up {} after {} downs",
+        stall_report(state, volume),
+        share.is_up(),
+        share.downs()
+    )
+}
+
 /// What the soak's share holds at an even `index` before the copy, for the
 /// Overwrite to replace. Odd indexes start free.
 fn seeded(index: usize) -> bool {
@@ -727,8 +705,7 @@ fn seeded(index: usize) -> bool {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
 async fn smb_integration_an_overwrite_copy_rides_out_a_share_that_keeps_going_away() {
-    // A failure here is a story across reconnects; `RUST_LOG=copy=debug` tells it.
-    let _ = env_logger::builder().is_test(true).try_init();
+    capture_warnings();
     let share = FlakyShare::watch();
     let base = test_dir_name();
     let batch = PathBuf::from(&base).join("batch");
@@ -854,14 +831,17 @@ async fn smb_integration_an_overwrite_copy_rides_out_a_share_that_keeps_going_aw
 
     let deadline = tokio::time::Instant::now() + SOAK_BUDGET;
     for pause in SOAK_PAUSES {
-        while_soaking(deadline, &events, "the copy to park at its next pause point", || {
-            state.pause_gate.is_paused() || copy.is_finished()
-        })
+        explained(
+            while_soaking(deadline, &events, "the copy to park at its next pause point", || {
+                state.pause_gate.is_paused() || copy.is_finished()
+            }),
+            || soak_report(&state, through.as_ref(), &share),
+        )
         .await;
-        assert!(
-            !copy.is_finished(),
-            "the copy finished before its pause point at {pause}: the folder is too small for the soak"
-        );
+        if copy.is_finished() {
+            let result = copy.await.expect("the copy task itself must not panic");
+            panic!("the copy ended before its pause point at {pause}: {result:?}");
+        }
         let downs = share.downs();
         wait_until_async(ONE_CYCLE, "the share to go away under the parked copy", || {
             share.downs() > downs
@@ -869,9 +849,12 @@ async fn smb_integration_an_overwrite_copy_rides_out_a_share_that_keeps_going_aw
         .await;
         state.pause_gate.resume();
     }
-    while_soaking(deadline, &events, "the copy to finish through the cycles", || {
-        copy.is_finished()
-    })
+    explained(
+        while_soaking(deadline, &events, "the copy to finish through the cycles", || {
+            copy.is_finished()
+        }),
+        || soak_report(&state, through.as_ref(), &share),
+    )
     .await;
     let result = copy.await.expect("the copy task itself must not panic");
     result.expect("a share that keeps coming back within the budget must not fail the copy");
@@ -881,20 +864,17 @@ async fn smb_integration_an_overwrite_copy_rides_out_a_share_that_keeps_going_aw
         "the copy met the share gone and reconnected at every pause at least (generation moved by {reconnects})"
     );
 
-    // Read back inside an up half, a fresh one if the first look gets cut.
-    let mut landed = None;
-    for _ in 0..2 {
-        let downs = share.downs();
-        wait_until_async(ONE_CYCLE, "the share to be up to read back", || share.is_up()).await;
-        match read_back(share.volume(), &batch).await {
-            Ok(read) => {
-                landed = Some(read);
-                break;
-            }
-            Err(_) => share.fresh_window_after(downs, "an up half to read back in").await,
-        }
+    // Read back a step at a time, each again in the next up half when the share
+    // goes away under it: ❌ not "the whole read-back fits in one up half", 48
+    // files read on a loaded stack outlast its 5 s, and the cell failed after
+    // the copy it tests had passed (four whole tries ran out on the M1 under a
+    // 48-process stress in the Docker VM, 2026-12-04).
+    let names = in_an_up_half(&share, "the read-back's listing", || names_in(share.volume(), &batch)).await;
+    let mut hashes = Vec::with_capacity(SOAK_FILES);
+    for index in 0..SOAK_FILES {
+        let path = batch.join(format!("f-{index:02}.bin"));
+        hashes.push(in_an_up_half(&share, "a file's read-back", || hash_of(share.volume(), &path)).await);
     }
-    let (hashes, names) = landed.expect("the read-back fits in an up half");
     for (index, hash) in hashes.iter().enumerate() {
         assert_eq!(
             *hash,
@@ -917,28 +897,26 @@ async fn smb_integration_an_overwrite_copy_rides_out_a_share_that_keeps_going_aw
     ensure_clean(share.volume(), &base).await;
 }
 
-/// Every soak file's hash in index order, and every name in the folder.
-async fn read_back(share: &SmbVolume, batch: &Path) -> Result<(Vec<[u8; 32]>, Vec<String>), VolumeError> {
-    let names = share
-        .list_directory(&cmdr_operations::testing::app_path_of(batch), None)
+/// Every name in the folder.
+async fn names_in(share: &SmbVolume, folder: &Path) -> Result<Vec<String>, VolumeError> {
+    Ok(share
+        .list_directory(&cmdr_operations::testing::app_path_of(folder), None)
         .await?
         .into_iter()
         .map(|entry| entry.name)
-        .collect();
-    let mut hashes = Vec::with_capacity(SOAK_FILES);
-    for index in 0..SOAK_FILES {
-        let mut stream = share
-            .open_read_stream(&cmdr_operations::testing::app_path_of(
-                &batch.join(format!("f-{index:02}.bin")),
-            ))
-            .await?;
-        let mut hasher = blake3::Hasher::new();
-        while let Some(chunk) = stream.next_chunk().await {
-            hasher.update(&chunk?);
-        }
-        hashes.push(*hasher.finalize().as_bytes());
+        .collect())
+}
+
+/// One file's hash, read whole.
+async fn hash_of(share: &SmbVolume, path: &Path) -> Result<[u8; 32], VolumeError> {
+    let mut stream = share
+        .open_read_stream(&cmdr_operations::testing::app_path_of(path))
+        .await?;
+    let mut hasher = blake3::Hasher::new();
+    while let Some(chunk) = stream.next_chunk().await {
+        hasher.update(&chunk?);
     }
-    Ok((hashes, names))
+    Ok(*hasher.finalize().as_bytes())
 }
 
 /// The `.cmdr-tmp-*` names in `dir` on the share, read through `volume`.

@@ -1397,21 +1397,21 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} leválasztódott, miután a Cmdr {total} fájlból {done} fájlt átmásolt rá. Az eredetiek érintetlenül a helyükön vannak, így semmi sem veszett el.",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, one {{volumeName} leválasztódott, miután a Cmdr # fájlból {done} darabot átmásolt a meghajtóra. Az eredeti fájl érintetlenül a helyén van, így semmi sem veszett el.} other {{volumeName} leválasztódott, miután a Cmdr # fájlból {done} darabot átmásolt a meghajtóra. Az eredetiek érintetlenül a helyükön vannak, így semmi sem veszett el.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "d2310de"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "{volumeName} leválasztódott, mielőtt a Cmdr befejezhette volna az áthelyezést, így minden fájlod továbbra is itt van: {counterpart}.",
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "sourceHash": "7da0918"
   },
-  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} leválasztódott, miután a Cmdr {total} fájlból {done} fájlt átmásolt ide: {counterpart}. A többi továbbra is a meghajtón van.",
+  "errors.write.deviceDisconnected.sided.source.copy": "{total, plural, one {{volumeName} leválasztódott, miután a Cmdr # fájlból {done} darabot átmásolt ide: {counterpart}. A fájl továbbra is itt van: {volumeName}.} other {{volumeName} leválasztódott, miután a Cmdr # fájlból {done} darabot átmásolt ide: {counterpart}. A többi továbbra is itt van: {volumeName}.}}",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "33d82bb"
   },
-  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} leválasztódott, miután a Cmdr {total} fájlból {done} fájlt áthelyezett ide: {counterpart}. A többi továbbra is a meghajtón van.",
+  "errors.write.deviceDisconnected.sided.source.move": "{total, plural, one {{volumeName} leválasztódott, miután a Cmdr # fájlból {done} darabot áthelyezett ide: {counterpart}. A fájl továbbra is itt van: {volumeName}.} other {{volumeName} leválasztódott, miután a Cmdr # fájlból {done} darabot áthelyezett ide: {counterpart}. A többi továbbra is itt van: {volumeName}.}}",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "d5cb775"
   },
   "errors.write.moveNotConfirmed.title": "Nem sikerült ellenőrizni az áthelyezést",
   "@errors.write.moveNotConfirmed.title": {
@@ -1705,37 +1705,37 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {A macOS a kiválasztott elemek közül {count} darabhoz nem engedte hozzá a Cmdrt.} windows {A Windows a kiválasztott elemek közül {count} darabhoz nem engedte hozzá a Cmdrt.} other {A Cmdr a kiválasztott elemek közül {count} darabhoz nem férhetett hozzá.}}",
+  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {{count, plural, one {A macOS nem engedte hozzá a Cmdrt # elemhez.} other {A macOS nem engedte hozzá a Cmdrt # elemhez.}}} windows {{count, plural, one {A Windows nem engedte hozzá a Cmdrt # elemhez.} other {A Windows nem engedte hozzá a Cmdrt # elemhez.}}} other {{count, plural, one {A Cmdr nem férhetett hozzá # elemhez.} other {A Cmdr nem férhetett hozzá # elemhez.}}}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "9040546"
   },
-  "errors.write.trashRefused.message.locked": "A macOS nem helyez át zárolt elemeket, ezért a kiválasztott elemek közül {count} darab a helyén maradt.",
+  "errors.write.trashRefused.message.locked": "{count, plural, one {A macOS nem helyez át zárolt elemeket, ezért # elem a helyén maradt.} other {A macOS nem helyez át zárolt elemeket, ezért # elem a helyén maradt.}}",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "df10ebf"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "A Cmdr nem módosíthatja azt a mappát, amelyben a kiválasztott elemek közül {count} darab van, ezért ezek a helyükön maradtak.",
+  "errors.write.trashRefused.message.folderNotWritable": "{count, plural, one {A Cmdr nem módosíthatja a mappát, amelyben # elem van, ezért az elem a helyén maradt.} other {A Cmdr nem módosíthatja a mappát, amelyben # elem van, ezért az elemek a helyükön maradtak.}}",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "3c73124"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {A kiválasztott elemek közül {count} darab egy másik fiók tulajdona ezen a Macen, a mappájuk pedig csak az adott elem tulajdonosának engedi meg az áthelyezést.} windows {A kiválasztott elemek közül {count} darab egy másik fiók tulajdona ezen a gépen, a mappájuk pedig csak az adott elem tulajdonosának engedi meg az áthelyezést.} other {A kiválasztott elemek közül {count} darab egy másik fiók tulajdona ezen a számítógépen, a mappájuk pedig csak az adott elem tulajdonosának engedi meg az áthelyezést.}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {{count, plural, one {Ezen a Macen # elem egy másik fiók tulajdonában van, a mappája pedig csak az adott elem tulajdonosának engedi meg az áthelyezést.} other {Ezen a Macen # elem egy másik fiók tulajdonában van, a mappájuk pedig csak az adott elem tulajdonosának engedi meg az áthelyezést.}}} windows {{count, plural, one {Ezen a gépen # elem egy másik fiók tulajdonában van, a mappája pedig csak az adott elem tulajdonosának engedi meg az áthelyezést.} other {Ezen a gépen # elem egy másik fiók tulajdonában van, a mappájuk pedig csak az adott elem tulajdonosának engedi meg az áthelyezést.}}} other {{count, plural, one {Ezen a számítógépen # elem egy másik fiók tulajdonában van, a mappája pedig csak az adott elem tulajdonosának engedi meg az áthelyezést.} other {Ezen a számítógépen # elem egy másik fiók tulajdonában van, a mappájuk pedig csak az adott elem tulajdonosának engedi meg az áthelyezést.}}}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "2ad40cf"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Ezen a meghajtón a Lomtár nem engedi, hogy a Cmdr bármit beletegyen, ezért a kiválasztott elemek közül {count} darab a helyén maradt.} other {Ezen a meghajtón a Kuka nem engedi, hogy a Cmdr bármit beletegyen, ezért a kiválasztott elemek közül {count} darab a helyén maradt.}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Ezen a meghajtón a Lomtár nem engedi, hogy a Cmdr bármit beletegyen, ezért # elem a helyén maradt.} other {Ezen a meghajtón a Lomtár nem engedi, hogy a Cmdr bármit beletegyen, ezért # elem a helyén maradt.}}} other {{count, plural, one {Ezen a meghajtón a Kuka nem engedi, hogy a Cmdr bármit beletegyen, ezért # elem a helyén maradt.} other {Ezen a meghajtón a Kuka nem engedi, hogy a Cmdr bármit beletegyen, ezért # elem a helyén maradt.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "f312676"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {A macOS a kiválasztott elemek közül {count} darabhoz nem talált Kukát.} windows {A Windows a kiválasztott elemek közül {count} darabhoz nem talált Lomtárat.} other {A Cmdr a kiválasztott elemek közül {count} darabhoz nem talált Kukát.}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {{count, plural, one {A macOS nem talált Kukát # elemhez.} other {A macOS nem talált Kukát # elemhez.}}} windows {{count, plural, one {A Windows nem talált Lomtárat # elemhez.} other {A Windows nem talált Lomtárat # elemhez.}}} other {{count, plural, one {A Cmdr nem talált Kukát # elemhez.} other {A Cmdr nem talált Kukát # elemhez.}}}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "fe7b856"
   },
-  "errors.write.trashRefused.message.inUse": "Egy másik appban meg van nyitva a kiválasztott elemek közül {count} darab, ezért ezek a helyükön maradtak.",
+  "errors.write.trashRefused.message.inUse": "{count, plural, one {Egy másik appban meg van nyitva # elem, ezért a helyén maradt.} other {Egy másik appban meg van nyitva # elem, ezért a helyükön maradtak.}}",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "4768e4e"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {A macOS a kiválasztott elemek közül {count} darabot nem helyezett a Kukába.} windows {A Windows a kiválasztott elemek közül {count} darabot nem helyezett a Lomtárba.} other {A Cmdr a kiválasztott elemek közül {count} darabot nem tudott a Kukába helyezni.}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {{count, plural, one {A macOS nem engedte a Kukába helyezni # elemet.} other {A macOS nem engedte a Kukába helyezni # elemet.}}} windows {{count, plural, one {A Windows nem engedte a Lomtárba helyezni # elemet.} other {A Windows nem engedte a Lomtárba helyezni # elemet.}}} other {{count, plural, one {A Cmdr nem tudta a Kukába helyezni # elemet.} other {A Cmdr nem tudta a Kukába helyezni # elemet.}}}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "993e872"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {Az elemek olyan helyen lehetnek, amit a macOS magának tart. A Finder néha mégis át tudja helyezni őket, mert el tudja kérni a jelszavadat.} windows {Az elemek olyan helyen lehetnek, amit a Windows magának tart. A Fájlkezelő néha mégis át tudja helyezni őket, mert rendszergazdai engedélyt tud kérni.} other {Az elemek olyan helyen lehetnek, amit csak rendszergazda módosíthat. Ellenőrizd a mappa engedélyeit, vagy kérdezd meg azt, aki ezt a számítógépet kezeli.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1833,9 +1833,9 @@
   "@errors.write.permissionDenied.message.delete": {
     "sourceHash": "0c03fc4"
   },
-  "errors.write.permissionDenied.deletedSoFar": "A Cmdr a leállásáig {total} fájlból már {done} fájlt törölt.",
+  "errors.write.permissionDenied.deletedSoFar": "{total, plural, one {Mire a Cmdr leállt, # fájlból már {done} darabot törölt.} other {Mire a Cmdr leállt, # fájlból már {done} darabot törölt.}}",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "1c666fe"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Nincs engedélyed itt fájlokat a Lomtárba helyezni.} other {Nincs engedélyed itt fájlokat a Kukába helyezni.}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "{count} fájl túl nagy ehhez a meghajtóhoz: a meghajtó FAT32 formátumú, és nem tud {maxSize} méretnél nagyobb fájlokat tárolni.",
+  "errors.write.filesTooLargeForFilesystem.message.many": "{count, plural, one {# fájl túl nagy ehhez a meghajtóhoz, amely FAT32 formátumú, így nem tud {maxSize} méretnél nagyobb fájlokat tárolni.} other {# fájl túl nagy ehhez a meghajtóhoz, amely FAT32 formátumú, így nem tud {maxSize} méretnél nagyobb fájlokat tárolni.}}",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "5932ebc"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "Ilyen nagy fájlok tárolásához használj exFAT formátumú meghajtót, amelynek nincs ilyen korlátja.",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2028,6 +2028,18 @@
   "errors.write.archiveMissingPart.suggestion": "Helyezd vissza a többi rész mellé ezt a fájlt: {part}, aztán próbáld újra.",
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
+  },
+  "errors.write.archiveEntryDamaged.title": "Sérült fájl van ebben az archívumban",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "A Cmdr nem tudta kicsomagolni ezt a fájlt: „{path}”, mert az archívumban lévő adatai sérültek.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Az újrapróbálás ezen nem segít. Szerezz friss másolatot az archívumról: töltsd le újra, vagy kérj újat attól, akitől kaptad. Többnyire egy félbeszakadt letöltés az oka.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
   },
   "errors.write.sourceInColdStorage.title": "Ez a fájl archiválva van",
   "@errors.write.sourceInColdStorage.title": {
@@ -2213,9 +2225,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "Mappák vették el {count} fájlod nevét, így ezek a fájlok most új néven vannak meg. Semmi nem veszett el; az alábbi technikai részletek mindegyiket felsorolják.",
+  "errors.write.originalsKeptAside.message.many": "{count, plural, one {Egy mappa elvette az egyik fájlod nevét, így az a fájl most új néven van meg. Semmi nem veszett el; az alábbi technikai részletek megmutatják, hol van.} other {Mappák vették el # fájlod nevét, így ezek a fájlok most új néven vannak meg. Semmi nem veszett el; az alábbi technikai részletek mindegyiket felsorolják.}}",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "f30c3da"
   },
   "errors.write.originalsKeptAside.suggestion.one": "Nyisd meg és ellenőrizd: {keptAt}. Ha félretetted a mappát, visszanevezheted a fájlodat.",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2224,6 +2236,22 @@
   "errors.write.originalsKeptAside.suggestion.many": "Az alábbi részletekben látod, melyik fájl hol van. Ha félretetted a mappákat, visszanevezheted őket.",
   "@errors.write.originalsKeptAside.suggestion.many": {
     "sourceHash": "2b05c26"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.one": "Megszakadt a kapcsolat, miközben a Cmdr épp ezt a fájlt cserélte le: {path}, így az eredeti fájlod most itt van: {keptAt}. Semmi nem veszett el.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.one": {
+    "sourceHash": "e00d11b"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.message.many": "{count, plural, one {Megszakadt a kapcsolat, miközben a Cmdr # fájlt cserélt le, így az eredeti most ideiglenes néven van meg. Semmi nem veszett el; az alábbi technikai részletek megmutatják, hol van.} other {Megszakadt a kapcsolat, miközben a Cmdr # fájlt cserélt le, így az eredetiek most ideiglenes néven vannak meg. Semmi nem veszett el; az alábbi technikai részletek mindegyiket felsorolják.}}",
+  "@errors.write.originalsKeptAside.replaceInterrupted.message.many": {
+    "sourceHash": "af39f2d"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": "A Cmdr magától visszateszi az eredetit a helyére, amikor legközelebb eléri a megosztást. Ha most ellenőriznéd, nyisd meg: {keptAt}.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.one": {
+    "sourceHash": "7bcb531"
+  },
+  "errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": "A Cmdr magától visszateszi az eredetieket a helyükre, amikor legközelebb eléri a megosztást. Ha most ellenőriznéd őket, az alábbi technikai részletekben látod, melyik fájl hol van.",
+  "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
+    "sourceHash": "0ffe4b0"
   },
   "errors.write.sourceNotRemoved.title": "A másolat célba ért, de az eredeti a helyén maradt",
   "@errors.write.sourceNotRemoved.title": {
@@ -2241,17 +2269,17 @@
   "@errors.write.newFilesKept.landing.one": {
     "sourceHash": "ae7aea2"
   },
-  "errors.write.newFilesKept.landing.many": "{count} elkészült fájl vár ideiglenes néven a célhelyen ({volumeName}). Mindegyik akkor kapja meg a saját nevét, amikor a Cmdr legközelebb kapcsolódik ide: {volumeName}.",
+  "errors.write.newFilesKept.landing.many": "{count, plural, one {# elkészült fájl vár ideiglenes néven a célhelyen ({volumeName}). A saját nevét akkor kapja meg, amikor a Cmdr legközelebb kapcsolódik ide: {volumeName}.} other {# elkészült fájl vár ideiglenes néven a célhelyen ({volumeName}). Mindegyik akkor kapja meg a saját nevét, amikor a Cmdr legközelebb kapcsolódik ide: {volumeName}.}}",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "c7c06a7"
   },
   "errors.write.newFilesKept.rescued.one": "A Cmdr elmentett egy elkészült új fájlt a célhelyre ({volumeName}) ezen a néven: „{name}”, mert a fájl nem kaphatta meg a saját nevét. Ellenőrizd, aztán nevezd el úgy, ahogy szeretnéd.",
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "4c10d90"
   },
-  "errors.write.newFilesKept.rescued.many": "A Cmdr elmentett {count} elkészült új fájlt a célhelyre ({volumeName}) „(recovered)” végű néven, mert a fájlok nem kaphatták meg a saját nevüket. Ellenőrizd őket, aztán nevezd el őket úgy, ahogy szeretnéd.",
+  "errors.write.newFilesKept.rescued.many": "{count, plural, one {A Cmdr # elkészült új fájlt mentett el a célhelyre ({volumeName}) „(recovered)” végű néven, mert a fájl nem kaphatta meg a saját nevét. Ellenőrizd, aztán nevezd el úgy, ahogy szeretnéd.} other {A Cmdr # elkészült új fájlt mentett el a célhelyre ({volumeName}) „(recovered)” végű néven, mert a fájlok nem kaphatták meg a saját nevüket. Ellenőrizd őket, aztán nevezd el őket úgy, ahogy szeretnéd.}}",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "1200dc7"
   },
   "errors.write.fallback.title.copy": "Nem sikerült a másolás",
   "@errors.write.fallback.title.copy": {
@@ -2405,6 +2433,10 @@
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
   },
+  "errors.volume.archiveDamaged": "Ez az archívum sérült, ezért a Cmdr nem tudja elolvasni a tartalmát. Próbálkozz egy friss másolattal.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
+  },
   "errors.volume.nestedArchive": "„{path}” egy másik archívumban lévő archívum, ilyeneket pedig a Cmdr még nem tud megnyitni.",
   "@errors.volume.nestedArchive": {
     "sourceHash": "d648960"
@@ -2553,9 +2585,9 @@
   "@errors.eject.unmountRefusedByProcess": {
     "sourceHash": "a1a2c6d"
   },
-  "errors.eject.unmountRefusedByProcesses": "{countText} folyamat még használ ott valamit: {processes}. (A Cmdr nem ismeri az appok nevét, csak a folyamatokét.)",
+  "errors.eject.unmountRefusedByProcesses": "{count, plural, one {# folyamat még használ ott valamit: {processes}. (A Cmdr nem ismeri az app nevét, csak a folyamatét.)} other {# folyamat még használ ott valamit: {processes}. (A Cmdr nem ismeri az appok nevét, csak a folyamatokét.)}}",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "1ca3022"
   },
   "errors.eject.otherProcesses": "egyéb folyamatok",
   "@errors.eject.otherProcesses": {

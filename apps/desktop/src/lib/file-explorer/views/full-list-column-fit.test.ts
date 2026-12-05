@@ -15,7 +15,7 @@ const fit = (rowAreaWidth: number, overrides: Partial<Parameters<typeof fitFullL
 describe('fitFullListColumns', () => {
   it('keeps every column in a wide pane', () => {
     expect(fit(800)).toEqual({ showDate: true, showExt: true })
-    // The 950 px window split 50/50: today's layout, untouched.
+    // A 950 px window split 50/50: the full layout, untouched.
     expect(fit(470)).toEqual({ showDate: true, showExt: true })
   })
 

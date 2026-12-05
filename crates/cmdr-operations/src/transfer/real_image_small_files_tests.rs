@@ -64,7 +64,7 @@ fn small_file_tree(label: &str, shape: Shape) -> (TestDir, PathBuf) {
 }
 
 fn count_files(root: &Path) -> usize {
-    std::fs::read_dir(root)
+    cmdr_fs::dir_read::read_dir(root)
         .expect("list a copied folder")
         .flatten()
         .map(|entry| {

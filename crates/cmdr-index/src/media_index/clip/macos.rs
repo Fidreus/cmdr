@@ -36,7 +36,8 @@ use objc2_core_ml::{
 use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, NSURL};
 
 use super::ClipError;
-use super::install::{ClipTower, ClipTowerSpec, clip_model_dir, compiled_path, drop_compiled, package_path};
+use super::install::{ClipTower, drop_compiled};
+use super::pins::{ClipTowerSpec, clip_model_dir, compiled_path, package_path};
 use super::tokenizer::CONTEXT_LENGTH;
 use super::towers::{ClipInput, EMBED_DIM, IMAGE_SIDE, TowerEngine, Towers};
 
@@ -48,6 +49,8 @@ enum ClipJob {
     },
     EncodeImage {
         pixels: Vec<f32>,
+        /// The stamp the caller will store: the image tower must be the model it names.
+        stamp: String,
         reply: mpsc::Sender<Result<Vec<f32>, ClipError>>,
     },
 }
@@ -80,11 +83,12 @@ impl ClipWorker {
         rx.recv().map_err(|_| ClipError::NotAvailable)?
     }
 
-    /// Encode a CHW `[0,1]` pixel buffer (length [`IMAGE_PIXELS`](super::towers::IMAGE_PIXELS)) to an image embedding.
-    pub fn encode_image(&self, pixels: Vec<f32>) -> Result<Vec<f32>, ClipError> {
+    /// Encode a CHW `[0,1]` pixel buffer (length [`IMAGE_PIXELS`](super::towers::IMAGE_PIXELS)) to an image embedding,
+    /// through an image tower whose own stamp is `stamp` (else `NotAvailable`).
+    pub fn encode_image(&self, pixels: Vec<f32>, stamp: String) -> Result<Vec<f32>, ClipError> {
         let (reply, rx) = mpsc::channel();
         self.sender
-            .send(ClipJob::EncodeImage { pixels, reply })
+            .send(ClipJob::EncodeImage { pixels, stamp, reply })
             .map_err(|_| ClipError::NotAvailable)?;
         rx.recv().map_err(|_| ClipError::NotAvailable)?
     }
@@ -100,8 +104,8 @@ fn worker_loop(model_dir: &Path, receiver: &mpsc::Receiver<ClipJob>) {
             ClipJob::EncodeText { ids, reply } => {
                 let _ = reply.send(towers.encode(ClipInput::Ids(&ids)));
             }
-            ClipJob::EncodeImage { pixels, reply } => {
-                let _ = reply.send(towers.encode(ClipInput::Pixels(&pixels)));
+            ClipJob::EncodeImage { pixels, stamp, reply } => {
+                let _ = reply.send(towers.encode_image_as(&pixels, &stamp));
             }
         }
     }
@@ -165,15 +169,32 @@ fn load_tower(model_dir: &Path, tower: &ClipTowerSpec) -> Result<Retained<MLMode
     Err(ClipError::NotAvailable)
 }
 
-/// Load a compiled `.mlmodelc` at `url` with `MLComputeUnits::All`.
+/// The compute units both towers load under: CPU plus Neural Engine, never the GPU.
+///
+/// The GPU path (`All`, `CPUAndGPU`) materializes the weights into GPU-side buffers, about
+/// 280 MB once the image tower has run; this one reads them straight from the mmap'd
+/// `weight.bin` and holds ~10 MB. It costs a CLIP predict 5 ms → 11 ms and a warm query
+/// 3 ms → 8.5 ms, which an enrichment pass barely feels next to the decode and Vision
+/// around it (−3% to −13% images/s). Measured, and the decision rule (#232):
+/// `docs/notes/performance/clip-compute-units-2026-12-03.md`.
+const COMPUTE_UNITS: MLComputeUnits = MLComputeUnits::CPUAndNeuralEngine;
+
+/// Load a compiled `.mlmodelc` at `url` under [`COMPUTE_UNITS`].
 fn load_model_at(url: &NSURL) -> Result<Retained<MLModel>, ClipError> {
+    load_model_with_units(url, COMPUTE_UNITS)
+}
+
+/// Load a compiled `.mlmodelc` at `url` under `units`. Production goes through
+/// [`load_model_at`]; the compute-unit measurement (`compute_units_bench`) loads the
+/// same way under each assignment it compares.
+fn load_model_with_units(url: &NSURL, units: MLComputeUnits) -> Result<Retained<MLModel>, ClipError> {
     autoreleasepool(|_| {
         // SAFETY: `new()` constructs a valid, fresh `MLModelConfiguration` (no arguments,
         // no preconditions); the returned handle is retained and owned here.
         let config = unsafe { MLModelConfiguration::new() };
-        // SAFETY: `config` is a freshly created, valid configuration; `All` is a valid
-        // enum value. Sets the compute units before load so Core ML picks the ANE.
-        unsafe { config.setComputeUnits(MLComputeUnits::All) };
+        // SAFETY: `config` is a freshly created, valid configuration; `units` is a valid
+        // enum value. Sets the compute units before load, the only time they apply.
+        unsafe { config.setComputeUnits(units) };
         // SAFETY: `url` is a valid file URL to a compiled `.mlmodelc`; `config` is a valid
         // configuration. The `_error` variant returns `Err(NSError)` on failure rather than
         // throwing, so a bad model is a typed error, not a panic.
@@ -330,7 +351,7 @@ fn url_to_path(url: &NSURL) -> Option<PathBuf> {
 /// Recursively copy a directory tree (an `.mlmodelc` bundle) to `dest`.
 fn copy_dir_recursive(src: &Path, dest: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dest)?;
-    for entry in std::fs::read_dir(src)? {
+    for entry in cmdr_fs::dir_read::read_dir(src)? {
         let entry = entry?;
         let to = dest.join(entry.file_name());
         if entry.file_type()?.is_dir() {
@@ -368,9 +389,12 @@ pub fn encode_text(ids: Vec<i32>) -> Result<Vec<f32>, ClipError> {
     worker().ok_or(ClipError::NotAvailable)?.encode_text(ids)
 }
 
-/// Encode a CHW `[0,1]` pixel buffer via the worker (enrichment image tower).
-pub fn encode_image(pixels: Vec<f32>) -> Result<Vec<f32>, ClipError> {
-    worker().ok_or(ClipError::NotAvailable)?.encode_image(pixels)
+/// Encode a CHW `[0,1]` pixel buffer via the worker (enrichment image tower), through the
+/// model `stamp` names.
+pub fn encode_image(pixels: Vec<f32>, stamp: &str) -> Result<Vec<f32>, ClipError> {
+    worker()
+        .ok_or(ClipError::NotAvailable)?
+        .encode_image(pixels, stamp.to_string())
 }
 
 // ── What the loaded towers cost, measured ──────────────────────────────────
@@ -382,45 +406,42 @@ pub fn encode_image(pixels: Vec<f32>) -> Result<Vec<f32>, ClipError> {
 // user's ten-hour session.
 
 #[cfg(test)]
+mod compute_units_bench;
+
+#[cfg(test)]
 mod residency_test {
-    use cmdr_fs::process_memory::query_vm_regions;
+    use cmdr_fs::process_memory::{current_footprint, query_vm_regions};
 
     use super::*;
     use crate::media_index::clip::towers::IMAGE_PIXELS;
 
     /// The `MALLOC_LARGE` user tag from `<mach/vm_statistics.h>`: macOS routes
     /// every allocation past its 127 KB large-zone threshold to a VM region of
-    /// exactly the requested size, so Core ML's weight buffers land here one
-    /// matrix per region.
+    /// exactly the requested size, so a materialized weight matrix lands here as
+    /// one region.
     const TAG_MALLOC_LARGE: u32 = 3;
 
     /// The text tower's token embedding: 49,408 BPE tokens × 512 dims × fp32. The
-    /// single biggest region either tower produces, and the sharpest fingerprint in
-    /// the whole map — nothing else in the process is this size.
+    /// single biggest matrix either tower has, and the sharpest fingerprint a
+    /// materialized copy leaves: nothing else in the process is this size.
     const TOKEN_EMBEDDING_BYTES: u64 = 49_408 * 512 * 4;
-    /// A text-tower MLP matrix: 512 × 2048 × fp32, two per transformer block.
-    const TEXT_MLP_BYTES: u64 = 512 * 2048 * 4;
-    /// A text-tower fused QKV projection: 512 × 1536 × fp32, one per block.
-    const TEXT_QKV_BYTES: u64 = 512 * 1536 * 4;
-    /// An image-tower MLP matrix at the shipped 8-bit palettization: 768 × 3072 × 1
-    /// byte. The same 2,359,296 the 2026-07-28 idle profile reported as "2.25 MB".
-    const IMAGE_MLP_BYTES: u64 = 768 * 3072;
 
     fn model_dir_or_skip() -> Option<PathBuf> {
         let dir = PathBuf::from(std::env::var("CMDR_CLIP_MODEL_DIR").ok()?);
         dir.is_dir().then_some(dir)
     }
 
-    /// Which compute units to load under. Production always uses `All`
+    /// Which compute units to load under. Production always uses [`COMPUTE_UNITS`]
     /// ([`load_model_at`]); `CMDR_CLIP_COMPUTE_UNITS` lets a measurement ask what
-    /// the other three cost, because the assignment decides what precision Core ML
-    /// materializes the weights at, and that decides the bill.
+    /// the others cost, because the assignment decides whether Core ML materializes
+    /// the weights at all, and that decides the bill.
     fn compute_units_from_env() -> MLComputeUnits {
         match std::env::var("CMDR_CLIP_COMPUTE_UNITS").as_deref() {
+            Ok("all") => MLComputeUnits::All,
             Ok("cpu") => MLComputeUnits::CPUOnly,
             Ok("cpu-gpu") => MLComputeUnits::CPUAndGPU,
             Ok("cpu-ane") => MLComputeUnits::CPUAndNeuralEngine,
-            _ => MLComputeUnits::All,
+            _ => COMPUTE_UNITS,
         }
     }
 
@@ -467,14 +488,22 @@ mod residency_test {
         out.expect("a loaded tower encodes a zero input")
     }
 
-    /// Holding both CLIP towers costs a few hundred MB of `MALLOC_LARGE`, in
-    /// regions shaped like the model's weight matrices.
+    /// What the process's `phys_footprint` grew by since `before`, in bytes.
+    fn footprint_growth(before: u64) -> u64 {
+        current_footprint().unwrap_or(0).saturating_sub(before)
+    }
+
+    /// Holding both CLIP towers under the shipped [`COMPUTE_UNITS`] costs tens of MB,
+    /// not hundreds: Core ML reads the weights from the mmap'd `weight.bin` and holds
+    /// only scratch buffers.
     ///
-    /// This is the measurement behind `docs/notes/performance/idle-malloc-large-clip-towers-2026-08-21.md`:
-    /// Core ML allocates through the SYSTEM allocator's own zones, so in a
-    /// mimalloc build tower weights are invisible to `query_rust_heap`, and in any
-    /// build they land in `MALLOC_LARGE`, the block that three memory
-    /// investigations could not name.
+    /// `CMDR_CLIP_COMPUTE_UNITS=all|cpu-gpu|cpu|cpu-ane` and `CMDR_CLIP_TOWER=image|text`
+    /// re-run the same measurement under another assignment or for one tower, report
+    /// the numbers, and assert nothing. Under `All` and `CPUAndGPU` the GPU path holds
+    /// ~280 MB (`docs/notes/performance/clip-compute-units-2026-12-03.md`); on macOS 26 /
+    /// M1 Max that bill showed up as `MALLOC_LARGE` regions shaped like the weight
+    /// matrices (`docs/notes/performance/idle-malloc-large-clip-towers-2026-08-21.md`),
+    /// on macOS 27 / M3 Max outside it, which is why the contract reads the footprint.
     ///
     /// `#[ignore]`d and env-gated: it needs the real ~267 MB model on disk.
     ///
@@ -488,7 +517,7 @@ mod residency_test {
         clippy::print_stderr,
         reason = "an ignored measurement harness prints its table to stderr for `--no-capture`; it never runs in the app or CI"
     )]
-    fn holding_both_clip_towers_costs_malloc_large_in_weight_matrix_sized_regions() {
+    fn holding_both_clip_towers_costs_tens_of_mb_under_the_shipped_compute_units() {
         let Some(model_dir) = model_dir_or_skip() else {
             eprintln!("CMDR_CLIP_MODEL_DIR unset or not a directory — nothing measured");
             return;
@@ -509,6 +538,7 @@ mod residency_test {
 
         let before = query_vm_regions(0).expect("the VM map is walkable in-process");
         let before_large = malloc_large(&before).map_or(0, |t| t.dirty_bytes);
+        let footprint_before = current_footprint().unwrap_or(0);
 
         let units = compute_units_from_env();
         let (want_image, want_text) = towers_from_env();
@@ -527,26 +557,22 @@ mod residency_test {
             model
         });
 
+        let growth = footprint_growth(footprint_before);
         let after = query_vm_regions(24).expect("the VM map is walkable in-process");
-        let large = malloc_large(&after).expect("the towers put weights in MALLOC_LARGE");
-
+        let large = malloc_large(&after);
         eprintln!(
-            "MALLOC_LARGE dirty {before_large} -> {} ({} regions)",
-            large.dirty_bytes, large.region_count
+            "phys_footprint +{growth}; MALLOC_LARGE dirty {before_large} -> {}",
+            large.map_or(0, |t| t.dirty_bytes)
         );
-        for group in &large.sizes {
+        for group in large.iter().flat_map(|t| &t.sizes) {
             eprintln!("  {:>12} bytes x {:>4}", group.region_bytes, group.count);
         }
         for tag in after.tags.iter().take(10) {
             eprintln!("  tag {:>3} {:<48} dirty={:>12}", tag.tag, tag.name, tag.dirty_bytes);
         }
 
-        // Only the shipped configuration carries a contract: both towers, `All`.
-        // Under `CPUOnly` and `CPUAndNeuralEngine` Core ML leaves the weights in the
-        // mmap'd `weight.bin` and mallocs two scratch buffers instead (~12 MB rather
-        // than ~410), and a single-tower run is an attribution measurement. Those
-        // report their numbers and assert nothing.
-        if units != MLComputeUnits::All || !want_image || !want_text {
+        // Only the shipped configuration carries a contract: both towers, `COMPUTE_UNITS`.
+        if units != COMPUTE_UNITS || !want_image || !want_text {
             drop((image, text));
             return;
         }
@@ -558,41 +584,24 @@ mod residency_test {
             return;
         }
 
-        // 307 MB and 412 MB both observed across runs on one machine: Core ML keeps
-        // either one or two copies of the 101 MB token embedding, and that's the whole
-        // spread. The floor is set below the low end on purpose — this test is here to
-        // catch "the towers stopped costing hundreds of MB", not to pin a number that
-        // moves with a Core ML build.
-        let growth = large.dirty_bytes.saturating_sub(before_large);
+        // ~10 MB measured; the ceiling sits far below the GPU path's ~280 MB, so it
+        // catches "the weights got materialized again" without pinning a Core ML build.
         assert!(
-            growth > 250 * 1024 * 1024,
-            "the shipped `All` assignment materializes both towers' weights: expected >250 MB, saw {growth}"
+            growth < 64 * 1024 * 1024,
+            "the shipped compute units should leave the weights on disk: expected <64 MB, saw {growth}"
         );
-        // The four region sizes below ARE the towers' fingerprint: on the reference
-        // measurement they account for every byte of the growth exactly
-        // (2 × 101,187,584 + 25 × 4,194,304 + 13 × 3,145,728 + 26 × 2,359,296 =
-        // 409,468,928). That exactness is what lets a `memory_regions` reading off a
-        // live app say "these bytes are CLIP" rather than "these bytes are big".
-        for expected in [TOKEN_EMBEDDING_BYTES, TEXT_MLP_BYTES, TEXT_QKV_BYTES, IMAGE_MLP_BYTES] {
-            assert!(
-                large.sizes.iter().any(|s| s.region_bytes == expected),
-                "expected a {expected}-byte region group, saw {:?}",
-                large.sizes.iter().map(|s| s.region_bytes).collect::<Vec<_>>()
-            );
-        }
+        assert!(
+            !large.is_some_and(|t| t.sizes.iter().any(|s| s.region_bytes == TOKEN_EMBEDDING_BYTES)),
+            "a {TOKEN_EMBEDDING_BYTES}-byte region means the text tower's token embedding got materialized"
+        );
 
         drop((image, text));
     }
 
-    /// An enrichment-only session holds the image tower and NOTHING of the text tower,
-    /// measured through the production path ([`Towers`] over [`CoreMl`], the same object
-    /// the `clip-worker` thread drives).
-    ///
-    /// The assertion is the token embedding: `101,187,584` bytes is the text tower's
-    /// `49,408 × 512` fp32 lookup table, nothing else in the process is that size, and
-    /// `idle-malloc-large-clip-towers-2026-08-21.md` § "One command settles it" reads a
-    /// live app the same way. Its absence is proof the text tower never loaded, not an
-    /// inference from a total.
+    /// An enrichment-only session through the production path ([`Towers`] over
+    /// [`CoreMl`], the same object the `clip-worker` thread drives) encodes a sane
+    /// embedding and holds tens of MB at most. That the text tower never loads is
+    /// pinned without a model by `towers.rs`'s fake-engine tests.
     ///
     /// ⚠️ Like production, this reclaims the image tower's `.mlpackage` source once it
     /// verifies, so a model dir pointed at here comes back in the post-reclaim state.
@@ -604,7 +613,7 @@ mod residency_test {
         clippy::print_stderr,
         reason = "an ignored measurement harness prints its numbers to stderr for `--no-capture`; it never runs in the app or CI"
     )]
-    fn an_enrichment_only_session_never_materializes_the_text_towers_weights() {
+    fn an_enrichment_only_session_through_the_production_path_stays_small() {
         let Some(model_dir) = model_dir_or_skip() else {
             eprintln!("CMDR_CLIP_MODEL_DIR unset or not a directory — nothing measured");
             return;
@@ -614,41 +623,21 @@ mod residency_test {
             return;
         }
 
-        let before = query_vm_regions(0).expect("the VM map is walkable in-process");
-        let before_large = malloc_large(&before).map_or(0, |t| t.dirty_bytes);
-
+        let footprint_before = current_footprint().unwrap_or(0);
         let mut towers = Towers::new(CoreMl, model_dir);
         let embedding = towers
             .encode(ClipInput::Pixels(&vec![0.0f32; IMAGE_PIXELS]))
             .expect("the image tower encodes");
         assert_eq!(embedding.len(), EMBED_DIM);
+        assert!(
+            embedding.iter().all(|v| v.is_finite()),
+            "the embedding should be finite"
+        );
 
-        let after = query_vm_regions(24).expect("the VM map is walkable in-process");
-        let large = malloc_large(&after).expect("the image tower puts weights in MALLOC_LARGE");
-        let growth = large.dirty_bytes.saturating_sub(before_large);
-        eprintln!(
-            "image-only MALLOC_LARGE dirty {before_large} -> {} (+{growth})",
-            large.dirty_bytes
-        );
-        for group in &large.sizes {
-            eprintln!("  {:>12} bytes x {:>4}", group.region_bytes, group.count);
-        }
-
+        let growth = footprint_growth(footprint_before);
+        eprintln!("image-only phys_footprint +{growth}");
         assert!(
-            !large.sizes.iter().any(|s| s.region_bytes == TOKEN_EMBEDDING_BYTES),
-            "a {TOKEN_EMBEDDING_BYTES}-byte region means the text tower loaded: {:?}",
-            large.sizes.iter().map(|s| s.region_bytes).collect::<Vec<_>>()
-        );
-        assert!(
-            large.sizes.iter().any(|s| s.region_bytes == IMAGE_MLP_BYTES),
-            "the image tower's palettized MLP matrices should be resident: {:?}",
-            large.sizes.iter().map(|s| s.region_bytes).collect::<Vec<_>>()
-        );
-        // Both towers cost ~290 MB on the reference machine and the image tower ~56 MB.
-        // The ceiling sits well above the image tower and well below the pair, so it
-        // catches "the text tower came back" without pinning a Core ML build's number.
-        assert!(
-            growth < 150 * 1024 * 1024,
+            growth < 64 * 1024 * 1024,
             "an image-only session should cost tens of MB, not hundreds: saw {growth}"
         );
     }

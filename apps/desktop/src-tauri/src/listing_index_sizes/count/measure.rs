@@ -2,7 +2,7 @@
 //! with running totals a ticker can read while it walks.
 //!
 //! On a volume backed by a local path (the Mac's disks, and mounted shares under
-//! `/Volumes`) the walk is ours: `walkdir` on a blocking thread, a stop check per
+//! `/Volumes`) the walk is ours: `dir_read::walk` on a blocking thread, a stop check per
 //! entry, the totals bumped per entry, and an unreadable subfolder SKIPPED and
 //! counted rather than ending the walk, so `~/Library` gets a lower bound instead
 //! of nothing. ❌ Not the copy scan there: it reports only when the folder is done,
@@ -18,7 +18,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 use cmdr_fs::volume::{ListingProgress, ScanBoundary, ScanStop, VolumeError};
-use walkdir::WalkDir;
 
 use super::jobs::Job;
 use crate::file_system::volume::Volume;
@@ -141,7 +140,7 @@ pub(super) fn walk_local(root: &Path, job: &Job, live: &Live) -> Result<Measured
     let mut skipped = 0usize;
     // Hard links count once on disk; `nlink == 1` (nearly every file) skips the set.
     let mut seen_inodes: HashSet<u64> = HashSet::new();
-    for entry in WalkDir::new(root) {
+    for entry in cmdr_fs::dir_read::walk(root) {
         if job.is_cancelled() {
             return Err(MeasureError::Stopped);
         }

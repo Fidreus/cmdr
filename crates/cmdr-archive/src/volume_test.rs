@@ -391,6 +391,24 @@ async fn open_read_stream_decompresses_an_entry_end_to_end() {
     assert_eq!(stream.bytes_read(), content.len() as u64);
 }
 
+/// An entry whose compressed bytes don't decode reaches a copy as a typed
+/// `ArchiveDamaged`, ❌ never a generic `IoError` that offers a Retry and
+/// auto-sends an error report (cmdr-reports#142).
+#[tokio::test]
+async fn a_damaged_entry_reads_as_a_damaged_archive() {
+    let mut bytes = build_zip(&[deflated("song.flac", vec![7u8; 50_000])]);
+    // The local header's name and extra lengths say where the deflate stream
+    // starts. 0xFF opens it with a block of the reserved type, which no decoder takes.
+    let name_len = usize::from(u16::from_le_bytes([bytes[26], bytes[27]]));
+    let extra_len = usize::from(u16::from_le_bytes([bytes[28], bytes[29]]));
+    bytes[30 + name_len + extra_len] = 0xFF;
+    let archive = TestArchive::from_bytes(bytes);
+    let volume = archive.volume();
+
+    let result = read_all(&volume, "song.flac").await;
+    assert!(matches!(result, Err(VolumeError::ArchiveDamaged(_))), "got {result:?}");
+}
+
 #[tokio::test]
 async fn open_read_stream_at_offset_yields_the_tail() {
     let content: Vec<u8> = (0..100_000).map(|i| (i % 97) as u8).collect();
@@ -740,7 +758,7 @@ async fn the_unlock_seam_stores_the_password_unchecked() {
 }
 
 #[tokio::test]
-async fn a_corrupt_archive_lists_as_a_typed_io_error() {
+async fn a_corrupt_archive_lists_as_a_damaged_archive() {
     let mut bytes = build_zip(&[stored("a.txt", "hi")]);
     overstate_record_count(&mut bytes);
     let archive = TestArchive::from_bytes(bytes);
@@ -748,7 +766,7 @@ async fn a_corrupt_archive_lists_as_a_typed_io_error() {
 
     assert!(matches!(
         volume.list_directory(&at(volume.root(), ""), None).await,
-        Err(VolumeError::IoError { .. })
+        Err(VolumeError::ArchiveDamaged(_))
     ));
 }
 

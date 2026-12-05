@@ -291,7 +291,7 @@ fn process_image(image: &ImageEntry, backend: &dyn VisionBackend, state: &PassSt
             bytes: None,
         };
         // ONE decode runs the requested side(s) (plan M3 Q5).
-        let analysis = backend.analyze_media(&input, want_vision, want_clip);
+        let analysis = backend.analyze_media(&input, want_vision, state.gates.clip_stamp.filter(|_| want_clip));
         // Re-check the LIVE veto AFTER the slow analyze: an exclusion that landed during it
         // must not persist a row (the in-flight-analyze TOCTOU close).
         if !is_excluded(&image.path) {

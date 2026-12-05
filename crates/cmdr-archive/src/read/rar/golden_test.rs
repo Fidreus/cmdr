@@ -525,7 +525,7 @@ async fn a_duplicated_name_serves_the_later_entry_through_both_routes() {
 #[test]
 fn every_golden_is_laid_out_the_way_the_oracle_writes_it() {
     let dir = std::path::Path::new(super::golden::FIXTURE_DIR);
-    for entry in std::fs::read_dir(dir).expect("fixture dir") {
+    for entry in cmdr_fs::dir_read::read_dir(dir).expect("fixture dir") {
         let path = entry.expect("dir entry").path();
         if !path.to_string_lossy().ends_with(".expected.json") {
             continue;

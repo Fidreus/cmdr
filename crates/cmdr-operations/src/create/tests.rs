@@ -648,7 +648,7 @@ async fn route_archive_create_on_an_existing_inner_name_errors_without_building_
     );
 
     // Neither doomed edit built a temp.
-    let temps: Vec<_> = fs::read_dir(dir.path())
+    let temps: Vec<_> = cmdr_fs::dir_read::read_dir(dir.path())
         .expect("read dir")
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().contains(".cmdr-tmp-"))

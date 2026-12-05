@@ -98,6 +98,7 @@ vi.mock('#lib/stores/volume-store.svelte.js', () => ({
       { id: 'fav-3', name: 'Projects', path: '/Users/test/Projects', category: 'favorite', isEjectable: false },
       { id: 'root', name: 'Macintosh HD', path: '/', category: 'main_volume', isEjectable: false },
     ],
+  getRowShortcuts: () => ({}),
   getVolumesTimedOut: () => false,
   isVolumesRefreshing: () => false,
   isVolumeRetryFailed: () => false,
@@ -335,6 +336,7 @@ describe('VolumeBreadcrumb server rows', () => {
       'Edit server…',
       'Disconnect',
       'Pin to switcher',
+      'Set shortcut key…',
       'Forget saved password',
       'Forget server',
     ])
@@ -985,18 +987,21 @@ describe('VolumeBreadcrumb share submenu', () => {
     const rows = submenuRows()
     expect(rows.map((row) => row.textContent.trim())).toEqual([
       'Eject (Share)',
+      'Set shortcut key…',
       'Connect directly now',
       'Use Cmdr’s fast direct connection',
     ])
-    expect(rows[1].previousElementSibling?.getAttribute('role')).not.toBe('separator')
-    expect(rows[2].hasAttribute('data-checked')).toBe(true)
-    expect(rows[2].previousElementSibling?.getAttribute('role')).toBe('separator')
+    expect(rows[2].previousElementSibling?.getAttribute('role')).not.toBe('separator')
+    expect(rows[3].hasAttribute('data-checked')).toBe(true)
+    expect(rows[3].previousElementSibling?.getAttribute('role')).toBe('separator')
   })
 
   it('“Connect directly now” runs "Connect directly" for the share, leaving the switch alone', async () => {
     await openWithSwitches([share])
     await openShareSubmenu()
 
+    // Past Eject and Set shortcut key… to the fix.
+    press('ArrowDown')
     press('ArrowDown')
     expect(press('Enter')).toBe(true)
     await settle()
@@ -1011,9 +1016,13 @@ describe('VolumeBreadcrumb share submenu', () => {
     await openShareSubmenu()
 
     const rows = submenuRows()
-    expect(rows.map((row) => row.textContent.trim())).toEqual(['Eject (Share)', 'Use Cmdr’s fast direct connection'])
-    expect(rows[1].hasAttribute('data-checked')).toBe(false)
-    expect(rows[1].previousElementSibling?.getAttribute('role')).toBe('separator')
+    expect(rows.map((row) => row.textContent.trim())).toEqual([
+      'Eject (Share)',
+      'Set shortcut key…',
+      'Use Cmdr’s fast direct connection',
+    ])
+    expect(rows[2].hasAttribute('data-checked')).toBe(false)
+    expect(rows[2].previousElementSibling?.getAttribute('role')).toBe('separator')
   })
 
   it('a direct share with its switch on has nothing to fix', async () => {
@@ -1026,7 +1035,7 @@ describe('VolumeBreadcrumb share submenu', () => {
     stubs.directSwitch = null
     await openWithSwitches([share])
     await openShareSubmenu()
-    expect(submenuRows().map((row) => row.textContent.trim())).toEqual(['Eject (Share)'])
+    expect(submenuRows().map((row) => row.textContent.trim())).toEqual(['Eject (Share)', 'Set shortcut key…'])
   })
 
   it('ejects from the submenu and leaves the switcher up, so several can go in a row', async () => {
@@ -1044,7 +1053,8 @@ describe('VolumeBreadcrumb share submenu', () => {
     await openWithSwitches([share])
     await openShareSubmenu()
 
-    // Past Eject to the switch.
+    // Past Eject and Set shortcut key… to the switch.
+    press('ArrowDown')
     press('ArrowDown')
     expect(press('Enter')).toBe(true)
     await settle()

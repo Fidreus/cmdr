@@ -229,6 +229,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "Csatlakozás a Szerverek nézetben",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "SMB-beállítások megnyitása",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
@@ -1923,9 +1927,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "A „..” {server} megosztásaihoz vitt. Ha inkább azt szeretnéd, hogy a megosztás legfelső mappája legfelső mappaként viselkedjen, kapcsold ki itt. Bármikor módosíthatod a kötetválasztóban, a megosztás menüjében.",
+  "fileExplorer.shareParentRow.hint": "A „..” {server} megosztásaihoz vitt. Nem szeretnéd itt látni? Kapcsold ki lent, vagy bármikor a kötetválasztóban, a megosztás menüjében.",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "Kikapcsolás ennél a megosztásnál",
   "@fileExplorer.shareParentRow.turnOffForShare": {

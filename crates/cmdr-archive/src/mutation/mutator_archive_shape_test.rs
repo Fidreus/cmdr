@@ -33,7 +33,7 @@ fn entry_names(path: &Path) -> Vec<String> {
 }
 
 fn leftover_temps(dir: &Path) -> Vec<String> {
-    std::fs::read_dir(dir)
+    cmdr_fs::dir_read::read_dir(dir)
         .expect("list the dir")
         .flatten()
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
@@ -321,4 +321,142 @@ fn an_edit_writes_a_cloaked_entrys_local_header_under_its_listed_name() {
         .expect("local and central headers agree after the edit");
     let written = std::fs::read(&path).expect("read the result");
     assert!(!written.windows(14).any(|w| w == b"cron_worker.sh"));
+}
+
+// ---- A replaced file keeps what's hidden under it (#591) ------------------------
+
+/// `notes` is a FILE with entries stored under it, which every reader hides
+/// (a hand-made or damaged zip), plus each one's sidecar.
+fn a_file_hiding_entries(dir: &Path) -> PathBuf {
+    write_zip(
+        dir,
+        "hiding.zip",
+        &build_zip(&[
+            stored("notes", "the file"),
+            stored("notes/hidden.txt", "hidden"),
+            stored("__MACOSX/._notes", "the file's xattrs"),
+            stored("__MACOSX/notes/._hidden.txt", "hidden's xattrs"),
+            stored("keep.txt", "k"),
+        ]),
+    )
+}
+
+/// ❗ A folder replacing the file takes the file and its own sidecar, ❌ never
+/// the entries under it: they surface in the folder, with their sidecars.
+#[test]
+fn a_folder_replacing_a_file_keeps_the_entries_hidden_under_it() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let path = a_file_hiding_entries(tmp.path());
+    let changeset = Changeset {
+        replaced_files: vec!["notes".to_string()],
+        mkdirs: vec!["notes".to_string()],
+        adds: vec![add("notes/a.txt")],
+        ..Default::default()
+    };
+
+    apply(&path, &changeset, &NoHooks).expect("the edit applies");
+
+    assert_eq!(
+        entry_names(&path),
+        [
+            "__MACOSX/notes/._hidden.txt",
+            "keep.txt",
+            "notes/",
+            "notes/a.txt",
+            "notes/hidden.txt",
+        ]
+    );
+}
+
+/// A file replacing the file keeps them too, exactly as hidden as they were:
+/// the edit makes nothing newly unseen, so the backstop lets it through.
+#[test]
+fn a_file_replacing_a_file_keeps_the_entries_hidden_under_it() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let path = a_file_hiding_entries(tmp.path());
+    let changeset = Changeset {
+        replaced_files: vec!["notes".to_string()],
+        adds: vec![add("notes")],
+        ..Default::default()
+    };
+
+    apply(&path, &changeset, &NoHooks).expect("the edit applies");
+
+    assert_eq!(
+        entry_names(&path),
+        ["__MACOSX/notes/._hidden.txt", "keep.txt", "notes", "notes/hidden.txt"]
+    );
+}
+
+/// The backstop still refuses what the edit itself would hide: a new entry
+/// under the file that replaces one.
+#[test]
+fn a_replaced_file_still_refuses_a_new_entry_under_it() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let path = a_file_hiding_entries(tmp.path());
+    let before = std::fs::read(&path).expect("read the original");
+    let changeset = Changeset {
+        replaced_files: vec!["notes".to_string()],
+        adds: vec![add("notes"), add("notes/b.txt")],
+        ..Default::default()
+    };
+
+    let result = apply(&path, &changeset, &NoHooks);
+
+    assert!(
+        matches!(&result, Err(MutationError::EntryUnderFile { entry, file }) if entry == "notes/b.txt" && file == "notes"),
+        "got {result:?}"
+    );
+    assert_eq!(std::fs::read(&path).expect("reread"), before);
+}
+
+/// ❗ An F8 of the FILE takes that entry and its own sidecar alone, ❌ never
+/// what it hid: nobody could see those, so nobody asked for them gone. They
+/// show as a folder of that name afterwards. A move out (`deletes_spare_hidden`)
+/// keeps them the same way, sidecars included.
+#[test]
+fn deleting_a_file_keeps_the_entries_hidden_under_it() {
+    for spare_hidden in [false, true] {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let path = a_file_hiding_entries(tmp.path());
+        let changeset = Changeset {
+            deletes: vec!["notes".to_string()],
+            deletes_spare_hidden: spare_hidden,
+            ..Default::default()
+        };
+
+        apply(&path, &changeset, &NoHooks).expect("the edit applies");
+
+        assert_eq!(
+            entry_names(&path),
+            ["__MACOSX/notes/._hidden.txt", "keep.txt", "notes/hidden.txt"],
+            "spare hidden: {spare_hidden}"
+        );
+        let source = crate::read::LocalFileSource::open(&path).expect("open the result");
+        let index =
+            crate::read::ArchiveIndex::parse(std::sync::Arc::new(source), crate::read::ArchiveFormat::Zip, None)
+                .expect("the result parses");
+        assert_eq!(index.is_directory("notes"), Some(true), "what it hid shows as a folder");
+        assert!(index.exists("notes/hidden.txt"));
+    }
+}
+
+/// An F8 of a FOLDER still takes its whole raw subtree, what a file inside it
+/// hid included: the user asked for the folder gone.
+#[test]
+fn deleting_a_folder_takes_what_a_file_inside_it_hid() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let path = write_zip(
+        tmp.path(),
+        "folder.zip",
+        &build_zip(&[
+            stored("dir/notes", "the file"),
+            stored("dir/notes/hidden.txt", "hidden"),
+            stored("keep.txt", "k"),
+        ]),
+    );
+
+    delete(&path, "dir").expect("the edit applies");
+
+    assert_eq!(entry_names(&path), ["keep.txt"]);
 }

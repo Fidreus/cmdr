@@ -12,7 +12,7 @@
 //! same-volume move whose renames copy").
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
 
 use crate::summary::volume_items;
@@ -28,9 +28,8 @@ use super::super::super::manager;
 use super::super::super::state::WriteOperationState;
 use super::super::super::transfer_tree::{TreeLanding, TreeOrder, from_sources};
 use super::super::super::types::{
-    CancelRollback, RecoveredOriginal, SourceItemOutcome, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent,
-    WriteErrorEvent, WriteOperationError, WriteOperationPhase, WriteOperationStartResult, WriteOperationType,
-    WriteSourceItemDoneEvent,
+    CancelRollback, SourceItemOutcome, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
+    WriteOperationError, WriteOperationPhase, WriteOperationStartResult, WriteOperationType, WriteSourceItemDoneEvent,
 };
 use super::super::transfer_driver::{
     ConflictDecision, ConflictDecisionInput, DriverConfig, PostLoopIntent, ResolveFut, TransferContext, TransferFut,
@@ -330,26 +329,27 @@ pub async fn move_within_same_volume_with_progress(
     dest_path: &Path,
     config: &VolumeCopyConfig,
 ) -> Result<(), WriteOperationError> {
-    // Dest-inside-source guard: the rename-merge makes this path recursive for
-    // the first time, so moving `/A` into `/A/sub` would re-discover and
-    // re-rename the content it just moved. Reject `dest == source ||
-    // dest.starts_with(source)` for a directory source, mirroring
-    // `copy_volumes_with_progress`'s guard. Path-prefix only — no
-    // `canonicalize`, since these aren't local paths (MTP/SMB/InMemory).
     // The share is already gone (a Retry while the NAS is still down): wait for
     // it before the first step fails on it (`preflight::wait_for_gone_volumes`).
     super::preflight::wait_for_gone_volumes(&*events, operation_id, WriteOperationType::Move, state, &[&volume])
         .await
         .map_err(|failure| failure.error)?;
 
+    // Dest-inside-source guard: the rename-merge is recursive, so moving `/A`
+    // into `/A/sub` would re-discover and re-rename the content it just moved.
+    // Shared with copy, and fail-closed (`preflight::refuse_destination_inside_source`).
+    // The async driver and the copy engine take app paths, crossed here once (#1225).
+    let dest_app = on_volume(dest_path);
     for source in source_paths {
-        if (dest_path == source.as_path() || dest_path.starts_with(source))
-            && matches!(volume.is_directory(&AppPath::legacy_unchecked(source)).await, Ok(true))
-        {
-            return Err(WriteOperationError::DestinationInsideSource {
-                source: source.display().to_string(),
-                destination: dest_path.display().to_string(),
-            });
+        if dest_path == source.as_path() || dest_path.starts_with(source) {
+            super::preflight::refuse_destination_inside_source(
+                state,
+                &volume,
+                &AppPath::legacy_unchecked(source),
+                &dest_app,
+            )
+            .await
+            .map_err(|failure| failure.error)?;
         }
     }
 
@@ -362,8 +362,6 @@ pub async fn move_within_same_volume_with_progress(
     // A destination folder that takes no writes is refused first, with the reason
     // its backend gave, before the folder is created or anything renamed
     // (`copy.rs::destination_refusal`).
-    // The async driver and the copy engine take app paths, crossed here once (#1225).
-    let dest_app = on_volume(dest_path);
     if let Some(refusal) = super::copy::destination_refusal(&*volume, &dest_app).await {
         return Err(refusal);
     }
@@ -485,8 +483,11 @@ pub async fn move_within_same_volume_with_progress(
     // in the transfer closure, so the entry has to cross between them. Keyed by
     // SOURCE path, which is one per item. Whatever is still in here after the
     // loop belongs to an item that never reached its rename, and goes home.
-    let displaced_dests: Arc<std::sync::Mutex<HashMap<PathBuf, DisplacedDestination>>> =
-        Arc::new(std::sync::Mutex::new(HashMap::new()));
+    // Ordered, so those restores run in path order: a `HashMap` reseeds per map,
+    // and two orphans would go home in a different order each run, which a
+    // replayed call sequence can't tell from a different bug.
+    let displaced_dests: Arc<std::sync::Mutex<BTreeMap<PathBuf, DisplacedDestination>>> =
+        Arc::new(std::sync::Mutex::new(BTreeMap::new()));
 
     // Bulk-skip is file-only. Top-level directory matches are excluded so
     // their non-conflicting children still move.
@@ -865,9 +866,9 @@ pub async fn move_within_same_volume_with_progress(
                             None => cause,
                             // It couldn't go home, so the failure has to say
                             // where their file actually is.
-                            Some(kept_at) => WriteOperationError::OriginalsKeptAside {
+                            Some(kept) => WriteOperationError::OriginalsKeptAside {
                                 cause: Box::new(cause),
-                                recovered: vec![RecoveredOriginal::new(&dest_item_path, &kept_at)],
+                                recovered: vec![kept.of(&dest_item_path)],
                             },
                         });
                     }
@@ -903,7 +904,9 @@ pub async fn move_within_same_volume_with_progress(
     // ran (a cancel, or a failure between the resolver and the rename), so the
     // user's file is sitting under an aside name with nothing left to replace
     // it. It goes home.
-    let orphaned: Vec<DisplacedDestination> = displaced_dests.lock_ignore_poison().drain().map(|(_, d)| d).collect();
+    let orphaned: Vec<DisplacedDestination> = std::mem::take(&mut *displaced_dests.lock_ignore_poison())
+        .into_values()
+        .collect();
     for displaced in orphaned {
         displaced.restore(&volume).await;
     }

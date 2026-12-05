@@ -15,9 +15,7 @@ vi.mock('@tauri-apps/api/webviewWindow', () => ({
 vi.mock('#lib/window-positioning.js', () => ({
   readMainRect: () => Promise.resolve(null),
   readMonitors: () => Promise.resolve([]),
-  cascadeFromMain: vi.fn(),
-  clampToMonitor: vi.fn(),
-  nearestMonitor: vi.fn(),
+  resolveViewerRect: () => null,
 }))
 vi.mock('#lib/app-mode.js', () => ({
   decorateChildWindowTitle: (title: string) => title,

@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use super::super::engine::EditLeftovers;
 use super::{EditError, pull_apply_upload_swap};
 use crate::in_flight_temps::Ledger;
 use crate::outage_slot::OutagePolicy;
@@ -24,7 +25,7 @@ use crate::state::WriteOperationState;
 use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::volume::{FaultyOp, FaultyVolume};
-use crate::types::WriteOperationError;
+use crate::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
 use cmdr_archive::mutator::{self, AddEntry, AddSource, Changeset, MutationHooks};
 use cmdr_fs::ignore_poison::IgnorePoison as _;
 use cmdr_fs::testing::wait_until_async;
@@ -80,6 +81,9 @@ enum Cut {
     /// The move aside answers the error of a session someone else already
     /// replaced (it never reached the server).
     StaleAsideError,
+    /// The share refuses every rename (as S3 does), and drops as the stat
+    /// that reads what the refused move aside left starts.
+    StatAfterARefusedAside,
 }
 
 /// What happens while the edit waits for the share.
@@ -116,7 +120,11 @@ enum Replace {
 async fn run_on(cut: Cut, meanwhile: Meanwhile, replace: Replace) -> Ran {
     let label = format!("{cut:?}/{meanwhile:?}/{replace:?}");
     let engine = TestOperations::new();
-    let inner = Arc::new(InMemoryVolume::new("Testnas"));
+    let inner = InMemoryVolume::new("Testnas");
+    let inner = Arc::new(match cut {
+        Cut::StatAfterARefusedAside => inner.with_rename_failing(VolumeError::NotSupported),
+        _ => inner,
+    });
     inner.create_directory(app_path!("/share")).await.unwrap();
     inner.create_file(archive_app(), &original_zip()).await.unwrap();
     let nas = OutageVolume::wrap(Arc::clone(&inner), &format!("zip-edit-{label}"));
@@ -132,6 +140,7 @@ async fn run_on(cut: Cut, meanwhile: Meanwhile, replace: Replace) -> Ran {
         Cut::RenameUnsent => nas.drop_at_rename_onto(archive, RenameDrop::BeforeTheServerSeesIt),
         Cut::RenameUnanswered => nas.drop_at_rename_onto(archive, RenameDrop::AfterTheServerPerformsIt),
         Cut::StaleAsideError => nas.stale_error_at_rename_of(archive, RenameDrop::BeforeTheServerSeesIt),
+        Cut::StatAfterARefusedAside => nas.drop_at_stat_of(archive),
     }
     let ledger = Ledger::for_test();
     let budget = match meanwhile {
@@ -412,24 +421,46 @@ async fn assert_original_kept_aside(ran: &Ran) -> PathBuf {
 
 /// The share stays gone after the swap moved the archive aside: the edit stops
 /// with "Lost the connection to {server}", and the original archive is whole at
-/// its aside, recorded, for the share's next arrival to put back.
+/// its aside, recorded, for the share's next arrival to put back. ❗ The failure
+/// the edit reports names that aside around its cause: the archive's name is
+/// empty until the share is back, and a failure that only said "lost the
+/// connection" left the person no way to find their archive.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_share_that_stays_gone_after_the_move_aside_keeps_the_original_for_its_return() {
     let ran = run(Cut::RenameUnsent, Meanwhile::StaysGone).await;
     ran.assert_the_share_dropped();
+    let Err(EditError::Op(failure)) = &ran.result else {
+        panic!("the edit failed with an operation error");
+    };
     assert!(
-        matches!(
-            &ran.result,
-            Err(EditError::Op(WriteOperationError::ServerConnectionLost { .. }))
-        ),
-        "the error says it was the connection"
+        matches!(failure, WriteOperationError::ServerConnectionLost { .. }),
+        "the error says it was the connection: {failure:?}"
     );
+    let reported = EditLeftovers::of(&ran.state, NAS_ID, None).beside(failure.clone());
     ran.nas.become_reachable();
-    assert_original_kept_aside(&ran).await;
+    let aside = assert_original_kept_aside(&ran).await;
+    match reported {
+        WriteOperationError::OriginalsKeptAside { cause, recovered } => {
+            assert!(
+                matches!(*cause, WriteOperationError::ServerConnectionLost { .. }),
+                "the connection is still the cause: {cause:?}"
+            );
+            assert_eq!(
+                recovered,
+                [RecoveredOriginal::new(
+                    Path::new(ARCHIVE),
+                    &aside,
+                    KeptAsideReason::ReplaceInterrupted
+                )]
+            );
+        }
+        other => panic!("the failure names where the original archive is: {other:?}"),
+    }
 }
 
 /// A Cancel while the swap waits after the move aside: reported as the cancel
-/// it is, the original archive whole at its aside, recorded, ❌ never cleaned.
+/// it is, the original archive whole at its aside, recorded, ❌ never cleaned,
+/// and the cancel's summary names that aside.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_cancel_while_the_swap_waits_after_the_move_aside_keeps_the_original() {
     let ran = run(Cut::RenameUnsent, Meanwhile::Cancel).await;
@@ -437,8 +468,18 @@ async fn a_cancel_while_the_swap_waits_after_the_move_aside_keeps_the_original()
         matches!(ran.result, Err(EditError::Cancelled)),
         "reported as the cancel it is"
     );
+    let summary = EditLeftovers::of(&ran.state, NAS_ID, None).on_cancel();
     ran.nas.become_reachable();
-    assert_original_kept_aside(&ran).await;
+    let aside = assert_original_kept_aside(&ran).await;
+    assert_eq!(
+        summary.recovered,
+        [RecoveredOriginal::new(
+            Path::new(ARCHIVE),
+            &aside,
+            KeptAsideReason::ReplaceInterrupted
+        )],
+        "the cancel names where the original archive is"
+    );
     assert!(
         ran.state.kept_landings.lock_ignore_poison().is_empty(),
         "and the stop names no unfinished landing"
@@ -543,5 +584,28 @@ async fn a_share_that_stays_gone_at_a_one_step_replace_leaves_the_original_archi
         "nothing was cleared"
     );
     ran.nas.become_reachable();
+    ran.assert_original_intact().await;
+}
+
+/// A share that can't rename (S3) refuses the swap's move aside, and drops as
+/// the stat that reads what that refusal left starts. ❗ The stat's failure is
+/// the drop, not an answer: the swap waits for the share, settles, and meets
+/// the same refusal with the archive still at its name, so the spare temp goes
+/// and the refusal is reported (#1696: the failed stat read as "can't tell",
+/// which left the uploaded temp beside the archive with no word about it).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_drop_at_the_stat_after_a_refused_move_aside_waits_and_takes_the_temp_away() {
+    let ran = run(Cut::StatAfterARefusedAside, Meanwhile::ComesBack).await;
+    ran.assert_the_share_dropped();
+    assert!(
+        matches!(&ran.result, Err(EditError::Op(_))),
+        "the refused move aside is reported"
+    );
+    assert_eq!(ran.temps().await, Vec::<PathBuf>::new(), "no temp left");
+    assert_eq!(
+        ran.ledger.recorded_landings(),
+        Vec::<PathBuf>::new(),
+        "nothing was cleared, so nothing is recorded as a landing"
+    );
     ran.assert_original_intact().await;
 }

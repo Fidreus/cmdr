@@ -224,7 +224,7 @@ function valueIssues(tag: string, key: string, value: string, source: string): s
     parityDetail(key, source, value),
     icuError(key, value),
     ...platformSelectIssues({ key, value, sourceValue: source }),
-    platformPluralDetail(tag, source, value),
+    platformPluralDetail(tag, source, value, key),
   ]
   return issues.filter((issue): issue is string => issue !== null)
 }

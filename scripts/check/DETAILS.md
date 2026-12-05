@@ -69,6 +69,9 @@ log").
 - **`--print-rust-test-scope REF`**: Print the `CMDR_RUST_TEST_SCOPE` value for the change since git ref `REF` (`-`
   reads the changed paths from stdin) as the only stdout line, the reasons on stderr, and exit. Never fails: any error
   prints `all`. What it computes and how the Rust test lanes take it: `checks/DETAILS.md` § "The Rust test scope"
+- **`--print-desktop-test-binary`**: Print the path of the Rust test lane's build of the app's `[[bin]] Cmdr` as the
+  only stdout line, and exit; empty when `CMDR_RUST_TEST_SCOPE` selects no crate. The macOS lane hands it to
+  `desktop-macos-framework-floor`: `checks/DETAILS.md` § "macOS framework floor"
 - **`-h`, `--help`**: Show help message
 
 `--graph` honors the same selectors (positional or flag form), so `pnpm check rust --graph` graphs only the Rust checks.
@@ -667,7 +670,8 @@ orchestrator), `registry.go`, `inputs.go`, `fingerprint.go`, `cache.go`, `runner
 EXECUTOR uses a symbol; `TestRunnerCoreCoversWhatTheExecutorReaches` walks package `main`'s `checks.X` references and
 fails when one resolves to a non-core file. A few names are exempt with a reason at the declaration site:
 `NightlyToolchain` (`--print-nightly`), `CargoModulesVersion` (`--print-cargo-modules-version`), `NextestVersion`
-(`--print-nextest-version`), `ComputeRustTestScope` (`--print-rust-test-scope`), and `BuildDocGraph` / `DocGraph` (the
+(`--print-nextest-version`), `CargoFuzzVersion` (`--print-cargo-fuzz-version`), `ComputeRustTestScope`
+(`--print-rust-test-scope`), `DesktopTestBinary` (`--print-desktop-test-binary`), and `BuildDocGraph` / `DocGraph` (the
 `--docs-graph` renderer), none of which runs during a check.
 
 **The per-check half (`runner-sources.go`)** is derived from the AST at plan time, because the whole runner is ONE Go

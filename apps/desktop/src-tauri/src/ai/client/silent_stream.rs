@@ -17,12 +17,13 @@ use crate::ai::connection_check::{self, AiConnectionProblem, ModelListProtocol};
 use crate::ai::endpoint_answer::NonApiAnswer;
 use crate::managed_policy::AiDestination;
 
-/// A remote backend's endpoint, for the one check a silent stream earns. Holds the key because
-/// the model list wants it, and goes only where the chat itself went (`destination`, judged by
-/// the managed policy again before the request). Shared behind an `Arc`, so a backend stays small.
+/// A remote backend's endpoint, for the one check a silent stream earns. Holds the key and custom
+/// headers because the model list wants them, and goes only where the chat itself went
+/// (`destination`, judged by the managed policy again before the request). Shared behind an
+/// `Arc`, so a backend stays small.
 pub(crate) struct SilentStreamProbe {
     pub(super) base_url: String,
-    pub(super) api_key: String,
+    pub(super) credentials: std::sync::Arc<crate::ai::custom_headers::CloudCredentials>,
     pub(super) destination: AiDestination,
 }
 
@@ -40,7 +41,7 @@ impl SilentStreamProbe {
         }
         log::info!("the chat stream ended with nothing at all; asking the endpoint's model list what answers there");
         let verdict =
-            connection_check::list_models(&self.base_url, &self.api_key, ModelListProtocol::OpenAiCompatible).await;
+            connection_check::list_models(&self.base_url, &self.credentials, ModelListProtocol::OpenAiCompatible).await;
         verdict_for(verdict.map(|_| ()))
     }
 }

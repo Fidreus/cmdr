@@ -59,7 +59,7 @@ fn collect_into(dir: PathBuf, depth: usize, exts: &[&str], out: &mut Vec<String>
     if out.len() >= MAX_IMAGES || depth > 3 {
         return;
     }
-    let Ok(entries) = std::fs::read_dir(&dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(&dir) else {
         return;
     };
     for entry in entries.flatten() {
@@ -137,7 +137,7 @@ fn parallelism_scaling_spike() {
     {
         let warm = VisionOcrBackend::new();
         for path in paths.iter().take(10) {
-            let _ = warm.analyze_media(&input(path), true, false);
+            let _ = warm.analyze_media(&input(path), true, None);
         }
     }
 
@@ -171,7 +171,7 @@ fn parallelism_scaling_spike() {
                 backends[idx].clone()
             },
             |backend, path| {
-                let _ = backend.analyze_media(&input(path), true, false);
+                let _ = backend.analyze_media(&input(path), true, None);
             },
         );
         let a_rate = count as f64 / a.as_secs_f64();

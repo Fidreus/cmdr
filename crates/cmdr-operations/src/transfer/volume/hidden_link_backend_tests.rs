@@ -141,7 +141,7 @@ fn assert_target_untouched(root: &Path) {
         b"OUTSIDE THE SELECTION",
         "the link's target must keep its own file"
     );
-    let names: Vec<_> = std::fs::read_dir(root.join("outside/target"))
+    let names: Vec<_> = cmdr_fs::dir_read::read_dir(root.join("outside/target"))
         .expect("list the target")
         .map(|e| e.expect("entry").file_name())
         .collect();
@@ -187,7 +187,9 @@ async fn a_merged_move_never_merges_a_hidden_source_link_into_a_real_folder() {
     assert_target_untouched(root);
     assert!(is_link(root, "src/album/link"), "the skipped link stays home, a link");
     assert_eq!(
-        std::fs::read_dir(root.join("dst/album/link")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(root.join("dst/album/link"))
+            .unwrap()
+            .count(),
         0,
         "the destination's real folder stays empty"
     );
@@ -234,7 +236,7 @@ async fn a_moved_hidden_link_never_merges_into_a_real_folder() {
     assert_target_untouched(root);
     assert!(is_link(root, "src/album"), "the skipped link stays home, a link");
     assert_eq!(
-        std::fs::read_dir(root.join("dst/album")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(root.join("dst/album")).unwrap().count(),
         0,
         "the destination's real folder stays empty"
     );

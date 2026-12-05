@@ -21,6 +21,7 @@ const addFavorite = vi.fn(() => Promise.resolve())
 const removeFavorite = vi.fn(() => Promise.resolve())
 const renameFavorite = vi.fn(() => Promise.resolve())
 const setFavoriteShortcut = vi.fn(() => Promise.resolve())
+const setVolumeShortcut = vi.fn(() => Promise.resolve())
 const reorderFavorites = vi.fn(() => Promise.resolve())
 const trackEvent = vi.fn()
 const setSetting = vi.fn()
@@ -32,6 +33,8 @@ const stubs = vi.hoisted(() => ({
   currentPath: '/Users/test/elsewhere',
   /** Whether the switcher's favorites section was left open, as the setting remembers it. */
   switcherFavoritesExpanded: false,
+  /** The picker's letters by row id, as the listing publishes them. */
+  letters: Object.fromEntries<string>([]),
 }))
 
 vi.mock('#lib/settings/index.js', async (importOriginal) => ({
@@ -52,6 +55,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   removeFavorite: (...args: unknown[]) => removeFavorite(...(args as [])),
   renameFavorite: (...args: unknown[]) => renameFavorite(...(args as [])),
   setFavoriteShortcut: (...args: unknown[]) => setFavoriteShortcut(...(args as [])),
+  setVolumeShortcut: (...args: unknown[]) => setVolumeShortcut(...(args as [])),
   reorderFavorites: (...args: unknown[]) => reorderFavorites(...(args as [])),
   stripFavoritePrefix: (id: string) => (id.startsWith('fav-') ? id.slice(4) : id),
   disconnectPlace: vi.fn(() => Promise.resolve(true)),
@@ -77,6 +81,7 @@ vi.mock('../network/direct-connect', () => ({ connectDirectly: vi.fn(() => Promi
 
 vi.mock('#lib/stores/volume-store.svelte.js', () => ({
   getVolumes: () => stubs.volumes ?? DEFAULT_VOLUMES,
+  getRowShortcuts: () => stubs.letters,
   getVolumesTimedOut: () => false,
   isVolumesRefreshing: () => false,
   isVolumeRetryFailed: () => false,
@@ -270,6 +275,8 @@ beforeEach(() => {
   removeFavorite.mockClear()
   renameFavorite.mockClear()
   setFavoriteShortcut.mockClear()
+  setVolumeShortcut.mockClear()
+  stubs.letters = {}
   reorderFavorites.mockClear()
   trackEvent.mockClear()
   setSetting.mockClear()
@@ -518,9 +525,10 @@ describe('the favorites section in the switcher', () => {
     stubs.switcherFavoritesExpanded = true
     stubs.volumes = [
       favorite(1, '/Users/test/Documents', 'Documents'),
-      { ...favorite(2, '/Users/test/Downloads', 'Downloads'), favoriteShortcut: 'P' },
+      favorite(2, '/Users/test/Downloads', 'Downloads'),
       DISK,
     ]
+    stubs.letters = { 'fav-2': 'P' }
     await openSwitcher()
     expect(menuRow('fav-1')?.hasAttribute('data-accelerator')).toBe(false)
     expect(menuRow('fav-2')?.querySelector('.menu-shortcut')?.textContent).toBe('P')
@@ -530,13 +538,21 @@ describe('the favorites section in the switcher', () => {
     })
   })
 
-  it('lets a folded favorite’s letter open nothing: a row out of sight stays shut', async () => {
-    stubs.volumes = [{ ...favorite(1, '/Users/test/Documents', 'Documents'), favoriteShortcut: 'P' }, DISK]
-    await openSwitcher()
-    press('p')
+  it('opens a favorite by its letter while the section is folded, exactly as if it were open', async () => {
+    const onVolumeChange = vi.fn()
+    stubs.volumes = [favorite(1, '/Users/test/Documents', 'Documents'), DISK]
+    stubs.letters = { 'fav-1': 'P' }
+    const { instance } = mountBreadcrumb({ onVolumeChange })
+    instance.openVolumeChooser()
     await tick()
-    expect(trackEvent).not.toHaveBeenCalledWith('favorite_opened', expect.anything())
-    expect(openMenuName()).toBe(SWITCHER)
+    flushSync()
+    expect(menuRow('fav-1')).toBeNull()
+    press('p')
+    await vi.waitFor(() => {
+      expect(trackEvent).toHaveBeenCalledWith('favorite_opened', { surface: 'switcher', via: 'letter', reach: 'ready' })
+    })
+    expect(onVolumeChange).toHaveBeenCalledWith(expect.objectContaining({ targetPath: '/Users/test/Documents' }))
+    expect(setSetting).not.toHaveBeenCalledWith('behavior.switcherFavoritesExpanded', expect.anything())
   })
 
   it('dims a favorite a pick can’t open right away, and still lets it be picked', async () => {
@@ -623,6 +639,70 @@ describe('the favorites section in the switcher', () => {
  * number column exists to answer: do the digits earn their place, or does everyone
  * arrow down anyway?
  */
+/**
+ * Every switcher row can carry a letter (`row-letters.svelte.ts`), the drives and the Servers row
+ * included, in ONE letter space with the favorites: the picker is reachable by letter like drive
+ * letters in Total Commander.
+ */
+describe('letters on the switcher’s volume rows', () => {
+  async function openSwitcher(props: BreadcrumbProps = {}) {
+    const { instance } = mountBreadcrumb(props)
+    instance.openVolumeChooser()
+    await tick()
+    flushSync()
+  }
+
+  it('shows a drive’s letter, tells a screen reader, and opens the drive on that key', async () => {
+    stubs.letters = { root: 'C' }
+    const onVolumeChange = vi.fn()
+    await openSwitcher({ onVolumeChange })
+    expect(menuRow('root')?.querySelector('.menu-shortcut')?.textContent).toBe('C')
+    expect(menuRow('root')?.getAttribute('aria-keyshortcuts')).toBe('C')
+    press('c')
+    await vi.waitFor(() => {
+      expect(onVolumeChange).toHaveBeenCalledWith(expect.objectContaining({ volumeId: 'root' }))
+    })
+  })
+
+  it('gives the Servers row its letter too', async () => {
+    // The Servers row is the switcher's own (`volume-grouping.ts`), keyed `network`.
+    stubs.letters = { network: 'S' }
+    const onVolumeChange = vi.fn()
+    await openSwitcher({ onVolumeChange })
+    expect(menuRow('network')?.querySelector('.menu-shortcut')?.textContent).toBe('S')
+    press('s')
+    await vi.waitFor(() => {
+      expect(onVolumeChange).toHaveBeenCalledWith(expect.objectContaining({ volumeId: 'network' }))
+    })
+  })
+
+  it('sets a drive’s letter from its submenu, moving it off the favorite that held it', async () => {
+    stubs.switcherFavoritesExpanded = true
+    stubs.letters = { 'fav-1': 'D' }
+    await openSwitcher()
+    expect(menuRow('fav-1')?.querySelector('.menu-shortcut')?.textContent).toBe('D')
+    menuRow('root')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+    await tick()
+    flushSync()
+    await tick()
+    await tick()
+    submenuRow('row:root:edit-shortcut')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await tick()
+    flushSync()
+    const input = document.querySelector<HTMLInputElement>('.row-shortcut-input')
+    expect(input?.getAttribute('aria-label')).toBe('Shortcut key for Macintosh HD. Press A–Z, or Delete to clear.')
+    input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', bubbles: true, cancelable: true }))
+    await vi.waitFor(() => {
+      expect(setVolumeShortcut).toHaveBeenCalledWith('root', 'D')
+    })
+    flushSync()
+    expect(menuRow('root')?.querySelector('.menu-shortcut')?.textContent).toBe('D')
+    expect(menuRow('fav-1')?.querySelector('.menu-shortcut')).toBeNull()
+    expect(setFavoriteShortcut).not.toHaveBeenCalled()
+    expect(openMenuName()).toBe(SWITCHER)
+  })
+})
+
 describe('how a favorite was opened', () => {
   it('reports a digit as `digit`', async () => {
     await openFavorites()
@@ -639,9 +719,10 @@ describe('how a favorite was opened', () => {
   it('shows a saved letter at the right and opens its favorite without modifiers', async () => {
     stubs.volumes = [
       favorite(1, '/Users/test/Documents', 'Documents'),
-      { ...favorite(2, '/Users/test/Downloads', 'Downloads'), favoriteShortcut: 'P' },
+      favorite(2, '/Users/test/Downloads', 'Downloads'),
       DISK,
     ]
+    stubs.letters = { 'fav-2': 'P' }
     await openFavorites()
     expect(menuRow('fav-2')?.querySelector('.menu-shortcut')?.textContent).toBe('P')
     expect(menuRow('fav-2')?.querySelector('.menu-shortcut .shortcut-chip')?.tagName).toBe('KBD')
@@ -931,10 +1012,10 @@ describe('a favorite’s submenu', () => {
   it('captures a letter, lets Delete clear it, and leaves Escape as cancel', async () => {
     await openFavorites()
     await openFavoriteSubmenu(1)
-    submenuRow('row:fav-2:edit-favorite-shortcut')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    submenuRow('row:fav-2:edit-shortcut')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await tick()
     flushSync()
-    const input = document.querySelector<HTMLInputElement>('.favorite-shortcut-input')
+    const input = document.querySelector<HTMLInputElement>('.row-shortcut-input')
     expect(input).toBeTruthy()
     input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', metaKey: true, bubbles: true, cancelable: true }))
     expect(setFavoriteShortcut).not.toHaveBeenCalled()
@@ -945,19 +1026,19 @@ describe('a favorite’s submenu', () => {
     expect(menuRow('fav-2')?.querySelector('.menu-shortcut')?.textContent).toBe('P')
 
     await openFavoriteSubmenu(1)
-    submenuRow('row:fav-2:edit-favorite-shortcut')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    submenuRow('row:fav-2:edit-shortcut')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await tick()
     document
-      .querySelector<HTMLInputElement>('.favorite-shortcut-input')
+      .querySelector<HTMLInputElement>('.row-shortcut-input')
       ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     expect(setFavoriteShortcut).toHaveBeenCalledTimes(1)
     expect(menuSurface()).toBeTruthy()
 
     await openFavoriteSubmenu(1)
-    submenuRow('row:fav-2:edit-favorite-shortcut')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    submenuRow('row:fav-2:edit-shortcut')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await tick()
     document
-      .querySelector<HTMLInputElement>('.favorite-shortcut-input')
+      .querySelector<HTMLInputElement>('.row-shortcut-input')
       ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }))
     await vi.waitFor(() => {
       expect(setFavoriteShortcut).toHaveBeenCalledWith('2', null)

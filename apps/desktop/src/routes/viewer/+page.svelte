@@ -396,6 +396,9 @@
         getViewportHeight: () => scroll.viewportHeight,
         getContentRef: () => scroll.contentRef,
         isWordWrap: () => scroll.wordWrap,
+        rememberCaseSensitive: (next) => {
+            setSetting('viewer.searchCaseSensitive', next)
+        },
     })
 
     const selection = createViewerSelection()
@@ -1119,6 +1122,7 @@
         void initSystemStrings()
         scroll.wordWrap = getSetting('viewer.wordWrap')
         warningSuppressed = getSetting('fileViewer.suppressBinaryWarning')
+        search.restoreCaseSensitive(getSetting('viewer.searchCaseSensitive'))
         // The viewer's single keys are remappable (`Viewer window` in the shortcuts registry),
         // and with no store access the rebindings arrive the restricted way too: a backend
         // snapshot plus `shortcuts:changed`. Non-throwing; the defaults hold until it lands.

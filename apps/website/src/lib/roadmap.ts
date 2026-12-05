@@ -804,6 +804,29 @@ export const roadmapSections: RoadmapSection[] = [
             description: 'The "Servers" list now feels more native Cmdr, and works more naturally.',
             done: true,
           },
+          {
+            date: '(Nov 28)',
+            title: 'More archives',
+            description: 'RAR, .gz, LZH, .cab, .br, .Z, .xz, .zst, and many more formats.',
+            done: true,
+          },
+          {
+            date: '(Nov 28)',
+            title: 'Password-protected archives',
+            description: 'Create encrypted zips and 7z archives.',
+            done: true,
+          },
+        ],
+      },
+      {
+        heading: 'Dec 2026',
+        milestones: [
+          {
+            date: '(Dec 2)',
+            title: 'Server-side SMB copy',
+            description: 'Copy between two shares of the same NAS without downloading stuff.',
+            done: true,
+          },
         ],
       },
     ],
@@ -815,9 +838,9 @@ export const roadmapSections: RoadmapSection[] = [
       {
         milestones: [
           {
-            date: '(this fall?)',
-            title: 'Support more file systems',
-            description: 'SCP, Google Drive, Dropbox, and OneDrive',
+            date: '(working on it)',
+            title: 'Add Windows and true Linux support',
+            description: 'Bring Cmdr to more platforms.',
             done: false,
           },
         ],
@@ -831,28 +854,28 @@ export const roadmapSections: RoadmapSection[] = [
       {
         milestones: [
           {
-            date: '(this fall?)',
+            date: '(soon)',
             title: 'Folder sync',
             description: 'Compare/sync two folders.',
             done: false,
           },
           {
-            date: '(winter?)',
+            date: '(this winter)',
+            title: 'Support more file systems',
+            description: 'SCP, Google Drive, Dropbox, and OneDrive',
+            done: false,
+          },
+          {
+            date: '(spring?)',
             title: 'Add plugins',
             description: 'Let you extend Cmdr with your scripts and tools.',
             done: false,
           },
           {
-            date: '(winter?)',
+            date: '(spring?)',
             title: 'Add disk space visualizer',
             description:
               '<a href="https://grandperspectiv.sourceforge.net/HelpDocumentation/QuickStart.html" target="_blank">GrandPerspective</a>-style treemap built-in',
-            done: false,
-          },
-          {
-            date: '(next year)',
-            title: 'Add Windows and true Linux support',
-            description: 'Bring Cmdr to more platforms.',
             done: false,
           },
         ],

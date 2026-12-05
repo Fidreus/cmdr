@@ -378,6 +378,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       { id: 'trash_refused', label: 'Trash refused (permission)' },
       { id: 'archive_needs_password', label: 'Archive needs a password' },
       { id: 'archive_missing_part', label: 'Multi-part archive is missing a part' },
+      { id: 'archive_entry_damaged', label: 'A file in the archive is damaged' },
     ],
   },
   {

@@ -51,7 +51,7 @@ enum TripAction {
 /// was handed, and cancels or pauses the operation as it crosses [`TRIP_AT`].
 ///
 /// Every real backend's walk has a shape of its own (SMB recurses, MTP groups by
-/// parent, local drives `WalkDir`), and each is pinned where it lives. What this
+/// parent, local drives `dir_read::walk`), and each is pinned where it lives. What this
 /// double stands for is the one thing they share and the one thing `preflight.rs`
 /// owes them: a boundary that carries the operation's Cancel and Pause into
 /// whatever the backend is doing.

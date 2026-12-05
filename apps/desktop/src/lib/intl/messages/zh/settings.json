@@ -700,9 +700,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "已就绪 — 通过描述搜索你的照片。",
+  "settings.mediaIndex.clip.ready": "已就绪。描述照片即可搜索。",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "即将推出。",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1302,6 +1302,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "空闲时卸载模型",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "五分钟未使用 AI 后释放模型占用的内存。你下次发起请求时会重新加载，需要几秒钟。",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "内存、空闲、闲置、卸载、释放、休眠、电池、本地、节省",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "“介绍一下这个”中的 AI 解读",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1459,9 +1471,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr 能检测通过 USB 数据线连接的 Android 手机、Kindle 和相机，让你浏览和传输文件。在 Android 上，可以在类似“设置 > USB 偏好设置”的地方找找；选“Android Auto”也行。具体因设备而异。",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr 能检测通过 USB 数据线连接的 Android 手机、Kindle 和相机，让你浏览和传输文件。在 Android 上，可以在类似“设置 > USB 偏好设置”的地方选择“文件传输”（有些手机上是“文件传输/Android Auto”）。具体因设备而异。",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "在手机上把 USB 连接设为“文件传输”或类似选项。",
   "@settings.fileOperations.mtpEnabled.summary": {
@@ -1570,6 +1582,10 @@
   "settings.viewer.showTextCursor.keywords": "查看器、光标、插入点、文本、文字、闪烁、选择、选区",
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
+  },
+  "settings.viewer.searchCaseSensitive.label": "查看器搜索区分大小写",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "sourceHash": "76e3ed3"
   },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {开启 MCP 服务器} other {启用 MCP 服务器}}",
   "@settings.developer.mcpEnabled.label": {

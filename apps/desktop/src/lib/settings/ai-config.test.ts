@@ -28,6 +28,7 @@ const configureAi = vi.fn<
     cloudBaseUrl: string
     cloudModel: string
     cloudRequiresApiKey: boolean
+    unloadWhenIdle: boolean
   }) => Promise<ConfigureOutcome>
 >(() => Promise.resolve({ secretStoreError: null }))
 
@@ -40,10 +41,20 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
     cloudBaseUrl: string,
     cloudModel: string,
     cloudRequiresApiKey: boolean,
-  ) => configureAi({ provider, contextSize, cloudProviderId, cloudBaseUrl, cloudModel, cloudRequiresApiKey }),
+    unloadWhenIdle: boolean,
+  ) =>
+    configureAi({
+      provider,
+      contextSize,
+      cloudProviderId,
+      cloudBaseUrl,
+      cloudModel,
+      cloudRequiresApiKey,
+      unloadWhenIdle,
+    }),
 }))
 
-const settingsMap: Record<string, string> = {}
+const settingsMap: Record<string, string | boolean> = {}
 vi.mock('#lib/settings/index.js', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
@@ -90,6 +101,7 @@ function resetState(): void {
   for (const k of Object.keys(settingsMap)) {
     delete settingsMap[k]
   }
+  settingsMap['ai.localUnloadWhenIdle'] = true
   getAiApiKeyStatus.mockReset()
   getAiApiKeyStatus.mockResolvedValue({ isSet: false, fingerprint: '' })
   configureAi.mockReset()
@@ -121,7 +133,20 @@ describe('pushConfigToBackend', () => {
       cloudBaseUrl: expect.stringContaining('openai.com') as string,
       cloudModel: 'gpt-4o',
       cloudRequiresApiKey: true,
+      unloadWhenIdle: true,
     })
+  })
+
+  it('pushes the idle-unload switch, so turning it off keeps the local model loaded', async () => {
+    settingsMap['ai.provider'] = 'local'
+    settingsMap['ai.localContextSize'] = '65536'
+    settingsMap['ai.localUnloadWhenIdle'] = false
+
+    await pushConfigToBackend()
+
+    expect(configureAi).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'local', contextSize: 65536, unloadWhenIdle: false }),
+    )
   })
 
   it('passes requiresApiKey=false for a keyless local endpoint (Ollama)', async () => {
@@ -139,6 +164,7 @@ describe('pushConfigToBackend', () => {
       cloudBaseUrl: expect.stringContaining('localhost') as string,
       cloudModel: 'llama3.2',
       cloudRequiresApiKey: false,
+      unloadWhenIdle: true,
     })
   })
 
@@ -195,6 +221,7 @@ describe('pushConfigToBackend', () => {
       cloudBaseUrl: expect.any(String) as string,
       cloudModel: expect.any(String) as string,
       cloudRequiresApiKey: false,
+      unloadWhenIdle: true,
     })
   })
 

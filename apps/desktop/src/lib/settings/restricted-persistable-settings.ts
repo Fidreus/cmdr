@@ -5,7 +5,7 @@
  * here, and `restricted-persistable-settings.test.ts` pins each id to Rust's `setting_id`.
  *
  * ❌ Shorter than the read snapshot ON PURPOSE. A setting earns a place here only when a restricted
- * window has a control that WRITES it (`W`, the binary-warning banner's button, the compare
+ * window has a control that WRITES it (`W`, the search bar's `Aa`, the binary-warning banner's button, the compare
  * window's "Align changes"). One it merely
  * reads (`viewer.showTextCursor`, every `appearance.*`) stays out, so the app's highest-risk
  * webview never gets a write it has no use for.
@@ -16,6 +16,7 @@ import type { SettingId } from './types'
 
 export const RESTRICTED_PERSISTABLE_SETTINGS = {
   viewerWordWrap: 'viewer.wordWrap',
+  viewerSearchCaseSensitive: 'viewer.searchCaseSensitive',
   fileViewerSuppressBinaryWarning: 'fileViewer.suppressBinaryWarning',
   compareAlignChanges: 'compare.alignChanges',
 } as const satisfies Record<RestrictedWindowPersistableSetting, SettingId>

@@ -431,7 +431,7 @@ pub(super) async fn a_cancelled_download_leaves_nothing_behind(remote: Arc<dyn V
         !running.events.cancelled.lock_ignore_poison().is_empty(),
         "a cancelled copy says so"
     );
-    let left: Vec<String> = std::fs::read_dir(&*local_dir)
+    let left: Vec<String> = cmdr_fs::dir_read::read_dir(&*local_dir)
         .expect("listing local disk after the cancel")
         .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
         .collect();

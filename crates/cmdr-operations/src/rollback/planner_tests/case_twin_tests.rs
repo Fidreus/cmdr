@@ -162,7 +162,7 @@ async fn undoing_a_case_only_rename_on_a_case_insensitive_volume_restores_it() {
     let report = rig.rollback("op").await;
 
     assert_eq!((report.reversed, report.skipped), (2, 0), "got {report:?}");
-    let names: Vec<String> = std::fs::read_dir(root)
+    let names: Vec<String> = cmdr_fs::dir_read::read_dir(root)
         .expect("list")
         .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
         .collect();

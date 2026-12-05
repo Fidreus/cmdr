@@ -133,7 +133,7 @@ pub(super) fn restore_unfinished_sends(crash_path: &Path) {
     let Some(dir) = crash_path.parent() else {
         return;
     };
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return;
     };
     let mut claims: Vec<PathBuf> = entries

@@ -2,6 +2,8 @@
     import { onMount, onDestroy } from 'svelte'
     import SettingRow from '../components/SettingRow.svelte'
     import SettingSelect from '../components/SettingSelect.svelte'
+    import SettingSwitch from '../components/SettingSwitch.svelte'
+    import { pushConfigToBackend } from '../ai-config'
     import Button from '#lib/ui/Button.svelte'
     import DeleteAiModelDialog from './DeleteAiModelDialog.svelte'
     import SectionCard from '#lib/ui/SectionCard.svelte'
@@ -15,6 +17,7 @@
     uninstallAi,
     getSystemMemoryInfo,
     onAiServerReady,
+    onAiServerDown,
     onAiExtracting,
     onAiDownloadProgress,
     onAiVerifying,
@@ -25,6 +28,7 @@
     type AiDownloadProgress,
     type SystemMemoryInfo } from '#lib/tauri-commands/index.js'
     import { computeGaugeSegments } from './ram-gauge-utils'
+    import { serverRowView } from './local-server-row'
     import { getAppLogger } from '#lib/logging/logger.js'
     import { localAiErrorLogLevel, toLocalAiError } from '#lib/ai/local-ai-error.js'
     import { colorizeSize } from '#lib/file-explorer/selection/selection-info-utils.js'
@@ -78,9 +82,14 @@
             activeContextSize = pendingContextSize
         }
 
-        // Subscribe to context size changes (update pending, no auto-restart)
+        // Subscribe to context size changes. A loaded model needs the Apply restart; one that
+        // isn't loaded takes the new size on its next load, so it goes to the backend right away.
         const unsubCtx = onSpecificSettingChange('ai.localContextSize', (newValue) => {
             pendingContextSize = Number(newValue)
+            if (!modelLoaded) {
+                activeContextSize = pendingContextSize
+                void pushConfigToBackend()
+            }
         })
         unlistenFns.push(unsubCtx)
 
@@ -127,9 +136,19 @@
         })
         unlistenFns.push(unlistenStarting)
 
-        // Poll system memory every 5 seconds
+        // An idle unload, a Stop, or a start that didn't work.
+        const unlistenDown = await onAiServerDown(() => {
+            void refreshStatus()
+        })
+        unlistenFns.push(unlistenDown)
+
+        // Poll system memory every 5 seconds. The status rides along, for the "unloads in" countdown;
+        // every state change also arrives as an event above.
         await pollSystemMemory()
-        memoryPollInterval = setInterval(() => void pollSystemMemory(), 5000)
+        memoryPollInterval = setInterval(() => {
+            void pollSystemMemory()
+            if (serverState === 'running') void refreshStatus()
+        }, 5000)
     })
 
     onDestroy(() => {
@@ -174,8 +193,10 @@
             await startAiServer(ctxSize)
         } catch (e) {
             logLocalAiError("Couldn't restart AI server: {error}", e)
-            isRestarting = false
         }
+        // From here the backend's own state tells the story ("Loading the model…", then running or
+        // couldn't start), so a load that doesn't work never leaves "Restarting…" behind.
+        isRestarting = false
         await refreshStatus()
     }
 
@@ -247,21 +268,22 @@
         await refreshStatus()
     }
 
-    // Derived state
+    // Derived state. The backend decides the Server row's state (`ai/on_demand.rs`).
     const modelInstalled = $derived(status?.modelInstalled ?? false)
-    const serverRunning = $derived(status?.serverRunning ?? false)
-    const serverStarting = $derived(status?.serverStarting ?? false)
+    const serverState = $derived(status?.serverState ?? 'stopped')
+    const serverRunning = $derived(serverState === 'running')
+    const serverStarting = $derived(serverState === 'loading')
+    // In memory right now (or on its way), which is what the RAM gauge counts.
+    const modelLoaded = $derived(serverRunning || serverStarting)
 
     // Memory estimate
     const kvBytesPerToken = $derived(status?.kvBytesPerToken ?? 106496)
     const baseOverheadBytes = $derived(status?.baseOverheadBytes ?? 3500000000)
 
     // Current AI memory (what the server is actually using now)
-    const currentAiMemoryBytes = $derived(
-        serverRunning || serverStarting ? kvBytesPerToken * activeContextSize + baseOverheadBytes : 0,
-    )
+    const currentAiMemoryBytes = $derived(modelLoaded ? kvBytesPerToken * activeContextSize + baseOverheadBytes : 0)
 
-    // Projected AI memory (what the pending context size would use)
+    // Projected AI memory (what the pending context size would use once loaded)
     const projectedAiMemoryBytes = $derived(kvBytesPerToken * pendingContextSize + baseOverheadBytes)
     const projectedMemoryFormatted = $derived(formatMemoryEstimate(projectedAiMemoryBytes))
 
@@ -269,11 +291,12 @@
     const showApplyButton = $derived(pendingContextSize !== activeContextSize && serverRunning && !isRestarting)
 
     // RAM gauge segments (percentages of total RAM)
+    // While the model isn't loaded, its whole size shows as the faded "would add" segment.
     const gaugeSegments = $derived(
         systemMemory ? computeGaugeSegments(systemMemory, currentAiMemoryBytes, projectedAiMemoryBytes) : null,
     )
 
-    // Warning state based on projected usage
+    // Warning state based on projected usage (what loading the model at the pending size costs)
     const warningLevel = $derived.by((): 'none' | 'caution' | 'danger' => {
         if (!gaugeSegments) return 'none'
         if (gaugeSegments.totalProjectedUsageRatio > 0.9) return 'danger'
@@ -287,20 +310,22 @@
         return ''
     })
 
-    // Server status text
-    const serverStatusText = $derived.by(() => {
-        if (isRestarting) return tString('ai.local.statusRestarting')
-        if (serverStarting) return tString('ai.local.statusStarting')
-        if (serverRunning) return tString('ai.local.statusRunning')
-        return tString('ai.local.statusStopped')
-    })
+    // The Server row: copy and its one button, from the backend's state (`local-server-row.ts`).
+    const serverRow = $derived(
+        serverRowView({
+            state: serverState,
+            unloadsInSecs: status?.unloadsInSecs ?? null,
+            pid: status?.pid ?? null,
+            port: status?.port ?? null,
+            isRestarting,
+        }),
+    )
 
-    const serverStatusDetail = $derived.by(() => {
-        if (!serverRunning || !status?.pid) return ''
-        const parts = [`PID ${String(status.pid)}`]
-        if (status.port) parts.push(`port ${String(status.port)}`)
-        return parts.join(' \u00b7 ')
-    })
+    const startLabelKey = {
+        load: 'ai.local.loadNow',
+        retry: 'ai.local.tryAgain',
+        start: 'ai.local.startServer',
+    } as const
 
     // Download progress
     const downloadPercent = $derived(
@@ -336,7 +361,8 @@
         }
     })
 
-    // Whether actions should be disabled (during starting/restarting)
+    // Whether actions should be disabled (during starting/restarting). Stop stays usable while
+    // loading: everything cancelable.
     const actionsDisabled = $derived(serverStarting || isRestarting)
 
     function formatEta(seconds: number): string {
@@ -381,11 +407,11 @@
             <span class="status-label type-caption">{tString('ai.local.serverLabel')}</span>
             <span
                 class="status-value"
-                class:status-running={serverRunning && !isRestarting && !serverStarting}
-                class:status-stopped={!serverRunning && !serverStarting && !isRestarting}
+                class:status-running={serverRunning && !isRestarting}
+                class:status-stopped={!modelLoaded && !isRestarting}
             >
-                {serverStatusText}{#if serverStatusDetail}
-                    <span class="status-detail">&middot; {serverStatusDetail}</span>{/if}
+                {serverRow.text}{#if serverRow.detail}
+                    <span class="status-detail">&middot; {serverRow.detail}</span>{/if}
             </span>
         </div>
     {:else if status && modelSizeText}
@@ -399,8 +425,19 @@
 <!-- Context window (only when installed). Card-framed to match the rest of
      Settings; the status card, RAM gauge actions, and modal below stay outside
      a card (already visually distinct full-bleed blocks). -->
-{#if modelInstalled && shouldShow('ai.localContextSize')}
+{#if modelInstalled && (shouldShow('ai.localContextSize') || shouldShow('ai.localUnloadWhenIdle'))}
     <SectionCard>
+        {#if shouldShow('ai.localUnloadWhenIdle')}
+            <SettingRow
+                id="ai.localUnloadWhenIdle"
+                label={tString('settings.ai.localUnloadWhenIdle.label')}
+                description={tString('settings.ai.localUnloadWhenIdle.description')}
+                {searchQuery}
+            >
+                <SettingSwitch id="ai.localUnloadWhenIdle" />
+            </SettingRow>
+        {/if}
+        {#if shouldShow('ai.localContextSize')}
         <SettingRow
             id="ai.localContextSize"
             label={tString('settings.ai.localContextSize.label')}
@@ -440,6 +477,7 @@
                 {/if}
             </div>
         </SettingRow>
+        {/if}
 
         <!-- RAM gauge -->
         {#if systemMemory && systemMemory.totalBytes > 0 && gaugeSegments}
@@ -478,12 +516,22 @@
                             size: formatMemoryGb(gaugeSegments.otherAppsBytes),
                         })}</span
                     >
-                    <span class="ram-legend-item type-fine-print"
-                        ><span class="ram-legend-swatch ram-current-ai"></span>{t('ai.local.ramLegendCmdrAi', {
-                            size: projectedMemoryFormatted,
-                        })}</span
-                    >
-                    {#if gaugeSegments.addedPercent > 0}
+                    {#if modelLoaded}
+                        <span class="ram-legend-item type-fine-print"
+                            ><span class="ram-legend-swatch ram-current-ai"></span>{t('ai.local.ramLegendCmdrAi', {
+                                size: projectedMemoryFormatted,
+                            })}</span
+                        >
+                    {:else}
+                        <!-- Not in memory: the faded segment is what it takes once it loads. -->
+                        <span class="ram-legend-item type-fine-print"
+                            ><span class="ram-legend-swatch ram-projected"></span>{t(
+                                'ai.local.ramLegendCmdrAiWhenLoaded',
+                                { size: projectedMemoryFormatted },
+                            )}</span
+                        >
+                    {/if}
+                    {#if modelLoaded && gaugeSegments.addedPercent > 0}
                         <span class="ram-legend-item type-fine-print"
                             ><span class="ram-legend-swatch ram-projected"></span>{tString(
                                 'ai.local.ramLegendProjected',
@@ -513,13 +561,14 @@
     {:else if installStep !== null}
         <!-- Verifying/starting: can't cancel after download completes -->
     {:else if modelInstalled}
-        {#if serverRunning}
-            <Button variant="secondary" disabled={actionsDisabled} onclick={() => void handleStopServer()}
+        <!-- One Stop model: Stop keeps it off (no request loads it) until Start. ai/DETAILS.md. -->
+        {#if serverRow.action === 'stop'}
+            <Button variant="secondary" disabled={isRestarting} onclick={() => void handleStopServer()}
                 >{tString('ai.local.stopServer')}</Button
             >
-        {:else}
+        {:else if serverRow.action !== null}
             <Button variant="secondary" disabled={actionsDisabled} onclick={() => void handleStartServer()}
-                >{tString('ai.local.startServer')}</Button
+                >{tString(startLabelKey[serverRow.action])}</Button
             >
         {/if}
         <Button variant="danger" disabled={actionsDisabled} onclick={() => (showDeleteConfirm = true)}

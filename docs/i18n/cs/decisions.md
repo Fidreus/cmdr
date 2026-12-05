@@ -118,8 +118,9 @@ Odpojit zařízení {name} / Odpojit server {name}: the head noun carries gender
 ## Errors and retries (`errors.listing.*.title`, `errors.listing.*.suggestion`, `errors.write.*`, `errors.eject.*`, `servers.hub.status.notConnectedYet`)
 
 Errno titles reuse macOS ErrnoErrors; Host is down → Hostitel nereaguje; Connection reset → Připojení bylo přerušeno.
-Retry bullet Zkuste sem přejít znovu; Here’s what to try → Co můžete zkusit:. Raw counts sit behind a noun or in
-brackets ((počet: {count})); Zatím není připojeno / Už není připojeno.
+Retry bullet Zkuste sem přejít znovu; Here’s what to try → Co můžete zkusit:. Raw plural blocks put # before the noun in
+the case its slot needs (na # položku, z # souborů), never z vybraných položek (reads as "some of"); Zatím není
+připojeno / Už není připojeno.
 
 ## macOS app and pane names (`errors.listing.diskReadProblem.suggestion`, `errors.write.permissionDenied.suggestion.*`, `errors.write.fileLocked.suggestion`, `settings.behavior.fileSystemWatching.lowDiskSpace*`, `settings.appearance.appColor.*`)
 

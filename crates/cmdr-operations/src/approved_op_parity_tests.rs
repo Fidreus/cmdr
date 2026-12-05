@@ -58,7 +58,9 @@ fn bind_all(sources: &[PathBuf]) -> ExpectedSources {
 
 fn read_tree(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     fn walk(dir: &Path, root: &Path, into: &mut Vec<(PathBuf, Vec<u8>)>) {
-        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
+            return;
+        };
         for entry in entries.flatten() {
             let path = entry.path();
             if path.is_dir() {
@@ -122,7 +124,7 @@ async fn run_copy(seed: impl Fn(&Path, &Path), config: WriteOperationConfig, bin
     let dst_root = TestDir::new(&format!("parity_dst_{tag}"));
     seed(&src_root, &dst_root);
 
-    let sources: Vec<PathBuf> = std::fs::read_dir(&*src_root)
+    let sources: Vec<PathBuf> = cmdr_fs::dir_read::read_dir(&*src_root)
         .expect("read the seeded sources")
         .flatten()
         .map(|entry| entry.path())
