@@ -25,8 +25,12 @@ Phase 1 of #871. The comparison, plan, guards, and view are `crates/cmdr-sync/DE
   and closed). Show filters go through `sync_set_filters`; a fresh session sends them if they aren't the default
   "everything".
 - A row key resolves each target row's action (`actionFor`: delete picks the side that has the entry, or the right in a
-  mirror; reverse flips a copy, and turns a delete into a copy of what it would have deleted), sends it, collects the
-  first refusal, then reloads the rows in view and the review.
+  mirror; reverse flips a copy, and turns a delete into a copy of what it would have deleted), sends it with the
+  comparison generation its row's page carried (`grid.generationOf`), collects the first refusal, then reloads the rows
+  in view and the review. A `staleRows` answer, or a row from another comparison than the first, stops the loop: the
+  dialog rereads the counts, rows, and review and says the rest weren't changed (`sync.problem.staleRows`).
+- A folder holding what the list doesn't show (`SyncEntry.holdsUnlisted`) says so in its row's words and the action's
+  tooltip (`sync.row.holdsUnlisted`): a sync keeps it.
 - View (F3 / ⇧F3) builds the path from the rows above (the ancestors of a visible row are visible), per side, since a
   folded pair can differ in case.
 
@@ -77,7 +81,9 @@ the quick filter (TC's key), so Ctrl+Shift+S (`docs/notes/windows-port/keymap-de
 right and left, then per side the soft deletes (the Trash, or set aside in `.cmdr-sync/` when `sync.noTrashTarget` says
 so) and the permanent ones with their note. Guard refusals stand on top (`role="alert"`) and keep Start disabled;
 warnings the groups don't already say (S3 dates, unreadable folders) follow. Start calls `sync_start` with
-`fileOperations.progressUpdateInterval`; a guard refusal there updates the list in place.
+`fileOperations.progressUpdateInterval`; a guard refusal there updates the list in place, and a `reviewChanged` answer
+(a side's trash, writability, route, or a setting changed since) swaps in the new review and stays on the review step
+with `sync.problem.reviewChanged`, never starting.
 
 ## Profiles
 

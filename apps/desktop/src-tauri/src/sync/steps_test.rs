@@ -71,6 +71,7 @@ struct Planned {
     left: SyncTree,
     right: SyncTree,
     pairs: SyncPairs,
+    mode: SyncMode,
 }
 
 fn planned(left: Vec<Spec>, right: Vec<Spec>, mode: SyncMode) -> Planned {
@@ -82,7 +83,12 @@ fn planned(left: Vec<Spec>, right: Vec<Spec>, mode: SyncMode) -> Planned {
     let mut pairs = classify(&left, &right, &options);
     plan(&mut pairs, mode);
     reserve_set_aside(&mut pairs, &left, &right);
-    Planned { left, right, pairs }
+    Planned {
+        left,
+        right,
+        pairs,
+        mode,
+    }
 }
 
 impl Planned {
@@ -112,7 +118,7 @@ impl Planned {
     }
 
     fn drafts(&self) -> Drafts {
-        draft(&self.pairs, &self.left, &self.right)
+        draft(&self.pairs, &self.left, &self.right, self.mode)
     }
 }
 
@@ -176,25 +182,27 @@ fn a_copy_onto_a_file_overwrites_against_the_walked_target() {
 }
 
 #[test]
-fn a_mirror_deletes_a_folder_whole_and_files_one_by_one() {
+fn a_mirror_deletes_each_file_and_a_folder_only_as_itself() {
     let p = planned(
         vec![f("keep.txt", 1, 1)],
         vec![f("keep.txt", 1, 1), f("stale.txt", 4, 1), d("old", vec![f("x", 1, 1)])],
         SyncMode::MirrorRight,
     );
     let drafts = p.drafts();
-    assert_eq!(deletes(&drafts), ["stale.txt", "old"]);
+    // Never one recursive delete: the folder's file goes on its own, and the
+    // folder (removed only once empty) is a step of its own.
+    assert_eq!(deletes(&drafts), ["stale.txt", "old", "old/x"]);
     assert_eq!(drafts.deletes[1].target, TargetExpectation::Directory);
     assert!(
         drafts
             .deletes
             .iter()
-            .all(|d| d.side == cmdr_sync::model::SyncSide::Right)
+            .all(|d| d.side == cmdr_sync::model::SyncSide::Right && d.replacement.is_none())
     );
 }
 
 #[test]
-fn a_type_replacement_is_a_delete_then_a_copy_into_the_empty_place() {
+fn a_type_replacement_is_one_unit_of_removals_and_copies() {
     let p = planned(
         vec![f("report", 1, 1)],
         vec![d("report", vec![f("r1", 1, 1)])],
@@ -204,12 +212,70 @@ fn a_type_replacement_is_a_delete_then_a_copy_into_the_empty_place() {
     assert_eq!(copies(&drafts), [("report", false)]);
     let copy = &drafts.copies[0];
     assert_eq!(copy.target, TargetExpectation::Absent);
-    let replaced = copy.replaces.as_ref().expect("the folder goes first");
-    assert_eq!(
-        (replaced.rel_path.as_str(), &replaced.target),
-        ("report", &TargetExpectation::Directory)
+    assert_eq!(copy.replacement.as_deref(), Some("report"));
+    assert_eq!(deletes(&drafts), ["report", "report/r1"]);
+    assert_eq!(drafts.deletes[0].target, TargetExpectation::Directory);
+    assert!(
+        drafts
+            .deletes
+            .iter()
+            .all(|d| d.replacement.as_deref() == Some("report"))
     );
-    assert!(drafts.deletes.is_empty(), "the replacement rides with its copy");
+}
+
+#[test]
+fn a_folder_onto_a_file_removes_the_file_and_lands_its_rows_in_its_place() {
+    let mut p = planned(
+        vec![d("d", vec![f("a", 1, 1), f("b", 1, 1)])],
+        vec![f("d", 1, 1)],
+        SyncMode::MirrorRight,
+    );
+    let b = p.row("d/b");
+    set_action(&mut p.pairs, SyncMode::MirrorRight, b, PlanAction::Skip).expect("a skip");
+    let drafts = p.drafts();
+    assert_eq!(deletes(&drafts), ["d"]);
+    assert_eq!(copies(&drafts), [("d/a", false)]);
+    assert_eq!(drafts.copies[0].replacement.as_deref(), Some("d"));
+    assert_eq!(drafts.deletes[0].replacement.as_deref(), Some("d"));
+
+    // Deleting the file side by hand keeps the copies beneath it, in one unit.
+    let d_row = p.row("d");
+    set_action(&mut p.pairs, SyncMode::MirrorRight, d_row, PlanAction::DeleteRight).expect("a delete");
+    let drafts = p.drafts();
+    assert_eq!(deletes(&drafts), ["d"]);
+    assert_eq!(copies(&drafts), [("d/a", false)]);
+    assert!(drafts.copies.iter().all(|c| c.replacement.as_deref() == Some("d")));
+}
+
+#[test]
+fn a_plain_delete_of_a_conflict_carries_no_unit() {
+    let mut p = planned(
+        vec![f("x", 1, 1)],
+        vec![d("x", vec![f("r1", 1, 1)])],
+        SyncMode::MirrorRight,
+    );
+    let x = p.row("x");
+    set_action(&mut p.pairs, SyncMode::MirrorRight, x, PlanAction::DeleteRight).expect("a delete");
+    let drafts = p.drafts();
+    assert!(drafts.copies.is_empty());
+    assert_eq!(deletes(&drafts), ["x", "x/r1"]);
+    assert!(drafts.deletes.iter().all(|d| d.replacement.is_none()));
+}
+
+#[test]
+fn an_action_the_mode_never_takes_emits_no_step() {
+    let mut p = planned(
+        vec![f("a", 1, 9)],
+        vec![f("a", 1, 1), f("gone", 1, 1)],
+        SyncMode::UpdateRight,
+    );
+    let gone = p.row("gone");
+    p.pairs.get_mut(gone).action = PlanAction::DeleteRight;
+    let a = p.row("a");
+    p.pairs.get_mut(a).action = PlanAction::CopyToLeft;
+    let drafts = p.drafts();
+    assert_eq!(drafts.outside_mode, 2);
+    assert!(drafts.deletes.is_empty() && drafts.copies.is_empty());
 }
 
 #[test]
@@ -223,10 +289,10 @@ fn a_file_onto_a_folder_kept_in_part_is_held_back() {
     set_action(&mut p.pairs, SyncMode::MirrorRight, r2, PlanAction::Skip).expect("a skip");
     let drafts = p.drafts();
     assert!(drafts.copies.is_empty());
-    assert_eq!(
-        deletes(&drafts),
-        ["report/r1"],
-        "the rows the person kept act on their own"
+    assert!(
+        drafts.deletes.is_empty(),
+        "a replacement that can't complete removes nothing: {:?}",
+        deletes(&drafts)
     );
     assert_eq!(drafts.held_back, 1);
 }
@@ -298,7 +364,7 @@ async fn deletes_take_each_side_s_route_and_remote_sources_bind_to_the_walked_no
             },
             target: TargetExpectation::Absent,
             size_hint: Some(5),
-            replaces: None,
+            replacement: None,
         }],
         deletes: vec![
             DeleteDraft {
@@ -309,6 +375,7 @@ async fn deletes_take_each_side_s_route_and_remote_sources_bind_to_the_walked_no
                     modified: Some(1),
                 },
                 size_hint: Some(1),
+                replacement: None,
             },
             DeleteDraft {
                 side: cmdr_sync::model::SyncSide::Left,
@@ -318,9 +385,11 @@ async fn deletes_take_each_side_s_route_and_remote_sources_bind_to_the_walked_no
                     modified: Some(1),
                 },
                 size_hint: Some(1),
+                replacement: None,
             },
         ],
         held_back: 0,
+        outside_mode: 0,
     };
     let routes = SyncDeleteRoutes {
         left: SyncDeleteVia::Permanent,
@@ -405,7 +474,7 @@ async fn a_cancel_before_the_source_check_binds_nothing() {
             },
             target: TargetExpectation::Absent,
             size_hint: None,
-            replaces: None,
+            replacement: None,
         }],
         ..Drafts::default()
     };

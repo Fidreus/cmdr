@@ -66,6 +66,10 @@ pub struct SideFacts {
     pub dates_are_upload_times: bool,
     /// The route serving the root, if one does.
     pub route: Option<SyncRoute>,
+    /// This side's root is the other side's, or a folder above or below it, on
+    /// the same storage: a run would act on its own work (a mirror deletes what it
+    /// just copied, a copy lands inside its own source).
+    pub overlaps_other_root: bool,
 }
 
 /// Why a plan can't run. Typed, so the frontend words it.
@@ -93,6 +97,16 @@ pub enum GuardRefusal {
     ReadOnlyTarget {
         /// The side it would write to.
         side: SyncSide,
+    },
+    /// One root is the other, or holds it, on the same storage. Refused whatever
+    /// the plan: the two sides aren't two trees.
+    RootsOverlap,
+    /// The plan holds actions its mode never takes (a delete outside a mirror, a
+    /// write to the left in an update or a mirror, a replacement where the mode
+    /// never deletes). `set_action` never makes one; this is the plan's last check.
+    ActionOutsideMode {
+        /// How many rows carry one.
+        count: u64,
     },
     /// The run writes into an archive or a snapshot.
     RootInsideRoute {
@@ -146,7 +160,8 @@ pub struct GuardOutcome {
 }
 
 /// Checks a plan before the confirmation lets it run. Refusals, in this order:
-/// an empty or unreadable mirror source against a target with entries; a written
+/// roots that overlap; actions the mode never takes; an empty or unreadable
+/// mirror source against a target with entries; a written
 /// side that's read-only or inside a route; a side losing more than the limit
 /// (deletes, plus copies that replace an entry of another kind, against that
 /// side's entries). Warnings, in the confirmation's order: older copies over newer
@@ -163,6 +178,19 @@ pub fn check(
 ) -> GuardOutcome {
     let tally = Tally::of(pairs);
     let mut outcome = GuardOutcome::default();
+
+    if left_facts.overlaps_other_root || right_facts.overlaps_other_root {
+        outcome.refusals.push(GuardRefusal::RootsOverlap);
+    }
+    let outside = pairs
+        .iter()
+        .filter(|(_, row)| crate::plan::allowed(mode, row, row.action).is_err())
+        .count() as u64;
+    if outside > 0 {
+        outcome
+            .refusals
+            .push(GuardRefusal::ActionOutsideMode { count: outside });
+    }
 
     if mode == SyncMode::MirrorRight && has_entries(right) && !has_readable_entries(left) {
         outcome

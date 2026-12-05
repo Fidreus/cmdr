@@ -184,6 +184,7 @@ impl Rig {
             source: self.fingerprint(from, rel).await,
             target: self.expect(from.other(), rel).await,
             size_hint: None,
+            replacement: None,
         }
     }
 
@@ -195,6 +196,7 @@ impl Rig {
             how,
             target: self.expect(side, rel).await,
             size_hint: None,
+            replacement: None,
         }
     }
 
@@ -227,6 +229,16 @@ impl Rig {
         settled(&events).await;
         (events, started)
     }
+}
+
+/// `step` as a part of the type replacement at `key` (the replaced entry's path).
+pub(super) fn in_replacement(mut step: SyncStep, key: &str) -> SyncStep {
+    match &mut step {
+        SyncStep::Copy { replacement, .. } | SyncStep::Delete { replacement, .. } => {
+            *replacement = Some(key.to_string());
+        }
+    }
+    step
 }
 
 /// Waits for `write-settled`.

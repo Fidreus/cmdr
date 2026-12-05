@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::deadline::{Raced, race_detached};
+use cmdr_fs::name_fold::fold_name;
 use cmdr_fs::volume::{BackendKind, RoutedKind, Volume, WriteAccess};
 use cmdr_sync::guards::{SideFacts, SyncRoute};
 
@@ -33,8 +34,9 @@ pub(crate) struct Side {
     pub route: Option<RoutedKind>,
 }
 
-/// One side's facts for the guards, and how its deletes go.
-pub(crate) async fn side_facts(side: &Side, no_trash: NoTrashTarget) -> (SideFacts, SyncDeleteVia) {
+/// One side's facts for the guards, and how its deletes go. `other` is the other
+/// side, for whether the two roots overlap.
+pub(crate) async fn side_facts(side: &Side, other: &Side, no_trash: NoTrashTarget) -> (SideFacts, SyncDeleteVia) {
     let trash = has_os_trash(&*side.volume);
     let via = match (trash, no_trash) {
         (true, _) => SyncDeleteVia::Trash,
@@ -50,8 +52,29 @@ pub(crate) async fn side_facts(side: &Side, no_trash: NoTrashTarget) -> (SideFac
         has_trash: via != SyncDeleteVia::Permanent,
         dates_are_upload_times: side.volume.backend_kind() == BackendKind::S3,
         route,
+        overlaps_other_root: roots_overlap(side, other),
     };
     (facts, via)
+}
+
+/// Whether one root is the other or holds it, on the same storage: the same
+/// volume id, or two volumes on this machine's own file system (both have a
+/// `local_path()`, so their paths share one namespace). Names compare folded
+/// (`fold_name`: Unicode form and case), as a case-insensitive volume matches
+/// them; on a case-sensitive one that refuses two folders that differ only in
+/// case, the safe mistake. The write engine's start refuses by the same rule
+/// (`crates/cmdr-operations`' `synchronize/start.rs`).
+pub(crate) fn roots_overlap(left: &Side, right: &Side) -> bool {
+    let same_storage = left.volume_id == right.volume_id
+        || Arc::ptr_eq(&left.volume, &right.volume)
+        || (left.volume.local_path().is_some() && right.volume.local_path().is_some());
+    same_storage
+        && left.root.same_root(&right.root)
+        && left
+            .root
+            .names()
+            .zip(right.root.names())
+            .all(|(a, b)| fold_name(a) == fold_name(b))
 }
 
 /// Whether the write engine's trash takes items on `volume`: the OS trash, which

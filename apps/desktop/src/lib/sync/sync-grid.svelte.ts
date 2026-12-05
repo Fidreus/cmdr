@@ -54,6 +54,11 @@ export interface SyncGrid {
   ensureRow: (index: number) => Promise<SyncRow | undefined>
   /** The visible index of a held row, by its item id, or `-1`. */
   indexOfItem: (itemId: number) => number
+  /**
+   * The comparison a held row's id belongs to (its page's `generation`), for every row-taking
+   * command; `undefined` when the row isn't held.
+   */
+  generationOf: (itemId: number) => number | undefined
   /** The index of a held row's parent (the nearest row above with less depth), else `null`. */
   parentIndexOf: (index: number) => number | null
   dispose: () => void
@@ -67,6 +72,8 @@ export function createSyncGrid({ sessionId, onError }: SyncGridOptions): SyncGri
   const held = new SvelteMap<number, SyncRow>()
   /** Item id to visible index, for the rows held. */
   const indexes = new SvelteMap<number, number>()
+  /** Item id to the comparison its page came from, for the rows held. */
+  const comparisons = new Map<number, number>()
   let generation = 0
   let wanted = { start: 0, end: 0 }
   let inFlight = false
@@ -97,6 +104,7 @@ export function createSyncGrid({ sessionId, onError }: SyncGridOptions): SyncGri
     answer.value.rows.forEach((row, offset) => {
       held.set(from + offset, row)
       indexes.set(row.itemId, from + offset)
+      comparisons.set(row.itemId, answer.value.generation)
     })
     return true
   }
@@ -186,6 +194,7 @@ export function createSyncGrid({ sessionId, onError }: SyncGridOptions): SyncGri
       generation++
       held.clear()
       indexes.clear()
+      comparisons.clear()
       selection.clear()
       anchor = null
       count = next
@@ -196,6 +205,7 @@ export function createSyncGrid({ sessionId, onError }: SyncGridOptions): SyncGri
       generation++
       held.clear()
       indexes.clear()
+      comparisons.clear()
       void pull()
     },
     targetIndexes() {
@@ -214,6 +224,9 @@ export function createSyncGrid({ sessionId, onError }: SyncGridOptions): SyncGri
     },
     indexOfItem(itemId) {
       return indexes.get(itemId) ?? -1
+    },
+    generationOf(itemId) {
+      return comparisons.get(itemId)
     },
     parentIndexOf(index) {
       const row = held.get(index)

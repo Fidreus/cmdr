@@ -123,6 +123,12 @@ export function problemText(error: SyncError): string {
       return refusalText(error.refusal)
     case 'setAsideFolder':
       return tString('sync.problem.setAsideFolder')
+    case 'staleRows':
+      return tString('sync.problem.staleRows')
+    case 'rootsOverlap':
+      return tString('sync.problem.rootsOverlap')
+    case 'reviewChanged':
+      return tString('sync.problem.reviewChanged')
     case 'guardRefused':
       return error.refusals.length > 0 ? guardText(error.refusals[0]) : tString('sync.problem.couldntStart')
     case 'nothingToDo':
@@ -168,6 +174,13 @@ export function guardText(refusal: GuardRefusal): string {
       return tString('sync.guard.readOnlyTarget', { side: refusal.side })
     case 'rootInsideRoute':
       return tString('sync.guard.rootInsideRoute', { side: refusal.side, route: refusal.route })
+    case 'rootsOverlap':
+      return tString('sync.guard.rootsOverlap')
+    case 'actionOutsideMode':
+      return tString('sync.guard.actionOutsideMode', {
+        count: refusal.count,
+        countText: formatInteger(refusal.count),
+      })
   }
 }
 

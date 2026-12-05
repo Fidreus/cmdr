@@ -145,8 +145,20 @@
     function rowWords(row: SyncRow, index: number): string {
         const words = [verdictWords(row.verdict), actionWords(row.action)]
         if (row.userChanged) words.push(tString('sync.row.changed'))
+        if (holdsUnlisted(row)) words.push(tString('sync.row.holdsUnlisted'))
         if (grid.isSelected(index)) words.push(tString('sync.row.selected'))
         return joinSentences(words)
+    }
+
+    /** A folder holding what the list doesn't show (hidden items, system files): a sync keeps it. */
+    function holdsUnlisted(row: SyncRow): boolean {
+        return row.left?.holdsUnlisted === true || row.right?.holdsUnlisted === true
+    }
+
+    /** The action cell's tooltip: the action, and why a folder stays when it does. */
+    function actionTip(row: SyncRow): string {
+        const words = actionWords(row.action)
+        return holdsUnlisted(row) ? joinSentences([words, tString('sync.row.holdsUnlisted')]) : words
     }
 
     function sideHeader(side: SyncSide, column: string): string {
@@ -220,7 +232,7 @@
         data-lean={glyph.lean}
         class:is-selected-row={grid.isSelected(index)}
         class:is-folder-row={row.isFolder}
-        use:tooltip={{ text: actionWords(row.action) }}
+        use:tooltip={{ text: actionTip(row) }}
     >
         <Icon name={glyph.icon} size={16} aria-hidden="true" />
         {#if row.userChanged}<span class="changed-mark" aria-hidden="true"></span>{/if}

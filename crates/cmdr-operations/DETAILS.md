@@ -2456,7 +2456,9 @@ be edited, or something can appear where the plan saw nothing.
 a link reported as a link), so a local disk and a share answer in one set of units: bytes and whole Unix seconds, the
 units the listing that built the plan gives. A field the expectation leaves `None` isn't compared (MTP has no times);
 one it names that the live entry can't answer is a mismatch, ❌ never a match. A folder is only "still a folder", for
-the reason `LocalContent::Directory` is.
+the reason `LocalContent::Directory` is; that's safe for a synchronize run's folder delete only because the run never
+deletes a folder recursively: it removes one only once it's empty (§ "Synchronize"), so a file that appeared inside
+since the review keeps it.
 
 **Decision: the check sits INSIDE the cross-volume conflict resolver, right after the policy is reduced and before any
 write.** **Why**: a clash is the only moment a landing can be destroyed, and the resolver is the last code that runs
@@ -2492,14 +2494,34 @@ re-check, and one queue row, progress stream, pause, and cancel. It writes nothi
 (per-file streaming, cancel and pause inside a file, conflict handling, the temp+rename overwrite, the volume delete's
 walk and mount wall, the OS trash's refusal vocabulary), and a second copy of any of them would drift. Copies run
 through `copy_volumes_with_progress` (for EVERY pair, both-local included: the cross-volume engine reads any volume),
-permanent deletes through `delete_volume_files_with_progress_inner`, trashes through `trash_files_with_progress` on the
-blocking pool, and a set-aside through `move_within_same_volume_with_progress`.
+permanent file deletes through `delete_volume_files_with_progress_inner`, trashes through `trash_files_with_progress` on
+the blocking pool, and a set-aside through `move_within_same_volume_with_progress`.
 
-**Order: every delete first, then copies batched per (direction, destination folder, overwrite)**, each batch ONE call
-into the copy engine, in the order each batch first appears in the plan. A type replacement is two steps, a delete of
-the old entry and a copy whose target expectation is `Absent` (what the delete leaves), so the copy never meets a
-cross-type clash, which no configured policy may resolve (`conflict::resolution_for_clash`). A held-back delete
-therefore holds back its replacement too: the empty place the copy expected isn't there.
+**Decision/Why: a run never deletes recursively.** A delete step is a FILE (or link), which goes by its route, or a
+FOLDER (`TargetExpectation::Directory`), which goes only once it's empty, through `Volume::delete_directory` whatever
+the side's route (an empty folder holds nothing to trash or set aside, and isn't journaled). Every backend refuses that
+call for a folder holding anything, by contract (`conformance::assert_delete_leaves_a_non_empty_dir_intact` runs on
+local, SMB, NFS, SFTP, WebDAV, S3, MTP, ADB, and the in-memory volume): the local kernel refuses atomically
+(`ENOTEMPTY`), WebDAV and S3 list first and refuse (`NotEmpty`, or S3's `HoldsUnlistedItems` for keys it can't address),
+MTP's manager refuses a non-empty folder, so the window there is the backend's own check-then-delete. A folder still
+holding something is reported kept (`Skipped`, `SkipReason::DirNotEmpty`), never failed, judged by the error's class or
+a listing that still finds an entry, ❌ never the message. A backend with no delete of its own (`NotSupported`) leaves
+the folder, kept (`UnverifiablePrecondition`); any other refusal fails only that item. Why: the app's plan is the files
+the person reviewed, and a recursive delete reaches what they didn't (entries the walk left out, a file that appeared
+since, a child they skipped). `crates/cmdr-sync/DETAILS.md` § "Decisions" holds the plan's half.
+
+**Order: every file delete first (in plan order), then every folder delete deepest first, then copies batched per
+(direction, destination folder, overwrite)**, each batch ONE call into the copy engine, in the order each batch first
+appears in the plan. A type replacement is its removal (the old entry's files and folders, or the old file) and copies
+whose target expectation is `Absent`, so the copy never meets a cross-type clash, which no configured policy may resolve
+(`conflict::resolution_for_clash`).
+
+**Decision/Why: a type replacement is ONE unit** (`SyncStep::{Copy, Delete}::replacement`, the replaced entry's path on
+its side). Before any delete, the run re-checks the unit's copies' sources: when none still holds (or the unit has no
+copy), every removal in it is skipped (`Drift`), since removing the old entry with nothing to put in its place is a
+delete nobody asked for. After the deletes, the run reads each unit's place once: a copy into a unit whose place isn't
+empty (a removal held back, a folder kept) is skipped as held back (`TargetChanged`) and counted in the run's
+`files_skipped`, ❌ never run into the file still there (the copy engine would fail the part on the file in its way).
 
 **The per-item re-check, right before each item acts.** A delete's item against its expectation (gone already is `Done`,
 `source_removed: true`, as `delete/already_gone.rs` answers; changed is `Skipped(TargetChanged)`). A copy's source
@@ -2545,10 +2567,12 @@ parts). A failed part ends the run with that part's error; a refused trash fails
 the completion carries `refused`.
 
 **The start's refusals are the engine's last line of defence** (the app's `cmdr-sync` guards run first): an unregistered
-volume; a root a route serves (`ReadOnlyDevice`: a zip, a repo's `.git`, a restic snapshot); a side the run writes to
-that takes no writes (`DestinationNotWritable`); a step or set-aside path that isn't plain names under its root
-(`InvalidName`, so no delete reaches outside its root); a trash on a side with no trash (`TrashNotSupported`); and the
-home folder or a folder holding it (`HomeFolder`). Each refuses the whole run before anything is queued.
+volume; roots where one is or holds the other on the same storage (the same volume, or two with a `local_path()`),
+compared by root and folded names (`DestinationInsideSource`: a mirror would delete what it just copied); a root a route
+serves (`ReadOnlyDevice`: a zip, a repo's `.git`, a restic snapshot); a side the run writes to that takes no writes
+(`DestinationNotWritable`); a step or set-aside path that isn't plain names under its root (`InvalidName`, so no delete
+reaches outside its root); a trash on a side with no trash (`TrashNotSupported`); and the home folder or a folder
+holding it (`HomeFolder`). Each refuses the whole run before anything is queued.
 
 **A retry runs the same reviewed plan, binding included** (`src/synchronize/retry.rs`), unlike a copy's retry. The
 binding is what makes a run safe at all, and it makes the retry converge: what the failed run did no longer matches its

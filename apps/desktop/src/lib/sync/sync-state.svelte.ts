@@ -388,14 +388,14 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     if (answer.ok) review = answer.value
   }
 
-  /** One row's change, through the backend's rules. */
-  async function actOn(row: SyncRow, kind: RowActionKind, skipToReset: boolean, id: string) {
+  /** One row's change, through the backend's rules, named by the comparison its id came from. */
+  async function actOn(row: SyncRow, kind: RowActionKind, skipToReset: boolean, id: string, generation: number) {
     if (kind === 'reset' || (kind === 'skip' && skipToReset)) {
-      return { taken: row.userChanged ? await syncResetAction(id, row.itemId) : null, action: null }
+      return { taken: row.userChanged ? await syncResetAction(id, generation, row.itemId) : null, action: null }
     }
     const action = kind === 'skip' ? 'skip' : actionFor(kind, row, mode)
     if (action === null || action === row.action) return { taken: null, action }
-    return { taken: await syncSetAction(id, row.itemId, action), action }
+    return { taken: await syncSetAction(id, generation, row.itemId, action), action }
   }
 
   async function act(kind: RowActionKind): Promise<RowActionOutcome> {
@@ -406,20 +406,42 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     const cursorRow = await grid.ensureRow(grid.cursorIndex)
     // Space on a skipped row puts it (and the selection with it) back to the plan.
     const skipToReset = kind === 'skip' && cursorRow?.action === 'skip' && cursorRow.userChanged
+    // Every row of one action belongs to one comparison: a row from another (the rows were
+    // rebuilt under the loop) stops it, as the backend's stale answer does.
+    let generation: number | undefined
+    let stale = false
     for (const index of indexes) {
       const row = await grid.ensureRow(index)
       if (row === undefined) continue
-      const { taken, action } = await actOn(row, kind, skipToReset, id)
+      const rowGeneration = grid.generationOf(row.itemId)
+      generation ??= rowGeneration
+      if (rowGeneration === undefined || rowGeneration !== generation) {
+        stale = true
+        break
+      }
+      const { taken, action } = await actOn(row, kind, skipToReset, id, generation)
       if (taken === null) continue
       if (taken.ok) {
         outcome.applied++
         outcome.action = action
+      } else if (taken.error.type === 'staleRows') {
+        stale = true
+        break
       } else if (outcome.refusal === null) {
         outcome.refusal =
           taken.error.type === 'actionRefused' ? refusalText(taken.error.refusal) : problemText(taken.error)
       }
     }
     if (disposed || id !== sessionId) return outcome
+    if (stale) {
+      // The comparison was redone under the loop: show the rows as they are now, and say the
+      // rest weren't changed.
+      outcome.refusal = problemText({ type: 'staleRows' })
+      notice = outcome.refusal
+      edited ||= outcome.applied > 0
+      await reread()
+      return outcome
+    }
     notice = outcome.refusal
     if (outcome.applied > 0) {
       edited = true
@@ -431,11 +453,15 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
 
   async function setExpanded(row: SyncRow, expanded: boolean): Promise<void> {
     const id = sessionId
-    if (id === null || !row.isFolder || row.expanded === expanded) return
-    const view = await syncSetExpanded(id, row.itemId, expanded)
+    const generation = grid.generationOf(row.itemId)
+    if (id === null || generation === undefined || !row.isFolder || row.expanded === expanded) return
+    const view = await syncSetExpanded(id, generation, row.itemId, expanded)
     if (disposed || id !== sessionId) return
     if (view.ok) grid.reset(view.value.totalRows)
-    else notice = problemText(view.error)
+    else {
+      notice = problemText(view.error)
+      if (view.error.type === 'staleRows') await reread()
+    }
   }
 
   /** The full path of row `index`'s entry on `side`, or `null` when that side has no file there. */
@@ -465,6 +491,11 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     try {
       const answer = await syncStart(id, initiator, progressIntervalMs())
       if (answer.ok) return answer.value
+      if (answer.error.type === 'reviewChanged') {
+        // Something the run depends on changed since this review: show the new one, not a run.
+        review = answer.error.review
+        step = 'review'
+      }
       if (answer.error.type === 'guardRefused' && review !== null) {
         review = { ...review, guards: { ...review.guards, refusals: answer.error.refusals } }
       }

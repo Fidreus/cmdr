@@ -2563,7 +2563,7 @@ export const commands = {
    *  Opens a session comparing `left` and `right` and starts walking both trees.
    *  Answers its id at once; `SyncWalkProgress` reports each side's totals, and
    *  `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
-   *  when a side can't be resolved.
+   *  when a side can't be resolved, `rootsOverlap` when one root is or holds the other.
    */
   syncOpen: (left: SyncLocation, right: SyncLocation, mode: SyncMode, options: CompareOptions) =>
     typedError<SyncOpened, SyncError>(__TAURI_INVOKE('sync_open', { left, right, mode, options })),
@@ -2587,9 +2587,14 @@ export const commands = {
   // Visible rows `fromRow..fromRow + count` of the grid (at most 500).
   syncGetRows: (sessionId: string, fromRow: number, count: number) =>
     typedError<SyncRowsPage, SyncError>(__TAURI_INVOKE('sync_get_rows', { sessionId, fromRow, count })),
-  // Opens or closes a folder row. Answers the grid's new size.
-  syncSetExpanded: (sessionId: string, itemId: number, expanded: boolean) =>
-    typedError<SyncViewChanged, SyncError>(__TAURI_INVOKE('sync_set_expanded', { sessionId, itemId, expanded })),
+  /**
+   *  Opens or closes a folder row of comparison `generation`. Answers the grid's new
+   *  size, or `staleRows` when the rows were rebuilt since.
+   */
+  syncSetExpanded: (sessionId: string, generation: number, itemId: number, expanded: boolean) =>
+    typedError<SyncViewChanged, SyncError>(
+      __TAURI_INVOKE('sync_set_expanded', { sessionId, generation, itemId, expanded }),
+    ),
   /**
    *  The show filters (`→ = ≠ ←`, duplicates, singles). Answers the grid's new size and
    *  the counts.
@@ -2597,14 +2602,17 @@ export const commands = {
   syncSetFilters: (sessionId: string, filters: SyncShowFilters) =>
     typedError<SyncViewChanged, SyncError>(__TAURI_INVOKE('sync_set_filters', { sessionId, filters })),
   /**
-   *  The person's action for a row, cascading to a folder's subtree. Answers the
-   *  visible rows to draw again, or `actionRefused` with the plan's typed reason.
+   *  The person's action for a row of comparison `generation`, cascading to a
+   *  folder's subtree. Answers the visible rows to draw again, `actionRefused` with
+   *  the plan's typed reason, or `staleRows` when the rows were rebuilt since.
    */
-  syncSetAction: (sessionId: string, itemId: number, action: PlanAction) =>
-    typedError<SyncActionChanged, SyncError>(__TAURI_INVOKE('sync_set_action', { sessionId, itemId, action })),
-  // Puts a row (and its subtree) back to the plan's action.
-  syncResetAction: (sessionId: string, itemId: number) =>
-    typedError<SyncActionChanged, SyncError>(__TAURI_INVOKE('sync_reset_action', { sessionId, itemId })),
+  syncSetAction: (sessionId: string, generation: number, itemId: number, action: PlanAction) =>
+    typedError<SyncActionChanged, SyncError>(
+      __TAURI_INVOKE('sync_set_action', { sessionId, generation, itemId, action }),
+    ),
+  // Puts a row of comparison `generation` (and its subtree) back to the plan's action.
+  syncResetAction: (sessionId: string, generation: number, itemId: number) =>
+    typedError<SyncActionChanged, SyncError>(__TAURI_INVOKE('sync_reset_action', { sessionId, generation, itemId })),
   /**
    *  New mode and options: re-walks when Subfolders or hidden files changed, else
    *  re-classifies (or only re-plans for a mode change). Waits for it, then answers
@@ -2627,8 +2635,9 @@ export const commands = {
   /**
    *  Runs the reviewed plan as one Sync operation (queue row, progress, pause,
    *  cancel), reporting progress every `progressIntervalMs` (the transfer dialogs'
-   *  setting). `guardRefused` while the guards refuse it. Copies whose source changed
-   *  since the comparison are left out, and counted.
+   *  setting). `reviewChanged` (with the new review) when anything it depends on
+   *  changed since the last `sync_summary`; `guardRefused` while the guards refuse it.
+   *  Copies whose source changed since the comparison are left out, and counted.
    */
   syncStart: (sessionId: string, initiator: Initiator, progressIntervalMs: number) =>
     typedError<SyncStartedAnswer, SyncError>(
@@ -12689,6 +12698,21 @@ export type GuardRefusal =
       type: 'readOnlyTarget'
       // The side it would write to.
       side: SyncSide
+    }
+  /**
+   *  One root is the other, or holds it, on the same storage. Refused whatever
+   *  the plan: the two sides aren't two trees.
+   */
+  | { type: 'rootsOverlap' }
+  /**
+   *  The plan holds actions its mode never takes (a delete outside a mirror, a
+   *  write to the left in an update or a mirror, a replacement where the mode
+   *  never deletes). `set_action` never makes one; this is the plan's last check.
+   */
+  | {
+      type: 'actionOutsideMode'
+      // How many rows carry one.
+      count: number
     }
   // The run writes into an archive or a snapshot.
   | {
@@ -24563,6 +24587,11 @@ export type SyncEntry = {
   mtime: number | null
   // What it is.
   kind: NodeKind
+  /**
+   *  A folder holding entries the comparison doesn't show (hidden ones, OS
+   *  junk): a run never removes it, since it holds what nobody reviewed.
+   */
+  holdsUnlisted: boolean
 }
 
 // Why a sync session command didn't answer.
@@ -24610,11 +24639,28 @@ export type SyncError =
       // Which side.
       side: SyncSide
     }
-  /**
-   *  The row id names no row of this comparison (a stale window after a
-   *  re-compare).
-   */
+  // The row id names no row of this comparison.
   | { type: 'unknownItem' }
+  /**
+   *  The row ids came from an earlier comparison (a re-compare, a re-classify,
+   *  or a mode change rebuilt the rows since): fetch the rows again.
+   */
+  | { type: 'staleRows' }
+  /**
+   *  One root is the other, or holds it, on the same storage: they aren't two
+   *  trees to compare.
+   */
+  | { type: 'rootsOverlap' }
+  /**
+   *  Something a run depends on changed since the review the person saw (a
+   *  side's trash, writability, or route, a setting, or the plan): here's the
+   *  new review, to show before starting.
+   */
+  | {
+      type: 'reviewChanged'
+      // The review as it stands now.
+      review: SyncReview
+    }
   // The plan's rules refuse that action for the row.
   | {
       type: 'actionRefused'
@@ -24705,6 +24751,11 @@ export type SyncProfile = {
 
 // A comparison ready to show: the grid's size and counts, and the plan's review.
 export type SyncReady = {
+  /**
+   *  The comparison's generation: every row-taking command names it, and one
+   *  from before a re-compare is refused as stale.
+   */
+  generation: number
   // How many rows the grid shows under the current filters and open folders.
   totalRows: number
   // How many items each show button covers.
@@ -24786,6 +24837,8 @@ export type SyncRowRange = {
 
 // One window of the grid.
 export type SyncRowsPage = {
+  // The comparison these rows' ids belong to.
+  generation: number
   // How many rows the grid shows in all.
   totalRows: number
   // The window's rows, in order.
@@ -24835,7 +24888,12 @@ export type SyncStartedAnswer = {
    *  comparison: the run copies only what the person reviewed.
    */
   changedSinceComparison: number
-  // Copies that can't land: a file onto a folder the person kept part of.
+  /**
+   *  Copies that can't land, left out with the removal that would make room: a
+   *  file onto a folder that can't be emptied whole (a row the person kept, or
+   *  entries the comparison doesn't show), or a copy under an entry of another
+   *  kind that stays.
+   */
   heldBack: number
 }
 

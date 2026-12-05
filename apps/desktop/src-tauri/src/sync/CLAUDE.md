@@ -22,6 +22,9 @@ is the write engine's `Operations::start_sync`; the IPC is `apps/desktop/src-tau
   compared with commit only when it lands.
 - **The run's sources are bound to what the person reviewed** (`steps::bind_sources`): a copy whose source changed
   since the comparison is left out and counted, ❌ never re-read and copied as it is now.
+- **A run never deletes recursively**: one step per delete row, folders only once empty; a type replacement is ONE unit
+  (`replacement`). ❌ No whole-folder delete step.
+- **Row ids carry a generation** and a start holds the run to the review shown (`StaleRows`, `ReviewChanged`).
 - **`.cmdr-sync/` at either root is the run's own** (set-aside deletes): `reserve_set_aside` plans it `Nothing` after
   every plan, ❌ never let a mirror act on it.
 - **Facts and settings are read at each review and start**, ❌ never cached at open: a share that went read-only since

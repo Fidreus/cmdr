@@ -6,7 +6,7 @@ use crate::model::{
     CompareBy, CompareOptions, ContentOutcome, NameFilter, NodeKind, PlanAction, SyncMode, SyncNode, SyncSide, Verdict,
 };
 use crate::plan::plan;
-use crate::test_trees::{d, entry, f, link, locked, row_at, tree, unreadable_root, verdicts};
+use crate::test_trees::{d, entry, f, hiding, link, locked, row_at, tree, unreadable_root, verdicts};
 
 use Verdict::{ContentPending, Differs, Equal, LeftNewer, LeftOnly, RightNewer, RightOnly, TypeConflict, Unknown};
 
@@ -246,6 +246,27 @@ fn a_type_conflict_over_anything_unseen_is_unknown_with_its_subtree() {
             // `.hidden` is left out, so replacing `plain` would delete what nobody saw.
             ("plain", Unknown),
             ("plain/p1", Unknown),
+        ])
+    );
+}
+
+#[test]
+fn a_type_conflict_whose_folder_held_entries_the_walk_left_out_is_unknown() {
+    let left = tree(vec![f("proj", 1, 1), f("deep", 1, 1)]);
+    let right = tree(vec![
+        hiding("proj", vec![f("p1", 1, 1)]),
+        d("deep", vec![hiding("inner", vec![])]),
+    ]);
+
+    let pairs = classify(&left, &right, &CompareOptions::default());
+
+    assert_eq!(
+        verdicts(&pairs, &left, &right),
+        owned(&[
+            ("proj", Unknown),
+            ("proj/p1", Unknown),
+            ("deep", Unknown),
+            ("deep/inner", Unknown),
         ])
     );
 }

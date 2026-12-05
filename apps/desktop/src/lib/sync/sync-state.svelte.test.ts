@@ -52,7 +52,10 @@ const review: SyncReview = {
   deletes: { left: 'trash', right: 'permanent' },
 }
 const counts = { leftToRight: 2, equal: 1, differs: 0, rightToLeft: 0, duplicates: 1, singles: 2, contentPending: 0 }
-const ready = (totalRows = 3): { ok: true; value: SyncReady } => ({ ok: true, value: { totalRows, counts, review } })
+const ready = (totalRows = 3): { ok: true; value: SyncReady } => ({
+  ok: true,
+  value: { generation: 4, totalRows, counts, review },
+})
 
 function row(itemId: number, patch: Partial<SyncRow> = {}): SyncRow {
   return {
@@ -62,7 +65,7 @@ function row(itemId: number, patch: Partial<SyncRow> = {}): SyncRow {
     expanded: false,
     hasChildren: false,
     name: `file_${String(itemId)}.txt`,
-    left: { name: `file_${String(itemId)}.txt`, size: 5, mtime: 1_700_000_000, kind: 'file' },
+    left: { name: `file_${String(itemId)}.txt`, size: 5, mtime: 1_700_000_000, kind: 'file', holdsUnlisted: false },
     right: null,
     verdict: 'leftOnly',
     action: 'copyToRight',
@@ -100,7 +103,10 @@ describe('createSyncState', () => {
     ipc.onSyncContentProgress.mockResolvedValue(() => {})
     ipc.syncOpen.mockResolvedValue({ ok: true, value: { sessionId: 's1' } })
     ipc.syncWaitReady.mockResolvedValue(ready())
-    ipc.syncGetRows.mockResolvedValue({ ok: true, value: { totalRows: 3, rows: [row(0), row(1), row(2)] } })
+    ipc.syncGetRows.mockResolvedValue({
+      ok: true,
+      value: { generation: 4, totalRows: 3, rows: [row(0), row(1), row(2)] },
+    })
     ipc.syncSummary.mockResolvedValue({ ok: true, value: review })
     ipc.syncCancel.mockResolvedValue({ ok: true, value: false })
     ipc.syncClose.mockResolvedValue(true)
@@ -200,8 +206,8 @@ describe('createSyncState', () => {
     tool.grid.extend(1)
     const outcome = await tool.act('skip')
     expect(ipc.syncSetAction.mock.calls).toEqual([
-      ['s1', 0, 'skip'],
-      ['s1', 1, 'skip'],
+      ['s1', 4, 0, 'skip'],
+      ['s1', 4, 1, 'skip'],
     ])
     expect(outcome).toEqual({ applied: 2, action: 'skip', refusal: null })
     expect(ipc.syncSummary).toHaveBeenCalled()
@@ -219,6 +225,36 @@ describe('createSyncState', () => {
     expect(outcome.applied).toBe(0)
     expect(outcome.refusal).toBe('This mode never changes the left folder.')
     expect(tool.notice).toBe('This mode never changes the left folder.')
+  })
+
+  it('stops a change to several rows on a stale answer, rereads the rows, and says why', async () => {
+    ipc.syncSetAction.mockResolvedValue({ ok: false, error: { type: 'staleRows' } })
+    ipc.syncSetFilters.mockResolvedValue({ ok: true, value: { totalRows: 3, counts } })
+    const tool = make({ mode: 'bothWays' })
+    await tool.open()
+    tool.grid.setCursor(0)
+    tool.grid.extend(1)
+    tool.grid.extend(1)
+    const outcome = await tool.act('skip')
+    expect(ipc.syncSetAction.mock.calls).toEqual([['s1', 4, 0, 'skip']])
+    expect(outcome.applied).toBe(0)
+    expect(tool.notice).toBe(
+      'The list changed while that was being applied, so Cmdr stopped there. Check the rows and try again.',
+    )
+    expect(ipc.syncSetFilters).toHaveBeenCalled()
+    expect(ipc.syncSummary).toHaveBeenCalled()
+  })
+
+  it('shows the new review instead of starting when it changed since it was shown', async () => {
+    const changed: SyncReview = { ...review, deletes: { left: 'trash', right: 'keepInDatedFolder' } }
+    ipc.syncStart.mockResolvedValue({ ok: false, error: { type: 'reviewChanged', review: changed } })
+    const tool = make({ mode: 'mirrorRight' })
+    await tool.open()
+    await tool.goToReview()
+    expect(await tool.start()).toBeNull()
+    expect(tool.step).toBe('review')
+    expect(tool.review).toEqual(changed)
+    expect(tool.notice).toContain('Something changed since you opened this review')
   })
 
   it('deletes on the side that has the entry, and on the right in a mirror', () => {
@@ -297,19 +333,20 @@ describe('createSyncState', () => {
     ipc.syncGetRows.mockResolvedValue({
       ok: true,
       value: {
+        generation: 4,
         totalRows: 3,
         rows: [
           row(0, {
             isFolder: true,
             name: 'docs',
-            left: { name: 'docs', size: null, mtime: null, kind: 'dir' },
-            right: { name: 'Docs', size: null, mtime: null, kind: 'dir' },
+            left: { name: 'docs', size: null, mtime: null, kind: 'dir', holdsUnlisted: false },
+            right: { name: 'Docs', size: null, mtime: null, kind: 'dir', holdsUnlisted: false },
           }),
           row(1, {
             depth: 1,
             name: 'a.txt',
-            left: { name: 'a.txt', size: 1, mtime: 1, kind: 'file' },
-            right: { name: 'A.txt', size: 1, mtime: 1, kind: 'file' },
+            left: { name: 'a.txt', size: 1, mtime: 1, kind: 'file', holdsUnlisted: false },
+            right: { name: 'A.txt', size: 1, mtime: 1, kind: 'file', holdsUnlisted: false },
           }),
           row(2, { depth: 0 }),
         ],

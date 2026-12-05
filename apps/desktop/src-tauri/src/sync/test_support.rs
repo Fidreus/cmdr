@@ -6,11 +6,11 @@ use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
-use cmdr_sync::model::{CompareOptions, SyncMode, SyncSide};
+use cmdr_sync::model::{CompareOptions, SyncMode};
 use cmdr_sync::profiles::SyncLocation;
 
 use super::error::SyncError;
-use super::session::{Emit, SyncSessions, resolve_side};
+use super::session::{Emit, SyncSessions, resolve_sides};
 use super::wire::{SyncEvent, SyncReady};
 use crate::ignore_poison::IgnorePoison;
 use crate::settings::SyncSettings;
@@ -121,12 +121,7 @@ pub(crate) async fn opened(
     options: CompareOptions,
 ) -> (String, Result<SyncReady, SyncError>) {
     let heard = Arc::new(Heard::default());
-    let left = resolve_side(&left, SyncSide::Left)
-        .await
-        .expect("the left side resolves");
-    let right = resolve_side(&right, SyncSide::Right)
-        .await
-        .expect("the right side resolves");
+    let (left, right) = resolve_sides(&left, &right).await.expect("both sides resolve");
     let id = sessions.open(left, right, mode, options, heard.emit());
     let ready = sessions.wait_ready(&id, SyncSettings::default()).await;
     (id, ready)
@@ -135,4 +130,9 @@ pub(crate) async fn opened(
 /// The default options, hidden entries included where a cell asks.
 pub(crate) fn options() -> CompareOptions {
     CompareOptions::default()
+}
+
+/// The session's comparison generation, as its rows answer it.
+pub(crate) fn generation(sessions: &SyncSessions, id: &str) -> u32 {
+    sessions.rows(id, 0, 0).expect("the rows").generation
 }

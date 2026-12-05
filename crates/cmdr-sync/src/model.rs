@@ -96,7 +96,14 @@ struct Links {
     first_child: u32,
     child_count: u32,
     children: ChildState,
+    /// The walk left some of this folder's entries out of the tree (hidden ones,
+    /// OS junk, a name that isn't one plain name): the folder holds more than its
+    /// children say. Rides in `Links`' padding, so a node stays 16 bytes of links.
+    left_out: bool,
 }
+
+// `DETAILS.md` § "Memory layout" counts on it.
+const _: () = assert!(size_of::<Links>() == 16);
 
 /// A contiguous run of sibling ids: a folder's children. Iterates as [`NodeId`]s.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -167,6 +174,13 @@ impl SyncTree {
         self.links[id.index()].children
     }
 
+    /// Whether the walk left some of folder `id`'s entries out of the tree, so it
+    /// holds more than [`children`](Self::children) says: a run never removes it,
+    /// and a type conflict against it is `Unknown`.
+    pub(crate) fn left_out(&self, id: NodeId) -> bool {
+        self.links[id.index()].left_out
+    }
+
     /// How many entries the tree holds, the root included.
     pub fn node_count(&self) -> usize {
         self.nodes.len()
@@ -214,6 +228,7 @@ impl SyncTreeBuilder {
             first_child: 0,
             child_count: 0,
             children: ChildState::NotRead,
+            left_out: false,
         };
         Self {
             tree: SyncTree {
@@ -250,6 +265,7 @@ impl SyncTreeBuilder {
                 first_child: 0,
                 child_count: 0,
                 children: ChildState::NotRead,
+                left_out: false,
             });
         }
         let end = u32::try_from(self.tree.nodes.len()).map_err(|_| TreeBuildError::TooLarge)?;
@@ -265,6 +281,13 @@ impl SyncTreeBuilder {
         self.check_unlisted_folder(dir)?;
         self.tree.links[dir.index()].children = ChildState::Unreadable;
         Ok(())
+    }
+
+    /// Notes that the walk left some of folder `dir`'s entries out of the tree.
+    /// Only the host's walk (and the tests' trees) mark one.
+    #[cfg(any(cmdr_host, test))]
+    pub(crate) fn mark_left_out(&mut self, dir: NodeId) {
+        self.tree.links[dir.index()].left_out = true;
     }
 
     /// The finished tree.

@@ -13,8 +13,9 @@
 //!
 //! - `start.rs`: the start's refusals (a routed root, an unwritable side, a
 //!   step outside its root, the home folder) and the managed spawn.
-//! - `run.rs`: the admitted run: deletes, then copies batched per destination
-//!   folder, each item re-checked right before it acts.
+//! - `run.rs`: the admitted run: file deletes, then empty folders deepest
+//!   first, then copies batched per destination folder, each item re-checked
+//!   right before it acts. A run never deletes recursively.
 //! - `parts.rs`: each kind of work as an operation of its own in the journal,
 //!   which is what keeps undo's eligibility rules unchanged.
 //! - `part_sink.rs`: the sink a part's driver speaks into.
@@ -95,8 +96,18 @@ pub enum SyncStep {
         target: TargetExpectation,
         /// Its bytes, when known, for the progress bar's total.
         size_hint: Option<u64>,
+        /// The type replacement this copy lands in: the `rel_path` of the entry
+        /// of another kind it takes the place of, on the side it lands on. It
+        /// runs only once that place is empty (the unit's removal went through),
+        /// and is otherwise skipped as held back.
+        replacement: Option<String>,
     },
-    /// Take away the item at `rel_path` on `side`.
+    /// Take away the item at `rel_path` on `side`. A file (or link) goes by
+    /// `how`. A folder (`target` is [`TargetExpectation::Directory`]) is NEVER
+    /// removed recursively: it goes only once it's empty, after every file
+    /// delete and deepest first, and a folder still holding anything (a file that
+    /// appeared since the review, an entry the plan never named, a skipped
+    /// child) stays and is reported kept (`SkipReason::DirNotEmpty`).
     Delete {
         /// The side the item is on.
         side: SyncSide,
@@ -108,6 +119,11 @@ pub enum SyncStep {
         target: TargetExpectation,
         /// Its bytes, when known, for the progress bar's total.
         size_hint: Option<u64>,
+        /// The type replacement this delete makes room for (as on
+        /// [`SyncStep::Copy`]). The unit's removals and copies go together: when
+        /// no copy into it still has the source the plan saw, nothing of the
+        /// old entry is removed.
+        replacement: Option<String>,
     },
 }
 

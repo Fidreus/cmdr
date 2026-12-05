@@ -16,12 +16,16 @@
 //! - Each listing lands as ONE `SyncTreeBuilder::add_children` call; a failed one
 //!   is `mark_unreadable`, and the walk goes on. Only a root that can't be listed
 //!   ends the walk ([`WalkError::RootUnreadable`]).
-//! - A symlink is a leaf, never followed. `Descent` refuses a folder already on
-//!   the path down (Samba lists a symlink as a plain folder); a refused folder is
-//!   `Unreadable`, ❌ never empty.
+//! - A symlink is a leaf, never followed. Where listings don't mark links (Samba
+//!   lists a Unix symlink as the folder it points to), a stat asks about each
+//!   folder before the walk enters it, and one it calls a link is `Unreadable`;
+//!   `Descent` refuses a folder already on the path down. A refused folder is
+//!   `Unreadable`, ❌ never empty, so no run acts inside it.
 //! - OS junk and `._` sidecars stay out (`OsJunkFiles::Skip`), and hidden entries
 //!   unless `CompareOptions::include_hidden`; Subfolders off reads only the two
-//!   roots and leaves their folders `NotRead`.
+//!   roots and leaves their folders `NotRead`. A folder that lost an entry to
+//!   either rule is marked (`SyncTree::left_out`): it holds more than its rows, so
+//!   a run never removes it and a type conflict against it is `Unknown`.
 //! - Reads only entries' names, kinds, sizes, and modification times: a
 //!   `SyncNode`, ❌ never a `FileEntry` per node.
 //!
@@ -146,6 +150,9 @@ struct Pending {
     id: NodeId,
     path: AppPathBuf,
     descent: Descent<FileId>,
+    /// The listing that showed this folder may show a link as one (Samba): a stat
+    /// asks before it's entered.
+    ask_kind: bool,
 }
 
 /// One side's walk in progress.
@@ -192,13 +199,18 @@ impl<'a> SideWalk<'a> {
         let listed = tokio::select! {
             biased;
             () = reads.cancel.cancelled() => return Err(WalkError::Cancelled),
-            listed = list_folder(&self.volume, self.root.clone(), reads) => listed,
+            listed = list_folder(&self.volume, self.root.clone(), false, reads) => listed,
         };
-        let entries = listed.map_err(|error| WalkError::RootUnreadable { side: self.side, error })?;
+        let entries = match listed.map_err(|error| WalkError::RootUnreadable { side: self.side, error })? {
+            Listing::Entries(entries) => entries,
+            // Not asked for the root: the person picked it.
+            Listing::LinkShownAsFolder => Vec::new(),
+        };
         let root = Pending {
             id: NodeId::ROOT,
             path: self.root.clone(),
             descent: Descent::root(root_node),
+            ask_kind: false,
         };
         self.land(root, entries)?;
 
@@ -210,7 +222,7 @@ impl<'a> SideWalk<'a> {
             {
                 let volume = Arc::clone(&self.volume);
                 in_flight.push(async move {
-                    let listed = list_folder(&volume, next.path.clone(), reads).await;
+                    let listed = list_folder(&volume, next.path.clone(), next.ask_kind, reads).await;
                     (next, listed)
                 });
             }
@@ -221,7 +233,14 @@ impl<'a> SideWalk<'a> {
             };
             let Some((folder, listed)) = landed else { break };
             match listed {
-                Ok(entries) => self.land(folder, entries)?,
+                Ok(Listing::Entries(entries)) => self.land(folder, entries)?,
+                Ok(Listing::LinkShownAsFolder) => {
+                    log::debug!(
+                        "sync walk: {} is a link its listing showed as a folder; not entering it",
+                        LogPrivate::dir_path(folder.path.as_str())
+                    );
+                    self.unreadable(folder.id);
+                }
                 Err(error) => {
                     log::debug!(
                         "sync walk: can't list {}: {}",
@@ -244,8 +263,12 @@ impl<'a> SideWalk<'a> {
         let mut nodes = Vec::with_capacity(entries.len());
         // (position among `nodes`, the folder's path, its node as listed)
         let mut subfolders = Vec::new();
+        let mut left_out = false;
         for entry in entries {
-            let Some(name) = self.kept_name(&entry) else { continue };
+            let Some(name) = self.kept_name(&entry) else {
+                left_out = true;
+                continue;
+            };
             let (node, listed_node) = sync_node(entry);
             match node.kind {
                 NodeKind::Dir => {
@@ -262,7 +285,12 @@ impl<'a> SideWalk<'a> {
             nodes.push(node);
         }
         let ids = match self.builder.add_children(folder.id, nodes) {
-            Ok(ids) => ids,
+            Ok(ids) => {
+                if left_out {
+                    self.builder.mark_left_out(folder.id);
+                }
+                ids
+            }
             Err(TreeBuildError::TooLarge) => return Err(WalkError::TooLarge(self.side)),
             // A folder is queued once and lands once, so this is a walk bug;
             // logged rather than panicking mid-walk.
@@ -287,7 +315,12 @@ impl<'a> SideWalk<'a> {
             };
             let path = name.and_then(|name| folder.path.join(&name).ok());
             match (descent, path) {
-                (Ok(descent), Some(path)) => self.queue.push_back(Pending { id, path, descent }),
+                (Ok(descent), Some(path)) => self.queue.push_back(Pending {
+                    id,
+                    path,
+                    descent,
+                    ask_kind: !marks_links,
+                }),
                 (Err(refusal), _) => {
                     log::debug!(
                         "sync walk: not entering a folder in {} ({refusal:?})",
@@ -365,8 +398,20 @@ fn sync_node(entry: FileEntry) -> (SyncNode, Option<cmdr_fs::entry::ListedNode>)
     (node, entry.node_id)
 }
 
+/// What reading one folder found.
+enum Listing {
+    /// Its entries.
+    Entries(Vec<FileEntry>),
+    /// A stat says the folder row is a link: Samba lists a Unix symlink as the
+    /// folder it points to. The walk never enters one, so no run acts through it.
+    LinkShownAsFolder,
+}
+
 /// Lists `path` in its own task on the host's runtime, giving up once it has gone
-/// `reads.stall_limit` without an answer or a progress tick.
+/// `reads.stall_limit` without an answer or a progress tick. With `ask_kind`
+/// (a backend whose listings don't mark links), a stat asks first whether the
+/// folder row is really a link, as a delete walker does before it descends
+/// (`BackendKind::listings_mark_links`).
 ///
 /// ❌ Never a timeout around the listing future itself: giving up drops only the
 /// join handle, which DETACHES the task, and `cancel` asks it to stop at its next
@@ -375,8 +420,9 @@ fn sync_node(entry: FileEntry) -> (SyncNode, Option<cmdr_fs::entry::ListedNode>)
 async fn list_folder(
     volume: &Arc<dyn Volume>,
     path: AppPathBuf,
+    ask_kind: bool,
     reads: &Reads<'_>,
-) -> Result<Vec<FileEntry>, VolumeError> {
+) -> Result<Listing, VolumeError> {
     let ticks = Arc::new(AtomicU64::new(0));
     let token = reads.cancel.child_token();
     let listing = reads.runtime.spawn({
@@ -384,12 +430,16 @@ async fn list_folder(
         let ticks = Arc::clone(&ticks);
         let token = token.clone();
         async move {
+            if ask_kind && volume.entry_kind(&path).await? == EntryKind::Symlink {
+                return Ok(Listing::LinkShownAsFolder);
+            }
             let tick = |_: ListingProgress| {
                 ticks.fetch_add(1, Ordering::Relaxed);
             };
             volume
                 .list_directory_with_cancel(&path, Some(&tick), Some(&token))
                 .await
+                .map(Listing::Entries)
         }
     });
     match finish_unless_stalled(listing, &ticks, reads.stall_limit).await {

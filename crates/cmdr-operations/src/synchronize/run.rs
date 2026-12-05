@@ -1,10 +1,14 @@
 //! The admitted run: deletes, then copies, each item re-checked right before it
 //! acts.
 //!
-//! **Order.** Every delete runs before any copy, so a type replacement (a folder
-//! where the plan copies a file, or the reverse) is a delete of the old entry
-//! and then a copy into the empty place: the copy never meets a cross-type
-//! clash, which no configured policy may resolve (`conflict::resolution_for_clash`).
+//! **Order.** Every file delete runs first, then every folder delete, deepest
+//! first, each folder only once it's empty (❌ never recursive), then the copies.
+//! So a type replacement (a folder where the plan copies a file, or the reverse)
+//! is the removal of the old entry and then a copy into the empty place: the copy
+//! never meets a cross-type clash, which no configured policy may resolve
+//! (`conflict::resolution_for_clash`). A replacement is ONE unit: its removal
+//! goes only when one of its copies still has its reviewed source, and its copies
+//! only once the place is empty (else they're skipped as held back).
 //! Copies then run batched per (direction, destination folder, overwrite), each
 //! batch ONE call into the cross-volume copy engine, so streaming, conflict
 //! handling, and the temp+rename overwrite are the engine's own.
@@ -23,6 +27,7 @@
 //! and stops inside itself. A failed part ends the run with that part's error;
 //! a refused trash fails only its item, as a trash batch does.
 
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -71,9 +76,19 @@ pub(super) struct DeleteItem {
     pub(super) via: DeleteVia,
     pub(super) target: TargetExpectation,
     pub(super) size: u64,
+    /// The replaced entry this delete makes room for, if it's part of a type
+    /// replacement.
+    pub(super) replacement: Option<AppPathBuf>,
+    /// How many names below its root: folders go deepest first.
+    pub(super) depth: usize,
 }
 
 impl DeleteItem {
+    /// A folder: removed only once it's empty, never recursively.
+    fn is_folder(&self) -> bool {
+        self.target == TargetExpectation::Directory
+    }
+
     pub(super) fn part_kind(&self) -> PartKind {
         match self.via {
             DeleteVia::Trash => PartKind::Trash(self.side),
@@ -108,6 +123,19 @@ pub(super) struct CopyItem {
     pub(super) fingerprint: SourceFingerprint,
     pub(super) target: TargetExpectation,
     pub(super) size: u64,
+    /// The replaced entry's place this copy lands in, if it's part of a type
+    /// replacement: it runs only once that place is empty.
+    pub(super) replacement: Option<AppPathBuf>,
+}
+
+impl CopyItem {
+    /// Whether its source is still what the plan saw (its fingerprint, in the
+    /// namespace the fingerprint names).
+    async fn source_holds(&self, volume: &dyn Volume) -> bool {
+        self.fingerprint
+            .still_holds_on(volume, &engine_path(&self.source))
+            .await
+    }
 }
 
 /// Everything an admitted run owns.
@@ -247,19 +275,39 @@ impl Runner {
             WriteOperationPhase::Deleting
         };
         self.tick(first_phase);
+        // A replacement is one unit: when none of its copies still has the source
+        // the plan saw, nothing of the old entry goes.
+        let held = match self.replacements_held_back(plan).await {
+            Some(held) => held,
+            None => return Ending::Cancelled,
+        };
         for item in &plan.deletes {
             if self.state.stop_or_park_async().await {
                 return Ending::Cancelled;
+            }
+            if item.replacement.as_ref().is_some_and(|unit| held.contains(unit)) {
+                self.settle_unrun(
+                    &item.path,
+                    SourceItemOutcome::Skipped,
+                    false,
+                    Some(SkipReason::Drift),
+                    item.size,
+                    phase_of(item),
+                );
+                continue;
             }
             if let Some(ending) = self.delete(item).await {
                 return ending;
             }
         }
+        // Which replaced places the deletes left empty, read once before any copy
+        // lands in one.
+        let cleared = self.replacements_cleared(plan).await;
         for batch in &plan.batches {
             if self.state.stop_or_park_async().await {
                 return Ending::Cancelled;
             }
-            if let Some(ending) = self.copy(batch).await {
+            if let Some(ending) = self.copy(batch, &cleared).await {
                 return ending;
             }
         }
@@ -351,10 +399,7 @@ impl Runner {
 
     /// One delete step: re-check, then take the item away through its part.
     async fn delete(&mut self, item: &DeleteItem) -> Option<Ending> {
-        let phase = match item.via {
-            DeleteVia::Trash => WriteOperationPhase::Trashing,
-            DeleteVia::Permanent | DeleteVia::Aside { .. } => WriteOperationPhase::Deleting,
-        };
+        let phase = phase_of(item);
         let volume = Arc::clone(self.volume(item.side));
         match TargetExpectation::read(&*volume, &item.path).await {
             Err(_) => {
@@ -385,6 +430,10 @@ impl Runner {
                 return None;
             }
             Ok(_) => {}
+        }
+        if item.is_folder() {
+            self.remove_empty_folder(&volume, item, phase).await;
+            return None;
         }
 
         let kind = item.part_kind();
@@ -514,7 +563,7 @@ impl Runner {
     }
 
     /// One copy batch: re-check each item, then one call into the copy engine.
-    async fn copy(&mut self, batch: &CopyBatch) -> Option<Ending> {
+    async fn copy(&mut self, batch: &CopyBatch, cleared: &HashSet<AppPathBuf>) -> Option<Ending> {
         let phase = WriteOperationPhase::Copying;
         let source_volume = Arc::clone(self.volume(batch.from));
         let dest_volume = Arc::clone(self.volume(batch.from.other()));
@@ -523,11 +572,7 @@ impl Runner {
             if self.state.stop_or_park_async().await {
                 return Some(Ending::Cancelled);
             }
-            if !item
-                .fingerprint
-                .still_holds_on(&*source_volume, &engine_path(&item.source))
-                .await
-            {
+            if !item.source_holds(&*source_volume).await {
                 // "Changed" and "gone" read differently: `source_removed` says which.
                 let gone = !source_volume.exists(&item.source).await;
                 self.settle_unrun(
@@ -535,6 +580,18 @@ impl Runner {
                     SourceItemOutcome::Skipped,
                     gone,
                     Some(SkipReason::Drift),
+                    item.size,
+                    phase,
+                );
+                continue;
+            }
+            // Part of a replacement whose old entry is still there: held back.
+            if item.replacement.as_ref().is_some_and(|unit| !cleared.contains(unit)) {
+                self.settle_unrun(
+                    &item.source,
+                    SourceItemOutcome::Skipped,
+                    false,
+                    Some(SkipReason::TargetChanged),
                     item.size,
                     phase,
                 );
@@ -633,6 +690,17 @@ impl Runner {
             Err(failure) if matches!(failure.error, WriteOperationError::Cancelled { .. }) => Some(Ending::Cancelled),
             Err(failure) => Some(Ending::Failed(failure.error)),
         }
+    }
+}
+
+#[path = "run_removal.rs"]
+mod removal;
+
+/// The phase a delete reports under.
+fn phase_of(item: &DeleteItem) -> WriteOperationPhase {
+    match item.via {
+        DeleteVia::Trash => WriteOperationPhase::Trashing,
+        DeleteVia::Permanent | DeleteVia::Aside { .. } => WriteOperationPhase::Deleting,
     }
 }
 

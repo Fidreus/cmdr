@@ -15,7 +15,7 @@ use crate::model::{
     CompareOptions, ItemId, NodeId, NodeKind, PlanAction, SyncMode, SyncNode, SyncPairs, SyncTree, SyncTreeBuilder,
     Verdict,
 };
-use crate::plan::{acts_whole, plan};
+use crate::plan::{plan, set_action};
 
 /// One side's entries as a model the simulator can change.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,18 +140,40 @@ fn get<'a>(model: &'a Model, path: &[String]) -> Option<&'a Model> {
     get(children.get(first)?, rest)
 }
 
-/// Runs a plan on the two models the way the write engine would: per row in order,
-/// a folder copy creating the folder, a folder delete only when it acts whole.
+/// Runs a plan on the two models the way the write engine would: every file
+/// delete, then every folder delete deepest first and only once it's empty (a sync
+/// never deletes recursively), then the copies in row order, a folder copy creating
+/// the folder and a copy onto another kind landing only where the place is free.
 fn run(pairs: &SyncPairs, left: &mut Model, right: &mut Model) {
     let (left_tree, right_tree) = (build(left), build(right));
     let paths = paths(pairs, &left_tree, &right_tree);
+    // A delete, and a copy onto an entry of another kind (it goes first).
+    let replaced = |row: &crate::model::SyncItem| row.verdict == Verdict::TypeConflict;
+    let deleted = |id: ItemId, row: &crate::model::SyncItem| match row.action {
+        PlanAction::DeleteRight => row.right.map(|n| (1, right_tree.node(n).kind, id)),
+        PlanAction::DeleteLeft => row.left.map(|n| (0, left_tree.node(n).kind, id)),
+        PlanAction::CopyToRight if replaced(row) => row.right.map(|n| (1, right_tree.node(n).kind, id)),
+        PlanAction::CopyToLeft if replaced(row) => row.left.map(|n| (0, left_tree.node(n).kind, id)),
+        _ => None,
+    };
+    let deletes: Vec<(usize, NodeKind, ItemId)> = pairs.iter().filter_map(|(id, row)| deleted(id, row)).collect();
+    for &(side, kind, id) in &deletes {
+        if kind != NodeKind::Dir {
+            let model = if side == 0 { &mut *left } else { &mut *right };
+            remove(model, &paths[id.index()][side]);
+        }
+    }
+    for &(side, kind, id) in deletes.iter().rev() {
+        if kind == NodeKind::Dir {
+            let model = if side == 0 { &mut *left } else { &mut *right };
+            remove_if_empty(model, &paths[id.index()][side]);
+        }
+    }
     for (id, row) in pairs.iter() {
         let [left_path, right_path] = &paths[id.index()];
         match row.action {
             PlanAction::CopyToRight => copy(left, left_path, right, right_path),
             PlanAction::CopyToLeft => copy(right, right_path, left, left_path),
-            PlanAction::DeleteRight if acts_whole(pairs, &left_tree, &right_tree, id) => remove(right, right_path),
-            PlanAction::DeleteLeft if acts_whole(pairs, &left_tree, &right_tree, id) => remove(left, left_path),
             _ => {}
         }
     }
@@ -165,15 +187,27 @@ fn copy(from: &Model, from_path: &[String], to: &mut Model, to_path: &[String]) 
     let Some(dir) = dir_at(to, parent) else {
         return;
     };
-    let landed = match source {
-        Model::Dir { .. } if matches!(dir.get(name), Some(Model::Dir { .. })) => return,
-        Model::Dir { .. } => Model::Dir {
+    let landed = match (source, dir.get(name)) {
+        (Model::Dir { .. }, Some(Model::Dir { .. })) => return,
+        // Another kind still holds the place: the copy expected it gone.
+        (Model::Dir { .. }, Some(_)) | (_, Some(Model::Dir { .. })) => return,
+        (Model::Dir { .. }, None) => Model::Dir {
             readable: true,
             children: BTreeMap::new(),
         },
-        other => other,
+        (other, _) => other,
     };
     dir.insert(name.clone(), landed);
+}
+
+/// A non-recursive folder delete: only an empty folder goes.
+fn remove_if_empty(model: &mut Model, path: &[String]) {
+    let (name, parent) = path.split_last().expect("a row is below the root");
+    if let Some(dir) = dir_at(model, parent)
+        && matches!(dir.get(name), Some(Model::Dir { readable: true, children }) if children.is_empty())
+    {
+        dir.remove(name);
+    }
 }
 
 fn remove(model: &mut Model, path: &[String]) {
@@ -260,7 +294,7 @@ proptest! {
                 let settled = row.verdict == Verdict::Equal
                     || (row.verdict == Verdict::RightOnly
                         && row.action == PlanAction::DeleteRight
-                        && !acts_whole(&again, &left_tree, &right_tree, id));
+                        && row.right.is_some_and(|n| right_tree.node(n).kind == NodeKind::Dir));
                 prop_assert!(settled, "a mirror left {:?}", row);
             }
         }
@@ -298,4 +332,89 @@ proptest! {
         run(&planned(&left_tree, &right_tree, SyncMode::MirrorRight), &mut left_after, &mut right_after);
         prop_assert_eq!(left_after, left);
     }
+
+    #[test]
+    fn every_change_a_person_makes_keeps_to_the_modes_promise(
+        left in root(),
+        right in root(),
+        mode in prop_oneof![
+            Just(SyncMode::CompareOnly), Just(SyncMode::BothWays), Just(SyncMode::UpdateRight), Just(SyncMode::MirrorRight)
+        ],
+        changes in prop::collection::vec((any::<prop::sample::Index>(), action()), 0..12),
+    ) {
+        let (left_tree, right_tree) = (build(&left), build(&right));
+        let mut pairs = planned(&left_tree, &right_tree, mode);
+        if pairs.item_count() == 0 {
+            return Ok(());
+        }
+        for (at, action) in changes {
+            let item = pairs.iter().nth(at.index(pairs.item_count())).map(|(id, _)| id).expect("a row");
+            let before: Vec<PlanAction> = pairs.iter().map(|(_, row)| row.action).collect();
+            if set_action(&mut pairs, mode, item, action).is_err() {
+                let after: Vec<PlanAction> = pairs.iter().map(|(_, row)| row.action).collect();
+                prop_assert_eq!(before, after, "a refusal changes nothing");
+            }
+        }
+        for (id, row) in pairs.iter() {
+            let action = row.action;
+            let copies = matches!(action, PlanAction::CopyToLeft | PlanAction::CopyToRight);
+            let deletes = matches!(action, PlanAction::DeleteLeft | PlanAction::DeleteRight);
+            if mode == SyncMode::CompareOnly {
+                prop_assert!(!copies && !deletes, "{:?}", row);
+            }
+            if matches!(mode, SyncMode::BothWays | SyncMode::UpdateRight) {
+                prop_assert!(!deletes, "a delete in {:?}: {:?}", mode, row);
+                prop_assert!(!(copies && row.verdict == Verdict::TypeConflict), "a replacement in {:?}: {:?}", mode, row);
+            }
+            if matches!(mode, SyncMode::UpdateRight | SyncMode::MirrorRight) {
+                prop_assert!(!matches!(action, PlanAction::CopyToLeft | PlanAction::DeleteLeft), "{:?}", row);
+            }
+            if row.verdict == Verdict::Unknown {
+                prop_assert!(!deletes, "{:?}", row);
+            }
+            match action {
+                PlanAction::CopyToRight => prop_assert!(row.left.is_some()),
+                PlanAction::CopyToLeft => prop_assert!(row.right.is_some()),
+                PlanAction::DeleteRight => prop_assert!(row.right.is_some()),
+                PlanAction::DeleteLeft => prop_assert!(row.left.is_some()),
+                _ => {}
+            }
+            // A copy lands only where the entry of another kind above it goes.
+            if copies {
+                let (copy, delete) = if action == PlanAction::CopyToRight {
+                    (PlanAction::CopyToRight, PlanAction::DeleteRight)
+                } else {
+                    (PlanAction::CopyToLeft, PlanAction::DeleteLeft)
+                };
+                let mut next = row.parent;
+                while let Some(up) = next {
+                    let above = pairs.get(up);
+                    if above.verdict == Verdict::TypeConflict {
+                        prop_assert!(
+                            above.action == copy || above.action == delete,
+                            "{:?} lands under a conflict left as {:?}", id, above.action
+                        );
+                    }
+                    next = above.parent;
+                }
+            }
+        }
+        if mode == SyncMode::MirrorRight {
+            let (mut left_after, mut right_after) = (left.clone(), right.clone());
+            run(&pairs, &mut left_after, &mut right_after);
+            prop_assert_eq!(left_after, left, "a mirror never changes the left");
+        }
+    }
+}
+
+fn action() -> impl Strategy<Value = PlanAction> {
+    prop_oneof![
+        Just(PlanAction::Nothing),
+        Just(PlanAction::CopyToRight),
+        Just(PlanAction::CopyToLeft),
+        Just(PlanAction::DeleteLeft),
+        Just(PlanAction::DeleteRight),
+        Just(PlanAction::Skip),
+        Just(PlanAction::Undecided),
+    ]
 }

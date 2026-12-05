@@ -12,8 +12,8 @@ use cmdr_sync::plan::ActionRefusal;
 use cmdr_sync::view::SyncShowFilters;
 
 use super::error::SyncError;
-use super::session::{SyncSessions, resolve_side};
-use super::test_support::{Disk, Heard, opened, options, store};
+use super::session::{SyncSessions, resolve_side, resolve_sides};
+use super::test_support::{Disk, Heard, generation, opened, options, store};
 use super::wire::{SyncDeleteVia, SyncEvent};
 use crate::settings::{NoTrashTarget, SyncSettings};
 use crate::test_support::wait_until_async;
@@ -101,10 +101,12 @@ async fn filters_and_folders_change_what_shows() {
 
     sessions.set_filters(&id, SyncShowFilters::default()).expect("filters");
     let docs = sessions.rows(&id, 0, 1).expect("rows").rows[0].item_id;
-    let closed = sessions.set_expanded(&id, docs, false).expect("closes");
+    let closed = sessions
+        .set_expanded(&id, generation(&sessions, &id), docs, false)
+        .expect("closes");
     assert_eq!(closed.total_rows, 4);
     assert!(matches!(
-        sessions.set_expanded(&id, 999, true),
+        sessions.set_expanded(&id, generation(&sessions, &id), 999, true),
         Err(SyncError::UnknownItem)
     ));
 }
@@ -126,15 +128,24 @@ async fn an_action_change_answers_its_rows_and_a_refusal_is_typed() {
     let docs = rows[0].item_id;
     let only_right = rows.iter().find(|r| r.name == "only-right.txt").expect("a row").item_id;
 
-    let changed = sessions.set_action(&id, docs, Some(PlanAction::Skip)).expect("a skip");
+    let changed = sessions
+        .set_action(&id, generation(&sessions, &id), docs, Some(PlanAction::Skip))
+        .expect("a skip");
     assert_eq!((changed.changed.from, changed.changed.to), (0, 2));
     let a = &sessions.rows(&id, 1, 1).expect("rows").rows[0];
     assert!(a.user_changed && a.action == PlanAction::Skip);
 
-    sessions.set_action(&id, docs, None).expect("a reset");
+    sessions
+        .set_action(&id, generation(&sessions, &id), docs, None)
+        .expect("a reset");
     assert!(!sessions.rows(&id, 1, 1).expect("rows").rows[0].user_changed);
 
-    let refused = sessions.set_action(&id, only_right, Some(PlanAction::CopyToLeft));
+    let refused = sessions.set_action(
+        &id,
+        generation(&sessions, &id),
+        only_right,
+        Some(PlanAction::CopyToLeft),
+    );
     assert!(matches!(
         refused,
         Err(SyncError::ActionRefused {
@@ -482,4 +493,109 @@ async fn close_ends_a_session_and_the_oldest_makes_room() {
     sessions.close_all();
     assert_eq!(sessions.len(), 0);
     assert!(matches!(sessions.cancel(&third), Err(SyncError::SessionNotFound)));
+}
+
+#[tokio::test]
+async fn row_ids_from_before_a_re_compare_are_refused_as_stale() {
+    let (left, right) = pair().await;
+    let sessions = store();
+    let (id, ready) = opened(&sessions, left.at("/L"), right.at("/R"), SyncMode::BothWays, options()).await;
+    let ready = ready.expect("ready");
+    let page = sessions.rows(&id, 0, 10).expect("rows");
+    assert_eq!(page.generation, ready.generation);
+    let docs = page.rows[0].item_id;
+
+    // A new tolerance re-classifies: new rows, a new generation.
+    let tolerant = cmdr_sync::model::CompareOptions {
+        tolerance_secs: 5,
+        ..options()
+    };
+    sessions
+        .set_options(&id, SyncMode::BothWays, tolerant.clone(), SyncSettings::default())
+        .await
+        .expect("re-compared");
+    assert!(matches!(
+        sessions.set_action(&id, page.generation, docs, Some(PlanAction::Skip)),
+        Err(SyncError::StaleRows)
+    ));
+    assert!(matches!(
+        sessions.set_expanded(&id, page.generation, docs, false),
+        Err(SyncError::StaleRows)
+    ));
+    // A mode change re-plans the rows: a new generation too.
+    let before_mode = generation(&sessions, &id);
+    sessions
+        .set_options(&id, SyncMode::UpdateRight, tolerant, SyncSettings::default())
+        .await
+        .expect("re-planned");
+    let fresh = sessions.rows(&id, 0, 10).expect("rows");
+    assert_ne!(fresh.generation, before_mode);
+    sessions
+        .set_action(&id, fresh.generation, fresh.rows[0].item_id, Some(PlanAction::Skip))
+        .expect("a fresh id is taken");
+}
+
+#[tokio::test]
+async fn roots_where_one_holds_the_other_are_refused_at_open() {
+    let disk = Disk::new("nested");
+    disk.file("/L/inner/a", b"a", 1).await;
+    disk.dir("/L2").await;
+    for (l, r) in [("/L", "/L/inner"), ("/L/inner", "/L"), ("/L", "/l/INNER"), ("/L", "/L")] {
+        assert!(
+            matches!(
+                resolve_sides(&disk.at(l), &disk.at(r)).await,
+                Err(SyncError::RootsOverlap)
+            ),
+            "{l} and {r}"
+        );
+    }
+    assert!(resolve_sides(&disk.at("/L"), &disk.at("/L2")).await.is_ok(), "siblings");
+    let other = Disk::new("nested-other");
+    other.dir("/L/inner").await;
+    assert!(
+        resolve_sides(&disk.at("/L"), &other.at("/L/inner")).await.is_ok(),
+        "the same path on another volume"
+    );
+}
+
+#[tokio::test]
+async fn a_start_after_the_delete_route_changed_answers_the_new_review_instead() {
+    let (left, right) = pair().await;
+    let sessions = store();
+    let (id, ready) = opened(
+        &sessions,
+        left.at("/L"),
+        right.at("/R"),
+        SyncMode::MirrorRight,
+        options(),
+    )
+    .await;
+    let shown = ready.expect("ready").review;
+    assert_eq!(shown.deletes.right, SyncDeleteVia::Permanent);
+    // The setting for a side with no trash changed since the review was shown.
+    let keep = SyncSettings {
+        no_trash_target: NoTrashTarget::KeepInDatedFolder,
+        max_removal_percent: 100,
+    };
+    let events: Arc<dyn cmdr_operations::OperationEventSink> =
+        Arc::new(cmdr_operations::testing::CollectorEventSink::new());
+    let start = || {
+        sessions.start(
+            &id,
+            keep,
+            crate::operations_host::app_engine(),
+            Arc::clone(&events),
+            cmdr_operation_log::types::Initiator::User,
+            100,
+        )
+    };
+    match start().await {
+        Err(SyncError::ReviewChanged { review }) => {
+            assert_eq!(review.deletes.right, SyncDeleteVia::KeepInDatedFolder);
+        }
+        other => panic!("expected the new review, got {other:?}"),
+    }
+    assert!(right.has("/R/only-right.txt").await, "nothing ran");
+    // Shown now: the start goes ahead.
+    start().await.expect("the run starts");
 }

@@ -16,7 +16,7 @@ use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::file_identity::FileId;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
-    BackendKind, InMemoryVolume, ListingProgress, StreamLength, Volume, VolumeError, VolumeReadStream,
+    BackendKind, EntryKind, InMemoryVolume, ListingProgress, StreamLength, Volume, VolumeError, VolumeReadStream,
 };
 use tokio_util::sync::CancellationToken;
 
@@ -45,6 +45,7 @@ pub(crate) struct Seen {
     pub(crate) most_listings_in_flight: AtomicUsize,
     pub(crate) chunks_read: AtomicUsize,
     pub(crate) streams_released: AtomicUsize,
+    pub(crate) kind_asks: AtomicUsize,
 }
 
 pub(crate) struct ScriptedVolume {
@@ -60,6 +61,9 @@ pub(crate) struct ScriptedVolume {
     /// shows as a plain folder).
     aliases: Vec<(String, String)>,
     reads: HashMap<String, ReadScript>,
+    /// Paths a stat reports as a link (Samba 4.23+ stats a Unix symlink as one,
+    /// while its listing still shows the folder it points to).
+    stat_links: HashSet<String>,
     nodes: Mutex<HashMap<String, u64>>,
     pub(crate) seen: Arc<Seen>,
 }
@@ -77,6 +81,7 @@ impl ScriptedVolume {
             silent_lists: HashSet::new(),
             aliases: Vec::new(),
             reads: HashMap::new(),
+            stat_links: HashSet::new(),
             nodes: Mutex::new(HashMap::new()),
             seen: Arc::new(Seen::default()),
         }
@@ -123,6 +128,12 @@ impl ScriptedVolume {
     /// The folder row at `at` lists as `target`'s folder, its node `target`'s.
     pub(crate) fn alias(mut self, at: &str, target: &str) -> Self {
         self.aliases.push((at.to_owned(), target.to_owned()));
+        self
+    }
+
+    /// A stat of `at` reports a link.
+    pub(crate) fn stat_says_link(mut self, at: &str) -> Self {
+        self.stat_links.insert(at.to_owned());
         self
     }
 
@@ -248,6 +259,19 @@ impl Volume for ScriptedVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         self.inner.get_metadata(path)
+    }
+
+    fn entry_kind<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<EntryKind, VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            self.seen.kind_asks.fetch_add(1, Ordering::SeqCst);
+            if self.stat_links.contains(path.as_str()) {
+                return Ok(EntryKind::Symlink);
+            }
+            self.inner.get_metadata(path).await.map(|entry| EntryKind::of(&entry))
+        })
     }
 
     fn reached_node<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<FileId>> + Send + 'a>> {

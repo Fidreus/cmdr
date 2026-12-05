@@ -358,12 +358,17 @@ impl Classifier<'_> {
             .into_iter()
             .map(|(li, ri)| (li.map(|i| left_ids[i]), ri.map(|i| right_ids[i])))
             .collect();
+        // A folder holding entries the walk left out holds more than its rows: a
+        // conflict over it can't be replaced as a whole.
+        let left_out = |tree: &SyncTree, node: Option<NodeId>| {
+            node.is_some_and(|id| tree.node(id).kind == NodeKind::Dir && tree.left_out(id))
+        };
         Frame {
             owner,
             pairs,
             next: 0,
             unknown,
-            incomplete: false,
+            incomplete: left_out(self.left, l) || left_out(self.right, r),
         }
     }
 

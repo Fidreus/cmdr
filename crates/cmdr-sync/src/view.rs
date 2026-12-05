@@ -97,6 +97,9 @@ pub struct SyncEntry {
     pub mtime: Option<u64>,
     /// What it is.
     pub kind: NodeKind,
+    /// A folder holding entries the comparison doesn't show (hidden ones, OS
+    /// junk): a run never removes it, since it holds what nobody reviewed.
+    pub holds_unlisted: bool,
 }
 
 /// One row of the grid, everything the dialog draws for it.
@@ -370,13 +373,14 @@ impl SyncView {
     }
 }
 
-fn entry(tree: &SyncTree, node: NodeId) -> SyncEntry {
-    let node = tree.node(node);
+fn entry(tree: &SyncTree, id: NodeId) -> SyncEntry {
+    let node = tree.node(id);
     SyncEntry {
         name: node.name.clone(),
         size: node.size,
         mtime: node.mtime,
         kind: node.kind,
+        holds_unlisted: node.kind == NodeKind::Dir && tree.left_out(id),
     }
 }
 

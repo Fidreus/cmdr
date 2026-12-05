@@ -13,8 +13,9 @@ diffs, and keeping old versions.
 3. **Plan** (`plan.rs`): the `SyncMode` gives each row its `default_action`; the user's changes set `action`.
 4. **Guard** (`guards.rs`): the plan and each side's `SideFacts` give a `GuardOutcome`. Refusals stop the run; warnings
    are groups in the confirmation.
-5. **Run**: the write engine's compound `Sync` operation takes the plan, deletes and type replacements first, then
-   copies, re-checking each source and target just before it acts.
+5. **Run**: the write engine's compound `Sync` operation takes the plan: file deletes, then folders only once empty
+   (deepest first), then copies, re-checking each source and target just before it acts. A run never deletes recursively
+   (§ "Decisions").
 
 Changing `subfolders` or `include_hidden` re-walks; every other option re-classifies the trees in hand, and changing the
 mode only re-plans. The contract each step keeps is its module's doc comment, the one place it's written.
@@ -24,8 +25,8 @@ mode only re-plans. The contract each step keeps is its module's doc comment, th
 A sync can hold two trees of 1M+ entries each, plus a row per pair, for as long as the dialog is open.
 
 - **`SyncTree`** is two parallel `Vec`s: the `SyncNode`s (name, kind, size, time; 64 bytes plus the name) and their
-  links (parent, first child, child count, `ChildState`; 16 bytes). A parallel `Vec` rather than one struct, so
-  `node(id)` hands out a plain `&SyncNode`.
+  links (parent, first child, child count, `ChildState`, and the `left_out` flag in the padding; 16 bytes, which a
+  `const` assertion holds). A parallel `Vec` rather than one struct, so `node(id)` hands out a plain `&SyncNode`.
 - **A folder's children are one contiguous id run** (`NodeRange`), so a node needs no child list of its own and
   `children()` allocates nothing. The price: a folder's listing lands in ONE `add_children` call, and a second is
   refused (`TreeBuildError::AlreadyListed`). Concurrent listings each land as one call, in any order, on one builder.
@@ -43,6 +44,16 @@ Rejected: a `FileEntry` per node (hundreds of bytes each, and fields a compariso
 
 ## Decisions
 
+- **Decision/Why: a run never deletes recursively.** It deletes only the files (and symlinks) the person reviewed, each
+  re-checked against its own expectation right before, then removes folders bottom-up and only when empty (a
+  non-recursive delete). A folder still holding anything stays and is reported kept, not failed: hidden entries or OS
+  junk the walk left out, a file that appeared after the review, a skipped child, a changed file the run left. A type
+  replacement follows the same rule: the folder side goes by it, and the copy runs only if the place is then actually
+  empty. Why: every recursive delete acts on entries nobody reviewed (the walk's exclusions never reach the tree, and
+  the world moves between review and run), and "empty, so it goes" is the one folder delete that can't take one. So
+  `plan::acts_whole` never answers for a delete; it still decides a COPY (a whole-folder copy of a reviewed one-sided
+  tree only adds, since the copy engine merges and never deletes), and refuses one over a folder that left entries out.
+  The run's half: `crates/cmdr-operations/DETAILS.md` § "Synchronize".
 - **Its own crate**, not a module of `cmdr-listing`: ⇧F2 needs only the classification, and the walk, content
   comparison, and profiles aren't a pane listing's concern. `cmdr-listing` depends on this crate, not the reverse.
 - **Only wire types derive serde and specta**: `NodeKind`, the options, `SyncSide`, `Verdict`, `SyncMode`, `PlanAction`,
@@ -76,7 +87,8 @@ oracle pins them.
   refused) is `Unknown`, and so is every row under it, from whichever side was read. ❌ Never `LeftOnly` / `RightOnly`:
   those plan a mirror's deletes against files nobody saw.
 - **A type conflict whose folder side holds anything unseen** (an unread folder, an entry the filter or `include_hidden`
-  left out) **is `Unknown`, with its subtree.** Replacing it deletes the whole folder; there's no partial replace.
+  left out, or a folder the walk marked `left_out`) **is `Unknown`, with its subtree.** Replacing it would need the
+  whole folder gone, which a run only does when it's empty.
 - **Hidden** is a leading dot (`cmdr_fs::entry::is_hidden_by_name`), and a hidden folder leaves with its subtree. The
   walk already drops hidden entries (§ "The walk", which also sees macOS's flag); classify repeats the dot rule so its
   answer never depends on how the tree was walked.
@@ -90,33 +102,45 @@ oracle pins them.
 ## Planning a folder
 
 `plan.rs`. What each mode writes: compare-only nothing; both ways copies either way; update copies left to right; mirror
-copies left to right and deletes on the right. `set_action` holds the user to the same: ❌ no delete outside a mirror (a
-type-conflict copy counts as one, since it replaces the other entry), ❌ nothing written to the left in update or
-mirror, ❌ no delete of an `Unknown` row. A row the user changed is `action != default_action`; setting a row to its
-default resets its subtree too.
+copies left to right and deletes on the right. EVERY row change keeps to it (`plan::allowed`): the user's own, each row
+a cascade reaches, and each folder a copy pulls along. ❌ No delete outside a mirror (a type-conflict copy counts as
+one, since it replaces the other entry), ❌ nothing written to the left in update or mirror, ❌ no delete of an
+`Unknown` row. `guards::check` holds the whole plan to the same rule (`ActionOutsideMode`), and the app's step builder
+checks it once more, so a plan that slipped past `set_action` never reaches the engine. A row the user changed is
+`action != default_action`; setting a row to its default resets its subtree too.
 
 - **A folder row's action is the folder's intent, and its rows carry the rest.** Setting it cascades down, row by row
-  where the action applies: a copy to rows with an entry to copy, a delete to rows with an entry there, a skip to rows
-  the plan acts on. `Unknown` rows keep theirs, and equal rows keep `Nothing`.
+  where the action applies AND the mode allows it: a copy to rows with an entry to copy, a delete to rows with an entry
+  there, a skip to rows the plan acts on. `Unknown` rows keep theirs, and equal rows keep `Nothing`. A cascading copy
+  that meets a type conflict the mode can't replace (update, both ways) leaves it and everything under it as they were:
+  nothing can land under an entry of another kind that stays.
 - **A copy pulls its folders along**: copying a file into a one-sided (or type-conflicting) folder sets that folder's
-  copy too, so the copy has somewhere to land.
-- **Whole or partial is derived, not stored** (`acts_whole`). A folder row acts as ONE recursive copy or delete only
-  when the target has nothing there (or holds another kind), every row below carries the same action, and those rows
-  cover every entry the tree holds under it. Otherwise the run acts per row: a copy creates the folder and copies its
-  rows; a delete deletes its rows and leaves the folder standing. So a skipped child keeps its folder, and a file the
-  filter left out never rides along with a folder delete. Deriving it keeps `SyncItem` at 16 bytes and leaves no second
+  copy too, so the copy has somewhere to land. A pull that would replace an entry of another kind outside a mirror
+  refuses the copy (`ModeNeverDeletes`) before anything changes.
+- **Whole or partial is derived, not stored** (`acts_whole`), and only for a COPY. A folder row copies as ONE recursive
+  item only when the target has nothing there (or holds another kind), every row below carries the same action, and
+  those rows cover every entry the tree holds under it, with no folder in there marked `left_out`. Otherwise the run
+  creates the folder and copies its rows. A delete is always per row: files by their route, folders only once empty (the
+  first Decision), so a skipped child keeps its folder. Deriving it keeps `SyncItem` at 16 bytes and leaves no second
   state to fall out of step with the rows.
 - **A type conflict's subtree follows it**: in a mirror the copy replaces the right entry, so the right folder's rows
   delete and the left folder's rows copy; where the mode leaves the conflict (`Undecided`, `Skip`), its subtree takes
-  that action, since nothing can land under a name the other side's entry holds.
+  that action, since nothing can land under a name the other side's entry holds. The run treats a replacement as ONE
+  unit (`apps/desktop/src-tauri/src/sync/DETAILS.md` § "From plan to run").
 - **Unknown and pending rows never get a copy or delete by default**: `Skip` in a mirror, `Undecided` in the two-way
   modes. `apply_content` re-plans a settled row (keeping the user's change).
-- **Known limit**: the walk's own exclusions (hidden entries, OS junk) never reach the tree, so a whole delete or a type
-  replacement takes them with the folder, as F8 on it would. Junk going with its folder is intended.
+- **The walk's own exclusions** (hidden entries, OS junk) never reach the tree; the folder that held one is marked
+  `left_out`, so no copy of it is whole, a type conflict against it is `Unknown`, the grid says it holds more
+  (`SyncEntry::holds_unlisted`), and a run keeps it (it's never empty).
 
 ## Guards
 
 The plan's checks, before the confirmation (each refusal and warning is documented on its variant in `guards.rs`):
+
+- Roots that overlap (`RootsOverlap`): one is the other or holds it on the same storage. The host answers it
+  (`SideFacts::overlaps_other_root`); the app's open (`facts::roots_overlap`) and the engine's start refuse by the same
+  rule.
+- A plan holding an action its mode never takes (`ActionOutsideMode`, `plan::allowed` per row).
 
 - At most `max_removal_percent` (default 50 %) of one side's entries removed: its delete rows plus type-conflict copies
   onto it (a replacement removes the old entry), against every entry its tree holds (the root excluded). 100 turns it
@@ -150,7 +174,8 @@ and rows and answers a window of `SyncRow`s at a time.
   costs the shown rows plus one step per hidden subtree, and a window is a slice. Actions don't move it (the filters
   read verdicts), so `set_action` answers a `span` of visible rows to redraw instead.
 - **A row's wire id is its index** (`SyncView::item` checks it), stable for the life of one classification; a
-  re-classify builds a new view and the dialog drops its window.
+  re-classify builds a new view and the dialog drops its window. The app's session tags each comparison with a
+  generation that every row-taking command names (`apps/desktop/src-tauri/src/sync/DETAILS.md` § "Sessions").
 - Every folder starts open, as TC's flat list does; the grid closes what the person closes.
 - **Known limit**: siblings come in the walk's listing order (classify's), not sorted, so a disk that lists in `readdir`
   order shows that order; a sort would belong in the walk, before `add_children`.
@@ -172,13 +197,20 @@ and rows and answers a window of `SyncRow`s at a time.
   its own task on the host's runtime and the walk races the JOIN HANDLE (the `cmdr_fs::deadline` pattern), so giving up
   detaches the read and cancels its token, ❌ never drops it mid-round-trip.
 - **Hidden entries are filtered here**, not in classification: `SyncNode` carries no hidden flag, and macOS's
-  `UF_HIDDEN` isn't in the name. Changing `include_hidden` re-walks.
+  `UF_HIDDEN` isn't in the name. Changing `include_hidden` re-walks. A folder that lost an entry to this, the junk rule,
+  or an unplain name is marked `left_out` (`SyncTreeBuilder::mark_left_out`, crate-private).
 - **Junk**: `OsJunkFiles::Skip` on every listed name, which also covers `._` sidecars (any `._x` file), so
   `list_directory_as_source` isn't needed. A FOLDER with a junk-shaped name is the person's.
 - **Symlinks are leaves** (`EntryKind::of`, ❌ never `is_directory`, which a listing sets on a link to a folder). Samba
-  lists a link as a plain folder, so there the walk enters it, as every walk does; `Descent` stops a loop on its first
-  lap by node id, with the depth backstop only where listings hide links (`listings_mark_links`). A refused folder is
-  `Unreadable`, ❌ never `NotRead`: a classifier must not read a loop as an unvisited folder it may copy or delete.
+  lists a Unix symlink as the folder it points to, so where listings don't mark links (`listings_mark_links`, SMB today)
+  the walk asks `Volume::entry_kind` about each folder before it enters, as a delete walker does, inside the listing's
+  own task (the stall limit covers it). One it calls a link is `Unreadable`, so its rows are `Unknown` and no run copies
+  or deletes through it. `Descent` stops a loop on its first lap by node id, with the depth backstop only there. A
+  refused folder is `Unreadable`, ❌ never `NotRead`: a classifier must not read a loop as an unvisited folder it may
+  copy or delete. **Known limit**: where the server's stat reports a link as the folder too (Samba before 4.23, per
+  `crates/cmdr-smb/DETAILS.md` § "Junctions and symlinks"; not re-tested here) nothing tells them apart, and the walk
+  enters it as F8's own delete walk would. With no recursive delete, a run still deletes only files it listed and the
+  person reviewed there.
 - **Paths are the root joined with listed names** (`AppName::from_listed_text`), the same paths the run rebuilds from
   the tree, so what the walk read is what the run addresses. A row whose name isn't one plain name is left out.
 - **A failed or silent listing marks its folder unreadable and the walk goes on**, even when the whole volume left:
@@ -210,8 +242,8 @@ wire types keep their module paths, and the vocabulary's items. Each module's en
 a new item beyond those is argued here first.
 
 - **The pure half adds seventeen**: `classify`'s `pair_names` and `compare_files` (public because ⇧F2 shares them),
-  `classify`, and `apply_content`; `plan`'s `default_action`, `plan`, `set_action`, `acts_whole` (the run and the grid
-  both ask it), and `summarize`, with their wire types `ActionRefusal`, `SyncSummary`, and `SummaryGroup`;
+  `classify`, and `apply_content`; `plan`'s `default_action`, `plan`, `set_action`, `acts_whole` (the run's copies and
+  the grid both ask it), and `summarize`, with their wire types `ActionRefusal`, `SyncSummary`, and `SummaryGroup`;
   `guards::check`; and the four profile list ops. Subtree walking, the filter's patterns, and the guard tallies stay
   private.
 - **The view adds a module and sixteen** (2026-12-05): the grid is a concern of its own, and pure, so the browser could

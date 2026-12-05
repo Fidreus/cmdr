@@ -1,20 +1,26 @@
 //! The reviewed plan as the write engine's `SyncRun`: one step per item the run
 //! acts on, each bound to what the comparison saw.
 //!
-//! - **A folder's copy or delete is ONE recursive step only when `plan::acts_whole`
-//!   says so**; otherwise its rows act one by one (a copy's folders are made by the
-//!   copy engine as files land in them; a delete leaves the folder standing).
+//! - **A run never deletes recursively.** A delete is one step per row: a file
+//!   by its side's route, a folder only once it's empty (the engine removes folders
+//!   last, deepest first, and keeps one that still holds anything).
+//! - **A folder's copy is ONE recursive step only when `plan::acts_whole` says so**;
+//!   otherwise its rows land one by one (the copy engine makes their folders).
 //! - **A copy onto an entry of the same kind overwrites** (`overwrite: true`); onto
-//!   nothing it doesn't. A type replacement is two steps, a delete of the old entry
-//!   and a copy expecting the place empty, and a copy whose replacement can't be
-//!   whole (a file onto a folder the person kept part of) is held back.
+//!   nothing it doesn't. A type replacement is ONE unit: the removal of the old
+//!   entry (its rows' deletes and the entry's own) and the copies expecting the
+//!   place empty, all tagged with the replaced path. A file onto a folder that
+//!   can't be emptied whole is held back with its removal, and so is a copy that
+//!   would land under an entry of another kind that stays.
+//! - **No step a mode never takes** (`mode_takes`): beside `set_action` and the
+//!   guards, the builder counts any such row and the start refuses.
 //! - **Targets are bound to the walked node** (`TargetExpectation` in the walk's
 //!   units: bytes and whole seconds, what `get_metadata` answers too).
 //! - **Sources are bound to what the person reviewed** ([`bind_sources`]): on a
 //!   volume with a local path, a fresh stat (the engine's `Local` fingerprint needs
 //!   the file's id and nanosecond time, which a listing doesn't carry), held to the
 //!   walked node; a copy whose source changed or left since the comparison is left
-//!   out, with its replacement delete. Elsewhere the fingerprint is the walked node
+//!   out, and a replacement none of whose copies remain keeps its old entry. Elsewhere the fingerprint is the walked node
 //!   itself (`Remote`, the same fields `read_remote` reads), so the engine's own
 //!   re-check compares against the review, at no extra round trip per file.
 //! - Deletes go per side: to the trash, for good, or set aside into the run's dated
@@ -28,7 +34,9 @@ use cmdr_fs::name_fold::normalize_for_comparison;
 use cmdr_operations::{
     LocalContent, RemoteContent, SourceFingerprint, SyncDeleteHow, SyncSide as EngineSide, SyncStep, TargetExpectation,
 };
-use cmdr_sync::model::{ItemId, NodeId, NodeKind, PlanAction, SyncNode, SyncPairs, SyncSide, SyncTree, Verdict};
+use cmdr_sync::model::{
+    ItemId, NodeId, NodeKind, PlanAction, SyncMode, SyncNode, SyncPairs, SyncSide, SyncTree, Verdict,
+};
 use cmdr_sync::plan::acts_whole;
 use tokio_util::sync::CancellationToken;
 
@@ -49,13 +57,16 @@ pub(crate) struct Seen {
     pub mtime: Option<u64>,
 }
 
-/// A delete, before it's a step.
+/// A delete, before it's a step. A folder's (`target` is `Directory`) removes it
+/// only once it's empty: a sync never deletes recursively.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DeleteDraft {
     pub side: SyncSide,
     pub rel_path: String,
     pub target: TargetExpectation,
     pub size_hint: Option<u64>,
+    /// The type replacement it makes room for: the replaced entry's path on `side`.
+    pub replacement: Option<String>,
 }
 
 /// A copy, before its source is bound.
@@ -67,9 +78,9 @@ pub(crate) struct CopyDraft {
     pub seen: Seen,
     pub target: TargetExpectation,
     pub size_hint: Option<u64>,
-    /// The delete of the other kind's entry this copy replaces: it goes only with
-    /// the copy.
-    pub replaces: Option<DeleteDraft>,
+    /// The type replacement it lands in: the replaced entry's path on the side it
+    /// lands on. It goes only with that unit's removal.
+    pub replacement: Option<String>,
 }
 
 /// The plan as drafts, before the sources are bound.
@@ -77,8 +88,14 @@ pub(crate) struct CopyDraft {
 pub(crate) struct Drafts {
     pub copies: Vec<CopyDraft>,
     pub deletes: Vec<DeleteDraft>,
-    /// Copies that can't land: a file onto a folder whose replacement isn't whole.
+    /// Copies that can't land, left out with the removal that would have made room:
+    /// a file onto a folder that can't be emptied (a row the person kept, an entry
+    /// the walk left out), or a copy under an entry of another kind that stays.
     pub held_back: u32,
+    /// Rows whose action the mode never takes. `set_action` and the guards never
+    /// let one through; a draft that meets one emits no step for it and the start
+    /// refuses the run.
+    pub outside_mode: u32,
 }
 
 impl Drafts {
@@ -133,26 +150,34 @@ fn reserved_rows(pairs: &SyncPairs, left: &SyncTree, right: &SyncTree) -> Vec<It
     reserved
 }
 
-/// The plan's rows as drafts: one per item the run acts on, a whole folder as one.
-pub(crate) fn draft(pairs: &SyncPairs, left: &SyncTree, right: &SyncTree) -> Drafts {
+/// The plan's rows as drafts: one per item the run acts on. A copy of a folder is
+/// one step only when `plan::acts_whole` says so; a delete is always one per row,
+/// files by `how` and folders only once empty. A type replacement is one unit: the
+/// removal of the old entry and the copies landing in its place carry its path.
+pub(crate) fn draft(pairs: &SyncPairs, left: &SyncTree, right: &SyncTree, mode: SyncMode) -> Drafts {
     let trees = Trees { left, right };
+    let units = replacement_units(pairs, &trees);
     let mut drafts = Drafts::default();
     let rows: Vec<ItemId> = pairs.iter().map(|(id, _)| id).collect();
-    // Rows below this index belong to a subtree already acted on whole.
+    // Rows below this index belong to a subtree already copied whole (or held back).
     let mut skip_until = 0usize;
     for id in rows {
         if id.index() < skip_until {
             continue;
         }
         let row = *pairs.get(id);
-        let acted_whole = match row.action {
+        if !mode_takes(mode, &row) {
+            drafts.outside_mode += 1;
+            continue;
+        }
+        let covered = match row.action {
             PlanAction::CopyToRight | PlanAction::CopyToLeft => {
                 let from = if row.action == PlanAction::CopyToRight {
                     SyncSide::Left
                 } else {
                     SyncSide::Right
                 };
-                draft_copy(&mut drafts, &trees, pairs, id, from)
+                draft_copy(&mut drafts, &trees, pairs, &units, id, from)
             }
             PlanAction::DeleteLeft | PlanAction::DeleteRight => {
                 let side = if row.action == PlanAction::DeleteLeft {
@@ -160,15 +185,131 @@ pub(crate) fn draft(pairs: &SyncPairs, left: &SyncTree, right: &SyncTree) -> Dra
                 } else {
                     SyncSide::Right
                 };
-                draft_delete(&mut drafts, &trees, pairs, id, side)
+                draft_delete(&mut drafts, &trees, &units, id, &row, side);
+                false
             }
             PlanAction::Nothing | PlanAction::Skip | PlanAction::Undecided => false,
         };
-        if acted_whole {
+        if covered {
             skip_until = subtree_end(pairs, id);
         }
     }
+    drop_empty_units(&mut drafts, &units);
     drafts
+}
+
+/// Whether `mode` ever takes `row`'s action: the step builder's own check, beside
+/// `set_action`'s and the guards', so no step a mode never takes reaches the
+/// engine. Compare-only writes nothing; only both-ways writes the left; only a
+/// mirror deletes (or replaces an entry of another kind), and only on the right.
+fn mode_takes(mode: SyncMode, row: &cmdr_sync::model::SyncItem) -> bool {
+    let replaces = row.verdict == Verdict::TypeConflict;
+    match row.action {
+        PlanAction::Nothing | PlanAction::Skip | PlanAction::Undecided => true,
+        PlanAction::CopyToRight => match mode {
+            SyncMode::CompareOnly => false,
+            SyncMode::BothWays | SyncMode::UpdateRight => !replaces,
+            SyncMode::MirrorRight => true,
+        },
+        PlanAction::CopyToLeft => mode == SyncMode::BothWays && !replaces,
+        PlanAction::DeleteRight => mode == SyncMode::MirrorRight,
+        PlanAction::DeleteLeft => false,
+    }
+}
+
+/// One type conflict the plan acts on: the side losing its entry, the rows it
+/// spans (the conflict's and its subtree's), and the replaced entry's path there.
+struct Unit {
+    side: SyncSide,
+    start: usize,
+    end: usize,
+    key: String,
+    /// The row's own action deletes it (rather than copying over it): with no copy
+    /// landing in its place, it's a plain delete.
+    deleted: bool,
+}
+
+/// Every type conflict whose action copies over or deletes one side's entry.
+fn replacement_units(pairs: &SyncPairs, trees: &Trees<'_>) -> Vec<Unit> {
+    let mut units = Vec::new();
+    for (id, row) in pairs.iter() {
+        if row.verdict != Verdict::TypeConflict {
+            continue;
+        }
+        let (side, deleted) = match row.action {
+            PlanAction::CopyToRight | PlanAction::DeleteRight => {
+                (SyncSide::Right, row.action == PlanAction::DeleteRight)
+            }
+            PlanAction::CopyToLeft | PlanAction::DeleteLeft => (SyncSide::Left, row.action == PlanAction::DeleteLeft),
+            _ => continue,
+        };
+        let Some(key) = node_of(row, side).and_then(|n| rel_path(trees.of(side), n)) else {
+            continue;
+        };
+        units.push(Unit {
+            side,
+            start: id.index(),
+            end: subtree_end(pairs, id),
+            key,
+            deleted,
+        });
+    }
+    units
+}
+
+/// The unit a row on `side` belongs to.
+fn unit_at(units: &[Unit], id: ItemId, side: SyncSide) -> Option<&Unit> {
+    units
+        .iter()
+        .find(|u| u.side == side && (u.start..u.end).contains(&id.index()))
+}
+
+/// Whether a copy landing on `to` at `id` would land under an entry of another
+/// kind that stays: a type conflict above it whose `to` side is a file the plan
+/// doesn't remove.
+fn lands_under_a_kept_file(pairs: &SyncPairs, trees: &Trees<'_>, units: &[Unit], id: ItemId, to: SyncSide) -> bool {
+    let mut next = pairs.get(id).parent;
+    while let Some(up) = next {
+        let row = pairs.get(up);
+        let file_there = node_of(row, to).is_some_and(|n| trees.of(to).node(n).kind != NodeKind::Dir);
+        if file_there && unit_at(units, up, to).is_none_or(|u| u.start != up.index()) {
+            return true;
+        }
+        next = row.parent;
+    }
+    false
+}
+
+/// A unit no copy lands in: a deleted conflict stays a plain delete; a replacement
+/// with nothing to put in place keeps the old entry (counted as held back).
+fn drop_empty_units(drafts: &mut Drafts, units: &[Unit]) {
+    for unit in units {
+        let landing = |r: &Option<String>| r.as_deref() == Some(unit.key.as_str());
+        let has_copies = drafts
+            .copies
+            .iter()
+            .any(|c| other(c.from) == unit.side && landing(&c.replacement));
+        if has_copies {
+            continue;
+        }
+        if unit.deleted {
+            for d in drafts
+                .deletes
+                .iter_mut()
+                .filter(|d| d.side == unit.side && landing(&d.replacement))
+            {
+                d.replacement = None;
+            }
+        } else {
+            let before = drafts.deletes.len();
+            drafts
+                .deletes
+                .retain(|d| !(d.side == unit.side && landing(&d.replacement)));
+            if drafts.deletes.len() != before {
+                drafts.held_back += 1;
+            }
+        }
+    }
 }
 
 struct Trees<'a> {
@@ -199,8 +340,16 @@ fn other(side: SyncSide) -> SyncSide {
     }
 }
 
-/// Drafts a copy row; answers whether it covered the row's subtree.
-fn draft_copy(drafts: &mut Drafts, trees: &Trees<'_>, pairs: &SyncPairs, id: ItemId, from: SyncSide) -> bool {
+/// Drafts a copy row; answers whether it covered the row's subtree (copied whole,
+/// or held back with it).
+fn draft_copy(
+    drafts: &mut Drafts,
+    trees: &Trees<'_>,
+    pairs: &SyncPairs,
+    units: &[Unit],
+    id: ItemId,
+    from: SyncSide,
+) -> bool {
     let row = *pairs.get(id);
     let to = other(from);
     let Some(source) = node_of(&row, from) else {
@@ -209,18 +358,15 @@ fn draft_copy(drafts: &mut Drafts, trees: &Trees<'_>, pairs: &SyncPairs, id: Ite
     let Some(source_rel) = rel_path(trees.of(from), source) else {
         return false;
     };
+    if lands_under_a_kept_file(pairs, trees, units, id, to) {
+        drafts.held_back += 1;
+        return false;
+    }
+    let unit = unit_at(units, id, to).map(|u| u.key.clone());
     let source_node = trees.of(from).node(source);
     let target = node_of(&row, to).map(|n| (n, trees.of(to).node(n)));
     let whole = acts_whole(pairs, trees.left, trees.right, id);
-    let replaces = |n: NodeId, node: &SyncNode| {
-        rel_path(trees.of(to), n).map(|rel_path| DeleteDraft {
-            side: to,
-            rel_path,
-            target: expectation(node),
-            size_hint: node.size,
-        })
-    };
-    let copy = |overwrite: bool, target: TargetExpectation, replaces: Option<DeleteDraft>| CopyDraft {
+    let copy = |overwrite: bool, target: TargetExpectation| CopyDraft {
         from,
         rel_path: source_rel.clone(),
         overwrite,
@@ -231,13 +377,13 @@ fn draft_copy(drafts: &mut Drafts, trees: &Trees<'_>, pairs: &SyncPairs, id: Ite
         },
         target,
         size_hint: source_node.size,
-        replaces,
+        replacement: unit.clone(),
     };
     match target {
         // Nothing there: a folder copies whole when its rows all copy, else its rows land one by one.
         None => {
             if source_node.kind != NodeKind::Dir || whole {
-                drafts.copies.push(copy(false, TargetExpectation::Absent, None));
+                drafts.copies.push(copy(false, TargetExpectation::Absent));
                 return true;
             }
             false
@@ -245,57 +391,70 @@ fn draft_copy(drafts: &mut Drafts, trees: &Trees<'_>, pairs: &SyncPairs, id: Ite
         Some((_, target_node)) if target_node.kind == source_node.kind => {
             // Two folders: their rows carry the copy. Two files (or links): an overwrite.
             if source_node.kind != NodeKind::Dir {
-                drafts.copies.push(copy(true, expectation(target_node), None));
+                drafts.copies.push(copy(true, expectation(target_node)));
             }
             false
         }
         Some((target_id, target_node)) => {
-            // A type replacement: delete the other kind's entry, then copy into the empty place.
-            if whole {
-                let delete = replaces(target_id, target_node);
-                if delete.is_some() {
-                    drafts.copies.push(copy(false, TargetExpectation::Absent, delete));
-                }
+            // A type replacement: remove the other kind's entry, then copy into the
+            // empty place. The removal is the entry's own delete here; a folder's
+            // contents are its rows' deletes (each re-checked), and the folder goes
+            // only once they leave it empty.
+            let Some(delete_rel) = rel_path(trees.of(to), target_id) else {
+                return false;
+            };
+            if target_node.kind == NodeKind::Dir && !whole {
+                // A file can't land on a folder the person kept part of, or one
+                // holding what the comparison doesn't show: none of it goes.
+                drafts.held_back += 1;
                 return true;
             }
-            if source_node.kind == NodeKind::Dir {
-                // The folder copies row by row; the file in its way goes first.
-                if let Some(delete) = replaces(target_id, target_node) {
-                    drafts.deletes.push(delete);
-                }
-            } else {
-                // A file can't land on a folder the person kept part of.
-                drafts.held_back += 1;
+            drafts.deletes.push(DeleteDraft {
+                side: to,
+                rel_path: delete_rel,
+                target: expectation(target_node),
+                size_hint: target_node.size,
+                replacement: unit.clone(),
+            });
+            if source_node.kind == NodeKind::Dir && !whole {
+                // The folder copies row by row into the place the file leaves.
+                return false;
             }
-            false
+            drafts.copies.push(copy(false, TargetExpectation::Absent));
+            // A file over a folder: the folder's rows still delete its contents
+            // (their own rows, below). A folder copied whole covers its rows.
+            source_node.kind == NodeKind::Dir
         }
     }
 }
 
-/// Drafts a delete row; answers whether it covered the row's subtree.
-fn draft_delete(drafts: &mut Drafts, trees: &Trees<'_>, pairs: &SyncPairs, id: ItemId, side: SyncSide) -> bool {
-    let row = *pairs.get(id);
-    let Some(node_id) = node_of(&row, side) else {
-        return false;
+/// Drafts a delete row: a file goes by its route, a folder only once it's empty.
+/// Never covers a subtree: each row below acts on its own.
+fn draft_delete(
+    drafts: &mut Drafts,
+    trees: &Trees<'_>,
+    units: &[Unit],
+    id: ItemId,
+    row: &cmdr_sync::model::SyncItem,
+    side: SyncSide,
+) {
+    let Some(node_id) = node_of(row, side) else {
+        return;
     };
-    let node = trees.of(side).node(node_id);
-    if node.kind == NodeKind::Dir && !acts_whole(pairs, trees.left, trees.right, id) {
-        // Its rows delete one by one; the folder stays.
-        return false;
-    }
     if row.verdict == Verdict::Unknown {
-        return false;
+        return;
     }
+    let node = trees.of(side).node(node_id);
     let Some(delete_rel) = rel_path(trees.of(side), node_id) else {
-        return false;
+        return;
     };
     drafts.deletes.push(DeleteDraft {
         side,
         rel_path: delete_rel,
         target: expectation(node),
         size_hint: node.size,
+        replacement: unit_at(units, id, side).map(|u| u.key.clone()),
     });
-    true
 }
 
 /// `node`'s path under its root, as plain app names joined by `/`. `None` for a
@@ -373,12 +532,13 @@ fn delete_step(delete: DeleteDraft, routes: &SyncDeleteRoutes, aside_folder: &st
         rel_path: delete.rel_path,
         target: delete.target,
         size_hint: delete.size_hint,
+        replacement: delete.replacement,
     }
 }
 
-/// The run's steps: every delete, and every copy whose source still is what the
-/// comparison saw (with its replacement delete). Answers the steps and how many
-/// copies were left out. `None` when `cancel` fired.
+/// The run's steps: every copy whose source still is what the comparison saw, and
+/// every delete, but a replacement's removal only while one of its copies stays.
+/// Answers the steps and how many copies were left out. `None` when `cancel` fired.
 pub(crate) async fn bind_sources(
     drafts: Drafts,
     left: &Side,
@@ -388,23 +548,21 @@ pub(crate) async fn bind_sources(
     runtime: &cmdr_fs::rt::Runtime,
     cancel: &CancellationToken,
 ) -> Option<(Vec<SyncStep>, u32)> {
-    let mut steps: Vec<SyncStep> = drafts
-        .deletes
-        .into_iter()
-        .map(|delete| delete_step(delete, &routes, aside_folder))
-        .collect();
+    let mut copies: Vec<SyncStep> = Vec::new();
+    // The replacements (by side and path) a bound copy still lands in.
+    let mut landing: Vec<(SyncSide, String)> = Vec::new();
     let mut left_out = 0u32;
     let (local, remote): (Vec<CopyDraft>, Vec<CopyDraft>) = drafts
         .copies
         .into_iter()
         .partition(|copy| side_of(copy.from, left, right).volume.local_path().is_some());
-    for copy in remote {
-        let side = side_of(copy.from, left, right);
-        match remote_fingerprint(side, &copy) {
-            Some(source) => push_copy(&mut steps, copy, source, &routes, aside_folder),
-            None => left_out += 1,
-        }
-    }
+    let mut bound: Vec<(CopyDraft, Option<SourceFingerprint>)> = remote
+        .into_iter()
+        .map(|copy| {
+            let source = remote_fingerprint(side_of(copy.from, left, right), &copy);
+            (copy, source)
+        })
+        .collect();
     if !local.is_empty() {
         // A stat per source on the blocking pool, Cancel checked between them. A dead
         // mount blocks one stat; Cancel then detaches the batch instead of waiting it out.
@@ -425,18 +583,44 @@ pub(crate) async fn bind_sources(
             }
             Some(bound)
         });
-        let bound = tokio::select! {
+        let local_bound = tokio::select! {
             biased;
             () = cancel.cancelled() => return None,
             joined = batch => joined.ok().flatten()?,
         };
-        for (copy, source) in bound {
-            match source {
-                Some(source) => push_copy(&mut steps, copy, source, &routes, aside_folder),
-                None => left_out += 1,
-            }
-        }
+        bound.extend(local_bound);
     }
+    for (copy, source) in bound {
+        let Some(source) = source else {
+            left_out += 1;
+            continue;
+        };
+        if let Some(unit) = &copy.replacement {
+            landing.push((other(copy.from), unit.clone()));
+        }
+        copies.push(SyncStep::Copy {
+            from: engine_side(copy.from),
+            rel_path: copy.rel_path,
+            overwrite: copy.overwrite,
+            source,
+            target: copy.target,
+            size_hint: copy.size_hint,
+            replacement: copy.replacement,
+        });
+    }
+    // A replacement every copy of which was left out keeps its old entry.
+    let mut steps: Vec<SyncStep> = drafts
+        .deletes
+        .into_iter()
+        .filter(|delete| {
+            delete
+                .replacement
+                .as_ref()
+                .is_none_or(|unit| landing.iter().any(|(side, key)| *side == delete.side && key == unit))
+        })
+        .map(|delete| delete_step(delete, &routes, aside_folder))
+        .collect();
+    steps.extend(copies);
     Some((steps, left_out))
 }
 
@@ -445,26 +629,6 @@ fn side_of<'a>(side: SyncSide, left: &'a Side, right: &'a Side) -> &'a Side {
         SyncSide::Left => left,
         SyncSide::Right => right,
     }
-}
-
-fn push_copy(
-    steps: &mut Vec<SyncStep>,
-    copy: CopyDraft,
-    source: SourceFingerprint,
-    routes: &SyncDeleteRoutes,
-    aside_folder: &str,
-) {
-    if let Some(delete) = copy.replaces {
-        steps.push(delete_step(delete, routes, aside_folder));
-    }
-    steps.push(SyncStep::Copy {
-        from: engine_side(copy.from),
-        rel_path: copy.rel_path,
-        overwrite: copy.overwrite,
-        source,
-        target: copy.target,
-        size_hint: copy.size_hint,
-    });
 }
 
 /// `rel_path` (plain names joined by `/`) under `root`.

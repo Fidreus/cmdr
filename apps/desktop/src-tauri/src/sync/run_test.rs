@@ -11,7 +11,7 @@ use cmdr_sync::model::{PlanAction, SyncMode};
 
 use super::error::SyncError;
 use super::session::SyncSessions;
-use super::test_support::{Disk, opened, options, store};
+use super::test_support::{Disk, generation, opened, options, store};
 use super::wire::SyncStartedAnswer;
 use crate::ignore_poison::IgnorePoison;
 use crate::settings::{NoTrashTarget, SyncSettings};
@@ -22,6 +22,9 @@ async fn run(
     id: &str,
     settings: SyncSettings,
 ) -> (Result<SyncStartedAnswer, SyncError>, Arc<CollectorEventSink>) {
+    // The review step, as the frontend shows it with these settings first: a start
+    // holds the run to the review the person saw.
+    sessions.review(id, settings).await.expect("a review");
     let events = Arc::new(CollectorEventSink::new());
     let started = sessions
         .start(
@@ -159,7 +162,9 @@ async fn a_skipped_row_stays_as_it_was() {
         .find(|r| r.name == "stale.txt")
         .expect("a row")
         .item_id;
-    sessions.set_action(&id, stale, Some(PlanAction::Skip)).expect("a skip");
+    sessions
+        .set_action(&id, generation(&sessions, &id), stale, Some(PlanAction::Skip))
+        .expect("a skip");
     let (started, _) = run(&sessions, &id, roomy()).await;
     started.expect("the run starts");
     assert!(right.has("/R/stale.txt").await, "the person kept it");
@@ -240,4 +245,164 @@ async fn a_local_source_changed_since_the_comparison_is_left_out() {
     assert_eq!(right.read("/R/b.txt").await.as_deref(), Some(&b"b"[..]));
     assert!(!right.has("/R/a.txt").await, "a source nobody reviewed isn't copied");
     crate::file_system::volume::manager::get_volume_manager().unregister(&local_id);
+}
+
+/// The row at `name` (the first one with that name).
+fn row(sessions: &SyncSessions, id: &str, name: &str) -> u32 {
+    sessions
+        .rows(id, 0, 100)
+        .expect("rows")
+        .rows
+        .into_iter()
+        .find(|r| r.name == name)
+        .unwrap_or_else(|| panic!("no row named {name}"))
+        .item_id
+}
+
+#[tokio::test]
+async fn a_mirror_keeps_a_folder_holding_hidden_entries_the_comparison_left_out() {
+    let (left, right) = (Disk::new("hidden-left"), Disk::new("hidden-right"));
+    left.file("/L/keep.txt", b"k", 100).await;
+    right.file("/R/keep.txt", b"k", 100).await;
+    right.file("/R/proj/.env", b"SECRET=1", 100).await;
+    right.file("/R/proj/.git/HEAD", b"ref", 100).await;
+    right.file("/R/mixed/seen.txt", b"seen", 100).await;
+    right.file("/R/mixed/.env", b"KEEP=1", 100).await;
+    let sessions = store();
+    let (id, ready) = opened(
+        &sessions,
+        left.at("/L"),
+        right.at("/R"),
+        SyncMode::MirrorRight,
+        options(),
+    )
+    .await;
+    ready.expect("ready");
+
+    let (started, events) = run(&sessions, &id, roomy()).await;
+    started.expect("the run starts");
+    assert!(events.errors.lock_ignore_poison().is_empty());
+
+    assert_eq!(right.read("/R/proj/.env").await.as_deref(), Some(&b"SECRET=1"[..]));
+    assert_eq!(right.read("/R/proj/.git/HEAD").await.as_deref(), Some(&b"ref"[..]));
+    assert!(!right.has("/R/mixed/seen.txt").await, "the reviewed file goes");
+    assert_eq!(
+        right.read("/R/mixed/.env").await.as_deref(),
+        Some(&b"KEEP=1"[..]),
+        "what nobody saw stays, and keeps its folder"
+    );
+}
+
+/// left: /L/d/{a, b} (a folder); right: /R/d (a file).
+async fn folder_over_file(tag: &str) -> (Disk, Disk) {
+    let (left, right) = (Disk::new(&format!("{tag}-left")), Disk::new(&format!("{tag}-right")));
+    left.file("/L/d/a", b"a", 100).await;
+    left.file("/L/d/b", b"b", 100).await;
+    right.file("/R/d", b"the old file", 100).await;
+    (left, right)
+}
+
+#[tokio::test]
+async fn a_folder_replacing_a_file_lands_its_rows_after_the_file_goes() {
+    let (left, right) = folder_over_file("unit").await;
+    let sessions = store();
+    let (id, ready) = opened(
+        &sessions,
+        left.at("/L"),
+        right.at("/R"),
+        SyncMode::MirrorRight,
+        options(),
+    )
+    .await;
+    ready.expect("ready");
+    // A kept child makes the folder copy row by row.
+    sessions
+        .set_action(
+            &id,
+            generation(&sessions, &id),
+            row(&sessions, &id, "b"),
+            Some(PlanAction::Skip),
+        )
+        .expect("a skip");
+
+    let (started, events) = run(&sessions, &id, roomy()).await;
+    started.expect("the run starts");
+    assert!(
+        events.errors.lock_ignore_poison().is_empty(),
+        "{:?}",
+        events.errors.lock_ignore_poison()
+    );
+    assert_eq!(right.read("/R/d/a").await.as_deref(), Some(&b"a"[..]));
+    assert!(!right.has("/R/d/b").await);
+}
+
+#[tokio::test]
+async fn deleting_the_file_side_of_a_conflict_still_lands_the_copies_beneath_it() {
+    let (left, right) = folder_over_file("file-side").await;
+    let sessions = store();
+    let (id, ready) = opened(
+        &sessions,
+        left.at("/L"),
+        right.at("/R"),
+        SyncMode::MirrorRight,
+        options(),
+    )
+    .await;
+    ready.expect("ready");
+    sessions
+        .set_action(
+            &id,
+            generation(&sessions, &id),
+            row(&sessions, &id, "d"),
+            Some(PlanAction::DeleteRight),
+        )
+        .expect("a delete of the right file");
+
+    let (started, events) = run(&sessions, &id, roomy()).await;
+    started.expect("the run starts");
+    assert!(
+        events.errors.lock_ignore_poison().is_empty(),
+        "{:?}",
+        events.errors.lock_ignore_poison()
+    );
+    assert_eq!(right.read("/R/d/a").await.as_deref(), Some(&b"a"[..]));
+    assert_eq!(right.read("/R/d/b").await.as_deref(), Some(&b"b"[..]));
+}
+
+#[tokio::test]
+async fn a_replaced_file_changed_since_the_review_holds_its_copies_back() {
+    let (left, right) = folder_over_file("held").await;
+    let sessions = store();
+    let (id, ready) = opened(
+        &sessions,
+        left.at("/L"),
+        right.at("/R"),
+        SyncMode::MirrorRight,
+        options(),
+    )
+    .await;
+    ready.expect("ready");
+    sessions
+        .set_action(
+            &id,
+            generation(&sessions, &id),
+            row(&sessions, &id, "b"),
+            Some(PlanAction::Skip),
+        )
+        .expect("a skip");
+    sessions.review(&id, roomy()).await.expect("the review");
+    right
+        .volume
+        .replace_file_from_outside(&super::test_support::app("/R/d"), b"edited since".to_vec(), 3_000);
+
+    let (started, events) = run(&sessions, &id, roomy()).await;
+    started.expect("the run starts");
+    assert!(
+        events.errors.lock_ignore_poison().is_empty(),
+        "{:?}",
+        events.errors.lock_ignore_poison()
+    );
+    assert_eq!(right.read("/R/d").await.as_deref(), Some(&b"edited since"[..]));
+    let complete = events.complete.lock_ignore_poison();
+    assert_eq!(complete[0].files_skipped, 2, "the file and the copy that waited on it");
 }

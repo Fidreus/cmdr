@@ -19,8 +19,11 @@ an action per pair, check the plan, and keep saved profiles. Tauri-free. The run
   `cargo check -p cmdr-listing --target wasm32-unknown-unknown`.
 - **A folder one side couldn't read is UNKNOWN, ❌ never empty** (`ChildState::Unreadable`), and so is its subtree: an
   empty answer plans a mirror's deletes against files nobody saw.
-- **A folder's copy or delete recurses only when `plan::acts_whole` says so**, ❌ never on its action alone: a skipped
-  child or a filtered-out file would go with it.
+- **A run never deletes recursively**: files one by one, each re-checked, then a folder only once it's empty. ❌ No
+  whole-folder delete, ever (a hidden file, a skipped child, or a new file would go with it). A COPY recurses only when
+  `plan::acts_whole` says so. DETAILS § "Decisions".
+- **Every row change obeys `plan::allowed`** (the user's, a cascade's, a pulled folder's); `guards::check` refuses a
+  plan that doesn't (`ActionOutsideMode`).
 - **Sized for 1M+ entries per side.** ❌ No `String` path or `FileEntry` per pair: a row is 16 bytes and names its
   parent row; a folder's children are one contiguous id run, so a folder is listed (`add_children`) exactly once.
   DETAILS § "Memory layout".

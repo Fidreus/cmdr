@@ -40,8 +40,20 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
 }))
 
-const file = (name: string, size: number, mtime: number) => ({ name, size, mtime, kind: 'file' as const })
-const dir = (name: string) => ({ name, size: null, mtime: null, kind: 'dir' as const })
+const file = (name: string, size: number, mtime: number) => ({
+  name,
+  size,
+  mtime,
+  kind: 'file' as const,
+  holdsUnlisted: false,
+})
+const dir = (name: string, holdsUnlisted = false) => ({
+  name,
+  size: null,
+  mtime: null,
+  kind: 'dir' as const,
+  holdsUnlisted,
+})
 
 function row(itemId: number, patch: Partial<SyncRow>): SyncRow {
   return {
@@ -63,7 +75,14 @@ function row(itemId: number, patch: Partial<SyncRow>): SyncRow {
 }
 
 const ROWS: SyncRow[] = [
-  row(0, { isFolder: true, expanded: true, hasChildren: true, name: 'docs', left: dir('docs'), right: dir('docs') }),
+  row(0, {
+    isFolder: true,
+    expanded: true,
+    hasChildren: true,
+    name: 'docs',
+    left: dir('docs'),
+    right: dir('docs', true),
+  }),
   row(1, {
     depth: 1,
     name: 'report.pdf',
@@ -164,8 +183,11 @@ describe('SyncDialog', () => {
     ipc.onSyncWalkProgress.mockResolvedValue(() => {})
     ipc.onSyncContentProgress.mockResolvedValue(() => {})
     ipc.syncOpen.mockResolvedValue({ ok: true, value: { sessionId: 'S' } })
-    ipc.syncWaitReady.mockResolvedValue({ ok: true, value: { totalRows: ROWS.length, counts: COUNTS, review: REVIEW } })
-    ipc.syncGetRows.mockResolvedValue({ ok: true, value: { totalRows: ROWS.length, rows: ROWS } })
+    ipc.syncWaitReady.mockResolvedValue({
+      ok: true,
+      value: { generation: 1, totalRows: ROWS.length, counts: COUNTS, review: REVIEW },
+    })
+    ipc.syncGetRows.mockResolvedValue({ ok: true, value: { generation: 1, totalRows: ROWS.length, rows: ROWS } })
     ipc.syncSummary.mockResolvedValue({ ok: true, value: REVIEW })
     ipc.syncCancel.mockResolvedValue({ ok: true, value: false })
     ipc.syncClose.mockResolvedValue(true)
@@ -182,6 +204,8 @@ describe('SyncDialog', () => {
     expect(grid?.textContent).toContain('Newer on the left')
     expect(grid?.textContent).toContain('Delete on the right')
     expect(grid?.textContent).toContain('You changed this')
+    // A folder holding what the list doesn't show says why a sync keeps it.
+    expect(grid?.textContent).toContain('holds items the list doesn’t show')
     await expectNoA11yViolations(target)
     close()
   })
@@ -192,7 +216,7 @@ describe('SyncDialog', () => {
     grid?.focus()
     press(grid as HTMLElement, { key: ' ', code: 'Space' })
     await settle()
-    expect(ipc.syncSetAction).toHaveBeenCalledWith('S', 0, 'skip')
+    expect(ipc.syncSetAction).toHaveBeenCalledWith('S', 1, 0, 'skip')
     close()
   })
 

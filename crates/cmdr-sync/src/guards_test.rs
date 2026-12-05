@@ -11,6 +11,7 @@ const PLAIN: SideFacts = SideFacts {
     has_trash: true,
     dates_are_upload_times: false,
     route: None,
+    overlaps_other_root: false,
 };
 
 fn planned(left: &SyncTree, right: &SyncTree, mode: SyncMode) -> SyncPairs {
@@ -209,4 +210,55 @@ fn a_users_older_over_newer_override_counts() {
     );
 
     assert_eq!(outcome.warnings, [SyncWarning::OlderOverwritesNewer { count: 1 }]);
+}
+
+#[test]
+fn roots_that_overlap_are_refused_whatever_the_plan() {
+    let left = tree(vec![f("a", 1, 1)]);
+    let right = tree(vec![f("a", 1, 1)]);
+    let nested = SideFacts {
+        overlaps_other_root: true,
+        ..PLAIN
+    };
+    for mode in [SyncMode::CompareOnly, SyncMode::MirrorRight] {
+        let outcome = guard(&left, &right, mode, nested, PLAIN);
+        assert_eq!(outcome.refusals, [GuardRefusal::RootsOverlap], "{mode:?}");
+    }
+}
+
+#[test]
+fn a_plan_holding_an_action_its_mode_never_takes_is_refused() {
+    let left = tree(vec![f("a", 1, 9), f("b", 1, 1)]);
+    let right = tree(vec![f("a", 1, 1), f("gone", 1, 1)]);
+    let mut pairs = planned(&left, &right, SyncMode::UpdateRight);
+    assert!(
+        check(
+            &pairs,
+            &left,
+            &right,
+            SyncMode::UpdateRight,
+            PLAIN,
+            PLAIN,
+            GuardLimits::default()
+        )
+        .refusals
+        .is_empty()
+    );
+    // What no `set_action` would take: a delete and a write to the left in an update.
+    pairs.get_mut(row_at(&pairs, &left, &right, "gone")).action = PlanAction::DeleteRight;
+    pairs.get_mut(row_at(&pairs, &left, &right, "a")).action = PlanAction::CopyToLeft;
+    let outcome = check(
+        &pairs,
+        &left,
+        &right,
+        SyncMode::UpdateRight,
+        PLAIN,
+        PLAIN,
+        GuardLimits::default(),
+    );
+    assert!(
+        outcome.refusals.contains(&GuardRefusal::ActionOutsideMode { count: 2 }),
+        "{:?}",
+        outcome.refusals
+    );
 }

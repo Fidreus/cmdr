@@ -5,10 +5,12 @@
 //!
 //! - [`default_action`] / [`plan`]: the mode's choice per verdict, for every row.
 //! - [`set_action`]: a user's change, cascading to a folder's subtree.
-//! - [`acts_whole`]: whether a folder row's action covers the folder as one item.
+//! - [`acts_whole`]: whether a folder row's copy covers the folder as one item.
 //! - [`summarize`]: the confirmation's groups.
 //!
-//! What each mode writes (the rules `set_action` holds the user to as well):
+//! What each mode writes (the rules EVERY row change obeys, `allowed`: the user's
+//! own, a cascade's, and a pulled folder's, and the rules `guards::check` holds a
+//! whole plan to):
 //! `CompareOnly` nothing; `BothWays` copies either way; `UpdateRight` copies left to
 //! right; `MirrorRight` copies left to right and deletes on the right. So
 //! `BothWays` and `UpdateRight` never delete (a type conflict, whose copy would
@@ -16,11 +18,12 @@
 //! `MirrorRight` never write the left.
 //!
 //! Folders (`DETAILS.md` § "Planning a folder"): a folder row's action is the
-//! folder's intent, and setting it cascades to its subtree. A child that then
-//! differs (a skip under a delete, an unknown row) leaves the folder standing:
-//! [`acts_whole`] is false, and the run acts per row (copying creates the folder,
-//! deleting keeps it). A copy pulls its missing folders along: copying a file
-//! into a one-sided folder sets that folder's copy too.
+//! folder's intent, and setting it cascades to its subtree. A run never deletes
+//! recursively: it deletes each reviewed file and removes a folder only once it's
+//! empty, so a skipped child keeps its folder. A copy is one recursive item only
+//! when [`acts_whole`] says so. A copy pulls its missing folders along: copying a
+//! file into a one-sided folder sets that folder's copy too, and a pull that would
+//! replace an entry of another kind outside a mirror refuses the copy.
 
 use serde::{Deserialize, Serialize};
 
@@ -115,15 +118,29 @@ pub fn set_action(
 ) -> Result<(), ActionRefusal> {
     let row = *pairs.get(item);
     check(mode, &row, action)?;
+    // The folders a copy pulls along, checked before anything changes: a pull that
+    // would replace an entry of another kind outside a mirror refuses the copy.
+    let pulls = if is_copy(action) {
+        let pulls = ancestors_to_pull(pairs, mode, item, action);
+        match pulls {
+            Ok(pulls) => pulls,
+            // A reset is always taken; a default copy never sits under a conflict
+            // the mode can't replace (`plan` gives such rows the conflict's action).
+            Err(_) if action == row.default_action => Vec::new(),
+            Err(refusal) => return Err(refusal),
+        }
+    } else {
+        Vec::new()
+    };
     pairs.get_mut(item).action = action;
+    for &id in &pulls {
+        pairs.get_mut(id).action = action;
+    }
     let subtree = subtree(pairs, item);
     if action == row.default_action {
         for id in subtree {
             let row = pairs.get_mut(id);
             row.action = row.default_action;
-        }
-        if is_copy(action) {
-            pull_ancestors(pairs, item, action);
         }
         return Ok(());
     }
@@ -139,22 +156,14 @@ pub fn set_action(
             }
         }
         PlanAction::DeleteLeft | PlanAction::DeleteRight => {
-            let side = if action == PlanAction::DeleteLeft {
-                SyncSide::Left
-            } else {
-                SyncSide::Right
-            };
             for id in subtree {
                 let row = pairs.get_mut(id);
-                if entry(row, side).is_some() && row.verdict != Verdict::Unknown {
+                if allowed(mode, row, action).is_ok() {
                     row.action = action;
                 }
             }
         }
-        PlanAction::CopyToRight | PlanAction::CopyToLeft => {
-            cascade_copy(pairs, item, &subtree, action);
-            pull_ancestors(pairs, item, action);
-        }
+        PlanAction::CopyToRight | PlanAction::CopyToLeft => cascade_copy(pairs, mode, item, &subtree, action),
         PlanAction::Nothing | PlanAction::Undecided => {}
     }
     Ok(())
@@ -167,11 +176,22 @@ fn check(mode: SyncMode, row: &SyncItem, action: PlanAction) -> Result<(), Actio
     if mode == SyncMode::CompareOnly {
         return Err(ActionRefusal::CompareOnly);
     }
+    if matches!(action, PlanAction::Nothing | PlanAction::Undecided) {
+        return Err(ActionRefusal::NotAChoice);
+    }
+    allowed(mode, row, action)
+}
+
+/// Whether `action` on `row` keeps to what `mode` promises: the rule EVERY row
+/// change obeys, the person's own, a cascade's, and a pulled folder's, and the one
+/// `guards::check` holds a whole plan to. `Nothing`, `Undecided`, and `Skip` write
+/// nothing, so they always do.
+pub(crate) fn allowed(mode: SyncMode, row: &SyncItem, action: PlanAction) -> Result<(), ActionRefusal> {
     let deletes = matches!(mode, SyncMode::MirrorRight);
     let writes_left = matches!(mode, SyncMode::BothWays);
     match action {
-        PlanAction::Nothing | PlanAction::Undecided => Err(ActionRefusal::NotAChoice),
-        PlanAction::Skip => Ok(()),
+        PlanAction::Nothing | PlanAction::Undecided | PlanAction::Skip => Ok(()),
+        _ if mode == SyncMode::CompareOnly => Err(ActionRefusal::CompareOnly),
         PlanAction::CopyToRight | PlanAction::CopyToLeft => {
             let (from, to) = copy_sides(action);
             if to == SyncSide::Left && !writes_left {
@@ -208,45 +228,79 @@ fn check(mode: SyncMode, row: &SyncItem, action: PlanAction) -> Result<(), Actio
     }
 }
 
-/// A copy over a subtree: rows with an entry to copy take it; under a type
-/// conflict the copy replaces, the other side's rows are deleted with it.
-fn cascade_copy(pairs: &mut SyncPairs, item: ItemId, subtree: &[ItemId], action: PlanAction) {
+/// Where a cascading copy stands at a row.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reach {
+    /// It acts here.
+    Open,
+    /// Under a conflict the copy replaces: the other side's rows go with it.
+    Replaced,
+    /// Under a conflict the mode can't replace: nothing lands here.
+    Blocked,
+}
+
+/// A copy over a subtree: each row with an entry to copy takes it where the mode
+/// allows; under a type conflict the copy replaces (a mirror's), the other side's
+/// rows are deleted with it; under one it can't replace, nothing changes.
+fn cascade_copy(pairs: &mut SyncPairs, mode: SyncMode, item: ItemId, subtree: &[ItemId], action: PlanAction) {
     let (from, to) = copy_sides(action);
     let delete_target = delete_on(to);
-    // Whether each row (by offset from `item`) is replaced by the copy, or sits
-    // under one that is.
-    let mut replaced = Vec::with_capacity(subtree.len() + 1);
-    replaced.push(pairs.get(item).verdict == Verdict::TypeConflict);
+    // Each row's reach, by offset from `item`.
+    let mut reach = Vec::with_capacity(subtree.len() + 1);
+    reach.push(if pairs.get(item).verdict == Verdict::TypeConflict {
+        Reach::Replaced
+    } else {
+        Reach::Open
+    });
     for &id in subtree {
         let row = pairs.get_mut(id);
-        let under_replaced = row.parent.is_some_and(|parent| replaced[parent.index() - item.index()]);
-        let mut is_replaced = under_replaced;
-        if row.verdict != Verdict::Unknown && row.verdict != Verdict::Equal {
+        let above = row
+            .parent
+            .map_or(Reach::Open, |parent| reach[parent.index() - item.index()]);
+        let mut here = above;
+        if above != Reach::Blocked && row.verdict != Verdict::Unknown && row.verdict != Verdict::Equal {
             if entry(row, from).is_some() {
-                row.action = action;
-                is_replaced |= row.verdict == Verdict::TypeConflict;
-            } else if under_replaced {
+                match allowed(mode, row, action) {
+                    Ok(()) => {
+                        row.action = action;
+                        if row.verdict == Verdict::TypeConflict {
+                            here = Reach::Replaced;
+                        }
+                    }
+                    Err(_) if row.verdict == Verdict::TypeConflict => here = Reach::Blocked,
+                    Err(_) => {}
+                }
+            } else if above == Reach::Replaced && allowed(mode, row, delete_target).is_ok() {
                 row.action = delete_target;
             }
         }
-        replaced.push(is_replaced);
+        reach.push(here);
     }
 }
 
-/// Sets `action` (a copy) on every folder above `item` the target lacks (or holds
-/// as another kind), so the copy has a folder to land in.
-fn pull_ancestors(pairs: &mut SyncPairs, item: ItemId, action: PlanAction) {
+/// The folders above `item` a copy must set too, nearest first: each one the
+/// target lacks (or holds as another kind), so the copy has a folder to land in.
+/// Refused when one of them is a replacement the mode never makes.
+fn ancestors_to_pull(
+    pairs: &SyncPairs,
+    mode: SyncMode,
+    item: ItemId,
+    action: PlanAction,
+) -> Result<Vec<ItemId>, ActionRefusal> {
     let (from, to) = copy_sides(action);
+    let mut pulls = Vec::new();
     let mut next = pairs.get(item).parent;
     while let Some(id) = next {
-        let row = pairs.get_mut(id);
+        let row = pairs.get(id);
         let lands = entry(row, to).is_none() || row.verdict == Verdict::TypeConflict;
         if !lands || entry(row, from).is_none() {
             break;
         }
-        row.action = action;
+        allowed(mode, row, action)?;
+        pulls.push(id);
         next = row.parent;
     }
+    Ok(pulls)
 }
 
 /// The rows of `item`'s subtree, in order: the contiguous run after it whose
@@ -287,14 +341,18 @@ fn entry(row: &SyncItem, side: SyncSide) -> Option<NodeId> {
     }
 }
 
-/// Whether `item`'s action covers its entry as ONE item: a single recursive copy
-/// or delete of a folder, instead of one per row. True for a file row that copies
-/// or deletes. For a folder: the copy lands where the target has nothing (or
-/// replaces another kind), every row below carries the same action (a replaced
-/// folder's rows its delete), and those rows cover every entry the trees hold
-/// under it, so nothing the filter or `include_hidden` left out rides along. False
-/// otherwise: the run then acts per row, creating the folder for a copy and leaving
-/// it standing for a delete.
+/// Whether `item`'s COPY covers its entry as ONE item: a single recursive copy of
+/// a folder, instead of one per row. True for a file row that copies. For a
+/// folder: the copy lands where the target has nothing (or replaces another kind),
+/// every row below carries the same action (a replaced folder's rows its delete),
+/// and those rows cover every entry the trees hold under it, with no folder the
+/// walk left entries out of, so nothing the filter, `include_hidden`, or the junk
+/// rule left out rides along. False otherwise: the run then creates the folder and
+/// copies per row.
+///
+/// ❌ Never true for a delete: a run never deletes recursively. It deletes the
+/// reviewed files one by one and removes a folder only once it's empty
+/// (`DETAILS.md` § "A run never deletes recursively").
 pub fn acts_whole(pairs: &SyncPairs, left: &SyncTree, right: &SyncTree, item: ItemId) -> bool {
     let row = pairs.get(item);
     let tree = |side: SyncSide| if side == SyncSide::Left { left } else { right };
@@ -306,8 +364,6 @@ pub fn acts_whole(pairs: &SyncPairs, left: &SyncTree, right: &SyncTree, item: It
             }
             (from, entry(row, to).map(|_| to))
         }
-        PlanAction::DeleteLeft => (SyncSide::Left, None),
-        PlanAction::DeleteRight => (SyncSide::Right, None),
         _ => return false,
     };
     let Some(node) = entry(row, acted) else {
@@ -329,7 +385,7 @@ pub fn acts_whole(pairs: &SyncPairs, left: &SyncTree, right: &SyncTree, item: It
 }
 
 /// How many entries `tree` holds under `node`; `None` when a folder in there
-/// wasn't read (its count is unknown).
+/// wasn't read, or held entries the walk left out (its count is unknown).
 fn descendants(tree: &SyncTree, node: NodeId) -> Option<usize> {
     if tree.node(node).kind != NodeKind::Dir {
         return Some(0);
@@ -337,7 +393,7 @@ fn descendants(tree: &SyncTree, node: NodeId) -> Option<usize> {
     let mut count = 0;
     let mut stack = vec![node];
     while let Some(dir) = stack.pop() {
-        if tree.child_state(dir) != crate::model::ChildState::Read {
+        if tree.child_state(dir) != crate::model::ChildState::Read || tree.left_out(dir) {
             return None;
         }
         for child in tree.children(dir) {

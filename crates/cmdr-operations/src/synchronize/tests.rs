@@ -8,7 +8,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{Initiator, OpKind, RollbackState, SkipReason};
 
-use super::test_support::{Rig, in_memory, verdict_for, verdicts};
+use super::test_support::{Rig, in_memory, in_replacement, verdict_for, verdicts};
 use super::{SyncDeleteHow, SyncSide, SyncStep};
 use crate::event_sinks::CollectorEventSink;
 use crate::target_binding::TargetExpectation;
@@ -189,13 +189,15 @@ async fn a_source_that_changed_since_review_is_skipped_and_the_rest_runs() {
 }
 
 /// A type replacement, folder to file: the plan lists the copy FIRST, and the
-/// run still deletes the folder before it copies the file into its place.
+/// run still removes the folder (its reviewed file, then the empty folder) before
+/// it copies the file into its place.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_folder_is_replaced_by_a_file_deletes_first() {
     let rig = Rig::mem_mem().await;
     rig.file(Left, "x", b"a file now").await;
     rig.file(Right, "x/inner.txt", b"inside the old folder").await;
-    let delete = rig.delete(Right, "x", SyncDeleteHow::Permanent).await;
+    let delete = in_replacement(rig.delete(Right, "x", SyncDeleteHow::Permanent).await, "x");
+    let inner = in_replacement(rig.delete(Right, "x/inner.txt", SyncDeleteHow::Permanent).await, "x");
     assert_eq!(rig.expect(Right, "x").await, TargetExpectation::Directory);
     let copy = SyncStep::Copy {
         from: Left,
@@ -205,12 +207,14 @@ async fn a_folder_is_replaced_by_a_file_deletes_first() {
         // What the delete leaves.
         target: TargetExpectation::Absent,
         size_hint: None,
+        replacement: Some("x".into()),
     };
 
-    let (events, started) = rig.run(vec![copy, delete]).await;
+    let (events, started) = rig.run(vec![copy, delete, inner]).await;
 
     completed_once(&events);
     assert_eq!(rig.read(Right, "x").await.as_deref(), Some(&b"a file now"[..]));
+    done(&events, &rig.path(Right, "x/inner.txt"));
     done(&events, &rig.path(Right, "x"));
     done(&events, &rig.path(Left, "x"));
     assert_eq!(started.part_operation_ids.len(), 2, "a delete part, then a copy part");
@@ -230,8 +234,9 @@ async fn a_file_is_replaced_by_a_folder() {
             source: rig.fingerprint(Left, "y").await,
             target: TargetExpectation::Absent,
             size_hint: None,
+            replacement: Some("y".into()),
         },
-        rig.delete(Right, "y", SyncDeleteHow::Permanent).await,
+        in_replacement(rig.delete(Right, "y", SyncDeleteHow::Permanent).await, "y"),
     ];
 
     let (events, _) = rig.run(steps).await;
@@ -252,7 +257,7 @@ async fn a_held_back_delete_holds_back_its_replacement() {
     let rig = Rig::mem_mem().await;
     rig.file(Left, "x", b"left file").await;
     rig.file(Right, "x/inner.txt", b"folder").await;
-    let delete = rig.delete(Right, "x", SyncDeleteHow::Permanent).await;
+    let delete = in_replacement(rig.delete(Right, "x", SyncDeleteHow::Permanent).await, "x");
     let copy = SyncStep::Copy {
         from: Left,
         rel_path: "x".into(),
@@ -260,6 +265,7 @@ async fn a_held_back_delete_holds_back_its_replacement() {
         source: rig.fingerprint(Left, "x").await,
         target: TargetExpectation::Absent,
         size_hint: None,
+        replacement: Some("x".into()),
     };
     rig.right
         .delete(&rig.path(Right, "x/inner.txt"))
@@ -277,6 +283,219 @@ async fn a_held_back_delete_holds_back_its_replacement() {
     );
     skipped(&events, &rig.path(Right, "x"), SkipReason::TargetChanged);
     skipped(&events, &rig.path(Left, "x"), SkipReason::TargetChanged);
+}
+
+/// A folder's delete is never recursive: the run takes the reviewed files, and
+/// the folder only once it's empty. A file that appeared since the review keeps
+/// it, and the folder reads as kept, not failed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_goes_only_once_empty_and_a_new_file_keeps_it() {
+    let rig = Rig::mem_mem().await;
+    rig.file(Right, "old/a.txt", b"reviewed").await;
+    let steps = vec![
+        rig.delete(Right, "old", SyncDeleteHow::Permanent).await,
+        rig.delete(Right, "old/a.txt", SyncDeleteHow::Permanent).await,
+    ];
+    rig.file(Right, "old/new.txt", b"appeared since review").await;
+
+    let (events, _) = rig.run(steps).await;
+
+    completed_once(&events);
+    assert_eq!(rig.read(Right, "old/a.txt").await, None);
+    assert_eq!(
+        rig.read(Right, "old/new.txt").await.as_deref(),
+        Some(&b"appeared since review"[..])
+    );
+    done(&events, &rig.path(Right, "old/a.txt"));
+    skipped(&events, &rig.path(Right, "old"), SkipReason::DirNotEmpty);
+}
+
+/// A file changed inside a folder the plan deletes: it stays (`TargetChanged`),
+/// and so does its folder.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_changed_file_inside_keeps_its_folder() {
+    let rig = Rig::mem_mem().await;
+    rig.file(Right, "old/a.txt", b"abc").await;
+    let steps = vec![
+        rig.delete(Right, "old", SyncDeleteHow::Permanent).await,
+        rig.delete(Right, "old/a.txt", SyncDeleteHow::Permanent).await,
+    ];
+    rig.file(Right, "old/a.txt", b"abcdef, edited since").await;
+
+    let (events, _) = rig.run(steps).await;
+
+    completed_once(&events);
+    assert_eq!(
+        rig.read(Right, "old/a.txt").await.as_deref(),
+        Some(&b"abcdef, edited since"[..])
+    );
+    skipped(&events, &rig.path(Right, "old/a.txt"), SkipReason::TargetChanged);
+    skipped(&events, &rig.path(Right, "old"), SkipReason::DirNotEmpty);
+}
+
+/// Folders go deepest first, whatever order the plan lists them in, and a set
+/// aside or trash route takes only files: an empty folder holds nothing to keep.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn folders_go_bottom_up_after_their_files() {
+    let rig = Rig::mem_mem().await;
+    rig.file(Right, "old/sub/s.txt", b"s").await;
+    rig.file(Right, "old/t.txt", b"t").await;
+    let aside = SyncDeleteHow::MoveAside {
+        folder_rel_path: ".cmdr-sync/deleted/2026-12-05 120000".into(),
+    };
+    let steps = vec![
+        rig.delete(Right, "old", aside.clone()).await,
+        rig.delete(Right, "old/sub", aside.clone()).await,
+        rig.delete(Right, "old/sub/s.txt", aside.clone()).await,
+        rig.delete(Right, "old/t.txt", aside).await,
+    ];
+
+    let (events, _) = rig.run(steps).await;
+
+    completed_once(&events);
+    assert_eq!(rig.read(Right, "old/sub/s.txt").await, None);
+    assert!(
+        TargetExpectation::read(&*rig.right, &rig.path(Right, "old"))
+            .await
+            .is_ok_and(|live| live == TargetExpectation::Absent),
+        "{:?}",
+        verdicts(&events)
+    );
+    assert_eq!(
+        rig.read(Right, ".cmdr-sync/deleted/2026-12-05 120000/old/sub/s.txt")
+            .await
+            .as_deref(),
+        Some(&b"s"[..])
+    );
+    done(&events, &rig.path(Right, "old"));
+    done(&events, &rig.path(Right, "old/sub"));
+}
+
+/// Entries the plan never named (hidden ones the walk left out) keep their
+/// folder: the run removes nothing it didn't review.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_holding_what_the_plan_never_named_is_kept_with_it() {
+    let rig = Rig::mem_mem().await;
+    rig.file(Right, "proj/.env", b"SECRET=1").await;
+    rig.file(Right, "proj/.git/HEAD", b"ref").await;
+    let steps = vec![rig.delete(Right, "proj", SyncDeleteHow::Permanent).await];
+
+    let (events, _) = rig.run(steps).await;
+
+    completed_once(&events);
+    assert_eq!(rig.read(Right, "proj/.env").await.as_deref(), Some(&b"SECRET=1"[..]));
+    assert_eq!(rig.read(Right, "proj/.git/HEAD").await.as_deref(), Some(&b"ref"[..]));
+    skipped(&events, &rig.path(Right, "proj"), SkipReason::DirNotEmpty);
+}
+
+/// A replacement is one unit: when every copy into it changed at its source since
+/// the review, the entry it would replace stays.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_replacement_whose_copies_all_changed_keeps_the_old_entry() {
+    let rig = Rig::mem_mem().await;
+    rig.file(Left, "d/a.txt", b"abc").await;
+    rig.file(Right, "d", b"the old file").await;
+    let steps = vec![
+        in_replacement(rig.delete(Right, "d", SyncDeleteHow::Permanent).await, "d"),
+        SyncStep::Copy {
+            from: Left,
+            rel_path: "d/a.txt".into(),
+            overwrite: false,
+            source: rig.fingerprint(Left, "d/a.txt").await,
+            target: TargetExpectation::Absent,
+            size_hint: None,
+            replacement: Some("d".into()),
+        },
+    ];
+    rig.file(Left, "d/a.txt", b"abcdef, edited since").await;
+
+    let (events, _) = rig.run(steps).await;
+
+    completed_once(&events);
+    assert_eq!(rig.read(Right, "d").await.as_deref(), Some(&b"the old file"[..]));
+    skipped(&events, &rig.path(Right, "d"), SkipReason::Drift);
+    skipped(&events, &rig.path(Left, "d/a.txt"), SkipReason::Drift);
+}
+
+/// A file a folder replaces changed since the review: it stays, and the copies
+/// that would land in the folder are held back (counted as skipped), not run into
+/// a file and failed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn copies_into_a_replacement_wait_on_its_removal() {
+    let rig = Rig::mem_mem().await;
+    rig.file(Left, "d/a.txt", b"a").await;
+    rig.file(Left, "d/b.txt", b"b").await;
+    rig.file(Right, "d", b"abc").await;
+    let copy = |rel: &'static str| {
+        let rig = &rig;
+        async move {
+            SyncStep::Copy {
+                from: Left,
+                rel_path: rel.into(),
+                overwrite: false,
+                source: rig.fingerprint(Left, rel).await,
+                target: TargetExpectation::Absent,
+                size_hint: None,
+                replacement: Some("d".into()),
+            }
+        }
+    };
+    let steps = vec![
+        in_replacement(rig.delete(Right, "d", SyncDeleteHow::Permanent).await, "d"),
+        copy("d/a.txt").await,
+        copy("d/b.txt").await,
+    ];
+    rig.file(Right, "d", b"abcdef, edited since").await;
+
+    let (events, _) = rig.run(steps).await;
+
+    completed_once(&events);
+    assert_eq!(
+        rig.read(Right, "d").await.as_deref(),
+        Some(&b"abcdef, edited since"[..])
+    );
+    skipped(&events, &rig.path(Right, "d"), SkipReason::TargetChanged);
+    skipped(&events, &rig.path(Left, "d/a.txt"), SkipReason::TargetChanged);
+    skipped(&events, &rig.path(Left, "d/b.txt"), SkipReason::TargetChanged);
+    assert_eq!(events.complete.lock_ignore_poison()[0].files_skipped, 3);
+}
+
+/// Two roots on one volume where one holds the other aren't two trees: the run
+/// is refused whole, by name in any letter case.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn roots_that_overlap_on_one_volume_refuse_the_run() {
+    let rig = Rig::mem_mem().await;
+    rig.file(Left, "a.txt", b"a").await;
+    let step = rig.copy(Left, "a.txt", false).await;
+    for (left, right) in [
+        ("/L", "/L/inside"),
+        ("/L/inside", "/L"),
+        ("/L", "/l/Inside"),
+        ("/L", "/L"),
+    ] {
+        let mut run = rig.plan(vec![step.clone()]);
+        run.right_volume_id = rig.left_id.to_string();
+        run.left_root = crate::testing::app_path_of(std::path::Path::new(left));
+        run.right_root = crate::testing::app_path_of(std::path::Path::new(right));
+        let refused = rig
+            .engine
+            .start_sync(Arc::new(CollectorEventSink::new()), run, Initiator::User)
+            .await;
+        assert!(
+            matches!(refused, Err(WriteOperationError::DestinationInsideSource { .. })),
+            "{left} and {right}: {refused:?}"
+        );
+    }
+    // Siblings on one volume, and the same path on two volumes, are two trees.
+    let mut run = rig.plan(vec![step.clone()]);
+    run.right_volume_id = rig.left_id.to_string();
+    run.right_root = crate::testing::app_path_of(std::path::Path::new("/Lother"));
+    assert!(
+        rig.engine
+            .start_sync(Arc::new(CollectorEventSink::new()), run, Initiator::User)
+            .await
+            .is_ok()
+    );
 }
 
 /// A permanent delete takes the item; a set-aside moves it into the run's
@@ -462,6 +681,7 @@ async fn the_start_refuses_unsafe_runs_whole() {
         how: SyncDeleteHow::Permanent,
         target: TargetExpectation::Directory,
         size_hint: None,
+        replacement: None,
     };
     let refused = rig
         .engine
@@ -481,6 +701,7 @@ async fn the_start_refuses_unsafe_runs_whole() {
         how: SyncDeleteHow::Permanent,
         target: TargetExpectation::Directory,
         size_hint: None,
+        replacement: None,
     };
     let refused = rig
         .engine

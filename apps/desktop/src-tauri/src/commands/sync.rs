@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::OperationEventSink;
-use cmdr_sync::model::{CompareOptions, PlanAction, SyncMode, SyncSide};
+use cmdr_sync::model::{CompareOptions, PlanAction, SyncMode};
 use cmdr_sync::profiles::{
     MAX_PROFILES, ProfileMove, ProfileSaveRefusal, SyncLocation, SyncProfile, delete_in, move_in, rename_in, save_in,
 };
@@ -24,7 +24,7 @@ use crate::settings::load_sync_settings;
 use crate::sync::app::{app_sync, tauri_emit};
 use crate::sync::error::SyncError;
 use crate::sync::profile_store::PROFILES;
-use crate::sync::session::resolve_side;
+use crate::sync::session::resolve_sides;
 use crate::sync::wire::{
     SyncActionChanged, SyncOpened, SyncReady, SyncReview, SyncRowsPage, SyncStartedAnswer, SyncViewChanged,
 };
@@ -32,7 +32,7 @@ use crate::sync::wire::{
 /// Opens a session comparing `left` and `right` and starts walking both trees.
 /// Answers its id at once; `SyncWalkProgress` reports each side's totals, and
 /// `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
-/// when a side can't be resolved.
+/// when a side can't be resolved, `rootsOverlap` when one root is or holds the other.
 #[tauri::command]
 #[specta::specta]
 pub async fn sync_open(
@@ -42,8 +42,7 @@ pub async fn sync_open(
     mode: SyncMode,
     options: CompareOptions,
 ) -> Result<SyncOpened, SyncError> {
-    let left = resolve_side(&left, SyncSide::Left).await?;
-    let right = resolve_side(&right, SyncSide::Right).await?;
+    let (left, right) = resolve_sides(&left, &right).await?;
     let session_id = app_sync().open(left, right, mode, options, tauri_emit(app));
     Ok(SyncOpened { session_id })
 }
@@ -80,11 +79,17 @@ pub async fn sync_get_rows(session_id: String, from_row: u32, count: u32) -> Res
     app_sync().rows(&session_id, from_row, count)
 }
 
-/// Opens or closes a folder row. Answers the grid's new size.
+/// Opens or closes a folder row of comparison `generation`. Answers the grid's new
+/// size, or `staleRows` when the rows were rebuilt since.
 #[tauri::command]
 #[specta::specta]
-pub async fn sync_set_expanded(session_id: String, item_id: u32, expanded: bool) -> Result<SyncViewChanged, SyncError> {
-    app_sync().set_expanded(&session_id, item_id, expanded)
+pub async fn sync_set_expanded(
+    session_id: String,
+    generation: u32,
+    item_id: u32,
+    expanded: bool,
+) -> Result<SyncViewChanged, SyncError> {
+    app_sync().set_expanded(&session_id, generation, item_id, expanded)
 }
 
 /// The show filters (`→ = ≠ ←`, duplicates, singles). Answers the grid's new size and
@@ -95,23 +100,29 @@ pub async fn sync_set_filters(session_id: String, filters: SyncShowFilters) -> R
     app_sync().set_filters(&session_id, filters)
 }
 
-/// The person's action for a row, cascading to a folder's subtree. Answers the
-/// visible rows to draw again, or `actionRefused` with the plan's typed reason.
+/// The person's action for a row of comparison `generation`, cascading to a
+/// folder's subtree. Answers the visible rows to draw again, `actionRefused` with
+/// the plan's typed reason, or `staleRows` when the rows were rebuilt since.
 #[tauri::command]
 #[specta::specta]
 pub async fn sync_set_action(
     session_id: String,
+    generation: u32,
     item_id: u32,
     action: PlanAction,
 ) -> Result<SyncActionChanged, SyncError> {
-    app_sync().set_action(&session_id, item_id, Some(action))
+    app_sync().set_action(&session_id, generation, item_id, Some(action))
 }
 
-/// Puts a row (and its subtree) back to the plan's action.
+/// Puts a row of comparison `generation` (and its subtree) back to the plan's action.
 #[tauri::command]
 #[specta::specta]
-pub async fn sync_reset_action(session_id: String, item_id: u32) -> Result<SyncActionChanged, SyncError> {
-    app_sync().set_action(&session_id, item_id, None)
+pub async fn sync_reset_action(
+    session_id: String,
+    generation: u32,
+    item_id: u32,
+) -> Result<SyncActionChanged, SyncError> {
+    app_sync().set_action(&session_id, generation, item_id, None)
 }
 
 /// New mode and options: re-walks when Subfolders or hidden files changed, else
@@ -149,8 +160,9 @@ pub async fn sync_summary(app: tauri::AppHandle, session_id: String) -> Result<S
 
 /// Runs the reviewed plan as one Sync operation (queue row, progress, pause,
 /// cancel), reporting progress every `progressIntervalMs` (the transfer dialogs'
-/// setting). `guardRefused` while the guards refuse it. Copies whose source changed
-/// since the comparison are left out, and counted.
+/// setting). `reviewChanged` (with the new review) when anything it depends on
+/// changed since the last `sync_summary`; `guardRefused` while the guards refuse it.
+/// Copies whose source changed since the comparison are left out, and counted.
 #[tauri::command]
 #[specta::specta]
 pub async fn sync_start(

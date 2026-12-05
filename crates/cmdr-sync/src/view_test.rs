@@ -4,7 +4,7 @@
 use crate::classify::classify;
 use crate::model::{CompareOptions, PlanAction, SyncMode, SyncPairs, SyncTree, Verdict};
 use crate::plan::{plan, set_action};
-use crate::test_trees::{d, f, locked, path, row_at, tree};
+use crate::test_trees::{d, f, hiding, locked, path, row_at, tree};
 use crate::view::{SyncCounts, SyncRowRange, SyncShowFilters, SyncView};
 
 fn options() -> CompareOptions {
@@ -318,4 +318,24 @@ fn the_view_s_wire_words_are_the_frontends() {
         serde_json::to_value(SyncRowRange { from: 1, to: 2 }).expect("serializes"),
         serde_json::json!({"from": 1, "to": 2})
     );
+}
+
+#[test]
+fn a_folder_holding_entries_the_comparison_doesnt_show_says_so() {
+    let fixture = Fixture::new(
+        tree(vec![]),
+        tree(vec![hiding("proj", vec![f("a", 1, 1)]), d("plain", vec![])]),
+        SyncMode::MirrorRight,
+    );
+    let view = fixture.view(SyncShowFilters::default());
+    let rows = view.rows(&fixture.pairs, &fixture.left, &fixture.right, 0, usize::MAX);
+    let holds = |name: &str| {
+        rows.iter()
+            .find(|row| row.name == name)
+            .and_then(|row| row.right.as_ref())
+            .map(|entry| entry.holds_unlisted)
+    };
+    assert_eq!(holds("proj"), Some(true), "kept by a run: it holds what nobody saw");
+    assert_eq!(holds("plain"), Some(false));
+    assert_eq!(holds("a"), Some(false));
 }

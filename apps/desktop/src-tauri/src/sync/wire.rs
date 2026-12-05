@@ -21,6 +21,9 @@ pub struct SyncOpened {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncReady {
+    /// The comparison's generation: every row-taking command names it, and one
+    /// from before a re-compare is refused as stale.
+    pub generation: u32,
     /// How many rows the grid shows under the current filters and open folders.
     pub total_rows: u32,
     /// How many items each show button covers.
@@ -83,6 +86,8 @@ pub struct SyncReview {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncRowsPage {
+    /// The comparison these rows' ids belong to.
+    pub generation: u32,
     /// How many rows the grid shows in all.
     pub total_rows: u32,
     /// The window's rows, in order.
@@ -122,7 +127,10 @@ pub struct SyncStartedAnswer {
     /// Copies left out because their source changed (or went) since the
     /// comparison: the run copies only what the person reviewed.
     pub changed_since_comparison: u32,
-    /// Copies that can't land: a file onto a folder the person kept part of.
+    /// Copies that can't land, left out with the removal that would make room: a
+    /// file onto a folder that can't be emptied whole (a row the person kept, or
+    /// entries the comparison doesn't show), or a copy under an entry of another
+    /// kind that stays.
     pub held_back: u32,
 }
 

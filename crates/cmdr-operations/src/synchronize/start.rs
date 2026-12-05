@@ -1,7 +1,8 @@
 //! A run's start: everything it refuses before it is queued, and its spawn.
 //!
 //! The refusals are the engine's last line of defence, not the plan's checks
-//! (the app's `cmdr-sync` guards run first and say more): a root a route serves
+//! (the app's `cmdr-sync` guards run first and say more): two roots where one
+//! is or holds the other on the same storage, a root a route serves
 //! (inside a zip, a repo's `.git`, a restic snapshot), a side that takes writes
 //! and can't, a step whose path leaves its root, a trash on a side with none,
 //! and the person's home folder. Each refuses the WHOLE run with the typed error
@@ -40,8 +41,9 @@ impl crate::Operations {
     ///
     /// # Errors
     ///
-    /// Refuses the whole run before anything is queued: an unregistered volume, a
-    /// root a route serves ([`WriteOperationError::ReadOnlyDevice`]), a side that
+    /// Refuses the whole run before anything is queued: an unregistered volume,
+    /// roots where one is or holds the other on the same storage
+    /// ([`WriteOperationError::DestinationInsideSource`]), a root a route serves ([`WriteOperationError::ReadOnlyDevice`]), a side that
     /// takes writes and can't ([`WriteOperationError::DestinationNotWritable`]), a
     /// step path that isn't plain names under its root
     /// ([`WriteOperationError::InvalidName`]), a trash on a side with none
@@ -69,6 +71,7 @@ impl crate::Operations {
     ) -> Result<SyncStarted, WriteOperationError> {
         let left = self.sync_volume(&run, SyncSide::Left).await?;
         let right = self.sync_volume(&run, SyncSide::Right).await?;
+        refuse_overlapping_roots(&run, &left, &right)?;
         let plan = plan_of(&run)?;
         self.refuse_unsafe_sides(&run, &plan, [&left, &right]).await?;
 
@@ -200,7 +203,13 @@ fn plan_of(run: &SyncRun) -> Result<Plan, WriteOperationError> {
     for step in &run.steps {
         let rel = plain_rel_path(step.rel_path())?;
         match step {
-            SyncStep::Delete { side, how, target, .. } => {
+            SyncStep::Delete {
+                side,
+                how,
+                target,
+                replacement,
+                ..
+            } => {
                 let root = root_of(run, *side);
                 let via = match how {
                     SyncDeleteHow::Trash => DeleteVia::Trash,
@@ -221,6 +230,8 @@ fn plan_of(run: &SyncRun) -> Result<Plan, WriteOperationError> {
                     via,
                     target: target.clone(),
                     size: step.size_hint(),
+                    replacement: unit_path(root, replacement.as_deref())?,
+                    depth: rel.names().count(),
                 });
             }
             SyncStep::Copy {
@@ -228,6 +239,7 @@ fn plan_of(run: &SyncRun) -> Result<Plan, WriteOperationError> {
                 overwrite,
                 source,
                 target,
+                replacement,
                 ..
             } => {
                 let to = from.other();
@@ -241,6 +253,7 @@ fn plan_of(run: &SyncRun) -> Result<Plan, WriteOperationError> {
                     fingerprint: source.clone(),
                     target: target.clone(),
                     size: step.size_hint(),
+                    replacement: unit_path(root_of(run, to), replacement.as_deref())?,
                 };
                 match batches
                     .iter_mut()
@@ -257,7 +270,51 @@ fn plan_of(run: &SyncRun) -> Result<Plan, WriteOperationError> {
             }
         }
     }
+    // Every file first, in plan order; then the folders, deepest first, each
+    // only once it's empty (`run.rs`). A stable sort keeps the plan's order within.
+    deletes.sort_by_key(|d| match d.target {
+        super::TargetExpectation::Directory => (1, std::cmp::Reverse(d.depth)),
+        _ => (0, std::cmp::Reverse(0)),
+    });
     Ok(Plan { deletes, batches })
+}
+
+/// The replaced entry's place under `root`, for a step that belongs to a type
+/// replacement.
+fn unit_path(root: &AppPath, replacement: Option<&str>) -> Result<Option<AppPathBuf>, WriteOperationError> {
+    replacement
+        .map(|rel| plain_rel_path(rel).and_then(|rel| joined(root, rel)))
+        .transpose()
+}
+
+/// Refuses a run whose roots are one folder, or one inside the other, on the same
+/// storage: the same volume, or two volumes on this machine's own file system
+/// (both have a `local_path()`, so their paths share one namespace). Names
+/// compare folded (`fold_name`: Unicode form and case), so a case-insensitive
+/// volume can't slip `/L` past `/l/sub`; on a case-sensitive one that refuses a
+/// pair that differs only in case, the safe mistake. Typed as the copy's own
+/// `DestinationInsideSource`: a mirror would delete what it just copied.
+fn refuse_overlapping_roots(
+    run: &SyncRun,
+    left: &Arc<dyn Volume>,
+    right: &Arc<dyn Volume>,
+) -> Result<(), WriteOperationError> {
+    let same_storage = run.left_volume_id == run.right_volume_id
+        || Arc::ptr_eq(left, right)
+        || (left.local_path().is_some() && right.local_path().is_some());
+    if same_storage && roots_overlap(&run.left_root, &run.right_root) {
+        return Err(WriteOperationError::DestinationInsideSource {
+            source: failed_path_text(&run.left_root),
+            destination: failed_path_text(&run.right_root),
+        });
+    }
+    Ok(())
+}
+
+/// Whether one path is the other or under it, by root and folded names.
+fn roots_overlap(a: &AppPath, b: &AppPath) -> bool {
+    use cmdr_fs::name_fold::fold_name;
+    a.same_root(b) && a.names().zip(b.names()).all(|(x, y)| fold_name(x) == fold_name(y))
 }
 
 /// `text` as names under a root, or the typed refusal: a step never reaches

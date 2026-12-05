@@ -8,6 +8,8 @@ use cmdr_sync::plan::ActionRefusal;
 use cmdr_sync::walk::WalkError;
 use serde::{Deserialize, Serialize};
 
+use super::wire::SyncReview;
+
 /// Why a sync session command didn't answer.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -45,9 +47,21 @@ pub enum SyncError {
         /// Which side.
         side: SyncSide,
     },
-    /// The row id names no row of this comparison (a stale window after a
-    /// re-compare).
+    /// The row id names no row of this comparison.
     UnknownItem,
+    /// The row ids came from an earlier comparison (a re-compare, a re-classify,
+    /// or a mode change rebuilt the rows since): fetch the rows again.
+    StaleRows,
+    /// One root is the other, or holds it, on the same storage: they aren't two
+    /// trees to compare.
+    RootsOverlap,
+    /// Something a run depends on changed since the review the person saw (a
+    /// side's trash, writability, or route, a setting, or the plan): here's the
+    /// new review, to show before starting.
+    ReviewChanged {
+        /// The review as it stands now.
+        review: Box<SyncReview>,
+    },
     /// The plan's rules refuse that action for the row.
     ActionRefused {
         /// Why.
@@ -100,6 +114,9 @@ impl std::fmt::Display for SyncError {
             Self::InvalidPath { side } => write!(f, "the {side:?} path isn't a folder path"),
             Self::TooLarge { side } => write!(f, "the {side:?} side is too large"),
             Self::UnknownItem => write!(f, "no such row"),
+            Self::StaleRows => write!(f, "the row ids are from an earlier comparison"),
+            Self::RootsOverlap => write!(f, "one root is the other or holds it"),
+            Self::ReviewChanged { .. } => write!(f, "the review changed since it was shown"),
             Self::ActionRefused { refusal } => write!(f, "action refused: {refusal:?}"),
             Self::SetAsideFolder => write!(f, "the set-aside folder isn't synced"),
             Self::GuardRefused { refusals } => write!(f, "the guards refuse the plan: {refusals:?}"),

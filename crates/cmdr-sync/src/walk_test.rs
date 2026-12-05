@@ -235,6 +235,85 @@ async fn a_folder_that_loops_back_up_the_path_is_unreadable_not_endless() {
     assert_eq!(last_left.unreadable, 1);
 }
 
+/// Samba lists a link to a folder elsewhere as a plain folder. Where a stat calls
+/// it a link (Samba 4.23+), the walk never goes in: the folder reads as unknown,
+/// so no delete of a mirror reaches the files it points at.
+#[tokio::test]
+async fn a_folder_row_a_stat_calls_a_link_is_never_entered_where_listings_hide_links() {
+    let left = ScriptedVolume::new()
+        .like_samba()
+        .folder("/L")
+        .await
+        .folder("/L/real")
+        .await
+        .file("/L/real/r", b"x")
+        .await
+        .folder("/L/linked")
+        .await
+        .folder("/Elsewhere")
+        .await
+        .file("/Elsewhere/precious", b"x")
+        .await
+        .alias("/L/linked", "/Elsewhere")
+        .stat_says_link("/L/linked")
+        .shared();
+
+    let walked = walk((left, "/L"), empty_side().await).await;
+
+    let (left, _) = walked.trees.unwrap();
+    assert_eq!(left.child_state(at(&left, "linked")), ChildState::Unreadable);
+    assert_eq!(left.children(at(&left, "linked")).count(), 0);
+    assert_eq!(names(&left, at(&left, "real")), ["r"], "a real folder is entered");
+}
+
+/// Where listings mark every link, a folder row is a folder: no stat per folder.
+#[tokio::test]
+async fn a_walk_asks_no_stat_where_listings_mark_links() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .folder("/L/real")
+        .await
+        .file("/L/real/r", b"x")
+        .await
+        .shared();
+    let seen = Arc::clone(&left.seen);
+
+    let (left, _) = walk((left, "/L"), empty_side().await).await.trees.unwrap();
+
+    assert_eq!(names(&left, at(&left, "real")), ["r"]);
+    assert_eq!(seen.kind_asks.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
+async fn hidden_and_junk_entries_mark_their_folder_as_holding_more() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .folder("/L/proj")
+        .await
+        .file("/L/proj/.env", b"x")
+        .await
+        .folder("/L/proj/.git")
+        .await
+        .folder("/L/plain")
+        .await
+        .file("/L/plain/a", b"x")
+        .await
+        .folder("/L/junky")
+        .await
+        .file("/L/junky/.DS_Store", b"x")
+        .await
+        .shared();
+
+    let (left, _) = walk((left, "/L"), empty_side().await).await.trees.unwrap();
+
+    assert!(left.left_out(at(&left, "proj")));
+    assert!(left.left_out(at(&left, "junky")));
+    assert!(!left.left_out(at(&left, "plain")));
+    assert!(!left.left_out(left.root()));
+}
+
 #[tokio::test]
 async fn an_unreadable_subfolder_is_unknown_and_the_walk_goes_on() {
     let left = ScriptedVolume::new()

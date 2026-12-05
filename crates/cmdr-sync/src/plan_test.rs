@@ -4,7 +4,7 @@
 use crate::classify::classify;
 use crate::model::{CompareOptions, NameFilter, PlanAction, SyncMode, SyncPairs, SyncSide, SyncTree, Verdict};
 use crate::plan::{ActionRefusal, SummaryGroup, SyncSummary, acts_whole, default_action, plan, set_action, summarize};
-use crate::test_trees::{actions, d, f, locked, row_at, tree};
+use crate::test_trees::{actions, d, f, hiding, locked, row_at, tree};
 
 use PlanAction::{CopyToLeft, CopyToRight, DeleteLeft, DeleteRight, Nothing, Skip, Undecided};
 
@@ -136,7 +136,7 @@ fn an_unknown_pair_can_be_copied_or_skipped_but_never_deleted() {
 }
 
 #[test]
-fn a_skipped_child_keeps_its_folder_from_being_deleted() {
+fn a_delete_never_acts_whole_and_a_skipped_child_stays_marked() {
     let left = tree(vec![]);
     let right = tree(vec![d(
         "old",
@@ -146,7 +146,10 @@ fn a_skipped_child_keeps_its_folder_from_being_deleted() {
     let at = |pairs: &SyncPairs, p: &str| row_at(pairs, &left, &right, p);
     let old = at(&pairs, "old");
     assert!(pairs.iter().all(|(_, row)| row.action == DeleteRight));
-    assert!(acts_whole(&pairs, &left, &right, old), "everything under it goes");
+    // The run removes files one by one and a folder only once it's empty, so no
+    // delete is ever one recursive item.
+    assert!(!acts_whole(&pairs, &left, &right, old));
+    assert!(!acts_whole(&pairs, &left, &right, at(&pairs, "old/drop")));
 
     let keep = at(&pairs, "old/keep");
     set_action(&mut pairs, SyncMode::MirrorRight, keep, Skip).unwrap();
@@ -161,12 +164,6 @@ fn a_skipped_child_keeps_its_folder_from_being_deleted() {
             ("old/sub/s", DeleteRight),
         ])
     );
-    assert!(
-        !acts_whole(&pairs, &left, &right, old),
-        "a partial delete: the folder stays"
-    );
-    assert!(acts_whole(&pairs, &left, &right, at(&pairs, "old/sub")));
-    assert!(acts_whole(&pairs, &left, &right, at(&pairs, "old/drop")));
     let changed: Vec<_> = pairs.iter().filter(|(_, r)| r.action != r.default_action).collect();
     assert_eq!(changed.len(), 1, "only the row the user changed reads as changed");
 }
@@ -188,6 +185,94 @@ fn a_folder_whose_rows_miss_a_filtered_entry_never_acts_whole() {
 
     assert_eq!(pairs.get(old).action, DeleteRight);
     assert!(!acts_whole(&pairs, &left, &right, old), "b.jpg would go with it");
+
+    // The same folder copied: b.jpg would ride along with a whole copy.
+    let mut pairs = classify(&right, &left, &filtered);
+    plan(&mut pairs, SyncMode::MirrorRight);
+    let old = row_at(&pairs, &right, &left, "old");
+    assert_eq!(pairs.get(old).action, CopyToRight);
+    assert!(!acts_whole(&pairs, &right, &left, old), "b.jpg would ride along");
+}
+
+#[test]
+fn a_folder_holding_entries_the_walk_left_out_never_copies_whole() {
+    let left = tree(vec![hiding("proj", vec![f("a", 1, 1)]), d("plain", vec![f("b", 1, 1)])]);
+    let right = tree(vec![]);
+    let pairs = planned(&left, &right, SyncMode::UpdateRight);
+    assert!(!acts_whole(
+        &pairs,
+        &left,
+        &right,
+        row_at(&pairs, &left, &right, "proj")
+    ));
+    assert!(acts_whole(
+        &pairs,
+        &left,
+        &right,
+        row_at(&pairs, &left, &right, "plain")
+    ));
+}
+
+#[test]
+fn a_cascading_copy_never_replaces_a_conflict_where_the_mode_never_deletes() {
+    // Update: a left file against a right folder, inside a folder both sides have.
+    let left = tree(vec![d("docs", vec![f("x", 1, 1)])]);
+    let right = tree(vec![d("docs", vec![d("x", vec![f("r1", 1, 1)])])]);
+    let mut pairs = planned(&left, &right, SyncMode::UpdateRight);
+    let docs = row_at(&pairs, &left, &right, "docs");
+    set_action(&mut pairs, SyncMode::UpdateRight, docs, CopyToRight).unwrap();
+    assert!(
+        pairs
+            .iter()
+            .all(|(_, row)| !matches!(row.action, DeleteLeft | DeleteRight)),
+        "{:?}",
+        actions(&pairs, &left, &right)
+    );
+    assert_eq!(pairs.get(row_at(&pairs, &left, &right, "docs/x")).action, Undecided);
+    assert_eq!(pairs.get(row_at(&pairs, &left, &right, "docs/x/r1")).action, Undecided);
+
+    // Both ways, its mirror image: a left folder against a right file, copied left.
+    let left = tree(vec![d("docs", vec![d("x", vec![f("l1", 1, 1)])])]);
+    let right = tree(vec![d("docs", vec![f("x", 1, 1)])]);
+    let mut pairs = planned(&left, &right, SyncMode::BothWays);
+    let docs = row_at(&pairs, &left, &right, "docs");
+    set_action(&mut pairs, SyncMode::BothWays, docs, CopyToLeft).unwrap();
+    assert!(
+        pairs
+            .iter()
+            .all(|(_, row)| !matches!(row.action, DeleteLeft | DeleteRight)),
+        "{:?}",
+        actions(&pairs, &left, &right)
+    );
+    assert_eq!(pairs.get(row_at(&pairs, &left, &right, "docs/x")).action, Undecided);
+    assert_eq!(
+        pairs.get(row_at(&pairs, &left, &right, "docs/x/l1")).action,
+        Undecided,
+        "nothing lands under a file that stays"
+    );
+}
+
+#[test]
+fn a_copy_never_pulls_a_conflict_into_a_replacement_where_the_mode_never_deletes() {
+    // Update: a left folder against a right file; copying a child would need the
+    // file gone.
+    let left = tree(vec![d("proj", vec![f("a", 1, 1)])]);
+    let right = tree(vec![f("proj", 1, 1)]);
+    let mut pairs = planned(&left, &right, SyncMode::UpdateRight);
+    let before = actions(&pairs, &left, &right);
+    let a = row_at(&pairs, &left, &right, "proj/a");
+    assert_eq!(
+        set_action(&mut pairs, SyncMode::UpdateRight, a, CopyToRight),
+        Err(ActionRefusal::ModeNeverDeletes)
+    );
+    assert_eq!(actions(&pairs, &left, &right), before, "a refusal changes nothing");
+
+    // A mirror may replace it.
+    let mut pairs = planned(&left, &right, SyncMode::MirrorRight);
+    let proj = row_at(&pairs, &left, &right, "proj");
+    set_action(&mut pairs, SyncMode::MirrorRight, proj, Skip).unwrap();
+    set_action(&mut pairs, SyncMode::MirrorRight, a, CopyToRight).unwrap();
+    assert_eq!(pairs.get(proj).action, CopyToRight);
 }
 
 #[test]

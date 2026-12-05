@@ -126,13 +126,17 @@ export async function syncGetRows(
   return result(await commands.syncGetRows(sessionId, fromRow, count))
 }
 
-/** Opens or closes a folder row; answers the grid's new size. */
+/**
+ * Opens or closes a folder row of comparison `generation` (the page its id came from); answers the
+ * grid's new size, or `staleRows` when the rows were rebuilt since.
+ */
 export async function syncSetExpanded(
   sessionId: string,
+  generation: number,
   itemId: number,
   expanded: boolean,
 ): Promise<SyncResult<SyncViewChanged>> {
-  return result(await commands.syncSetExpanded(sessionId, itemId, expanded))
+  return result(await commands.syncSetExpanded(sessionId, generation, itemId, expanded))
 }
 
 /** The show filters (`→ = ≠ ←`, duplicates, singles); answers the grid's new size and the counts. */
@@ -144,20 +148,26 @@ export async function syncSetFilters(
 }
 
 /**
- * The person's action for a row, cascading to a folder's subtree. Answers the visible rows to draw
- * again, or `actionRefused` with the plan's typed reason.
+ * The person's action for a row of comparison `generation` (the page its id came from), cascading to
+ * a folder's subtree. Answers the visible rows to draw again, `actionRefused` with the plan's typed
+ * reason, or `staleRows` when the rows were rebuilt since.
  */
 export async function syncSetAction(
   sessionId: string,
+  generation: number,
   itemId: number,
   action: PlanAction,
 ): Promise<SyncResult<SyncActionChanged>> {
-  return result(await commands.syncSetAction(sessionId, itemId, action))
+  return result(await commands.syncSetAction(sessionId, generation, itemId, action))
 }
 
-/** Puts a row (and its subtree) back to the plan's action. */
-export async function syncResetAction(sessionId: string, itemId: number): Promise<SyncResult<SyncActionChanged>> {
-  return result(await commands.syncResetAction(sessionId, itemId))
+/** Puts a row of comparison `generation` (and its subtree) back to the plan's action. */
+export async function syncResetAction(
+  sessionId: string,
+  generation: number,
+  itemId: number,
+): Promise<SyncResult<SyncActionChanged>> {
+  return result(await commands.syncResetAction(sessionId, generation, itemId))
 }
 
 /**

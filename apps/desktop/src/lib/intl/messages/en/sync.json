@@ -295,6 +295,10 @@
   "@sync.row.selected": {
     "description": "Screen-reader word on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match that is part of the selection one action applies to."
   },
+  "sync.row.holdsUnlisted": "This folder holds items the list doesn’t show, so a sync keeps it",
+  "@sync.row.holdsUnlisted": {
+    "description": "Screen-reader words and tooltip on a folder row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. The folder holds hidden items or system files the comparison leaves out, so a sync never removes the folder."
+  },
   "sync.refusal.compareOnly": "Compare only changes nothing. Pick another mode to copy or delete.",
   "@sync.refusal.compareOnly": {
     "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the mode doesn’t allow for that row. The row keeps its action."
@@ -380,6 +384,18 @@
   "sync.problem.internal": "Something went wrong while comparing. Try comparing again.",
   "@sync.problem.internal": {
     "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.staleRows": "The list changed while that was being applied, so Cmdr stopped there. Check the rows and try again.",
+  "@sync.problem.staleRows": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: the comparison was redone (an option changed) while a change to several rows was on its way; the rows were reloaded and the rest weren’t changed."
+  },
+  "sync.problem.rootsOverlap": "One folder is inside the other, so there’s nothing to compare. Pick two separate folders.",
+  "@sync.problem.rootsOverlap": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: the two folders are the same folder, or one holds the other, so the dialog can’t compare them. Also shown in place of the list."
+  },
+  "sync.problem.reviewChanged": "Something changed since you opened this review. Here’s how it looks now; check it, then start again.",
+  "@sync.problem.reviewChanged": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: on Start, a folder’s trash, write access, or a setting changed since the review was shown, so the review shows the new picture instead of starting."
   },
   "sync.summary.copies": "{count, plural, one {{countText} to copy} other {{countText} to copy}}",
   "@sync.summary.copies": {
@@ -537,6 +553,17 @@
     "placeholders": {
       "route": "what holds the folder (selects the words)",
       "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.guard.rootsOverlap": "One folder is inside the other, so a sync would work on its own changes.",
+  "@sync.guard.rootsOverlap": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change."
+  },
+  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} row asks for something this mode never does. Compare again to start over.} other {{countText} rows ask for something this mode never does. Compare again to start over.}}",
+  "@sync.guard.actionOutsideMode": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
     }
   },
   "sync.warning.s3DatesAreUploadTimes": "The {side, select, left {left} other {right}} side’s dates are upload times, so comparing by date can mislead. Size only is safer there.",

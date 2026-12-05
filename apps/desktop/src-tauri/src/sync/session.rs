@@ -20,13 +20,10 @@ use std::time::{Duration, Instant};
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::rt::Runtime;
-use cmdr_operation_log::types::Initiator;
-use cmdr_operations::{OperationEventSink, Operations, SyncRun};
 use cmdr_sync::classify::{apply_content, classify};
 use cmdr_sync::content::{ContentEvent, ContentPair, compare_contents};
-use cmdr_sync::guards::{GuardLimits, check};
 use cmdr_sync::model::{CompareOptions, ItemId, NodeId, PlanAction, SyncMode, SyncPairs, SyncSide, SyncTree, Verdict};
-use cmdr_sync::plan::{plan, set_action, summarize};
+use cmdr_sync::plan::{plan, set_action};
 use cmdr_sync::profiles::SyncLocation;
 use cmdr_sync::view::{SyncShowFilters, SyncView};
 use cmdr_sync::walk::WalkProgress;
@@ -34,14 +31,12 @@ use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 use super::error::SyncError;
-use super::facts::{Side, side_facts};
-use super::steps::{
-    bind_sources, draft, is_reserved, joined, rel_path, reserve_set_aside, set_aside_folder, set_aside_stamp,
-};
+use super::facts::{Side, roots_overlap};
+use super::steps::{is_reserved, joined, rel_path, reserve_set_aside};
 use super::walk::walk_trees;
 use super::wire::{
-    SyncActionChanged, SyncContentProgress, SyncDeleteRoutes, SyncEvent, SyncReady, SyncReview, SyncRowsPage,
-    SyncStartedAnswer, SyncViewChanged, SyncWalkProgress,
+    SyncActionChanged, SyncContentProgress, SyncEvent, SyncReady, SyncReview, SyncRowsPage, SyncViewChanged,
+    SyncWalkProgress,
 };
 use crate::ignore_poison::IgnorePoison;
 use crate::settings::SyncSettings;
@@ -119,6 +114,15 @@ struct State {
     options: CompareOptions,
     filters: SyncShowFilters,
     compared: Option<Compared>,
+    /// The comparison's generation: bumped whenever its rows are rebuilt or
+    /// re-planned (a re-walk, a re-classify, a mode change). Every row-taking
+    /// command names the generation its row ids came from, and a stale one is
+    /// refused (`SyncError::StaleRows`), ❌ never read against the new rows.
+    generation: u32,
+    /// The last review the session answered (what the frontend shows). A start
+    /// that reads a different one refuses with the new one
+    /// (`SyncError::ReviewChanged`), so a person never starts a run they didn't see.
+    shown_review: Option<SyncReview>,
     /// The running job's Cancel; `None` when idle.
     job: Option<CancellationToken>,
 }
@@ -172,6 +176,27 @@ impl Session {
             .map(|r| r.clone())
             .map_err(|_| SyncError::SessionNotFound)?;
         if settled.seq == seq { settled.outcome } else { Ok(()) }
+    }
+
+    /// Runs `f` on the comparison when `generation` is still its generation:
+    /// `StaleRows` when it isn't, `NotReady` without one.
+    fn with_rows_of<T>(
+        &self,
+        generation: u32,
+        f: impl FnOnce(&mut Compared, SyncMode) -> Result<T, SyncError>,
+    ) -> Result<T, SyncError> {
+        let mut state = self.state.lock_ignore_poison();
+        if state.compared.is_some() && state.generation != generation {
+            return Err(SyncError::StaleRows);
+        }
+        let mode = state.mode;
+        let compared = state.compared.as_mut().ok_or(SyncError::NotReady)?;
+        f(compared, mode)
+    }
+
+    /// The comparison's generation.
+    fn generation(&self) -> u32 {
+        self.state.lock_ignore_poison().generation
     }
 
     /// Runs `f` on the comparison, or answers `NotReady` without one.
@@ -235,6 +260,8 @@ impl SyncSessions {
                 options: options.clone(),
                 filters: SyncShowFilters::default(),
                 compared: None,
+                generation: 0,
+                shown_review: None,
                 job: None,
             }),
             ready,
@@ -275,8 +302,10 @@ impl SyncSessions {
     /// The comparison's answer: the grid's size and counts and the plan's review.
     async fn answer(&self, session: &Session, id: &str, settings: SyncSettings) -> Result<SyncReady, SyncError> {
         let review = self.review(id, settings).await?;
+        let generation = session.generation();
         session.with_compared(|compared, _| {
             Ok(SyncReady {
+                generation,
                 total_rows: compared.total_rows(),
                 counts: compared.view.counts(),
                 review,
@@ -323,7 +352,9 @@ impl SyncSessions {
 
     /// Visible rows `from..from + count` (at most [`MAX_WINDOW`]).
     pub(crate) fn rows(&self, id: &str, from: u32, count: u32) -> Result<SyncRowsPage, SyncError> {
-        self.get(id)?.with_compared(|c, _| {
+        let session = self.get(id)?;
+        let generation = session.generation();
+        session.with_compared(|c, _| {
             let rows = c.view.rows(
                 &c.pairs,
                 &c.left,
@@ -332,15 +363,22 @@ impl SyncSessions {
                 count.min(MAX_WINDOW) as usize,
             );
             Ok(SyncRowsPage {
+                generation,
                 total_rows: c.total_rows(),
                 rows,
             })
         })
     }
 
-    /// Opens or closes a folder row.
-    pub(crate) fn set_expanded(&self, id: &str, item: u32, expanded: bool) -> Result<SyncViewChanged, SyncError> {
-        self.get(id)?.with_compared(|c, _| {
+    /// Opens or closes a folder row of comparison `generation`.
+    pub(crate) fn set_expanded(
+        &self,
+        id: &str,
+        generation: u32,
+        item: u32,
+        expanded: bool,
+    ) -> Result<SyncViewChanged, SyncError> {
+        self.get(id)?.with_rows_of(generation, |c, _| {
             let item = c.view.item(item).ok_or(SyncError::UnknownItem)?;
             let _ = c.view.set_expanded(item, expanded);
             Ok(c.view_changed())
@@ -357,15 +395,17 @@ impl SyncSessions {
         })
     }
 
-    /// The person's action for a row (`None`: back to the plan's), cascading as
-    /// `plan::set_action` does. Answers the visible rows it touched.
+    /// The person's action for a row of comparison `generation` (`None`: back to
+    /// the plan's), cascading as `plan::set_action` does. Answers the visible rows
+    /// it touched; `StaleRows` when the rows were rebuilt since.
     pub(crate) fn set_action(
         &self,
         id: &str,
+        generation: u32,
         item: u32,
         action: Option<PlanAction>,
     ) -> Result<SyncActionChanged, SyncError> {
-        self.get(id)?.with_compared(|c, mode| {
+        self.get(id)?.with_rows_of(generation, |c, mode| {
             let item = c.view.item(item).ok_or(SyncError::UnknownItem)?;
             if is_reserved(&c.pairs, &c.left, &c.right, item) {
                 return Err(SyncError::SetAsideFolder);
@@ -418,6 +458,7 @@ impl SyncSessions {
             } else {
                 if mode != state.mode {
                     state.mode = mode;
+                    state.generation = state.generation.wrapping_add(1);
                     if let Some(c) = state.compared.as_mut() {
                         plan(&mut c.pairs, mode);
                         reserve_set_aside(&mut c.pairs, &c.left, &c.right);
@@ -516,103 +557,6 @@ impl SyncSessions {
         self.answer(&session, id, settings).await
     }
 
-    // ── The review and the run ───────────────────────────────────────
-
-    /// What a run would do and what the guards say, with each side's facts read now
-    /// and the settings as given.
-    pub(crate) async fn review(&self, id: &str, settings: SyncSettings) -> Result<SyncReview, SyncError> {
-        let session = self.get(id)?;
-        let (left, right) = {
-            let state = session.state.lock_ignore_poison();
-            (state.left.clone(), state.right.clone())
-        };
-        let (left_facts, left_via) = side_facts(&left, settings.no_trash_target).await;
-        let (right_facts, right_via) = side_facts(&right, settings.no_trash_target).await;
-        let limits = GuardLimits {
-            max_removal_percent: settings.max_removal_percent,
-        };
-        session.with_compared(|c, mode| {
-            Ok(SyncReview {
-                summary: summarize(&c.pairs, &c.left, &c.right, left_facts.has_trash, right_facts.has_trash),
-                guards: check(&c.pairs, &c.left, &c.right, mode, left_facts, right_facts, limits),
-                deletes: SyncDeleteRoutes {
-                    left: left_via,
-                    right: right_via,
-                },
-            })
-        })
-    }
-
-    /// Hands the reviewed plan to the write engine as one Sync operation. Refuses
-    /// while the guards do; copies whose source changed since the comparison are
-    /// left out (counted in the answer).
-    pub(crate) async fn start(
-        &self,
-        id: &str,
-        settings: SyncSettings,
-        engine: &Operations,
-        events: Arc<dyn OperationEventSink>,
-        initiator: Initiator,
-        progress_interval_ms: u64,
-    ) -> Result<SyncStartedAnswer, SyncError> {
-        let session = self.get(id)?;
-        let review = self.review(id, settings).await?;
-        if !review.guards.refusals.is_empty() {
-            return Err(SyncError::GuardRefused {
-                refusals: review.guards.refusals,
-            });
-        }
-        let (drafts, left, right) = {
-            let state = session.state.lock_ignore_poison();
-            let c = state.compared.as_ref().ok_or(SyncError::NotReady)?;
-            (
-                draft(&c.pairs, &c.left, &c.right),
-                state.left.clone(),
-                state.right.clone(),
-            )
-        };
-        if drafts.is_empty() {
-            return Err(SyncError::NothingToDo);
-        }
-        let held_back = drafts.held_back;
-        let (cancel, seq) = session.begin_job()?;
-        let aside = set_aside_folder(&set_aside_stamp(
-            jiff::Timestamp::now(),
-            crate::timestamps::local_offset_now(),
-        ));
-        let bound = bind_sources(drafts, &left, &right, review.deletes, &aside, &self.runtime, &cancel).await;
-        let Some((steps, changed_since_comparison)) = bound else {
-            session.end_job(seq, Err(SyncError::Cancelled));
-            return Err(SyncError::Cancelled);
-        };
-        session.end_job(seq, Ok(()));
-        if steps.is_empty() {
-            return Err(SyncError::NothingToDo);
-        }
-        let run = SyncRun {
-            left_volume_id: left.volume_id.clone(),
-            left_root: left.root.clone(),
-            right_volume_id: right.volume_id.clone(),
-            right_root: right.root.clone(),
-            steps,
-            progress_interval_ms,
-            // Refuse: a run that wouldn't fit stops before writing. (The engine's
-            // `SpaceShortfall` isn't on its public list yet, so a "copy anyway" can't
-            // be passed in.)
-            space_shortfall: Default::default(),
-        };
-        let started = engine
-            .start_sync(events, run, initiator)
-            .await
-            .map_err(|error| SyncError::CouldntStart { error })?;
-        Ok(SyncStartedAnswer {
-            operation_id: started.operation_id,
-            part_operation_ids: started.part_operation_ids,
-            changed_since_comparison,
-            held_back,
-        })
-    }
-
     fn spawn_walk(
         &self,
         session: Arc<Session>,
@@ -628,6 +572,9 @@ impl SyncSessions {
         }));
     }
 }
+
+#[path = "session_start.rs"]
+mod start;
 
 enum Rework {
     None,
@@ -655,6 +602,7 @@ fn land(session: &Session, mut compared: Compared, mode: SyncMode, options: Comp
     state.mode = mode;
     state.options = options;
     state.compared = Some(compared);
+    state.generation = state.generation.wrapping_add(1);
 }
 
 async fn walk_job(
@@ -775,6 +723,17 @@ impl ContentTally {
             done,
         }));
     }
+}
+
+/// Both sides for a comparison: each resolved as [`resolve_side`] does, refused
+/// when one root is the other or holds it on the same storage (`facts::roots_overlap`).
+pub(crate) async fn resolve_sides(left: &SyncLocation, right: &SyncLocation) -> Result<(Side, Side), SyncError> {
+    let left = resolve_side(left, SyncSide::Left).await?;
+    let right = resolve_side(right, SyncSide::Right).await?;
+    if roots_overlap(&left, &right) {
+        return Err(SyncError::RootsOverlap);
+    }
+    Ok((left, right))
 }
 
 /// A side for `location`, through the volume manager's route resolution: the

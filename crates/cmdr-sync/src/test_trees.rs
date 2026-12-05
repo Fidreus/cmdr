@@ -10,6 +10,8 @@ pub(crate) enum Spec {
     Dir(String, Vec<Spec>),
     /// A folder whose listing failed.
     Locked(String),
+    /// A folder the walk listed but left some entries of out (hidden ones, junk).
+    Hiding(String, Vec<Spec>),
 }
 
 pub(crate) fn f(name: &str, size: u64, mtime: u64) -> Spec {
@@ -31,6 +33,11 @@ pub(crate) fn entry(name: &str, kind: NodeKind, size: Option<u64>, mtime: Option
 
 pub(crate) fn d(name: &str, children: Vec<Spec>) -> Spec {
     Spec::Dir(name.to_string(), children)
+}
+
+/// A folder holding `children` plus entries the walk left out of the tree.
+pub(crate) fn hiding(name: &str, children: Vec<Spec>) -> Spec {
+    Spec::Hiding(name.to_string(), children)
 }
 
 pub(crate) fn locked(name: &str) -> Spec {
@@ -67,7 +74,7 @@ fn add(builder: &mut SyncTreeBuilder, parent: NodeId, children: Vec<Spec>) {
         .iter()
         .map(|spec| match spec {
             Spec::Entry(node) => node.clone(),
-            Spec::Dir(name, _) | Spec::Locked(name) => dir_node(name),
+            Spec::Dir(name, _) | Spec::Hiding(name, _) | Spec::Locked(name) => dir_node(name),
         })
         .collect();
     let ids: Vec<NodeId> = builder
@@ -78,6 +85,10 @@ fn add(builder: &mut SyncTreeBuilder, parent: NodeId, children: Vec<Spec>) {
         match spec {
             Spec::Entry(_) => {}
             Spec::Dir(_, grandchildren) => add(builder, id, grandchildren),
+            Spec::Hiding(_, grandchildren) => {
+                add(builder, id, grandchildren);
+                builder.mark_left_out(id);
+            }
             Spec::Locked(_) => builder.mark_unreadable(id).expect("a folder"),
         }
     }
