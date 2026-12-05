@@ -330,8 +330,10 @@ different calls or ended differently until the named fix.
   (restic), `deadline/mod.rs` only a stall-limited blocking run (no caller in this crate or the double), `liveness.rs`
   is a backend's watcher, and `activity.rs::wait_until_volume_free` is SMB's foreground yield. Recheck when zip steps
   land. The fuzz build still seeds tokio (`rng_seed` under `cfg(tokio_unstable)`), and a `fuzzing` build without that
-  cfg refuses to compile (`compile_error!` in `run.rs`). Both cfgs are declared in the workspace's `unexpected_cfgs`
-  list, since this crate's lints are the workspace's.
+  cfg refuses to compile (`compile_error!` in `fuzz/fuzz_targets/write_sequences.rs`, ❌ never in this crate: cargo-fuzz
+  sets `cfg(fuzzing)` for every target, and every target links this crate with `fuzzing` on, so a guard here breaks the
+  whole lane). Both cfgs are declared in the workspace's `unexpected_cfgs` list, since this crate's lints are the
+  workspace's.
 - **State that outlives an input**: the shared fallback runtime (`fallback_runtime_built()`, asserted false in every
   per-land cell, never built so far); `cmdr_fs::staging`'s in-flight registry (keyed by name, owners weak, names never
   repeat under the counter); the counter itself; `InMemoryVolume`'s `NEXT_NODE` (identity only); the pane-order collator

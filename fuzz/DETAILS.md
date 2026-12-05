@@ -92,10 +92,11 @@
   (`fuzzBuildTargets`). A name `cargo fuzz list` doesn't print fails the lane, so a typo can't empty a CI job.
 - **Per-target `RUSTFLAGS`** (`fuzzTargetRustflags` in `desktop-rust-fuzz.go`): `write_sequences` builds with
   `--cfg tokio_unstable`, the only way tokio's runtime builder exposes `rng_seed`, so its `select!` branch order is
-  deterministic. Every cargo-fuzz command for a flagged target (build, run, cmin, and the property-mutants build and
-  run) sets `RUSTFLAGS` to the inherited value plus the target's flags, and passes
-  `--target-dir target/rustflags/<target>`. cargo-fuzz appends an inherited `RUSTFLAGS` after its own sanitizer and
-  coverage flags, so ours add to them (verified on cargo-fuzz 0.13.2, its `Project::cargo` builder:
+  deterministic; `fuzz_targets/write_sequences.rs` refuses to build under `cfg(fuzzing)` without it (why there:
+  `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "Determinism"). Every cargo-fuzz command for a flagged target
+  (build, run, cmin, and the property-mutants build and run) sets `RUSTFLAGS` to the inherited value plus the target's
+  flags, and passes `--target-dir target/rustflags/<target>`. cargo-fuzz appends an inherited `RUSTFLAGS` after its own
+  sanitizer and coverage flags, so ours add to them (verified on cargo-fuzz 0.13.2, its `Project::cargo` builder:
   `if let Ok(other_flags) = env::var("RUSTFLAGS")` pushes them after its own; read from the crates.io tarball,
   2026-12-04). **Why its own target dir**: `RUSTFLAGS` apply to every crate in the graph, and cargo fingerprints them,
   so a flagged and an unflagged build sharing `target/` would rebuild the whole graph each time a run switched between

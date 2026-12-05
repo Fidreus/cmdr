@@ -43,11 +43,6 @@ const SETTLE_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 #[cfg(tokio_unstable)]
 const TOKIO_RNG_SEED: &[u8] = b"cmdr-write-sequences";
 
-// A `write_sequences` fuzz build that lost `--cfg tokio_unstable` would run
-// with an unseeded `select!` and report nondeterminism as findings.
-#[cfg(all(fuzzing, not(tokio_unstable)))]
-compile_error!("the write_sequences fuzz build needs RUSTFLAGS='--cfg tokio_unstable' (fuzzing/DETAILS.md)");
-
 /// What one program did.
 #[derive(Debug)]
 pub(crate) struct Ran {
