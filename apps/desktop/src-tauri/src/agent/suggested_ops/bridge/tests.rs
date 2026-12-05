@@ -89,6 +89,7 @@ fn done(source_path: &str, outcome: SourceItemOutcome) -> WriteSourceItemDoneEve
         source_path: source_path.to_string(),
         source_removed: matches!(outcome, SourceItemOutcome::Done),
         outcome,
+        skip_reason: None,
     }
 }
 

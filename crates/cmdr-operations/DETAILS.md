@@ -273,7 +273,9 @@ The full top-level inventory is here:
   (paste-as-file's numbered create), `routing.rs` (the one routing every cross-volume transfer takes:
   `start_volume_{copy,move,compress}`, plus `start_rename_by_move`; `routing/retry.rs` is the Retry recipe a copy or
   move leaves with the manager), `routed_writes.rs` (the refusal every drive-only entry point asks first for an in-zip
-  or `.git/<category>/` path, `host/DETAILS.md`). `source_binding.rs` is the optional set of sources an op may touch.
+  or `.git/<category>/` path, `host/DETAILS.md`). `source_binding.rs` is the optional set of sources an op may touch,
+  `target_binding.rs` its twin for the landings (§ "Binding the targets"), and `synchronize.rs` + `synchronize/` the
+  synchronize run (§ "Synchronize"; `src/state/child.rs` is the per-part state it runs each driver on).
   `queued_sources.rs` is the check an op that waited in the queue runs on its sources when admitted, parking on
   `sources_gone_slot.rs` (a leaf the state owns, like `outage_slot.rs`). Layering, so the three stay out of a cycle:
   `source_binding` → `queued_sources` → `state` → `sources_gone_slot`, and the empty batch's terminal shape is
@@ -1425,12 +1427,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 93 root promises, 60 `Operations` methods, one public module (`host`), and
+`index-crate-isolation` holds this crate to 99 root promises, 61 `Operations` methods, one public module (`host`), and
 25 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (93), by who needs them:
+Root promises (99), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1452,6 +1454,11 @@ Root promises (93), by who needs them:
   supplies (`ExpectedSources`, `LocalContent`, `RemoteContent`, `SourceFingerprint`, for the agent's approved ops, and
   `SourceUnread`, why a source gave no fingerprint, so an approval left with nothing says gone or unreadable), and
   `UndoReport` (`undo_operations`' answer).
+- **Synchronizing two folders** (6): the plan `start_sync` takes (`SyncRun`, `SyncStep`, `SyncSide`, `SyncDeleteHow`),
+  `TargetExpectation` (what a landing held when the plan was reviewed, the target twin of `SourceFingerprint`), and
+  `SyncStarted` (the run's id and its parts' ids, for an undo of the whole run). One run is one managed operation over
+  two folders, which no existing start can be: several starts would be several queue rows, pauses, and cancels, and
+  couldn't order deletes before copies or re-check each item right before it acts (§ "Synchronize").
 - **Engine-free helpers the IPC edge asks** (8): `trash_routing_for_selection` and its `TrashRoutingAnswer` (F8's
   trash-or-delete question), `trash_dir_for_path`, `move_to_trash_sync` (the bare, unjournaled trash move, for the
   open-with reaper's changed copies, which no undo should list; a second objc trash call app-side would fork the refusal
@@ -1477,7 +1484,7 @@ Root promises (93), by who needs them:
   is generated from them, so none can go private without the frontend losing a type.
 - **`host`** (1): the public module below.
 
-`Operations` methods (60), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
+`Operations` methods (61), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
 `route_archive_copy_into`) count apart. Each IPC command, MCP tool, and quit step is a one-line pass-through, so the
 verbs read one-to-one:
 
@@ -1485,8 +1492,9 @@ verbs read one-to-one:
   pin proves the engine journals into the app's log), `claim_ledger`, and the quit gate's `cancel_all_write_operations`,
   `abort_all_write_operations`, and `flush_in_flight_temps`.
 - **Starting an operation**: `move_files_start`, `delete_files_start`, `trash_files_start`, `start_volume_copy`,
-  `start_volume_move`, `start_volume_compress`, `start_rename_by_move`, `start_renames`, `dispatch_rollback`,
-  `undo_operations`, and `trash_single_journaled` (the single-item trash command in `commands/rename.rs`).
+  `start_volume_move`, `start_volume_compress`, `start_rename_by_move`, `start_renames`, `start_sync`,
+  `dispatch_rollback`, `undo_operations`, and `trash_single_journaled` (the single-item trash command in
+  `commands/rename.rs`).
 - **Instant mutations**: `create_directory_managed`, `create_file_managed`, `create_numbered_file` (macOS paste as
   file), `rename_managed`, `check_rename_validity_impl` (priced app-side into the wire answer), and
   `check_rename_permission_for_volume`.
@@ -2438,6 +2446,122 @@ way, an Overwrite overwrites either way, a Skip skips in the same place either w
 `only_a_source_that_changed_is_treated_differently` states the one permitted difference positively, so the parity cases
 can't be read as "the binding does nothing".
 
+## Binding the targets
+
+`target_binding.rs`, the twin of § "Binding the sources" for the place an item LANDS. A synchronize run is decided
+against both trees as the person confirmed them, and runs later, item by item; meanwhile the file it would overwrite can
+be edited, or something can appear where the plan saw nothing.
+
+**`TargetExpectation` is `Absent`, `File { size, modified }`, or `Directory`**, read through the volume (`get_metadata`,
+a link reported as a link), so a local disk and a share answer in one set of units: bytes and whole Unix seconds, the
+units the listing that built the plan gives. A field the expectation leaves `None` isn't compared (MTP has no times);
+one it names that the live entry can't answer is a mismatch, ❌ never a match. A folder is only "still a folder", for
+the reason `LocalContent::Directory` is.
+
+**Decision: the check sits INSIDE the cross-volume conflict resolver, right after the policy is reduced and before any
+write.** **Why**: a clash is the only moment a landing can be destroyed, and the resolver is the last code that runs
+before the write, so the window between checking and overwriting is one stat. `resolve_volume_conflict` asks `gate_on`,
+through the destination volume, by the landing's app path. The binding rides on the operation's state
+(`expected_targets`, shared with every part of a run), so no driver signature changed and every caller that passes none
+resolves its clashes exactly as before.
+
+**Decision: only the cross-volume engine runs a target binding.** **Why**: its one caller, the synchronize run, drives
+the cross-volume copy engine for every pair, both-local included, and the local engine's resolver holds OS paths, so a
+gate there would cross back to app paths for no caller. The local `resolve_conflict` `debug_assert!`s that no binding
+reached it; a caller that binds the native engines adds the gate there first.
+
+- **An `Absent` expectation skips ANY clash, whatever the configured policy.** "There was nothing there" is the only
+  thing the person agreed to write over; a configured Overwrite never reaches something that appeared since.
+- **All-or-nothing, like sources**: a clash at a landing the binding doesn't name is unverifiable and skips.
+- **A skip keeps its typed reason** (`SkipReason::TargetChanged`, or `UnverifiablePrecondition` for an unnamed or
+  unreadable landing) in the binding, keyed by landing, so the operation that owns it can put the reason on the item's
+  `write-source-item-done` (`skip_reason`). The reason vocabulary is the rollback's `SkipReason`, extended, ❌ never a
+  parallel enum: a person meets one set of "why we left it" answers. The source binding's own skip reports `Drift`.
+- **Dir onto dir never reaches the gate**: it merges without a clash (`transfer/volume/CLAUDE.md`), and every clash
+  inside the merge is at a landing the binding doesn't name, so it skips. Whoever holds a folder to `Absent` re-checks
+  it before the transfer starts, as the synchronize run does per item.
+
+## Synchronize
+
+`synchronize.rs` + `synchronize/` (`start.rs`, `run.rs`, `parts.rs`, `part_sink.rs`, `retry.rs`). One managed operation
+(`WriteOperationType::Sync`) that carries out a reviewed plan of copies and deletes between a left and a right root on
+any two volumes. The plan is the app's (`cmdr-sync`, mapped onto `SyncStep`s); the engine's half adds order, a per-item
+re-check, and one queue row, progress stream, pause, and cancel. It writes nothing itself.
+
+**Decision: every item goes through the driver its kind already has.** **Why**: each driver already holds the hard parts
+(per-file streaming, cancel and pause inside a file, conflict handling, the temp+rename overwrite, the volume delete's
+walk and mount wall, the OS trash's refusal vocabulary), and a second copy of any of them would drift. Copies run
+through `copy_volumes_with_progress` (for EVERY pair, both-local included: the cross-volume engine reads any volume),
+permanent deletes through `delete_volume_files_with_progress_inner`, trashes through `trash_files_with_progress` on the
+blocking pool, and a set-aside through `move_within_same_volume_with_progress`.
+
+**Order: every delete first, then copies batched per (direction, destination folder, overwrite)**, each batch ONE call
+into the copy engine, in the order each batch first appears in the plan. A type replacement is two steps, a delete of
+the old entry and a copy whose target expectation is `Absent` (what the delete leaves), so the copy never meets a
+cross-type clash, which no configured policy may resolve (`conflict::resolution_for_clash`). A held-back delete
+therefore holds back its replacement too: the empty place the copy expected isn't there.
+
+**The per-item re-check, right before each item acts.** A delete's item against its expectation (gone already is `Done`,
+`source_removed: true`, as `delete/already_gone.rs` answers; changed is `Skipped(TargetChanged)`). A copy's source
+against its fingerprint (`SourceFingerprint::still_holds_on`, the expectation picking the namespace, so capture it with
+`read_local` on a volume with a `local_path()` and `read_remote` otherwise, on the full path) and its landing against
+its expectation, both for every item of a batch right before the batch starts. The window that leaves before a later
+item of a big batch writes is closed at the write itself: the target binding (§ "Binding the targets") is on the run's
+state, so every clash asks again inside the resolver. A source that changes after its batch started is copied as it is
+then; that writes newer bytes, never over anything unreviewed. A mismatch skips the item with its typed `skip_reason`,
+and the run goes on.
+
+**Decision: each part runs on a state of its own that obeys the run's controls (`WriteOperationState::child_of`).**
+**Why**: a state carries its journal (through its `OpScope`) and the per-transfer facts the drivers read off it: the
+journal volumes, the destination's name rules (resolved once), the entries placed, the policy cell. A run copies both
+ways, so one state can't hold one direction's facts for both. A part SHARES what a person or the engine reaches the run
+through by id: the intent cell, the pause gate (now an `Arc`), the outage wait, the human-wait clock, the target
+binding, and child cancel tokens of the run's. So Pause and Cancel on the run's row reach whichever part is running at
+its own boundaries, and a part's failure drain stays inside the part. The part's conflict slot is its own: a run's
+policies are Skip and Overwrite only, so nothing prompts.
+
+**Decision: a run journals no row of its own; each kind of work journals as the ordinary operation it is.** **Why**: the
+rollback planner picks a row's inverse from its operation's KIND (`cmdr-operation-log`'s `action_table.rs`), so one
+`Sync` row holding copies beside trashes would need a per-row kind, a planner that reads it, and a schema step. As
+parts, today's eligibility rules hold untouched: new copies (`Copy`), trashes (`Trash`), and set-asides (`Move`) are
+undoable; permanent deletes (`Delete`) aren't; and an overwrite makes only its own part un-undoable, because overwriting
+copies are a part of their own (`PartKind::Copy { overwrite }`). Up to one part per kind and side. `start_sync` returns
+every part's id in apply order (`SyncStarted::part_operation_ids`), minted before admission so the caller holds them at
+once, for `undo_operations` (which reverses newest first). A part's row opens when it first acts, so a part whose every
+item was skipped journals nothing, and an undo reports its id as unknown. The run's own id is its queue row's; it has no
+`OpKind`, and `journal::op_kind_of(Sync)` is `None`.
+
+**One progress stream.** A part's driver counts from zero; `part_sink.rs::PartSink` carries each frame onto the run's
+counters (`Rebase`: what finished parts counted, plus one item and its size hint per step not yet reached) and emits it
+through the RUN's state, so the run's ETA, `last_progress`, and stall watchdog read the run's numbers. It withholds a
+part's terminal events (the run emits one `write-complete`, `write-cancelled`, or `write-error`, then `write-settled`)
+and its per-source verdicts (the run reports each STEP, with the reason only it knows). Accepted gaps: the status cache
+row between frames shows the part's own counts until the run's next tick, and the live transfer tree is the part's, so
+the run's row shows none.
+
+**Stopping and failing.** The run parks and stops before every item, and a part's driver inside itself. A cancel keeps
+what was done (`RollbackSupport::Synchronize`: deletes and overwrites can't be put back mid-run; History undoes the
+parts). A failed part ends the run with that part's error; a refused trash fails only its item, as in a trash batch, and
+the completion carries `refused`.
+
+**The start's refusals are the engine's last line of defence** (the app's `cmdr-sync` guards run first): an unregistered
+volume; a root a route serves (`ReadOnlyDevice`: a zip, a repo's `.git`, a restic snapshot); a side the run writes to
+that takes no writes (`DestinationNotWritable`); a step or set-aside path that isn't plain names under its root
+(`InvalidName`, so no delete reaches outside its root); a trash on a side with no trash (`TrashNotSupported`); and the
+home folder or a folder holding it (`HomeFolder`). Each refuses the whole run before anything is queued.
+
+**A retry runs the same reviewed plan, binding included** (`src/synchronize/retry.rs`), unlike a copy's retry. The
+binding is what makes a run safe at all, and it makes the retry converge: what the failed run did no longer matches its
+expectation (a copy now sits where the plan saw nothing; a delete left nothing), so it reads as skipped or done and only
+the rest runs.
+
+**Set-aside** (`SyncDeleteHow::MoveAside`): the "keep in a dated folder on the target" choice for a side with no trash.
+The item moves on its own volume to `<root>/<folder_rel_path>/<rel_path>`, keeping its place under the folder, the
+folder's parents made first. The caller names the folder (the app dates it).
+
+**Known limit**: a step names one `rel_path` for both sides, so a pair the plan matched across spellings (`Foo.txt` with
+`foo.txt` on a case-sensitive side) lands in the source's spelling.
+
 ## Sources that left while an operation queued
 
 `queued_sources.rs`. An operation that auto-queued behind a long one on the same lane can wait many minutes, and the
@@ -2591,7 +2715,10 @@ including the move keeping each skipped source), plus `transfer/copy/copy_tests.
 
 ## Per-source outcomes
 
-`write-source-item-done` carries a `SourceItemOutcome` (`Done` / `Skipped` / `Failed`) beside `source_removed`.
+`write-source-item-done` carries a `SourceItemOutcome` (`Done` / `Skipped` / `Failed`) beside `source_removed`, and a
+`skip_reason` (the rollback's `SkipReason` vocabulary) where a re-check right before acting held the item back: the
+source binding's `Drift`, and a synchronize run's `Drift`, `TargetChanged`, or `UnverifiablePrecondition`. `None` for
+every other skip.
 
 **Decision: the outcome rides on that event rather than a sibling one.** **Why**: "this source is finished with" and
 "how it ended" are one fact. Split across two events, every consumer wanting a per-source verdict — the queue's gradual

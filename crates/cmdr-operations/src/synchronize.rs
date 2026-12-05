@@ -1,0 +1,183 @@
+//! Synchronizing two folders: one managed operation that carries out a reviewed
+//! plan of copies and deletes between a left and a right root, on any two
+//! volumes.
+//!
+//! The plan is decided elsewhere (the app maps `cmdr-sync`'s plan onto
+//! [`SyncStep`]s); this is the write engine's half, and it reimplements no
+//! writing. Each item goes through the driver its kind already has: a copy
+//! through the cross-volume copy engine (per-file streaming, conflict handling,
+//! the temp+rename safe overwrite), a delete through the volume delete walker, a
+//! trash through the OS trash, a set-aside through the same-volume move. What
+//! this module adds is the order, the per-item re-check, and one queue row,
+//! progress stream, pause, and cancel over all of it.
+//!
+//! - `start.rs`: the start's refusals (a routed root, an unwritable side, a
+//!   step outside its root, the home folder) and the managed spawn.
+//! - `run.rs`: the admitted run: deletes, then copies batched per destination
+//!   folder, each item re-checked right before it acts.
+//! - `parts.rs`: each kind of work as an operation of its own in the journal,
+//!   which is what keeps undo's eligibility rules unchanged.
+//! - `part_sink.rs`: the sink a part's driver speaks into.
+//!
+//! DETAILS § "Synchronize" holds the decisions and their why.
+
+use cmdr_fs::app_path::AppPathBuf;
+
+use super::source_binding::SourceFingerprint;
+use super::target_binding::TargetExpectation;
+use super::types::SpaceShortfall;
+
+mod part_sink;
+mod parts;
+mod retry;
+mod run;
+mod start;
+
+/// One of the two folders a run synchronizes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum SyncSide {
+    /// The left folder.
+    Left,
+    /// The right folder.
+    Right,
+}
+
+impl SyncSide {
+    /// The other side.
+    #[must_use]
+    pub fn other(self) -> Self {
+        match self {
+            Self::Left => Self::Right,
+            Self::Right => Self::Left,
+        }
+    }
+}
+
+/// How a delete step takes its item away.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SyncDeleteHow {
+    /// To the OS trash. Only a volume with one (`Volume::has_trash`) takes it.
+    Trash,
+    /// Gone for good.
+    Permanent,
+    /// Moved, on the same volume, to `<root>/<folder_rel_path>/<rel_path>`: the
+    /// "keep in a dated folder on the target" choice for a side with no trash.
+    MoveAside {
+        /// The folder inside the root that keeps what the run set aside, as
+        /// names joined by `/` (`.cmdr-sync/deleted/2026-12-05 143000`).
+        folder_rel_path: String,
+    },
+}
+
+/// One reviewed item of a run: what to do, and what it was checked against.
+///
+/// `rel_path` is names joined by `/` under BOTH roots (a copy lands under the
+/// same names it has at its source), ❌ never `..`, empty, or absolute: the run
+/// refuses such a plan whole, so no step reaches outside its root.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SyncStep {
+    /// Copy the item at `rel_path` from `from` to the other side.
+    Copy {
+        /// The side the item is copied from.
+        from: SyncSide,
+        /// Where it is under both roots.
+        rel_path: String,
+        /// Whether the copy replaces a file at the destination. `false` copies
+        /// only into an empty place; a clash is skipped.
+        overwrite: bool,
+        /// What the source was at review time (`SourceFingerprint::read_local`
+        /// when its volume has a `local_path()`, `read_remote` when not, on the
+        /// full path under its root). Re-checked right before the copy.
+        source: SourceFingerprint,
+        /// What its landing held at review time. A type replacement plans a
+        /// delete of the old entry first and expects [`TargetExpectation::Absent`]
+        /// here: what the delete leaves.
+        target: TargetExpectation,
+        /// Its bytes, when known, for the progress bar's total.
+        size_hint: Option<u64>,
+    },
+    /// Take away the item at `rel_path` on `side`.
+    Delete {
+        /// The side the item is on.
+        side: SyncSide,
+        /// Where it is under that side's root.
+        rel_path: String,
+        /// Trash, permanent, or set aside.
+        how: SyncDeleteHow,
+        /// What the item was at review time. A changed item stays.
+        target: TargetExpectation,
+        /// Its bytes, when known, for the progress bar's total.
+        size_hint: Option<u64>,
+    },
+}
+
+impl SyncStep {
+    /// Where the step's item is under the roots.
+    pub fn rel_path(&self) -> &str {
+        match self {
+            Self::Copy { rel_path, .. } | Self::Delete { rel_path, .. } => rel_path,
+        }
+    }
+
+    fn size_hint(&self) -> u64 {
+        match self {
+            Self::Copy { size_hint, .. } | Self::Delete { size_hint, .. } => size_hint.unwrap_or(0),
+        }
+    }
+}
+
+/// A reviewed synchronize plan, as the engine runs it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncRun {
+    /// The left folder's volume.
+    pub left_volume_id: String,
+    /// The left folder.
+    pub left_root: AppPathBuf,
+    /// The right folder's volume.
+    pub right_volume_id: String,
+    /// The right folder.
+    pub right_root: AppPathBuf,
+    /// The items, in any order: the run puts deletes first.
+    pub steps: Vec<SyncStep>,
+    /// How often progress is reported, in milliseconds.
+    pub progress_interval_ms: u64,
+    /// What a copy does when its destination looks too small.
+    pub space_shortfall: SpaceShortfall,
+}
+
+/// A started run: its operation, and the operations its parts journal as.
+///
+/// `part_operation_ids` is in the order the parts can first act, which is the
+/// order an undo of the whole run takes them in (`Operations::undo_operations`
+/// reverses newest first). A part that never acted (every item skipped) has no
+/// journal row, and an undo reports it as unknown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncStarted {
+    /// The run's own id: its queue row, progress, pause, and cancel.
+    pub operation_id: String,
+    /// The ids its parts journal under, in apply order.
+    pub part_operation_ids: Vec<String>,
+}
+
+/// Which root `side` names.
+fn root_of(run: &SyncRun, side: SyncSide) -> &AppPathBuf {
+    match side {
+        SyncSide::Left => &run.left_root,
+        SyncSide::Right => &run.right_root,
+    }
+}
+
+/// Which volume id `side` names.
+fn volume_id_of(run: &SyncRun, side: SyncSide) -> &str {
+    match side {
+        SyncSide::Left => &run.left_volume_id,
+        SyncSide::Right => &run.right_volume_id,
+    }
+}
+
+#[cfg(test)]
+mod control_tests;
+#[cfg(test)]
+mod test_support;
+#[cfg(test)]
+mod tests;

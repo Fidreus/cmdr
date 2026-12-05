@@ -63,7 +63,10 @@ pub(super) enum CompletionCategory {
 /// The completion category for `operation_type`, `None` for an instant op.
 pub(super) fn completion_category(operation_type: WriteOperationType) -> Option<CompletionCategory> {
     match operation_type {
-        WriteOperationType::Copy | WriteOperationType::Move => Some(CompletionCategory::FileTransfer),
+        // A synchronize run moves files between two folders, as a transfer does.
+        WriteOperationType::Copy | WriteOperationType::Move | WriteOperationType::Sync => {
+            Some(CompletionCategory::FileTransfer)
+        }
         WriteOperationType::Delete | WriteOperationType::Trash => Some(CompletionCategory::Delete),
         WriteOperationType::ArchiveEdit | WriteOperationType::Compress => Some(CompletionCategory::ArchiveEdit),
         // Instant metadata ops (`manager::run_instant`) never reach this function:

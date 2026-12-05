@@ -333,6 +333,7 @@ pub(super) fn delete_sources_after_move(
                 source_path: source.display().to_string(),
                 source_removed: false,
                 outcome: SourceItemOutcome::Skipped,
+                skip_reason: None,
             });
             // Counted anyway: the bar measures how far through the sources the
             // sweep has got, and a deliberate skip is as finished with as a
@@ -379,6 +380,7 @@ pub(super) fn delete_sources_after_move(
                 } else {
                     SourceItemOutcome::Skipped
                 },
+                skip_reason: None,
             });
         }
 

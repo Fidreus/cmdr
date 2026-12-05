@@ -20440,6 +20440,13 @@ export type RollbackSupport =
    *  machine is left to reverse it.
    */
   | 'settled'
+  /**
+   *  A synchronize run: a cancel stops before the next item and keeps what
+   *  it did, because its deletes and overwrites can't be put back mid-run.
+   *  History undoes the parts that can be undone (its trashes, its new
+   *  copies, what it set aside), each as the ordinary operation it journaled.
+   */
+  | 'synchronize'
 
 // Why a volume's root moved, which decides where a path inside the old root goes.
 export type RootChangeKind =
@@ -23286,6 +23293,13 @@ export type SkipReason =
    *  it. No operation Cmdr journals writes one; it guards a damaged or hand-edited log.
    */
   | 'unreadablePath'
+  /**
+   *  A synchronize run left the item alone because its DESTINATION isn't what the
+   *  person reviewed: something appeared where nothing was, or the file there changed
+   *  or became a folder (`cmdr_operations`' target binding). Only a sync's
+   *  `write-source-item-done` carries it; no rollback stores it.
+   */
+  | 'targetChanged'
 
 // The slot as the rail sees it before a send.
 export type SlotStatus = {
@@ -28437,6 +28451,11 @@ export type WriteOperationStartResult = {
  *  archive built from selected sources. Both are O(archive) temp+rename rewrites
  *  that flow through `spawn_managed` with a real progress bar and the parent
  *  drive's lane, NOT the instant path (a rewrite is not a metadata syscall).
+ *
+ *  `Sync` is a synchronize run between two folders (`synchronize/`): one managed op over
+ *  both volumes' lanes whose items are copies, deletes, trashes, and set-asides.
+ *  It journals no row of its own; each kind of work it does journals as the
+ *  ordinary operation it is (DETAILS § "Synchronize").
  */
 export type WriteOperationType =
   | 'copy'
@@ -28449,6 +28468,7 @@ export type WriteOperationType =
   | 'archive_edit'
   | 'compress'
   | 'tag'
+  | 'sync'
 
 /**
  *  Progress event payload for write operations.
@@ -28595,6 +28615,13 @@ export type WriteSourceItemDoneEvent = {
   sourceRemoved: boolean
   // How the item ended. See [`SourceItemOutcome`].
   outcome: SourceItemOutcome
+  /**
+   *  Why a `Skipped` item was left alone, when the engine knows a typed reason:
+   *  a reviewed batch's re-check right before acting (a source that drifted, a
+   *  destination that changed). `None` for every other outcome, and for a skip
+   *  whose reason isn't recorded (a conflict policy's Skip).
+   */
+  skipReason: SkipReason | null
 }
 
 /**

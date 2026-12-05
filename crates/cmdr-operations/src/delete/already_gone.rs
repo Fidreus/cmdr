@@ -124,6 +124,7 @@ fn finish_split(events: &dyn OperationEventSink, operation_id: &str, sources: &[
             // file still exists somewhere. A per-source consumer (an approved
             // suggestion's status) must not record it as deleted.
             outcome: SourceItemOutcome::Skipped,
+            skip_reason: None,
         });
     }
     let name = match gone_sources.as_slice() {

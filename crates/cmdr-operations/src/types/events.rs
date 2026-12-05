@@ -17,6 +17,7 @@
 use serde::{Deserialize, Serialize};
 
 use cmdr_operation_log::rollback::SkipBreakdown;
+use cmdr_operation_log::types::SkipReason;
 
 use super::{
     ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal, StagedLeftovers, TransferActivity,
@@ -553,6 +554,11 @@ pub struct WriteSourceItemDoneEvent {
     pub source_removed: bool,
     /// How the item ended. See [`SourceItemOutcome`].
     pub outcome: SourceItemOutcome,
+    /// Why a `Skipped` item was left alone, when the engine knows a typed reason:
+    /// a reviewed batch's re-check right before acting (a source that drifted, a
+    /// destination that changed). `None` for every other outcome, and for a skip
+    /// whose reason isn't recorded (a conflict policy's Skip).
+    pub skip_reason: Option<SkipReason>,
 }
 
 /// How much of what a cancelled operation had written got undone.

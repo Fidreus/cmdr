@@ -230,6 +230,7 @@ fn announce_gone(events: &dyn OperationEventSink, operation_id: &str, sources: &
             source_path: source.display().to_string(),
             source_removed: true,
             outcome: SourceItemOutcome::Skipped,
+            skip_reason: None,
         });
     }
 }

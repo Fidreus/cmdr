@@ -268,6 +268,11 @@ token_enum! {
         /// name, or anything else the typed app path refuses), so the undo never touches
         /// it. No operation Cmdr journals writes one; it guards a damaged or hand-edited log.
         UnreadablePath => "unreadable_path",
+        /// A synchronize run left the item alone because its DESTINATION isn't what the
+        /// person reviewed: something appeared where nothing was, or the file there changed
+        /// or became a folder (`cmdr_operations`' target binding). Only a sync's
+        /// `write-source-item-done` carries it; no rollback stores it.
+        TargetChanged => "target_changed",
     }
 }
 

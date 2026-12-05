@@ -21,7 +21,6 @@ mod volume_walker;
 #[cfg(not(target_family = "wasm"))]
 mod walker;
 
-#[cfg(any(test, feature = "testing"))]
 pub(crate) use volume_walker::delete_volume_files_with_progress_inner;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use walker::delete_files_with_progress_inner;

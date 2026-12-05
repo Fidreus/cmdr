@@ -1,0 +1,164 @@
+//! The sink a part's driver speaks into, and the run's one progress bar.
+//!
+//! A driver run for one part speaks as a whole operation: progress counted from
+//! zero, its own terminal event, a verdict per source. The run is one operation
+//! to every window, so [`PartSink`] keeps what the run reports itself and passes
+//! on the rest: it withholds the part's terminal events (the run emits one) and
+//! its per-source verdicts (the run reports each STEP, with the typed skip reason
+//! only it knows), and it carries every progress frame onto the run's counters
+//! (`Rebase`) before the run's own state enriches and emits it, so the run's
+//! ETA, `last_progress`, and stall watchdog read the run's numbers.
+
+use std::sync::{Arc, Mutex};
+
+use cmdr_fs::ignore_poison::IgnorePoison;
+
+use super::super::event_sinks::{OperationEventSink, SinkDecorator};
+use super::super::state::WriteOperationState;
+use super::super::types::{
+    WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteOperationPhase, WriteOperationType,
+    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+};
+
+/// The run's progress counters: what finished parts and skipped steps counted,
+/// what's still planned, and the part running now.
+///
+/// Units mix on purpose and stay honest: a part counts what its driver counts (a
+/// copied folder's files), a step nobody has reached yet counts one item and its
+/// size hint. Once a part ends, its own count replaces its estimate.
+// DEFAULT-OK: the zero value is a run with nothing planned and nothing done.
+#[derive(Debug, Default)]
+pub(super) struct Rebase {
+    files_base: usize,
+    bytes_base: u64,
+    files_rest: usize,
+    bytes_rest: u64,
+    /// The running part's estimate, as taken out of the rest at its start.
+    estimate: (usize, u64),
+    /// The running part's last frame: `(files_done, files_total, bytes_done, bytes_total)`.
+    last: Option<(usize, usize, u64, u64)>,
+}
+
+impl Rebase {
+    /// Counters for a run that plans `files` items of `bytes` bytes.
+    pub(super) fn planned(files: usize, bytes: u64) -> Self {
+        Self {
+            files_rest: files,
+            bytes_rest: bytes,
+            ..Self::default()
+        }
+    }
+
+    /// A part starts on `files` planned items of `bytes` bytes.
+    pub(super) fn begin(&mut self, files: usize, bytes: u64) {
+        self.files_rest = self.files_rest.saturating_sub(files);
+        self.bytes_rest = self.bytes_rest.saturating_sub(bytes);
+        self.estimate = (files, bytes);
+        self.last = None;
+    }
+
+    /// The running part ended: what it counted (or, silent, its estimate) is done.
+    pub(super) fn end(&mut self) {
+        let (files, bytes) = match self.last.take() {
+            Some((_, files_total, _, bytes_total)) => (files_total, bytes_total),
+            None => self.estimate,
+        };
+        self.files_base += files;
+        self.bytes_base += bytes;
+        self.estimate = (0, 0);
+    }
+
+    /// A step settled without a part running it (skipped, already gone).
+    pub(super) fn settle_unrun(&mut self, bytes: u64) {
+        self.files_rest = self.files_rest.saturating_sub(1);
+        self.bytes_rest = self.bytes_rest.saturating_sub(bytes);
+        self.files_base += 1;
+        self.bytes_base += bytes;
+    }
+
+    /// The run's own frame between parts.
+    pub(super) fn frame(&self, operation_id: &str, phase: WriteOperationPhase) -> WriteProgressEvent {
+        WriteProgressEvent::new(
+            operation_id.to_string(),
+            WriteOperationType::Sync,
+            phase,
+            None,
+            self.files_base,
+            self.files_base + self.files_rest,
+            self.bytes_base,
+            self.bytes_base + self.bytes_rest,
+        )
+    }
+
+    /// A part's frame, carried onto the run's counters.
+    fn carry(&mut self, mut event: WriteProgressEvent) -> WriteProgressEvent {
+        self.last = Some((event.files_done, event.files_total, event.bytes_done, event.bytes_total));
+        let files_total = event.files_total.max(event.files_done);
+        let bytes_total = event.bytes_total.max(event.bytes_done);
+        event.operation_type = WriteOperationType::Sync;
+        event.files_done += self.files_base;
+        event.files_total = self.files_base + files_total + self.files_rest;
+        event.bytes_done += self.bytes_base;
+        event.bytes_total = self.bytes_base + bytes_total + self.bytes_rest;
+        event
+    }
+}
+
+/// What one part call's driver said, kept for the run to read.
+pub(super) struct PartSink {
+    inner: Arc<dyn OperationEventSink>,
+    run: Arc<WriteOperationState>,
+    rebase: Arc<Mutex<Rebase>>,
+    reports: Mutex<Vec<WriteSourceItemDoneEvent>>,
+    completed: Mutex<Option<WriteCompleteEvent>>,
+}
+
+impl PartSink {
+    /// A sink over the run's `inner` sink, carrying frames onto `rebase` and
+    /// emitting them through the run's `run` state.
+    pub(super) fn new(
+        inner: Arc<dyn OperationEventSink>,
+        run: Arc<WriteOperationState>,
+        rebase: Arc<Mutex<Rebase>>,
+    ) -> Self {
+        Self {
+            inner,
+            run,
+            rebase,
+            reports: Mutex::new(Vec::new()),
+            completed: Mutex::new(None),
+        }
+    }
+
+    /// The verdicts the driver gave its sources, in the order it gave them.
+    pub(super) fn take_reports(&self) -> Vec<WriteSourceItemDoneEvent> {
+        std::mem::take(&mut *self.reports.lock_ignore_poison())
+    }
+
+    /// The bytes the driver's completion said it carried, if it completed.
+    pub(super) fn bytes_completed(&self) -> u64 {
+        self.completed
+            .lock_ignore_poison()
+            .as_ref()
+            .map_or(0, |c| c.bytes_processed)
+    }
+}
+
+impl SinkDecorator for PartSink {
+    fn inner(&self) -> &dyn OperationEventSink {
+        &*self.inner
+    }
+    fn emit_progress(&self, event: WriteProgressEvent) {
+        let event = self.rebase.lock_ignore_poison().carry(event);
+        self.run.emit_progress_via_sink(&*self.inner, event);
+    }
+    fn emit_complete(&self, event: WriteCompleteEvent) {
+        *self.completed.lock_ignore_poison() = Some(event);
+    }
+    fn emit_cancelled(&self, _event: WriteCancelledEvent) {}
+    fn emit_error(&self, _event: WriteErrorEvent) {}
+    fn emit_settled(&self, _event: WriteSettledEvent) {}
+    fn emit_source_item_done(&self, event: WriteSourceItemDoneEvent) {
+        self.reports.lock_ignore_poison().push(event);
+    }
+}

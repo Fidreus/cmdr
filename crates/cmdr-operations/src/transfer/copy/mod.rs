@@ -444,6 +444,7 @@ pub(crate) fn copy_files_with_progress_inner(
                 // A skipped copy wrote nothing and touched no source.
                 source_removed: false,
                 outcome: SourceItemOutcome::Skipped,
+                skip_reason: None,
             });
         }
     }
@@ -548,6 +549,7 @@ pub(crate) fn copy_files_with_progress_inner(
                     // A copy leaves its source exactly where it was.
                     source_removed: false,
                     outcome: finished.outcome,
+                    skip_reason: None,
                 });
             }
 

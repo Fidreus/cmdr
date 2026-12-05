@@ -577,6 +577,15 @@ var surfaceGuardedCrates = []struct {
 		// the SAME resolver, or a share's `CON` reads fine in the field and is
 		// refused on Enter. No existing verb answers it without starting something.
 		//
+		// Raised to 99 root promises and 61 handle methods on 2026-12-05 for the
+		// synchronize run (#871): `start_sync` and the plan it takes (`SyncRun`,
+		// `SyncStep`, `SyncSide`, `SyncDeleteHow`), what each landing is expected to
+		// hold (`TargetExpectation`), and what a start hands back (`SyncStarted`, the
+		// run's id and its parts' ids for an undo of the whole run). A run is one
+		// managed operation over two folders, which no existing start expresses:
+		// several starts would be several queue rows, pauses, and cancels, and could
+		// not order deletes before copies or re-check each item right before it acts.
+		//
 		// Raised to 93 root promises on 2026-11-28 for `CompressEncryption`, the
 		// password a fresh zip is encrypted with (#1556). It is `compress_files`'
 		// own argument, ❌ never a `VolumeCopyConfig` field: that config is `Debug`,
@@ -629,8 +638,8 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   93,
-			HandleMethods:  60,
+			RootPromises:   99,
+			HandleMethods:  61,
 			PublicModules:  1,
 			SubsystemItems: 25,
 		},

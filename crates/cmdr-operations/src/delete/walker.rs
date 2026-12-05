@@ -218,6 +218,7 @@ pub(crate) fn delete_files_with_progress_inner(
                 // Skip, so there is no way for it to still be there.
                 source_removed: true,
                 outcome: finished.outcome,
+                skip_reason: None,
             });
         }
 
