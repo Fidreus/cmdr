@@ -42,7 +42,7 @@ fn build_zip(path: &Path, entries: &[(&str, &[u8])]) {
 }
 
 fn temps_in(dir: &Path) -> usize {
-    std::fs::read_dir(dir).map_or(0, |entries| entries.count())
+    cmdr_fs::dir_read::read_dir(dir).map_or(0, |entries| entries.count())
 }
 
 #[test]

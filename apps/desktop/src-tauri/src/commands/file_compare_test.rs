@@ -81,11 +81,11 @@ async fn a_compare_reports_a_pulling_sides_progress_and_frees_its_temp_on_close(
         "the window hears the left side's pull, got {:?}",
         heard.lock_ignore_poison()
     );
-    assert!(std::fs::read_dir(&extract).is_ok_and(|entries| entries.count() == 1));
+    assert!(cmdr_fs::dir_read::read_dir(&extract).is_ok_and(|entries| entries.count() == 1));
 
     compare_close(opened.session_id.clone()).expect("closes");
     assert!(
-        std::fs::read_dir(&extract).is_ok_and(|entries| entries.count() == 0),
+        cmdr_fs::dir_read::read_dir(&extract).is_ok_and(|entries| entries.count() == 0),
         "closing the compare removed the temp"
     );
     // A second close is a no-op, and the closed compare is gone.
@@ -123,7 +123,7 @@ async fn a_side_that_goes_quiet_answers_stopped_responding_and_leaves_no_temp() 
         "a quiet pull answers StoppedResponding, got {outcome:?}"
     );
     crate::test_support::wait_until_async(Duration::from_secs(5), "the quiet pull to remove its temp", || {
-        std::fs::read_dir(&extract).is_ok_and(|entries| entries.count() == 0)
+        cmdr_fs::dir_read::read_dir(&extract).is_ok_and(|entries| entries.count() == 0)
     })
     .await;
 }

@@ -487,7 +487,7 @@ impl TempRemoval for RemoveDir {}
 
 impl Drop for RemoveDir {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&self.0);
     }
 }
 
