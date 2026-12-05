@@ -2,20 +2,19 @@
 
 The crates.io release of `rfd` 0.18.0 (checksum `c4b9d485…bed93`, as `Cargo.lock` pinned it; upstream
 `PolyMeilex/rfd` at `2d35d7d0`), swapped in through the root `Cargo.toml`'s `[patch.crates-io]`. It reaches the app
-through `tauri-plugin-dialog` 2.9.0. Everything here is the published package byte for byte, apart from the change
+through `tauri-plugin-dialog` 2.9.0. Everything here is the published package byte for byte, apart from the two changes
 below and the one file left out:
 
 - `Cargo.lock`: a path dependency resolves through the workspace lockfile, so it was never read, and `osv` would scan
   its stale pins as if they shipped.
 
-## The change
+## Change 1: Save panel filters on Catalina
 
 Only `src/backend/macos/file_dialog/panel_ffi.rs`, marked `CMDR-PATCH`: the Save panel's filters go through a new
 `set_allowed_types`. On macOS 11+ (`objc2::available!`, a constant `true` for an arm64 build), it sets
-`allowedContentTypes` exactly as 0.18.0 did. On 10.15 it sets the extensions through the older `allowedFileTypes`, which is what every Open
-panel in 0.18.0 already uses. The format picker's options keep their `Filter` and go through the same function.
-
-## Why
+`allowedContentTypes` exactly as 0.18.0 did. On 10.15 it sets the extensions through the older `allowedFileTypes`, which
+is what every Open panel in 0.18.0 already uses. The format picker's options keep their `Filter` and go through the same
+function.
 
 0.18.0 links `UniformTypeIdentifiers.framework` (macOS 11+) for the Save panel's `UTType` filters, so Cmdr loaded it
 hard and dyld refused to start the app on Catalina. `apps/desktop/src-tauri/build.rs` weak-links the framework
@@ -26,8 +25,20 @@ this copy showed the panel. Open panels with filters worked on both.
 
 The same change is upstream on the `vdavid/rfd` fork (`macos-10.15-save-filters`), to be proposed to `PolyMeilex/rfd`.
 
+## Change 2: a nil panel reads as a cancel
+
+Upstream PR `PolyMeilex/rfd#361` as of 2026-12-05, applied verbatim apart from the import line Change 1 already
+touches: `file_dialog.rs`, `panel_ffi.rs` (`new_open_panel` / `new_save_panel`, and every `Panel::build_*` returning
+`Option`), `message_dialog.rs`, and `modal_future.rs` (no modal resolves to the default result, as a cancel does).
+
+`+[NSOpenPanel openPanel]` and `+[NSSavePanel savePanel]` CAN return nil, and objc2-app-kit 0.3.2's bindings panic on
+it, which took the app down: CRASH-6AUVK (0.62.0, macOS 27.0.1, 2026-12-05), after an update had replaced `Cmdr.app` on
+disk under the running process. `rfd` issue #111 has a deterministic repro of that trigger. objc2 already marks both
+nullable (`madsmtm/objc2@b92857d`), unreleased as of 2026-12-05.
+
 ## Dropping it
 
-When an rfd release carries the fallback (and `tauri-plugin-dialog` reaches it), delete this folder, its
-`[patch.crates-io]` line, and its `exclude` entry. Keep the weak link in `build.rs` for as long as Catalina is the
-floor. `desktop-rust-vendor-patch-applied` fails as soon as a bump past 0.18.0 makes cargo resolve crates.io again.
+Each change goes when an rfd release carries it (and `tauri-plugin-dialog` reaches that release); with both gone,
+delete this folder, its `[patch.crates-io]` line, and its `exclude` entry. Keep the weak link in `build.rs` for as long
+as Catalina is the floor. `desktop-rust-vendor-patch-applied` fails as soon as a bump past 0.18.0 makes cargo resolve
+crates.io again.
