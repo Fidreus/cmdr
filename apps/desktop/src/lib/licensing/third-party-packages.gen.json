@@ -3382,6 +3382,12 @@
       "url": "https://github.com/warp-tech/russh"
     },
     {
+      "name": "rustc-demangle",
+      "version": "0.1.28",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/rust-lang/rustc-demangle"
+    },
+    {
       "name": "rustc-hash",
       "version": "2.1.3",
       "license": "Apache-2.0 OR MIT",
@@ -4727,18 +4733,6 @@
     },
     {
       "name": "windows-sys",
-      "version": "0.48.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/microsoft/windows-rs"
-    },
-    {
-      "name": "windows-sys",
-      "version": "0.52.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/microsoft/windows-rs"
-    },
-    {
-      "name": "windows-sys",
       "version": "0.59.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
@@ -4752,12 +4746,6 @@
     {
       "name": "windows-sys",
       "version": "0.61.2",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/microsoft/windows-rs"
-    },
-    {
-      "name": "windows-targets",
-      "version": "0.48.5",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
     },
@@ -4788,12 +4776,6 @@
     {
       "name": "windows-version",
       "version": "0.1.7",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/microsoft/windows-rs"
-    },
-    {
-      "name": "windows_x86_64_msvc",
-      "version": "0.48.5",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
     },
