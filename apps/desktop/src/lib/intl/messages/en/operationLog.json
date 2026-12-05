@@ -369,9 +369,9 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
   },
-  "operationLog.skipReason.dirNotEmpty": "This folder has something new in it, so Cmdr kept it.",
+  "operationLog.skipReason.dirNotEmpty": "This folder still holds items, so Cmdr kept it.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "description": "Why a rollback skipped one folder: removing a folder the operation created would have taken files added to it since. Shown under the item tree for the row under the cursor, and read by screen readers.",
+    "description": "Why one folder was kept instead of removed: it still holds items, whatever put them there. In a rollback, files were added to a folder the operation created; in a Synchronize folders run, the folder holds items the run does not remove, such as hidden or unlisted ones, or a file it skipped. Shown under the item tree for the row under the cursor, and read by screen readers.",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
   },

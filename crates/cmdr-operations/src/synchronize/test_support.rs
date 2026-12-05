@@ -49,7 +49,7 @@ impl Rig {
 
     /// Two in-memory volumes built by the caller.
     pub(super) async fn with(left: InMemoryVolume, right: InMemoryVolume) -> Self {
-        let log = TestOperationLog::new("synchronize");
+        let log = TestOperationLog::opened("synchronize");
         let engine = TestOperations::journaling_into(&log);
         let left: Arc<dyn Volume> = Arc::new(left);
         let right: Arc<dyn Volume> = Arc::new(right);
@@ -74,7 +74,7 @@ impl Rig {
     /// The local disk (a scratch folder under `root`) on the left, an in-memory
     /// volume on the right: two different volume kinds.
     pub(super) async fn local_mem() -> Self {
-        let log = TestOperationLog::new("synchronize-local");
+        let log = TestOperationLog::opened("synchronize-local");
         let engine = TestOperations::journaling_into(&log);
         let tmp = TestDir::new("synchronize_local");
         let left = crate::host::testing::scratch_disk_root();

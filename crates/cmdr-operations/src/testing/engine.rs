@@ -197,6 +197,24 @@ impl TestOperationLog {
         }
     }
 
+    /// A log OPENED on a fresh database, as the app's is: besides journaling, it has the
+    /// writer an undo reverses through (`Operations::undo_operations`), which
+    /// [`Self::new`]'s journal-only log lacks.
+    pub fn opened(label: &str) -> Self {
+        let dir = TestDir::new(label);
+        let db = operation_log_db_path(&dir);
+        let log = OperationLog::detached();
+        log.open(&db, &|_| None)
+            .expect("an operation log over a scratch database");
+        let writer = log.writer().expect("an opened log has a writer");
+        Self {
+            log,
+            journal: Arc::new(WriterJournal::new(writer)),
+            db,
+            _dir: dir,
+        }
+    }
+
     /// The log itself, as an engine's builder takes it.
     pub fn log(&self) -> &OperationLog {
         &self.log

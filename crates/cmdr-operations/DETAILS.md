@@ -2583,6 +2583,15 @@ the rest runs.
 The item moves on its own volume to `<root>/<folder_rel_path>/<rel_path>`, keeping its place under the folder, the
 folder's parents made first. The caller names the folder (the app dates it).
 
+**Undoing a part after the run removed its emptied folders works, and needs nothing of its own.** The folder removal
+isn't journaled, so the undo of a trash or set-aside part meets a missing parent. Every `InverseAct::Restore` makes the
+destination's parent first (`rollback.rs`, `create_directory_all`: it only adds, so it can't take anything away), the
+same step a plain trash of a file whose folder was deleted later takes, so a run's folder comes back with its files. The
+folder returns as a plain new folder: its own mode and dates aren't restored. Pinned by
+`crates/cmdr-operations/src/synchronize/undo_tests.rs` (set-aside, everywhere; the Trash twin is macOS-only, like the
+other trash cells). The cells need the log OPENED (`TestOperationLog::opened`), as the app's is: an undo reverses
+through the log's writer, which the journal-only `TestOperationLog::new` lacks.
+
 **Known limit**: a step names one `rel_path` for both sides, so a pair the plan matched across spellings (`Foo.txt` with
 `foo.txt` on a case-sensitive side) lands in the source's spelling.
 
