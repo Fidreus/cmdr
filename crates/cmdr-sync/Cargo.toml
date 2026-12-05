@@ -18,12 +18,41 @@ serde = { version = "1", features = ["derive"] }
 # The wire types' TypeScript schema, which the app exports into `bindings.ts`. Pinned to the
 # EXACT version the app uses: two `specta` crates in one graph break `tauri-specta`.
 specta = { version = "=2.0.0-rc.24", features = ["derive"] }
+# On every target: the pure half pairs names with `name_fold::fold_name` and reads hidden
+# names with `entry::is_hidden_by_name` (both wasm-clean); the host half lists volumes
+# through its `Volume` trait, read streams, loop guard (`Descent`), OS junk names, and
+# runtime seam.
+cmdr-fs = { path = "../cmdr-fs" }
+# Profile ids (`profiles::save_in` gives a clashing id a fresh one). In the browser,
+# `cmdr-fs` turns on uuid's `js` feature.
+uuid = { version = "1.29.3", features = ["v4"] }
 
 [build-dependencies]
 # The named platform cfgs (`cmdr_host`), one definition the whole workspace shares:
 # `docs/guides/platform-seams.md` § "Named cfgs". `walk` and `content` are host-only.
 cmdr-platform-cfg = { path = "../cmdr-platform-cfg" }
 
+# The host half (`walk`, `content`, gated `cmdr_host`), which the browser build never
+# compiles, so `unused_crate_dependencies` stays quiet there.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+# `FuturesUnordered`: each side's listings in flight, and the content pairs in flight.
+futures-util = "0.3"
+log = "0.4"
+# `select!` for a wait that Cancel ends, `sync` for the content pass's read-ahead
+# channel, `time` through `cmdr_fs::rt::time`. Same features `cmdr-listing` takes.
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+# `CancellationToken`, the one cancel every layer speaks: a listing or a read stops
+# between round trips, ❌ never mid-transaction. Same shape as `cmdr-fs`'s.
+tokio-util = { version = "0.7.18", default-features = false }
+
 [dev-dependencies]
 # The wire-word pins.
 serde_json = "1"
+# The pairing and planning invariants over random tree pairs (`classify_proptest.rs`).
+proptest = "1.12.0"
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+# `InMemoryVolume` and the other test doubles behind `testing`.
+cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
+# `#[tokio::test]`, and `start_paused` clocks that wait out a stall limit instantly.
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }

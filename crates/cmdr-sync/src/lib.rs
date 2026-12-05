@@ -26,4 +26,18 @@ pub mod profiles;
 pub mod walk;
 
 #[cfg(test)]
+mod classify_test;
+#[cfg(test)]
+mod guards_test;
+#[cfg(test)]
 mod model_test;
+#[cfg(test)]
+mod plan_proptest;
+#[cfg(test)]
+mod plan_test;
+#[cfg(test)]
+mod profiles_test;
+#[cfg(test)]
+mod test_trees;
+#[cfg(all(test, cmdr_host))]
+mod test_volume;

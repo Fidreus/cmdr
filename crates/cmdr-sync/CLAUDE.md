@@ -17,18 +17,22 @@ an action per pair, check the plan, and keep saved profiles. Tauri-free. The run
 - **The pure half builds for wasm32**: `cmdr-listing` depends on it for ⇧F2, and the browser demo links that. Host-only
   code is gated `cmdr_host`, ❌ never `not(target_family = "wasm")`. Check both:
   `cargo check -p cmdr-listing --target wasm32-unknown-unknown`.
-- **A folder one side couldn't read is UNKNOWN, ❌ never empty** (`ChildState::Unreadable`): an empty answer plans a
-  mirror's deletes against files nobody saw.
+- **A folder one side couldn't read is UNKNOWN, ❌ never empty** (`ChildState::Unreadable`), and so is its subtree: an
+  empty answer plans a mirror's deletes against files nobody saw.
+- **A folder's copy or delete recurses only when `plan::acts_whole` says so**, ❌ never on its action alone: a skipped
+  child or a filtered-out file would go with it.
 - **Sized for 1M+ entries per side.** ❌ No `String` path or `FileEntry` per pair: a row is 16 bytes and names its
   parent row; a folder's children are one contiguous id run, so a folder is listed (`add_children`) exactly once.
   DETAILS § "Memory layout".
 - **Ids are per tree.** A `NodeId` from the left tree means nothing in the right one.
-- **Wire types derive serde + `specta::Type` in camelCase, and only those**: the arenas never cross IPC; the app sends
-  windows of rows. Their doc comments land in `bindings.ts`, and a renamed word is a wire break
-  (`the_wire_words_are_the_frontends`).
+- **Wire types derive serde + `specta::Type` in camelCase, and only those**: the arenas never cross IPC. A renamed word
+  is a wire break (`the_wire_words_are_the_frontends`).
 - **Nothing here produces prose.** Refusals and warnings are typed; the frontend words them.
 - **No `std` clock, ambient runtime, or `std::fs::read_dir`**: `clippy.toml` bans what panics in the browser or when a
   drive leaves.
+- **The host half never drops a read mid-flight** (it wedges MTP): each listing and stream runs in its own task on the
+  host's runtime, and a stall or Cancel detaches it. It lists through `list_directory_with_cancel`, ❌ never `_for_scan`
+  (ADB's scan read believes an empty answer). DETAILS § "The walk".
 - The public surface is capped by `index-crate-isolation`; a new `pub` item is argued in DETAILS § "The public surface"
   first.
 

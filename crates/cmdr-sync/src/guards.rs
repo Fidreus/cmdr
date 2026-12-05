@@ -11,25 +11,13 @@
 //! (`ExpectedTargets` in `cmdr-operations`), so a file that changed between the
 //! comparison and the run is skipped, not overwritten.
 //!
-//! The entry point (S1):
-//!
-//! ```text
-//! pub fn check(
-//!     pairs: &SyncPairs,
-//!     left: &SyncTree,
-//!     right: &SyncTree,
-//!     mode: SyncMode,
-//!     left_facts: SideFacts,
-//!     right_facts: SideFacts,
-//!     limits: GuardLimits,
-//! ) -> GuardOutcome
-//! ```
+//! The entry point is [`check`].
 //!
 //! What each refusal and warning counts, and over what: `DETAILS.md` § "Guards".
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::SyncSide;
+use crate::model::{ChildState, NodeKind, PlanAction, SyncMode, SyncPairs, SyncSide, SyncTree, Verdict};
 
 /// The share of a target's entries a run may delete before it's refused, in
 /// percent: [`GuardLimits::max_removal_percent`]'s default.
@@ -155,4 +143,155 @@ pub struct GuardOutcome {
     pub refusals: Vec<GuardRefusal>,
     /// What the confirmation shows alongside.
     pub warnings: Vec<SyncWarning>,
+}
+
+/// Checks a plan before the confirmation lets it run. Refusals, in this order:
+/// an empty or unreadable mirror source against a target with entries; a written
+/// side that's read-only or inside a route; a side losing more than the limit
+/// (deletes, plus copies that replace an entry of another kind, against that
+/// side's entries). Warnings, in the confirmation's order: older copies over newer
+/// ones, permanent deletes per side, unreadable folders, and S3's upload-time
+/// dates (only when a pair was told apart by date).
+pub fn check(
+    pairs: &SyncPairs,
+    left: &SyncTree,
+    right: &SyncTree,
+    mode: SyncMode,
+    left_facts: SideFacts,
+    right_facts: SideFacts,
+    limits: GuardLimits,
+) -> GuardOutcome {
+    let tally = Tally::of(pairs);
+    let mut outcome = GuardOutcome::default();
+
+    if mode == SyncMode::MirrorRight && has_entries(right) && !has_readable_entries(left) {
+        outcome
+            .refusals
+            .push(GuardRefusal::EmptySideWouldMirror { side: SyncSide::Left });
+    }
+    for (side, facts, tree) in [
+        (SyncSide::Left, left_facts, left),
+        (SyncSide::Right, right_facts, right),
+    ] {
+        let at = side_index(side);
+        if !tally.writes[at] {
+            continue;
+        }
+        if facts.read_only {
+            outcome.refusals.push(GuardRefusal::ReadOnlyTarget { side });
+        }
+        if let Some(route) = facts.route {
+            outcome.refusals.push(GuardRefusal::RootInsideRoute { side, route });
+        }
+        let total = (tree.node_count() as u64).saturating_sub(1);
+        let removing = tally.removals[at];
+        if limits.max_removal_percent < 100
+            && removing > 0
+            && u128::from(removing) * 100 > u128::from(total) * u128::from(limits.max_removal_percent)
+        {
+            outcome.refusals.push(GuardRefusal::TooManyRemovals {
+                side,
+                removing,
+                total,
+                limit_percent: limits.max_removal_percent,
+            });
+        }
+    }
+
+    if tally.older_overwrites_newer > 0 {
+        outcome.warnings.push(SyncWarning::OlderOverwritesNewer {
+            count: tally.older_overwrites_newer,
+        });
+    }
+    for (side, facts) in [(SyncSide::Left, left_facts), (SyncSide::Right, right_facts)] {
+        let count = tally.removals[side_index(side)];
+        if count > 0 && !facts.has_trash {
+            outcome.warnings.push(SyncWarning::PermanentDeletes { side, count });
+        }
+    }
+    let unreadable = unreadable_folders(left) + unreadable_folders(right);
+    if unreadable > 0 {
+        outcome
+            .warnings
+            .push(SyncWarning::UnreadableFolders { count: unreadable });
+    }
+    if tally.dated {
+        for (side, facts) in [(SyncSide::Left, left_facts), (SyncSide::Right, right_facts)] {
+            if facts.dates_are_upload_times {
+                outcome.warnings.push(SyncWarning::S3DatesAreUploadTimes { side });
+            }
+        }
+    }
+    outcome
+}
+
+/// What the plan does to each side, counted once over the rows.
+struct Tally {
+    /// Whether the plan writes each side (`[left, right]`).
+    writes: [bool; 2],
+    /// Entries each side loses: deletes, plus copies that replace another kind.
+    removals: [u64; 2],
+    older_overwrites_newer: u64,
+    /// A pair was told apart by date, so the dates mattered.
+    dated: bool,
+}
+
+impl Tally {
+    fn of(pairs: &SyncPairs) -> Self {
+        let mut tally = Self {
+            writes: [false; 2],
+            removals: [0; 2],
+            older_overwrites_newer: 0,
+            dated: false,
+        };
+        for (_, row) in pairs.iter() {
+            tally.dated |= matches!(row.verdict, Verdict::LeftNewer | Verdict::RightNewer);
+            let (side, removes) = match row.action {
+                PlanAction::CopyToRight => {
+                    tally.older_overwrites_newer += u64::from(row.verdict == Verdict::RightNewer);
+                    (SyncSide::Right, row.verdict == Verdict::TypeConflict)
+                }
+                PlanAction::CopyToLeft => {
+                    tally.older_overwrites_newer += u64::from(row.verdict == Verdict::LeftNewer);
+                    (SyncSide::Left, row.verdict == Verdict::TypeConflict)
+                }
+                PlanAction::DeleteLeft => (SyncSide::Left, true),
+                PlanAction::DeleteRight => (SyncSide::Right, true),
+                PlanAction::Nothing | PlanAction::Skip | PlanAction::Undecided => continue,
+            };
+            let at = side_index(side);
+            tally.writes[at] = true;
+            tally.removals[at] += u64::from(removes);
+        }
+        tally
+    }
+}
+
+fn side_index(side: SyncSide) -> usize {
+    match side {
+        SyncSide::Left => 0,
+        SyncSide::Right => 1,
+    }
+}
+
+fn has_entries(tree: &SyncTree) -> bool {
+    tree.node_count() > 1
+}
+
+/// The root was read and holds something. An unreadable root counts as empty
+/// here: a mirror from it is the unplugged-drive accident too.
+fn has_readable_entries(tree: &SyncTree) -> bool {
+    tree.child_state(tree.root()) == ChildState::Read && has_entries(tree)
+}
+
+fn unreadable_folders(tree: &SyncTree) -> u64 {
+    let mut count = 0;
+    let mut stack = vec![tree.root()];
+    while let Some(dir) = stack.pop() {
+        if tree.child_state(dir) == ChildState::Unreadable {
+            count += 1;
+        }
+        stack.extend(tree.children(dir).filter(|&id| tree.node(id).kind == NodeKind::Dir));
+    }
+    count
 }

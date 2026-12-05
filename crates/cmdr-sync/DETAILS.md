@@ -55,23 +55,147 @@ Rejected: a `FileEntry` per node (hundreds of bytes each, and fields a compariso
 - **Times are seconds, the right side shifted by `time_offset_secs`**, matching `FileEntry::modified_at`. MTP reads a
   device's clock in the Mac's zone, and FAT stores local time, hence the offset and `ignore_hour_shift`.
 
+## Classification
+
+`classify.rs`; ⇧F2 (`cmdr-listing`'s `compare.rs`) shares `pair_names` and `compare_files`, and its `compare_test.rs`
+oracle pins them.
+
+- **Pairing is ⇧F2's**: the exact spelling first, then a folded match (`fold_name`: NFC and case) only when the key is
+  unique on BOTH sides, so the two directions always agree and `Report` + `report` against `REPORT` pair nothing (a
+  case-sensitive volume holds both; folding can't say which one `REPORT` is). Two passes, exact then folded, so the
+  answer doesn't depend on listing order; a name a broken listing repeats pairs once.
+- **Sibling order is the listings'**: the left's, then the right-only ones in the right's. The walk sorts a listing
+  before `add_children` if the grid wants a display order.
+- **Date and size**: the right time plus `time_offset_secs`; within `tolerance_secs` (or an hour ± it with
+  `ignore_hour_shift`) is the same time, and then the sizes say `Equal` or `Differs`. Times further apart name the newer
+  side whatever the sizes, since a newer time is a fact without them; that's also what ⇧F2 always marked. A time or size
+  the rule needs and lacks is `Unknown`. Size only never names a newer side. Content: equal sizes are `ContentPending`
+  (the content pass settles them), different ones `Differs`; a symlink pair compares by date and size there, since the
+  content pass would read the link's target.
+- **Unread is `Unknown`, all the way down.** A folder whose listing either side failed (or never read: a loop `Descent`
+  refused) is `Unknown`, and so is every row under it, from whichever side was read. ❌ Never `LeftOnly` / `RightOnly`:
+  those plan a mirror's deletes against files nobody saw.
+- **A type conflict whose folder side holds anything unseen** (an unread folder, an entry the filter or `include_hidden`
+  left out) **is `Unknown`, with its subtree.** Replacing it deletes the whole folder; there's no partial replace.
+- **Hidden** is a leading dot (`cmdr_fs::entry::is_hidden_by_name`), and a hidden folder leaves with its subtree. The
+  walk already drops hidden entries (§ "The walk", which also sees macOS's flag); classify repeats the dot rule so its
+  answer never depends on how the tree was walked.
+- **The filter** (`NameFilter`) is whole-name Total Commander wildcards, `*` and `?`, case- and form-insensitive, `*.*`
+  meaning every name. The frontend splits TC's `include | exclude` text into the two lists. It takes files and symlinks
+  only: folders always recurse, so `*.txt` still finds `docs/a.txt`. (The pane's quick filter matches anywhere in a
+  name; a sync mask is whole-name, as in TC.)
+- **Subfolders off compares the roots' files only**: folders, and type conflicts against one, are left out, since their
+  contents were never read and acting on them would copy or delete unseen entries. This is ⇧F2's shape too.
+
+## Planning a folder
+
+`plan.rs`. What each mode writes: compare-only nothing; both ways copies either way; update copies left to right; mirror
+copies left to right and deletes on the right. `set_action` holds the user to the same: ❌ no delete outside a mirror (a
+type-conflict copy counts as one, since it replaces the other entry), ❌ nothing written to the left in update or
+mirror, ❌ no delete of an `Unknown` row. A row the user changed is `action != default_action`; setting a row to its
+default resets its subtree too.
+
+- **A folder row's action is the folder's intent, and its rows carry the rest.** Setting it cascades down, row by row
+  where the action applies: a copy to rows with an entry to copy, a delete to rows with an entry there, a skip to rows
+  the plan acts on. `Unknown` rows keep theirs, and equal rows keep `Nothing`.
+- **A copy pulls its folders along**: copying a file into a one-sided (or type-conflicting) folder sets that folder's
+  copy too, so the copy has somewhere to land.
+- **Whole or partial is derived, not stored** (`acts_whole`). A folder row acts as ONE recursive copy or delete only
+  when the target has nothing there (or holds another kind), every row below carries the same action, and those rows
+  cover every entry the tree holds under it. Otherwise the run acts per row: a copy creates the folder and copies its
+  rows; a delete deletes its rows and leaves the folder standing. So a skipped child keeps its folder, and a file the
+  filter left out never rides along with a folder delete. Deriving it keeps `SyncItem` at 16 bytes and leaves no second
+  state to fall out of step with the rows.
+- **A type conflict's subtree follows it**: in a mirror the copy replaces the right entry, so the right folder's rows
+  delete and the left folder's rows copy; where the mode leaves the conflict (`Undecided`, `Skip`), its subtree takes
+  that action, since nothing can land under a name the other side's entry holds.
+- **Unknown and pending rows never get a copy or delete by default**: `Skip` in a mirror, `Undecided` in the two-way
+  modes. `apply_content` re-plans a settled row (keeping the user's change).
+- **Known limit**: the walk's own exclusions (hidden entries, OS junk) never reach the tree, so a whole delete or a type
+  replacement takes them with the folder, as F8 on it would. Junk going with its folder is intended.
+
 ## Guards
 
 The plan's checks, before the confirmation (each refusal and warning is documented on its variant in `guards.rs`):
 
-- At most `max_removal_percent` (default 50 %) of one side's entries deleted.
-- A mirror from an empty root is refused: the classic unplugged-drive accident.
-- No writes to a read-only side, or into an archive, `.git` trees, or a restic snapshot.
-- Warnings: older copies overwriting newer ones (shown first), permanent deletes on a side with no trash, unreadable
-  folders, and S3's upload-time dates (Size only is the safer comparison there).
+- At most `max_removal_percent` (default 50 %) of one side's entries removed: its delete rows plus type-conflict copies
+  onto it (a replacement removes the old entry), against every entry its tree holds (the root excluded). 100 turns it
+  off.
+- A mirror from an empty root, or one whose listing failed, against a right side with entries is refused: the classic
+  unplugged-drive accident. It looks at the trees, not the plan, so a filter that matches nothing isn't refused here
+  (the removal limit catches that).
+- No writes to a read-only side, or into an archive, `.git` trees, or a restic snapshot, judged by what the plan
+  actually writes: a compare, or an update with nothing to copy, passes against a read-only target.
+- Warnings, in the confirmation's order: older copies overwriting newer ones (a copy onto a target the verdict calls
+  newer), permanent deletes per side with no trash, folders either walk couldn't read, and S3's upload-time dates. The
+  S3 warning shows only when some pair was told apart by date (a `leftNewer` / `rightNewer` row), since `check` doesn't
+  take the options and a size-only or content comparison never produces one.
 
 The run's per-item check (the source and target as planned, just before each write) is the write engine's.
+
+## The walk
+
+`walk::walk_pair` (contract: `walk.rs`'s module docs). The decisions:
+
+- **`list_directory_with_cancel`, ❌ not `_for_scan`.** The walk is a person waiting at a dialog, not background work.
+  `_for_scan` is the index's read: on ADB it believes an empty answer (the phone answers the same for a folder it
+  refused, and a believed empty folder is exactly the "empty, so delete the other side" a mirror must never plan), and
+  on MTP it yields the pipe to the pane, pacing a walk nobody asked to pace. So no `begin_scan_session` either: SMB's
+  scan pool serves only `_for_scan`, and opening it would cost connections for nothing.
+- **Bounded per side**: `min(8, max_concurrent_scan_listings, max_concurrent_ops)`, at least one. The ops bound is what
+  keeps an MTP phone at one listing: a second would queue behind the device lock with its stall clock running.
+  Breadth-first, iterative (❌ no recursion: a deep tree overflows a worker's stack, #1541).
+- **A stall limit, ❌ not a total deadline**: 120 s with no answer and no progress tick, the index's per-folder figure.
+  A 10k-photo MTP folder lists for minutes while ticking, and a total cap would call it unreadable. The listing runs in
+  its own task on the host's runtime and the walk races the JOIN HANDLE (the `cmdr_fs::deadline` pattern), so giving up
+  detaches the read and cancels its token, ❌ never drops it mid-round-trip.
+- **Hidden entries are filtered here**, not in classification: `SyncNode` carries no hidden flag, and macOS's
+  `UF_HIDDEN` isn't in the name. Changing `include_hidden` re-walks.
+- **Junk**: `OsJunkFiles::Skip` on every listed name, which also covers `._` sidecars (any `._x` file), so
+  `list_directory_as_source` isn't needed. A FOLDER with a junk-shaped name is the person's.
+- **Symlinks are leaves** (`EntryKind::of`, ❌ never `is_directory`, which a listing sets on a link to a folder). Samba
+  lists a link as a plain folder, so there the walk enters it, as every walk does; `Descent` stops a loop on its first
+  lap by node id, with the depth backstop only where listings hide links (`listings_mark_links`). A refused folder is
+  `Unreadable`, ❌ never `NotRead`: a classifier must not read a loop as an unvisited folder it may copy or delete.
+- **Paths are the root joined with listed names** (`AppName::from_listed_text`), the same paths the run rebuilds from
+  the tree, so what the walk read is what the run addresses. A row whose name isn't one plain name is left out.
+- **A failed or silent listing marks its folder unreadable and the walk goes on**, even when the whole volume left:
+  every folder then reads as unknown, which plans nothing, and the guards warn. Only a root that can't be listed is a
+  `WalkError` (a missing root, a file, a refusal).
+- **Progress**: per side, at most every 100 ms and once at the end: folders and files found, bytes, unreadable folders.
+
+## The content pass
+
+`content::compare_contents` (contract: `content.rs`'s module docs). The decisions:
+
+- **`open_read_stream_with_hint`, ❌ not `_for_scan`**: `_for_scan` belongs inside a scan session, which this isn't, and
+  the hint still buys SMB's one-round-trip compound read for a small file.
+- **Each stream reads in its own task**, a chunk or two ahead over a channel. Stopping (a difference, Cancel, a stall)
+  drops the receiving end; the task finishes the read in flight, then `cancel_and_release`s the stream (MTP's device
+  session). ❌ No read future is dropped mid-chunk. The task reads nothing past the open until both declared lengths
+  agree, so a `StreamLength::Known` other than the listed size answers `Differs` with no byte read.
+- **Lockstep with re-slicing**: compare the overlap of whatever each side has buffered, so 3-byte chunks against 16-byte
+  ones line up. One side ending while the other has bytes is `Differs` (a short read).
+- **`Unreadable(side)`, ❌ never `Differs`, for a failed open or read, and for a read silent past the same 120 s stall
+  limit.** Two empty files are `Same` without opening either (one round trip saved per empty file on a phone).
+- **Concurrency**: `min(4, both volumes' max_concurrent_ops)`, so an MTP side compares one pair at a time.
+- **Cancel answers nothing**: a pair not settled gets no event and stays `ContentPending`.
 
 ## The public surface
 
 Capped by `index-crate-isolation` (`index-crate-isolation-ceilings.go`): seven public modules, one per concern, whose
 wire types keep their module paths, and the vocabulary's items. Each module's entry points join the count as they land;
 a new item beyond those is argued here first.
+
+- **The pure half adds seventeen**: `classify`'s `pair_names` and `compare_files` (public because ⇧F2 shares them),
+  `classify`, and `apply_content`; `plan`'s `default_action`, `plan`, `set_action`, `acts_whole` (the run and the grid
+  both ask it), and `summarize`, with their wire types `ActionRefusal`, `SyncSummary`, and `SummaryGroup`;
+  `guards::check`; and the four profile list ops. Subtree walking, the filter's patterns, and the guard tallies stay
+  private.
+- **The host half adds six**: `walk_pair` and what it answers (`WalkProgress`, `WalkError`), and `compare_contents` with
+  its input and events (`ContentPair`, `ContentEvent`). The walk takes `CompareOptions` rather than an options type of
+  its own (it reads `subfolders` and `include_hidden`), and the one-pair comparison stays private: the dialog only ever
+  runs a batch.
 
 ## The browser build
 

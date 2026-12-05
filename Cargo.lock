@@ -2074,10 +2074,17 @@ dependencies = [
 name = "cmdr-sync"
 version = "0.0.0"
 dependencies = [
+ "cmdr-fs",
  "cmdr-platform-cfg",
+ "futures-util",
+ "log",
+ "proptest",
  "serde",
  "serde_json",
  "specta",
+ "tokio",
+ "tokio-util",
+ "uuid",
 ]
 
 [[package]]

@@ -76,12 +76,14 @@ impl NodeId {
 /// plan a mirror's deletes, or a copy over files nobody saw.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChildState {
-    /// Not opened: a file or symlink, or a folder the walk didn't enter
-    /// (Subfolders off, or a loop `Descent` refused).
+    /// Not opened: a file or symlink, or a folder the walk didn't enter because
+    /// Subfolders is off.
     NotRead,
     /// Listed; its children are every entry it holds (minus the walk's exclusions).
     Read,
-    /// The listing failed (permission, a timed-out share, a vanished folder).
+    /// The listing failed (permission, a timed-out share, a vanished folder), or
+    /// the walk refused to enter it: a folder already on its path down (a link
+    /// loop a listing shows as a plain folder).
     Unreadable,
 }
 

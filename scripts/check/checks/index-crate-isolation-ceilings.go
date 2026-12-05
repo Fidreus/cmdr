@@ -743,11 +743,22 @@ var surfaceGuardedCrates = []struct {
 		// the shared vocabulary and its arenas' accessors. The classify, plan, guard,
 		// walk, and content entry points join as they land, each raise argued in that
 		// DETAILS first.
+		//
+		// Raised 2026-12-05 by six for the host half (#871): `walk_pair` with its
+		// `WalkProgress` and `WalkError`, and `compare_contents` with its
+		// `ContentPair` and `ContentEvent`. The one-pair comparison stays private.
+		//
+		// Raised 2026-12-05 by seventeen for the pure half (#871): `classify`'s four
+		// entry points (`pair_names` and `compare_files`, which ⇧F2 shares, plus
+		// `classify` and `apply_content`), `plan`'s five (`default_action`, `plan`,
+		// `set_action`, `acts_whole`, `summarize`) with their wire types
+		// (`ActionRefusal`, `SyncSummary`, `SummaryGroup`), `guards::check`, and the
+		// four profile list ops.
 		Name: "cmdr-sync",
 		Ceilings: surfaceCeilings{
 			RootPromises:   7,
 			PublicModules:  7,
-			SubsystemItems: 53,
+			SubsystemItems: 76,
 		},
 	},
 	{
