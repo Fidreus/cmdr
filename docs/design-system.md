@@ -204,9 +204,9 @@ modified has an `-inline-bg`. The byte compare marks a differing byte with `--co
 | `--color-diff-inserted-bg`        | `#d9f2d9` | `#2f4a33` | `#c3eac3` / `#34583a`            | An inserted block's rows and ribbon          |
 | `--color-diff-deleted-bg`         | `#e6e6e6` | `#464646` | `#d9d9d9` / `#525252`            | A deleted block's rows and ribbon            |
 | `--color-diff-modified-inline-bg` | `#bccff2` | `#3e5f88` | `#9cb9ec` / `#41639a`            | Changed characters inside a modified line    |
-| `--color-diff-modified-border`    | `#8aa8de` | `#5b80b2` | `#4a72bd` / `#7fa3d6`            | Ribbon edges, insertion line, scrollbar tick |
-| `--color-diff-inserted-border`    | `#77c077` | `#5a8f61` | `#3a8f3a` / `#74b07b`            | Ribbon edges, insertion line, scrollbar tick |
-| `--color-diff-deleted-border`     | `#ababab` | `#7a7a7a` | `#6e6e6e` / `#a0a0a0`            | Ribbon edges, insertion line, scrollbar tick |
+| `--color-diff-modified-border`    | `#7892c1` | `#5b80b2` | `#4a72bd` / `#7fa3d6`            | Ribbon edges, insertion line, scrollbar tick |
+| `--color-diff-inserted-border`    | `#639f63` | `#5a8f61` | `#3a8f3a` / `#74b07b`            | Ribbon edges, insertion line, scrollbar tick |
+| `--color-diff-deleted-border`     | `#919191` | `#7a7a7a` | `#6e6e6e` / `#a0a0a0`            | Ribbon edges, insertion line, scrollbar tick |
 
 The current change (the block the last jump landed on) takes no new token: a 3 px `--color-accent` bar at each side's
 divider edge, the block's `-border` as its top and bottom edge, its ribbon edged in `--color-accent`, and an accent

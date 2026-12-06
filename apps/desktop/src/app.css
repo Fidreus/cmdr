@@ -413,15 +413,16 @@
      inserted one, gray for a deleted one (never red). `-bg` tints a block's rows and fills
      its connector ribbon, `-inline-bg` marks the changed characters inside a modified line
      (only a modified line has them, so only modified has the token),
-     and `-border` draws the ribbon's edges and the line where the other side has no rows.
+     and `-border` draws the ribbon's edges and the line where the other side has no rows; each border
+     clears 3:1 on white (WCAG 1.4.11; 3.14, 3.15, 3.15 here, same hue as the tint, only darker).
      Opaque, so text on them has a fixed contrast (`docs/design-system.md` § "Text diff colors"). */
   --color-diff-modified-bg: #dfe8f8;
   --color-diff-inserted-bg: #d9f2d9;
   --color-diff-deleted-bg: #e6e6e6;
   --color-diff-modified-inline-bg: #bccff2;
-  --color-diff-modified-border: #8aa8de;
-  --color-diff-inserted-border: #77c077;
-  --color-diff-deleted-border: #ababab;
+  --color-diff-modified-border: #7892c1;
+  --color-diff-inserted-border: #639f63;
+  --color-diff-deleted-border: #919191;
 
   /* === Size tier colors ===
      * Three palettes selectable via the `appearance.sizeColors` setting,
