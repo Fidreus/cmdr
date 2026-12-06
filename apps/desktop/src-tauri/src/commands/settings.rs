@@ -281,7 +281,8 @@ pub fn get_restricted_window_shortcuts(app: AppHandle) -> std::collections::BTre
 /// ❌ A setting belongs here ONLY when a restricted window itself has a control
 /// that writes it: `W` for word wrap, the search bar's `Aa` toggle for case
 /// sensitivity, the banner's "Never show this warning again" button for the
-/// binary warning, the compare window's "Align changes" toggle. A setting the
+/// binary warning, the compare window's four title-bar toggles (Ignore whitespace,
+/// Ignore line endings, Show all lines, Align changes). A setting the
 /// viewer only READS goes in
 /// [`crate::settings::RestrictedWindowSettings`] and stops there, the way
 /// `viewer.showTextCursor` and every `appearance.*` one do — adding it here to
@@ -294,6 +295,9 @@ pub enum RestrictedWindowPersistableSetting {
     ViewerSearchCaseSensitive,
     FileViewerSuppressBinaryWarning,
     CompareAlignChanges,
+    CompareIgnoreWhitespace,
+    CompareIgnoreLineEndings,
+    CompareShowAllLines,
 }
 
 impl RestrictedWindowPersistableSetting {
@@ -304,6 +308,9 @@ impl RestrictedWindowPersistableSetting {
             Self::ViewerSearchCaseSensitive => "viewer.searchCaseSensitive",
             Self::FileViewerSuppressBinaryWarning => "fileViewer.suppressBinaryWarning",
             Self::CompareAlignChanges => "compare.alignChanges",
+            Self::CompareIgnoreWhitespace => "compare.ignoreWhitespace",
+            Self::CompareIgnoreLineEndings => "compare.ignoreLineEndings",
+            Self::CompareShowAllLines => "compare.showAllLines",
         }
     }
 }

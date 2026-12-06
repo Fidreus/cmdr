@@ -489,6 +489,12 @@ pub struct RestrictedWindowSettings {
     pub appearance_menu_bar: Option<String>,
     /// Whether the compare window opens in the aligned layout ("Align changes").
     pub compare_align_changes: Option<bool>,
+    /// The compare window's remembered "Ignore whitespace" toggle.
+    pub compare_ignore_whitespace: Option<bool>,
+    /// The compare window's remembered "Ignore line endings" toggle.
+    pub compare_ignore_line_endings: Option<bool>,
+    /// The compare window's remembered "Show all lines" toggle.
+    pub compare_show_all_lines: Option<bool>,
 }
 
 /// Reads the [`RestrictedWindowSettings`] allowlist from `settings.json`.
@@ -537,6 +543,9 @@ fn parse_restricted_window_settings(contents: &str) -> RestrictedWindowSettings 
             .and_then(|v| v.as_str())
             .map(String::from),
         compare_align_changes: json.get("compare.alignChanges").and_then(|v| v.as_bool()),
+        compare_ignore_whitespace: json.get("compare.ignoreWhitespace").and_then(|v| v.as_bool()),
+        compare_ignore_line_endings: json.get("compare.ignoreLineEndings").and_then(|v| v.as_bool()),
+        compare_show_all_lines: json.get("compare.showAllLines").and_then(|v| v.as_bool()),
     }
 }
 

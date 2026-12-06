@@ -9499,6 +9499,11 @@ export type CompareError =
   | { kind: 'timedOut' }
   // A pull got no bytes for the stall limit.
   | { kind: 'stoppedResponding' }
+  /**
+   *  The compare's own work failed (a panic in a blocking task): a bug in Cmdr, not
+   *  anything about either file. `message` is for the log only, ❌ never branched on.
+   */
+  | { kind: 'internal'; message: string }
 
 // One side's facts, for the toolbar.
 export type CompareFileInfo = {
@@ -20323,7 +20328,8 @@ export type RestrictedPathsChangedPayload = {
  *  ❌ A setting belongs here ONLY when a restricted window itself has a control
  *  that writes it: `W` for word wrap, the search bar's `Aa` toggle for case
  *  sensitivity, the banner's "Never show this warning again" button for the
- *  binary warning, the compare window's "Align changes" toggle. A setting the
+ *  binary warning, the compare window's four title-bar toggles (Ignore whitespace,
+ *  Ignore line endings, Show all lines, Align changes). A setting the
  *  viewer only READS goes in
  *  [`crate::settings::RestrictedWindowSettings`] and stops there, the way
  *  `viewer.showTextCursor` and every `appearance.*` one do — adding it here to
@@ -20335,6 +20341,9 @@ export type RestrictedWindowPersistableSetting =
   | 'viewerSearchCaseSensitive'
   | 'fileViewerSuppressBinaryWarning'
   | 'compareAlignChanges'
+  | 'compareIgnoreWhitespace'
+  | 'compareIgnoreLineEndings'
+  | 'compareShowAllLines'
 
 /**
  *  The settings a restricted-capability window (the viewer, the compare window) reads
@@ -20374,6 +20383,12 @@ export type RestrictedWindowSettings = {
   appearanceMenuBar: string | null
   // Whether the compare window opens in the aligned layout ("Align changes").
   compareAlignChanges: boolean | null
+  // The compare window's remembered "Ignore whitespace" toggle.
+  compareIgnoreWhitespace: boolean | null
+  // The compare window's remembered "Ignore line endings" toggle.
+  compareIgnoreLineEndings: boolean | null
+  // The compare window's remembered "Show all lines" toggle.
+  compareShowAllLines: boolean | null
 }
 
 // Why `retry_open_with` launched nothing.
