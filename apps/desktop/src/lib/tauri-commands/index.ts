@@ -363,6 +363,9 @@ export {
   checkHomeFolderGuard,
   cancelWriteOperation,
   resolveWriteConflict,
+  compareWriteConflict,
+  cancelWriteConflictCompare,
+  pendingWriteConflictCompare,
   onWriteProgress,
   onWriteComplete,
   onWriteError,
@@ -370,6 +373,8 @@ export {
   onWriteSettled,
   onWriteConflict,
   onWriteConflictResolved,
+  onWriteConflictCompareProgress,
+  onWriteConflictCompared,
   onWriteSourceItemDone,
   onLeftoversKept,
 } from './write-operations'
@@ -444,6 +449,16 @@ export type { RowBeside } from '#lib/ipc/bindings.js'
 
 /** Which dialog a scan preview walks for (`startScanPreview`). */
 export type { ScanPreviewPurpose } from '#lib/ipc/bindings.js'
+
+/** Comparing a "File already exists" clash's two files (#778): the answers and the two event payloads. */
+export type {
+  CompareRefusal,
+  CompareStarted,
+  ConflictCompareStatus,
+  ConflictCompareVerdict,
+  WriteConflictCompareProgressEvent,
+  WriteConflictComparedEvent,
+} from '#lib/ipc/bindings.js'
 
 /** Whether a transfer leaves OS junk files out (#314). */
 export type { OsJunkFiles } from '#lib/ipc/bindings.js'
