@@ -166,7 +166,15 @@ async fn reads_of_an_unknown_compare_answer_session_not_found() {
         Err(CompareError::SessionNotFound { .. })
     ));
     assert!(matches!(
-        compare_find_change(id(), CompareAxis::Left, 0, true),
+        compare_find_change(id(), CompareAxis::Left, 0, true, false).await,
+        Err(CompareError::SessionNotFound { .. })
+    ));
+    assert!(matches!(
+        compare_row_of_line(id(), CompareSide::Left, 1).await,
+        Err(CompareError::SessionNotFound { .. })
+    ));
+    assert!(matches!(
+        compare_get_byte_pair(id(), 0, 10).await,
         Err(CompareError::SessionNotFound { .. })
     ));
     let view = CompareView {

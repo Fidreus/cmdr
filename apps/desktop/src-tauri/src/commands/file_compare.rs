@@ -14,8 +14,9 @@ use tokio::time::Duration;
 
 use super::file_viewer::VIEWER_TIMEOUT;
 use crate::file_viewer::compare::{
-    CompareAxis, CompareChangeTarget, CompareError, CompareLayout, CompareLinesChunk, CompareMode, CompareOpenResult,
-    CompareOpenWatch, CompareProgress, CompareRequest, CompareSegmentsChunk, CompareSide, CompareView,
+    CompareAxis, CompareBytePair, CompareChangeTarget, CompareError, CompareLayout, CompareLinesChunk, CompareMode,
+    CompareOpenResult, CompareOpenWatch, CompareProgress, CompareRequest, CompareRowOfLine, CompareSegmentsChunk,
+    CompareSide, CompareView,
 };
 use crate::file_viewer::pull_watch::PULL_STALL_LIMIT;
 use crate::file_viewer::{self, AbandonReason, CompareOpenProgress, PendingOpen, ViewerError};
@@ -199,6 +200,25 @@ async fn set_view_within(
     result
 }
 
+/// The row of `side` showing 1-based `line` (the row starting it, or the fold row hiding it),
+/// for keeping the reading position across a re-layout in one call. `None` past the last line.
+// Two binary searches over the layout.
+#[tauri::command]
+#[specta::specta]
+pub async fn compare_row_of_line(
+    session_id: String,
+    side: CompareSide,
+    line: u32,
+) -> Result<Option<CompareRowOfLine>, CompareError> {
+    blocking_typed_result_with_timeout(
+        VIEWER_TIMEOUT,
+        || CompareError::TimedOut,
+        join_failed,
+        move || file_viewer::app_viewer().compare_row_of_line(&session_id, side, line),
+    )
+    .await
+}
+
 /// Up to 64 KiB of one side's bytes, for the binary view.
 #[tauri::command]
 #[specta::specta]
@@ -217,17 +237,44 @@ pub async fn compare_get_bytes(
     .await
 }
 
-/// The next (or previous) change block whose start on `axis` is strictly after (or before) `fromRow`.
-// A binary search over the layout, no I/O, so it answers inline.
+/// Both sides' bytes from `offset` (up to 64 KiB each) plus a bitmask of the bytes that differ,
+/// for the binary view: one call per scroll step serves both panes.
 #[tauri::command]
 #[specta::specta]
-pub fn compare_find_change(
+pub async fn compare_get_byte_pair(
+    session_id: String,
+    offset: u64,
+    count: usize,
+) -> Result<CompareBytePair, CompareError> {
+    blocking_typed_result_with_timeout(
+        VIEWER_TIMEOUT,
+        || CompareError::TimedOut,
+        join_failed,
+        move || file_viewer::app_viewer().compare_byte_pair(&session_id, offset, count),
+    )
+    .await
+}
+
+/// The next (or previous) change block whose start on `axis` is after (or before) `fromRow`;
+/// `inclusive` also takes a block starting AT `fromRow` (so the first block can be found from row 0).
+// A binary search over the layout, but async like every compare read: a sync command runs on the
+// main thread, and the layout lock may be held by a re-layout swap.
+#[tauri::command]
+#[specta::specta]
+pub async fn compare_find_change(
     session_id: String,
     axis: CompareAxis,
     from_row: u32,
     forward: bool,
+    inclusive: bool,
 ) -> Result<Option<CompareChangeTarget>, CompareError> {
-    file_viewer::app_viewer().find_compare_change(&session_id, axis, from_row, forward)
+    blocking_typed_result_with_timeout(
+        VIEWER_TIMEOUT,
+        || CompareError::TimedOut,
+        join_failed,
+        move || file_viewer::app_viewer().find_compare_change(&session_id, axis, from_row, forward, inclusive),
+    )
+    .await
 }
 
 // Closes a compare and frees both sides (their temps included). The window's

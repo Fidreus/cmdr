@@ -99,6 +99,20 @@ pub struct ByteVerdict {
     pub first_difference: Option<u64>,
 }
 
+/// Both sides' bytes at one offset, and which of them differ (`compare_get_byte_pair`), so
+/// the binary view reads once per scroll step and marks differences without diffing in JS.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CompareBytePair {
+    pub offset: u64,
+    /// Up to the asked count (64 KiB at most); shorter past the file's end, empty past it.
+    pub left: Vec<u8>,
+    pub right: Vec<u8>,
+    /// A bitmask over `max(left.len, right.len)` bytes: bit `i % 8` (least significant first)
+    /// of `differs[i / 8]` is set when byte `offset + i` differs, or only one side has it.
+    pub differs: Vec<u8>,
+}
+
 /// What `compare_open` answers.
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -263,6 +277,18 @@ pub struct CompareChangeTarget {
     pub left_row: u32,
     pub right_row: u32,
     pub aligned_row: u32,
+}
+
+/// The row a line shows on (`compare_row_of_line`): the row that starts it, or the fold
+/// row hiding it. Lines are 1-based, like `CompareLine::line_number`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CompareRowOfLine {
+    pub row: u32,
+    /// The first line that row shows: the asked line, or a fold's first hidden line.
+    pub first_line: u32,
+    /// The last line that row shows: the asked line, or a fold's last hidden line.
+    pub last_line: u32,
 }
 
 /// Why a compare couldn't open or answer. The frontend branches on `kind`, ❌ never

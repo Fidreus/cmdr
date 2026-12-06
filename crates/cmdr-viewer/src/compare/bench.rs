@@ -343,7 +343,7 @@ fn measure(case: Case, ignore_whitespace: bool) -> Reading {
         let id = &opened.session_id;
         let start = rt::now();
         let at = viewer
-            .find_compare_change(id, CompareAxis::Left, 0, true)
+            .find_compare_change(id, CompareAxis::Left, 0, true, false)
             .expect("finds")
             .map_or((0, 0), |target| (target.left_row, target.right_row));
         viewer.compare_lines(id, CompareSide::Left, at.0, 1000).expect("lines");

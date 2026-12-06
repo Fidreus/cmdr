@@ -96,3 +96,17 @@ impl ByteSource for Tagged<'_> {
         })
     }
 }
+
+/// Which bytes of two equally placed reads differ, as a bitmask: bit `i % 8` (least
+/// significant first) of byte `i / 8` is set when `left[i] != right[i]`, or when only the
+/// longer read has byte `i`. `ceil(max(len) / 8)` bytes long.
+pub(crate) fn differs_mask(left: &[u8], right: &[u8]) -> Vec<u8> {
+    let len = left.len().max(right.len());
+    let mut mask = vec![0u8; len.div_ceil(8)];
+    for i in 0..len {
+        if left.get(i) != right.get(i) {
+            mask[i / 8] |= 1 << (i % 8);
+        }
+    }
+    mask
+}

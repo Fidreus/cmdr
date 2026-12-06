@@ -11,8 +11,8 @@ use super::layout::{Diff, Layout};
 use super::serve::{MarksCache, Serve};
 use super::text::TextSide;
 use super::{
-    CompareAxis, CompareLine, CompareSegment, CompareSegmentKind, CompareSide, CompareView, MARKS_BUDGET,
-    ROWS_PER_CALL, ROWS_TEXT_BUDGET, RowRange, SEGMENT_UTF16,
+    CompareAxis, CompareLine, CompareRowOfLine, CompareSegment, CompareSegmentKind, CompareSide, CompareView,
+    MARKS_BUDGET, ROWS_PER_CALL, ROWS_TEXT_BUDGET, RowRange, SEGMENT_UTF16,
 };
 use crate::encoding::FileEncoding;
 
@@ -178,7 +178,7 @@ fn two_empty_files_are_identical_with_no_rows_or_segments() {
     assert_eq!((summary.left_rows, summary.aligned_rows), (0, 0));
     assert!(summary.ruler_aligned.is_empty());
     assert!(laid.window(CompareSide::Left, 0, 10).is_empty());
-    assert_eq!(laid.layout.find_change(CompareAxis::Left, 0, true), None);
+    assert_eq!(laid.layout.find_change(CompareAxis::Left, 0, true, false), None);
 }
 
 #[test]
@@ -254,13 +254,13 @@ fn a_modified_block_splits_into_a_gap_and_a_pair_so_the_paired_line_faces_its_pa
     );
     let target = laid
         .layout
-        .find_change(CompareAxis::Aligned, 0, true)
+        .find_change(CompareAxis::Aligned, 0, true, false)
         .expect("the block");
     assert_eq!(
         (target.change, target.left_row, target.right_row, target.aligned_row),
         (1, 2, 2, 2)
     );
-    assert_eq!(laid.layout.find_change(CompareAxis::Aligned, 2, true), None);
+    assert_eq!(laid.layout.find_change(CompareAxis::Aligned, 2, true, false), None);
 }
 
 #[test]
@@ -486,7 +486,7 @@ fn find_change_steps_between_blocks_on_each_axis_and_stops_at_both_ends() {
     let starts = |axis| {
         let mut out = Vec::new();
         let mut row = 0;
-        while let Some(target) = laid.layout.find_change(axis, row, true) {
+        while let Some(target) = laid.layout.find_change(axis, row, true, false) {
             row = match axis {
                 CompareAxis::Left => target.left_row,
                 CompareAxis::Right => target.right_row,
@@ -501,24 +501,50 @@ fn find_change_steps_between_blocks_on_each_axis_and_stops_at_both_ends() {
     assert_eq!(starts(CompareAxis::Aligned), [(1, 1), (2, 3), (3, 7)]);
     let back = laid
         .layout
-        .find_change(CompareAxis::Left, 5, false)
+        .find_change(CompareAxis::Left, 5, false, false)
         .expect("one before");
     assert_eq!((back.change, back.left_row, back.right_row), (2, 3, 3));
     assert_eq!(
-        laid.layout.find_change(CompareAxis::Left, 1, false),
+        laid.layout.find_change(CompareAxis::Left, 1, false, false),
         None,
         "none before the first"
     );
     assert_eq!(
-        laid.layout.find_change(CompareAxis::Left, 5, true),
+        laid.layout.find_change(CompareAxis::Left, 5, true, false),
         None,
         "none after the last"
     );
     // An insertion's start on the left is its insertion point: from row 2 forward finds it.
     assert_eq!(
-        laid.layout.find_change(CompareAxis::Left, 2, true).map(|t| t.change),
+        laid.layout
+            .find_change(CompareAxis::Left, 2, true, false)
+            .map(|t| t.change),
         Some(2)
     );
+}
+
+#[test]
+fn an_inclusive_find_change_also_takes_a_block_starting_at_the_row() {
+    // Blocks: modified at left 0, inserted at left 2 (right 2..4).
+    let laid = lay("a\nb\nc\n", "A\nb\nn1\nn2\nc\n", view());
+    let change_at = |row, forward, inclusive| {
+        laid.layout
+            .find_change(CompareAxis::Left, row, forward, inclusive)
+            .map(|t| t.change)
+    };
+    assert_eq!(
+        change_at(0, true, true),
+        Some(1),
+        "a block at row 0 is found from row 0"
+    );
+    assert_eq!(change_at(0, true, false), Some(2), "strictly after row 0 skips it");
+    assert_eq!(
+        change_at(2, false, true),
+        Some(2),
+        "backward, a block at the row counts"
+    );
+    assert_eq!(change_at(2, false, false), Some(1));
+    assert_eq!(change_at(3, true, true), None);
 }
 
 #[test]
@@ -772,6 +798,38 @@ proptest! {
                 }
             }
             prop_assert_eq!(next - 1, text.len() as u32);
+        }
+    }
+
+    /// `row_of_line` answers, for every line, the row that starts it (with that one line)
+    /// or the fold row hiding it (with the fold's whole run), and nothing past either end.
+    #[test]
+    fn row_of_line_finds_the_row_each_line_shows_on(left in file(), right in file(), view in any_view()) {
+        let laid = lay(&left, &right, view);
+        let sides = [&laid.left, &laid.right];
+        for (side, text) in [(CompareSide::Left, &laid.left), (CompareSide::Right, &laid.right)] {
+            let mut next = 1u32;
+            for (row, line) in laid.lines(side).iter().enumerate() {
+                let row = row as u32;
+                if let Some(fold) = line.fold {
+                    let (first, last) = (next, next + fold.hidden_lines - 1);
+                    for hidden in first..=last {
+                        prop_assert_eq!(
+                            laid.layout.row_of_line(sides, side, hidden),
+                            Some(CompareRowOfLine { row, first_line: first, last_line: last })
+                        );
+                    }
+                    next = last + 1;
+                } else if let Some(number) = line.line_number {
+                    prop_assert_eq!(
+                        laid.layout.row_of_line(sides, side, number),
+                        Some(CompareRowOfLine { row, first_line: number, last_line: number })
+                    );
+                    next += 1;
+                }
+            }
+            prop_assert_eq!(laid.layout.row_of_line(sides, side, 0), None);
+            prop_assert_eq!(laid.layout.row_of_line(sides, side, text.len() as u32 + 1), None);
         }
     }
 }

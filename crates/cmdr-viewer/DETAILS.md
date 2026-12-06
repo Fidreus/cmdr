@@ -807,7 +807,9 @@ wire is `compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/c
   side over 256 KiB (`INLINE_MAX_BYTES`, a minified bundle) isn't word-diffed: what lies between its shared head and
   tail is marked, in linear time.
 - `bytes.rs`: `first_difference`, the reusable scan (#778, #871), and the verdict, which scans the common prefix even
-  when the sizes already differ.
+  when the sizes already differ. `differs_mask` marks which bytes of two equally placed reads differ (one bit per byte,
+  least significant first; a byte only one side has differs), so `compare_byte_pair` answers the binary view both sides
+  and the mask in one call.
 - `session.rs`: `CompareSession` (both `OpenedSide`s, each holding its temp) in the viewer state's `compares`, the
   `Viewer` methods, and `CompareOpenWatch`, the progress a host polls while the open runs on its thread.
 
@@ -867,9 +869,12 @@ re-layout reuses them). A row's segment, a window's segments, and a change step 
 inside a segment is one more over that side's (sparse) multi-row lines, so every query is O(log n + k).
 `segments(axis, from, to)` answers the segments overlapping the window (an empty range counts when it sits inside), plus
 one before and one after; the window caps at 10,000 rows and the answer at `2 × (to − from) + 3`, a prefix in file
-order. `find_change(axis, row, forward)` takes the first block starting strictly after (or the last strictly before)
-`row` on that axis, no wrap. Each axis has a ruler of at most 512 buckets, `Modified` over `Inserted` / `Deleted`; a
-block with no rows on an axis marks its insertion point.
+order. `find_change(axis, row, forward, inclusive)` takes the first block starting after (or the last before) `row` on
+that axis, `inclusive` also taking one starting AT `row` (so the window can find a block at row 0), no wrap.
+`row_of_line(side, line)` answers the row showing a 1-based line (the row starting it, or the fold row hiding it, with
+the fold's line run): the last segment whose first line is at or before it, then that segment's rows before it, so the
+window keeps its reading position across a re-layout in one call. Each axis has a ruler of at most 512 buckets,
+`Modified` over `Inserted` / `Deleted`; a block with no rows on an axis marks its insertion point.
 
 **Decision**: a `Modified` line's marks are EMPTY exactly when it differs from its partner in nothing but its ending.
 **Why**: the window shows the ending as a tag exactly then (`apps/desktop/src/routes/compare/DETAILS.md` § Segments). So

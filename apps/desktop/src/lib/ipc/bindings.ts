@@ -2745,8 +2745,17 @@ export const commands = {
   // Up to 64 KiB of one side's bytes, for the binary view.
   compareGetBytes: (sessionId: string, side: CompareSide, offset: number, count: number) =>
     typedError<number[], CompareError>(__TAURI_INVOKE('compare_get_bytes', { sessionId, side, offset, count })),
-  // The next (or previous) change block whose start on `axis` is strictly after (or before) `fromRow`.
-  compareFindChange: (sessionId: string, axis: CompareAxis, fromRow: number, forward: boolean) =>
+  /**
+   *  Both sides' bytes from `offset` (up to 64 KiB each) plus a bitmask of the bytes that differ,
+   *  for the binary view: one call per scroll step serves both panes.
+   */
+  compareGetBytePair: (sessionId: string, offset: number, count: number) =>
+    typedError<CompareBytePair, CompareError>(__TAURI_INVOKE('compare_get_byte_pair', { sessionId, offset, count })),
+  /**
+   *  The next (or previous) change block whose start on `axis` is after (or before) `fromRow`;
+   *  `inclusive` also takes a block starting AT `fromRow` (so the first block can be found from row 0).
+   */
+  compareFindChange: (sessionId: string, axis: CompareAxis, fromRow: number, forward: boolean, inclusive: boolean) =>
     typedError<
       {
         // 1-based change number.
@@ -2756,7 +2765,22 @@ export const commands = {
         alignedRow: number
       } | null,
       CompareError
-    >(__TAURI_INVOKE('compare_find_change', { sessionId, axis, fromRow, forward })),
+    >(__TAURI_INVOKE('compare_find_change', { sessionId, axis, fromRow, forward, inclusive })),
+  /**
+   *  The row of `side` showing 1-based `line` (the row starting it, or the fold row hiding it),
+   *  for keeping the reading position across a re-layout in one call. `None` past the last line.
+   */
+  compareRowOfLine: (sessionId: string, side: CompareSide, line: number) =>
+    typedError<
+      {
+        row: number
+        // The first line that row shows: the asked line, or a fold's first hidden line.
+        firstLine: number
+        // The last line that row shows: the asked line, or a fold's last hidden line.
+        lastLine: number
+      } | null,
+      CompareError
+    >(__TAURI_INVOKE('compare_row_of_line', { sessionId, side, line })),
   compareClose: (sessionId: string) => typedError<null, CompareError>(__TAURI_INVOKE('compare_close', { sessionId })),
   /**
    *  Reads a logical range of the file (`anchor` to `focus`) and returns the bytes as a
@@ -9405,6 +9429,22 @@ export type CommitCountPass =
 // Which row space a position is in: one side's rows, or the aligned view's.
 export type CompareAxis = 'left' | 'right' | 'aligned'
 
+/**
+ *  Both sides' bytes at one offset, and which of them differ (`compare_get_byte_pair`), so
+ *  the binary view reads once per scroll step and marks differences without diffing in JS.
+ */
+export type CompareBytePair = {
+  offset: number
+  // Up to the asked count (64 KiB at most); shorter past the file's end, empty past it.
+  left: number[]
+  right: number[]
+  /**
+   *  A bitmask over `max(left.len, right.len)` bytes: bit `i % 8` (least significant first)
+   *  of `differs[i / 8]` is set when byte `offset + i` differs, or only one side has it.
+   */
+  differs: number[]
+}
+
 // Where a change-navigation step landed.
 export type CompareChangeTarget = {
   // 1-based change number.
@@ -9599,6 +9639,18 @@ export type CompareProgress =
   | { stage: 'diffing' }
   // Scanning both sides byte for byte.
   | { stage: 'scanning'; bytesDone: number; bytesTotal: number }
+
+/**
+ *  The row a line shows on (`compare_row_of_line`): the row that starts it, or the fold
+ *  row hiding it. Lines are 1-based, like `CompareLine::line_number`.
+ */
+export type CompareRowOfLine = {
+  row: number
+  // The first line that row shows: the asked line, or a fold's first hidden line.
+  firstLine: number
+  // The last line that row shows: the asked line, or a fold's last hidden line.
+  lastLine: number
+}
 
 // A run of rows tying the two sides together (see the module docs).
 export type CompareSegment = {

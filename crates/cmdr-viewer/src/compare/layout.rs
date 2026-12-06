@@ -32,8 +32,8 @@ use super::diff::{LineDiff, Op};
 use super::pairing::{BlockPairs, pair_blocks};
 use super::text::TextSide;
 use super::{
-    CONTEXT_LINES, CompareAxis, CompareChangeTarget, CompareFold, CompareLayout, CompareSegment, CompareSegmentKind,
-    CompareSide, CompareView, RULER_BUCKETS, RowRange, SEGMENTS_WINDOW_MAX,
+    CONTEXT_LINES, CompareAxis, CompareChangeTarget, CompareFold, CompareLayout, CompareRowOfLine, CompareSegment,
+    CompareSegmentKind, CompareSide, CompareView, RULER_BUCKETS, RowRange, SEGMENTS_WINDOW_MAX,
 };
 
 const LEFT: usize = 0;
@@ -294,16 +294,24 @@ impl Layout {
         (begin..end).take(cap).map(|index| self.segment(index)).collect()
     }
 
-    /// The first change block whose start on `axis` is strictly after `from_row`
-    /// (`forward`), or the last one strictly before it. An empty range starts at its
-    /// insertion point. No wrapping.
-    pub fn find_change(&self, axis: CompareAxis, from_row: u32, forward: bool) -> Option<CompareChangeTarget> {
+    /// The first change block whose start on `axis` is after `from_row` (`forward`), or the
+    /// last one before it; `inclusive` also takes a block starting AT `from_row` (so a step
+    /// from row 0 can find a block there). An empty range starts at its insertion point.
+    /// No wrapping.
+    pub fn find_change(
+        &self,
+        axis: CompareAxis,
+        from_row: u32,
+        forward: bool,
+        inclusive: bool,
+    ) -> Option<CompareChangeTarget> {
         let a = axis_index(axis);
         let start = |change: &Block| self.segs[change.first as usize].rows[a];
-        let index = if forward {
-            self.changes.partition_point(|c| start(c) <= from_row)
-        } else {
-            self.changes.partition_point(|c| start(c) < from_row).checked_sub(1)?
+        let index = match (forward, inclusive) {
+            (true, false) => self.changes.partition_point(|c| start(c) <= from_row),
+            (true, true) => self.changes.partition_point(|c| start(c) < from_row),
+            (false, false) => self.changes.partition_point(|c| start(c) < from_row).checked_sub(1)?,
+            (false, true) => self.changes.partition_point(|c| start(c) <= from_row).checked_sub(1)?,
         };
         let rows = self.segs[self.changes.get(index)?.first as usize].rows;
         Some(CompareChangeTarget {
@@ -311,6 +319,33 @@ impl Layout {
             left_row: rows[LEFT],
             right_row: rows[RIGHT],
             aligned_row: rows[ALIGNED],
+        })
+    }
+
+    /// The row of `side` that shows 1-based `line`: the row that starts it, or the fold row
+    /// hiding it. `None` for line 0 and past the last line. Two binary searches.
+    pub fn row_of_line(&self, sides: [&TextSide; 2], side: CompareSide, line: u32) -> Option<CompareRowOfLine> {
+        let s = side_index(side);
+        let index = line.checked_sub(1)?;
+        if index >= self.segs[self.segment_count()].lines[s] {
+            return None;
+        }
+        // The last segment starting at or before the line: an empty range is followed by a
+        // segment starting where it does, so this one holds the line.
+        let segment = self.first_where(|i| self.segs[i].lines[s] > index) - 1;
+        let lines = self.lines_of(segment, side);
+        let first_row = self.segs[segment].rows[s];
+        if self.segs[segment].kind == CompareSegmentKind::Fold {
+            return Some(CompareRowOfLine {
+                row: first_row,
+                first_line: lines.start + 1,
+                last_line: lines.end,
+            });
+        }
+        Some(CompareRowOfLine {
+            row: first_row + sides[s].rows_of(lines.start..index),
+            first_line: line,
+            last_line: line,
         })
     }
 

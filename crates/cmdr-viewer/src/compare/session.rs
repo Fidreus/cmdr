@@ -17,16 +17,16 @@ use crate::session_store::generate_session_id;
 use crate::source::{OpenedFile, read_head};
 use crate::{Viewer, ViewerError};
 
-use super::bytes::byte_verdict;
+use super::bytes::{byte_verdict, differs_mask};
 use super::diff::{LineKeyOptions, diff_lines_until};
 use super::layout::{Diff, Layout};
 use super::open::{OpenedSide, open_side};
 use super::serve::{MarksCache, Serve};
 use super::text::{ReadSide, TextSide, check_size, decode_pair, read_bytes};
 use super::{
-    COMPARE_BYTES_MAX, CompareAxis, CompareChangeTarget, CompareError, CompareFileInfo, CompareKind, CompareLayout,
-    CompareLinesChunk, CompareMode, CompareOpenResult, CompareProgress, CompareSegmentsChunk, CompareSide, CompareView,
-    MARKS_BUDGET,
+    COMPARE_BYTES_MAX, CompareAxis, CompareBytePair, CompareChangeTarget, CompareError, CompareFileInfo, CompareKind,
+    CompareLayout, CompareLinesChunk, CompareMode, CompareOpenResult, CompareProgress, CompareRowOfLine,
+    CompareSegmentsChunk, CompareSide, CompareView, MARKS_BUDGET,
 };
 
 /// What the compare window asked to open.
@@ -374,20 +374,57 @@ impl Viewer {
         Ok(buf)
     }
 
-    /// The next change block whose start on `axis` is strictly after `from_row` (or the
-    /// nearest strictly before it), `None` at either end. A byte compare has none.
+    /// Both sides' bytes from `offset` (at most 64 KiB each) and the mask of those that
+    /// differ (`differs_mask`): one call per scroll step of the binary view.
+    pub fn compare_byte_pair(
+        &self,
+        session_id: &str,
+        offset: u64,
+        count: usize,
+    ) -> Result<CompareBytePair, CompareError> {
+        let left = self.compare_bytes(session_id, CompareSide::Left, offset, count)?;
+        let right = self.compare_bytes(session_id, CompareSide::Right, offset, count)?;
+        let differs = differs_mask(&left, &right);
+        Ok(CompareBytePair {
+            offset,
+            left,
+            right,
+            differs,
+        })
+    }
+
+    /// The next change block whose start on `axis` is after `from_row` (or the nearest
+    /// before it), `inclusive` also taking one starting at `from_row`; `None` at either end.
+    /// A byte compare has none.
     pub fn find_compare_change(
         &self,
         session_id: &str,
         axis: CompareAxis,
         from_row: u32,
         forward: bool,
+        inclusive: bool,
     ) -> Result<Option<CompareChangeTarget>, CompareError> {
         let session = self.0.compares.get(session_id)?;
         Ok(session
             .text
             .as_ref()
-            .and_then(|text| text.state().layout.find_change(axis, from_row, forward)))
+            .and_then(|text| text.state().layout.find_change(axis, from_row, forward, inclusive)))
+    }
+
+    /// The row of `side` showing 1-based `line` in the current layout (the row that starts
+    /// it, or the fold row hiding it), so the window keeps its reading position across a
+    /// re-layout in one call. `None` past the last line, and for a byte compare.
+    pub fn compare_row_of_line(
+        &self,
+        session_id: &str,
+        side: CompareSide,
+        line: u32,
+    ) -> Result<Option<CompareRowOfLine>, CompareError> {
+        let session = self.0.compares.get(session_id)?;
+        Ok(session
+            .text
+            .as_ref()
+            .and_then(|text| text.state().layout.row_of_line([&text.left, &text.right], side, line)))
     }
 
     /// Frees the compare `session_id`, if it is one: a re-layout still running stops, and

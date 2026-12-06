@@ -3,7 +3,7 @@
 use std::sync::atomic::AtomicBool;
 
 use super::READ_CHUNK;
-use super::bytes::{byte_verdict, first_difference};
+use super::bytes::{byte_verdict, differs_mask, first_difference};
 use super::text_test::Bytes;
 use super::{ByteVerdict, CompareError, CompareSide};
 use crate::ViewerError;
@@ -134,4 +134,14 @@ fn a_read_that_fails_names_its_side() {
         ),
         "got {result:?}"
     );
+}
+
+#[test]
+fn the_differs_mask_sets_one_bit_per_differing_or_unmatched_byte() {
+    assert_eq!(differs_mask(b"", b""), Vec::<u8>::new());
+    assert_eq!(differs_mask(b"abc", b"abc"), vec![0]);
+    // Bits are least significant first: byte 0 is bit 0 of the first mask byte.
+    assert_eq!(differs_mask(b"xbcdefghi", b"abcdefghI"), vec![0b0000_0001, 0b0000_0001]);
+    assert_eq!(differs_mask(b"ab", b"abcd"), vec![0b0000_1100]);
+    assert_eq!(differs_mask(b"abcd", b"a"), vec![0b0000_1110]);
 }

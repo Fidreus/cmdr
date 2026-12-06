@@ -87,7 +87,7 @@ fn two_text_files_open_as_a_text_compare_that_serves_rows_and_changes() {
     assert_eq!(segments.axis, CompareAxis::Aligned);
     assert_eq!(segments.segments.len(), 3);
     let target = viewer
-        .find_compare_change(&opened.session_id, CompareAxis::Left, 0, true)
+        .find_compare_change(&opened.session_id, CompareAxis::Left, 0, true, false)
         .expect("finds")
         .expect("a change");
     assert_eq!(
@@ -96,7 +96,7 @@ fn two_text_files_open_as_a_text_compare_that_serves_rows_and_changes() {
     );
     assert_eq!(
         viewer
-            .find_compare_change(&opened.session_id, CompareAxis::Right, 1, true)
+            .find_compare_change(&opened.session_id, CompareAxis::Right, 1, true, false)
             .expect("finds"),
         None
     );
@@ -234,7 +234,7 @@ fn a_binary_side_makes_an_auto_compare_a_byte_scan() {
     );
     assert_eq!(
         viewer
-            .find_compare_change(&opened.session_id, CompareAxis::Aligned, 0, true)
+            .find_compare_change(&opened.session_id, CompareAxis::Aligned, 0, true, false)
             .expect("finds"),
         None
     );
@@ -242,6 +242,16 @@ fn a_binary_side_makes_an_auto_compare_a_byte_scan() {
         viewer.set_compare_view(&opened.session_id, view(), &AtomicBool::new(false)),
         Err(CompareError::SessionNotFound { .. })
     ));
+    // Both sides' bytes in one answer, with a bit set for each byte that differs or that
+    // only the longer side has.
+    let pair = viewer.compare_byte_pair(&opened.session_id, 1, 9).expect("reads");
+    assert_eq!(pair.offset, 1);
+    assert_eq!(pair.left, b"\x01\x02\x03rest");
+    assert_eq!(pair.right, b"\x01\xFF\x03rest a");
+    // Byte 1 (\x02 vs \xFF), and bytes 7 and 8 (only the right has them).
+    assert_eq!(pair.differs, vec![0b1000_0010, 0b0000_0001]);
+    let past = viewer.compare_byte_pair(&opened.session_id, 100, 10).expect("reads");
+    assert!(past.left.is_empty() && past.right.is_empty() && past.differs.is_empty());
     viewer.close_session(&opened.session_id).expect("closes");
 }
 
