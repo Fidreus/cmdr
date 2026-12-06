@@ -1,12 +1,14 @@
 //! The line diff: keys, the deadline, and a cross-check against GNU diff.
 
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::time::Duration;
 
 use proptest::prelude::*;
 
-use super::diff::{Interner, LineKeyOptions, Op, Side, diff_lines, diff_lines_within, longest_increasing};
+use super::diff::{Interner, LineKeyOptions, Op, Side, Stopped, diff_lines, diff_lines_within, longest_increasing};
 use super::layout_test::side;
+use super::slider::slide_until;
 use super::text::TextSide;
 
 /// Checks `ops` is a complete, ordered edit script of `left` into `right` whose equal
@@ -93,10 +95,93 @@ fn a_pathological_diff_past_its_deadline_still_yields_a_valid_script() {
             .collect()
     };
     let (left, right) = (side(&make(1)), side(&make(2)));
-    let ops = diff_lines_within(&left, &right, LineKeyOptions::default(), Duration::ZERO);
-    assert_valid_script(&left, &right, &ops);
-    let ops = diff_lines_within(&left, &right, LineKeyOptions::default(), Duration::from_millis(50));
-    assert_valid_script(&left, &right, &ops);
+    let diff = diff_lines_within(&left, &right, LineKeyOptions::default(), Duration::ZERO, &|| false).expect("runs");
+    assert_valid_script(&left, &right, &diff.ops);
+    let diff = diff_lines_within(
+        &left,
+        &right,
+        LineKeyOptions::default(),
+        Duration::from_millis(50),
+        &|| false,
+    )
+    .expect("runs");
+    assert_valid_script(&left, &right, &diff.ops);
+}
+
+/// Two unrelated 20,000-line files: past the deadline, Myers settles for whole blocks.
+fn very_different_sides() -> (TextSide, TextSide) {
+    let make = |seed: u64| -> String {
+        let mut state = seed;
+        (0..20_000)
+            .map(|_| {
+                state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                format!("{}\n", (state >> 60) % 4)
+            })
+            .collect()
+    };
+    (side(&make(1)), side(&make(2)))
+}
+
+#[test]
+fn a_diff_cut_short_by_its_deadline_says_it_is_coarse() {
+    let (left, right) = very_different_sides();
+    let diff = diff_lines_within(&left, &right, LineKeyOptions::default(), Duration::ZERO, &|| false).expect("runs");
+    assert!(diff.coarse, "a gap with lines on both sides ran past a zero deadline");
+}
+
+#[test]
+fn a_diff_inside_its_deadline_is_not_coarse() {
+    let (left, right) = (side("a\nb\nc\nd\n"), side("a\nB\nc\nD\n"));
+    let diff = diff_lines_within(
+        &left,
+        &right,
+        LineKeyOptions::default(),
+        Duration::from_secs(60),
+        &|| false,
+    )
+    .expect("runs");
+    assert!(!diff.coarse);
+    // Only one side has lines in each gap here: exact whatever the clock says.
+    let (left, right) = (side("a\nb\n"), side("a\nx\ny\nb\n"));
+    let diff = diff_lines_within(&left, &right, LineKeyOptions::default(), Duration::ZERO, &|| false).expect("runs");
+    assert!(!diff.coarse);
+}
+
+#[test]
+fn a_stop_flag_set_before_the_diff_stops_it() {
+    let (left, right) = very_different_sides();
+    let stopped = diff_lines_within(
+        &left,
+        &right,
+        LineKeyOptions::default(),
+        Duration::from_secs(60),
+        &|| true,
+    );
+    assert_eq!(stopped, Err(Stopped));
+}
+
+#[test]
+fn a_stop_flag_set_mid_diff_stops_it_at_the_next_check() {
+    // Lines once on each side (anchors) between unrelated runs give many gaps and many ops.
+    let (left, right) = very_different_sides();
+    let asked = Cell::new(0u32);
+    let stop = || {
+        asked.set(asked.get() + 1);
+        asked.get() > 5
+    };
+    let stopped = diff_lines_within(&left, &right, LineKeyOptions::default(), Duration::from_secs(60), &stop);
+    assert_eq!(stopped, Err(Stopped));
+    assert_eq!(asked.get(), 6, "the first check that answers true ends the diff");
+}
+
+#[test]
+fn a_stop_flag_stops_the_slider() {
+    let (left, right) = (side("a\nb\nc\n"), side("a\nc\n"));
+    let ops = diff_lines(&left, &right, LineKeyOptions::default());
+    assert_eq!(
+        slide_until(ops, &left, &right, LineKeyOptions::default(), &|| true),
+        Err(Stopped)
+    );
 }
 
 /// The lines `diff` (GNU diffutils) reports as changed on each side, parsed from its

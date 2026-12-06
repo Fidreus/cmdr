@@ -28,7 +28,7 @@ use std::collections::HashSet;
 use std::ops::Range;
 use std::sync::Arc;
 
-use super::diff::Op;
+use super::diff::{LineDiff, Op};
 use super::pairing::{BlockPairs, pair_blocks};
 use super::text::TextSide;
 use super::{
@@ -68,13 +68,16 @@ struct Seg {
 /// (a fold or "Show all lines" lays the same diff out again without pairing it again).
 pub(crate) struct Diff {
     pub ops: Vec<Op>,
+    /// The line diff hit its deadline somewhere (`LineDiff::coarse`).
+    coarse: bool,
     /// One entry per change block, in file order.
     pairs: Arc<[BlockPairs]>,
 }
 
 impl Diff {
-    /// Pairs the modified blocks of `ops` (a diff of `left` against `right`).
-    pub fn new(left: &TextSide, right: &TextSide, ops: Vec<Op>) -> Self {
+    /// Pairs the modified blocks of `diff` (a diff of `left` against `right`).
+    pub fn new(left: &TextSide, right: &TextSide, diff: LineDiff) -> Self {
+        let LineDiff { ops, coarse } = diff;
         let blocks: Vec<(Range<u32>, Range<u32>)> = pieces_of(&ops)
             .into_iter()
             .filter_map(|piece| match piece {
@@ -88,7 +91,7 @@ impl Diff {
             })
             .collect();
         let pairs = pair_blocks([left, right], &blocks).into();
-        Self { ops, pairs }
+        Self { ops, coarse, pairs }
     }
 
     /// `ops` with every block paired by index, as past the pairing budget.
@@ -100,6 +103,7 @@ impl Diff {
             .count();
         Self {
             ops,
+            coarse: false,
             pairs: vec![BlockPairs::ByIndex; blocks].into(),
         }
     }
@@ -197,7 +201,9 @@ impl Layout {
                 }
             }
         }
-        builder.finish()
+        let mut layout = builder.finish();
+        layout.summary.coarse = diff.coarse;
+        layout
     }
 
     pub fn summary(&self) -> &CompareLayout {
@@ -573,6 +579,7 @@ impl Builder<'_> {
                 right_rows: totals[RIGHT],
                 aligned_rows: totals[ALIGNED],
                 identical: true,
+                coarse: false,
                 changes: 0,
                 inserted_lines: self.counts.inserted,
                 deleted_lines: self.counts.deleted,

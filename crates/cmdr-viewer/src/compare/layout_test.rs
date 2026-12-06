@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use proptest::prelude::*;
 
-use super::diff::{LineKeyOptions, diff_lines};
+use super::diff::{LineDiff, LineKeyOptions, diff_lines};
 use super::layout::{Diff, Layout};
 use super::serve::{MarksCache, Serve};
 use super::text::TextSide;
@@ -87,7 +87,14 @@ pub(super) fn lay(left: &str, right: &str, view: CompareView) -> Laid {
         ignore_whitespace: view.ignore_whitespace,
         ignore_line_endings: view.ignore_line_endings,
     };
-    let diff = Diff::new(&left, &right, diff_lines(&left, &right, keys));
+    let diff = Diff::new(
+        &left,
+        &right,
+        LineDiff {
+            ops: diff_lines(&left, &right, keys),
+            coarse: false,
+        },
+    );
     let layout = Layout::build(&left, &right, &diff, &view);
     Laid {
         left,

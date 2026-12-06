@@ -26,7 +26,7 @@ use std::time::Duration;
 use cmdr_fs::rt;
 use cmdr_fs::testing::TestDir;
 
-use super::diff::{LineKeyOptions, Op, diff_ids, line_ids};
+use super::diff::{LineDiff, LineKeyOptions, Op, diff_ids, line_ids};
 use super::layout::{Diff, Layout};
 use super::slider::slide;
 use super::text::{ReadSide, decode_pair, read_bytes};
@@ -371,7 +371,7 @@ fn measure(case: Case, ignore_whitespace: bool) -> Reading {
         keys.push(rt::since(start));
 
         let start = rt::now();
-        let raw = diff_ids(&ids, DIFF_DEADLINE);
+        let raw = diff_ids(&ids, DIFF_DEADLINE, &|| false).expect("nothing stops it").ops;
         diff.push(rt::since(start));
 
         let start = rt::now();
@@ -380,7 +380,14 @@ fn measure(case: Case, ignore_whitespace: bool) -> Reading {
 
         let owned = ops.clone();
         let start = rt::now();
-        let paired = Diff::new(&left, &right, owned);
+        let paired = Diff::new(
+            &left,
+            &right,
+            LineDiff {
+                ops: owned,
+                coarse: false,
+            },
+        );
         pairing.push(rt::since(start));
 
         let start = rt::now();

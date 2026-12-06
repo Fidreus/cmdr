@@ -777,7 +777,12 @@ wire is `compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/c
   once (SipHash, randomly keyed per diff) and interned to dense `u32` ids (a hash chain keeps a collision exact).
   Patience anchors are ids once on each side, found by counting into arrays and taking the longest increasing
   subsequence; each gap between anchors goes to `similar`'s Myers through the compacting hook its own patience uses,
-  under a 5 s deadline read through `cmdr_fs::rt`. Timings at the caps: `docs/notes/performance/compare-diff-speed.md`.
+  under a 5 s deadline read through `cmdr_fs::rt`. A gap with lines on both sides that finishes past the deadline marks
+  the diff `coarse` (`LineDiff`), carried to the wire as `CompareLayout.coarse` so the window can say the diff is
+  approximate. A stop callback (the open's abandon flag, or the view change's cancel/closed/overtaken check) is polled
+  per op Myers emits (a `Stoppable` hook whose error unwinds it), between steps, and per block the slider visits, so a
+  closed window frees the CPU and the sides within moments. Timings at the caps:
+  `docs/notes/performance/compare-diff-speed.md`.
 - `slider.rs`: git's `--indent-heuristic`, ported from xdiff's `xdl_change_compact` with its constants: each block of
   inserted or deleted lines slides as far as it can, goes opposite a change on the other side if it can, and otherwise
   takes the place whose two edges score best (blank lines and outdented lines win). Runs on every diff's ops, each side

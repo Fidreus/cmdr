@@ -9475,17 +9475,6 @@ export type CompareDirectoriesResult = {
   settled: boolean
 }
 
-// How a fresh archive is encrypted. Absent means not encrypted.
-export type CompressEncryption = {
-  // Encrypts every entry with AES-256 (WinZip AES in a zip, 7-Zip's own in a 7z). Never empty.
-  password: string
-  /**
-   *  7z only: also encrypts the header, so the archive can't even be listed
-   *  without the password. A zip's names always stay readable.
-   */
-  encryptFilenames?: boolean
-}
-
 /**
  *  Why a compare couldn't open or answer. The frontend branches on `kind`, ❌ never
  *  on a message.
@@ -9534,6 +9523,12 @@ export type CompareLayout = {
   rightRows: number
   alignedRows: number
   identical: boolean
+  /**
+   *  The line diff ran out of time (very different files) and settled for a coarser
+   *  answer: some changed stretches may show as whole removed and added blocks where a
+   *  finer diff exists. Still a correct diff, so the window shows a calm note only.
+   */
+  coarse: boolean
   // Number of change blocks.
   changes: number
   insertedLines: number
@@ -9638,6 +9633,17 @@ export type CompareView = {
   showAll: boolean
   // Folds the person expanded, by `CompareFold::fold_id`.
   expandedFolds: number[]
+}
+
+// How a fresh archive is encrypted. Absent means not encrypted.
+export type CompressEncryption = {
+  // Encrypts every entry with AES-256 (WinZip AES in a zip, 7-Zip's own in a 7z). Never empty.
+  password: string
+  /**
+   *  7z only: also encrypts the header, so the archive can't even be listed
+   *  without the password. A zip's names always stay readable.
+   */
+  encryptFilenames?: boolean
 }
 
 /**

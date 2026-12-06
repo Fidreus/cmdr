@@ -23,14 +23,27 @@
 //! The changed-line marks keep a `false` sentinel before the first line and after the last,
 //! as xdiff's do, so a group walk never needs a bounds check.
 
-use super::diff::{LineKeyOptions, Op, same_key};
+use super::diff::{LineKeyOptions, Op, Stopped, same_key};
 use super::text::TextSide;
 
-/// Slides the blocks of `ops` (a diff of `left` against `right`) to their natural places.
-/// Answers `ops` unchanged if they aren't a consistent script of these two sides.
+/// [`slide_until`] with no stop flag, for tests.
+#[cfg(test)]
 pub(crate) fn slide(ops: Vec<Op>, left: &TextSide, right: &TextSide, options: LineKeyOptions) -> Vec<Op> {
+    slide_until(ops, left, right, options, &|| false).expect("nothing stops it")
+}
+
+/// Slides the blocks of `ops` (a diff of `left` against `right`) to their natural places.
+/// Answers `ops` unchanged if they aren't a consistent script of these two sides, and
+/// `Stopped` once `stop` answers true (asked before each block).
+pub(crate) fn slide_until(
+    ops: Vec<Op>,
+    left: &TextSide,
+    right: &TextSide,
+    options: LineKeyOptions,
+    stop: &dyn Fn() -> bool,
+) -> Result<Vec<Op>, Stopped> {
     let Some((left_changed, right_changed)) = changed_marks(&ops, left.len(), right.len()) else {
-        return ops;
+        return Ok(ops);
     };
     let mut left_file = File {
         side: left,
@@ -43,12 +56,16 @@ pub(crate) fn slide(ops: Vec<Op>, left: &TextSide, right: &TextSide, options: Li
         options,
     };
     if !has_change(&left_file) && !has_change(&right_file) {
-        return ops;
+        return Ok(ops);
     }
-    if compact(&mut left_file, &mut right_file).is_err() || compact(&mut right_file, &mut left_file).is_err() {
-        return ops;
+    let compacted =
+        compact(&mut left_file, &mut right_file, stop).and_then(|()| compact(&mut right_file, &mut left_file, stop));
+    match compacted {
+        Ok(()) => {}
+        Err(Halt::Stopped) => return Err(Stopped),
+        Err(Halt::SyncBroken) => return Ok(ops),
     }
-    rebuild(&left_file, &right_file).unwrap_or(ops)
+    Ok(rebuild(&left_file, &right_file).unwrap_or(ops))
 }
 
 /// One side: its lines and which are changed, with a `false` sentinel at each end
@@ -136,6 +153,18 @@ struct Group {
 /// xdiff reports a broken group sync as a `BUG`; here it gives up on sliding.
 struct SyncBroken;
 
+/// Why [`compact`] gave up: the caller stopped it, or the sides fell out of step.
+enum Halt {
+    Stopped,
+    SyncBroken,
+}
+
+impl From<SyncBroken> for Halt {
+    fn from(SyncBroken: SyncBroken) -> Self {
+        Self::SyncBroken
+    }
+}
+
 impl Group {
     /// `group_init`: the first group, possibly empty.
     fn first(file: &File<'_>) -> Self {
@@ -214,10 +243,13 @@ impl Group {
 const MAX_SLIDING: usize = 100;
 
 /// `xdl_change_compact` for `file`, keeping `other`'s groups in step.
-fn compact(file: &mut File<'_>, other: &mut File<'_>) -> Result<(), SyncBroken> {
+fn compact(file: &mut File<'_>, other: &mut File<'_>, stop: &dyn Fn() -> bool) -> Result<(), Halt> {
     let mut g = Group::first(file);
     let mut go = Group::first(other);
     loop {
+        if stop() {
+            return Err(Halt::Stopped);
+        }
         if !g.is_empty() {
             let (groupsize, earliest_end, end_matching_other) = slide_fully(file, other, &mut g, &mut go)?;
             // The group sits as low as it can go; only upward shifts remain.
@@ -227,14 +259,14 @@ fn compact(file: &mut File<'_>, other: &mut File<'_>) -> Result<(), SyncBroken> 
                 // Back up to the last place it lines up with a change on the other side.
                 while go.is_empty() {
                     if !g.slide_up(file) || !go.previous(other) {
-                        return Err(SyncBroken);
+                        return Err(Halt::SyncBroken);
                     }
                 }
             } else {
                 let best = best_shift(file, g.end, groupsize, earliest_end);
                 while g.end > best {
                     if !g.slide_up(file) || !go.previous(other) {
-                        return Err(SyncBroken);
+                        return Err(Halt::SyncBroken);
                     }
                 }
             }
@@ -243,7 +275,7 @@ fn compact(file: &mut File<'_>, other: &mut File<'_>) -> Result<(), SyncBroken> 
             return Ok(());
         }
         if !go.next(other) {
-            return Err(SyncBroken);
+            return Err(Halt::SyncBroken);
         }
     }
 }

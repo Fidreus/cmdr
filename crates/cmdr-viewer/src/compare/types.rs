@@ -68,6 +68,10 @@ pub struct CompareLayout {
     pub right_rows: u32,
     pub aligned_rows: u32,
     pub identical: bool,
+    /// The line diff ran out of time (very different files) and settled for a coarser
+    /// answer: some changed stretches may show as whole removed and added blocks where a
+    /// finer diff exists. Still a correct diff, so the window shows a calm note only.
+    pub coarse: bool,
     /// Number of change blocks.
     pub changes: u32,
     // Lines only on the right.

@@ -18,7 +18,7 @@ use crate::source::{OpenedFile, read_head};
 use crate::{Viewer, ViewerError};
 
 use super::bytes::byte_verdict;
-use super::diff::{LineKeyOptions, diff_lines};
+use super::diff::{LineKeyOptions, diff_lines_until};
 use super::layout::{Diff, Layout};
 use super::open::{OpenedSide, open_side};
 use super::serve::{MarksCache, Serve};
@@ -332,11 +332,12 @@ impl Viewer {
         let diff = if keys_of(&current.view) == keys_of(&view) {
             Arc::clone(&current.diff)
         } else {
-            let ops = diff_lines(&text.left, &text.right, keys_of(&view));
+            let line_diff = diff_lines_until(&text.left, &text.right, keys_of(&view), &stopped)
+                .map_err(|_| CompareError::Cancelled)?;
             if stopped() {
                 return Err(CompareError::Cancelled);
             }
-            Arc::new(Diff::new(&text.left, &text.right, ops))
+            Arc::new(Diff::new(&text.left, &text.right, line_diff))
         };
         if stopped() {
             return Err(CompareError::Cancelled);
@@ -463,11 +464,10 @@ fn text_compare(
     let right_bytes = read_text(CompareSide::Right, &right.opened, open, watch)?;
     let (left_text, right_text) = decode_pair(left_bytes, right_bytes)?;
     watch.record(CompareProgress::Diffing);
-    let ops = diff_lines(&left_text, &right_text, keys_of(view));
-    if open.abandoned_error().is_some() {
-        return Err(CompareError::Cancelled);
-    }
-    let diff = Arc::new(Diff::new(&left_text, &right_text, ops));
+    let abandoned = || open.abandoned_flag().load(Ordering::Relaxed);
+    let line_diff =
+        diff_lines_until(&left_text, &right_text, keys_of(view), &abandoned).map_err(|_| CompareError::Cancelled)?;
+    let diff = Arc::new(Diff::new(&left_text, &right_text, line_diff));
     if open.abandoned_error().is_some() {
         return Err(CompareError::Cancelled);
     }

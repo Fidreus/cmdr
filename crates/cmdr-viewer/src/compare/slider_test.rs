@@ -156,7 +156,9 @@ proptest! {
         let text = |lines: &[&str]| -> String { lines.iter().map(|l| format!("{l}\n")).collect() };
         let (left, right) = (side(&text(&left)), side(&text(&right)));
         let options = LineKeyOptions { ignore_whitespace, ignore_line_endings: false };
-        let raw = super::diff::diff_ids(&super::diff::line_ids(&left, &right, options), std::time::Duration::from_secs(5));
+        let raw = super::diff::diff_ids(&super::diff::line_ids(&left, &right, options), std::time::Duration::from_secs(5), &|| false)
+            .expect("nothing stops it")
+            .ops;
         let slid = slide(raw.clone(), &left, &right, options);
         if !ignore_whitespace {
             assert_valid_script(&left, &right, &slid);

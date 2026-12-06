@@ -22,7 +22,7 @@ use cmdr_fs::rt::{self, Instant};
 use similar::algorithms::{Capture, Compact, DiffHook, NoFinishHook, Replace, myers};
 use similar::{Algorithm, DiffOp, capture_diff_slices_deadline};
 
-use super::slider::slide;
+use super::slider::slide_until;
 use super::text::TextSide;
 use super::{DIFF_DEADLINE, LineEnding};
 use crate::worker;
@@ -61,12 +61,42 @@ pub(crate) struct LineKeyOptions {
     pub ignore_line_endings: bool,
 }
 
+/// A line diff: its ops, and whether the deadline cut the search short somewhere.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LineDiff {
+    pub ops: Vec<Op>,
+    /// The search ran past [`DIFF_DEADLINE`] in a gap with lines on both sides, so that gap
+    /// may show as whole removed and added blocks where a finer diff exists. The window says
+    /// so; the script is still valid.
+    pub coarse: bool,
+}
+
+/// The caller's stop flag was set mid-diff (the window closed, or a newer view started).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Stopped;
+
 /// Diffs two sides line by line (patience, which keeps unique lines such as function
 /// headers anchored), under [`DIFF_DEADLINE`]: past it the engine settles for a coarser
-/// diff that is still a valid edit script. Each ambiguous insert or delete then slides to
-/// its natural boundary (`slider.rs`).
+/// diff that is still a valid edit script, and says so ([`LineDiff::coarse`]). Each
+/// ambiguous insert or delete then slides to its natural boundary (`slider.rs`).
+///
+/// `stop` is polled as the work goes (per emitted Myers op, between gaps, per slid block),
+/// so a closed window frees its CPU and memory within moments, not after the deadline.
+pub(crate) fn diff_lines_until(
+    left: &TextSide,
+    right: &TextSide,
+    options: LineKeyOptions,
+    stop: &dyn Fn() -> bool,
+) -> Result<LineDiff, Stopped> {
+    diff_lines_within(left, right, options, DIFF_DEADLINE, stop)
+}
+
+/// [`diff_lines_until`] with no stop flag, for tests.
+#[cfg(test)]
 pub(crate) fn diff_lines(left: &TextSide, right: &TextSide, options: LineKeyOptions) -> Vec<Op> {
-    diff_lines_within(left, right, options, DIFF_DEADLINE)
+    diff_lines_until(left, right, options, &|| false)
+        .expect("nothing stops it")
+        .ops
 }
 
 pub(crate) fn diff_lines_within(
@@ -74,9 +104,16 @@ pub(crate) fn diff_lines_within(
     right: &TextSide,
     options: LineKeyOptions,
     deadline: Duration,
-) -> Vec<Op> {
-    let ops = diff_ids(&line_ids(left, right, options), deadline);
-    slide(ops, left, right, options)
+    stop: &dyn Fn() -> bool,
+) -> Result<LineDiff, Stopped> {
+    let ids = line_ids(left, right, options);
+    if stop() {
+        return Err(Stopped);
+    }
+    let LineDiff { ops, coarse } = diff_ids(&ids, deadline, stop)?;
+    drop(ids);
+    let ops = slide_until(ops, left, right, options, stop)?;
+    Ok(LineDiff { ops, coarse })
 }
 
 /// Diffs two token sequences (the inline word diff) under `deadline`.
@@ -331,7 +368,7 @@ impl<'a> Interner<'a> {
 }
 
 /// Diffs [`line_ids`]' answer: the head and tail equal, the middles by patience.
-pub(super) fn diff_ids(ids: &LineIds, deadline: Duration) -> Vec<Op> {
+pub(super) fn diff_ids(ids: &LineIds, deadline: Duration, stop: &dyn Fn() -> bool) -> Result<LineDiff, Stopped> {
     let deadline = rt::now() + deadline;
     let mut ops = Vec::new();
     let mut push = |op: Op| match (ops.last_mut(), op) {
@@ -346,7 +383,8 @@ pub(super) fn diff_ids(ids: &LineIds, deadline: Duration) -> Vec<Op> {
             len: prefix,
         });
     }
-    for op in patience(&ids.left, &ids.right, ids.distinct, deadline) {
+    let (middle, coarse) = patience(&ids.left, &ids.right, ids.distinct, deadline, stop)?;
+    for op in middle {
         push(shifted(op_of(op), prefix));
     }
     if suffix > 0 {
@@ -356,7 +394,7 @@ pub(super) fn diff_ids(ids: &LineIds, deadline: Duration) -> Vec<Op> {
             len: suffix,
         });
     }
-    ops
+    Ok(LineDiff { ops, coarse })
 }
 
 fn shifted(op: Op, by: usize) -> Op {
@@ -390,32 +428,93 @@ fn shifted(op: Op, by: usize) -> Op {
 /// anchor step hashes every line again and runs Myers over the unique lines, which on
 /// 1,000,000 lines cost 0.5–1.9 s; with dense ids the counts are array reads and the
 /// anchors a longest increasing subsequence, O(n log n) whatever the edit.
-fn patience(left: &[u32], right: &[u32], distinct: usize, deadline: Instant) -> Vec<DiffOp> {
+fn patience(
+    left: &[u32],
+    right: &[u32],
+    distinct: usize,
+    deadline: Instant,
+    stop: &dyn Fn() -> bool,
+) -> Result<(Vec<DiffOp>, bool), Stopped> {
     let mut hook = Compact::new(Replace::new(Capture::new()), left, right);
-    let mut gaps = NoFinishHook::new(&mut hook);
+    let mut gaps = Stoppable {
+        inner: NoFinishHook::new(&mut hook),
+        stop,
+    };
+    let mut coarse = false;
     let (mut l, mut r) = (0, 0);
     for (anchor_left, anchor_right, len) in anchor_runs(left, right, distinct) {
-        myers_gap(&mut gaps, left, l..anchor_left, right, r..anchor_right, deadline);
-        let Ok(()) = gaps.equal(anchor_left, anchor_right, len);
+        coarse |= myers_gap(&mut gaps, left, l..anchor_left, right, r..anchor_right, deadline)?;
+        gaps.equal(anchor_left, anchor_right, len)?;
         (l, r) = (anchor_left + len, anchor_right + len);
     }
-    myers_gap(&mut gaps, left, l..left.len(), right, r..right.len(), deadline);
+    coarse |= myers_gap(&mut gaps, left, l..left.len(), right, r..right.len(), deadline)?;
     let Ok(()) = hook.finish();
-    hook.into_inner().into_inner().into_ops()
+    Ok((hook.into_inner().into_inner().into_ops(), coarse))
 }
 
-fn myers_gap<D: DiffHook<Error = std::convert::Infallible>>(
+/// One gap between anchors through Myers. Answers whether the deadline may have cut it
+/// short: it had lines on both sides (one side empty is exact either way) and the clock
+/// was past the deadline when it finished.
+fn myers_gap<D: DiffHook<Error = Stopped>>(
     hook: &mut D,
     left: &[u32],
     left_range: Range<usize>,
     right: &[u32],
     right_range: Range<usize>,
     deadline: Instant,
-) {
+) -> Result<bool, Stopped> {
     if left_range.is_empty() && right_range.is_empty() {
-        return;
+        return Ok(false);
     }
-    let Ok(()) = myers::diff_deadline(hook, left, left_range, right, right_range, Some(deadline));
+    let both = !left_range.is_empty() && !right_range.is_empty();
+    myers::diff_deadline(hook, left, left_range, right, right_range, Some(deadline))?;
+    Ok(both && rt::now() > deadline)
+}
+
+/// A hook that asks `stop` before each op it passes on, so Myers unwinds (through its `?`)
+/// as soon as the caller gives up.
+struct Stoppable<'a, D> {
+    inner: D,
+    stop: &'a dyn Fn() -> bool,
+}
+
+impl<D> Stoppable<'_, D> {
+    fn check(&self) -> Result<(), Stopped> {
+        if (self.stop)() { Err(Stopped) } else { Ok(()) }
+    }
+}
+
+impl<D: DiffHook<Error = std::convert::Infallible>> DiffHook for Stoppable<'_, D> {
+    type Error = Stopped;
+
+    fn equal(&mut self, old_index: usize, new_index: usize, len: usize) -> Result<(), Stopped> {
+        self.check()?;
+        let Ok(()) = self.inner.equal(old_index, new_index, len);
+        Ok(())
+    }
+
+    fn delete(&mut self, old_index: usize, old_len: usize, new_index: usize) -> Result<(), Stopped> {
+        self.check()?;
+        let Ok(()) = self.inner.delete(old_index, old_len, new_index);
+        Ok(())
+    }
+
+    fn insert(&mut self, old_index: usize, new_index: usize, new_len: usize) -> Result<(), Stopped> {
+        self.check()?;
+        let Ok(()) = self.inner.insert(old_index, new_index, new_len);
+        Ok(())
+    }
+
+    fn replace(&mut self, old_index: usize, old_len: usize, new_index: usize, new_len: usize) -> Result<(), Stopped> {
+        self.check()?;
+        let Ok(()) = self.inner.replace(old_index, old_len, new_index, new_len);
+        Ok(())
+    }
+
+    fn finish(&mut self) -> Result<(), Stopped> {
+        let Ok(()) = self.inner.finish();
+        Ok(())
+    }
 }
 
 /// The anchors as runs `(left, right, len)`: the longest chain of ids that occur once on
