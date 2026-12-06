@@ -20,7 +20,7 @@ use cmdr_operation_log::rollback::SkipBreakdown;
 
 use super::{
     ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal, StagedLeftovers, TransferActivity,
-    TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
+    TransferRole, TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
 };
 
 // ============================================================================
@@ -157,6 +157,11 @@ pub struct WriteCompleteEvent {
     pub operation_type: WriteOperationType,
     pub files_processed: usize,
     pub files_skipped: usize,
+    /// The part of `files_skipped` skipped because the destination already
+    /// held the same bytes (the transfer's "skip identical"). A subset, ❌ never
+    /// added to `files_skipped`.
+    #[serde(default)]
+    pub files_skipped_identical: usize,
     pub bytes_processed: u64,
     /// What a cross-filesystem move found in the source that its copy phase
     /// never carried, and therefore left where it was. `None` (the ordinary
@@ -209,6 +214,7 @@ impl WriteCompleteEvent {
             operation_type,
             files_processed: 0,
             files_skipped: skipped,
+            files_skipped_identical: 0,
             bytes_processed: 0,
             appeared_during_move: None,
             top_level_skipped: None,
@@ -855,6 +861,20 @@ pub struct WriteConflictEvent {
     /// `refused_name.rs`.
     #[serde(default)]
     pub refused_name: Option<RefusedNameReason>,
+    /// The volume the source is on, so a surface can open both files in a
+    /// compare window. `None` where the clash isn't between two volume files
+    /// (an archive edit's, a refused name).
+    #[serde(default)]
+    pub source_volume_id: Option<String>,
+    /// The volume the destination is on. See `source_volume_id`.
+    #[serde(default)]
+    pub destination_volume_id: Option<String>,
+    /// `true` when both sides are plain files the engine can read, so their
+    /// bytes can be compared while the person decides (the dialog shows
+    /// "Compare contents" only then). Never for a folder, a link, an archive
+    /// edit, or a refused name.
+    #[serde(default)]
+    pub comparable: bool,
 }
 
 /// Why a destination refused an item's name, for a
@@ -903,6 +923,76 @@ pub struct WriteConflictResolvedEvent {
     /// the operation may already be parked on the NEXT one, and a surface that
     /// dropped "whatever it is showing" would throw away a live question.
     pub conflict_id: ConflictId,
+}
+
+/// `write-conflict-compare-progress`: how far comparing a clash's two files has
+/// got. Throttled; the last one before [`WriteConflictComparedEvent`] may not
+/// reach `total_bytes`.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+#[allow(
+    missing_docs,
+    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
+)]
+pub struct WriteConflictCompareProgressEvent {
+    pub operation_id: String,
+    pub conflict_id: ConflictId,
+    /// Bytes compared on both sides so far.
+    pub bytes_compared: u64,
+    /// The size both files share, when known. `None` when either side's size
+    /// is unknown.
+    pub total_bytes: Option<u64>,
+}
+
+/// `write-conflict-compared`: comparing a clash's two files ended. Exactly one
+/// per started comparison.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+#[allow(
+    missing_docs,
+    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
+)]
+pub struct WriteConflictComparedEvent {
+    pub operation_id: String,
+    pub conflict_id: ConflictId,
+    pub verdict: ConflictCompareVerdict,
+}
+
+/// What comparing a clash's two files found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[allow(
+    missing_docs,
+    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
+)]
+pub enum ConflictCompareVerdict {
+    /// Every byte matched.
+    Same,
+    /// A byte or the length differs.
+    Differs,
+    /// This side couldn't be read, so nothing is known about the bytes. ❌
+    /// Never read as "differs".
+    Unreadable { side: TransferRole },
+    /// Stopped before it knew: cancelled, or the clash was answered or went
+    /// away first.
+    Cancelled,
+}
+
+/// Where comparing the pending clash's files stands, for a reader that arrives
+/// after the events (`cmdr://state`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+#[allow(
+    missing_docs,
+    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
+)]
+pub struct ConflictCompareStatus {
+    /// The clash compared: the one the operation is parked on.
+    pub conflict_id: ConflictId,
+    pub bytes_compared: u64,
+    pub total_bytes: Option<u64>,
+    /// `None` while the comparison runs.
+    pub verdict: Option<ConflictCompareVerdict>,
 }
 
 /// Progress event during scanning phase (emitted in dry-run mode).
@@ -1116,6 +1206,9 @@ mod write_conflict_event_serde_tests {
             destination_is_directory: true,
             destination_is_look_alike: false,
             refused_name: None,
+            source_volume_id: None,
+            destination_volume_id: None,
+            comparable: false,
         }
     }
 

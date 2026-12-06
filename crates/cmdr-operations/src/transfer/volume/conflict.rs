@@ -30,6 +30,7 @@ use super::super::super::conflict::{
     ApplyToAll, ClashKind, IncomingItem, answered_resolution_for_clash, apply_to_all_effective, record_answer,
     resolution_for_clash, resolution_onto_own_landing,
 };
+use super::super::super::conflict_compare::skip_identical_on;
 use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::look_alike::is_look_alike_clash;
 use super::super::super::state::WriteOperationState;
@@ -38,6 +39,7 @@ use super::super::super::types::{
 };
 use super::super::staged_write::Replaces;
 use super::super::volume_outage::through_outages;
+use super::conflict_identical::{IdenticalClash, prompt_sides, transfer_volume_ids};
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::item_identity::is_the_same_item;
 use super::listed_name::std_of;
@@ -161,7 +163,8 @@ pub(super) async fn resolve_volume_conflict(
         }));
     }
 
-    let destination_is_directory = resolve_dest_is_directory(state, dest_volume, dest_app).await?;
+    let destination_kind = resolve_dest_kind(state, dest_volume, dest_app).await?;
+    let destination_is_directory = destination_kind == Some(EntryKind::Directory);
 
     // Dir-vs-dir is NOT a conflict — it's an unconditional merge. No policy
     // lookup, no `write-conflict` emit, no Stop prompt: a source folder landing
@@ -201,6 +204,26 @@ pub(super) async fn resolve_volume_conflict(
     } else {
         resolution
     };
+    // The same bytes skip unasked under skip identical (`conflict_identical.rs`).
+    let skips_identical = skip_identical_on(
+        config.skip_identical,
+        apply_to_all.lock_ignore_poison().skips_identical(),
+    );
+    let identical = IdenticalClash {
+        source: (source_volume, source_app, source_size_hint),
+        destination: (dest_volume, dest_app, dest_size_hint),
+    };
+    if skips_identical
+        && resolution != ConflictResolution::Skip
+        && !source_is_directory
+        && destination_kind == Some(EntryKind::File)
+        && identical
+            .is_identical(state, operation_id, dest_path)
+            .await
+            .ok_or_else(|| cancelled_at(dest_app))?
+    {
+        return Ok(None);
+    }
 
     match resolution {
         ConflictResolution::Stop => {
@@ -276,12 +299,8 @@ pub(super) async fn resolve_volume_conflict(
             // round-trips never run for Skip / Overwrite / Rename / conditional
             // policies. Each is bounded by the time the user takes to click,
             // so the cost is invisible.
-            let source_modified: Option<i64> = source_volume
-                .get_metadata(source_app)
-                .await
-                .ok()
-                .and_then(|m| m.modified_at)
-                .map(|s| s as i64);
+            let source_meta = source_volume.get_metadata(source_app).await.ok();
+            let source_modified: Option<i64> = source_meta.as_ref().and_then(|m| m.modified_at).map(|s| s as i64);
             let destination_meta = dest_volume.get_metadata(dest_app).await.ok();
             let destination_modified: Option<i64> =
                 destination_meta.as_ref().and_then(|m| m.modified_at).map(|s| s as i64);
@@ -323,23 +342,34 @@ pub(super) async fn resolve_volume_conflict(
             // same value: an answer has to name that id, and one meant for a
             // clash this operation has already left behind can't decide the
             // next one.
+            // Both files, kept so a comparison can read them while the person decides.
+            let read_sides = prompt_sides(
+                ((source_volume, source_app, source_size), source_meta.as_ref()),
+                ((dest_volume, dest_app, dest_size), destination_meta.as_ref()),
+            );
+            let (source_volume_id, destination_volume_id) = transfer_volume_ids(state);
             let (tx, rx) = tokio::sync::oneshot::channel();
-            let event = state.conflict_slot.arm(tx, |conflict_id| WriteConflictEvent {
-                operation_id: operation_id.to_string(),
-                conflict_id,
-                source_path: source_path.display().to_string(),
-                destination_path: dest_path.display().to_string(),
-                source_size: source_size.map(|bytes| KnownSize::Exact { bytes }),
-                destination_size: dest_size.map(|bytes| KnownSize::Exact { bytes }),
-                source_modified,
-                destination_modified,
-                destination_is_newer,
-                size_difference,
-                source_is_directory,
-                destination_is_directory,
-                destination_is_look_alike: is_look_alike_clash(source_path, dest_path),
-                refused_name: None,
-            });
+            let event = state
+                .conflict_slot
+                .arm_with(tx, read_sides, |conflict_id| WriteConflictEvent {
+                    operation_id: operation_id.to_string(),
+                    conflict_id,
+                    source_path: source_path.display().to_string(),
+                    destination_path: dest_path.display().to_string(),
+                    source_size: source_size.map(|bytes| KnownSize::Exact { bytes }),
+                    destination_size: dest_size.map(|bytes| KnownSize::Exact { bytes }),
+                    source_modified,
+                    destination_modified,
+                    destination_is_newer,
+                    size_difference,
+                    source_is_directory,
+                    destination_is_directory,
+                    destination_is_look_alike: is_look_alike_clash(source_path, dest_path),
+                    refused_name: None,
+                    source_volume_id: source_volume_id.clone(),
+                    destination_volume_id: destination_volume_id.clone(),
+                    comparable: false,
+                });
 
             // Say that the operation has parked on a person, before the prompt
             // goes out and while the slot is armed. A concurrent copy usually
@@ -370,13 +400,7 @@ pub(super) async fn resolve_volume_conflict(
                     // a later file→folder "* all" choice won't be considered "first"
                     // if a regular clash happened earlier in this op, and reports a
                     // latched policy to every window.
-                    record_answer(
-                        state,
-                        &mut apply_to_all.lock_ignore_poison(),
-                        kind,
-                        response.resolution,
-                        response.apply_to_all,
-                    );
+                    record_answer(state, &mut apply_to_all.lock_ignore_poison(), kind, &response);
                     // Hold the answer to what it can consent to at this shape
                     // before the conditional reduction, which across types
                     // would be comparing against a directory. Local twin:
@@ -590,14 +614,15 @@ impl Side<'_> {
     }
 }
 
-/// Whether `path` on `dest_volume` is a directory, for the branches that decide
-/// what to clear out of the way.
+/// What the entry at `path` on `dest_volume` is, `None` when nothing is there:
+/// whether it's a directory, for the branches that decide what to clear out of
+/// the way, and whether it's a plain file, for skip identical.
 ///
 /// "It isn't there" is an answer, and the honest one: a destination that raced
 /// away between conflict detection and resolution has nothing to protect, and
 /// failing the item there would break a write that would simply have succeeded.
-/// Every other error is a refusal to answer, and ❌ must not become `false`:
-/// both callers route a `false` into an arm that clears the name.
+/// Every other error is a refusal to answer, and ❌ must not become "not a
+/// directory": both callers route that into an arm that clears the name.
 ///
 /// A LINK is not a directory here, whatever it points at: a merge into one
 /// would land the source's files in the link's target, outside the folder the
@@ -609,18 +634,18 @@ impl Side<'_> {
 /// Pathed inside the wait, so a share that stays gone keeps what the wait
 /// learned (`ServerConnectionLost`), ❌ never a bare `VolumeError`, which has
 /// nowhere to keep it.
-async fn resolve_dest_is_directory(
+async fn resolve_dest_kind(
     state: &Arc<WriteOperationState>,
     dest_volume: &Arc<dyn Volume>,
     path: &AppPath,
-) -> Result<bool, PathedVolumeError> {
+) -> Result<Option<EntryKind>, PathedVolumeError> {
     let asked = through_outages(state, &[dest_volume], || async move {
         dest_volume.entry_kind(path).await.at_destination(path)
     })
     .await;
     match asked {
-        Ok(kind) => Ok(kind == EntryKind::Directory),
-        Err(e) if matches!(e.error, VolumeError::NotFound(_)) => Ok(false),
+        Ok(kind) => Ok(Some(kind)),
+        Err(e) if matches!(e.error, VolumeError::NotFound(_)) => Ok(None),
         Err(e) => Err(e),
     }
 }
@@ -709,7 +734,9 @@ async fn apply_volume_conflict_resolution(
             // the contract.
             let dest_is_dir = match destination_type {
                 DestinationType::JustAsked { is_directory } => is_directory,
-                DestinationType::AskAgain => resolve_dest_is_directory(state, dest_volume, dest_app).await?,
+                DestinationType::AskAgain => {
+                    resolve_dest_kind(state, dest_volume, dest_app).await? == Some(EntryKind::Directory)
+                }
             };
 
             if !dest_is_dir && !source_is_directory {

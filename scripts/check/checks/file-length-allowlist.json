@@ -13,6 +13,10 @@
       "lines": 830,
       "reason": "TODO: move the in-container test run (the ~170-line `bash -c` string from the node_modules install to `exit \"$playwright_status\"`) into `e2e-linux-in-container.sh`, run inside the container by path, like the sourced `e2e-linux-fixtures.sh` on the host side. That also lifts the apostrophe-free-comment rule the single-quoted string imposes."
     },
+    "apps/desktop/src-tauri/src/commands/file_system/write_ops.rs": {
+      "lines": 810,
+      "reason": "TODO: the write-operation IPC commands, crossing 800 by `resolve_write_conflict`'s `skip_identical_from_now` (#778). Move the conflict answers (`resolve_write_conflict`, `continue_without_gone_sources`, `answer_locked_sources`, and the compare commands #778 adds) into a `conflict_ops.rs` sibling, about 100 lines out."
+    },
     "apps/desktop/src-tauri/src/lib.rs": {
       "lines": 886,
       "reason": "TODO: `setup()` wires every OS observer as a `#[cfg]` pair (accent color, reduce transparency, Liquid Glass tint, text size); moving those pairs into one `os_appearance::observe(app)` helper beside `system_events.rs` would bring the file back under 800 and give them one home."
@@ -24,6 +28,10 @@
     "apps/desktop/src-tauri/src/network/manual_servers.rs": {
       "lines": 804,
       "reason": "TODO: address parsing (`parse_server_address`, `parse_smb_url`, `extract_protocol`, `validate_host`, `parse_port`, `is_ip_address`) is its own concern. Moved into `manual_server_address.rs`, this file keeps the store and the discovery wiring and falls well under 800."
+    },
+    "apps/desktop/src-tauri/src/network/share_list_volume_test.rs": {
+      "lines": 1216,
+      "reason": "TODO: split by concern: the hidden-share listing cells (smb2 0.43.3 `include_hidden`) can move to a sibling `share_list_volume_hidden_test.rs` beside the existing listing, sign-in, and refresh cells"
     },
     "apps/desktop/src-tauri/src/operations_host/backend_suites/copy_concurrency_bench.rs": {
       "lines": 823,
@@ -173,13 +181,13 @@
       "lines": 1125,
       "reason": "the one egress projection: each output type sits beside the no-`..` destructuring that stops a new fact field from leaving unread, so splitting types from `for_model` would spread the egress line over files a reviewer has to hold together; its tests already live in `model_tests.rs`"
     },
-    "crates/cmdr-about/src/owner.rs": {
-      "lines": 810,
-      "reason": "TODO: move the standard-folder rules (`StandardFolder`, `DiskLayout`, `HomeFolders`, `standard_folder`, about 170 lines) into their own module beside `owner.rs`; they're one concern `OwnerQuestion::of` asks first"
-    },
     "crates/cmdr-about/src/model_tests.rs": {
       "lines": 1236,
       "reason": "the egress line's tests: `every_field_that_leaves_names_its_disclosure_item` must see every fixture card that reaches a key path, so the fixtures sit beside it; splitting the fixtures out would let a new projection field slip past the one test that files it under a consent line"
+    },
+    "crates/cmdr-about/src/owner.rs": {
+      "lines": 810,
+      "reason": "TODO: move the standard-folder rules (`StandardFolder`, `DiskLayout`, `HomeFolders`, `standard_folder`, about 170 lines) into their own module beside `owner.rs`; they're one concern `OwnerQuestion::of` asks first"
     },
     "crates/cmdr-archive/src/read/index.rs": {
       "lines": 961,
@@ -297,6 +305,10 @@
       "lines": 1289,
       "reason": "TODO: the pause-gate band is a separate suite wearing the same filename. Its tail (`async_driver_parks_while_paused_then_resumes_to_completion` and `async_driver_cancel_while_paused_unblocks_and_cancels`, plus the 15-line comment explaining their per-file `Semaphore` harness) cover the pause gate rather than the driver's transfer loop, run on a four-worker runtime where every other test runs on two, and account for about 230 lines. Move them to `transfer_driver_async_pause_tests.rs`, which follows the split this directory already uses (`transfer_driver_sync_tests.rs`, `transfer_driver_concurrent_tests.rs`, `transfer_driver_pre_skip_tests.rs`), and lift the three closure-shape aliases (`FetchFut`, `ResolveFut`, `TransferFut`) into `transfer_driver_test_support.rs` so both files share them. That leaves about 990 lines covering data safety, conflict resolution, progress accounting, dest derivation, ordering, and the `Send` guard, with the module doc's coverage map trimmed to match."
     },
+    "crates/cmdr-operations/src/transfer/volume/conflict.rs": {
+      "lines": 808,
+      "reason": "One volume clash's lifecycle (classify, latch, skip identical, prompt, apply), the volume twin of `conflict.rs`. Skip identical and the comparable prompt (#778) took it just past 800 after their helpers moved to `conflict_identical.rs`; the remaining split, `apply_volume_conflict_resolution` and `DestinationType` (about 150 lines) into a `conflict_apply.rs`, would cut the resolve step from the one that enacts it, which every arm reads together."
+    },
     "crates/cmdr-operations/src/transfer/volume/copy.rs": {
       "lines": 1316,
       "reason": "TODO: the managed entry point and the engine are two jobs. Move `copy_between_volumes` (volume-capability validation, the both-local shortcut that converts a `VolumeCopyConfig` and delegates to the local pipeline, and the `spawn_managed` wiring, about 285 lines) and `scan_for_volume_copy` (the dialog's preview scan, about 95 lines) into a `copy_start.rs` sibling, mirroring `delete/volume_start.rs`, which exists for exactly this reason. What remains is about 930 lines including roughly 80 lines of `#[cfg(test)] #[path]` declarations for 24 suites, and it holds together: `copy_volumes_with_progress` is one phase runner from the dest-inside-source guard through Phase 0.5 create, temp reaping, `DestNameIndex` build, preflight scan, space check, bulk skip, driver call, and the rollback-or-cancel tail, threading about 25 locals end to end. Its two drivers already left for `copy_concurrent.rs` and `copy_serial.rs` behind 25-field and 20-field context structs, so carving out the terminal tail as well would mean a third such struct and read worse than what is there."
@@ -317,13 +329,9 @@
       "lines": 1245,
       "reason": "TODO: split it, because it is 13 unrelated `Volume` / `VolumeReadStream` doubles serving nine suites and the seams show in who reads what. `RecursiveDeleteVolume` and `UndeletableSource` (lines 371-502, ~130 lines) have no `strategy_*` consumer at all; their readers are `cleanup_tests.rs`, `conflict_tests.rs`, and `move_failure_tests.rs`, so they belong in a `cleanup_test_support.rs`. The auto-yield cluster `ReleasingStream` + `ReleasingSource` + `AutoYieldTuningGuard` + `YieldingSource` + `NeverPendingYieldSource` (lines 765-1129, ~365 lines) is read only by `strategy_yield_tests.rs`, `strategy_dest_yield_tests.rs`, and `copy_wedge_test_support.rs`, and should join the existing `strategy_dest_yield_test_support.rs` or get its own `strategy_yield_test_support.rs`. `FlakyDest` (~125 lines) pairs with `strategy_retry_tests.rs`. That leaves the abort and stale-handle doubles (`SlowChunkedStream`, `SlowSource`, `FailOnceStaleDest`, `WedgedThenWorkingDest`, `WedgedOpenSource`, `TierOneWitnessDest`) at ~500 lines here. The header comment still claims four suites, so the file has outgrown its own description, and note that a `_test_support.rs` name gets the 800-line budget, not the 1,200-line test one."
     },
-    "crates/cmdr-operations/src/types.rs": {
-      "lines": 800,
-      "reason": "TODO: the engine's wire vocabulary in one file, crossing 800 by the `WriteOperationType::Tag` arm. Move the scan-preview types (`ScanPreviewPurpose`, `ScanPreviewStartResult`, `ScanPreviewRefusal`, `ScanPreviewTotals`, about 80 lines) into `types/scan_preview.rs` and the conflict answers (`ConflictResolution`, `ConflictId`, `ConflictResolutionOutcome`, `LockedSourcesAnswerOutcome`, `SourcesGoneAnswerOutcome`, about 130 lines) into `types/conflict.rs`, leaving the operation, phase, lifecycle, and config types here."
-    },
     "crates/cmdr-operations/src/types/events.rs": {
-      "lines": 1057,
-      "reason": "Every payload the backend broadcasts about a write operation, plus the enums only those payloads carry, by the rule in its own header: one place to read the whole wire vocabulary the frontend listens to. Splitting by event would scatter that vocabulary without making any one payload easier to find."
+      "lines": 1248,
+      "reason": "Every payload the backend broadcasts about a write operation, plus the enums only those payloads carry, by the rule in its own header: one place to read the whole wire vocabulary the frontend listens to. Splitting by event would scatter that vocabulary without making any one payload easier to find. The conflict prompt's two compare payloads and its verdict (#778) took it past 1,100; they stay beside `WriteConflictEvent`, the prompt they answer."
     },
     "crates/cmdr-s3/src/volume/server_copy.rs": {
       "lines": 800,
@@ -356,10 +364,6 @@
     "scripts/check/checks/lock-poison.go": {
       "lines": 890,
       "reason": "TODO: split off the Rust lexer, which carries no lock-poison vocabulary at all. `findBraceBlock`, `nextMeaningful`, `blankLineComment`, `lineCommentStart`, `skipLiteral`, `opensCharLiteral`, `matchArm`, `lockMatchErrArm`, `splitMatchArms`, and the `matchArmSplitter` state machine are roughly 205 lines of generic brace, comment, literal, and match-arm scanning, and `DETAILS.md` already records another scanner modeled on this one and reusing its `#[cfg(test)]`-mod skip, so a sibling `rust-lex.go` gives that reuse a home. Moving the report builders (`appendNonEmpty`, `formatLockPoisonViolations`, `formatLockSwallows`, `formatLockPoisonStaleness`, roughly 90 lines) to `lock-poison-report.go` leaves the two lanes, their patterns, the classifier, and the allowlist at roughly 595 lines."
-    },
-    "apps/desktop/src-tauri/src/network/share_list_volume_test.rs": {
-      "lines": 1216,
-      "reason": "TODO: split by concern: the hidden-share listing cells (smb2 0.43.3 `include_hidden`) can move to a sibling `share_list_volume_hidden_test.rs` beside the existing listing, sign-in, and refresh cells"
     }
   }
 }

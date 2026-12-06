@@ -24,6 +24,9 @@ fn clash(conflict_id: u64, destination_size: Option<KnownSize>) -> WriteConflict
         destination_is_directory: false,
         destination_is_look_alike: false,
         refused_name: None,
+        source_volume_id: None,
+        destination_volume_id: None,
+        comparable: false,
     }
 }
 

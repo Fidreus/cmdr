@@ -521,6 +521,10 @@ pub fn check_scan_preview_status(preview_id: String) -> Option<ScanPreviewTotals
 /// `conflict_id` names the clash being answered (it arrives on the event). An
 /// answer for a clash the operation has already moved past is refused as
 /// `stale_answer` rather than applied to whatever it is parked on now.
+///
+/// `skip_identical_from_now` (absent means `false`) also skips, unasked, every
+/// later clash whose two files hold the same bytes; `resolution` still decides
+/// this one.
 #[tauri::command]
 #[specta::specta]
 pub fn resolve_write_conflict(
@@ -528,9 +532,16 @@ pub fn resolve_write_conflict(
     conflict_id: ConflictId,
     resolution: ConflictResolution,
     apply_to_all: bool,
+    skip_identical_from_now: Option<bool>,
 ) -> ConflictResolutionOutcome {
     operations().map_or(ConflictResolutionOutcome::UnknownOperation, |engine| {
-        engine.resolve_write_conflict(&OperationId::from(operation_id), conflict_id, resolution, apply_to_all)
+        engine.resolve_write_conflict(
+            &OperationId::from(operation_id),
+            conflict_id,
+            resolution,
+            apply_to_all,
+            skip_identical_from_now.unwrap_or(false),
+        )
     })
 }
 

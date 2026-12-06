@@ -151,7 +151,7 @@ export function createOperationSessionCommands(operationId: string, isPaused: ()
       if (resolvingConflict) return null
       resolvingConflict = true
       try {
-        const outcome = await resolveWriteConflict(operationId, conflictId, resolution, applyToAll)
+        const outcome = await resolveWriteConflict(operationId, conflictId, resolution, applyToAll, false)
         if (outcome !== 'resolved') {
           log.info('The clash on op={operationId} was settled without this answer ({outcome})', {
             operationId,

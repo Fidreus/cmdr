@@ -1049,6 +1049,12 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Skip a file whose destination already holds the same bytes, whatever
+       *  `conflict_resolution` says, before anyone is asked. A move keeps that
+       *  item's source. `false` unless the person asked.
+       */
+      skipIdentical?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -1094,6 +1100,12 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Skip a file whose destination already holds the same bytes, whatever
+       *  `conflict_resolution` says, before anyone is asked. A move keeps that
+       *  item's source. `false` unless the person asked.
+       */
+      skipIdentical?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -1136,6 +1148,12 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Skip a file whose destination already holds the same bytes, whatever
+       *  `conflict_resolution` says, before anyone is asked. A move keeps that
+       *  item's source. `false` unless the person asked.
+       */
+      skipIdentical?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -1823,18 +1841,24 @@ export const commands = {
    *  `conflict_id` names the clash being answered (it arrives on the event). An
    *  answer for a clash the operation has already moved past is refused as
    *  `stale_answer` rather than applied to whatever it is parked on now.
+   *
+   *  `skip_identical_from_now` (absent means `false`) also skips, unasked, every
+   *  later clash whose two files hold the same bytes; `resolution` still decides
+   *  this one.
    */
   resolveWriteConflict: (
     operationId: string,
     conflictId: ConflictId,
     resolution: ConflictResolution,
     applyToAll: boolean,
+    skipIdenticalFromNow: boolean | null,
   ) =>
     __TAURI_INVOKE<ConflictResolutionOutcome>('resolve_write_conflict', {
       operationId,
       conflictId,
       resolution,
       applyToAll,
+      skipIdenticalFromNow,
     }),
   /**
    *  Carries a queued operation on without the sources that left while it waited
@@ -2014,6 +2038,11 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Skip a file whose destination already holds the same bytes. See
+       *  [`WriteOperationConfig::skip_identical`].
+       */
+      skipIdentical?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -2078,6 +2107,11 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Skip a file whose destination already holds the same bytes. See
+       *  [`WriteOperationConfig::skip_identical`].
+       */
+      skipIdentical?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -2143,6 +2177,11 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Skip a file whose destination already holds the same bytes. See
+       *  [`WriteOperationConfig::skip_identical`].
+       */
+      skipIdentical?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -2204,6 +2243,11 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Skip a file whose destination already holds the same bytes. See
+       *  [`WriteOperationConfig::skip_identical`].
+       */
+      skipIdentical?: boolean
     } | null,
     encryption: {
       // Encrypts every entry with AES-256 (WinZip AES in a zip, 7-Zip's own in a 7z). Never empty.
@@ -26555,6 +26599,11 @@ export type VolumeCopyConfig = {
    *  out of its destination. See `cmdr_fs::os_junk_files`.
    */
   osJunkFiles?: OsJunkFiles
+  /**
+   *  Skip a file whose destination already holds the same bytes. See
+   *  [`WriteOperationConfig::skip_identical`].
+   */
+  skipIdentical?: boolean
 }
 
 /**
@@ -27556,6 +27605,12 @@ export type WriteCompleteEvent = {
   operationType: WriteOperationType
   filesProcessed: number
   filesSkipped: number
+  /**
+   *  The part of `files_skipped` skipped because the destination already
+   *  held the same bytes (the transfer's "skip identical"). A subset, ❌ never
+   *  added to `files_skipped`.
+   */
+  filesSkippedIdentical?: number
   bytesProcessed: number
   /**
    *  What a cross-filesystem move found in the source that its copy phase
@@ -27679,6 +27734,21 @@ export type WriteConflictEvent = {
    *  `refused_name.rs`.
    */
   refusedName?: RefusedNameReason | null
+  /**
+   *  The volume the source is on, so a surface can open both files in a
+   *  compare window. `None` where the clash isn't between two volume files
+   *  (an archive edit's, a refused name).
+   */
+  sourceVolumeId?: string | null
+  // The volume the destination is on. See `source_volume_id`.
+  destinationVolumeId?: string | null
+  /**
+   *  `true` when both sides are plain files the engine can read, so their
+   *  bytes can be compared while the person decides (the dialog shows
+   *  "Compare contents" only then). Never for a folder, a link, an archive
+   *  edit, or a refused name.
+   */
+  comparable?: boolean
 }
 
 /**
@@ -27785,6 +27855,12 @@ export type WriteOperationConfig = {
    *  out of its destination. See `cmdr_fs::os_junk_files`.
    */
   osJunkFiles?: OsJunkFiles
+  /**
+   *  Skip a file whose destination already holds the same bytes, whatever
+   *  `conflict_resolution` says, before anyone is asked. A move keeps that
+   *  item's source. `false` unless the person asked.
+   */
+  skipIdentical?: boolean
 }
 
 // Errors that can occur during write operations.

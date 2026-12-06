@@ -217,6 +217,7 @@ impl DemoOperations {
                     a.conflict_id,
                     a.resolution,
                     a.apply_to_all,
+                    false,
                 );
                 ok(outcome)
             }
