@@ -916,6 +916,13 @@ agrees on the fixtures.
 
 ## Key decisions
 
+**Decision**: the `Viewer` handle carries one method per compare read, including `compare_row_of_line` and
+`compare_byte_pair`, so `index-crate-isolation`'s `HandleMethods` ceiling is 35. **Why**: the row lookup answers in one
+call what the window used to find with up to 64 `compare_lines` probes after each toggle, and the byte pair (both sides
+plus a differs mask) replaced a one-side read the window called twice and diffed in JS. Folding the row lookup into
+`set_compare_view` would couple a read to a write. The dated audit trail is in
+`scripts/check/checks/index-crate-isolation-ceilings.go`.
+
 **Decision**: Three-backend architecture (FullLoad / ByteSeek / LineIndex) instead of one general-purpose backend.
 **Why**: The core constraint is that opening a file must feel instant regardless of size. FullLoad is simplest and gives
 perfect random access, but loading a 1 GB file into memory is unacceptable. ByteSeek opens any file in O(1) time but
