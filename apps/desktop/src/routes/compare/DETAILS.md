@@ -16,11 +16,11 @@ Must-knows are in `CLAUDE.md`. The backend (reading, diffing, segments, folds, c
   `role="status"` line: "The files are identical" (or "match, apart from what you’re ignoring" with an ignore option
   on), or, when `layout.coarse` (the diff hit its deadline, `crates/cmdr-viewer/DETAILS.md`), that some changes show as
   whole removed and added blocks.
-- `CompareToolbar.svelte`: ↑ / ↓ change buttons (tooltips name the live keys), "N differences" and "Change 2 of 7", and
-  the four options as toggle `Chip`s, each printing its key (`keyHint`). Too narrow for them (`compare-toolbar-fit.ts`:
-  the room beside the count must hold the chip row plus 48 px to drag the window by), they fold into a gear opening the
-  same four as a house `Menu`. The chip row stays laid out while folded (hidden, `inert`), so its width is always known,
-  and the rule reads the spacer plus whichever of chips or gear sits on the right, so it can't flap.
+- `CompareToolbar.svelte`: ↑ / ↓ change buttons (tooltips name the live keys), "N changes" and "Change 2 of 7", and the
+  four options as toggle `Chip`s, each printing its key (`keyHint`). Too narrow for them (`compare-toolbar-fit.ts`: the
+  room beside the count must hold the chip row plus 48 px to drag the window by), they fold into a gear opening the same
+  four as a house `Menu`. The chip row stays laid out while folded (hidden, `inert`), so its width is always known, and
+  the rule reads the spacer plus whichever of chips or gear sits on the right, so it can't flap.
 - `compare-data.svelte.ts`: what both layouts share, so a switch refetches nothing: a line store per side
   (`compare-lines.svelte.ts`, 100-row blocks, generation-guarded; an answer for a block evicted while in flight is
   dropped, so no row is cached that nothing will evict) and the segment store (`compare-segments.svelte.ts`, 1,000-row
@@ -47,6 +47,8 @@ Must-knows are in `CLAUDE.md`. The backend (reading, diffing, segments, folds, c
   scroll-synced by byte offset, opened at the first difference, differing bytes tinted and underlined. Both views read
   through one `compare_get_byte_pair` call per range (the pane keeps the last one, since the views ask for the same
   range in step), and the bytes to mark come from its `differs` mask, ❌ never compared in JS.
+- E2E: `apps/desktop/test/e2e-playwright/compare.spec.ts` (both ⇧F3 inputs and their refusals, the connected and aligned
+  layouts' geometry, the four toggles by key and chip, their persistence, the byte view, and a close mid-open).
 
 ## Segments
 
