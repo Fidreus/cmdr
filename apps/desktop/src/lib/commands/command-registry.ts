@@ -31,6 +31,7 @@ import { mcpCommands } from './sources/mcp'
 import { aboutWindowCommands } from './sources/about-window'
 import { queueWindowCommands } from './sources/queue-window'
 import { viewerWindowCommands } from './sources/viewer-window'
+import { compareWindowCommands } from './sources/compare-window'
 import { commandPaletteCommands } from './sources/command-palette'
 import { searchDialogCommands } from './sources/search-dialog'
 
@@ -227,6 +228,7 @@ const commandSources: CommandSource[] = [
   ...aboutWindowCommands,
   ...queueWindowCommands,
   ...viewerWindowCommands,
+  ...compareWindowCommands,
   ...commandPaletteCommands,
   ...searchDialogCommands,
 ]

@@ -169,6 +169,7 @@ export function restrictedWindowSettings(): RestrictedWindowSettings {
     appearanceFileSizeFormat: text('appearance.fileSizeFormat'),
     appearanceLanguage: text('appearance.language'),
     appearanceMenuBar: text('appearance.menuBar'),
+    compareAlignChanges: flag('compare.alignChanges'),
   }
 }
 

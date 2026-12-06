@@ -134,6 +134,8 @@ export const EXEMPT_IDS = [
   'viewer.toggleImageZoom',
   'viewer.goBack',
   'viewer.goForward',
+  'compare.nextChange',
+  'compare.prevChange',
 ] as const satisfies readonly CommandId[]
 
 export const EXEMPT_SET: ReadonlySet<string> = new Set(EXEMPT_IDS)
@@ -175,6 +177,7 @@ export function makeExplorerSpy(): Record<string, ReturnType<typeof vi.fn>> {
     'moveDivider',
     'resetDivider',
     'compareDirectories',
+    'compareByContent',
     'calculateFolderSizes',
     'toggleVolumeChooser',
     'toggleFavoritesMenu',
@@ -622,6 +625,12 @@ export const DELEGATE_ROWS: DelegateRow[] = [
     id: 'file.view',
     expect: (e) => {
       expect(e.openViewerForCursor).toHaveBeenCalledOnce()
+    },
+  },
+  {
+    id: 'file.compareByContent',
+    expect: (e) => {
+      expect(e.compareByContent).toHaveBeenCalledOnce()
     },
   },
   {

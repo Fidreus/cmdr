@@ -62,6 +62,7 @@ const DEV = 'developer and diagnostics tooling (MCP, logs, debug fixtures) the d
 const SUBSYSTEM_SETTING = "a setting pushed to a backend subsystem the demo doesn't run"
 const SYNC =
   "Synchronize folders' sessions and runs live in the app's backend (`src-tauri/src/sync/`), which the demo doesn't host"
+const COMPARE_WINDOW = 'The compare window is a desktop window of its own, which the demo does not open'
 const IN_PAGE_MENUS =
   "the demo draws its bar and menus itself (`menu-bar.svelte.ts`, `context-menu.ts`); answer these from `DemoMenuBar` once the app's own in-page bar asks them (task 63 steps 6 and 7)"
 
@@ -389,6 +390,14 @@ export const notInDemo = {
   deleteSyncProfile: SYNC,
   renameSyncProfile: SYNC,
   moveSyncProfile: SYNC,
+  // The compare window (Compare by content, ⇧F3): the demo opens no second window for it yet
+  compareOpen: COMPARE_WINDOW,
+  compareGetLines: COMPARE_WINDOW,
+  compareGetSegments: COMPARE_WINDOW,
+  compareSetView: COMPARE_WINDOW,
+  compareGetBytes: COMPARE_WINDOW,
+  compareFindChange: COMPARE_WINDOW,
+  compareClose: COMPARE_WINDOW,
 } satisfies Record<Unanswered, string>
 
 /**

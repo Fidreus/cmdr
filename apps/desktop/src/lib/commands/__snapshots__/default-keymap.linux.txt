@@ -94,6 +94,7 @@ pane.quickFilter	Ctrl+S
 file.multiRename	Ctrl+M
 file.synchronizeFolders	Ctrl+Shift+S
 file.view	F3
+file.compareByContent	Shift+F3
 file.edit	F4
 file.copy	F5
 file.move	F6
@@ -235,6 +236,8 @@ viewer.goForward	Alt+→
 viewer.search	Ctrl+F
 viewer.toggleSearchRegex	Alt+R
 viewer.toggleSearchCase	Alt+C
+compare.nextChange	Alt+↓
+compare.prevChange	Alt+↑
 palette.up	↑
 palette.down	↓
 palette.execute	Enter

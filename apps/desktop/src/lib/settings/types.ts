@@ -753,6 +753,7 @@ export interface SettingsValues {
    */
   'viewer.searchCaseSensitive': boolean
   'fileViewer.suppressBinaryWarning': boolean
+  'compare.alignChanges': boolean
 
   // AI
   'ai.provider': AiProvider

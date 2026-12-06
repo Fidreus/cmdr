@@ -108,6 +108,7 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'file.multiRename',
   'file.synchronizeFolders',
   'file.view',
+  'file.compareByContent',
   'file.edit',
   'file.copy',
   'file.move',
