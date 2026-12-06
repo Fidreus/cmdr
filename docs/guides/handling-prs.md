@@ -6,17 +6,54 @@ several times an hour, so anything we ask someone to redo is stale before they r
 
 ## The flow
 
-1. **Take the code into a worktree.** `~/.claude/scripts/new-worktree.sh pr<N>-<slug>`, then
+1. **Check the CLA first.** A contributor's code lands only after every author of the PR signed `CLA.md` (§ The CLA). If
+   the PR's `CLA signed` check is red, wait: its summary already tells them how to sign.
+2. **Take the code into a worktree.** `~/.claude/scripts/new-worktree.sh pr<N>-<slug>`, then
    `git fetch origin pull/<N>/head` and `git cherry-pick FETCH_HEAD`. A conflict in a generated file (`bindings.ts`) is
    normal: resolve it and let `bindings-fresh` confirm.
-2. **Fix whatever CI would reject, ourselves.** An outside tree is usually not `rustfmt` / `oxfmt` clean, and new
+3. **Fix whatever CI would reject, ourselves.** An outside tree is usually not `rustfmt` / `oxfmt` clean, and new
    must-knows can push a `CLAUDE.md` past its word budget. Land those as separate `style:` / `docs:` commits so the
    contributor's own commit stays theirs.
-3. **Leave their commit message alone.** It feeds the release notes, but our conventional-commits rule is for us, and
+4. **Leave their commit message alone.** It feeds the release notes, but our conventional-commits rule is for us, and
    rewriting someone's words to satisfy it buys nothing.
-4. **Land with `pnpm land -record <N>`.** It lands the branch like a plain `pnpm land`, then records the PR as merged
+5. **Land with `pnpm land -record <N>`.** It lands the branch like a plain `pnpm land`, then records the PR as merged
    (below). Re-run it at any stage; once PR N reads merged, it says so and stops.
-5. **Comment and thank them**, naming what landed and what we changed on top.
+6. **Comment and thank them**, naming what landed and what we changed on top.
+
+## The CLA
+
+`CLA.md` is the contributor license agreement: authors keep their copyright and grant Rymdskottkärra AB a perpetual,
+irrevocable license, relicensing (commercial included) and their past contributions covered. `.github/workflows/cla.yml`
+enforces it, with no app to install and no `pull_request_target` (`workflows-hardening` bans it):
+
+- **`CLA signed`** (job `check`) runs on a fork PR's `pull_request` with a read-only token. It reads the signatures and
+  goes red naming each unsigned author, with the signing phrase in its job summary. A commit whose email links to no
+  GitHub account also keeps it red, since nothing ties it to a signature. Same-repo PRs (`pnpm land`, Renovate, the M1
+  agents) skip it, and it isn't a required check, so it never slows a land.
+- **Reminder** (job `remind`): every 10 minutes from `main` (a fork PR's own run can't comment), it keeps one "please
+  sign" comment on each open fork PR with an unsigned author, naming who. A hidden `<!-- cla-reminder -->` marker finds
+  it again, so it's posted once and edited when the list changes. It also reaches a first-timer's PR whose `check` waits
+  for "Approve and run". `check` and `remind` carry twin "who hasn't signed" scripts: change both together.
+- **Signing** (job `sign`): the author comments `I have read the CLA and I agree to it.` on any PR (the PR template says
+  so too). `issue_comment` runs `main`'s copy of the file with this repo's token, also for a fork PR, so it can record
+  the commenter, thank them on the PR, and rerun the red `CLA signed` run. The comment must be the phrase alone, but
+  case, whitespace runs, and trailing `.` / `!` don't matter. A near miss (mentions reading the CLA and agreeing, but
+  isn't the phrase alone) gets a reply with the exact line to post.
+- **Gotcha / Why:** the match was once exact, and a signer who left off the final period signed nothing, silently.
+  Signatures the bot missed get added by hand through the contents API in the bot's JSON shape.
+- **Signatures** live in `signatures/cla.json` on the `cla-signatures` branch (account id, login, time, PR, comment URL,
+  CLA version), committed through the contents API, so GitHub signs them. Its ruleset
+  (`.github/rulesets/cla-signatures.json`) only blocks deletion and force-push, so the bot never fights `main`'s, and
+  nothing from it merges anywhere.
+- **Write tokens**: `sign`'s `contents: write` and `actions: write` are accepted Scorecard warnings
+  (`scripts/check/checks/scorecard-local-baseline.json`); `remind` asks only for `pull-requests: write`.
+- **Never asked to sign**: `vdavid`, `renovate[bot]`, `github-actions[bot]`, `dependabot[bot]`, `claude`, and
+  `claude[bot]` (`ALLOWLIST` in the workflow).
+- **How to check by hand**: the PR's `CLA signed` check, or
+  `gh api -H 'Accept: application/vnd.github.raw' 'repos/getcmdr/cmdr/contents/signatures/cla.json?ref=cla-signatures'`
+  and look for each commit author's account id.
+- **Gotcha / Why:** a new CLA version doesn't ask anyone to sign again: the check matches account ids, whatever
+  `cla_version` they signed. Changing that means teaching `check` to compare `cla_version` with `CLA_VERSION`.
 
 ## Recording the PR head so GitHub marks it merged
 

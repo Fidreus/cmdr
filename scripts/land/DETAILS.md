@@ -27,8 +27,11 @@ GitHub by name and leaves every other ruleset alone.
   Decision: every commit on `main` is signed). Bypass: the repository admin role only, so a contributor's unsigned
   commits can still arrive through a `-record` land (that push reads "Bypassed rule violations"). Renovate needs no
   bypass: its squash merges are signed by GitHub.
-- All five live here so a repo move or a lost setting can be restored with `-apply` (the first four exported from the
-  live rulesets, 2026-10-22, where `pnpm land rulesets` reported all four matching).
+- `cla-signatures.json` ("Protect CLA signatures"): nobody deletes or force-pushes the `cla-signatures` branch, where
+  `cla.yml` commits CLA signatures (`docs/guides/handling-prs.md` § The CLA). Plain commits still land, so the bot's
+  `GITHUB_TOKEN` writes work.
+- All five `main` and tag rulesets live here so a repo move or a lost setting can be restored with `-apply` (the first
+  four exported from the live rulesets, 2026-10-22, where `pnpm land rulesets` reported all four matching).
 - No path-restriction rule exists for `main`: GitHub refuses push rulesets on public repos
   (`422 "Source public repos cannot have push rules"`) and branch rulesets reject `file_path_restriction`
   (`422 "Invalid rule"`), verified by POSTing disabled probe rulesets via `gh api` on the free `getcmdr` org, 2026-11-10

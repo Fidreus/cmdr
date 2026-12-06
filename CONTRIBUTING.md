@@ -20,6 +20,13 @@ is managed separately by `rustup`. This version is tested with Rust 1.92.0.
 `gofmt`), so CI's formatting checks stay green without an extra step. If a push finds something unformatted, it adds a
 format commit and asks you to push again.
 
+## Contributor license agreement
+
+Before we can merge your first PR, please sign our [contributor license agreement](CLA.md). You keep the copyright to
+your work; the CLA gives Rymdskottkärra AB, the company behind Cmdr, the right to use and license it, commercial
+licenses included. Signing takes one comment: post `I have read the CLA and I agree to it.` on your PR. A bot records
+it, and the "CLA signed" check turns green. You sign once, and it covers all your contributions, past and future.
+
 ## Signing your commits (optional, appreciated)
 
 The maintainer signs every commit, so anyone can check that it came from them. Please sign yours too: it shows a
