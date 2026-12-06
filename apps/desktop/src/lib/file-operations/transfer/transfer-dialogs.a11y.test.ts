@@ -614,6 +614,8 @@ describe('TransferConflictDialog a11y', () => {
       destinationSize: { kind: 'exact', bytes: 2048 },
       sizeDifference: 0,
       comparable: true,
+      sourceVolumeId: 'root',
+      destinationVolumeId: 'root',
     } as const
 
     function withComparison(conflictCompare: unknown): void {
@@ -633,6 +635,7 @@ describe('TransferConflictDialog a11y', () => {
         { conflictId: 1, bytesCompared: 512, totalBytes: null, verdict: null },
         'running',
       ],
+      ['differs', { conflictId: 1, bytesCompared: 2048, totalBytes: 2048, verdict: { type: 'differs' } }, 'differs'],
       ['same', { conflictId: 1, bytesCompared: 2048, totalBytes: 2048, verdict: { type: 'same' } }, 'same'],
       [
         'unreadable',

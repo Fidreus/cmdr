@@ -3309,6 +3309,8 @@ export type MessageKey =
   | 'fileOperations.transferProgress.scanTitleDelete'
   | 'fileOperations.transferProgress.scanTitleMove'
   | 'fileOperations.transferProgress.scanTitleTrash'
+  | 'fileOperations.transferProgress.showDifferences'
+  | 'fileOperations.transferProgress.showDifferencesTooltip'
   | 'fileOperations.transferProgress.sizeEstimateNote'
   | 'fileOperations.transferProgress.sizeEstimateValueText'
   | 'fileOperations.transferProgress.sizeProgressAria'

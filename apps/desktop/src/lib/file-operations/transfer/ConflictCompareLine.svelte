@@ -43,10 +43,26 @@
     })
 </script>
 
+{#snippet showDifferencesButton()}
+    {#if compare.canShowDifferences}
+        <Button
+            variant="secondary"
+            size="mini"
+            onclick={compare.showDifferences}
+            disabled={isResolvingConflict}
+            keyHint={CONFLICT_KEYS.showDifferences}
+            aria-keyshortcuts={CONFLICT_KEYS.showDifferences}
+            tooltipContent={tString('fileOperations.transferProgress.showDifferencesTooltip')}
+        >
+            {tString('fileOperations.transferProgress.showDifferences')}
+        </Button>
+    {/if}
+{/snippet}
+
 <!-- Are the two the same file? Asked on request, since it reads both whole
      (`conflict-compare-view.ts` says when it's offered). The other answers stay
      live throughout: answering stops a running comparison. -->
-{#if compare.view.kind !== 'unavailable'}
+{#if compare.view.kind !== 'unavailable' || compare.canShowDifferences}
     <div class="conflict-compare type-small" data-compare-state={compare.view.kind}>
         {#if compare.view.kind === 'idle' || compare.view.kind === 'running'}
             {#if compare.view.kind === 'running'}
@@ -76,6 +92,9 @@
                     ? tString('fileOperations.transferProgress.compareStop')
                     : tString('fileOperations.transferProgress.compareContents')}
             </Button>
+            {@render showDifferencesButton()}
+        {:else if compare.view.kind === 'unavailable'}
+            {@render showDifferencesButton()}
         {:else}
             <span class="compare-verdict {compare.view.kind}">
                 {#if compare.view.kind === 'same'}
@@ -98,6 +117,7 @@
                     {tString('fileOperations.transferProgress.skipAllIdentical')}
                 </Button>
             {/if}
+            {@render showDifferencesButton()}
         {/if}
     </div>
 {/if}
