@@ -53,7 +53,7 @@ describe('openCompareWindow', () => {
     await openCompareWindow(left, right)
 
     expect(created).toHaveLength(1)
-    expect(created[0].label).toMatch(/^compare-\d+$/)
+    expect(created[0].label).toMatch(/^compare-\d+-\d+$/)
     expect(created[0].options).toMatchObject({
       url: compareWindowUrl(left, right),
       title: 'compare.window.fallbackTitle',
@@ -63,5 +63,13 @@ describe('openCompareWindow', () => {
       visible: false,
       center: true,
     })
+  })
+
+  it('gives two windows opened in the same millisecond different labels (a double ⇧F3)', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000)
+    await Promise.all([openCompareWindow(left, right), openCompareWindow(left, right)])
+
+    expect(new Set(created.map((window) => window.label)).size).toBe(2)
+    vi.restoreAllMocks()
   })
 })

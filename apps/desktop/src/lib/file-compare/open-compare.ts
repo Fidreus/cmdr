@@ -23,6 +23,8 @@ export function compareWindowUrl(left: CompareInput, right: CompareInput): strin
  * inside the cascade, so a long session doesn't march windows off the screen.
  */
 let cascadeIndex = 0
+/** Counts the windows this webview opened, so two in the same millisecond (a double ⇧F3) still get their own label. */
+let openCount = 0
 
 /**
  * Opens a "Compare by content" window for two files. Several can be open at once. Each side's
@@ -35,8 +37,10 @@ export async function openCompareWindow(left: CompareInput, right: CompareInput)
   const { decorateChildWindowTitle, isE2eRun, orderChildWindowToBackInE2e } = await import('#lib/app-mode.js')
   const { scheduleShowFallback } = await import('#lib/child-window-show.js')
 
-  // A unique label per compare instance (timestamp-based), matched by the `compare-*` capability.
-  const label = `compare-${String(Date.now())}`
+  // A unique label per compare instance, matched by the `compare-*` capability: the time, plus a count for
+  // two opens in the same millisecond, which would otherwise collide and the second window fail to open.
+  openCount++
+  const label = `compare-${String(Date.now())}-${String(openCount)}`
 
   // E2E suites open child windows repeatedly; stealing OS focus each time makes the host machine
   // unusable while tests run (the plugin reaches the webview over a Unix socket instead).
