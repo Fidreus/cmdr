@@ -291,6 +291,11 @@ pub enum CompareError {
     TimedOut,
     /// A pull got no bytes for the stall limit.
     StoppedResponding,
+    /// The compare's own work failed (a panic in a blocking task): a bug in Cmdr, not
+    /// anything about either file. `message` is for the log only, ❌ never branched on.
+    Internal {
+        message: String,
+    },
 }
 
 /// How far an open has got, for the window's progress panel. The app wraps it in

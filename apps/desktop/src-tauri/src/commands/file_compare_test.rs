@@ -149,6 +149,14 @@ async fn a_view_change_that_times_out_is_told_to_stop() {
     .await;
 }
 
+/// A panic in a compare's blocking work answers the typed `Internal`, never an I/O
+/// failure pinned on a side that did nothing wrong.
+#[tokio::test]
+async fn a_panicking_view_change_answers_internal() {
+    let outcome = set_view_within(Duration::from_secs(5), |_cancel| panic!("a bug in the layout")).await;
+    assert!(matches!(outcome, Err(CompareError::Internal { .. })), "got {outcome:?}");
+}
+
 /// Every read of a compare that isn't open answers `SessionNotFound`, typed.
 #[tokio::test]
 async fn reads_of_an_unknown_compare_answer_session_not_found() {

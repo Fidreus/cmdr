@@ -25,15 +25,10 @@ use cmdr_fs::deadline::{StallWatch, blocking_typed_result_until_stalled, blockin
 /// and a re-layout of up to a million lines a side.
 const SET_VIEW_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// A blocking task that died (a panic) has no compare vocabulary of its own; it reads
-/// as an I/O failure, attributed to the left side.
+/// A blocking task that died (a panic) is a bug in the compare, not a fault of either
+/// file, so it answers its own typed `Internal`.
 fn join_failed(message: String) -> CompareError {
-    CompareError::Side {
-        side: CompareSide::Left,
-        error: ViewerError::Io {
-            message: message.into(),
-        },
-    }
+    CompareError::Internal { message }
 }
 
 /// Opens both files for a compare window and diffs them (or scans them byte for
