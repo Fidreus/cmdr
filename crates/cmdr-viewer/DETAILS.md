@@ -786,6 +786,9 @@ wire is `compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/c
   flag, or the view change's cancel/closed/overtaken check) is polled per op Myers emits (a `Stoppable` hook whose error
   unwinds it), between steps, and per block the slider visits, so a closed window frees the CPU and the sides within
   moments. Timings at the caps: `docs/notes/performance/compare-diff-speed.md`.
+- `line_diff.rs`: the pipeline (`diff_lines_until`): keys, patience, and the slider in turn. Decision: its own module so
+  `diff.rs` never calls `slider.rs`, which speaks `diff.rs`'s vocabulary (`Op`, `LineKeyOptions`, `Stopped`); a call
+  back from `diff.rs` welds the two into a cycle `module-cycles` fails.
 - `slider.rs`: git's `--indent-heuristic`, ported from xdiff's `xdl_change_compact` with its constants: each block of
   inserted or deleted lines slides as far as it can, goes opposite a change on the other side if it can, and otherwise
   takes the place whose two edges score best (blank lines and outdented lines win). Runs on every diff's ops, each side

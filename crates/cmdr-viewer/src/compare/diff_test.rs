@@ -7,9 +7,10 @@ use std::time::Duration;
 use proptest::prelude::*;
 
 use super::diff::may_hold_whitespace;
-use super::diff::{Interner, LineKeyOptions, Op, Side, Stopped, diff_lines, diff_lines_within, longest_increasing};
+use super::diff::{Interner, LineKeyOptions, Op, Side, Stopped, longest_increasing};
 use super::is_compare_whitespace;
 use super::layout_test::side;
+use super::line_diff::{diff_lines, diff_lines_within};
 use super::slider::slide_until;
 use super::text::TextSide;
 

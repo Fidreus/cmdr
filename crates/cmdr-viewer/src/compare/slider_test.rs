@@ -3,9 +3,10 @@
 
 use proptest::prelude::*;
 
-use super::diff::{LineKeyOptions, Op, diff_lines};
+use super::diff::{LineKeyOptions, Op};
 use super::diff_test::assert_valid_script;
 use super::layout_test::side;
+use super::line_diff::diff_lines;
 use super::slider::slide;
 
 const BEFORE: &str = "fn a() {\n    one();\n}\n\nfn c() {\n    three();\n}\n";

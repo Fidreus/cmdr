@@ -22,9 +22,8 @@ use cmdr_fs::rt::{self, Instant};
 use similar::algorithms::{Capture, Compact, DiffHook, NoFinishHook, Replace, myers};
 use similar::{Algorithm, DiffOp, capture_diff_slices_deadline};
 
-use super::slider::slide_until;
 use super::text::TextSide;
-use super::{DIFF_DEADLINE, LineEnding, is_compare_whitespace};
+use super::{LineEnding, is_compare_whitespace};
 use crate::worker;
 
 /// One stretch of a diff, by index into each side's sequence.
@@ -65,7 +64,7 @@ pub(crate) struct LineKeyOptions {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct LineDiff {
     pub ops: Vec<Op>,
-    /// The search ran past [`DIFF_DEADLINE`] in a gap with lines on both sides, so that gap
+    /// The search ran past [`DIFF_DEADLINE`](super::DIFF_DEADLINE) in a gap with lines on both sides, so that gap
     /// may show as whole removed and added blocks where a finer diff exists. The window says
     /// so; the script is still valid.
     pub coarse: bool,
@@ -74,47 +73,6 @@ pub(crate) struct LineDiff {
 /// The caller's stop flag was set mid-diff (the window closed, or a newer view started).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Stopped;
-
-/// Diffs two sides line by line (patience, which keeps unique lines such as function
-/// headers anchored), under [`DIFF_DEADLINE`]: past it the engine settles for a coarser
-/// diff that is still a valid edit script, and says so ([`LineDiff::coarse`]). Each
-/// ambiguous insert or delete then slides to its natural boundary (`slider.rs`).
-///
-/// `stop` is polled as the work goes (per emitted Myers op, between gaps, per slid block),
-/// so a closed window frees its CPU and memory within moments, not after the deadline.
-pub(crate) fn diff_lines_until(
-    left: &TextSide,
-    right: &TextSide,
-    options: LineKeyOptions,
-    stop: &dyn Fn() -> bool,
-) -> Result<LineDiff, Stopped> {
-    diff_lines_within(left, right, options, DIFF_DEADLINE, stop)
-}
-
-/// [`diff_lines_until`] with no stop flag, for tests.
-#[cfg(test)]
-pub(crate) fn diff_lines(left: &TextSide, right: &TextSide, options: LineKeyOptions) -> Vec<Op> {
-    diff_lines_until(left, right, options, &|| false)
-        .expect("nothing stops it")
-        .ops
-}
-
-pub(crate) fn diff_lines_within(
-    left: &TextSide,
-    right: &TextSide,
-    options: LineKeyOptions,
-    deadline: Duration,
-    stop: &dyn Fn() -> bool,
-) -> Result<LineDiff, Stopped> {
-    let ids = line_ids(left, right, options);
-    if stop() {
-        return Err(Stopped);
-    }
-    let LineDiff { ops, coarse } = diff_ids(&ids, deadline, stop)?;
-    drop(ids);
-    let ops = slide_until(ops, left, right, options, stop)?;
-    Ok(LineDiff { ops, coarse })
-}
 
 /// Diffs two token sequences (the inline word diff) under `deadline`.
 pub(crate) fn diff_tokens<T: Hash + Eq>(left: &[T], right: &[T], deadline: Duration) -> Vec<Op> {

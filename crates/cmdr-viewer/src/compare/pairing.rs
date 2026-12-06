@@ -172,7 +172,7 @@ pub(crate) fn pair_lines(left: &[&str], right: &[&str]) -> Vec<Option<u32>> {
     pair_lines_counted(left, right).0
 }
 
-/// [`pair_lines`], plus the work it did: characters read into features, alignment cells,
+/// `pair_lines`, plus the work it did: characters read into features, alignment cells,
 /// and bigram comparisons (an upper bound, counted from the features, not timed).
 fn pair_lines_counted(left: &[&str], right: &[&str]) -> (Vec<Option<u32>>, u64) {
     let left_features: Vec<Vec<u32>> = left.iter().map(|line| features(line)).collect();

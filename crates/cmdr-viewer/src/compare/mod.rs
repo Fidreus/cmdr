@@ -7,6 +7,7 @@
 //! - `open.rs`: one side's file, opened the way a text session opens it.
 //! - `text.rs`: a side read whole, decoded, and split into lines.
 //! - `diff.rs`: the line diff (the only file that names `similar`).
+//! - `line_diff.rs`: the pipeline: `diff.rs`, then `slider.rs`.
 //! - `slider.rs`: slides each ambiguous insert or delete to its natural boundary (git's
 //!   indent heuristic).
 //! - `layout.rs`: the diff as segments over each side's display rows and the aligned rows,
@@ -23,6 +24,7 @@ mod bytes;
 mod diff;
 mod inline;
 mod layout;
+mod line_diff;
 mod open;
 mod pairing;
 mod serve;

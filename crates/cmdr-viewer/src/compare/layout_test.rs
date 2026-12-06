@@ -6,8 +6,9 @@ use std::time::Duration;
 
 use proptest::prelude::*;
 
-use super::diff::{LineDiff, LineKeyOptions, diff_lines};
+use super::diff::{LineDiff, LineKeyOptions};
 use super::layout::{Diff, Layout};
+use super::line_diff::diff_lines;
 use super::serve::{MarksCache, Serve};
 use super::text::TextSide;
 use super::{

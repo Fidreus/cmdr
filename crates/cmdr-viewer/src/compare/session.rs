@@ -18,8 +18,9 @@ use crate::source::{OpenedFile, read_head};
 use crate::{Viewer, ViewerError};
 
 use super::bytes::{byte_verdict, differs_mask};
-use super::diff::{LineKeyOptions, diff_lines_until};
+use super::diff::LineKeyOptions;
 use super::layout::{Diff, Layout};
+use super::line_diff::diff_lines_until;
 use super::open::{OpenedSide, open_side};
 use super::serve::{MarksCache, Serve};
 use super::text::{ReadSide, TextSide, check_size, decode_pair, read_bytes};
