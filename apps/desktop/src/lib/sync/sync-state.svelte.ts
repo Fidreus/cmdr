@@ -60,7 +60,7 @@ import { joinPath } from '#lib/path/grammar.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { createSyncGrid, type SyncGrid } from './sync-grid.svelte'
 import { formatNameFilter, parseNameFilter } from './name-filter'
-import { problemText, refusalText } from './sync-labels'
+import { modeSwitchedText, problemText, refusalText } from './sync-labels'
 import type { SyncDialogRequest } from './sync-trigger.svelte'
 
 const log = getAppLogger('sync')
@@ -92,8 +92,11 @@ export const ALL_FILTERS: SyncShowFilters = {
 export type SyncPhase = 'opening' | 'walking' | 'comparing' | 'ready' | 'failed'
 export type SyncStep = 'grid' | 'review'
 
-/** What a row key asks for; the state turns it into each row's `PlanAction`. */
-export type RowActionKind = 'copyToRight' | 'copyToLeft' | 'delete' | 'skip' | 'reset' | 'reverse'
+/**
+ * What a row key asks for; the state turns it into each row's `PlanAction`. `cycle` is a click on
+ * a row's arrow (or C): the lead row's next choice (`SyncRow.choices`), which the selection takes too.
+ */
+export type RowActionKind = 'copyToRight' | 'copyToLeft' | 'delete' | 'skip' | 'reset' | 'reverse' | 'cycle'
 
 /** What an action did, for the dialog's announcement. */
 export interface RowActionOutcome {
@@ -103,6 +106,8 @@ export interface RowActionOutcome {
   action: PlanAction | null
   /** Why a row kept its action, worded; the first refusal when several were refused. */
   refusal: string | null
+  /** The mode a pick switched the session to (the backend's `modeChanged`), worded with the plan's counts. */
+  switched: string | null
 }
 
 export interface SyncStateInit {
@@ -130,7 +135,7 @@ const REVERSED: Partial<Record<PlanAction, PlanAction>> = {
 
 /** What a row key means for one row, or `null` where it means nothing there. */
 export function actionFor(
-  kind: Exclude<RowActionKind, 'reset' | 'skip'>,
+  kind: Exclude<RowActionKind, 'reset' | 'skip' | 'cycle'>,
   row: SyncRow,
   mode: SyncMode,
 ): PlanAction | null {
@@ -146,6 +151,47 @@ export function actionFor(
     case 'reverse':
       return REVERSED[row.action] ?? null
   }
+}
+
+/** How one row key goes out: its kind for every target row, and what the lead row settled. */
+interface LeadPlan {
+  kind: RowActionKind
+  /** Space on a skipped row (or a cycle back to the plan) puts the targets back to the plan. */
+  skipToReset: boolean
+  /** A cycle's action: the lead row's next choice. */
+  cycleTo: PlanAction | null
+}
+
+/** A row's refusal as the line above the list says it. */
+function wordedRefusal(error: SyncError): string {
+  return error.type === 'actionRefused' ? refusalText(error.refusal) : problemText(error)
+}
+
+/** Whether a row's page generation is the loop's: its page's, or the one a mode switch moved it to. */
+function sameComparison(row: number | undefined, page: number | undefined, send: number): boolean {
+  return row !== undefined && (row === page || row === send)
+}
+
+/** What sending one row key to its targets came to. */
+interface Sent {
+  outcome: RowActionOutcome
+  stale: boolean
+  switchedTo: SyncMode | null
+}
+
+/**
+ * What a row key means given its lead row (the clicked or cursor row), or `null` when it means
+ * nothing there. Space on a skipped row resets; a cycle takes the lead's next choice, and its
+ * plan's own action is a reset.
+ */
+function leadPlanOf(kind: RowActionKind, lead: SyncRow | undefined): LeadPlan | null {
+  if (kind !== 'cycle') {
+    return { kind, skipToReset: kind === 'skip' && lead?.action === 'skip' && lead.userChanged, cycleTo: null }
+  }
+  const next = lead?.choices[1]
+  if (lead === undefined || next === undefined) return null
+  if (next === lead.defaultAction) return { kind: 'reset', skipToReset: true, cycleTo: null }
+  return { kind, skipToReset: false, cycleTo: next }
 }
 
 export function createSyncState({ request, includeHiddenDefault, progressIntervalMs }: SyncStateInit) {
@@ -165,6 +211,8 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
   let phase = $state<SyncPhase>('opening')
   let failure = $state.raw<SyncError | null>(null)
   let notice = $state<string | null>(null)
+  /** What the last pick switched (the mode and the new plan's counts): not a problem, so not a `notice`. */
+  let modeNote = $state<string | null>(null)
   let walk = $state.raw<WalkTotals>({ left: null, right: null })
   let content = $state.raw<SyncContentProgress | null>(null)
   let counts = $state.raw<SyncCounts | null>(null)
@@ -287,6 +335,7 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     phase = 'opening'
     failure = null
     notice = null
+    modeNote = null
     walk = { left: null, right: null }
     counts = null
     review = null
@@ -341,6 +390,7 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
       return
     }
     notice = null
+    modeNote = null
     try {
       if (working) await syncCancel(id)
       phase = 'walking'
@@ -389,50 +439,70 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
   }
 
   /** One row's change, through the backend's rules, named by the comparison its id came from. */
-  async function actOn(row: SyncRow, kind: RowActionKind, skipToReset: boolean, id: string, generation: number) {
-    if (kind === 'reset' || (kind === 'skip' && skipToReset)) {
+  async function actOn(row: SyncRow, plan: LeadPlan, id: string, generation: number) {
+    const { kind } = plan
+    if (kind === 'reset' || (kind === 'skip' && plan.skipToReset)) {
       return { taken: row.userChanged ? await syncResetAction(id, generation, row.itemId) : null, action: null }
     }
-    const action = kind === 'skip' ? 'skip' : actionFor(kind, row, mode)
+    const action = kind === 'skip' ? 'skip' : kind === 'cycle' ? plan.cycleTo : actionFor(kind, row, mode)
     if (action === null || action === row.action) return { taken: null, action }
     return { taken: await syncSetAction(id, generation, row.itemId, action), action }
   }
 
-  async function act(kind: RowActionKind): Promise<RowActionOutcome> {
-    const outcome: RowActionOutcome = { applied: 0, action: null, refusal: null }
-    const id = sessionId
-    if (id === null || phase !== 'ready') return outcome
-    const indexes = grid.targetIndexes()
-    const cursorRow = await grid.ensureRow(grid.cursorIndex)
-    // Space on a skipped row puts it (and the selection with it) back to the plan.
-    const skipToReset = kind === 'skip' && cursorRow?.action === 'skip' && cursorRow.userChanged
-    // Every row of one action belongs to one comparison: a row from another (the rows were
-    // rebuilt under the loop) stops it, as the backend's stale answer does.
-    let generation: number | undefined
-    let stale = false
+  /**
+   * Sends `plan` to every row at `indexes`. Every row of one action belongs to one comparison: a
+   * row from another (the rows were rebuilt under the loop) stops it, as the backend's stale
+   * answer does. A pick that switched the mode bumped the generation itself (the ids still name
+   * the same pairs), so the rest go out under the new one.
+   */
+  async function sendAll(indexes: number[], plan: LeadPlan, id: string): Promise<Sent> {
+    const sent: Sent = {
+      outcome: { applied: 0, action: null, refusal: null, switched: null },
+      stale: false,
+      switchedTo: null,
+    }
+    // The generation the rows' page carried, and the one the next pick goes out under.
+    let page: number | undefined
+    let send: number | undefined
     for (const index of indexes) {
       const row = await grid.ensureRow(index)
+      const rowGeneration = row === undefined ? undefined : grid.generationOf(row.itemId)
       if (row === undefined) continue
-      const rowGeneration = grid.generationOf(row.itemId)
-      generation ??= rowGeneration
-      if (rowGeneration === undefined || rowGeneration !== generation) {
-        stale = true
+      page ??= rowGeneration
+      send ??= rowGeneration
+      if (send === undefined || !sameComparison(rowGeneration, page, send)) {
+        sent.stale = true
         break
       }
-      const { taken, action } = await actOn(row, kind, skipToReset, id, generation)
+      const { taken, action } = await actOn(row, plan, id, send)
       if (taken === null) continue
       if (taken.ok) {
-        outcome.applied++
-        outcome.action = action
-      } else if (taken.error.type === 'staleRows') {
-        stale = true
-        break
-      } else if (outcome.refusal === null) {
-        outcome.refusal =
-          taken.error.type === 'actionRefused' ? refusalText(taken.error.refusal) : problemText(taken.error)
+        sent.outcome.applied++
+        sent.outcome.action = action
+        send = taken.value.generation
+        if (taken.value.modeChanged) sent.switchedTo = taken.value.mode
+        continue
       }
+      sent.stale = taken.error.type === 'staleRows'
+      if (sent.stale) break
+      sent.outcome.refusal ??= wordedRefusal(taken.error)
     }
+    return sent
+  }
+
+  async function act(kind: RowActionKind, lead?: number): Promise<RowActionOutcome> {
+    const id = sessionId
+    if (id === null || phase !== 'ready') return { applied: 0, action: null, refusal: null, switched: null }
+    const indexes = grid.targetIndexes()
+    const plan = leadPlanOf(kind, await grid.ensureRow(lead ?? grid.cursorIndex))
+    if (plan === null) return { applied: 0, action: null, refusal: null, switched: null }
+    const { outcome, stale, switchedTo } = await sendAll(indexes, plan, id)
     if (disposed || id !== sessionId) return outcome
+    if (switchedTo !== null) {
+      // The backend switched (and keeps) the mode: the control follows, no re-plan from here.
+      mode = switchedTo
+      edited = true
+    }
     if (stale) {
       // The comparison was redone under the loop: show the rows as they are now, and say the
       // rest weren't changed.
@@ -443,10 +513,14 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
       return outcome
     }
     notice = outcome.refusal
-    if (outcome.applied > 0) {
-      edited = true
-      grid.invalidate()
-      await refreshReview()
+    modeNote = null
+    if (outcome.applied === 0) return outcome
+    edited = true
+    grid.invalidate()
+    await refreshReview()
+    if (switchedTo !== null && review !== null) {
+      outcome.switched = modeSwitchedText(switchedTo, review.summary)
+      modeNote = outcome.switched
     }
     return outcome
   }
@@ -556,6 +630,9 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     get notice() {
       return notice
     },
+    get modeNote() {
+      return modeNote
+    },
     get walk() {
       return walk
     },
@@ -589,6 +666,7 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     setMode(next: SyncMode) {
       if (next === mode) return
       mode = next
+      modeNote = null
       edited = true
       void applyOptions()
     },

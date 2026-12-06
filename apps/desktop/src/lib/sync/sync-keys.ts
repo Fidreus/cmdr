@@ -3,7 +3,7 @@
  * folders` (`#lib/commands/sources/synchronize-folders.ts`), read through `eventMatchesCommand`.
  * Pure: a key to what it asks for, and where it's heard.
  *
- * - `grid` keys act on rows, so only the list hears them: Space, ⌫, and R are a text field's own.
+ * - `grid` keys act on rows, so only the list hears them: Space, ⌫, R, and C are a text field's own.
  * - `dialog` keys work from anywhere in the dialog, a text field included (⌘R, ⌘1, F2, ⌘S, ⌘↩).
  * - `review` is Return on the review step (Start). On the list step Return stays the list's.
  */
@@ -14,7 +14,8 @@ import type { SyncShowFilters, SyncSide } from '#lib/tauri-commands/sync.js'
 import type { RowActionKind } from './sync-state.svelte'
 
 export type SyncKeyIntent =
-  | { kind: 'row'; action: RowActionKind }
+  /** A row key; `lead` is the row whose own choice it takes (a click on a selected row's arrow), else the cursor's. */
+  | { kind: 'row'; action: RowActionKind; lead?: number }
   | { kind: 'view'; side: SyncSide }
   | { kind: 'extend'; delta: -1 | 1 }
   | { kind: 'selectAll' }
@@ -51,6 +52,7 @@ export const SYNC_KEYS: readonly SyncKey[] = [
   { id: 'synchronizeFolders.skip', place: 'grid', intent: { kind: 'row', action: 'skip' } },
   { id: 'synchronizeFolders.resetAction', place: 'grid', intent: { kind: 'row', action: 'reset' } },
   { id: 'synchronizeFolders.reverse', place: 'grid', intent: { kind: 'row', action: 'reverse' } },
+  { id: 'synchronizeFolders.cycleAction', place: 'grid', intent: { kind: 'row', action: 'cycle' } },
   { id: 'synchronizeFolders.viewLeft', place: 'grid', intent: { kind: 'view', side: 'left' } },
   { id: 'synchronizeFolders.viewRight', place: 'grid', intent: { kind: 'view', side: 'right' } },
   { id: 'synchronizeFolders.extendUp', place: 'grid', intent: { kind: 'extend', delta: -1 } },

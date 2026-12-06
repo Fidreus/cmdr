@@ -169,6 +169,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'synchronizeFolders.skip': 'Skip or plan again',
   'synchronizeFolders.resetAction': 'Go back to the planned action',
   'synchronizeFolders.reverse': 'Reverse the direction',
+  'synchronizeFolders.cycleAction': 'Change the action',
   'synchronizeFolders.viewLeft': 'View the left file',
   'synchronizeFolders.viewRight': 'View the right file',
   'synchronizeFolders.extendUp': 'Select up',

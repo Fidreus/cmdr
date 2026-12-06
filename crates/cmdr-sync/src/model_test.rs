@@ -95,6 +95,7 @@ fn optional_ids_cost_no_extra_space() {
         left: Some(NodeId::ROOT),
         right: None,
         verdict: Verdict::LeftOnly,
+        time_order: None,
         default_action: PlanAction::CopyToRight,
         action: PlanAction::CopyToRight,
     };

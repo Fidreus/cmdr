@@ -4,7 +4,7 @@
  * names who started it and keeps Start blocked on a guard refusal, and closing ends the session.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { SyncReady, SyncReview, SyncRow } from '#lib/tauri-commands/sync.js'
+import type { SyncActionChanged, SyncReady, SyncReview, SyncRow } from '#lib/tauri-commands/sync.js'
 
 const { ipc } = vi.hoisted(() => ({
   ipc: {
@@ -72,8 +72,15 @@ function row(itemId: number, patch: Partial<SyncRow> = {}): SyncRow {
     defaultAction: 'copyToRight',
     userChanged: false,
     isUndecided: false,
+    choices: [patch.action ?? 'copyToRight', 'skip'],
+    undecidedReason: null,
     ...patch,
   }
+}
+
+/** `sync_set_action`'s answer: no switch unless asked. */
+function changedAnswer(patch: Partial<SyncActionChanged> = {}): SyncActionChanged {
+  return { changed: { from: 0, to: 1 }, totalRows: 3, generation: 4, mode: 'bothWays', modeChanged: false, ...patch }
 }
 
 const request: SyncDialogRequest = {
@@ -199,7 +206,7 @@ describe('createSyncState', () => {
   })
 
   it('sets a row key’s action on every selected row and refreshes the review', async () => {
-    ipc.syncSetAction.mockResolvedValue({ ok: true, value: { changed: { from: 0, to: 1 }, totalRows: 3 } })
+    ipc.syncSetAction.mockResolvedValue({ ok: true, value: changedAnswer() })
     const tool = make({ mode: 'bothWays' })
     await tool.open()
     tool.grid.setCursor(0)
@@ -209,9 +216,97 @@ describe('createSyncState', () => {
       ['s1', 4, 0, 'skip'],
       ['s1', 4, 1, 'skip'],
     ])
-    expect(outcome).toEqual({ applied: 2, action: 'skip', refusal: null })
+    expect(outcome).toEqual({ applied: 2, action: 'skip', refusal: null, switched: null })
     expect(ipc.syncSummary).toHaveBeenCalled()
     expect(tool.edited).toBe(true)
+  })
+
+  it('cycles the cursor row to its next choice, and the selection with a clicked row', async () => {
+    ipc.syncSetAction.mockResolvedValue({ ok: true, value: changedAnswer() })
+    const tool = make({ mode: 'bothWays' })
+    await tool.open()
+    tool.grid.setCursor(1)
+    expect(await tool.act('cycle')).toEqual({ applied: 1, action: 'skip', refusal: null, switched: null })
+    expect(ipc.syncSetAction.mock.calls).toEqual([['s1', 4, 1, 'skip']])
+
+    ipc.syncSetAction.mockClear()
+    tool.grid.setCursor(0)
+    tool.grid.extend(1)
+    tool.grid.extend(1)
+    // A click on row 2's arrow: every selected row takes row 2's next choice.
+    await tool.act('cycle', 2)
+    expect(ipc.syncSetAction.mock.calls).toEqual([
+      ['s1', 4, 0, 'skip'],
+      ['s1', 4, 1, 'skip'],
+      ['s1', 4, 2, 'skip'],
+    ])
+  })
+
+  it('cycles back to the plan as a reset', async () => {
+    ipc.syncGetRows.mockResolvedValue({
+      ok: true,
+      value: {
+        generation: 4,
+        totalRows: 1,
+        rows: [row(0, { action: 'skip', userChanged: true, choices: ['skip', 'copyToRight'] })],
+      },
+    })
+    ipc.syncResetAction.mockResolvedValue({ ok: true, value: changedAnswer() })
+    const tool = make({ mode: 'bothWays' })
+    await tool.open()
+    const outcome = await tool.act('cycle')
+    expect(ipc.syncResetAction).toHaveBeenCalledWith('s1', 4, 0)
+    expect(ipc.syncSetAction).not.toHaveBeenCalled()
+    expect(outcome.action).toBeNull()
+  })
+
+  it('follows a mode the backend switched to, sends the rest under its generation, and says so', async () => {
+    ipc.syncGetRows.mockResolvedValue({
+      ok: true,
+      value: {
+        generation: 4,
+        totalRows: 2,
+        rows: [0, 1].map((id) =>
+          row(id, { action: 'nothing', defaultAction: 'nothing', choices: ['nothing', 'copyToRight'] }),
+        ),
+      },
+    })
+    ipc.syncSetAction
+      .mockResolvedValueOnce({
+        ok: true,
+        value: changedAnswer({ generation: 5, mode: 'updateRight', modeChanged: true }),
+      })
+      .mockResolvedValueOnce({ ok: true, value: changedAnswer({ generation: 5, mode: 'updateRight' }) })
+    ipc.syncWaitReady.mockResolvedValue(ready(2))
+    const tool = make()
+    await tool.open()
+    expect(tool.mode).toBe('compareOnly')
+    tool.grid.selectAll()
+    const outcome = await tool.act('copyToRight')
+    expect(ipc.syncSetAction.mock.calls).toEqual([
+      ['s1', 4, 0, 'copyToRight'],
+      ['s1', 5, 1, 'copyToRight'],
+    ])
+    expect(tool.mode).toBe('updateRight')
+    expect(ipc.syncSetOptions).not.toHaveBeenCalled()
+    expect(outcome.switched).toBe('Switched to Update →. 2 files to copy.')
+    expect(tool.modeNote).toBe(outcome.switched)
+    expect(tool.notice).toBeNull()
+  })
+
+  it('words a switch that would undo the person’s own changes', async () => {
+    ipc.syncSetAction.mockResolvedValue({
+      ok: false,
+      error: {
+        type: 'actionRefused',
+        refusal: { type: 'modeConflictsWithYourChoices', mode: 'mirrorRight', action: 'copyToLeft' },
+      },
+    })
+    const tool = make({ mode: 'bothWays' })
+    await tool.open()
+    const outcome = await tool.act('delete')
+    expect(outcome.refusal).toBe('Mirror → can’t keep your copies to the left. Change those first.')
+    expect(tool.mode).toBe('bothWays')
   })
 
   it('words a refused action and keeps the row', async () => {
@@ -293,7 +388,7 @@ describe('createSyncState', () => {
   it('starts as the person, or as an edited agent proposal', async () => {
     const started = { operationId: 'op-1', partOperationIds: [], changedSinceComparison: 0, heldBack: 0 }
     ipc.syncStart.mockResolvedValue({ ok: true, value: started })
-    ipc.syncSetAction.mockResolvedValue({ ok: true, value: { changed: { from: 0, to: 1 }, totalRows: 3 } })
+    ipc.syncSetAction.mockResolvedValue({ ok: true, value: changedAnswer() })
     const person = make({ mode: 'mirrorRight' })
     await person.open()
     expect(await person.start()).toEqual(started)

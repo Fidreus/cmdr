@@ -329,6 +329,69 @@
   "@sync.refusal.notAChoice": {
     "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the mode doesn’t allow for that row. The row keeps its action."
   },
+  "sync.refusal.modeConflicts": "{mode} can’t keep {action, select, copyToLeft {your copies to the left} copyToRight {your copies to the right} deleteRight {your deletes on the right} deleteLeft {your deletes on the left} other {the rows you changed}}. Change those first.",
+  "@sync.refusal.modeConflicts": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action only another mode can do, and switching to that mode would undo rows they already changed. Nothing changes. {mode} is a mode’s name, like “Mirror →”.",
+    "placeholders": {
+      "mode": "the mode the action needs, already worded (e.g. Mirror →)"
+    }
+  },
+  "sync.modeSwitched": "Switched to {mode}. {copies, plural, =0 {Nothing to copy} one {{copiesText} file to copy} other {{copiesText} files to copy}}{deletes, plural, =0 {.} one {, {deletesText} to delete.} other {, {deletesText} to delete.}}",
+  "@sync.modeSwitched": {
+    "description": "Shown above the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, after the person picked an action the mode didn’t allow, so the dialog switched to the mode that allows it. It names the new mode and what the run would do now; the person still reviews it before anything starts.",
+    "placeholders": {
+      "mode": "the new mode’s name, already worded (e.g. Update →)",
+      "copiesText": "the count of files to copy, formatted (e.g. 1,204)",
+      "deletesText": "the count of files to delete, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.row.changeAction": "Change the action, now: {action}",
+  "@sync.row.changeAction": {
+    "description": "Screen-reader name of the arrow button on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match. Clicking it moves the row to the next action it can take. {action} is one of the sync.action.* phrases.",
+    "placeholders": {
+      "action": "the row’s action now, already worded"
+    }
+  },
+  "sync.row.clickToChange": "Click to change it",
+  "@sync.row.clickToChange": {
+    "description": "Second line of the tooltip on a row’s arrow in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: clicking the arrow moves the row to the next action it can take. The keyboard shortcut shows beside it."
+  },
+  "sync.row.clickToChoose": "Click to choose a direction",
+  "@sync.row.clickToChoose": {
+    "description": "Last line of the tooltip on a row’s question mark in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match: the comparison left the row for the person to decide, and clicking the arrow picks the next action. The keyboard shortcut shows beside it."
+  },
+  "sync.undecided.noClearWinner": "The files differ, and neither is clearly the one to keep",
+  "@sync.undecided.noClearWinner": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.rightIsNewer": "The right file is newer, so copying would replace it with an older one",
+  "@sync.undecided.rightIsNewer": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.notComparedYet": "Their contents haven’t been compared yet",
+  "@sync.undecided.notComparedYet": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.detailsMissing": "A date or size is missing, so Cmdr can’t tell which is newer",
+  "@sync.undecided.detailsMissing": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.kindsDiffer": "One side is a file and the other a folder, so Cmdr can’t tell which to keep",
+  "@sync.undecided.kindsDiffer": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.insideKindsDiffer": "The folder above is a file on the other side, so decide that row first",
+  "@sync.undecided.insideKindsDiffer": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.folderNotRead": "A folder here couldn’t be read, so Cmdr can’t see what’s in it",
+  "@sync.undecided.folderNotRead": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.contentUnreadable": "One of the files couldn’t be read to compare",
+  "@sync.undecided.contentUnreadable": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
   "sync.problem.volumeNotFound": "The {side, select, left {left} other {right}} folder’s drive isn’t connected anymore.",
   "@sync.problem.volumeNotFound": {
     "description": "Shown in place of the list in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match when one folder can’t be compared.",

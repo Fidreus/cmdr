@@ -14,7 +14,8 @@ in `routes/(main)/+page.svelte`.
 
 - **The backend decides, the dialog asks.** Verdicts, which rows show, folder open state, what each mode may do, and the
   guards are the session's. A row key sends `sync_set_action` per row and words the typed `ActionRefusal`; ❌ never
-  pre-filter actions by mode in TS.
+  pre-filter actions by mode in TS. What an arrow click cycles through is the row's `choices`, why it's `?` its
+  `undecidedReason`. A pick may switch the mode (`modeChanged`): the control follows, ❌ never re-sends it.
 - **Every key is a fixed registry command** in `Main window/Synchronize folders`, whose scope chain skips `Main window`
   (like the Search dialog's): ⌘R, ⌘U, ⌘1–⌘6, ⌘→ / ⌘← shadow the panes' keys while the modal is up. `grid` keys (Space,
   ⌫, R, F3…) only from the list, so a text field keeps its own. ❌ No raw key tests.

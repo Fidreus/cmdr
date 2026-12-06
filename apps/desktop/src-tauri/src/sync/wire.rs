@@ -3,7 +3,7 @@
 //! counts, guard outcomes) is `cmdr_sync`'s.
 
 use cmdr_sync::guards::GuardOutcome;
-use cmdr_sync::model::SyncSide;
+use cmdr_sync::model::{SyncMode, SyncSide};
 use cmdr_sync::plan::SyncSummary;
 use cmdr_sync::view::{SyncCounts, SyncRow, SyncRowRange};
 use serde::{Deserialize, Serialize};
@@ -105,7 +105,8 @@ pub struct SyncViewChanged {
 }
 
 /// What an action change touched: the visible rows to draw again (the row, its
-/// subtree, and any folder above it a copy pulled along).
+/// subtree, and any folder above it a copy pulled along; every row when the pick
+/// switched the mode), and the mode it left the session in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncActionChanged {
@@ -113,6 +114,14 @@ pub struct SyncActionChanged {
     pub changed: SyncRowRange,
     /// How many rows the grid shows (unchanged by an action; for the window's bounds).
     pub total_rows: u32,
+    /// The comparison's generation now: a mode switch re-plans every row and
+    /// bumps it, so the next row-taking command names this one.
+    pub generation: u32,
+    /// The session's mode now.
+    pub mode: SyncMode,
+    /// The pick needed a wider mode and the session switched to `mode`
+    /// (`cmdr_sync::plan::mode_for_action`), keeping every row the person changed.
+    pub mode_changed: bool,
 }
 
 /// A run the write engine took.

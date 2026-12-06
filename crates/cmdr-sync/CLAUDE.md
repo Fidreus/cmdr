@@ -23,7 +23,8 @@ an action per pair, check the plan, and keep saved profiles. Tauri-free. The run
   whole-folder delete, ever (a hidden file, a skipped child, or a new file would go with it). A COPY recurses only when
   `plan::acts_whole` says so. DETAILS § "Decisions".
 - **Every row change obeys `plan::allowed`** (the user's, a cascade's, a pulled folder's); `guards::check` refuses a
-  plan that doesn't (`ActionOutsideMode`).
+  plan that doesn't (`ActionOutsideMode`). A pick the mode can't take climbs the mode ladder (`mode_for_action`) only
+  when every row the person changed stays legal. DETAILS § "Picking across modes".
 - **Sized for 1M+ entries per side.** ❌ No `String` path or `FileEntry` per pair: a row is 16 bytes and names its
   parent row; a folder's children are one contiguous id run, so a folder is listed (`add_children`) exactly once.
   DETAILS § "Memory layout".

@@ -262,3 +262,42 @@ fn a_plan_holding_an_action_its_mode_never_takes_is_refused() {
         outcome.refusals
     );
 }
+
+#[test]
+fn a_forced_copy_over_a_newer_file_that_differs_by_content_counts_as_older_over_newer() {
+    // Content compare: different sizes are `Differs` whatever the times, and update
+    // leaves the newer right undecided.
+    let left = tree(vec![f("a", 1, 1)]);
+    let right = tree(vec![f("a", 2, 9_000)]);
+    let options = CompareOptions {
+        by: crate::model::CompareBy::Content,
+        ..CompareOptions::default()
+    };
+    let mut pairs = classify(&left, &right, &options);
+    plan(&mut pairs, SyncMode::UpdateRight);
+    let a = row_at(&pairs, &left, &right, "a");
+    assert_eq!(pairs.get(a).action, PlanAction::Undecided);
+
+    set_action(&mut pairs, SyncMode::UpdateRight, a, PlanAction::CopyToRight).unwrap();
+    let s3 = SideFacts {
+        dates_are_upload_times: true,
+        ..PLAIN
+    };
+    let outcome = check(
+        &pairs,
+        &left,
+        &right,
+        SyncMode::UpdateRight,
+        PLAIN,
+        s3,
+        GuardLimits::default(),
+    );
+    assert_eq!(
+        outcome.warnings,
+        [
+            SyncWarning::OlderOverwritesNewer { count: 1 },
+            SyncWarning::S3DatesAreUploadTimes { side: SyncSide::Right },
+        ],
+        "the times picked the default, so S3's dates matter"
+    );
+}

@@ -27,7 +27,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{ItemId, NodeId, NodeKind, PlanAction, SyncItem, SyncPairs, SyncTree, Verdict};
+use crate::model::{
+    ChildState, ItemId, NodeId, NodeKind, PlanAction, SyncItem, SyncMode, SyncPairs, SyncTree, Verdict,
+};
 
 /// Which rows the grid shows: Total Commander's show buttons. A row shows when its
 /// direction's button AND its presence's button are on.
@@ -102,6 +104,34 @@ pub struct SyncEntry {
     pub holds_unlisted: bool,
 }
 
+/// Why a row's arrow shows `?` (the plan left it to the person), or why the
+/// comparison couldn't see into an unknown row whatever its action. The dialog
+/// words it in the arrow's tooltip and the row's screen-reader words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum UndecidedReason {
+    /// The files differ and neither is clearly the one to keep: the same time
+    /// with another size or content, a comparison that doesn't read times, or
+    /// both ways, which never picks by content alone.
+    NoClearWinner,
+    /// Update: the right file is newer, so a copy would replace a newer file.
+    RightIsNewer,
+    /// Comparing by content, and these bytes haven't been read yet.
+    NotComparedYet,
+    /// A side lacks the date or size the comparison needs.
+    DetailsMissing,
+    /// A file on one side, a folder (or symlink) on the other, or a folder there
+    /// holding items the list doesn't show.
+    KindsDiffer,
+    /// Inside a folder whose other side is a file (or another kind): nothing can
+    /// land here until that's settled.
+    InsideKindsDiffer,
+    /// A folder here or above couldn't be read on one side.
+    FolderNotRead,
+    /// Comparing by content, and one of the files couldn't be read.
+    ContentUnreadable,
+}
+
 /// One row of the grid, everything the dialog draws for it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -132,6 +162,13 @@ pub struct SyncRow {
     pub user_changed: bool,
     /// The plan couldn't choose, and the run leaves it until the person does.
     pub is_undecided: bool,
+    /// What a click on the row's arrow cycles through, starting with `action`
+    /// (`plan::choices`): the next one is what the click picks. One entry means
+    /// there's nothing to pick.
+    pub choices: Vec<PlanAction>,
+    /// Why the plan left it undecided (`?`), or why an unknown row couldn't be
+    /// compared; `None` for any other row.
+    pub undecided_reason: Option<UndecidedReason>,
 }
 
 /// A run of visible rows, `from` up to but not including `to`: what changed and
@@ -288,6 +325,7 @@ impl SyncView {
         pairs: &SyncPairs,
         left: &SyncTree,
         right: &SyncTree,
+        mode: SyncMode,
         from: usize,
         count: usize,
     ) -> Vec<SyncRow> {
@@ -296,11 +334,11 @@ impl SyncView {
         self.visible[start..end]
             .iter()
             .filter_map(|&index| ItemId::from_index(index as usize))
-            .map(|id| self.row(pairs, left, right, id))
+            .map(|id| self.row(pairs, left, right, mode, id))
             .collect()
     }
 
-    fn row(&self, pairs: &SyncPairs, left: &SyncTree, right: &SyncTree, id: ItemId) -> SyncRow {
+    fn row(&self, pairs: &SyncPairs, left: &SyncTree, right: &SyncTree, mode: SyncMode, id: ItemId) -> SyncRow {
         let row = pairs.get(id);
         let left_entry = row.left.map(|node| entry(left, node));
         let right_entry = row.right.map(|node| entry(right, node));
@@ -330,6 +368,8 @@ impl SyncView {
             default_action: row.default_action,
             user_changed: row.action != row.default_action,
             is_undecided: row.action == PlanAction::Undecided,
+            choices: crate::plan::choices(pairs, mode, id),
+            undecided_reason: undecided_reason(pairs, left, right, mode, id),
         }
     }
 
@@ -381,6 +421,61 @@ fn entry(tree: &SyncTree, id: NodeId) -> SyncEntry {
         mtime: node.mtime,
         kind: node.kind,
         holds_unlisted: node.kind == NodeKind::Dir && tree.left_out(id),
+    }
+}
+
+/// Why row `id` is undecided, or unknown (see [`UndecidedReason`]). An unknown
+/// row answers for the topmost unknown row above it: its subtree is unknown
+/// because it is.
+fn undecided_reason(
+    pairs: &SyncPairs,
+    left: &SyncTree,
+    right: &SyncTree,
+    mode: SyncMode,
+    id: ItemId,
+) -> Option<UndecidedReason> {
+    let row = pairs.get(id);
+    if row.action != PlanAction::Undecided && row.verdict != Verdict::Unknown {
+        return None;
+    }
+    Some(match row.verdict {
+        Verdict::ContentPending => UndecidedReason::NotComparedYet,
+        Verdict::TypeConflict => UndecidedReason::KindsDiffer,
+        Verdict::Differs if mode == SyncMode::UpdateRight && row.time_order == Some(std::cmp::Ordering::Less) => {
+            UndecidedReason::RightIsNewer
+        }
+        Verdict::Differs => UndecidedReason::NoClearWinner,
+        Verdict::Unknown => {
+            let mut top = (id, row);
+            while let Some(parent) = top.1.parent
+                && pairs.get(parent).verdict == Verdict::Unknown
+            {
+                top = (parent, pairs.get(parent));
+            }
+            unknown_reason(top.1, left, right)
+        }
+        // A row a type conflict above passed its own `Undecided` down to.
+        _ => UndecidedReason::InsideKindsDiffer,
+    })
+}
+
+/// Why the comparison couldn't see into `row`, the top of an unknown run.
+fn unknown_reason(row: &SyncItem, left: &SyncTree, right: &SyncTree) -> UndecidedReason {
+    let unread = |tree: &SyncTree, node: Option<NodeId>| {
+        node.is_some_and(|n| tree.node(n).kind == NodeKind::Dir && tree.child_state(n) != ChildState::Read)
+    };
+    if unread(left, row.left) || unread(right, row.right) {
+        return UndecidedReason::FolderNotRead;
+    }
+    let (Some(l), Some(r)) = (row.left.map(|n| left.node(n)), row.right.map(|n| right.node(n))) else {
+        return UndecidedReason::FolderNotRead;
+    };
+    if l.kind != r.kind {
+        UndecidedReason::KindsDiffer
+    } else if [l, r].iter().any(|n| n.size.is_none() || n.mtime.is_none()) {
+        UndecidedReason::DetailsMissing
+    } else {
+        UndecidedReason::ContentUnreadable
     }
 }
 

@@ -12,7 +12,7 @@ adds between them.
    runs on and sends `SyncWalkProgress`.
 2. `sync_wait_ready` waits for the job and answers `SyncReady`: the grid's size and counts and the review.
 3. The grid (`sync_get_rows`, `sync_set_expanded`, `sync_set_filters`) and actions (`sync_set_action`,
-   `sync_reset_action`) work on the comparison in memory.
+   `sync_reset_action`) work on the comparison in memory. A pick the mode can't take switches the mode (below).
 4. `sync_set_options` re-walks, re-classifies, or re-plans (below); `sync_compare_contents` settles every
    `ContentPending` pair, sending `SyncContentProgress`.
 5. `sync_summary` is the confirmation (`SyncReview`); `sync_start` checks the guards again, binds the sources, and hands
@@ -37,6 +37,14 @@ adds between them.
   `sync_reset_action`, `sync_set_expanded`) names the generation its id came from. A stale one answers `StaleRows`,
   ❌ never acts on whatever row now has that index. The content pass keeps the generation: it settles verdicts in
   place, and ids keep naming the same pairs.
+- **A pick can switch the mode** (`session_action.rs`; the rule is `crates/cmdr-sync/DETAILS.md` § "Picking across
+  modes"). When `mode_for_action` names a wider mode, the session re-plans for it keeping every row the person changed
+  (`replan_keeping_changes`), runs `reserve_set_aside` and a view refresh as after any plan, takes the mode, bumps the
+  generation, and only then lands the pick. The answer carries the mode, `modeChanged`, the new generation, and every
+  visible row as the span to redraw. The review and its guards are untouched: Start still needs the review, which now
+  shows the new mode's plan. A refused switch changes nothing (`ModeConflictsWithYourChoices`).
+- **A window's rows carry their choices** (`SyncRow::choices`, what a click on the arrow cycles through); the session
+  makes a reserved row's (`.cmdr-sync`) its own action alone, since `set_action` refuses it.
 - **At most `MAX_SESSIONS` (four)**: the dialog is modal, so one is the norm; the spare cover a reopen while the last
   close is in flight. Opening past the cap closes the oldest and cancels its job. The main window's close ends all
   (`app_lifecycle.rs`).
@@ -122,7 +130,8 @@ both tools is `apps/desktop/src-tauri/src/tools/DETAILS.md` § "Adding a tool".
 
 ## Tests
 
-- `session_test`: sessions over real temp dirs: the grid and review, filters, actions and typed refusals, option
+- `session_test`: sessions over real temp dirs: the grid and review, filters, actions and typed refusals, a pick that
+  switches the mode (and one refused for the person's changes), option
   rework, stale row ids, overlapping roots, a start after the review changed, the content pass and its cancel,
   per-side open errors, the guards and both settings, walk progress, and close and eviction.
 - `run_test`: starts through the write engine on a real disk: a mirror, set-aside deletes, a skipped row, a target or

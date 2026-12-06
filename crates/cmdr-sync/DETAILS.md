@@ -32,10 +32,11 @@ A sync can hold two trees of 1M+ entries each, plus a row per pair, for as long 
   refused (`TreeBuildError::AlreadyListed`). Concurrent listings each land as one call, in any order, on one builder.
 - **Ids are a `NonZeroU32` holding the index plus one**, so `Option<NodeId>` and `Option<ItemId>` are four bytes and a
   tree caps at `u32::MAX` entries (refused as `TooLarge`, never wrapped).
-- **A pair row (`SyncItem`) is 16 bytes**: its parent row, its left and right node, the verdict, and both actions. Its
-  path isn't stored: its name is its node's, the folders above it are its parent rows', and each side's real spelling
-  comes from that side's tree, since a folded match pairs `Report` with `REPORT`. A `Vec<String>` per row would cost
-  more than the row and the node together.
+- **A pair row (`SyncItem`) is 16 bytes**: its parent row, its left and right node, the verdict, the times' order
+  (`time_order`, an `Option<Ordering>` in the byte the padding had), and both actions. Its path isn't stored: its name
+  is its node's, the folders above it are its parent rows', and each side's real spelling comes from that side's tree,
+  since a folded match pairs `Report` with `REPORT`. A `Vec<String>` per row would cost more than the row and the node
+  together.
 - **Rows are in depth-first pre-order**, so a folder's subtree is one contiguous run: a grid collapses a folder by
   skipping a run, and the run deletes or copies a whole one-sided folder at once.
 
@@ -127,11 +128,43 @@ checks it once more, so a plan that slipped past `set_action` never reaches the 
   delete and the left folder's rows copy; where the mode leaves the conflict (`Undecided`, `Skip`), its subtree takes
   that action, since nothing can land under a name the other side's entry holds. The run treats a replacement as ONE
   unit (`apps/desktop/src-tauri/src/sync/DETAILS.md` § "From plan to run").
+- **Update copies a pair that `Differs` only when the left isn't older** (`default_action` reads `time_order`): the left
+  newer, or the same time by the comparison's time rule (offset, tolerance, hour shift). A newer right, or no time to
+  tell (a side lacks one, or Size only, where the person said times don't count), stays `Undecided`; a copy the person
+  forces there counts as older over newer in the review (`SyncItem::target_is_newer`, which `summarize` and the guards'
+  warning share). By date and size a `Differs` is always the same time; by content it's whatever the times say, and the
+  content pass keeps them, since `time_order` is set at classification and `apply_content` only changes the verdict.
+  Both ways leaves a `Differs` undecided whatever the times; a mirror copies it.
+- **Decision/Why the times live on the row, not in the verdict or the plan**: `Differs { newer }` would be a wire break
+  for every place that reads a verdict as a word (filters, labels, ⇧F2), and a plan that reads the trees would need the
+  comparison's options too (the offset, the tolerance, and the hour shift are classify's rule). Classify already applies
+  that rule, so it records the answer in the byte `SyncItem` had spare: still 16 bytes, the wire unchanged.
 - **Unknown and pending rows never get a copy or delete by default**: `Skip` in a mirror, `Undecided` in the two-way
   modes. `apply_content` re-plans a settled row (keeping the user's change).
 - **The walk's own exclusions** (hidden entries, OS junk) never reach the tree; the folder that held one is marked
   `left_out`, so no copy of it is whole, a type conflict against it is `Unknown`, the grid says it holds more
   (`SyncEntry::holds_unlisted`), and a run keeps it (it's never empty).
+
+## Picking across modes
+
+`plan.rs`: a pick the current mode can't take switches the mode instead of refusing.
+
+- **The ladder**: compare-only, update →, both ways, mirror →, ranked by what a run may change (the right only, either
+  side, deletes). `mode_for_action` answers the least permissive mode above the current one whose `set_action` would
+  take the pick (its row rule and the folders a copy pulls): a copy → from compare-only is update, a copy ← is both
+  ways, a delete or a replacement is a mirror. Only a copy or a delete climbs; a skip is the current mode's. A pick
+  never goes down the ladder: that's the mode control's.
+- **A switch keeps every row the person changed** (`replan_keeping_changes`: the new mode's plan, then each change put
+  back), so it's refused (`ModeConflictsWithYourChoices`, naming the mode and the first changed action it can't keep)
+  when a change elsewhere is one the new mode never takes: a copy to the left on the way to a mirror. The picked row's
+  own change doesn't count; the pick replaces it. A proptest holds a switch to never make a changed row illegal.
+- **No mode takes it**: the current mode's refusal, or from compare-only (whose own only says "pick another mode") the
+  widest mode's.
+- **`choices`** is what a click on a row's arrow cycles through: the actions some reachable mode takes there, from the
+  row's own action, in a fixed order (the plan's word, →, ←, × right, skip), the default always in (picking it resets).
+  Narrower than `set_action` on purpose: an equal file offers nothing, an unknown or pending row a skip, and a delete
+  shows only where the left has no entry (what a mirror does). It doesn't ask whether a switch would drop the person's
+  changes (that reads every row, and a window asks for up to 500); that pick answers the refusal.
 
 ## Guards
 
@@ -152,8 +185,9 @@ The plan's checks, before the confirmation (each refusal and warning is document
   actually writes: a compare, or an update with nothing to copy, passes against a read-only target.
 - Warnings, in the confirmation's order: older copies overwriting newer ones (a copy onto a target the verdict calls
   newer), permanent deletes per side with no trash, folders either walk couldn't read, and S3's upload-time dates. The
-  S3 warning shows only when some pair was told apart by date (a `leftNewer` / `rightNewer` row), since `check` doesn't
-  take the options and a size-only or content comparison never produces one.
+  S3 warning shows only when some pair was told apart by date (a `leftNewer` / `rightNewer` row, or a `differs` one
+  whose times differ, since they pick update's default), as `check` doesn't take the options. Older over newer counts a
+  copy onto a target the verdict or the times call newer (§ "Planning a folder").
 
 The run's per-item check (the source and target as planned, just before each write) is the write engine's.
 
@@ -176,6 +210,12 @@ and rows and answers a window of `SyncRow`s at a time.
 - **A row's wire id is its index** (`SyncView::item` checks it), stable for the life of one classification; a
   re-classify builds a new view and the dialog drops its window. The app's session tags each comparison with a
   generation that every row-taking command names (`apps/desktop/src-tauri/src/sync/DETAILS.md` § "Sessions").
+- **A row answers what its arrow can do and why it's undecided**: `choices` (§ "Picking across modes") and
+  `undecided_reason`, set where the action is `Undecided` or the verdict `Unknown` (a mirror's skipped unknown row shows
+  a reason too). An unknown row answers for the topmost unknown row above it (a folder one side couldn't read, a type
+  conflict hiding entries, a missing date or size, a file the content pass couldn't read); a row under a type conflict
+  that passed its `Undecided` down says so. The rows the app reserves (`.cmdr-sync`) get their own action as their one
+  choice from the session.
 - Every folder starts open, as TC's flat list does; the grid closes what the person closes.
 - **Known limit**: siblings come in the walk's listing order (classify's), not sorted, so a disk that lists in `readdir`
   order shows that order; a sort would belong in the walk, before `add_children`.
@@ -250,6 +290,9 @@ a new item beyond those is argued here first.
   draw one. Its five wire types (`SyncShowFilters`, `SyncCounts`, `SyncEntry`, `SyncRow`, `SyncRowRange`), `SyncView`,
   and the ten methods the app's session calls (`new`, `refresh`, `set_filters`, `set_expanded`, `filters`, `counts`,
   `visible_count`, `item`, `span`, `rows`). The filter and count rules and the index stay private.
+- **Picking across modes adds four** (2026-12-06): `plan`'s `mode_for_action`, `replan_keeping_changes`, and `choices`,
+  which the app's session and the view call, and `view`'s `UndecidedReason` wire type. The ladder and the dry-run check
+  (`takes`) stay private.
 - **The host half adds six**: `walk_pair` and what it answers (`WalkProgress`, `WalkError`), and `compare_contents` with
   its input and events (`ContentPair`, `ContentEvent`). The walk takes `CompareOptions` rather than an options type of
   its own (it reads `subfolders` and `include_hidden`), and the one-pair comparison stays private: the dialog only ever

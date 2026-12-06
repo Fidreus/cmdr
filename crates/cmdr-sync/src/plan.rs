@@ -5,6 +5,9 @@
 //!
 //! - [`default_action`] / [`plan`]: the mode's choice per verdict, for every row.
 //! - [`set_action`]: a user's change, cascading to a folder's subtree.
+//! - [`mode_for_action`] / [`replan_keeping_changes`]: the mode a pick switches to
+//!   when the current one can't take it, and the re-plan that keeps the person's
+//!   changes. [`choices`]: what a row's arrow cycles through.
 //! - [`acts_whole`]: whether a folder row's copy covers the folder as one item.
 //! - [`summarize`]: the confirmation's groups.
 //!
@@ -29,21 +32,29 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::{ItemId, NodeId, NodeKind, PlanAction, SyncItem, SyncMode, SyncPairs, SyncSide, SyncTree, Verdict};
 
-/// The mode's choice for one verdict, before the user changes anything. An
-/// unknown or pending pair is never a guess: `Undecided` where the mode would act
-/// on it, `Skip` in a mirror (whose run leaves it).
-pub fn default_action(mode: SyncMode, verdict: Verdict) -> PlanAction {
+/// The mode's choice for one row, before the user changes anything: its verdict,
+/// and for update its times too. An unknown or pending pair is never a guess:
+/// `Undecided` where the mode would act on it, `Skip` in a mirror (whose run
+/// leaves it). Update copies a pair that `Differs` (by size or content) only when
+/// the left is newer or the times match (`SyncItem::time_order`): ❌ never an older
+/// file over a newer one by default. A newer right, or no time to tell, stays
+/// `Undecided` for the person.
+pub fn default_action(mode: SyncMode, row: &SyncItem) -> PlanAction {
     use PlanAction::{CopyToLeft, CopyToRight, DeleteRight, Nothing, Skip, Undecided};
     use Verdict::{ContentPending, Differs, Equal, LeftNewer, LeftOnly, RightNewer, RightOnly, TypeConflict, Unknown};
-    match (mode, verdict) {
+    match (mode, row.verdict) {
         (SyncMode::CompareOnly, _) | (_, Equal) => Nothing,
         (SyncMode::BothWays, LeftOnly | LeftNewer) => CopyToRight,
         (SyncMode::BothWays, RightOnly | RightNewer) => CopyToLeft,
         (SyncMode::BothWays, Differs | TypeConflict | Unknown | ContentPending) => Undecided,
         (SyncMode::UpdateRight, LeftOnly | LeftNewer) => CopyToRight,
+        (SyncMode::UpdateRight, Differs) => match row.time_order {
+            Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal) => CopyToRight,
+            Some(std::cmp::Ordering::Less) | None => Undecided,
+        },
         (SyncMode::UpdateRight, RightOnly) => Nothing,
         (SyncMode::UpdateRight, RightNewer) => Skip,
-        (SyncMode::UpdateRight, Differs | TypeConflict | Unknown | ContentPending) => Undecided,
+        (SyncMode::UpdateRight, TypeConflict | Unknown | ContentPending) => Undecided,
         (SyncMode::MirrorRight, LeftOnly | LeftNewer | RightNewer | Differs | TypeConflict) => CopyToRight,
         (SyncMode::MirrorRight, RightOnly) => DeleteRight,
         (SyncMode::MirrorRight, Unknown) => Skip,
@@ -68,7 +79,7 @@ pub fn plan(pairs: &mut SyncPairs, mode: SyncMode) {
                     .then_some(parent_row.default_action)
             })
         });
-        let action = from_parent.unwrap_or_else(|| default_action(mode, row.verdict));
+        let action = from_parent.unwrap_or_else(|| default_action(mode, &row));
         inherited.push(from_parent);
         let row = pairs.get_mut(id);
         row.default_action = action;
@@ -101,6 +112,14 @@ pub enum ActionRefusal {
     /// `Nothing` and `Undecided` are the plan's words, not choices; setting a row
     /// back to its `default_action` is always taken.
     NotAChoice,
+    /// The pick needs `mode`, and switching to it would drop a change the person
+    /// made: a row of theirs carries `action`, which `mode` never takes.
+    ModeConflictsWithYourChoices {
+        /// The mode the pick needs.
+        mode: SyncMode,
+        /// The first changed row's action that `mode` can't keep.
+        action: PlanAction,
+    },
 }
 
 /// A user's change to one row. Setting a row's own `default_action` resets it and
@@ -226,6 +245,166 @@ pub(crate) fn allowed(mode: SyncMode, row: &SyncItem, action: PlanAction) -> Res
             Ok(())
         }
     }
+}
+
+// ── Picking across modes ─────────────────────────────────────────────
+
+/// The modes a pick may switch to from `current`, least permissive first. The
+/// ladder ranks what a run may change: compare-only nothing, update the right,
+/// both ways either side, a mirror deletes. A pick only ever climbs it; going
+/// down is the mode control's.
+fn wider_modes(current: SyncMode) -> &'static [SyncMode] {
+    match current {
+        SyncMode::CompareOnly => &[SyncMode::UpdateRight, SyncMode::BothWays, SyncMode::MirrorRight],
+        SyncMode::UpdateRight => &[SyncMode::BothWays, SyncMode::MirrorRight],
+        SyncMode::BothWays => &[SyncMode::MirrorRight],
+        SyncMode::MirrorRight => &[],
+    }
+}
+
+/// Whether [`set_action`] in `mode` takes `action` on `item`, changing nothing:
+/// the row's own rule and the folders a copy would pull.
+fn takes(pairs: &SyncPairs, mode: SyncMode, item: ItemId, action: PlanAction) -> Result<(), ActionRefusal> {
+    let row = pairs.get(item);
+    check(mode, row, action)?;
+    if is_copy(action) && action != row.default_action {
+        ancestors_to_pull(pairs, mode, item, action)?;
+    }
+    Ok(())
+}
+
+fn writes(action: PlanAction) -> bool {
+    matches!(
+        action,
+        PlanAction::CopyToRight | PlanAction::CopyToLeft | PlanAction::DeleteLeft | PlanAction::DeleteRight
+    )
+}
+
+/// The mode a person's pick of `action` on `item` needs: `None` when `current`
+/// takes it, else the least permissive wider mode that does (compare-only to
+/// update for a copy to the right, to both ways for a copy to the left, to a
+/// mirror for a delete or a replacement). Only a copy or a delete switches; a skip
+/// is the current mode's to take or refuse.
+///
+/// A switch keeps every row the person changed (`replan_keeping_changes`), so it's
+/// refused (`ModeConflictsWithYourChoices`) when one of them, `item` aside (the
+/// pick replaces its action), carries an action the new mode never takes. When no
+/// mode takes the pick, the refusal is the current mode's, or in compare-only
+/// (whose own says only "pick another mode") the widest mode's.
+pub fn mode_for_action(
+    pairs: &SyncPairs,
+    current: SyncMode,
+    item: ItemId,
+    action: PlanAction,
+) -> Result<Option<SyncMode>, ActionRefusal> {
+    let refusal = match takes(pairs, current, item, action) {
+        Ok(()) => return Ok(None),
+        Err(refusal) => refusal,
+    };
+    if !writes(action) {
+        return Err(refusal);
+    }
+    let mut widest = refusal;
+    for &mode in wider_modes(current) {
+        match takes(pairs, mode, item, action) {
+            Ok(()) => {
+                let dropped = pairs.iter().find(|&(id, row)| {
+                    id != item && row.action != row.default_action && allowed(mode, row, row.action).is_err()
+                });
+                return match dropped {
+                    Some((_, row)) => Err(ActionRefusal::ModeConflictsWithYourChoices {
+                        mode,
+                        action: row.action,
+                    }),
+                    None => Ok(Some(mode)),
+                };
+            }
+            Err(refusal) => widest = refusal,
+        }
+    }
+    Err(if current == SyncMode::CompareOnly {
+        widest
+    } else {
+        refusal
+    })
+}
+
+/// Plans `pairs` for `mode` (as [`plan`]) and puts back every row the person
+/// changed whose action `mode` takes: what a switch from [`mode_for_action`] does
+/// before the pick lands. A change `mode` never takes falls back to its plan,
+/// which `mode_for_action` refuses a switch over, so it never happens there.
+pub fn replan_keeping_changes(pairs: &mut SyncPairs, mode: SyncMode) {
+    let changed: Vec<(ItemId, PlanAction)> = pairs
+        .iter()
+        .filter(|(_, row)| row.action != row.default_action)
+        .map(|(id, row)| (id, row.action))
+        .collect();
+    plan(pairs, mode);
+    for (id, action) in changed {
+        let row = pairs.get_mut(id);
+        if allowed(mode, row, action).is_ok() {
+            row.action = action;
+        }
+    }
+}
+
+/// What a click on `item`'s arrow cycles through: the actions a person may pick
+/// there in `mode` or any mode a pick switches to, starting from the row's own
+/// action, then in the order: the plan's own word (nothing, not decided), copy to
+/// the right, copy to the left, delete on the right, skip. Its default is always
+/// in (picking it resets the row).
+///
+/// Narrower than what [`set_action`] takes, on purpose: an equal file offers
+/// nothing, an unknown or pending row only a skip, and a delete only where the
+/// left has no entry (what a mirror would do); the keys still reach the rest.
+/// Whether a switch would drop the person's changes isn't asked here (it reads
+/// every row); that pick answers `ModeConflictsWithYourChoices`.
+pub fn choices(pairs: &SyncPairs, mode: SyncMode, item: ItemId) -> Vec<PlanAction> {
+    let row = pairs.get(item);
+    let offered: &[PlanAction] = match row.verdict {
+        Verdict::Equal if !has_rows_under(pairs, item) => &[],
+        Verdict::Unknown | Verdict::ContentPending => &[PlanAction::Skip],
+        _ => &[
+            PlanAction::CopyToRight,
+            PlanAction::CopyToLeft,
+            PlanAction::DeleteRight,
+            PlanAction::Skip,
+        ],
+    };
+    let reachable = |action: PlanAction| {
+        takes(pairs, mode, item, action).is_ok()
+            || (writes(action) && wider_modes(mode).iter().any(|&m| takes(pairs, m, item, action).is_ok()))
+    };
+    let mut out = Vec::with_capacity(5);
+    if matches!(row.default_action, PlanAction::Nothing | PlanAction::Undecided) {
+        out.push(row.default_action);
+    }
+    for action in [
+        PlanAction::CopyToRight,
+        PlanAction::CopyToLeft,
+        PlanAction::DeleteRight,
+        PlanAction::Skip,
+    ] {
+        let fits = offered.contains(&action) && !(action == PlanAction::DeleteRight && row.left.is_some());
+        if action == row.default_action || (fits && reachable(action)) {
+            out.push(action);
+        }
+    }
+    let at = match out.iter().position(|&a| a == row.action) {
+        Some(at) => at,
+        None => {
+            out.insert(0, row.action);
+            0
+        }
+    };
+    out.rotate_left(at);
+    out
+}
+
+/// Whether a row sits under `item` (a folder with entries listed).
+fn has_rows_under(pairs: &SyncPairs, item: ItemId) -> bool {
+    ItemId::from_index(item.index() + 1)
+        .is_some_and(|next| next.index() < pairs.item_count() && pairs.get(next).parent == Some(item))
 }
 
 /// Where a cascading copy stands at a row.
@@ -428,8 +607,9 @@ pub struct SummaryGroup {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncSummary {
-    /// Copies that replace a NEWER target (the verdict said the target was
-    /// newer). Shown first.
+    /// Copies that replace a NEWER target (the verdict or, for a pair that
+    /// differs by size or content, the times said the target was newer). Shown
+    /// first.
     pub older_overwrites_newer: SummaryGroup,
     /// Copies that replace a target that isn't newer, or one of another kind.
     pub overwrites: SummaryGroup,
@@ -471,10 +651,7 @@ pub fn summarize(
             }
             PlanAction::CopyToRight | PlanAction::CopyToLeft => {
                 let (from, to) = copy_sides(row.action);
-                let target_newer = matches!(
-                    (to, row.verdict),
-                    (SyncSide::Right, Verdict::RightNewer) | (SyncSide::Left, Verdict::LeftNewer)
-                );
+                let target_newer = row.target_is_newer(to);
                 let group = match (node(to).is_some(), target_newer, to) {
                     (true, true, _) => &mut summary.older_overwrites_newer,
                     (true, false, _) => &mut summary.overwrites,

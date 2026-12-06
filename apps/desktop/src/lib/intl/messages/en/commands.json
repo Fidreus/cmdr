@@ -932,6 +932,10 @@
   "@commands.synchronizeFoldersReverse.label": {
     "description": "Row in the Keyboard shortcuts list: what R does while the Synchronize folders dialog (Cmd+S) is open, which compares two folders in a list with one row per file. It flips a row’s copy to go the other way (left to right becomes right to left). Read-only (the key can't be rebound)."
   },
+  "commands.synchronizeFoldersCycleAction.label": "Change the action",
+  "@commands.synchronizeFoldersCycleAction.label": {
+    "description": "Row in the Keyboard shortcuts list: what C does while the Synchronize folders dialog (Cmd+S) is open, which compares two folders in a list with one row per file. It moves the selected rows to the next action they can take (copy to the right, copy to the left, delete, skip), as a click on a row’s arrow does. Read-only (the key can't be rebound)."
+  },
   "commands.synchronizeFoldersViewLeft.label": "View the left file",
   "@commands.synchronizeFoldersViewLeft.label": {
     "description": "Row in the Keyboard shortcuts list: what F3 does while the Synchronize folders dialog (Cmd+S) is open, which compares two folders in a list with one row per file. It opens the left side’s file of the current row in the file viewer. Read-only (the key can't be rebound)."

@@ -273,14 +273,17 @@ impl Tally {
             dated: false,
         };
         for (_, row) in pairs.iter() {
-            tally.dated |= matches!(row.verdict, Verdict::LeftNewer | Verdict::RightNewer);
+            // Told apart by date: a newer side, or a differing pair whose times
+            // picked update's default (`plan::default_action`).
+            tally.dated |= matches!(row.verdict, Verdict::LeftNewer | Verdict::RightNewer)
+                || (row.verdict == Verdict::Differs && row.time_order.is_some_and(|order| order.is_ne()));
             let (side, removes) = match row.action {
                 PlanAction::CopyToRight => {
-                    tally.older_overwrites_newer += u64::from(row.verdict == Verdict::RightNewer);
+                    tally.older_overwrites_newer += u64::from(row.target_is_newer(SyncSide::Right));
                     (SyncSide::Right, row.verdict == Verdict::TypeConflict)
                 }
                 PlanAction::CopyToLeft => {
-                    tally.older_overwrites_newer += u64::from(row.verdict == Verdict::LeftNewer);
+                    tally.older_overwrites_newer += u64::from(row.target_is_newer(SyncSide::Left));
                     (SyncSide::Left, row.verdict == Verdict::TypeConflict)
                 }
                 PlanAction::DeleteLeft => (SyncSide::Left, true),

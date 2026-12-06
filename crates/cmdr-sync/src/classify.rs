@@ -28,6 +28,7 @@
 //!   subtree. Subfolders off compares the roots' files only: folders are left out.
 
 use std::borrow::Cow;
+use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use cmdr_fs::entry::is_hidden_by_name;
@@ -156,19 +157,33 @@ fn by_size(left: &SyncNode, right: &SyncNode, same: Verdict) -> Verdict {
 }
 
 fn by_date_and_size(left: &SyncNode, right: &SyncNode, options: &CompareOptions) -> Verdict {
-    let (Some(l), Some(r)) = (left.mtime, right.mtime) else {
-        return Verdict::Unknown;
-    };
+    match time_order(left, right, options) {
+        None => Verdict::Unknown,
+        Some(Ordering::Equal) => by_size(left, right, Verdict::Equal),
+        Some(Ordering::Greater) => Verdict::LeftNewer,
+        Some(Ordering::Less) => Verdict::RightNewer,
+    }
+}
+
+/// How the left time compares to the right one by `options`' time rule: the right
+/// shifted by `time_offset_secs`, then within `tolerance_secs` (or, with
+/// `ignore_hour_shift`, an hour ± it) the same. `None` when either lacks a time.
+fn time_order(left: &SyncNode, right: &SyncNode, options: &CompareOptions) -> Option<Ordering> {
+    let (l, r) = (left.mtime?, right.mtime?);
     let gap = i128::from(l) - (i128::from(r) + i128::from(options.time_offset_secs));
     let tolerance = i128::from(options.tolerance_secs);
     let same_time = gap.abs() <= tolerance || (options.ignore_hour_shift && (gap.abs() - HOUR_SECS).abs() <= tolerance);
-    if same_time {
-        by_size(left, right, Verdict::Equal)
-    } else if gap > 0 {
-        Verdict::LeftNewer
-    } else {
-        Verdict::RightNewer
-    }
+    Some(if same_time { Ordering::Equal } else { gap.cmp(&0) })
+}
+
+/// A row's [`SyncItem::time_order`]: two entries of one kind that isn't a folder,
+/// compared by a rule that reads times.
+fn row_time_order(left: Option<&SyncNode>, right: Option<&SyncNode>, options: &CompareOptions) -> Option<Ordering> {
+    let (left, right) = (left?, right?);
+    let files = left.kind == right.kind && left.kind != NodeKind::Dir;
+    (files && options.by != CompareBy::SizeOnly)
+        .then(|| time_order(left, right, options))
+        .flatten()
 }
 
 // ── The name filter ──────────────────────────────────────────────────
@@ -394,6 +409,7 @@ impl Classifier<'_> {
             left: l,
             right: r,
             verdict,
+            time_order: row_time_order(left_node, right_node, self.options),
             default_action: PlanAction::Nothing,
             action: PlanAction::Nothing,
         };
@@ -451,7 +467,7 @@ pub fn apply_content(pairs: &mut SyncPairs, mode: SyncMode, item: ItemId, outcom
         ContentOutcome::Unreadable(_) => Verdict::Unknown,
     };
     let untouched = row.action == row.default_action;
-    row.default_action = default_action(mode, row.verdict);
+    row.default_action = default_action(mode, row);
     if untouched {
         row.action = row.default_action;
     }

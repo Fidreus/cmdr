@@ -56,6 +56,13 @@ export const synchronizeFoldersCommands: CommandSource[] = [
     shortcuts: sameOnAll('R'),
   }),
   dialogKey({
+    // What a click on a row's arrow does: the next action the row can take. C for "change";
+    // Space stays Skip.
+    id: 'synchronizeFolders.cycleAction',
+    nameKey: 'commands.synchronizeFoldersCycleAction.label',
+    shortcuts: sameOnAll('C'),
+  }),
+  dialogKey({
     // F3 views, as in the panes; ⇧ picks the other side.
     id: 'synchronizeFolders.viewLeft',
     nameKey: 'commands.synchronizeFoldersViewLeft.label',

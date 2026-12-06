@@ -35,6 +35,8 @@ mod model_test;
 #[cfg(test)]
 mod plan_proptest;
 #[cfg(test)]
+mod plan_switch_test;
+#[cfg(test)]
 mod plan_test;
 #[cfg(test)]
 mod profiles_test;

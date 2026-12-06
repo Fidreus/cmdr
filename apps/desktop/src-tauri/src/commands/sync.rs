@@ -101,8 +101,10 @@ pub async fn sync_set_filters(session_id: String, filters: SyncShowFilters) -> R
 }
 
 /// The person's action for a row of comparison `generation`, cascading to a
-/// folder's subtree. Answers the visible rows to draw again, `actionRefused` with
-/// the plan's typed reason, or `staleRows` when the rows were rebuilt since.
+/// folder's subtree. One the mode can't take switches to the least permissive
+/// mode that can (`modeChanged`, a new generation). Answers the visible rows to
+/// draw again, `actionRefused` with the plan's typed reason, or `staleRows` when
+/// the rows were rebuilt since.
 #[tauri::command]
 #[specta::specta]
 pub async fn sync_set_action(

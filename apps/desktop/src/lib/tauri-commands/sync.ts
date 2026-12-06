@@ -41,6 +41,7 @@ import {
   type SyncViewChanged,
   type SyncWalkProgress,
   type SyncWarning,
+  type UndecidedReason,
   type Verdict,
 } from '#lib/ipc/bindings.js'
 import { forwardIpc, listenEvent } from './ipc-types'
@@ -81,6 +82,7 @@ export type {
   SyncViewChanged,
   SyncWalkProgress,
   SyncWarning,
+  UndecidedReason,
   Verdict,
 }
 

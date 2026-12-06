@@ -8,6 +8,7 @@
 //! and a pair row names its parent row instead of carrying a path. Layout and why:
 //! `DETAILS.md` § "Memory layout".
 
+use std::cmp::Ordering;
 use std::num::NonZeroU32;
 
 use serde::{Deserialize, Serialize};
@@ -500,10 +501,29 @@ pub struct SyncItem {
     pub right: Option<NodeId>,
     /// What the pair is.
     pub verdict: Verdict,
+    /// How the left file's time compares to the right's, by the comparison's
+    /// time rule (the offset, the tolerance, and the hour shift): `Greater` is
+    /// left newer, `Equal` the same time. `None` for anything but two files (or
+    /// two symlinks) that both carry a time, and when comparing by size only (the
+    /// person said times don't count). Read where a verdict alone doesn't say
+    /// which side is newer: update's default for a pair that `Differs`, and the
+    /// review's older-over-newer group (`DETAILS.md` § "Planning a folder").
+    pub time_order: Option<Ordering>,
     /// What the plan chose for it.
     pub default_action: PlanAction,
     /// What the run will do: `default_action` until the user changes it.
     pub action: PlanAction,
+}
+
+impl SyncItem {
+    /// Whether a copy onto `to` replaces a newer entry there: the verdict names
+    /// `to` newer, or the times do (a pair that `Differs` by size or content).
+    pub(crate) fn target_is_newer(&self, to: SyncSide) -> bool {
+        match to {
+            SyncSide::Right => self.verdict == Verdict::RightNewer || self.time_order == Some(Ordering::Less),
+            SyncSide::Left => self.verdict == Verdict::LeftNewer || self.time_order == Some(Ordering::Greater),
+        }
+    }
 }
 
 /// The pair rows of one comparison, in depth-first pre-order: a folder row comes

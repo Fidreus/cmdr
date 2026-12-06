@@ -72,6 +72,65 @@ describe('SyncGrid a11y', () => {
     expect(target.querySelectorAll('[role="row"][aria-level]').length).toBe(ROWS.length)
     // The conflict and the unlisted items are said in words, never by color alone.
     expect(grid?.textContent).toContain('holds items the list doesn’t show')
+    // Why the conflict is undecided, in the row's words too.
+    expect(grid?.textContent).toContain('One side is a file and the other a folder, so Cmdr can’t tell which to keep')
+    // Each arrow with something to pick is a button that names it.
+    const arrows = [...target.querySelectorAll<HTMLButtonElement>('button.action')]
+    expect(arrows.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Change the action, now: Copy to the right',
+      'Change the action, now: Delete on the right',
+      'Change the action, now: Not decided',
+      'Change the action, now: Skip',
+    ])
+    expect(arrows.every((b) => b.tabIndex === -1)).toBe(true)
     await expectNoA11yViolations(target)
+  })
+
+  it('an undecided arrow’s tooltip says why and what a click does', async () => {
+    const tool = createSyncState({ request: REQUEST, includeHiddenDefault: false, progressIntervalMs: () => 200 })
+    await tool.open()
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const component = mount(SyncGrid, { target, props: { tool, onIntent: vi.fn() } })
+    cleanup = () => {
+      void unmount(component)
+      tool.dispose()
+    }
+    await settle()
+    vi.useFakeTimers()
+    const undecided = [...target.querySelectorAll<HTMLButtonElement>('button.action')][2]
+    undecided.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    vi.advanceTimersByTime(500)
+    const tip = document.body.querySelector('[role="tooltip"]')
+    expect(tip?.textContent).toContain(
+      'Not decided\nOne side is a file and the other a folder, so Cmdr can’t tell which to keep\nClick to choose a direction',
+    )
+    vi.useRealTimers()
+  })
+
+  it('a click on an arrow asks for the row’s next choice from that row', async () => {
+    const tool = createSyncState({ request: REQUEST, includeHiddenDefault: false, progressIntervalMs: () => 200 })
+    await tool.open()
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const onIntent = vi.fn()
+    const component = mount(SyncGrid, { target, props: { tool, onIntent } })
+    cleanup = () => {
+      void unmount(component)
+      tool.dispose()
+    }
+    await settle()
+    const arrows = [...target.querySelectorAll<HTMLButtonElement>('button.action')]
+    arrows[1].click()
+    expect(onIntent).toHaveBeenLastCalledWith({ kind: 'row', action: 'cycle' })
+    expect(tool.grid.cursorIndex).toBe(2)
+
+    // On a selected row, the selection stays and the clicked row leads.
+    tool.grid.setCursor(1)
+    tool.grid.extend(1)
+    await settle()
+    arrows[0].click()
+    expect(onIntent).toHaveBeenLastCalledWith({ kind: 'row', action: 'cycle', lead: 1 })
+    expect(tool.grid.targetIndexes()).toEqual([1, 2])
   })
 })

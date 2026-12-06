@@ -5,8 +5,10 @@ import {
   actionWords,
   guardText,
   isSideProblem,
+  modeSwitchedText,
   problemText,
   refusalText,
+  undecidedText,
   verdictWords,
   warningText,
   winningSide,
@@ -71,5 +73,40 @@ describe('words', () => {
     ]) {
       expect(text.toLowerCase()).not.toMatch(/error|failed/)
     }
+  })
+})
+
+describe('picking across modes', () => {
+  const group = (files: number) => ({ files, folders: 0, bytes: 0 })
+  const summary = (copies: number, deletes: number) => ({
+    olderOverwritesNewer: group(0),
+    overwrites: group(1),
+    copiesToRight: group(copies - 1),
+    copiesToLeft: group(0),
+    trashLeft: group(0),
+    trashRight: group(deletes),
+    permanentLeft: group(0),
+    permanentRight: group(0),
+    undecided: 0,
+  })
+
+  it('says which mode a pick switched to and what the run would do now', () => {
+    expect(modeSwitchedText('updateRight', summary(12, 0))).toBe('Switched to Update →. 12 files to copy.')
+    expect(modeSwitchedText('mirrorRight', summary(1_204, 3))).toBe(
+      'Switched to Mirror →. 1,204 files to copy, 3 to delete.',
+    )
+    expect(modeSwitchedText('bothWays', summary(1, 0))).toBe('Switched to Both ways. 1 file to copy.')
+  })
+
+  it('words a switch the person’s own changes stand in the way of', () => {
+    expect(refusalText({ type: 'modeConflictsWithYourChoices', mode: 'mirrorRight', action: 'copyToLeft' })).toBe(
+      'Mirror → can’t keep your copies to the left. Change those first.',
+    )
+  })
+
+  it('says why a row is undecided', () => {
+    expect(undecidedText('rightIsNewer')).toBe('The right file is newer, so copying would replace it with an older one')
+    expect(undecidedText('notComparedYet')).toBe('Their contents haven’t been compared yet')
+    expect(undecidedText('folderNotRead')).toBe('A folder here couldn’t be read, so Cmdr can’t see what’s in it')
   })
 })

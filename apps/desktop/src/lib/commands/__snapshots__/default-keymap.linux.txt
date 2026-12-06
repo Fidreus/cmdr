@@ -154,6 +154,7 @@ synchronizeFolders.delete	F8, Delete
 synchronizeFolders.skip	Space
 synchronizeFolders.resetAction	Backspace
 synchronizeFolders.reverse	R
+synchronizeFolders.cycleAction	C
 synchronizeFolders.viewLeft	F3
 synchronizeFolders.viewRight	Shift+F3
 synchronizeFolders.extendUp	Shift+↑

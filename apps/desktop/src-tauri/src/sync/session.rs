@@ -22,8 +22,8 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::rt::Runtime;
 use cmdr_sync::classify::{apply_content, classify};
 use cmdr_sync::content::{ContentEvent, ContentPair, compare_contents};
-use cmdr_sync::model::{CompareOptions, ItemId, NodeId, PlanAction, SyncMode, SyncPairs, SyncSide, SyncTree, Verdict};
-use cmdr_sync::plan::{plan, set_action};
+use cmdr_sync::model::{CompareOptions, NodeId, PlanAction, SyncMode, SyncPairs, SyncSide, SyncTree, Verdict};
+use cmdr_sync::plan::plan;
 use cmdr_sync::profiles::SyncLocation;
 use cmdr_sync::view::{SyncShowFilters, SyncView};
 use cmdr_sync::walk::WalkProgress;
@@ -35,8 +35,7 @@ use super::facts::{Side, roots_overlap};
 use super::steps::{is_reserved, joined, rel_path, reserve_set_aside};
 use super::walk::walk_trees;
 use super::wire::{
-    SyncActionChanged, SyncContentProgress, SyncEvent, SyncReady, SyncReview, SyncRowsPage, SyncViewChanged,
-    SyncWalkProgress,
+    SyncContentProgress, SyncEvent, SyncReady, SyncReview, SyncRowsPage, SyncViewChanged, SyncWalkProgress,
 };
 use crate::ignore_poison::IgnorePoison;
 use crate::settings::SyncSettings;
@@ -354,14 +353,24 @@ impl SyncSessions {
     pub(crate) fn rows(&self, id: &str, from: u32, count: u32) -> Result<SyncRowsPage, SyncError> {
         let session = self.get(id)?;
         let generation = session.generation();
-        session.with_compared(|c, _| {
-            let rows = c.view.rows(
+        session.with_compared(|c, mode| {
+            let mut rows = c.view.rows(
                 &c.pairs,
                 &c.left,
                 &c.right,
+                mode,
                 from as usize,
                 count.min(MAX_WINDOW) as usize,
             );
+            // The set-aside folder takes no action (`set_action` refuses it).
+            for row in &mut rows {
+                if c.view
+                    .item(row.item_id)
+                    .is_some_and(|item| is_reserved(&c.pairs, &c.left, &c.right, item))
+                {
+                    row.choices = vec![row.action];
+                }
+            }
             Ok(SyncRowsPage {
                 generation,
                 total_rows: c.total_rows(),
@@ -392,39 +401,6 @@ impl SyncSessions {
         session.with_compared(|c, _| {
             c.view.set_filters(&c.pairs, filters);
             Ok(c.view_changed())
-        })
-    }
-
-    /// The person's action for a row of comparison `generation` (`None`: back to
-    /// the plan's), cascading as `plan::set_action` does. Answers the visible rows
-    /// it touched; `StaleRows` when the rows were rebuilt since.
-    pub(crate) fn set_action(
-        &self,
-        id: &str,
-        generation: u32,
-        item: u32,
-        action: Option<PlanAction>,
-    ) -> Result<SyncActionChanged, SyncError> {
-        self.get(id)?.with_rows_of(generation, |c, mode| {
-            let item = c.view.item(item).ok_or(SyncError::UnknownItem)?;
-            if is_reserved(&c.pairs, &c.left, &c.right, item) {
-                return Err(SyncError::SetAsideFolder);
-            }
-            let action = action.unwrap_or(c.pairs.get(item).default_action);
-            let ancestors = ancestors(&c.pairs, item);
-            let before: Vec<PlanAction> = ancestors.iter().map(|&a| c.pairs.get(a).action).collect();
-            set_action(&mut c.pairs, mode, item, action).map_err(|refusal| SyncError::ActionRefused { refusal })?;
-            // The highest folder a copy pulled along, else the row itself.
-            let top = ancestors
-                .iter()
-                .zip(before)
-                .rev()
-                .find(|(a, was)| c.pairs.get(**a).action != *was)
-                .map_or(item, |(a, _)| *a);
-            Ok(SyncActionChanged {
-                changed: c.view.span(top, item),
-                total_rows: c.total_rows(),
-            })
         })
     }
 
@@ -573,6 +549,8 @@ impl SyncSessions {
     }
 }
 
+#[path = "session_action.rs"]
+mod action;
 #[path = "session_start.rs"]
 mod start;
 
@@ -641,17 +619,6 @@ async fn walk_job(
     }
     land(session, compared, mode, options);
     Ok(())
-}
-
-/// `item`'s folders, nearest first.
-fn ancestors(pairs: &SyncPairs, item: ItemId) -> Vec<ItemId> {
-    let mut chain = Vec::new();
-    let mut next = pairs.get(item).parent;
-    while let Some(id) = next {
-        chain.push(id);
-        next = pairs.get(id).parent;
-    }
-    chain
 }
 
 /// Every pending pair, with both files' paths and the size both listed.

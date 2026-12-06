@@ -6,8 +6,9 @@ is the write engine's `Operations::start_sync`; the IPC is `apps/desktop/src-tau
 
 ## Module map
 
-- `session.rs` the dialog's sessions (`SyncSessions`): the walk, the grid, actions, options, the content pass, the
-  review, and the hand-off to the engine. `app.rs` the app's one store (`app_sync`) and its Tauri emitter.
+- `session.rs` the dialog's sessions (`SyncSessions`): the walk, the grid, options, the content pass.
+  `session_action.rs` a row's pick and the mode switch it may ask for; `session_start.rs` the review and the hand-off to
+  the engine. `app.rs` the app's one store (`app_sync`) and its Tauri emitter.
 - `facts.rs` each side's facts for the guards (writable, trash, route), read at each review. `steps.rs` the plan as the
   engine's `SyncStep`s. `profile_store.rs` `sync-profiles.json` (`PROFILES`).
 - `error.rs` `SyncError`, `wire.rs` the answers and events. Settings: `apps/desktop/src-tauri/src/settings/sync.rs`.
@@ -24,7 +25,8 @@ is the write engine's `Operations::start_sync`; the IPC is `apps/desktop/src-tau
   since the comparison is left out and counted, ❌ never re-read and copied as it is now.
 - **A run never deletes recursively**: one step per delete row, folders only once empty; a type replacement is ONE unit
   (`replacement`). ❌ No whole-folder delete step.
-- **Row ids carry a generation** and a start holds the run to the review shown (`StaleRows`, `ReviewChanged`).
+- **Row ids carry a generation** and a start holds the run to the review shown (`StaleRows`, `ReviewChanged`). A pick
+  that switches the mode bumps it too, and answers the new one (`SyncActionChanged`).
 - **`.cmdr-sync/` at either root is the run's own** (set-aside deletes): `reserve_set_aside` plans it `Nothing` after
   every plan, ❌ never let a mirror act on it.
 - **Facts and settings are read at each review and start**, ❌ never cached at open: a share that went read-only since

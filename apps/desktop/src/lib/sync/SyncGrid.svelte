@@ -3,8 +3,10 @@
      * Synchronize folders' list: a `ColumnList` treegrid over the session's windows, laid out as
      * Total Commander's: Name, Size, Modified | the action | Modified, Size, Name. Folder rows are
      * grey bars that open and close (← →, or the chevron); each row's arrow says what the run
-     * does, its words say it again for a screen reader (verdict, action, changed, selected), and
-     * color is never the only cue. Right-click opens the row keys as a menu.
+     * does, its words say it again for a screen reader (verdict, action, why it's undecided,
+     * changed, selected), and color is never the only cue. Clicking the arrow moves the row to its
+     * next choice (`SyncRow.choices`, the backend's; C does the same); right-click opens the row
+     * keys as a menu.
      *
      * Renders only: the rows, their order, and their actions are the backend's
      * (`sync-grid.svelte.ts` pages them); the words are `sync-labels.ts`.
@@ -27,10 +29,11 @@
     import { nextTreeCursor, treeCursorKeyOf } from '#lib/ui/tree-cursor.js'
     import { claimKey } from '#lib/shortcuts/claim-key.js'
     import { tooltip } from '#lib/tooltip/tooltip.js'
+    import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { joinSentences } from '#lib/intl/sentence-join.js'
     import type { SyncRow, SyncSide } from '#lib/tauri-commands/sync.js'
-    import { actionGlyph, actionWords, isTroubleVerdict, verdictWords, winningSide } from './sync-labels'
+    import { actionGlyph, actionWords, isTroubleVerdict, undecidedText, verdictWords, winningSide } from './sync-labels'
     import { rowMenuSections, type RowMenuPick } from './row-menu'
     import type { SyncKeyIntent } from './sync-keys'
     import type { SyncState } from './sync-state.svelte'
@@ -144,6 +147,7 @@
     /** What a screen reader hears for the row beyond its names: the verdict, the action, the marks. */
     function rowWords(row: SyncRow, index: number): string {
         const words = [verdictWords(row.verdict), actionWords(row.action)]
+        if (row.undecidedReason !== null) words.push(undecidedText(row.undecidedReason))
         if (row.userChanged) words.push(tString('sync.row.changed'))
         if (holdsUnlisted(row)) words.push(tString('sync.row.holdsUnlisted'))
         if (grid.isSelected(index)) words.push(tString('sync.row.selected'))
@@ -155,10 +159,40 @@
         return row.left?.holdsUnlisted === true || row.right?.holdsUnlisted === true
     }
 
-    /** The action cell's tooltip: the action, and why a folder stays when it does. */
-    function actionTip(row: SyncRow): string {
-        const words = actionWords(row.action)
-        return holdsUnlisted(row) ? joinSentences([words, tString('sync.row.holdsUnlisted')]) : words
+    /**
+     * The action cell's tooltip, a line each: the action, why it's undecided (or couldn't be
+     * compared), why a folder stays when it does, and, where the arrow cycles, what a click does
+     * (with its key beside it).
+     */
+    function actionTip(row: SyncRow): { text: string; shortcut?: string } {
+        const lines = [actionWords(row.action)]
+        if (row.undecidedReason !== null) lines.push(undecidedText(row.undecidedReason))
+        if (holdsUnlisted(row)) lines.push(tString('sync.row.holdsUnlisted'))
+        if (!canCycle(row)) return { text: lines.join('\n') }
+        lines.push(tString(row.action === 'undecided' ? 'sync.row.clickToChoose' : 'sync.row.clickToChange'))
+        return { text: lines.join('\n'), shortcut: shortcutAsText('synchronizeFolders.cycleAction', 'tooltip') }
+    }
+
+    /** The arrow is a button where the row has something else to pick. */
+    function canCycle(row: SyncRow): boolean {
+        return row.choices.length > 1
+    }
+
+    /**
+     * A click on a row's arrow: its next choice. On a selected row the selection takes it too and
+     * stays (as the right-click menu does); elsewhere the row takes the cursor first. A ⇧ or ⌘
+     * click selects, as anywhere on the row.
+     */
+    function cycle(event: MouseEvent, index: number): void {
+        if (event.shiftKey || event.metaKey || event.ctrlKey) return
+        if (grid.isSelected(index)) {
+            event.stopPropagation()
+            clickModifiers = null
+            onIntent({ kind: 'row', action: 'cycle', lead: index })
+            return
+        }
+        grid.setCursor(index)
+        onIntent({ kind: 'row', action: 'cycle' })
     }
 
     function sideHeader(side: SyncSide, column: string): string {
@@ -224,18 +258,44 @@
 {#snippet leftDateCell({ row }: { row: SyncRow })}{#if row.left?.kind !== 'dir'}<DateLabel modifiedAt={row.left?.mtime} />{/if}{/snippet}
 {#snippet rightDateCell({ row }: { row: SyncRow })}{#if row.right?.kind !== 'dir'}<DateLabel modifiedAt={row.right?.mtime} />{/if}{/snippet}
 
+{#snippet actionGlyphMarks(row: SyncRow)}
+    <Icon name={actionGlyph(row).icon} size={16} aria-hidden="true" />
+    {#if row.userChanged}<span class="changed-mark" aria-hidden="true"></span>{/if}
+{/snippet}
+
 {#snippet actionCell({ row, index }: { row: SyncRow; index: number })}
     {@const glyph = actionGlyph(row)}
-    <span
-        class="action"
-        data-tone={glyph.tone}
-        data-lean={glyph.lean}
-        class:is-selected-row={grid.isSelected(index)}
-        class:is-folder-row={row.isFolder}
-        use:tooltip={{ text: actionTip(row) }}
-    >
-        <Icon name={glyph.icon} size={16} aria-hidden="true" />
-        {#if row.userChanged}<span class="changed-mark" aria-hidden="true"></span>{/if}
+    <span class="action-cell">
+        {#if canCycle(row)}
+            <!-- Out of the tab order: the treegrid holds focus, and C is the keyboard's road. -->
+            <button
+                type="button"
+                tabindex="-1"
+                class="action is-button"
+                data-tone={glyph.tone}
+                data-lean={glyph.lean}
+                class:is-selected-row={grid.isSelected(index)}
+                class:is-folder-row={row.isFolder}
+                aria-label={tString('sync.row.changeAction', { action: actionWords(row.action) })}
+                use:tooltip={actionTip(row)}
+                onclick={(event) => {
+                    cycle(event, index)
+                }}
+            >
+                {@render actionGlyphMarks(row)}
+            </button>
+        {:else}
+            <span
+                class="action"
+                data-tone={glyph.tone}
+                data-lean={glyph.lean}
+                class:is-selected-row={grid.isSelected(index)}
+                class:is-folder-row={row.isFolder}
+                use:tooltip={actionTip(row)}
+            >
+                {@render actionGlyphMarks(row)}
+            </span>
+        {/if}
         <span class="sr-only">{rowWords(row, index)}</span>
     </span>
 {/snippet}
@@ -345,12 +405,31 @@
         text-decoration: line-through;
     }
 
+    .action-cell {
+        display: flex;
+        width: 100%;
+    }
+
     .action {
         position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
         width: 100%;
+    }
+
+    /* The arrow as a button: no chrome of its own, a quiet well on hover so it reads as clickable. */
+    .action.is-button {
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: none;
+        font: inherit;
+        cursor: default;
+    }
+
+    .action.is-button:hover {
+        background: var(--color-tint-hover);
     }
 
     .action[data-lean='left'] {

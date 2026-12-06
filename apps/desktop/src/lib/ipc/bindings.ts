@@ -2603,8 +2603,10 @@ export const commands = {
     typedError<SyncViewChanged, SyncError>(__TAURI_INVOKE('sync_set_filters', { sessionId, filters })),
   /**
    *  The person's action for a row of comparison `generation`, cascading to a
-   *  folder's subtree. Answers the visible rows to draw again, `actionRefused` with
-   *  the plan's typed reason, or `staleRows` when the rows were rebuilt since.
+   *  folder's subtree. One the mode can't take switches to the least permissive
+   *  mode that can (`modeChanged`, a new generation). Answers the visible rows to
+   *  draw again, `actionRefused` with the plan's typed reason, or `staleRows` when
+   *  the rows were rebuilt since.
    */
   syncSetAction: (sessionId: string, generation: number, itemId: number, action: PlanAction) =>
     typedError<SyncActionChanged, SyncError>(
@@ -7508,6 +7510,17 @@ export type ActionRefusal =
    *  back to its `default_action` is always taken.
    */
   | { type: 'notAChoice' }
+  /**
+   *  The pick needs `mode`, and switching to it would drop a change the person
+   *  made: a row of theirs carries `action`, which `mode` never takes.
+   */
+  | {
+      type: 'modeConflictsWithYourChoices'
+      // The mode the pick needs.
+      mode: SyncMode
+      // The first changed row's action that `mode` can't keep.
+      action: PlanAction
+    }
 
 /**
  *  The footer's actions: the ones that show, and the rest behind "More", each
@@ -24513,13 +24526,26 @@ export type SummaryGroup = {
 
 /**
  *  What an action change touched: the visible rows to draw again (the row, its
- *  subtree, and any folder above it a copy pulled along).
+ *  subtree, and any folder above it a copy pulled along; every row when the pick
+ *  switched the mode), and the mode it left the session in.
  */
 export type SyncActionChanged = {
   // The rows to draw again.
   changed: SyncRowRange
   // How many rows the grid shows (unchanged by an action; for the window's bounds).
   totalRows: number
+  /**
+   *  The comparison's generation now: a mode switch re-plans every row and
+   *  bumps it, so the next row-taking command names this one.
+   */
+  generation: number
+  // The session's mode now.
+  mode: SyncMode
+  /**
+   *  The pick needed a wider mode and the session switched to `mode`
+   *  (`cmdr_sync::plan::mode_for_action`), keeping every row the person changed.
+   */
+  modeChanged: boolean
 }
 
 // The content pass moved on. At most every 250 ms, and once when it ends.
@@ -24822,6 +24848,17 @@ export type SyncRow = {
   userChanged: boolean
   // The plan couldn't choose, and the run leaves it until the person does.
   isUndecided: boolean
+  /**
+   *  What a click on the row's arrow cycles through, starting with `action`
+   *  (`plan::choices`): the next one is what the click picks. One entry means
+   *  there's nothing to pick.
+   */
+  choices: PlanAction[]
+  /**
+   *  Why the plan left it undecided (`?`), or why an unknown row couldn't be
+   *  compared; `None` for any other row.
+   */
+  undecidedReason: UndecidedReason | null
 }
 
 /**
@@ -24913,8 +24950,9 @@ export type SyncStatus =
  */
 export type SyncSummary = {
   /**
-   *  Copies that replace a NEWER target (the verdict said the target was
-   *  newer). Shown first.
+   *  Copies that replace a NEWER target (the verdict or, for a pair that
+   *  differs by size or content, the times said the target was newer). Shown
+   *  first.
    */
   olderOverwritesNewer: SummaryGroup
   // Copies that replace a target that isn't newer, or one of another kind.
@@ -26208,6 +26246,39 @@ export type UnbuiltReason =
   | 'operationRunning'
   // A rollback of it is running. A backfill would restart on every outcome batch.
   | 'rollingBack'
+
+/**
+ *  Why a row's arrow shows `?` (the plan left it to the person), or why the
+ *  comparison couldn't see into an unknown row whatever its action. The dialog
+ *  words it in the arrow's tooltip and the row's screen-reader words.
+ */
+export type UndecidedReason =
+  /**
+   *  The files differ and neither is clearly the one to keep: the same time
+   *  with another size or content, a comparison that doesn't read times, or
+   *  both ways, which never picks by content alone.
+   */
+  | 'noClearWinner'
+  // Update: the right file is newer, so a copy would replace a newer file.
+  | 'rightIsNewer'
+  // Comparing by content, and these bytes haven't been read yet.
+  | 'notComparedYet'
+  // A side lacks the date or size the comparison needs.
+  | 'detailsMissing'
+  /**
+   *  A file on one side, a folder (or symlink) on the other, or a folder there
+   *  holding items the list doesn't show.
+   */
+  | 'kindsDiffer'
+  /**
+   *  Inside a folder whose other side is a file (or another kind): nothing can
+   *  land here until that's settled.
+   */
+  | 'insideKindsDiffer'
+  // A folder here or above couldn't be read on one side.
+  | 'folderNotRead'
+  // Comparing by content, and one of the files couldn't be read.
+  | 'contentUnreadable'
 
 /**
  *  The whole job's undo result: a per-operation breakdown plus the totals the UI

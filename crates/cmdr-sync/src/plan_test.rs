@@ -1,8 +1,11 @@
 //! Planning: each mode's defaults, a user's changes and their cascades, whole
 //! folders against partial ones, and the confirmation's groups.
 
-use crate::classify::classify;
-use crate::model::{CompareOptions, NameFilter, PlanAction, SyncMode, SyncPairs, SyncSide, SyncTree, Verdict};
+use crate::classify::{apply_content, classify};
+use crate::model::{
+    CompareBy, CompareOptions, ContentOutcome, NameFilter, PlanAction, SyncItem, SyncMode, SyncPairs, SyncSide,
+    SyncTree, Verdict,
+};
 use crate::plan::{ActionRefusal, SummaryGroup, SyncSummary, acts_whole, default_action, plan, set_action, summarize};
 use crate::test_trees::{actions, d, f, hiding, locked, row_at, tree};
 
@@ -45,7 +48,16 @@ fn each_mode_has_its_defaults() {
             .into_iter()
             .zip(by_mode)
         {
-            assert_eq!(default_action(mode, verdict), expected, "{verdict:?} in {mode:?}");
+            let row = SyncItem {
+                parent: None,
+                left: None,
+                right: None,
+                verdict,
+                time_order: None,
+                default_action: Nothing,
+                action: Nothing,
+            };
+            assert_eq!(default_action(mode, &row), expected, "{verdict:?} in {mode:?}");
         }
     }
 }
@@ -430,4 +442,124 @@ fn the_summary_groups_every_copy_and_delete_once() {
         }
     );
     assert_eq!(summary.trash_right, SummaryGroup::default());
+}
+
+/// `newer` (left 200, right 100), `same` (both 100), `older` (left 100, right 200):
+/// each pair differs in size, so by date and size the equal-time one `Differs`.
+fn dated_pairs() -> (SyncTree, SyncTree) {
+    let left = tree(vec![f("newer", 1, 200), f("same", 1, 100), f("older", 1, 100)]);
+    let right = tree(vec![f("newer", 2, 100), f("same", 2, 100), f("older", 2, 200)]);
+    (left, right)
+}
+
+#[test]
+fn update_copies_a_differing_pair_only_when_the_left_isn_t_older() {
+    let (left, right) = dated_pairs();
+    let by = |compare: CompareBy| {
+        let mut pairs = classify(
+            &left,
+            &right,
+            &CompareOptions {
+                by: compare,
+                ..options()
+            },
+        );
+        plan(&mut pairs, SyncMode::UpdateRight);
+        pairs
+    };
+    let date_and_size = by(CompareBy::DateAndSize);
+    assert_eq!(
+        crate::test_trees::verdicts(&date_and_size, &left, &right)[1],
+        ("same".to_string(), Verdict::Differs)
+    );
+    assert_eq!(
+        actions(&date_and_size, &left, &right),
+        owned(&[("newer", CopyToRight), ("same", CopyToRight), ("older", Skip)]),
+        "a newer side is its own verdict; the same time with another size copies"
+    );
+
+    // By content, sizes that differ are `Differs` at once, whatever the times.
+    let content = by(CompareBy::Content);
+    assert_eq!(
+        actions(&content, &left, &right),
+        owned(&[("newer", CopyToRight), ("same", CopyToRight), ("older", Undecided)])
+    );
+
+    // Size only: the person said times don't count, so update can't tell.
+    let size_only = by(CompareBy::SizeOnly);
+    assert!(size_only.iter().all(|(_, row)| row.action == Undecided));
+}
+
+#[test]
+fn update_keeps_the_times_through_the_content_pass() {
+    // Same sizes, so content starts pending and the pass settles each.
+    let left = tree(vec![f("newer", 1, 200), f("same", 1, 100), f("older", 1, 100)]);
+    let right = tree(vec![f("newer", 1, 100), f("same", 1, 100), f("older", 1, 200)]);
+    let mut pairs = classify(
+        &left,
+        &right,
+        &CompareOptions {
+            by: CompareBy::Content,
+            ..options()
+        },
+    );
+    plan(&mut pairs, SyncMode::UpdateRight);
+    assert!(pairs.iter().all(|(_, row)| row.action == Undecided), "pending");
+    let ids: Vec<_> = pairs.iter().map(|(id, _)| id).collect();
+    for id in ids {
+        assert!(apply_content(
+            &mut pairs,
+            SyncMode::UpdateRight,
+            id,
+            ContentOutcome::Differs
+        ));
+    }
+    assert_eq!(
+        actions(&pairs, &left, &right),
+        owned(&[("newer", CopyToRight), ("same", CopyToRight), ("older", Undecided)])
+    );
+}
+
+#[test]
+fn a_forced_copy_over_a_newer_differing_file_counts_as_older_over_newer() {
+    let (left, right) = dated_pairs();
+    let mut pairs = classify(
+        &left,
+        &right,
+        &CompareOptions {
+            by: CompareBy::Content,
+            ..options()
+        },
+    );
+    plan(&mut pairs, SyncMode::UpdateRight);
+    let older = row_at(&pairs, &left, &right, "older");
+    set_action(&mut pairs, SyncMode::UpdateRight, older, CopyToRight).expect("the person's call");
+    let summary = summarize(&pairs, &left, &right, true, true);
+    assert_eq!(summary.older_overwrites_newer.files, 1);
+    assert_eq!(summary.overwrites.files, 2, "`newer` and `same`");
+}
+
+#[test]
+fn the_hour_shift_and_the_offset_count_as_the_same_time() {
+    let left = tree(vec![f("a", 1, 3_600 + 100)]);
+    let right = tree(vec![f("a", 2, 100)]);
+    let shifted = CompareOptions {
+        by: CompareBy::Content,
+        ignore_hour_shift: true,
+        ..options()
+    };
+    let mut pairs = classify(&left, &right, &shifted);
+    plan(&mut pairs, SyncMode::UpdateRight);
+    assert_eq!(actions(&pairs, &left, &right), owned(&[("a", CopyToRight)]));
+
+    // The right clock runs an hour behind: right 100 + 3,600 is after left 3,000.
+    let left = tree(vec![f("a", 1, 3_000)]);
+    let offset = CompareOptions {
+        by: CompareBy::Content,
+        time_offset_secs: 3_600,
+        ..options()
+    };
+    let mut pairs = classify(&left, &right, &offset);
+    plan(&mut pairs, SyncMode::UpdateRight);
+    assert_eq!(actions(&pairs, &left, &right), owned(&[("a", Undecided)]));
 }

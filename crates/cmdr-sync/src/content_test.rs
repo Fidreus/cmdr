@@ -257,6 +257,7 @@ fn item_ids(count: usize) -> Vec<ItemId> {
                     left: None,
                     right: None,
                     verdict: Verdict::ContentPending,
+                    time_order: None,
                     default_action: PlanAction::Nothing,
                     action: PlanAction::Nothing,
                 })

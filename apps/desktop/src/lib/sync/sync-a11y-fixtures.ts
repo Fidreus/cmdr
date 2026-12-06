@@ -37,6 +37,8 @@ function row(itemId: number, patch: Partial<SyncRow>): SyncRow {
     defaultAction: 'nothing',
     userChanged: false,
     isUndecided: false,
+    choices: [patch.action ?? 'nothing'],
+    undecidedReason: null,
     ...patch,
   }
 }
@@ -59,6 +61,7 @@ export const ROWS: SyncRow[] = [
     verdict: 'leftNewer',
     action: 'copyToRight',
     defaultAction: 'copyToRight',
+    choices: ['copyToRight', 'skip'],
   }),
   row(2, {
     depth: 1,
@@ -67,6 +70,7 @@ export const ROWS: SyncRow[] = [
     verdict: 'rightOnly',
     action: 'deleteRight',
     defaultAction: 'deleteRight',
+    choices: ['deleteRight', 'skip'],
   }),
   row(3, {
     name: 'archive',
@@ -76,6 +80,8 @@ export const ROWS: SyncRow[] = [
     action: 'undecided',
     defaultAction: 'undecided',
     isUndecided: true,
+    choices: ['undecided', 'copyToRight', 'skip'],
+    undecidedReason: 'kindsDiffer',
   }),
   row(4, {
     name: 'photo.jpg',
@@ -84,6 +90,7 @@ export const ROWS: SyncRow[] = [
     action: 'skip',
     defaultAction: 'copyToRight',
     userChanged: true,
+    choices: ['skip', 'copyToRight'],
   }),
 ]
 

@@ -1,7 +1,9 @@
 //! The pairing and planning invariants over random tree pairs: every entry in
 //! exactly one row, depth-first; a plan run once leaves nothing for a second run;
 //! the modes that never delete or never write the left keep to it; and unknown
-//! pairs never get a copy or a delete by default.
+//! pairs never get a copy or a delete by default; update never plans an older
+//! file over a newer one; and a pick that switches the
+//! mode never makes a row the person changed illegal, nor drops it.
 //!
 //! Names come from a tiny alphabet with case twins (`a`, `A`), so folded pairing,
 //! collisions, and type conflicts all turn up; some folders are unreadable.
@@ -10,12 +12,12 @@ use std::collections::BTreeMap;
 
 use proptest::prelude::*;
 
-use crate::classify::classify;
+use crate::classify::{apply_content, classify};
 use crate::model::{
-    CompareOptions, ItemId, NodeId, NodeKind, PlanAction, SyncMode, SyncNode, SyncPairs, SyncTree, SyncTreeBuilder,
-    Verdict,
+    CompareBy, CompareOptions, ContentOutcome, ItemId, NodeId, NodeKind, PlanAction, SyncMode, SyncNode, SyncPairs,
+    SyncTree, SyncTreeBuilder, Verdict,
 };
-use crate::plan::{plan, set_action};
+use crate::plan::{allowed, choices, mode_for_action, plan, replan_keeping_changes, set_action, summarize};
 
 /// One side's entries as a model the simulator can change.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -404,6 +406,111 @@ proptest! {
             run(&pairs, &mut left_after, &mut right_after);
             prop_assert_eq!(left_after, left, "a mirror never changes the left");
         }
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(256))]
+
+    #[test]
+    fn a_pick_that_switches_the_mode_keeps_every_change_and_the_new_mode_s_promise(
+        left in root(),
+        right in root(),
+        mode in prop_oneof![
+            Just(SyncMode::CompareOnly), Just(SyncMode::BothWays), Just(SyncMode::UpdateRight), Just(SyncMode::MirrorRight)
+        ],
+        picks in prop::collection::vec((any::<prop::sample::Index>(), action(), any::<bool>()), 0..16),
+    ) {
+        let (left_tree, right_tree) = (build(&left), build(&right));
+        let mut pairs = planned(&left_tree, &right_tree, mode);
+        if pairs.item_count() == 0 {
+            return Ok(());
+        }
+        let mut mode = mode;
+        for (at, action, cycle) in picks {
+            let item = pairs.iter().nth(at.index(pairs.item_count())).map(|(id, _)| id).expect("a row");
+            // Half the picks are a click on the arrow: the row's next choice.
+            let action = if cycle {
+                let offered = choices(&pairs, mode, item);
+                prop_assert_eq!(offered.first().copied(), Some(pairs.get(item).action), "choices start at the action");
+                match offered.get(1) {
+                    Some(&next) => next,
+                    None => continue,
+                }
+            } else {
+                action
+            };
+            let before: Vec<PlanAction> = pairs.iter().map(|(_, row)| row.action).collect();
+            let changed: Vec<(ItemId, PlanAction)> = pairs
+                .iter()
+                .filter(|&(id, row)| id != item && row.action != row.default_action)
+                .map(|(id, row)| (id, row.action))
+                .collect();
+            match mode_for_action(&pairs, mode, item, action) {
+                Err(_) => {
+                    let after: Vec<PlanAction> = pairs.iter().map(|(_, row)| row.action).collect();
+                    prop_assert_eq!(&before, &after, "a refusal changes nothing");
+                    prop_assert!(!cycle || action == pairs.get(item).default_action || !changed.is_empty(),
+                        "a row's choice is refused only over the person's other changes: {:?} on {:?}", action, pairs.get(item));
+                    continue;
+                }
+                Ok(Some(wider)) => {
+                    prop_assert!(wider != mode);
+                    for &(id, kept) in &changed {
+                        prop_assert!(allowed(wider, pairs.get(id), kept).is_ok(), "{:?} can't keep {:?}", wider, kept);
+                    }
+                    replan_keeping_changes(&mut pairs, wider);
+                    for &(id, kept) in &changed {
+                        prop_assert_eq!(pairs.get(id).action, kept, "a switch keeps the person's change");
+                    }
+                    mode = wider;
+                }
+                Ok(None) => {}
+            }
+            prop_assert!(set_action(&mut pairs, mode, item, action).is_ok(), "the mode a pick switched to takes it");
+            for (_, row) in pairs.iter() {
+                prop_assert!(allowed(mode, row, row.action).is_ok(), "{:?} in {:?}", row, mode);
+            }
+        }
+        if mode == SyncMode::MirrorRight {
+            let (mut left_after, mut right_after) = (left.clone(), right.clone());
+            run(&pairs, &mut left_after, &mut right_after);
+            prop_assert_eq!(left_after, left, "a mirror never changes the left");
+        }
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(256))]
+
+    #[test]
+    fn update_never_plans_an_older_file_over_a_newer_one(
+        left in root(),
+        right in root(),
+        by in prop_oneof![Just(CompareBy::DateAndSize), Just(CompareBy::Content), Just(CompareBy::SizeOnly)],
+        outcomes in prop::collection::vec(prop_oneof![Just(ContentOutcome::Same), Just(ContentOutcome::Differs)], 0..32),
+    ) {
+        let (left_tree, right_tree) = (build(&left), build(&right));
+        let options = CompareOptions { by, ..options() };
+        let mut pairs = classify(&left_tree, &right_tree, &options);
+        plan(&mut pairs, SyncMode::UpdateRight);
+        // The content pass settles the pending pairs, in any mix.
+        let pending: Vec<ItemId> = pairs.iter().filter(|(_, row)| row.verdict == Verdict::ContentPending).map(|(id, _)| id).collect();
+        for (id, outcome) in pending.into_iter().zip(outcomes.into_iter().cycle()) {
+            apply_content(&mut pairs, SyncMode::UpdateRight, id, outcome);
+        }
+        let tolerance = options.tolerance_secs;
+        for (_, row) in pairs.iter() {
+            let (Some(l), Some(r)) = (row.left, row.right) else { continue };
+            let (l, r) = (left_tree.node(l), right_tree.node(r));
+            if let (Some(lt), Some(rt)) = (l.mtime, r.mtime)
+                && rt > lt + tolerance
+                && row.default_action == PlanAction::CopyToRight
+            {
+                prop_assert!(false, "an older left over a newer right by default: {:?}", row);
+            }
+        }
+        prop_assert_eq!(summarize(&pairs, &left_tree, &right_tree, true, true).older_overwrites_newer.files, 0);
     }
 }
 

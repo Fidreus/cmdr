@@ -70,6 +70,8 @@ function row(itemId: number, patch: Partial<SyncRow>): SyncRow {
     defaultAction: 'nothing',
     userChanged: false,
     isUndecided: false,
+    choices: [patch.action ?? 'nothing'],
+    undecidedReason: null,
     ...patch,
   }
 }

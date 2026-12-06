@@ -247,6 +247,7 @@ export const COMMAND_IDS = [
   'synchronizeFolders.copyToLeft',
   'synchronizeFolders.delete',
   'synchronizeFolders.skip',
+  'synchronizeFolders.cycleAction',
   'synchronizeFolders.resetAction',
   'synchronizeFolders.reverse',
   'synchronizeFolders.viewLeft',

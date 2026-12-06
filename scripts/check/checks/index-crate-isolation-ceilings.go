@@ -769,11 +769,17 @@ var surfaceGuardedCrates = []struct {
 		// filters and open folders, and a window of them), with its five wire types
 		// (`SyncShowFilters`, `SyncCounts`, `SyncEntry`, `SyncRow`, `SyncRowRange`),
 		// `SyncView`, and its ten methods the app's session calls.
+		//
+		// Raised 2026-12-06 by four for picking across modes (#871): `plan`'s
+		// `mode_for_action` (the mode a pick switches to), `replan_keeping_changes`
+		// (the switch's re-plan, which keeps the person's changes), and `choices`
+		// (what a row's arrow cycles through), and `view`'s `UndecidedReason`, the
+		// wire type that says why a row shows `?`.
 		Name: "cmdr-sync",
 		Ceilings: surfaceCeilings{
 			RootPromises:   8,
 			PublicModules:  8,
-			SubsystemItems: 92,
+			SubsystemItems: 96,
 		},
 	},
 	{

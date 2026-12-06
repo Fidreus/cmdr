@@ -13,8 +13,11 @@ import type {
   GuardRefusal,
   PlanAction,
   SyncError,
+  SyncMode,
   SyncRow,
+  SyncSummary,
   SyncWarning,
+  UndecidedReason,
   Verdict,
 } from '#lib/tauri-commands/sync.js'
 
@@ -104,40 +107,86 @@ export function refusalText(refusal: ActionRefusal): string {
       return tString('sync.refusal.unknownEntry')
     case 'notAChoice':
       return tString('sync.refusal.notAChoice')
+    case 'modeConflictsWithYourChoices':
+      return tString('sync.refusal.modeConflicts', { mode: modeWords(refusal.mode), action: refusal.action })
   }
+}
+
+const MODE_KEYS: Readonly<Record<SyncMode, MessageKey>> = {
+  compareOnly: 'sync.mode.compareOnly',
+  bothWays: 'sync.mode.bothWays',
+  updateRight: 'sync.mode.updateRight',
+  mirrorRight: 'sync.mode.mirrorRight',
+}
+
+/** A mode's name, as its segment in the Mode control says it. */
+export function modeWords(mode: SyncMode): string {
+  return tString(MODE_KEYS[mode])
+}
+
+const UNDECIDED_KEYS: Readonly<Record<UndecidedReason, MessageKey>> = {
+  noClearWinner: 'sync.undecided.noClearWinner',
+  rightIsNewer: 'sync.undecided.rightIsNewer',
+  notComparedYet: 'sync.undecided.notComparedYet',
+  detailsMissing: 'sync.undecided.detailsMissing',
+  kindsDiffer: 'sync.undecided.kindsDiffer',
+  insideKindsDiffer: 'sync.undecided.insideKindsDiffer',
+  folderNotRead: 'sync.undecided.folderNotRead',
+  contentUnreadable: 'sync.undecided.contentUnreadable',
+}
+
+/** Why a row shows `?` (or couldn't be compared), from the backend's typed reason. */
+export function undecidedText(reason: UndecidedReason): string {
+  return tString(UNDECIDED_KEYS[reason])
+}
+
+/**
+ * What a pick that switched the mode says: the new mode, then what the run would do now (files
+ * to copy, and to delete when there are any). The person still reviews it before Start.
+ */
+export function modeSwitchedText(mode: SyncMode, summary: SyncSummary): string {
+  const copies =
+    summary.olderOverwritesNewer.files +
+    summary.overwrites.files +
+    summary.copiesToRight.files +
+    summary.copiesToLeft.files
+  const deletes =
+    summary.trashLeft.files + summary.trashRight.files + summary.permanentLeft.files + summary.permanentRight.files
+  return tString('sync.modeSwitched', {
+    mode: modeWords(mode),
+    copies,
+    copiesText: formatInteger(copies),
+    deletes,
+    deletesText: formatInteger(deletes),
+  })
 }
 
 /** A command's typed answer as the line above the list (or in place of it, for a side that can't open). */
 export function problemText(error: SyncError): string {
   if (isSideProblem(error)) return sideProblemText(error)
-  switch (error.type) {
-    case 'sessionNotFound':
-    case 'notReady':
-    case 'unknownItem':
-      return tString('sync.problem.ended')
-    case 'busy':
-      return tString('sync.problem.busy')
-    case 'cancelled':
-      return tString('sync.problem.cancelled')
-    case 'actionRefused':
-      return refusalText(error.refusal)
-    case 'setAsideFolder':
-      return tString('sync.problem.setAsideFolder')
-    case 'staleRows':
-      return tString('sync.problem.staleRows')
-    case 'rootsOverlap':
-      return tString('sync.problem.rootsOverlap')
-    case 'reviewChanged':
-      return tString('sync.problem.reviewChanged')
-    case 'guardRefused':
-      return error.refusals.length > 0 ? guardText(error.refusals[0]) : tString('sync.problem.couldntStart')
-    case 'nothingToDo':
-      return tString('sync.problem.nothingToDo')
-    case 'couldntStart':
-      return tString('sync.problem.couldntStart')
-    case 'internal':
-      return tString('sync.problem.internal')
+  if (error.type === 'actionRefused') return refusalText(error.refusal)
+  if (error.type === 'guardRefused') {
+    return error.refusals.length > 0 ? guardText(error.refusals[0]) : tString('sync.problem.couldntStart')
   }
+  return tString(PLAIN_PROBLEM_KEYS[error.type])
+}
+
+type PlainProblem = Exclude<SyncError, SideProblem | { type: 'actionRefused' | 'guardRefused' }>
+
+/** The answers worded by their kind alone. A `Record` over the type, so a new variant is a compile error here. */
+const PLAIN_PROBLEM_KEYS: Readonly<Record<PlainProblem['type'], MessageKey>> = {
+  sessionNotFound: 'sync.problem.ended',
+  notReady: 'sync.problem.ended',
+  unknownItem: 'sync.problem.ended',
+  busy: 'sync.problem.busy',
+  cancelled: 'sync.problem.cancelled',
+  setAsideFolder: 'sync.problem.setAsideFolder',
+  staleRows: 'sync.problem.staleRows',
+  rootsOverlap: 'sync.problem.rootsOverlap',
+  reviewChanged: 'sync.problem.reviewChanged',
+  nothingToDo: 'sync.problem.nothingToDo',
+  couldntStart: 'sync.problem.couldntStart',
+  internal: 'sync.problem.internal',
 }
 
 type SideProblem = Extract<SyncError, { type: 'volumeNotFound' | 'rootUnreadable' | 'invalidPath' | 'tooLarge' }>

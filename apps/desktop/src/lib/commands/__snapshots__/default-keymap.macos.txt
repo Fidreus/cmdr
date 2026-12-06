@@ -172,6 +172,7 @@ synchronizeFolders.delete	F8, ⌘Backspace
 synchronizeFolders.skip	Space
 synchronizeFolders.resetAction	Backspace
 synchronizeFolders.reverse	R
+synchronizeFolders.cycleAction	C
 synchronizeFolders.viewLeft	F3
 synchronizeFolders.viewRight	⇧F3
 synchronizeFolders.extendUp	⇧↑

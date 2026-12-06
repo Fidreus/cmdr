@@ -140,11 +140,12 @@ async fn an_action_change_answers_its_rows_and_a_refusal_is_typed() {
         .expect("a reset");
     assert!(!sessions.rows(&id, 1, 1).expect("rows").rows[0].user_changed);
 
+    // No mode deletes on the left, so no switch helps.
     let refused = sessions.set_action(
         &id,
         generation(&sessions, &id),
         only_right,
-        Some(PlanAction::CopyToLeft),
+        Some(PlanAction::DeleteLeft),
     );
     assert!(matches!(
         refused,
@@ -598,4 +599,98 @@ async fn a_start_after_the_delete_route_changed_answers_the_new_review_instead()
     assert!(right.has("/R/only-right.txt").await, "nothing ran");
     // Shown now: the start goes ahead.
     start().await.expect("the run starts");
+}
+
+/// The row named `name` in the first window.
+fn row_named(sessions: &SyncSessions, id: &str, name: &str) -> cmdr_sync::view::SyncRow {
+    let rows = sessions.rows(id, 0, 100).expect("rows").rows;
+    rows.into_iter().find(|r| r.name == name).expect("a row")
+}
+
+#[tokio::test]
+async fn a_pick_the_mode_can_t_take_switches_to_the_least_permissive_one() {
+    let (left, right) = pair().await;
+    let sessions = store();
+    let (id, ready) = opened(
+        &sessions,
+        left.at("/L"),
+        right.at("/R"),
+        SyncMode::CompareOnly,
+        options(),
+    )
+    .await;
+    let before = ready.expect("ready").generation;
+    let only_left = row_named(&sessions, &id, "only-left.txt");
+    assert_eq!(only_left.choices, [PlanAction::Nothing, PlanAction::CopyToRight]);
+
+    let changed = sessions
+        .set_action(&id, before, only_left.item_id, Some(only_left.choices[1]))
+        .expect("switched");
+    assert!(changed.mode_changed);
+    assert_eq!(changed.mode, SyncMode::UpdateRight);
+    assert_ne!(changed.generation, before);
+    assert_eq!(
+        (changed.changed.from, changed.changed.to),
+        (0, changed.total_rows),
+        "every row redraws"
+    );
+    assert_eq!(generation(&sessions, &id), changed.generation);
+    assert!(matches!(
+        sessions.set_action(&id, before, only_left.item_id, Some(PlanAction::Skip)),
+        Err(SyncError::StaleRows)
+    ));
+
+    // The review follows the new mode: update's copies, and still a review to read.
+    let review = sessions.review(&id, SyncSettings::default()).await.expect("a review");
+    assert_eq!(review.summary.copies_to_right.files, 1);
+    assert_eq!(review.summary.overwrites.files, 1);
+}
+
+#[tokio::test]
+async fn a_switch_keeps_the_person_s_changes_and_one_that_would_drop_them_is_refused() {
+    let (left, right) = pair().await;
+    let sessions = store();
+    let (id, ready) = opened(
+        &sessions,
+        left.at("/L"),
+        right.at("/R"),
+        SyncMode::UpdateRight,
+        options(),
+    )
+    .await;
+    ready.expect("ready");
+    let a = row_named(&sessions, &id, "a.txt");
+    sessions
+        .set_action(&id, generation(&sessions, &id), a.item_id, Some(PlanAction::Skip))
+        .expect("a skip");
+    let only_right = row_named(&sessions, &id, "only-right.txt");
+    let changed = sessions
+        .set_action(
+            &id,
+            generation(&sessions, &id),
+            only_right.item_id,
+            Some(PlanAction::CopyToLeft),
+        )
+        .expect("switched");
+    assert_eq!((changed.mode, changed.mode_changed), (SyncMode::BothWays, true));
+    let a = row_named(&sessions, &id, "a.txt");
+    assert!(a.user_changed && a.action == PlanAction::Skip, "kept: {a:?}");
+
+    // Both ways: copy a.txt to the left, then ask for a delete only a mirror makes.
+    sessions
+        .set_action(&id, generation(&sessions, &id), a.item_id, Some(PlanAction::CopyToLeft))
+        .expect("both ways writes the left");
+    let held = generation(&sessions, &id);
+    let only_right = row_named(&sessions, &id, "only-right.txt");
+    assert!(matches!(
+        sessions.set_action(&id, held, only_right.item_id, Some(PlanAction::DeleteRight)),
+        Err(SyncError::ActionRefused {
+            refusal: ActionRefusal::ModeConflictsWithYourChoices {
+                mode: SyncMode::MirrorRight,
+                action: PlanAction::CopyToLeft,
+            }
+        })
+    ));
+    assert_eq!(generation(&sessions, &id), held, "a refusal switches nothing");
+    assert_eq!(row_named(&sessions, &id, "a.txt").action, PlanAction::CopyToLeft);
 }

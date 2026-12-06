@@ -73,7 +73,7 @@ export function createSyncGrid({ sessionId, onError }: SyncGridOptions): SyncGri
   /** Item id to visible index, for the rows held. */
   const indexes = new SvelteMap<number, number>()
   /** Item id to the comparison its page came from, for the rows held. */
-  const comparisons = new Map<number, number>()
+  const comparisons = new SvelteMap<number, number>()
   let generation = 0
   let wanted = { start: 0, end: 0 }
   let inFlight = false

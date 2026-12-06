@@ -3,7 +3,7 @@
  * the older-overwrites-newer lead, and a permanent delete on a side with no Trash; then the
  * same review with a set-aside delete and nothing refused.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import type { SyncReview as SyncReviewData } from '#lib/tauri-commands/sync.js'

@@ -138,6 +138,7 @@ export const FIXED_KEY_COMMAND_IDS = [
   'synchronizeFolders.skip',
   'synchronizeFolders.resetAction',
   'synchronizeFolders.reverse',
+  'synchronizeFolders.cycleAction',
   'synchronizeFolders.viewLeft',
   'synchronizeFolders.viewRight',
   'synchronizeFolders.extendUp',

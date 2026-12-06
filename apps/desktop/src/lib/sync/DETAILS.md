@@ -25,10 +25,18 @@ Phase 1 of #871. The comparison, plan, guards, and view are `crates/cmdr-sync/DE
   and closed). Show filters go through `sync_set_filters`; a fresh session sends them if they aren't the default
   "everything".
 - A row key resolves each target row's action (`actionFor`: delete picks the side that has the entry, or the right in a
-  mirror; reverse flips a copy, and turns a delete into a copy of what it would have deleted), sends it with the
-  comparison generation its row's page carried (`grid.generationOf`), collects the first refusal, then reloads the rows
-  in view and the review. A `staleRows` answer, or a row from another comparison than the first, stops the loop: the
-  dialog rereads the counts, rows, and review and says the rest weren't changed (`sync.problem.staleRows`).
+  mirror; reverse flips a copy, and turns a delete into a copy of what it would have deleted; cycle takes the lead row's
+  next `choices` entry for every target, and its plan's own action as a reset), sends it with the comparison generation
+  its row's page carried (`grid.generationOf`), collects the first refusal, then reloads the rows in view and the
+  review.
+- **A pick can switch the mode** (the backend's rule: `crates/cmdr-sync/DETAILS.md` § "Picking across modes"). An answer
+  with `modeChanged` carries the new mode and generation: the mode control follows it (❌ never a `sync_set_options`
+  back, which would re-plan the person's changes away), the rest of the selection goes out under the new generation (row
+  ids name the same pairs), and the line above the list says what changed with the new plan's counts (`modeNote`,
+  `sync.modeSwitched`, secondary tone, read aloud with the action). A switch that would drop the person's changes comes
+  back as `modeConflictsWithYourChoices`, worded like any refusal. Start still goes through the review. A `staleRows`
+  answer, or a row from another comparison than the first, stops the loop: the dialog rereads the counts, rows, and
+  review and says the rest weren't changed (`sync.problem.staleRows`).
 - A folder holding what the list doesn't show (`SyncEntry.holdsUnlisted`) says so in its row's words and the action's
   tooltip (`sync.row.holdsUnlisted`): a sync keeps it.
 - View (F3 / ⇧F3) builds the path from the rows above (the ancestors of a visible row are visible), per side, since a
@@ -44,6 +52,13 @@ secondary; a type conflict or unknown pair is warning-toned. A screen reader hea
 the action, and the marks (`rowWords`), so color is never the only cue.
 
 - `aria-setsize` / `aria-posinset` are counted from the rows held, since `SyncRow` carries no sibling counts.
+- **The arrow is a button where the row has something to pick** (`choices.length > 1`): a click moves the row to its
+  next choice, as C does. Out of the tab order (the treegrid holds focus; `ColumnList` hands focus back from a cell
+  control), named "Change the action, now: …". Decision/Why a click on a SELECTED row's arrow acts on the whole
+  selection and keeps it, with the clicked row leading: that's the right-click menu's rule, and the row keys'. On an
+  unselected row the row takes the cursor first; ⇧ and ⌘ clicks only select, as anywhere on the row.
+- **The arrow's tooltip** is a line each: the action, why it's undecided (`undecidedReason`, worded by `undecidedText`),
+  why a folder stays, and what a click does with C beside it. The reason is in the row's screen-reader words too.
 - Right-click opens the row keys as a house `Menu` (`row-menu.ts`; the decision is in its header).
 - A click's modifiers are read in the capture phase before `ColumnList` reports the cursor move: ⇧ extends from the
   anchor, ⌘ (Ctrl) toggles one row.
@@ -60,6 +75,7 @@ All fixed (`#lib/commands/sources/synchronize-folders.ts`). macOS / Windows and 
 | Skip or plan again                 | Space     | Space            | list            |
 | Go back to the planned action      | ⌫         | Backspace        | list            |
 | Reverse the direction              | R         | R                | list            |
+| Change the action (the next one)   | C         | C                | list            |
 | View the left / right file         | F3 / ⇧F3  | F3 / Shift+F3    | list            |
 | Select up / down, select all       | ⇧↑ ⇧↓, ⌘A | Shift+↑↓, Ctrl+A | list            |
 | Show → = ≠ ←, both sides, one side | ⌘1–⌘6     | Ctrl+1–6         | anywhere        |

@@ -1344,5 +1344,6 @@ export type {
   SyncViewChanged,
   SyncWalkProgress,
   SyncWarning,
+  UndecidedReason,
   Verdict,
 } from './sync'

@@ -81,6 +81,7 @@ export type DispatchExemptId =
   | 'synchronizeFolders.skip'
   | 'synchronizeFolders.resetAction'
   | 'synchronizeFolders.reverse'
+  | 'synchronizeFolders.cycleAction'
   | 'synchronizeFolders.viewLeft'
   | 'synchronizeFolders.viewRight'
   | 'synchronizeFolders.extendUp'

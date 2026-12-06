@@ -36,6 +36,7 @@
     import { createKeyRoadEcho } from '#lib/multi-rename/preset-keys.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatInteger } from '#lib/intl/number-format.js'
+    import { joinSentences } from '#lib/intl/sentence-join.js'
     import type { MessageKey } from '#lib/intl/keys.gen.js'
     import { getSetting } from '#lib/settings/index.js'
     import { getShowHiddenFiles } from '#lib/settings/reactive-settings.svelte.js'
@@ -159,8 +160,8 @@
         void Promise.resolve().then(() => host?.refocus())
     }
 
-    function announceAction(applied: number, action: string): void {
-        announcer?.announce(tString('sync.announce.actionSet', { count: applied, countText: formatInteger(applied), action }))
+    function actionSetWords(applied: number, action: string): string {
+        return tString('sync.announce.actionSet', { count: applied, countText: formatInteger(applied), action })
     }
 
     async function view(side: SyncSide): Promise<void> {
@@ -172,13 +173,15 @@
         await openFileViewer(path, side === 'left' ? tool.left.volumeId : tool.right.volumeId)
     }
 
-    async function runRow(action: RowActionKind): Promise<void> {
-        const outcome = await tool.act(action)
+    async function runRow(action: RowActionKind, lead?: number): Promise<void> {
+        const outcome = await tool.act(action, lead)
         if (outcome.refusal !== null) announcer?.announce(outcome.refusal)
         else if (outcome.applied > 0) {
             const words =
                 outcome.action === null ? tString('commands.synchronizeFoldersResetAction.label') : actionWords(outcome.action)
-            announceAction(outcome.applied, words)
+            const set = actionSetWords(outcome.applied, words)
+            // A pick that switched the mode says so too: the whole plan changed with it.
+            announcer?.announce(outcome.switched === null ? set : joinSentences([set, outcome.switched]))
         }
     }
 
@@ -200,7 +203,7 @@
     }
 
     async function run(intent: SyncKeyIntent): Promise<void> {
-        if (intent.kind === 'row') await runRow(intent.action)
+        if (intent.kind === 'row') await runRow(intent.action, intent.lead)
         else if (intent.kind === 'view') await view(intent.side)
         else if (intent.kind === 'extend') tool.grid.extend(intent.delta)
         else if (intent.kind === 'filter') await tool.toggleFilter(intent.key)
@@ -421,8 +424,14 @@
             </div>
         {/if}
 
-        <p class="notice" role="alert" use:tooltip={tool.notice ? { text: tool.notice, overflowOnly: true } : undefined}>
-            {tool.notice ?? ''}
+        <!-- A problem (warning-toned), else what the last pick switched (the mode and its plan). -->
+        <p
+            class="notice"
+            class:is-note={tool.notice === null && tool.modeNote !== null}
+            role="alert"
+            use:tooltip={(tool.notice ?? tool.modeNote) ? { text: tool.notice ?? tool.modeNote ?? '', overflowOnly: true } : undefined}
+        >
+            {tool.notice ?? tool.modeNote ?? ''}
         </p>
 
         {#if onReview && tool.review !== null}
@@ -584,6 +593,11 @@
         text-overflow: ellipsis;
         color: var(--color-warning-text);
         font-size: var(--font-size-sm); /* allowed-typography: sm in warning colour: no named style carries a status colour */
+    }
+
+    /* A mode the last pick switched to: news, not a problem. */
+    .notice.is-note {
+        color: var(--color-text-secondary);
     }
 
     .well {
