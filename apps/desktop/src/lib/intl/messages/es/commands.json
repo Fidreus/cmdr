@@ -764,6 +764,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileCompareByContent.label": "Comparar por contenido…",
+  "@commands.fileCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.fileCompareByContent.description": "Compara los dos archivos seleccionados, o el archivo bajo el cursor en cada panel, en una ventana nueva",
+  "@commands.fileCompareByContent.description": {
+    "sourceHash": "e432e57"
+  },
   "commands.fileEdit.label": "Editar en el editor por omisión",
   "@commands.fileEdit.label": {
     "sourceHash": "badc768"
@@ -1359,5 +1367,29 @@
   "commands.handler.viewDebugLog.unavailable": "No se ha podido abrir el registro de depuración. Inténtalo de nuevo.",
   "@commands.handler.viewDebugLog.unavailable": {
     "sourceHash": "794a5b3"
+  },
+  "commands.compareNextChange.label": "Ir al siguiente cambio",
+  "@commands.compareNextChange.label": {
+    "sourceHash": "e107d1f"
+  },
+  "commands.comparePrevChange.label": "Ir al cambio anterior",
+  "@commands.comparePrevChange.label": {
+    "sourceHash": "9d2e9fd"
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "Activar o desactivar “Ignorar espacios en blanco”",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "sourceHash": "7503433"
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "Activar o desactivar “Ignorar finales de línea”",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "sourceHash": "cc5820c"
+  },
+  "commands.compareToggleShowAll.label": "Activar o desactivar “Mostrar todas las líneas”",
+  "@commands.compareToggleShowAll.label": {
+    "sourceHash": "4808532"
+  },
+  "commands.compareToggleAlignChanges.label": "Activar o desactivar “Alinear cambios”",
+  "@commands.compareToggleAlignChanges.label": {
+    "sourceHash": "81e556e"
   }
 }

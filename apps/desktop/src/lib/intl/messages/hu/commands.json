@@ -764,6 +764,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileCompareByContent.label": "Összehasonlítás tartalom alapján…",
+  "@commands.fileCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.fileCompareByContent.description": "Új ablakban összehasonlítja a két kijelölt fájlt, vagy a két panel kurzor alatti fájlját",
+  "@commands.fileCompareByContent.description": {
+    "sourceHash": "e432e57"
+  },
   "commands.fileEdit.label": "Szerkesztés az alapértelmezett szerkesztőben",
   "@commands.fileEdit.label": {
     "sourceHash": "badc768"
@@ -1359,5 +1367,29 @@
   "commands.handler.viewDebugLog.unavailable": "Nem sikerült megnyitni a hibakeresési naplót. Próbáld újra.",
   "@commands.handler.viewDebugLog.unavailable": {
     "sourceHash": "794a5b3"
+  },
+  "commands.compareNextChange.label": "Ugrás a következő változásra",
+  "@commands.compareNextChange.label": {
+    "sourceHash": "e107d1f"
+  },
+  "commands.comparePrevChange.label": "Ugrás az előző változásra",
+  "@commands.comparePrevChange.label": {
+    "sourceHash": "9d2e9fd"
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "„Térközök figyelmen kívül hagyása” be-/kikapcsolása",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "sourceHash": "7503433"
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "„Sorvégek figyelmen kívül hagyása” be-/kikapcsolása",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "sourceHash": "cc5820c"
+  },
+  "commands.compareToggleShowAll.label": "„Összes sor megjelenítése” be-/kikapcsolása",
+  "@commands.compareToggleShowAll.label": {
+    "sourceHash": "4808532"
+  },
+  "commands.compareToggleAlignChanges.label": "„Változások igazítása” be-/kikapcsolása",
+  "@commands.compareToggleAlignChanges.label": {
+    "sourceHash": "81e556e"
   }
 }

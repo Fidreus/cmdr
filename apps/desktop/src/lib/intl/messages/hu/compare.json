@@ -1,0 +1,258 @@
+{
+  "compare.entry.needsTwoFiles": "Az összehasonlításhoz jelölj ki két fájlt, vagy állítsd a kurzort mindkét panelen egy fájlra.",
+  "@compare.entry.needsTwoFiles": {
+    "sourceHash": "04d94b8"
+  },
+  "compare.entry.tooMany": "Az összehasonlításhoz pontosan két fájlt jelölj ki, vagy töröld a kijelölést, és használd a kurzort mindkét panelen.",
+  "@compare.entry.tooMany": {
+    "sourceHash": "6c006ec"
+  },
+  "compare.entry.directory": "Az „Összehasonlítás tartalom alapján” két fájllal működik. Válassz egy fájlt mindkét panelen, vagy jelölj ki kettőt az egyiken.",
+  "@compare.entry.directory": {
+    "sourceHash": "348e8d8"
+  },
+  "compare.entry.unsupportedPane": "Az „Összehasonlítás tartalom alapján” mindkét panelen egy megnyitott mappát igényel. A keresési találatokkal és a szerverlistával még nem működik.",
+  "@compare.entry.unsupportedPane": {
+    "sourceHash": "39e895a"
+  },
+  "compare.entry.couldNotRead": "Nem sikerült beolvasni a paneleken lévő fájlokat. Próbáld újra egy pillanat múlva.",
+  "@compare.entry.couldNotRead": {
+    "sourceHash": "45a50cb"
+  },
+  "compare.window.fallbackTitle": "Összehasonlítás tartalom alapján",
+  "@compare.window.fallbackTitle": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.window.title": "{leftName} ↔ {rightName}",
+  "@compare.window.title": {
+    "sourceHash": "7dd9907",
+    "sameAsSourceJustification": "Placeholders and the arrow only; there's no word to translate."
+  },
+  "compare.window.heading": "Összehasonlítás tartalom alapján",
+  "@compare.window.heading": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.open.openingLeft": "A bal oldali fájl betöltése…",
+  "@compare.open.openingLeft": {
+    "sourceHash": "f1c4fab"
+  },
+  "compare.open.openingRight": "A jobb oldali fájl betöltése…",
+  "@compare.open.openingRight": {
+    "sourceHash": "f28ba70"
+  },
+  "compare.open.readingLeft": "A bal oldali fájl beolvasása…",
+  "@compare.open.readingLeft": {
+    "sourceHash": "fd47ddf"
+  },
+  "compare.open.readingRight": "A jobb oldali fájl beolvasása…",
+  "@compare.open.readingRight": {
+    "sourceHash": "a9d122d"
+  },
+  "compare.open.diffing": "A fájlok összehasonlítása…",
+  "@compare.open.diffing": {
+    "sourceHash": "641ca95"
+  },
+  "compare.open.scanning": "A fájlok összehasonlítása bájtról bájtra…",
+  "@compare.open.scanning": {
+    "sourceHash": "636aade"
+  },
+  "compare.open.progress": "{doneText}, összesen {totalText}",
+  "@compare.open.progress": {
+    "sourceHash": "edce3be"
+  },
+  "compare.open.cancel": "Mégsem",
+  "@compare.open.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "compare.open.retry": "Újra",
+  "@compare.open.retry": {
+    "sourceHash": "942087c"
+  },
+  "compare.open.leftFile": "Bal oldali fájl: {message}",
+  "@compare.open.leftFile": {
+    "sourceHash": "27a40c8"
+  },
+  "compare.open.rightFile": "Jobb oldali fájl: {message}",
+  "@compare.open.rightFile": {
+    "sourceHash": "c62ec70"
+  },
+  "compare.open.needsPassword": "Ez a fájl egy jelszóval védett archívumban van. Nyisd meg az archívumot egy panelen, add meg a jelszavát, aztán indítsd újra az összehasonlítást.",
+  "@compare.open.needsPassword": {
+    "sourceHash": "d0f87ee"
+  },
+  "compare.open.tooLargeForText": "Ezek a fájlok túl nagyok a soronkénti összehasonlításhoz. Helyette a bájtjaikat hasonlíthatod össze.",
+  "@compare.open.tooLargeForText": {
+    "sourceHash": "3756716"
+  },
+  "compare.open.compareBytes": "Bájtonkénti összehasonlítás",
+  "@compare.open.compareBytes": {
+    "sourceHash": "ee48b33"
+  },
+  "compare.open.generic": "Nem sikerült összehasonlítani ezeket a fájlokat. Próbáld újra egy pillanat múlva.",
+  "@compare.open.generic": {
+    "sourceHash": "b87819f"
+  },
+  "compare.open.internal": "Valami nem sikerült a mi oldalunkon a fájlok összehasonlítása közben.",
+  "@compare.open.internal": {
+    "sourceHash": "1dcd721"
+  },
+  "compare.open.noFiles": "Ez az ablak nem kapott meg két összehasonlítandó fájlt. Zárd be, és indítsd újra az összehasonlítást a főablakból.",
+  "@compare.open.noFiles": {
+    "sourceHash": "7ad4539"
+  },
+  "compare.binary.verdict.identical": "A fájlok azonosak",
+  "@compare.binary.verdict.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.binary.verdict.sizesDiffer": "A méretek eltérnek: {leftSize} és {rightSize}",
+  "@compare.binary.verdict.sizesDiffer": {
+    "sourceHash": "c5a9aa6"
+  },
+  "compare.binary.verdict.firstDifference": "Első eltérés ennél a bájtnál: {offsetText}",
+  "@compare.binary.verdict.firstDifference": {
+    "sourceHash": "3457b6f"
+  },
+  "compare.binary.jumpToFirst": "Első eltérés",
+  "@compare.binary.jumpToFirst": {
+    "sourceHash": "7d82b69"
+  },
+  "compare.binary.mode.ariaLabel": "Bájtmegjelenítés",
+  "@compare.binary.mode.ariaLabel": {
+    "sourceHash": "f941ff2"
+  },
+  "compare.binary.mode.hex": "Hexa",
+  "@compare.binary.mode.hex": {
+    "sourceHash": "69493e6"
+  },
+  "compare.binary.mode.binary": "Bináris",
+  "@compare.binary.mode.binary": {
+    "sourceHash": "ee1c827"
+  },
+  "compare.binary.side.ariaLabel": "{fileName}, {size}",
+  "@compare.binary.side.ariaLabel": {
+    "sourceHash": "144ffe9",
+    "sameAsSourceJustification": "Placeholders and a comma only; there's no word to translate."
+  },
+  "compare.text.view.ariaLabel": "Eltérések {leftName} és {rightName} között",
+  "@compare.text.view.ariaLabel": {
+    "sourceHash": "5e43d30"
+  },
+  "compare.text.view.sideAriaLabel": "{side, select, left {Bal oldali fájl, {fileName}} other {Jobb oldali fájl, {fileName}}}",
+  "@compare.text.view.sideAriaLabel": {
+    "sourceHash": "a473388"
+  },
+  "compare.text.side.left": "Bal",
+  "@compare.text.side.left": {
+    "sourceHash": "58eb903"
+  },
+  "compare.text.side.right": "Jobb",
+  "@compare.text.side.right": {
+    "sourceHash": "883361d"
+  },
+  "compare.text.toolbar.ariaLabel": "Összehasonlítási beállítások",
+  "@compare.text.toolbar.ariaLabel": {
+    "sourceHash": "c28abeb"
+  },
+  "compare.text.toolbar.prevChange": "Előző változás",
+  "@compare.text.toolbar.prevChange": {
+    "sourceHash": "55b2c32"
+  },
+  "compare.text.toolbar.nextChange": "Következő változás",
+  "@compare.text.toolbar.nextChange": {
+    "sourceHash": "d7b5e6c"
+  },
+  "compare.text.toolbar.ignoreWhitespace": "Térközök figyelmen kívül hagyása",
+  "@compare.text.toolbar.ignoreWhitespace": {
+    "sourceHash": "d1c895a"
+  },
+  "compare.text.toolbar.ignoreLineEndings": "Sorvégek figyelmen kívül hagyása",
+  "@compare.text.toolbar.ignoreLineEndings": {
+    "sourceHash": "73841c0"
+  },
+  "compare.text.toolbar.showAll": "Összes sor megjelenítése",
+  "@compare.text.toolbar.showAll": {
+    "sourceHash": "947f259"
+  },
+  "compare.text.toolbar.alignChanges": "Változások igazítása",
+  "@compare.text.toolbar.alignChanges": {
+    "sourceHash": "fa82449"
+  },
+  "compare.text.toolbar.viewOptions": "Nézetbeállítások",
+  "@compare.text.toolbar.viewOptions": {
+    "sourceHash": "1d55ff7"
+  },
+  "compare.text.toolbar.differences": "{count, plural, =0 {Nincs eltérés} one {# eltérés} other {# eltérés}}",
+  "@compare.text.toolbar.differences": {
+    "sourceHash": "cf581d3"
+  },
+  "compare.text.toolbar.position": "Változás: {index, number} / {total, number}",
+  "@compare.text.toolbar.position": {
+    "sourceHash": "c611852"
+  },
+  "compare.text.notice.identical": "A fájlok azonosak",
+  "@compare.text.notice.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.text.notice.identicalIgnoring": "A fájlok egyeznek, eltekintve attól, amit figyelmen kívül hagysz",
+  "@compare.text.notice.identicalIgnoring": {
+    "sourceHash": "75e7179"
+  },
+  "compare.text.notice.coarse": "Ezek a fájlok nagyon eltérnek, ezért néhány változás egy teljes eltávolított és egy teljes hozzáadott blokként jelenik meg.",
+  "@compare.text.notice.coarse": {
+    "sourceHash": "49b1837"
+  },
+  "compare.text.readFailed": "Nem sikerült beolvasni ezeknek a fájloknak egy részét.",
+  "@compare.text.readFailed": {
+    "sourceHash": "7381622"
+  },
+  "compare.text.readRetry": "Próbáld újra",
+  "@compare.text.readRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "compare.text.row.removed": "Eltávolítva",
+  "@compare.text.row.removed": {
+    "sourceHash": "4118fb4"
+  },
+  "compare.text.row.added": "Hozzáadva",
+  "@compare.text.row.added": {
+    "sourceHash": "6b02e0d"
+  },
+  "compare.text.row.changed": "Módosítva",
+  "@compare.text.row.changed": {
+    "sourceHash": "2a6141e"
+  },
+  "compare.text.row.fold": "{count, plural, one {# változatlan sor} other {# változatlan sor}}",
+  "@compare.text.row.fold": {
+    "sourceHash": "867fd97"
+  },
+  "compare.text.row.foldTooltip": "Ezen sorok megjelenítése",
+  "@compare.text.row.foldTooltip": {
+    "sourceHash": "9ce4f82"
+  },
+  "compare.text.row.eolPrefix": "Sorvég:",
+  "@compare.text.row.eolPrefix": {
+    "sourceHash": "f538d5f"
+  },
+  "compare.text.row.eol.crLf": "CRLF",
+  "@compare.text.row.eol.crLf": {
+    "sourceHash": "4633c32",
+    "sameAsSourceJustification": "Technical abbreviation (carriage return + line feed); Hungarian tools keep it in English."
+  },
+  "compare.text.row.eol.lf": "LF",
+  "@compare.text.row.eol.lf": {
+    "sourceHash": "53a3637",
+    "sameAsSourceJustification": "Technical abbreviation (line feed); Hungarian tools keep it in English."
+  },
+  "compare.text.row.eol.none": "nincs sortörés",
+  "@compare.text.row.eol.none": {
+    "sourceHash": "f59173b"
+  },
+  "compare.text.announce.changeAt": "Változás: {index, number} / {total, number}, {lineCount, plural, one {{from, number}. sor} other {{from, number}–{to, number}. sor}}",
+  "@compare.text.announce.changeAt": {
+    "sourceHash": "a1b4dc1"
+  },
+  "compare.text.announce.noMoreChanges": "Nincs több változás",
+  "@compare.text.announce.noMoreChanges": {
+    "sourceHash": "d8dcb4e"
+  }
+}

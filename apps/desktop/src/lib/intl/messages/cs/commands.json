@@ -764,6 +764,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileCompareByContent.label": "Porovnat podle obsahu…",
+  "@commands.fileCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.fileCompareByContent.description": "Porovná v novém okně dva vybrané soubory nebo soubory pod kurzorem v obou panelech",
+  "@commands.fileCompareByContent.description": {
+    "sourceHash": "e432e57"
+  },
   "commands.fileEdit.label": "Upravit ve výchozím editoru",
   "@commands.fileEdit.label": {
     "sourceHash": "badc768"
@@ -1359,5 +1367,29 @@
   "commands.handler.viewDebugLog.unavailable": "Ladicí protokol se nepodařilo otevřít. Zkuste to znovu.",
   "@commands.handler.viewDebugLog.unavailable": {
     "sourceHash": "794a5b3"
+  },
+  "commands.compareNextChange.label": "Přejít na další změnu",
+  "@commands.compareNextChange.label": {
+    "sourceHash": "e107d1f"
+  },
+  "commands.comparePrevChange.label": "Přejít na předchozí změnu",
+  "@commands.comparePrevChange.label": {
+    "sourceHash": "9d2e9fd"
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "Zapnout nebo vypnout ignorování mezer",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "sourceHash": "7503433"
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "Zapnout nebo vypnout ignorování konců řádků",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "sourceHash": "cc5820c"
+  },
+  "commands.compareToggleShowAll.label": "Zapnout nebo vypnout zobrazení všech řádků",
+  "@commands.compareToggleShowAll.label": {
+    "sourceHash": "4808532"
+  },
+  "commands.compareToggleAlignChanges.label": "Zapnout nebo vypnout zarovnání změn",
+  "@commands.compareToggleAlignChanges.label": {
+    "sourceHash": "81e556e"
   }
 }

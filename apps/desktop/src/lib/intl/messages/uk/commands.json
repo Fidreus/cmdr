@@ -764,6 +764,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileCompareByContent.label": "Порівняти за вмістом…",
+  "@commands.fileCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.fileCompareByContent.description": "Порівнює в новому вікні два вибрані файли або файли під курсором на обох панелях",
+  "@commands.fileCompareByContent.description": {
+    "sourceHash": "e432e57"
+  },
   "commands.fileEdit.label": "Редагувати в типовому редакторі",
   "@commands.fileEdit.label": {
     "sourceHash": "badc768"
@@ -1359,5 +1367,29 @@
   "commands.handler.viewDebugLog.unavailable": "Не вдалося відкрити журнал налагодження. Спробуйте ще раз.",
   "@commands.handler.viewDebugLog.unavailable": {
     "sourceHash": "794a5b3"
+  },
+  "commands.compareNextChange.label": "Перейти до наступної зміни",
+  "@commands.compareNextChange.label": {
+    "sourceHash": "e107d1f"
+  },
+  "commands.comparePrevChange.label": "Перейти до попередньої зміни",
+  "@commands.comparePrevChange.label": {
+    "sourceHash": "9d2e9fd"
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "Увімкнути або вимкнути ігнорування пробілів",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "sourceHash": "7503433"
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "Увімкнути або вимкнути ігнорування кінців рядків",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "sourceHash": "cc5820c"
+  },
+  "commands.compareToggleShowAll.label": "Увімкнути або вимкнути показ усіх рядків",
+  "@commands.compareToggleShowAll.label": {
+    "sourceHash": "4808532"
+  },
+  "commands.compareToggleAlignChanges.label": "Увімкнути або вимкнути вирівнювання змін",
+  "@commands.compareToggleAlignChanges.label": {
+    "sourceHash": "81e556e"
   }
 }

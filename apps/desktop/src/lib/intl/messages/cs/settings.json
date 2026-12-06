@@ -1581,6 +1581,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "Zarovnat změny v okně „Porovnat podle obsahu“",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "Ignorovat mezery v okně „Porovnat podle obsahu“",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "Ignorovat konce řádků v okně „Porovnat podle obsahu“",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "Zobrazit všechny řádky v okně „Porovnat podle obsahu“",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "Hledání v prohlížeči: rozlišovat velká a malá písmena",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"

@@ -5054,5 +5054,26 @@
     ],
     "confidence": "high",
     "sources": "Microsoft terminology (zh-Hant/microsoft-terminology/CHINESE (TRADITIONAL).tbx: HTTP header → HTTP 標頭, HKG and TWN)"
+  },
+  "compare-by-content": {
+    "chosen": "比對檔案內容",
+    "confidence": "high",
+    "sources": "catalog 比對資料夾 (compare-folders); TC zh-TW 比對; DC zh-TW 比較檔案內容"
+  },
+  "whitespace": {
+    "chosen": "空白字元",
+    "confidence": "high",
+    "sources": "Microsoft TBX (white space → 空白字元); git zh-TW"
+  },
+  "line-ending": {
+    "chosen": "換行字元",
+    "confidence": "tentative",
+    "sources": "catalog already uses 換行字元 for a newline character; Microsoft line break → 分行符號"
+  },
+  "diff-change": {
+    "chosen": "變更",
+    "forms": "classifier 處: 下一處變更, 第 N 處變更; a difference block is 差異",
+    "confidence": "tentative",
+    "sources": "catalog 變更; DC zh-TW 差異 for difference"
   }
 }

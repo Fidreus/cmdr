@@ -1,0 +1,258 @@
+{
+  "compare.entry.needsTwoFiles": "Виберіть два файли або поставте курсор на файл на кожній панелі, щоб порівняти їх.",
+  "@compare.entry.needsTwoFiles": {
+    "sourceHash": "04d94b8"
+  },
+  "compare.entry.tooMany": "Виберіть рівно два файли, щоб порівняти їх, або очистіть вибір і скористайтеся курсором на кожній панелі.",
+  "@compare.entry.tooMany": {
+    "sourceHash": "6c006ec"
+  },
+  "compare.entry.directory": "«Порівняти за вмістом» працює з двома файлами. Виберіть файл на кожній панелі або два файли на одній.",
+  "@compare.entry.directory": {
+    "sourceHash": "348e8d8"
+  },
+  "compare.entry.unsupportedPane": "Щоб порівняти за вмістом, на кожній панелі має бути відкрита папка. Результати пошуку та список серверів поки що не підтримуються.",
+  "@compare.entry.unsupportedPane": {
+    "sourceHash": "39e895a"
+  },
+  "compare.entry.couldNotRead": "Не вдалося прочитати файли на панелях. Спробуйте ще раз за мить.",
+  "@compare.entry.couldNotRead": {
+    "sourceHash": "45a50cb"
+  },
+  "compare.window.fallbackTitle": "Порівняти за вмістом",
+  "@compare.window.fallbackTitle": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.window.title": "{leftName} ↔ {rightName}",
+  "@compare.window.title": {
+    "sourceHash": "7dd9907",
+    "sameAsSourceJustification": "Placeholder-only: two filenames joined by the arrow the description says to keep; no words to translate."
+  },
+  "compare.window.heading": "Порівняти за вмістом",
+  "@compare.window.heading": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.open.openingLeft": "Отримання лівого файлу…",
+  "@compare.open.openingLeft": {
+    "sourceHash": "f1c4fab"
+  },
+  "compare.open.openingRight": "Отримання правого файлу…",
+  "@compare.open.openingRight": {
+    "sourceHash": "f28ba70"
+  },
+  "compare.open.readingLeft": "Читання лівого файлу…",
+  "@compare.open.readingLeft": {
+    "sourceHash": "fd47ddf"
+  },
+  "compare.open.readingRight": "Читання правого файлу…",
+  "@compare.open.readingRight": {
+    "sourceHash": "a9d122d"
+  },
+  "compare.open.diffing": "Порівняння файлів…",
+  "@compare.open.diffing": {
+    "sourceHash": "641ca95"
+  },
+  "compare.open.scanning": "Побайтове порівняння файлів…",
+  "@compare.open.scanning": {
+    "sourceHash": "636aade"
+  },
+  "compare.open.progress": "{doneText} з {totalText}",
+  "@compare.open.progress": {
+    "sourceHash": "edce3be"
+  },
+  "compare.open.cancel": "Скасувати",
+  "@compare.open.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "compare.open.retry": "Спробувати ще раз",
+  "@compare.open.retry": {
+    "sourceHash": "942087c"
+  },
+  "compare.open.leftFile": "Лівий файл: {message}",
+  "@compare.open.leftFile": {
+    "sourceHash": "27a40c8"
+  },
+  "compare.open.rightFile": "Правий файл: {message}",
+  "@compare.open.rightFile": {
+    "sourceHash": "c62ec70"
+  },
+  "compare.open.needsPassword": "Цей файл лежить в архіві, захищеному паролем. Відкрийте архів на панелі, введіть пароль і порівняйте ще раз.",
+  "@compare.open.needsPassword": {
+    "sourceHash": "d0f87ee"
+  },
+  "compare.open.tooLargeForText": "Ці файли завеликі, щоб порівняти їх рядок за рядком. Натомість можна порівняти їхні байти.",
+  "@compare.open.tooLargeForText": {
+    "sourceHash": "3756716"
+  },
+  "compare.open.compareBytes": "Порівняти байти",
+  "@compare.open.compareBytes": {
+    "sourceHash": "ee48b33"
+  },
+  "compare.open.generic": "Не вдалося порівняти ці файли. Спробуйте ще раз за мить.",
+  "@compare.open.generic": {
+    "sourceHash": "b87819f"
+  },
+  "compare.open.internal": "На нашому боці щось пішло не так під час порівняння цих файлів.",
+  "@compare.open.internal": {
+    "sourceHash": "1dcd721"
+  },
+  "compare.open.noFiles": "Це вікно не отримало двох файлів для порівняння. Закрийте його й запустіть порівняння знову з головного вікна.",
+  "@compare.open.noFiles": {
+    "sourceHash": "7ad4539"
+  },
+  "compare.binary.verdict.identical": "Файли однакові",
+  "@compare.binary.verdict.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.binary.verdict.sizesDiffer": "Розміри відрізняються: {leftSize} і {rightSize}",
+  "@compare.binary.verdict.sizesDiffer": {
+    "sourceHash": "c5a9aa6"
+  },
+  "compare.binary.verdict.firstDifference": "Перша відмінність у байті {offsetText}",
+  "@compare.binary.verdict.firstDifference": {
+    "sourceHash": "3457b6f"
+  },
+  "compare.binary.jumpToFirst": "Перша відмінність",
+  "@compare.binary.jumpToFirst": {
+    "sourceHash": "7d82b69"
+  },
+  "compare.binary.mode.ariaLabel": "Показ байтів",
+  "@compare.binary.mode.ariaLabel": {
+    "sourceHash": "f941ff2"
+  },
+  "compare.binary.mode.hex": "Шістнадцятковий вигляд",
+  "@compare.binary.mode.hex": {
+    "sourceHash": "69493e6"
+  },
+  "compare.binary.mode.binary": "Двійкові дані",
+  "@compare.binary.mode.binary": {
+    "sourceHash": "ee1c827"
+  },
+  "compare.binary.side.ariaLabel": "{fileName}, {size}",
+  "@compare.binary.side.ariaLabel": {
+    "sourceHash": "144ffe9",
+    "sameAsSourceJustification": "Placeholder-only: filename and formatted size joined by a comma, which Ukrainian punctuates the same way."
+  },
+  "compare.text.view.ariaLabel": "Відмінності між файлами {leftName} і {rightName}",
+  "@compare.text.view.ariaLabel": {
+    "sourceHash": "5e43d30"
+  },
+  "compare.text.view.sideAriaLabel": "{side, select, left {Лівий файл, {fileName}} other {Правий файл, {fileName}}}",
+  "@compare.text.view.sideAriaLabel": {
+    "sourceHash": "a473388"
+  },
+  "compare.text.side.left": "Лівий",
+  "@compare.text.side.left": {
+    "sourceHash": "58eb903"
+  },
+  "compare.text.side.right": "Правий",
+  "@compare.text.side.right": {
+    "sourceHash": "883361d"
+  },
+  "compare.text.toolbar.ariaLabel": "Параметри порівняння",
+  "@compare.text.toolbar.ariaLabel": {
+    "sourceHash": "c28abeb"
+  },
+  "compare.text.toolbar.prevChange": "Попередня зміна",
+  "@compare.text.toolbar.prevChange": {
+    "sourceHash": "55b2c32"
+  },
+  "compare.text.toolbar.nextChange": "Наступна зміна",
+  "@compare.text.toolbar.nextChange": {
+    "sourceHash": "d7b5e6c"
+  },
+  "compare.text.toolbar.ignoreWhitespace": "Ігнорувати пробіли",
+  "@compare.text.toolbar.ignoreWhitespace": {
+    "sourceHash": "d1c895a"
+  },
+  "compare.text.toolbar.ignoreLineEndings": "Ігнорувати кінці рядків",
+  "@compare.text.toolbar.ignoreLineEndings": {
+    "sourceHash": "73841c0"
+  },
+  "compare.text.toolbar.showAll": "Показувати всі рядки",
+  "@compare.text.toolbar.showAll": {
+    "sourceHash": "947f259"
+  },
+  "compare.text.toolbar.alignChanges": "Вирівнювати зміни",
+  "@compare.text.toolbar.alignChanges": {
+    "sourceHash": "fa82449"
+  },
+  "compare.text.toolbar.viewOptions": "Параметри перегляду",
+  "@compare.text.toolbar.viewOptions": {
+    "sourceHash": "1d55ff7"
+  },
+  "compare.text.toolbar.differences": "{count, plural, =0 {Немає відмінностей} one {# відмінність} few {# відмінності} many {# відмінностей} other {# відмінності}}",
+  "@compare.text.toolbar.differences": {
+    "sourceHash": "cf581d3"
+  },
+  "compare.text.toolbar.position": "Зміна {index, number} з {total, number}",
+  "@compare.text.toolbar.position": {
+    "sourceHash": "c611852"
+  },
+  "compare.text.notice.identical": "Файли однакові",
+  "@compare.text.notice.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.text.notice.identicalIgnoring": "Файли збігаються, якщо не зважати на те, що ви ігноруєте",
+  "@compare.text.notice.identicalIgnoring": {
+    "sourceHash": "75e7179"
+  },
+  "compare.text.notice.coarse": "Ці файли дуже відрізняються, тому деякі зміни показано як цілий вилучений блок і цілий доданий.",
+  "@compare.text.notice.coarse": {
+    "sourceHash": "49b1837"
+  },
+  "compare.text.readFailed": "Не вдалося прочитати частину цих файлів.",
+  "@compare.text.readFailed": {
+    "sourceHash": "7381622"
+  },
+  "compare.text.readRetry": "Спробувати ще раз",
+  "@compare.text.readRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "compare.text.row.removed": "Вилучено",
+  "@compare.text.row.removed": {
+    "sourceHash": "4118fb4"
+  },
+  "compare.text.row.added": "Додано",
+  "@compare.text.row.added": {
+    "sourceHash": "6b02e0d"
+  },
+  "compare.text.row.changed": "Змінено",
+  "@compare.text.row.changed": {
+    "sourceHash": "2a6141e"
+  },
+  "compare.text.row.fold": "{count, plural, one {# рядок без змін} few {# рядки без змін} many {# рядків без змін} other {# рядка без змін}}",
+  "@compare.text.row.fold": {
+    "sourceHash": "867fd97"
+  },
+  "compare.text.row.foldTooltip": "Показати ці рядки",
+  "@compare.text.row.foldTooltip": {
+    "sourceHash": "9ce4f82"
+  },
+  "compare.text.row.eolPrefix": "Кінець рядка:",
+  "@compare.text.row.eolPrefix": {
+    "sourceHash": "f538d5f"
+  },
+  "compare.text.row.eol.crLf": "CRLF",
+  "@compare.text.row.eol.crLf": {
+    "sourceHash": "4633c32",
+    "sameAsSourceJustification": "Technical abbreviation (carriage return + line feed) Ukrainian developers and tools use verbatim; the description says keep it."
+  },
+  "compare.text.row.eol.lf": "LF",
+  "@compare.text.row.eol.lf": {
+    "sourceHash": "53a3637",
+    "sameAsSourceJustification": "Technical abbreviation (line feed) Ukrainian developers and tools use verbatim; the description says keep it."
+  },
+  "compare.text.row.eol.none": "без розриву рядка",
+  "@compare.text.row.eol.none": {
+    "sourceHash": "f59173b"
+  },
+  "compare.text.announce.changeAt": "Зміна {index, number} з {total, number}, {lineCount, plural, =1 {рядок {from, number}} one {рядки {from, number}–{to, number}} few {рядки {from, number}–{to, number}} many {рядки {from, number}–{to, number}} other {рядки {from, number}–{to, number}}}",
+  "@compare.text.announce.changeAt": {
+    "sourceHash": "a1b4dc1"
+  },
+  "compare.text.announce.noMoreChanges": "Більше змін немає",
+  "@compare.text.announce.noMoreChanges": {
+    "sourceHash": "d8dcb4e"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "compare.entry.couldNotRead": "No se pudieron leer los archivos de los paneles. Inténtalo de nuevo en un momento.",
+  "@compare.entry.couldNotRead": {
+    "sourceHash": "9a40b25"
+  },
+  "compare.open.needsPassword": "Este archivo está dentro de un archivo comprimido protegido con contraseña. Abre ese archivo comprimido en un panel, ingresa su contraseña y vuelve a comparar.",
+  "@compare.open.needsPassword": {
+    "sourceHash": "c74db6c"
+  },
+  "compare.open.generic": "No se pudieron comparar estos archivos. Inténtalo de nuevo en un momento.",
+  "@compare.open.generic": {
+    "sourceHash": "f6f9fb7"
+  },
+  "compare.open.internal": "Algo salió mal por nuestra parte al comparar estos archivos.",
+  "@compare.open.internal": {
+    "sourceHash": "a3d38b9"
+  },
+  "compare.open.noFiles": "Esta ventana no recibió dos archivos que comparar. Ciérrala y vuelve a compararlos desde la ventana principal.",
+  "@compare.open.noFiles": {
+    "sourceHash": "b5bb3ae"
+  },
+  "compare.text.notice.coarse": "Estos archivos difieren mucho, así que algunos cambios aparecen como un bloque entero eliminado y otro entero agregado.",
+  "@compare.text.notice.coarse": {
+    "sourceHash": "5c86253"
+  },
+  "compare.text.readFailed": "No se pudo leer parte de estos archivos.",
+  "@compare.text.readFailed": {
+    "sourceHash": "f85ec51"
+  },
+  "compare.text.row.added": "Agregado",
+  "@compare.text.row.added": {
+    "sourceHash": "f52c88f"
+  }
+}

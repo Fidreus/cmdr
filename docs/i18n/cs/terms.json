@@ -174,7 +174,10 @@
     "accept": ["vymaz", "vymaž", "vyprázdn"],
     "forms": "button → Vymazat; Clear recent → Vymazat poslední",
     "confidence": "high",
-    "sources": "macOS SystemSettings (Vymazat); Double Commander (Vymazat); TC (Vymazat příkazový řádek); MS (vymazat)"
+    "sources": "macOS SystemSettings (Vymazat); Double Commander (Vymazat); TC (Vymazat příkazový řádek); MS (vymazat)",
+    "exceptions": {
+      "compare.entry.tooMany": "Clearing a file selection is „zrušit výběr“, the catalog's deselect wording (commands.selectionDeselectAll.label „Zrušit výběr všech“, menu.select.deselectAll); „vymazat výběr“ reads as deleting."
+    }
   },
   "click": {
     "chosen": "kliknout",
@@ -4935,5 +4938,22 @@
     "forms": "f.: pl. hlavičky, gen. pl. hlaviček; custom headers → vlastní hlavičky",
     "confidence": "high",
     "sources": "Microsoft terminology (cs/microsoft-terminology/CZECH.tbx: HTTP header → hlavička protokolu HTTP; header, the information-structure sense → hlavička)"
+  },
+  "compare-by-content": {
+    "chosen": "Porovnat podle obsahu",
+    "confidence": "high",
+    "sources": "Double Commander cs (Porovnat podle obsahu); MS terminology compare → porovnat; catalog Porovnat složky"
+  },
+  "whitespace": {
+    "chosen": "mezery",
+    "confidence": "high",
+    "sources": "macOS AppKit TextFinder (White Space → Mezery); Double Commander cs (Ignorovat mezery)",
+    "accept": ["mezer"]
+  },
+  "line-ending": {
+    "chosen": "konec řádku",
+    "accept": ["konce řádků", "konců řádků", "konci řádku"],
+    "confidence": "tentative",
+    "sources": "MS terminology (line break → konec řádku); macOS TextFinder Line Break → Zalomení řádku is the break itself"
   }
 }

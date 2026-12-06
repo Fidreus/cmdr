@@ -1,0 +1,258 @@
+{
+  "compare.entry.needsTwoFiles": "Hãy chọn hai tệp, hoặc đặt con trỏ vào một tệp ở mỗi khung, để so sánh.",
+  "@compare.entry.needsTwoFiles": {
+    "sourceHash": "04d94b8"
+  },
+  "compare.entry.tooMany": "Hãy chọn đúng hai tệp để so sánh, hoặc xóa lựa chọn rồi dùng con trỏ ở mỗi khung.",
+  "@compare.entry.tooMany": {
+    "sourceHash": "6c006ec"
+  },
+  "compare.entry.directory": "So sánh theo nội dung chỉ dùng được với hai tệp. Hãy chọn một tệp ở mỗi khung, hoặc chọn hai tệp trong cùng một khung.",
+  "@compare.entry.directory": {
+    "sourceHash": "348e8d8"
+  },
+  "compare.entry.unsupportedPane": "So sánh theo nội dung cần một thư mục đang mở ở mỗi khung. Kết quả tìm kiếm và danh sách Máy chủ chưa dùng được.",
+  "@compare.entry.unsupportedPane": {
+    "sourceHash": "39e895a"
+  },
+  "compare.entry.couldNotRead": "Không đọc được các tệp trong khung. Hãy thử lại sau giây lát.",
+  "@compare.entry.couldNotRead": {
+    "sourceHash": "45a50cb"
+  },
+  "compare.window.fallbackTitle": "So sánh theo nội dung",
+  "@compare.window.fallbackTitle": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.window.title": "{leftName} ↔ {rightName}",
+  "@compare.window.title": {
+    "sourceHash": "7dd9907",
+    "sameAsSourceJustification": "Placeholder-only: two filenames and the arrow, no words to translate."
+  },
+  "compare.window.heading": "So sánh theo nội dung",
+  "@compare.window.heading": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.open.openingLeft": "Đang tải tệp bên trái…",
+  "@compare.open.openingLeft": {
+    "sourceHash": "f1c4fab"
+  },
+  "compare.open.openingRight": "Đang tải tệp bên phải…",
+  "@compare.open.openingRight": {
+    "sourceHash": "f28ba70"
+  },
+  "compare.open.readingLeft": "Đang đọc tệp bên trái…",
+  "@compare.open.readingLeft": {
+    "sourceHash": "fd47ddf"
+  },
+  "compare.open.readingRight": "Đang đọc tệp bên phải…",
+  "@compare.open.readingRight": {
+    "sourceHash": "a9d122d"
+  },
+  "compare.open.diffing": "Đang so sánh hai tệp…",
+  "@compare.open.diffing": {
+    "sourceHash": "641ca95"
+  },
+  "compare.open.scanning": "Đang so sánh hai tệp theo từng byte…",
+  "@compare.open.scanning": {
+    "sourceHash": "636aade"
+  },
+  "compare.open.progress": "{doneText} trên {totalText}",
+  "@compare.open.progress": {
+    "sourceHash": "edce3be"
+  },
+  "compare.open.cancel": "Hủy",
+  "@compare.open.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "compare.open.retry": "Thử lại",
+  "@compare.open.retry": {
+    "sourceHash": "942087c"
+  },
+  "compare.open.leftFile": "Tệp bên trái: {message}",
+  "@compare.open.leftFile": {
+    "sourceHash": "27a40c8"
+  },
+  "compare.open.rightFile": "Tệp bên phải: {message}",
+  "@compare.open.rightFile": {
+    "sourceHash": "c62ec70"
+  },
+  "compare.open.needsPassword": "Tệp này nằm trong một tệp nén được bảo vệ bằng mật khẩu. Hãy mở tệp nén đó trong một khung và nhập mật khẩu, rồi so sánh lại.",
+  "@compare.open.needsPassword": {
+    "sourceHash": "d0f87ee"
+  },
+  "compare.open.tooLargeForText": "Các tệp này quá lớn để so sánh từng dòng. Thay vào đó, bạn có thể so sánh từng byte.",
+  "@compare.open.tooLargeForText": {
+    "sourceHash": "3756716"
+  },
+  "compare.open.compareBytes": "So sánh từng byte",
+  "@compare.open.compareBytes": {
+    "sourceHash": "ee48b33"
+  },
+  "compare.open.generic": "Không thể so sánh các tệp này. Hãy thử lại sau giây lát.",
+  "@compare.open.generic": {
+    "sourceHash": "b87819f"
+  },
+  "compare.open.internal": "Có gì đó không ổn phía Cmdr khi so sánh các tệp này.",
+  "@compare.open.internal": {
+    "sourceHash": "1dcd721"
+  },
+  "compare.open.noFiles": "Cửa sổ này chưa nhận được hai tệp để so sánh. Hãy đóng cửa sổ này rồi so sánh lại từ cửa sổ chính.",
+  "@compare.open.noFiles": {
+    "sourceHash": "7ad4539"
+  },
+  "compare.binary.verdict.identical": "Hai tệp giống hệt nhau",
+  "@compare.binary.verdict.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.binary.verdict.sizesDiffer": "Kích cỡ khác nhau: {leftSize} và {rightSize}",
+  "@compare.binary.verdict.sizesDiffer": {
+    "sourceHash": "c5a9aa6"
+  },
+  "compare.binary.verdict.firstDifference": "Khác biệt đầu tiên ở byte {offsetText}",
+  "@compare.binary.verdict.firstDifference": {
+    "sourceHash": "3457b6f"
+  },
+  "compare.binary.jumpToFirst": "Khác biệt đầu tiên",
+  "@compare.binary.jumpToFirst": {
+    "sourceHash": "7d82b69"
+  },
+  "compare.binary.mode.ariaLabel": "Cách hiển thị byte",
+  "@compare.binary.mode.ariaLabel": {
+    "sourceHash": "f941ff2"
+  },
+  "compare.binary.mode.hex": "Thập lục phân",
+  "@compare.binary.mode.hex": {
+    "sourceHash": "69493e6"
+  },
+  "compare.binary.mode.binary": "Nhị phân",
+  "@compare.binary.mode.binary": {
+    "sourceHash": "ee1c827"
+  },
+  "compare.binary.side.ariaLabel": "{fileName}, {size}",
+  "@compare.binary.side.ariaLabel": {
+    "sourceHash": "144ffe9",
+    "sameAsSourceJustification": "Placeholder-only: filename and size joined by a comma, no words to translate."
+  },
+  "compare.text.view.ariaLabel": "Khác biệt giữa {leftName} và {rightName}",
+  "@compare.text.view.ariaLabel": {
+    "sourceHash": "5e43d30"
+  },
+  "compare.text.view.sideAriaLabel": "{side, select, left {Tệp bên trái, {fileName}} other {Tệp bên phải, {fileName}}}",
+  "@compare.text.view.sideAriaLabel": {
+    "sourceHash": "a473388"
+  },
+  "compare.text.side.left": "Bên trái",
+  "@compare.text.side.left": {
+    "sourceHash": "58eb903"
+  },
+  "compare.text.side.right": "Bên phải",
+  "@compare.text.side.right": {
+    "sourceHash": "883361d"
+  },
+  "compare.text.toolbar.ariaLabel": "Tùy chọn so sánh",
+  "@compare.text.toolbar.ariaLabel": {
+    "sourceHash": "c28abeb"
+  },
+  "compare.text.toolbar.prevChange": "Thay đổi trước đó",
+  "@compare.text.toolbar.prevChange": {
+    "sourceHash": "55b2c32"
+  },
+  "compare.text.toolbar.nextChange": "Thay đổi tiếp theo",
+  "@compare.text.toolbar.nextChange": {
+    "sourceHash": "d7b5e6c"
+  },
+  "compare.text.toolbar.ignoreWhitespace": "Bỏ qua khoảng trắng",
+  "@compare.text.toolbar.ignoreWhitespace": {
+    "sourceHash": "d1c895a"
+  },
+  "compare.text.toolbar.ignoreLineEndings": "Bỏ qua kiểu ngắt dòng",
+  "@compare.text.toolbar.ignoreLineEndings": {
+    "sourceHash": "73841c0"
+  },
+  "compare.text.toolbar.showAll": "Hiển thị tất cả các dòng",
+  "@compare.text.toolbar.showAll": {
+    "sourceHash": "947f259"
+  },
+  "compare.text.toolbar.alignChanges": "Căn thẳng các thay đổi",
+  "@compare.text.toolbar.alignChanges": {
+    "sourceHash": "fa82449"
+  },
+  "compare.text.toolbar.viewOptions": "Tùy chọn xem",
+  "@compare.text.toolbar.viewOptions": {
+    "sourceHash": "1d55ff7"
+  },
+  "compare.text.toolbar.differences": "{count, plural, =0 {Không có khác biệt} other {# khác biệt}}",
+  "@compare.text.toolbar.differences": {
+    "sourceHash": "cf581d3"
+  },
+  "compare.text.toolbar.position": "Thay đổi {index, number} trên {total, number}",
+  "@compare.text.toolbar.position": {
+    "sourceHash": "c611852"
+  },
+  "compare.text.notice.identical": "Hai tệp giống hệt nhau",
+  "@compare.text.notice.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.text.notice.identicalIgnoring": "Hai tệp khớp nhau, trừ những gì bạn đang bỏ qua",
+  "@compare.text.notice.identicalIgnoring": {
+    "sourceHash": "75e7179"
+  },
+  "compare.text.notice.coarse": "Hai tệp này khác nhau nhiều, nên một số thay đổi hiển thị thành cả một khối dòng đã xóa và cả một khối dòng đã thêm.",
+  "@compare.text.notice.coarse": {
+    "sourceHash": "49b1837"
+  },
+  "compare.text.readFailed": "Không đọc được một phần của các tệp này.",
+  "@compare.text.readFailed": {
+    "sourceHash": "7381622"
+  },
+  "compare.text.readRetry": "Thử lại",
+  "@compare.text.readRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "compare.text.row.removed": "Đã xóa",
+  "@compare.text.row.removed": {
+    "sourceHash": "4118fb4"
+  },
+  "compare.text.row.added": "Đã thêm",
+  "@compare.text.row.added": {
+    "sourceHash": "6b02e0d"
+  },
+  "compare.text.row.changed": "Đã thay đổi",
+  "@compare.text.row.changed": {
+    "sourceHash": "2a6141e"
+  },
+  "compare.text.row.fold": "{count, plural, other {# dòng không đổi}}",
+  "@compare.text.row.fold": {
+    "sourceHash": "867fd97"
+  },
+  "compare.text.row.foldTooltip": "Hiển thị các dòng này",
+  "@compare.text.row.foldTooltip": {
+    "sourceHash": "9ce4f82"
+  },
+  "compare.text.row.eolPrefix": "Kiểu ngắt dòng:",
+  "@compare.text.row.eolPrefix": {
+    "sourceHash": "f538d5f"
+  },
+  "compare.text.row.eol.crLf": "CRLF",
+  "@compare.text.row.eol.crLf": {
+    "sourceHash": "4633c32",
+    "sameAsSourceJustification": "Technical abbreviation for the Windows line break; Vietnamese tools (git vi, VS Code vi) keep CRLF as is."
+  },
+  "compare.text.row.eol.lf": "LF",
+  "@compare.text.row.eol.lf": {
+    "sourceHash": "53a3637",
+    "sameAsSourceJustification": "Technical abbreviation for the Unix line break; Vietnamese tools (git vi, VS Code vi) keep LF as is."
+  },
+  "compare.text.row.eol.none": "không có dấu ngắt dòng",
+  "@compare.text.row.eol.none": {
+    "sourceHash": "f59173b"
+  },
+  "compare.text.announce.changeAt": "Thay đổi {index, number} trên {total, number}, {lineCount, plural, =1 {dòng {from, number}} other {dòng {from, number}–{to, number}}}",
+  "@compare.text.announce.changeAt": {
+    "sourceHash": "a1b4dc1"
+  },
+  "compare.text.announce.noMoreChanges": "Không còn thay đổi nào",
+  "@compare.text.announce.noMoreChanges": {
+    "sourceHash": "d8dcb4e"
+  }
+}

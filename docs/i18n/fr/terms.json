@@ -644,7 +644,8 @@
     "chosen": "Effacer",
     "confidence": "high",
     "exceptions": {
-      "settings.mediaIndex.reclaim.alreadyCleared": "Index entries cleared are deleted from the index; supprimer, as in the sibling reclaim.couldNotDelete."
+      "settings.mediaIndex.reclaim.alreadyCleared": "Index entries cleared are deleted from the index; supprimer, as in the sibling reclaim.couldNotDelete.",
+      "compare.entry.tooMany": "Clearing the pane's selection mirrors the shipped command Tout désélectionner (commands.selectionDeselectAll.label); « effacer la sélection » reads as erasing the selected files."
     },
     "forms": "Clear jump → Effacer « Aller à » (the badge's own label; no French noun for a jump reads naturally)",
     "sources": "macOS; catalog"
@@ -2842,7 +2843,9 @@
     "exceptions": {
       "errors.git.orphanedWorktree.suggestion": "English-sense: removing a git worktree deletes it.",
       "ai.secretError.body": "windows branch: Credential Manager’s own button for an entry reads Supprimer",
-      "ai.secretError.removeBody": "windows branch: Credential Manager’s own button for an entry reads Supprimer"
+      "ai.secretError.removeBody": "windows branch: Credential Manager’s own button for an entry reads Supprimer",
+      "compare.text.row.removed": "A diff's removed line: the line is gone from the text, which French diff tools write supprimé (git fr « supprimées », Double Commander); same word as operationLog.tree.statusRemoved.",
+      "compare.text.notice.coarse": "A diff's removed block, paired with « ajouté »: French diff tools write supprimé (git fr); nothing on disk is involved, so the delete/remove line doesn't apply."
     },
     "forms": "take off a list without deleting anything (a favorite, a folder from indexing, a tag, an attachment)",
     "sources": "catalog (Retirer la pièce jointe)"
@@ -4557,5 +4560,37 @@
     "forms": "m.: en-têtes personnalisés; nom de l’en-tête; noms d’en-tête",
     "confidence": "high",
     "sources": "Microsoft terminology (fr/microsoft-terminology/FRENCH.tbx: header → en-tête); git fr (git.po: header → en-tête)"
+  },
+  "compare-by-content": {
+    "chosen": "Comparer par contenu",
+    "forms": "command and File menu item → Comparer par contenu…; window, heading, and shortcut scope → Comparer par contenu; named in a sentence or setting label → « Comparer par contenu »",
+    "confidence": "high",
+    "sources": "Double Commander fr (Compare &by content → Comparer par contenu); verb Comparer as in compare-folders (Comparer les dossiers)"
+  },
+  "diff-change": {
+    "chosen": "modification",
+    "accept": ["modifications"],
+    "forms": "Modification suivante / précédente; Modification {index} sur {total}; the count of blocks says différence(s), as the English does",
+    "avoid": [
+      {
+        "form": "changement",
+        "why": "reads as a setting change; diff tools (git fr) say modification"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "git fr (« toutes les modifications »); Double Commander fr navigates by « différence » (Différence précédente), kept for the English difference keys"
+  },
+  "whitespace": {
+    "chosen": "espaces",
+    "forms": "Ignore whitespace → Ignorer les espaces",
+    "confidence": "high",
+    "sources": "Double Commander fr (Ignore Blanks → Ignorer les espaces); git fr (ignorer les espaces lors de la comparaison de ligne)"
+  },
+  "line-ending": {
+    "chosen": "fin de ligne",
+    "accept": ["fins de ligne", "saut de ligne"],
+    "forms": "Ignore line endings → Ignorer les fins de ligne; the break itself (no line break) → saut de ligne, like macOS",
+    "confidence": "high",
+    "sources": "Microsoft terminology (line ending → fin de ligne); macOS AppKit TextFinder (Line Break → Saut de ligne)"
   }
 }

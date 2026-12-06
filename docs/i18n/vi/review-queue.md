@@ -134,3 +134,6 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   Vietnamese developer expects.
 - **`Không đụng tới`** (`aboutThis.label.unchanged`): "Untouched" (unchanged for a year), coined; the `untouched`
   ruling's `nguyên vẹn` is another sense.
+- **`kiểu ngắt dòng` / `căn thẳng các thay đổi`** (`compare.text.toolbar.ignoreLineEndings`, `.alignChanges`,
+  `compare.text.row.eolPrefix`, their commands and settings): no Tier 1 or 2 source for "line ending" or "align changes"
+  in a diff tool; confirm what a Vietnamese developer expects.

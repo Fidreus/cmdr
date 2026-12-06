@@ -480,3 +480,11 @@ Evidence: macOS 26.6.2 live bundles, 2026-09-06/07; richest is `NetAuthAgent.app
   `SystemFolderLocalizations` vi.lproj (macOS 27, 2026-11-14).
 - build → `dựng` (MS) over the loanword; notarization ticket → `phiếu công chứng` (no Apple source); a git tag stays
   `tag`, as the git portal ships it.
+
+## So sánh theo nội dung (`compare.*`, `commands.compare*`, `commands.fileCompareByContent.*`, `menu.file.compareByContent`, `settings.compare.*`, `shortcuts.scope.compareWindow`)
+
+- Compare by content → `So sánh theo nội dung` (Total Commander vi 1558); compare → `so sánh` (MS, KDE, catalog). A
+  change block → `thay đổi`, difference → `khác biệt` (TC 6203), kept apart as EN keeps them.
+- whitespace → `khoảng trắng` (git vi); line ending → `kiểu ngắt dòng`, line break → `dấu ngắt dòng` (MS `ngắt dòng`,
+  `viewer.row.continuesTooltip`); align → `căn thẳng` (MS `căn`). Removed diff lines are `Đã xóa` (deleted text, a
+  `remove` exception).

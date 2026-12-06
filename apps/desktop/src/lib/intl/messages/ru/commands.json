@@ -764,6 +764,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileCompareByContent.label": "Сравнить по содержимому…",
+  "@commands.fileCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.fileCompareByContent.description": "Сравнить в новом окне два выделенных файла или файлы под курсором в обеих панелях",
+  "@commands.fileCompareByContent.description": {
+    "sourceHash": "e432e57"
+  },
   "commands.fileEdit.label": "Открыть в редакторе по умолчанию",
   "@commands.fileEdit.label": {
     "sourceHash": "badc768"
@@ -1359,5 +1367,29 @@
   "commands.handler.viewDebugLog.unavailable": "Не удалось открыть журнал отладки. Попробуйте еще раз.",
   "@commands.handler.viewDebugLog.unavailable": {
     "sourceHash": "794a5b3"
+  },
+  "commands.compareNextChange.label": "Перейти к следующему изменению",
+  "@commands.compareNextChange.label": {
+    "sourceHash": "e107d1f"
+  },
+  "commands.comparePrevChange.label": "Перейти к предыдущему изменению",
+  "@commands.comparePrevChange.label": {
+    "sourceHash": "9d2e9fd"
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "Включить или выключить «Не учитывать пробелы»",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "sourceHash": "7503433"
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "Включить или выключить «Не учитывать концы строк»",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "sourceHash": "cc5820c"
+  },
+  "commands.compareToggleShowAll.label": "Включить или выключить «Показывать все строки»",
+  "@commands.compareToggleShowAll.label": {
+    "sourceHash": "4808532"
+  },
+  "commands.compareToggleAlignChanges.label": "Включить или выключить «Выравнивать изменения»",
+  "@commands.compareToggleAlignChanges.label": {
+    "sourceHash": "81e556e"
   }
 }

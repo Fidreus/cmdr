@@ -1581,6 +1581,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "Выравнивать изменения в окне «Сравнить по содержимому»",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "Не учитывать пробелы в окне «Сравнить по содержимому»",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "Не учитывать концы строк в окне «Сравнить по содержимому»",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "Показывать все строки в окне «Сравнить по содержимому»",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "Поиск в окне просмотра с учетом регистра",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"

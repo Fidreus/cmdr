@@ -332,5 +332,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {Redigera genvägar i Inställningar} linuxGnome {Redigera genvägar i Inställningar} linuxKde {Redigera genvägar i ”Anpassa Cmdr”} other {Redigera genvägar i Inställningar}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "Jämför innehåll",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

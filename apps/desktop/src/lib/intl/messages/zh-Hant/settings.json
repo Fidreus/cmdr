@@ -1583,6 +1583,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "在「比對檔案內容」中對齊變更",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "在「比對檔案內容」中忽略空白字元",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "在「比對檔案內容」中忽略換行字元",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "在「比對檔案內容」中顯示所有行",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "檢視器搜尋區分大小寫",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"

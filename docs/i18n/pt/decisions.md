@@ -278,3 +278,10 @@ The non-obvious why behind `terms.json` rulings. Voice: `style.md`; open questio
 - `Fale sobre isto` (`Fale-me` is stiff, `Me fale` proclisis); card → `ficha`. Headlines dodge `{what}`'s gender with
   nouns (`cópia feita`).
 - AI take → `comentário da IA` over `opinião` (the AI holds no view). Library → `Biblioteca` (Finder).
+
+## Compare by content (`compare.*`, `commands.compare*`, `menu.file.compareByContent`)
+
+- `Comparar por conteúdo` (TC `Comparação por conteúdo`, DC `Comparar`); in prose `a comparação por conteúdo`. A change
+  block → `alteração` (catalog `Nenhuma alteração`), DC's `diferença` only where English says difference.
+- whitespace → `espaços em branco` (git); line ending → `final de linha` (MS `delimitador` is jargon). Row words agree
+  with `linha`: `Removida` / `Adicionada` / `Alterada` (allowlisted beside `Adicionado`).

@@ -1584,6 +1584,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "Alinhar alterações em “Comparar por conteúdo”",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "Ignorar espaços em branco em “Comparar por conteúdo”",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "Ignorar finais de linha em “Comparar por conteúdo”",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "Mostrar todas as linhas em “Comparar por conteúdo”",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "Diferenciar maiúsculas de minúsculas na busca do visualizador",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"

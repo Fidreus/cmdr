@@ -102,6 +102,10 @@
     "sourceHash": "ed077f3",
     "sameAsSourceJustification": "The Dutch bare-stem imperative of \"openen\" is \"Open\", which happens to be spelt like English; macOS Dutch Finder shows exactly this."
   },
+  "menu.file.compareByContent": "Vergelijk op inhoud…",
+  "@menu.file.compareByContent": {
+    "sourceHash": "92aac12"
+  },
   "menu.file.view": "Toon",
   "@menu.file.view": {
     "sourceHash": "dcc839a"

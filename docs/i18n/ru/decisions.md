@@ -303,3 +303,9 @@ Over `экспорт` (reads as exporting), as Synology DSM ru says.
 
 Command `Расскажите об этом`, a polite request, over an infinitive. `{what}`/`{kind}` rows take nouns
 (`записана загрузка`), never a participle guessing the gender.
+
+## Compare by content (`compare.*`, `*CompareByContent*`, `commands.compare*`)
+
+`Сравнить по содержимому` (TC, DC) for the command, window title, and shortcut group alike; DC titles its diff window
+with an infinitive too. difference → `отличие` (DC differ), change → `изменение`, whitespace → `пробелы` (DC
+`Не учитывать пробелы`).

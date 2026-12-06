@@ -329,5 +329,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {在「設定」中編輯快速鍵} linuxGnome {在「偏好設定」中編輯快速鍵} linuxKde {在「設定 Cmdr」中編輯快速鍵} other {在「設定」中編輯快速鍵}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "比對檔案內容",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

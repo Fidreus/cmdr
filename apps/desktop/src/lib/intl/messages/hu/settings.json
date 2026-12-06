@@ -1583,6 +1583,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "Változások igazítása (Összehasonlítás tartalom alapján)",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "Térközök figyelmen kívül hagyása (Összehasonlítás tartalom alapján)",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "Sorvégek figyelmen kívül hagyása (Összehasonlítás tartalom alapján)",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "Összes sor megjelenítése (Összehasonlítás tartalom alapján)",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "Kis- és nagybetűérzékeny keresés a megjelenítőben",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"

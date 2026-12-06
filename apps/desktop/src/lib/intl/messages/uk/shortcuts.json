@@ -331,5 +331,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {Редагувати скорочення в Параметрах} linuxGnome {Редагувати скорочення в Налаштуваннях} linuxKde {Редагувати скорочення у вікні «Налаштувати Cmdr»} other {Редагувати скорочення в Параметрах}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "Порівняти за вмістом",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

@@ -372,3 +372,9 @@ Distilled rulings too long for a `terms.json` line. Voice: `style.md`; open ques
 
 - AI take → `AI-kommentar` (❌ `bedömning`: never a verdict). "Recorded" → `noterade`: a claim, never `registrerad`.
   `{app}` takes `för` / `från`, never a genitive. ticket → `notariseringsintyg`.
+
+## Compare by content (`compare.*`, `commands.compare*`, `commands.fileCompareByContent.*`, `menu.file.compareByContent`, `settings.compare.*`)
+
+- Name `Jämför innehåll` (TC sv 1558/6201) quoted as `”Jämför innehåll”` in prose so it never reads as an imperative.
+  change → `ändring`, difference → `skillnad` (TC 1314), whitespace → `blanktecken` (git sv; ❌ `blanksteg`, the space
+  key), line ending → `radslut` (git sv), align → `Rada upp` (coined, tentative).

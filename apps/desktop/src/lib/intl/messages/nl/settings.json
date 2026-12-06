@@ -1587,6 +1587,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "Wijzigingen uitlijnen in ‘Vergelijk op inhoud’",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "Witruimte negeren in ‘Vergelijk op inhoud’",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "Regeleinden negeren in ‘Vergelijk op inhoud’",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "Alle regels tonen in ‘Vergelijk op inhoud’",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "Hoofdlettergevoelig zoeken in het weergavevenster",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"

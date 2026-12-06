@@ -1581,6 +1581,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "Căn thẳng các thay đổi trong “So sánh theo nội dung”",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "Bỏ qua khoảng trắng trong “So sánh theo nội dung”",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "Bỏ qua kiểu ngắt dòng trong “So sánh theo nội dung”",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "Hiển thị tất cả các dòng trong “So sánh theo nội dung”",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "Tìm kiếm trong trình xem có phân biệt chữ hoa/thường",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"

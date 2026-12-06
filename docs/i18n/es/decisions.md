@@ -436,3 +436,11 @@ Nothing agrees with the reader; `*Off` agrees with its row, as System Settings d
   noun `anotación` (❌ `registro`, the log).
 - `{what}` / `{kind}` / `{folder}` get no participle. `{who}` nests `{kind}` so the verb conjugates. Finder folder names
   from live `SystemFolderLocalizations` (es-419 differs). Ticket → `ticket de notarización` (tentative).
+
+## Comparar por contenido (`compare.*`, `commands.compare*`, `commands.fileCompareByContent.*`)
+
+- Name `Comparar por contenido` (DC `Comparar por contenidos`; singular matches the catalog's `Contenido`), quoted
+  mid-sentence. Chips: `Ignorar espacios en blanco` (DC, git), `Ignorar finales de línea` (git, MS `Final de línea`); a
+  toggle command quotes its chip (`Activar o desactivar “Alinear cambios”`).
+- Row status words are masculine like the catalog's git statuses (`Eliminado`, `Añadido`, `Modificado`); a removed diff
+  line is `eliminado` (termbase exception); the selection is `vaciar` (❌ `borrar`, reads as deleting files).

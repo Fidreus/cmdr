@@ -298,3 +298,11 @@ constantly).
   `AI-commentaar`.
 - Standard folders use Finder's names in `je map ‘…’`; `{what}`/`{kind}` stand before a colon or a non-inflecting
   participle, so no `de`/`het` agreement.
+
+## Vergelijk op inhoud (`compare.*`, `commands.fileCompareByContent.*`, `commands.compare*`, `menu.file.compareByContent`, `settings.compare.*`, `shortcuts.scope.compareWindow`)
+
+- Name `Vergelijk op inhoud` everywhere, titles too (DC `Vergelijken op inhoud`, imperative like `Vergelijk mappen`);
+  one name, no infinitive title variant.
+- change → `wijziging`, difference → `verschil` (DC `Vorige/Eerste verschil`), whitespace → `witruimte` (macOS
+  TextFinder), line ending/break → `regeleinde` (macOS, MS). Option chips infinitive-last (`Witruimte negeren`); their
+  commands `Zet … aan of uit` like the viewer.

@@ -574,7 +574,10 @@
     "chosen": "borrar",
     "accept": ["borr"],
     "confidence": "high",
-    "sources": "macOS (Borrar búsquedas recientes)"
+    "sources": "macOS (Borrar búsquedas recientes)",
+    "exceptions": {
+      "compare.entry.tooMany": "Clearing the file selection: borrar la selección reads as deleting the selected files, so vaciar la selección, as the catalog already says (commands.selectionSelectSameKind.description)."
+    }
   },
   "click": {
     "chosen": "hacer clic",
@@ -2714,7 +2717,9 @@
     "accept": ["quit", "quít"],
     "forms": "Quitar atajo, Quitar adjunto, Quitar “{color}”, Quitar de la lista; removing FILES or data is eliminar",
     "exceptions": {
-      "main.cliCommand.takenByOther": "remove it = delete another program’s file from /usr/local/bin by hand (elimínalo), not a list edit"
+      "main.cliCommand.takenByOther": "remove it = delete another program’s file from /usr/local/bin by hand (elimínalo), not a list edit",
+      "compare.text.row.removed": "A diff status word: the line is gone from the right file's text, not taken out of a list, so eliminado (as git es and the sibling operationLog.tree.statusRemoved Eliminado); Quitado reads as a list edit.",
+      "compare.text.notice.coarse": "Same diff sense as compare.text.row.removed: a block of deleted lines, un bloque eliminado."
     },
     "avoid": [
       {

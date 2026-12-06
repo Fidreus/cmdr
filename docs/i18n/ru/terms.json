@@ -885,7 +885,8 @@
     "note": "Phone and FaceTime say Удалить for clearing recents; Cmdr keeps Очистить so it never reads as deleting files.",
     "exceptions": {
       "settings.mediaIndex.reclaim.alreadyCleared": "Index entries are deleted, not a field or list being emptied; «записи уже удалены» matches the sibling reclaim strings.",
-      "fileExplorer.quickFilter.clear": "The × lifts the quick filter: macOS says Clear Filter → Снять фильтр (one exact hit), the idiomatic verb for removing a filter."
+      "fileExplorer.quickFilter.clear": "The × lifts the quick filter: macOS says Clear Filter → Снять фильтр (one exact hit), the idiomatic verb for removing a filter.",
+      "compare.entry.tooMany": "Clearing the file selection is the deselect command, «снять выделение» (Total Commander), never «очистить»."
     }
   },
   "click": {
@@ -2788,7 +2789,7 @@
   },
   "line": {
     "chosen": "строка",
-    "accept": ["строк"],
+    "accept": ["строк", "построчн"],
     "exceptions": {
       "errorReporter.dialog.noLogLines": "A log line is a log record → «записей журнала».",
       "servers.sheet.addressHelpSftp": "A whole ssh line is a command → «полная команда ssh»."

@@ -55,6 +55,36 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   the hint's "Cmdr sends them" points at the heading in another key; every locale wrote "these headers". (all)
 - `onboarding.cloudSetup.headers.problem.authorizationWithApiKey`: "to send your own" leaves "own what" open; every
   locale but es, fr, and pt added "value". "to send your own Authorization value" would settle it. (all)
+- Compare window: one diff block is a "difference" in `compare.text.toolbar.differences` and a "change" in
+  `compare.text.toolbar.position`, `compare.text.toolbar.prevChange`, `compare.text.toolbar.nextChange`, and the
+  announcements. Pick one noun, or say in each `@key` they're the same unit. (fr, zh, zh-Hant, de, vi)
+- `compare.text.row.removed` / `.added` / `.changed`: say whether they're status words (like git's) or agree with
+  "line"; agreeing (pt `Adicionada`) trips `term-consistency` against `fileExplorer.git.status.added`. (es, fr, pt,
+  zh-Hant)
+- `remove` concept: add a key-scoped `notMatch` for `compare.text.row.removed` and `compare.text.notice.coarse` (deleted
+  text, not a list edit), then drop the exceptions es, fr, and vi carry. (es, fr, vi, zh)
+- `clear` concept: "clear the selection" (`compare.entry.tooMany`) is the deselect sense; add a `notMatch`, then drop
+  the exceptions cs, de, es, fr, and ru carry. (cs, de, es, fr, ru)
+- `compare.window.fallbackTitle`, `compare.window.heading`, `shortcuts.scope.compareWindow`: say whether a title must be
+  byte-identical to the command (a verb in nl, ru, uk) or may take a noun/infinitive. (nl, ru, uk)
+- `settings.compare.*.label` and `compare.entry.directory` / `.unsupportedPane` splice "Compare by content"
+  mid-sentence; "… in the Compare by content window" would give every locale one frame. Most locales quote it. (cs, de,
+  es, pt, ru, sv)
+- `compare.text.announce.changeAt`: the English `one` arm means exactly one line; make it `=1` (ru, uk, vi, zh-Hant
+  already wrote `=1`). (ru, uk, vi)
+- `compare.open.compareBytes`: say "instead" may drop, since the message carries it; most locales dropped it. (all)
+- `compare.entry.couldNotRead` reads as "couldn't read the file contents", but the description says Cmdr couldn't tell
+  which files are selected; "Couldn't tell which files to compare"? (hu)
+- `compare.open.openingLeft` / `Right`: "Fetching" under the `fetch` ruling reads as a download for a local file; a
+  neutral "Opening the left file…" or a local-file key. (cs)
+- Descriptions: `compare.text.side.left` / `right` don't say the filename follows with no separator (cs, hu);
+  `compare.binary.verdict.firstDifference`'s number is a 0-based offset, not an ordinal (zh-Hant);
+  `compare.binary.mode.hex` / `.binary` say "keep it short" but the viewer's same-English keys are long (fr, uk);
+  `compare.entry.unsupportedPane`'s "the server list" should name the surface (de, fr); whitespace's common "spaces"
+  word is fine (de).
+- New concepts merged from this batch: `compare-by-content`, `whitespace`, `line-ending`, `diff-change`; only cs, de,
+  fr, and zh-Hant have rulings so far. The other locales' choices are in their `decisions.md` § Compare by content:
+  write their rulings. (all)
 
 ## For the next translator pass
 
@@ -138,3 +168,13 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 - Stem accepts and spelling alternations: fr `replace` accepted `remplace`/`remplacé` but not the imperfect `remplaçait`
   (c → ç before a/o), so the first imperfect in the catalog drifted; added `remplaç`. The matcher could fold `ç`/`c`
   (and similar orthographic alternations) when matching a ruling's stems. (fr, #881 batch)
+- Parallel runs: say whether `i18n-term-consistency-allowlist.json` is shared (pt edited its own section, es avoided
+  it), and tell translators to check sibling locales' `concepts-proposed.json` for IDs first. No tool appends a
+  `decisions.md` or `review-queue.md` entry (hu, vi used `printf >>`, es hand-wrapped). (pt, es, de, hu, vi; compare
+  batch)
+- Relative `--patch` / `--keys-file` paths resolve from `apps/desktop`; the brief should say so.
+  `apply-terms --proposed` refuses a capitalized `match`. (fr, cs)
+- Pile: `i18n:pile --term "line ending"` misses DC's "end of line" (synonyms), `--target "比對(&"` chokes on the
+  bracket, and the orthodox catalogs need a `--context` to read neighboring IDs. (uk, zh-Hant, sv)
+- Translation memory missed identical-English siblings in other families (`compare.open.progress` vs
+  `viewer.pull.progress`), costing a `term-consistency` round trip. (hu, zh)

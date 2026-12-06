@@ -1585,6 +1585,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "Rada upp ändringar i ”Jämför innehåll”",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "Ignorera blanktecken i ”Jämför innehåll”",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "Ignorera radslut i ”Jämför innehåll”",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "Visa alla rader i ”Jämför innehåll”",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "Skiftlägeskänslig sökning i förhandsvisningen",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"

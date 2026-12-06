@@ -334,5 +334,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {Bewerk sneltoetsen in Instellingen} linuxGnome {Bewerk sneltoetsen in Voorkeuren} linuxKde {Bewerk sneltoetsen in ‘Cmdr configureren’} other {Bewerk sneltoetsen in Instellingen}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "Vergelijk op inhoud",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }
