@@ -1,8 +1,8 @@
 //! The diff engine: the one file that names `similar`. Everything above it speaks our
 //! own [`Op`], so swapping the engine touches nothing else.
 //!
-//! Lines are diffed by key, and the key is ours: a line's text (spaces and tabs dropped
-//! under "ignore whitespace") plus how it ended (CRLF and LF one ending under "ignore line
+//! Lines are diffed by key, and the key is ours: a line's text (whitespace, as
+//! [`is_compare_whitespace`] reads it, dropped under "ignore whitespace") plus how it ended (CRLF and LF one ending under "ignore line
 //! endings"; a missing final break always its own).
 //!
 //! The pipeline, sized for the caps (1,000,000 lines a side): the common head and tail
@@ -24,7 +24,7 @@ use similar::{Algorithm, DiffOp, capture_diff_slices_deadline};
 
 use super::slider::slide_until;
 use super::text::TextSide;
-use super::{DIFF_DEADLINE, LineEnding};
+use super::{DIFF_DEADLINE, LineEnding, is_compare_whitespace};
 use crate::worker;
 
 /// One stretch of a diff, by index into each side's sequence.
@@ -207,24 +207,33 @@ pub(super) fn line_ids(left: &TextSide, right: &TextSide, options: LineKeyOption
 
 /// One line's key: its text, and how it ended as the options see it.
 struct Key<'a> {
-    text: &'a [u8],
+    text: &'a str,
     ending: u8,
 }
 
 impl<'a> Key<'a> {
     fn of(side: &'a TextSide, index: usize, options: LineKeyOptions) -> Self {
-        // A missing final line break stays a difference either way: the option is about
-        // CRLF against LF, and a file that ends mid-line really does differ.
-        let ending = match (side.ending(index), options.ignore_line_endings) {
-            (LineEnding::Lf, _) | (LineEnding::CrLf, true) => 1,
-            (LineEnding::CrLf, false) => 2,
-            (LineEnding::None, _) => 3,
-        };
         Self {
-            text: side.line_bytes(index),
-            ending,
+            text: side.line(index),
+            ending: ending_key(side.ending(index), options),
         }
     }
+}
+
+/// A line ending as the options see it. A missing final line break stays a difference
+/// either way: the option is about CRLF against LF, and a file that ends mid-line really
+/// does differ.
+fn ending_key(ending: LineEnding, options: LineKeyOptions) -> u8 {
+    match (ending, options.ignore_line_endings) {
+        (LineEnding::Lf, _) | (LineEnding::CrLf, true) => 1,
+        (LineEnding::CrLf, false) => 2,
+        (LineEnding::None, _) => 3,
+    }
+}
+
+/// Whether two endings are one under `options` (the line key's rule, for the marks).
+pub(crate) fn same_ending(a: LineEnding, b: LineEnding, options: LineKeyOptions) -> bool {
+    ending_key(a, options) == ending_key(b, options)
 }
 
 /// Whether lines `a` and `b` of one side are one key under `options` (the slider's
@@ -234,39 +243,42 @@ pub(super) fn same_key(side: &TextSide, a: usize, b: usize, options: LineKeyOpti
     x.ending == y.ending && same_text(x.text, y.text, options)
 }
 
-/// Whether two lines' texts are one key. Spaces and tabs are ASCII, so dropping their
-/// bytes never splits a UTF-8 character.
-fn same_text(a: &[u8], b: &[u8], options: LineKeyOptions) -> bool {
+/// Whether two lines' texts are one key.
+fn same_text(a: &str, b: &str, options: LineKeyOptions) -> bool {
     if a == b {
         return true;
     }
-    options.ignore_whitespace && kept_bytes(a).eq(kept_bytes(b))
+    options.ignore_whitespace && kept_chars(a).eq(kept_chars(b))
 }
 
-/// `text` without its spaces and tabs, as the runs between them.
-fn kept_runs(text: &[u8]) -> impl Iterator<Item = &[u8]> {
-    text.split(|byte| matches!(byte, b' ' | b'\t'))
-        .filter(|run| !run.is_empty())
+/// `text` without its whitespace.
+fn kept_chars(text: &str) -> impl Iterator<Item = char> + '_ {
+    text.chars().filter(|&ch| !is_compare_whitespace(ch))
 }
 
-fn kept_bytes(text: &[u8]) -> impl Iterator<Item = &u8> {
-    kept_runs(text).flatten()
+/// Whether `text` may hold whitespace: an ASCII one, or the lead byte of every non-ASCII
+/// one (U+0085 and U+00A0 start with 0xC2, U+1680 with 0xE1, U+2000–U+205F with 0xE2,
+/// U+3000 with 0xE3). A false "yes" only costs the slow path; a false "no" would hash two
+/// equal keys apart, so every `White_Space` character must hit one of these bytes.
+pub(super) fn may_hold_whitespace(text: &str) -> bool {
+    text.bytes()
+        .any(|byte| matches!(byte, b'\t'..=b'\r' | b' ' | 0xC2 | 0xE1 | 0xE2 | 0xE3))
 }
 
 /// Each line's key hash, for `lines` of `side`.
 fn hashes(side: &TextSide, lines: Range<usize>, options: LineKeyOptions, state: &RandomState) -> Vec<u64> {
-    let mut kept = Vec::new();
+    let mut kept = String::new();
     lines
         .map(|index| {
             let key = Key::of(side, index, options);
-            let text = if options.ignore_whitespace && memchr::memchr2(b' ', b'\t', key.text).is_some() {
+            let text = if options.ignore_whitespace && may_hold_whitespace(key.text) {
                 kept.clear();
-                kept_runs(key.text).for_each(|run| kept.extend_from_slice(run));
-                &kept[..]
+                kept.extend(kept_chars(key.text));
+                kept.as_str()
             } else {
                 key.text
             };
-            state.hash_one((text, key.ending))
+            state.hash_one((text.as_bytes(), key.ending))
         })
         .collect()
 }

@@ -32,7 +32,8 @@ pub enum CompareMode {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CompareView {
-    /// Lines that differ only in spaces and tabs count as equal.
+    /// Lines that differ only in whitespace (Unicode `White_Space`: spaces, tabs, no-break
+    /// and wide spaces) count as equal.
     pub ignore_whitespace: bool,
     /// A CRLF line and an LF line with the same text count as equal.
     pub ignore_line_endings: bool,

@@ -21,6 +21,7 @@
 
 use std::ops::Range;
 
+use super::is_compare_whitespace;
 use super::text::TextSide;
 
 /// Lines per side in one pairing chunk.
@@ -239,7 +240,7 @@ fn by_index(m: usize, n: usize) -> Vec<Option<u32>> {
 fn features(line: &str) -> Vec<u32> {
     let chars: Vec<char> = line
         .chars()
-        .filter(|ch| !ch.is_whitespace())
+        .filter(|&ch| !is_compare_whitespace(ch))
         .take(FEATURE_CHARS)
         .collect();
     let mut out: Vec<u32> = match chars.len() {

@@ -9682,7 +9682,10 @@ export type CompareSide = 'left' | 'right'
  *  for the two `ignore_*` flags, re-diffs) in Rust.
  */
 export type CompareView = {
-  // Lines that differ only in spaces and tabs count as equal.
+  /**
+   *  Lines that differ only in whitespace (Unicode `White_Space`: spaces, tabs, no-break
+   *  and wide spaces) count as equal.
+   */
   ignoreWhitespace: boolean
   // A CRLF line and an LF line with the same text count as equal.
   ignoreLineEndings: boolean

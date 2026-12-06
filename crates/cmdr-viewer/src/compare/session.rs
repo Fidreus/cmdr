@@ -262,7 +262,7 @@ impl Viewer {
                     sides: [&text.left, &text.right],
                     layout: &state.layout,
                     marks: &state.marks,
-                    ignore_whitespace: state.view.ignore_whitespace,
+                    keys: keys_of(&state.view),
                     marks_budget: MARKS_BUDGET,
                 }
                 .lines(side, from_row, count)

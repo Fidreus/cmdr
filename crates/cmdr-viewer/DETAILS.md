@@ -773,18 +773,19 @@ wire is `compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/c
   numbers), and the window offers the byte scan. The sides are READ in turn (the window's bar fills one side, then the
   other) and DECODED at once (`worker::both`). Valid UTF-8 becomes the text in place, no second copy; a side holds its
   text plus one `u32` per line (where it ends, break included; the break is read back from the text).
-- `diff.rs`: the only file that names `similar`, behind our own `Op`. Lines are keyed by our code (spaces and tabs
-  dropped under "ignore whitespace"; CRLF and LF one key under "ignore line endings", a missing final break always its
-  own). The common head and tail are matched key by key and never hashed; the lines between are hashed on both sides at
-  once (SipHash, randomly keyed per diff) and interned to dense `u32` ids (a hash chain keeps a collision exact).
-  Patience anchors are ids once on each side, found by counting into arrays and taking the longest increasing
-  subsequence; each gap between anchors goes to `similar`'s Myers through the compacting hook its own patience uses,
-  under a 5 s deadline read through `cmdr_fs::rt`. A gap with lines on both sides that finishes past the deadline marks
-  the diff `coarse` (`LineDiff`), carried to the wire as `CompareLayout.coarse` so the window can say the diff is
-  approximate. A stop callback (the open's abandon flag, or the view change's cancel/closed/overtaken check) is polled
-  per op Myers emits (a `Stoppable` hook whose error unwinds it), between steps, and per block the slider visits, so a
-  closed window frees the CPU and the sides within moments. Timings at the caps:
-  `docs/notes/performance/compare-diff-speed.md`.
+- `diff.rs`: the only file that names `similar`, behind our own `Op`. Lines are keyed by our code (whitespace dropped
+  under "ignore whitespace", Unicode `White_Space` via `is_compare_whitespace` in `mod.rs`, the one definition the word
+  marks and the pairing share, so a no-break space can't key a line modified that its marks then call unchanged; CRLF
+  and LF one key under "ignore line endings", a missing final break always its own). The common head and tail are
+  matched key by key and never hashed; the lines between are hashed on both sides at once (SipHash, randomly keyed per
+  diff) and interned to dense `u32` ids (a hash chain keeps a collision exact). Patience anchors are ids once on each
+  side, found by counting into arrays and taking the longest increasing subsequence; each gap between anchors goes to
+  `similar`'s Myers through the compacting hook its own patience uses, under a 5 s deadline read through `cmdr_fs::rt`.
+  A gap with lines on both sides that finishes past the deadline marks the diff `coarse` (`LineDiff`), carried to the
+  wire as `CompareLayout.coarse` so the window can say the diff is approximate. A stop callback (the open's abandon
+  flag, or the view change's cancel/closed/overtaken check) is polled per op Myers emits (a `Stoppable` hook whose error
+  unwinds it), between steps, and per block the slider visits, so a closed window frees the CPU and the sides within
+  moments. Timings at the caps: `docs/notes/performance/compare-diff-speed.md`.
 - `slider.rs`: git's `--indent-heuristic`, ported from xdiff's `xdl_change_compact` with its constants: each block of
   inserted or deleted lines slides as far as it can, goes opposite a change on the other side if it can, and otherwise
   takes the place whose two edges score best (blank lines and outdented lines win). Runs on every diff's ops, each side

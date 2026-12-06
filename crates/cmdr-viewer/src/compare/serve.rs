@@ -13,6 +13,7 @@ use std::time::Duration;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::rt;
 
+use super::diff::LineKeyOptions;
 use super::inline::{PairLine, pair_marks, unpaired_marks};
 use super::layout::{Layout, RowAt, side_index};
 use super::text::{RowPiece, TextSide, row_pieces};
@@ -32,7 +33,8 @@ pub(crate) struct Serve<'a> {
     pub sides: [&'a TextSide; 2],
     pub layout: &'a Layout,
     pub marks: &'a Mutex<MarksCache>,
-    pub ignore_whitespace: bool,
+    /// The view's "Ignore whitespace" and "Ignore line endings", which the marks follow.
+    pub keys: LineKeyOptions,
     /// How long working out marks may take before the answer stops short ([`MARKS_BUDGET`](super::MARKS_BUDGET)).
     pub marks_budget: Duration,
 }
@@ -150,7 +152,7 @@ impl Serve<'_> {
             text: self.sides[s].line(line as usize),
             ending: self.sides[s].ending(line as usize),
         };
-        let marks = pair_marks(pair_line(0, l), pair_line(1, r), self.ignore_whitespace);
+        let marks = pair_marks(pair_line(0, l), pair_line(1, r), self.keys);
         let mine = if s == 0 {
             marks.left.clone()
         } else {

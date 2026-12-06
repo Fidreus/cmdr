@@ -7,7 +7,7 @@
 //!
 //! [`pair_marks`] is what a `Modified` row carries, with one rule the window relies on: a
 //! line's marks are EMPTY exactly when it differs from its partner in nothing but its line
-//! ending (the window then shows the ending as a tag). So whitespace is ignored in the
+//! ending, as "Ignore line endings" sees it (the window then shows the ending as a tag). So whitespace is ignored in the
 //! marks (a re-indented line doesn't light up), unless whitespace is ALL that changed and
 //! "Ignore whitespace" is off, when the whitespace runs are marked; a line that still
 //! differs with nothing to mark (a pure insertion on the other side, or whitespace the view
@@ -29,8 +29,8 @@
 //! range keeps "no marks" meaning what it says: the texts are equal (a pair that
 //! differs only in its line ending).
 
-use super::diff::{Op, diff_tokens};
-use super::{INLINE_DEADLINE, INLINE_MAX_BYTES, INLINE_MIN_RATIO, InlineRange, LineEnding};
+use super::diff::{LineKeyOptions, Op, diff_tokens, same_ending};
+use super::{INLINE_DEADLINE, INLINE_MAX_BYTES, INLINE_MIN_RATIO, InlineRange, LineEnding, is_compare_whitespace};
 
 /// Both cells' marks for one changed pair.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -49,7 +49,7 @@ struct Token<'a> {
 
 impl Token<'_> {
     fn is_whitespace(&self) -> bool {
-        self.text.chars().all(char::is_whitespace)
+        self.text.chars().all(is_compare_whitespace)
     }
 
     fn is_word(&self) -> bool {
@@ -64,13 +64,14 @@ pub(crate) struct PairLine<'a> {
     pub ending: LineEnding,
 }
 
-/// A `Modified` row's marks for a pair of lines (see the module docs). `ignore_whitespace`
-/// is the view's option.
-pub(crate) fn pair_marks(left: PairLine<'_>, right: PairLine<'_>, ignore_whitespace: bool) -> InlineMarks {
+/// A `Modified` row's marks for a pair of lines (see the module docs). `options` are the
+/// view's: under "Ignore line endings" a CRLF-against-LF pair shows no ending tag.
+pub(crate) fn pair_marks(left: PairLine<'_>, right: PairLine<'_>, options: LineKeyOptions) -> InlineMarks {
+    let ignore_whitespace = options.ignore_whitespace;
     let empty_range = || vec![InlineRange { start: 0, len: 0 }];
     if left.text == right.text {
         // No marks would say "only the ending differs": true, or else one empty range each.
-        if left.ending == right.ending {
+        if same_ending(left.ending, right.ending, options) {
             return InlineMarks {
                 left: empty_range(),
                 right: empty_range(),
@@ -258,7 +259,7 @@ enum Class {
 }
 
 fn class_of(ch: char) -> Class {
-    if ch.is_whitespace() {
+    if is_compare_whitespace(ch) {
         Class::Space
     } else if (ch.is_alphanumeric() || ch == '_') && !written_without_spaces(ch) {
         Class::Word

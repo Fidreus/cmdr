@@ -58,6 +58,16 @@ pub use bytes::first_difference;
 pub use session::{CompareOpenWatch, CompareRequest};
 pub use types::*;
 
+/// What a compare counts as whitespace, everywhere: the line keys under "Ignore whitespace",
+/// the word marks' whitespace runs, and the pairing's bigrams. Unicode `White_Space`
+/// (`char::is_whitespace`: also no-break, ideographic, and the other wide spaces), since a
+/// person can't tell those from a space on screen. Decision: one definition, because a line
+/// key and its marks that disagree show a modified line with nothing marked (a no-break
+/// space against a space under "Ignore whitespace").
+pub(crate) fn is_compare_whitespace(ch: char) -> bool {
+    ch.is_whitespace()
+}
+
 /// The biggest side the text diff reads whole. Past it the window offers the byte scan.
 pub(crate) const TEXT_COMPARE_MAX_BYTES: u64 = 50 * 1024 * 1024;
 

@@ -6,7 +6,9 @@ use std::time::Duration;
 
 use proptest::prelude::*;
 
+use super::diff::may_hold_whitespace;
 use super::diff::{Interner, LineKeyOptions, Op, Side, Stopped, diff_lines, diff_lines_within, longest_increasing};
+use super::is_compare_whitespace;
 use super::layout_test::side;
 use super::slider::slide_until;
 use super::text::TextSide;
@@ -319,6 +321,40 @@ fn ignored_whitespace_at_the_edges_still_matches() {
 
 /// Two keys sharing a hash (forced here; with 64 random bits it's vanishingly rare) still
 /// get ids of their own, and a repeat of either finds its own.
+/// "Ignore whitespace" means Unicode whitespace, as the word marks and the pairing read it:
+/// a no-break space or an ideographic space can't be told from a space on screen.
+#[test]
+fn ignored_whitespace_includes_no_break_and_ideographic_spaces() {
+    let ignoring = LineKeyOptions {
+        ignore_whitespace: true,
+        ignore_line_endings: false,
+    };
+    // At the edges (keyed without hashing) and in the middle (hashed and interned).
+    for (left, right, changed) in [
+        ("a\u{00A0}b\n", "a b\n", vec![]),
+        ("x\na\u{00A0}b\nc\u{3000}d\ny\n", "X\na b\ncd\nY\n", vec![0, 3]),
+    ] {
+        let (left, right) = (side(left), side(right));
+        let ops = diff_lines(&left, &right, ignoring);
+        let expected: BTreeSet<usize> = changed.into_iter().collect();
+        assert_eq!(our_changed_lines(&ops), (expected.clone(), expected), "{ops:?}");
+    }
+    // Not ignoring, a no-break space is a difference like any other.
+    let (left, right) = (side("a\u{00A0}b\n"), side("a b\n"));
+    assert_eq!(changed_count(&diff_lines(&left, &right, LineKeyOptions::default())), 2);
+}
+
+/// The hashing fast path skips lines with none of `may_hold_whitespace`'s bytes, so every
+/// whitespace character must contain one, or two equal keys would hash apart.
+#[test]
+fn every_whitespace_character_takes_the_slow_hashing_path() {
+    for ch in (0..=u32::from(char::MAX)).filter_map(char::from_u32) {
+        if is_compare_whitespace(ch) {
+            assert!(may_hold_whitespace(&ch.to_string()), "U+{:04X}", u32::from(ch));
+        }
+    }
+}
+
 #[test]
 fn keys_that_share_a_hash_keep_their_own_ids() {
     let (left, right) = (side("one\ntwo\n"), side("two\none\nthree\n"));

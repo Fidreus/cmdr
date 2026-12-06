@@ -1,5 +1,6 @@
 //! The changed words of a changed pair, in UTF-16 units.
 
+use super::diff::LineKeyOptions;
 use super::inline::{InlineMarks, PairLine, inline_marks, pair_marks};
 use super::{INLINE_MAX_BYTES, InlineRange, LineEnding};
 
@@ -84,13 +85,33 @@ fn a_pair_differing_only_in_its_ending_has_no_marks() {
         text: "same",
         ending: LineEnding::CrLf,
     };
-    assert_eq!(pair_marks(lf("same"), crlf, false), InlineMarks::default());
+    assert_eq!(
+        pair_marks(lf("same"), crlf, LineKeyOptions::default()),
+        InlineMarks::default()
+    );
+}
+
+/// Under "Ignore line endings" a CRLF-against-LF pair has nothing to show, so it carries
+/// the empty range (no ending tag); a missing final break still differs, as the line key says.
+#[test]
+fn ignoring_line_endings_shows_no_ending_tag_except_for_a_missing_final_break() {
+    let ignoring = LineKeyOptions {
+        ignore_whitespace: false,
+        ignore_line_endings: true,
+    };
+    let with = |ending| PairLine { text: "same", ending };
+    let marks = pair_marks(lf("same"), with(LineEnding::CrLf), ignoring);
+    assert_eq!((marks.left, marks.right), (vec![range(0, 0)], vec![range(0, 0)]));
+    assert_eq!(
+        pair_marks(lf("same"), with(LineEnding::None), ignoring),
+        InlineMarks::default()
+    );
 }
 
 #[test]
 fn a_byte_identical_modified_pair_carries_an_empty_range_so_no_ending_tag_shows() {
     // Text and ending both equal: only a coarse diff fallback or a slider merge calls this pair modified.
-    let marks = pair_marks(lf("same"), lf("same"), false);
+    let marks = pair_marks(lf("same"), lf("same"), LineKeyOptions::default());
     assert_eq!(marks.left, [range(0, 0)]);
     assert_eq!(marks.right, [range(0, 0)]);
 }
@@ -101,7 +122,7 @@ fn a_pair_too_big_to_diff_marks_what_lies_between_its_shared_ends() {
     let left = format!("{head}old tail");
     let right = format!("{head}newer tail");
     let started = cmdr_fs::rt::now();
-    let marks = pair_marks(lf(&left), lf(&right), false);
+    let marks = pair_marks(lf(&left), lf(&right), LineKeyOptions::default());
     assert!(cmdr_fs::rt::since(started) < std::time::Duration::from_millis(500));
     let at = INLINE_MAX_BYTES as u32;
     assert_eq!(marks.left, [range(at, 3)]);
@@ -112,7 +133,7 @@ fn a_pair_too_big_to_diff_marks_what_lies_between_its_shared_ends() {
 fn a_pair_too_big_to_diff_that_only_grew_marks_the_growth_and_an_empty_range_on_the_other_side() {
     let base = "b".repeat(INLINE_MAX_BYTES);
     let grown = format!("{base}++");
-    let marks = pair_marks(lf(&base), lf(&grown), false);
+    let marks = pair_marks(lf(&base), lf(&grown), LineKeyOptions::default());
     assert_eq!(marks.left, [range(0, 0)]);
     assert_eq!(marks.right, [range(INLINE_MAX_BYTES as u32, 2)]);
 }

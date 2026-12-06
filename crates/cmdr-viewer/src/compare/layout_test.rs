@@ -43,7 +43,10 @@ impl Laid {
             sides: [&self.left, &self.right],
             layout: &self.layout,
             marks: &self.marks,
-            ignore_whitespace: self.view.ignore_whitespace,
+            keys: LineKeyOptions {
+                ignore_whitespace: self.view.ignore_whitespace,
+                ignore_line_endings: self.view.ignore_line_endings,
+            },
             marks_budget,
         }
     }
