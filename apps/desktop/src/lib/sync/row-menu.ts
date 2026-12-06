@@ -26,6 +26,12 @@ export interface RowMenuWords {
   reverse: string
   viewLeft: string
   viewRight: string
+  compareByContent: string
+}
+
+/** A file on each side, so Compare by content has two to read: not a folder, a link, or a one-sided row. */
+export function isFilePair(row: SyncRow): boolean {
+  return row.left?.kind === 'file' && row.right?.kind === 'file'
 }
 
 /** The rows for a right-click on `row` (the cursor row; the selection rides along). */
@@ -69,6 +75,10 @@ export function rowMenuSections(row: SyncRow, words: RowMenuWords): MenuSection<
       items: [
         pick('viewLeft', { kind: 'view', side: 'left' }, 'synchronizeFolders.viewLeft', !file(row.left)),
         pick('viewRight', { kind: 'view', side: 'right' }, 'synchronizeFolders.viewRight', !file(row.right)),
+        // Only where there are two files to compare (equal or not): elsewhere it could never act.
+        ...(isFilePair(row)
+          ? [pick('compareByContent', { kind: 'compareFiles' }, 'synchronizeFolders.compareByContent')]
+          : []),
       ],
     },
   ]

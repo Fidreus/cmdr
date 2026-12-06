@@ -142,6 +142,7 @@ export const FIXED_KEY_COMMAND_IDS = [
   'synchronizeFolders.cycleAction',
   'synchronizeFolders.viewLeft',
   'synchronizeFolders.viewRight',
+  'synchronizeFolders.compareByContent',
   'synchronizeFolders.extendUp',
   'synchronizeFolders.extendDown',
   'synchronizeFolders.selectAll',

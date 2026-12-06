@@ -85,6 +85,10 @@ preset). The file is `sync-last.json`, the Multi-rename sheet's last-settings sh
   tooltip (`sync.row.holdsUnlisted`): a sync keeps it.
 - View (F3 / ⇧F3) builds the path from the rows above (the ancestors of a visible row are visible), per side, since a
   folded pair can differ in case.
+- Compare by content (=, or the row menu) opens the compare window (`#lib/file-compare`'s `openCompareWindow`) on the
+  cursor row's two files: `compareInputsOf` builds each side's path the way View does, with that side's own volume. A
+  row without a file on each side says so (`sync.compareByContent.needsTwoFiles`). Decision/Why = and not the panes'
+  ⇧F3: here ⇧F3 views the right file, and = reads as "compare the two".
 
 ## The grid (`SyncGrid.svelte`, `sync-grid.svelte.ts`)
 
@@ -104,7 +108,8 @@ unknown pair is warning-toned. A screen reader hears each row's names, then the 
   unselected row the row takes the cursor first; ⇧ and ⌘ clicks only select, as anywhere on the row.
 - **The arrow's tooltip** is a line each: the action, why it's undecided (`undecidedReason`, worded by `undecidedText`),
   why a folder stays, and what a click does with C beside it. The reason is in the row's screen-reader words too.
-- Right-click opens the row keys as a house `Menu` (`row-menu.ts`; the decision is in its header).
+- Right-click opens the row keys as a house `Menu` (`row-menu.ts`; the decision is in its header). Compare by content is
+  there only on a row with a file on each side (`isFilePair`: not a folder, a link, or a one-sided row), equal or not.
 - A click's modifiers are read in the capture phase before `ColumnList` reports the cursor move: ⇧ extends from the
   anchor, ⌘ (Ctrl) toggles one row.
 
@@ -122,6 +127,7 @@ All fixed (`#lib/commands/sources/synchronize-folders.ts`). macOS / Windows and 
 | Reverse the direction              | R         | R                | list            |
 | Change the action (the next one)   | C         | C                | list            |
 | View the left / right file         | F3 / ⇧F3  | F3 / Shift+F3    | list            |
+| Compare by content                 | =         | =                | list            |
 | Select up / down, select all       | ⇧↑ ⇧↓, ⌘A | Shift+↑↓, Ctrl+A | list            |
 | Show → = ≠ ←, both sides, one side | ⌘1–⌘6     | Ctrl+1–6         | anywhere        |
 | Refresh the comparison             | ⌘R        | Ctrl+R           | anywhere        |

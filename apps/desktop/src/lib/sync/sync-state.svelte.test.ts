@@ -501,6 +501,40 @@ describe('createSyncState', () => {
     expect(await tool.pathOf(0, 'left')).toBeNull()
     expect(await tool.pathOf(2, 'right')).toBeNull()
   })
+
+  it('hands Compare by content a file pair’s two paths, each with its own side’s volume and spelling', async () => {
+    ipc.syncGetRows.mockResolvedValue({
+      ok: true,
+      value: {
+        generation: 4,
+        totalRows: 3,
+        rows: [
+          row(0, {
+            isFolder: true,
+            name: 'docs',
+            left: { name: 'docs', size: null, mtime: null, kind: 'dir', holdsUnlisted: false },
+            right: { name: 'Docs', size: null, mtime: null, kind: 'dir', holdsUnlisted: false },
+          }),
+          row(1, {
+            depth: 1,
+            name: 'a.txt',
+            left: { name: 'a.txt', size: 1, mtime: 1, kind: 'file', holdsUnlisted: false },
+            right: { name: 'A.txt', size: 2, mtime: 1, kind: 'file', holdsUnlisted: false },
+          }),
+          row(2, { depth: 0 }),
+        ],
+      },
+    })
+    const tool = make({ right: { volumeId: 'smb-testnas.local', path: '/backup' } })
+    await tool.open()
+    expect(await tool.compareInputsOf(1)).toEqual({
+      left: { path: '/tmp/test_left/docs/a.txt', volumeId: 'root' },
+      right: { path: '/backup/Docs/A.txt', volumeId: 'smb-testnas.local' },
+    })
+    // A folder pair, and a file on one side only, have nothing to compare.
+    expect(await tool.compareInputsOf(0)).toBeNull()
+    expect(await tool.compareInputsOf(2)).toBeNull()
+  })
 })
 
 describe('the last settings', () => {

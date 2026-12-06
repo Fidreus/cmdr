@@ -699,6 +699,10 @@
       "side": "which folder: left or right (selects the word)"
     }
   },
+  "sync.compareByContent.needsTwoFiles": "Compare by content needs a file on both sides of the row.",
+  "@sync.compareByContent.needsTwoFiles": {
+    "description": "Shown in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person presses Compare by content (=) on a row that doesn’t have a file on each side (a folder, a link, or a file on one side only)."
+  },
   "sync.announce.actionSet": "{count, plural, one {Row set to: {action}} other {{countText} rows set to: {action}}}",
   "@sync.announce.actionSet": {
     "description": "Read aloud in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match after the person changes what the run does for one or more rows. {action} is one of the sync.action.* phrases.",

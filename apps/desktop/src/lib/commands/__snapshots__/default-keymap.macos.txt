@@ -176,6 +176,7 @@ synchronizeFolders.reverse	R
 synchronizeFolders.cycleAction	C
 synchronizeFolders.viewLeft	F3
 synchronizeFolders.viewRight	⇧F3
+synchronizeFolders.compareByContent	=
 synchronizeFolders.extendUp	⇧↑
 synchronizeFolders.extendDown	⇧↓
 synchronizeFolders.selectAll	⌘A

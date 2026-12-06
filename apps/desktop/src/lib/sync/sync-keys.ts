@@ -3,7 +3,7 @@
  * folders` (`#lib/commands/sources/synchronize-folders.ts`), read through `eventMatchesCommand`.
  * Pure: a key to what it asks for, and where it's heard.
  *
- * - `grid` keys act on rows, so only the list hears them: Space, ⌫, R, and C are a text field's own.
+ * - `grid` keys act on rows, so only the list hears them: Space, ⌫, R, C, and = are a text field's own.
  * - `dialog` keys work from anywhere in the dialog, a text field included (⌘R, ⌘1, ⌘B, F2, ⌘S, ⌘↩).
  * - `review` is Return on the review step (Start). On the list step Return stays the list's.
  */
@@ -17,6 +17,8 @@ export type SyncKeyIntent =
   /** A row key; `lead` is the row whose own choice it takes (a click on a selected row's arrow), else the cursor's. */
   | { kind: 'row'; action: RowActionKind; lead?: number }
   | { kind: 'view'; side: SyncSide }
+  /** Compare by content: the cursor row's two files, side by side in the compare window. */
+  | { kind: 'compareFiles' }
   | { kind: 'extend'; delta: -1 | 1 }
   | { kind: 'selectAll' }
   | { kind: 'filter'; key: keyof SyncShowFilters }
@@ -58,6 +60,7 @@ export const SYNC_KEYS: readonly SyncKey[] = [
   { id: 'synchronizeFolders.cycleAction', place: 'grid', intent: { kind: 'row', action: 'cycle' } },
   { id: 'synchronizeFolders.viewLeft', place: 'grid', intent: { kind: 'view', side: 'left' } },
   { id: 'synchronizeFolders.viewRight', place: 'grid', intent: { kind: 'view', side: 'right' } },
+  { id: 'synchronizeFolders.compareByContent', place: 'grid', intent: { kind: 'compareFiles' } },
   { id: 'synchronizeFolders.extendUp', place: 'grid', intent: { kind: 'extend', delta: -1 } },
   { id: 'synchronizeFolders.extendDown', place: 'grid', intent: { kind: 'extend', delta: 1 } },
   { id: 'synchronizeFolders.selectAll', place: 'grid', intent: { kind: 'selectAll' } },

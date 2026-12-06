@@ -260,6 +260,7 @@ export const COMMAND_IDS = [
   'synchronizeFolders.reverse',
   'synchronizeFolders.viewLeft',
   'synchronizeFolders.viewRight',
+  'synchronizeFolders.compareByContent',
   'synchronizeFolders.extendUp',
   'synchronizeFolders.extendDown',
   'synchronizeFolders.selectAll',

@@ -45,6 +45,7 @@
     import { getSetting } from '#lib/settings/index.js'
     import { getShowHiddenFiles } from '#lib/settings/reactive-settings.svelte.js'
     import { openFileViewer } from '#lib/file-viewer/open-viewer.js'
+    import { openCompareWindow } from '#lib/file-compare/open-compare.js'
     import type { CompareBy, SyncCounts, SyncLocation, SyncMode, SyncShowFilters, SyncSide, SyncStartedAnswer } from '#lib/tauri-commands/sync.js'
     import { createSyncState, type RowActionKind } from './sync-state.svelte'
     import { closeSyncDialog, type SyncDialogHost, type SyncDialogRequest } from './sync-trigger.svelte'
@@ -246,6 +247,16 @@
         })
     })
 
+    /** Compare by content on the cursor row: its two files, each read through its own side's volume. */
+    async function compareFiles(): Promise<void> {
+        const inputs = await tool.compareInputsOf(tool.grid.cursorIndex)
+        if (inputs === null) {
+            refuse(tString('sync.compareByContent.needsTwoFiles'))
+            return
+        }
+        await openCompareWindow(inputs.left, inputs.right)
+    }
+
     async function runRow(action: RowActionKind, lead?: number): Promise<void> {
         const deviationBefore = modeDeviationWords
         const outcome = await tool.act(action, lead)
@@ -285,6 +296,7 @@
         },
         review: () => goToReview(),
         start: () => start(),
+        compareFiles: () => compareFiles(),
     }
 
     async function run(intent: SyncKeyIntent): Promise<void> {
