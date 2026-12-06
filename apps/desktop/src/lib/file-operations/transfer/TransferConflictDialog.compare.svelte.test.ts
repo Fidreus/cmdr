@@ -21,6 +21,11 @@ vi.mock('#lib/settings/reactive-settings.svelte.js', () => ({
   getFileSizeUnit: vi.fn(() => 'bytes'),
 }))
 
+const openCompareWindow = vi.hoisted(() =>
+  vi.fn<typeof import('#lib/file-compare/open-compare.js').openCompareWindow>(),
+)
+vi.mock('#lib/file-compare/open-compare.js', () => ({ openCompareWindow }))
+
 /** The slice of a session the prompt reads, with a reactive comparison a test drives. */
 class FakeSession {
   conflictCompare = $state<ConflictCompareStatus | null>(null)
@@ -56,6 +61,8 @@ function clash(over: Partial<WriteConflictEvent> = {}): WriteConflictEvent {
     sourceIsDirectory: false,
     destinationIsDirectory: false,
     comparable: true,
+    sourceVolumeId: 'src-vol',
+    destinationVolumeId: 'dest-vol',
     ...over,
   }
 }
@@ -130,6 +137,8 @@ beforeEach(() => {
   vi.useFakeTimers()
   document.body.innerHTML = ''
   onResolve.mockClear()
+  openCompareWindow.mockReset()
+  openCompareWindow.mockResolvedValue(undefined)
   props.conflictEvent = clash()
   props.isResolvingConflict = false
   bound.session = new FakeSession()
@@ -155,12 +164,12 @@ describe('when the prompt offers to compare', () => {
 
   it('offers nothing when the sizes already differ', () => {
     props.conflictEvent = clash({ destinationSize: { kind: 'exact', bytes: 1024 }, sizeDifference: -3072 })
-    expect(compareLine(render())).toBeNull()
+    expect(buttonNamed(render(), 'Compare contents')).toBeNull()
   })
 
   it('offers nothing in a window with no session to compare through', () => {
     bound.session = null
-    expect(compareLine(render())).toBeNull()
+    expect(buttonNamed(render(), 'Compare contents')).toBeNull()
   })
 
   it('asks where the clash’s comparison stands on opening, for a run that started before it', () => {
@@ -316,5 +325,64 @@ describe('the letters', () => {
     pressLetter(CONFLICT_KEYS.compare)
     await settle()
     expect(bound.session?.compareConflict).not.toHaveBeenCalled()
+  })
+})
+
+describe('"Show differences…"', () => {
+  it('sits next to "Compare contents" before any compare, with its letter', () => {
+    const button = buttonNamed(render(), 'Show differences')
+    expect(button?.getAttribute('aria-keyshortcuts')).toBe(CONFLICT_KEYS.showDifferences)
+  })
+
+  it('sits beside the "Different contents" verdict', () => {
+    const target = render()
+    if (bound.session) {
+      bound.session.conflictCompare = running({ verdict: { type: 'differs' } })
+    }
+    flushSync()
+    expect(compareLine(target)?.dataset.compareState).toBe('differs')
+    expect(buttonNamed(target, 'Show differences')).not.toBeNull()
+  })
+
+  it('stands alone when the sizes already differ', () => {
+    props.conflictEvent = clash({ destinationSize: { kind: 'exact', bytes: 1024 }, sizeDifference: -3072 })
+    const target = render()
+    expect(buttonNamed(target, 'Compare contents')).toBeNull()
+    expect(buttonNamed(target, 'Show differences')).not.toBeNull()
+  })
+
+  it.each([
+    ['not comparable', { comparable: false }],
+    ['no source volume', { sourceVolumeId: null }],
+    ['no destination volume', { destinationVolumeId: undefined }],
+  ])('is not offered with %s', (_name, over) => {
+    props.conflictEvent = clash(over)
+    expect(buttonNamed(render(), 'Show differences')).toBeNull()
+  })
+
+  it('opens the existing file on the left and the new one on the right, and leaves the prompt open', () => {
+    const target = render()
+    buttonNamed(target, 'Show differences')?.click()
+    expect(openCompareWindow).toHaveBeenCalledExactlyOnceWith(
+      { path: '/Users/test/dest/report.pdf', volumeId: 'dest-vol' },
+      { path: '/Users/test/src/report.pdf', volumeId: 'src-vol' },
+    )
+    expect(onResolve).not.toHaveBeenCalled()
+  })
+
+  it('answers to V', () => {
+    render()
+    vi.advanceTimersByTime(DECISION_KEYS_ARM_MS)
+    flushSync()
+    pressLetter('V')
+    expect(openCompareWindow).toHaveBeenCalledTimes(1)
+    expect(onResolve).not.toHaveBeenCalled()
+  })
+
+  it('does nothing on V while an answer is in flight', () => {
+    props.isResolvingConflict = true
+    render()
+    pressLetter('V')
+    expect(openCompareWindow).not.toHaveBeenCalled()
   })
 })

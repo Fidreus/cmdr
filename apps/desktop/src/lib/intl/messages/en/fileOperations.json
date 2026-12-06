@@ -1511,6 +1511,16 @@
     "description": "Result of comparing the two files in the “File already exists” step of the copy/move progress dialog when Cmdr couldn’t read the EXISTING file (the one already at the destination), so it can’t say whether they match. “Existing” matches the dialog’s own row label for that file (fileOperations.transferProgress.existingLabel). Short; the person can still answer the clash as usual.",
     "screenshot": "conflict-dialog.png"
   },
+  "fileOperations.transferProgress.showDifferences": "Show differences…",
+  "@fileOperations.transferProgress.showDifferences": {
+    "description": "Small button in the “File already exists” step of the copy/move progress dialog, next to “Compare contents” (fileOperations.transferProgress.compareContents) or the “Different contents” verdict. Opens the two clashing files side by side in a separate Compare by content window, with the existing file on the left and the new one on the right. It doesn't answer the prompt. Short control label; the ellipsis says it opens another window.",
+    "screenshot": "conflict-dialog.png"
+  },
+  "fileOperations.transferProgress.showDifferencesTooltip": "Opens the existing file (left) and the new file (right) side by side. This prompt stays open.",
+  "@fileOperations.transferProgress.showDifferencesTooltip": {
+    "description": "Tooltip on the “Show differences…” button (fileOperations.transferProgress.showDifferences) in the “File already exists” step of the copy/move progress dialog. Says which file is on which side of the Compare by content window and that the question is still waiting for an answer. Third person, like a help tag.",
+    "visibility": "tooltip"
+  },
   "fileOperations.transferProgress.skipAllIdentical": "Skip all identical",
   "@fileOperations.transferProgress.skipAllIdentical": {
     "description": "Small button beside “Same contents” (fileOperations.transferProgress.compareSame) in the “File already exists” step of the copy/move progress dialog, once a comparison found the two files identical. Skips this file, and from then on skips every later clashing file whose contents match the one already there without asking. Short control label, like “Skip all” (fileOperations.transferProgress.conflictSkipAll).",

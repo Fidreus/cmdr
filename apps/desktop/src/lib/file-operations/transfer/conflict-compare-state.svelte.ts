@@ -15,9 +15,13 @@ import { untrack } from 'svelte'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatByteSize } from '#lib/units/index.js'
 import type { WriteConflictEvent } from '#lib/tauri-commands/index.js'
+import { openCompareWindow } from '#lib/file-compare/open-compare.js'
+import { getAppLogger } from '#lib/logging/logger.js'
 import { bindOperationSession } from '../operation-session/bind-operation-session.svelte'
 import { CONFLICT_KEYS, type DecisionChoice } from '../decision-keys'
 import { compareVerdictKey, compareViewFor, type CompareView } from './conflict-compare-view'
+
+const log = getAppLogger('transferProgress')
 
 export interface ConflictCompareState {
   readonly view: CompareView
@@ -29,8 +33,16 @@ export interface ConflictCompareState {
   readonly requestPending: boolean
   /** Starts a comparison, or stops the one running. A property, so a button can take it as is. */
   readonly toggle: () => void
-  /** The C and I letters, each enabled exactly when its button is. */
+  /** "Show differences…" is offered: two plain files, each with a known volume. */
+  readonly canShowDifferences: boolean
+  /** Opens the two files in "Compare by content", the existing one on the left. The prompt stays. */
+  readonly showDifferences: () => void
+  /** The C, I, and V letters, each enabled exactly when its button is. */
   keyChoices(input: { isResolving: boolean; skipAllIdentical: () => void }): DecisionChoice[]
+}
+
+function isBlank(volumeId: string | null | undefined): volumeId is null | undefined | '' {
+  return volumeId === null || volumeId === undefined || volumeId === ''
 }
 
 export function createConflictCompareState(input: {
@@ -51,6 +63,15 @@ export function createConflictCompareState(input: {
       conflictId: conflict.conflictId,
       status: bound.current?.conflictCompare ?? null,
     })
+  })
+  const canShowDifferences = $derived.by(() => {
+    const conflict = input.conflict()
+    return (
+      (conflict.comparable ?? false) &&
+      refusedFor !== conflict.conflictId &&
+      !isBlank(conflict.sourceVolumeId) &&
+      !isBlank(conflict.destinationVolumeId)
+    )
   })
   const verdictText = $derived.by(() => {
     const key = compareVerdictKey(view)
@@ -109,7 +130,26 @@ export function createConflictCompareState(input: {
     })
   }
 
+  /** The existing file on the left, the new one on the right: the order the prompt lists them in. */
+  function showDifferences(): void {
+    const conflict = input.conflict()
+    if (!canShowDifferences || isBlank(conflict.sourceVolumeId) || isBlank(conflict.destinationVolumeId)) return
+    openCompareWindow(
+      { path: conflict.destinationPath, volumeId: conflict.destinationVolumeId },
+      { path: conflict.sourcePath, volumeId: conflict.sourceVolumeId },
+    ).catch((error: unknown) => {
+      log.warn('Could not open Compare by content for conflict {conflictId}: {error}', {
+        conflictId: conflict.conflictId,
+        error,
+      })
+    })
+  }
+
   return {
+    get canShowDifferences() {
+      return canShowDifferences
+    },
+    showDifferences,
     get view() {
       return view
     },
@@ -131,6 +171,7 @@ export function createConflictCompareState(input: {
           run: toggle,
         },
         { key: CONFLICT_KEYS.skipAllIdentical, enabled: !isResolving && view.kind === 'same', run: skipAllIdentical },
+        { key: CONFLICT_KEYS.showDifferences, enabled: !isResolving && canShowDifferences, run: showDifferences },
       ]
     },
   }

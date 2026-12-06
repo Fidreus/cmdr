@@ -997,8 +997,8 @@ The engine reads and compares; this side offers, shows, and answers. Backend: `c
 "Comparing a clash's files".
 
 - **Three files**: `conflict-compare-view.ts` (pure: what shows when), `conflict-compare-state.svelte.ts` (the prompt's
-  controller: binds the session, words the run, sends start / stop, and hands the C and I letters to the prompt's key
-  table), and `ConflictCompareLine.svelte` (the line itself and its `LiveAnnouncer`). The controller sits in
+  controller: binds the session, words the run, sends start / stop, and hands the C, I, and V letters to the prompt's
+  key table), and `ConflictCompareLine.svelte` (the line itself and its `LiveAnnouncer`). The controller sits in
   `TransferConflictDialog` rather than the line because the prompt's letter keys read it too.
 - **On the prompt, offered only where it can say something** (`conflict-compare-view.ts`): a mini "Compare contents"
   button (C) under the comparison grid, when the clash is `comparable` (two plain files the engine can read) and its two
@@ -1007,6 +1007,10 @@ The engine reads and compares; this side offers, shows, and answers. Backend: `c
   or "Couldn't read the new file" / "… the existing file": an unreadable side is never read as "differs". A stop offers
   the button again. Every other answer stays live throughout (answering stops the run, backend-side), and a verdict is
   spoken once per clash through a `LiveAnnouncer`.
+- **"Show differences…" (V) opens the two files in Compare by content** (`openCompareWindow`, #1135), the existing file
+  (destination) on the left and the new one (source) on the right, whenever the clash is `comparable` and both volume
+  ids are present, whether or not a byte compare ran. It sits beside the verdict (or "Compare contents", or alone when
+  differing sizes hide that button), and ❌ doesn't answer the clash: the prompt stays.
 - **The run lives on the session, ❌ never in the dialog** (`../operation-session/operation-session-compare.svelte.ts`):
   the progress dialog, the main window's prompt, and an agent comparing over MCP all read one run, fed by the fan-out's
   two compare streams and seeded from `pending_write_conflict_compare` when a prompt opens on a clash already being
