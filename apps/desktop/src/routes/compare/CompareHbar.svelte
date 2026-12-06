@@ -58,6 +58,17 @@
         margin-left: calc(var(--spacing-compare-hbar-inset) + 2 * var(--spacing-sm));
     }
 
+    /* Differentiate without color adds the cells' 2ch `−` / `+` / `~` mark column beside the numbers (`CompareLineCell`). */
+    :global(html.differentiate-without-color) .hbar[data-side='left'] .strip {
+        /* stylelint-disable-next-line csstools/value-no-unknown-custom-properties -- set per render on `.hbar` above */
+        margin-right: calc(var(--spacing-compare-hbar-inset) + 2 * var(--spacing-sm) + 2ch);
+    }
+
+    :global(html.differentiate-without-color) .hbar[data-side='right'] .strip {
+        /* stylelint-disable-next-line csstools/value-no-unknown-custom-properties -- set per render on `.hbar` above */
+        margin-left: calc(var(--spacing-compare-hbar-inset) + 2 * var(--spacing-sm) + 2ch);
+    }
+
     .strip {
         flex: 1;
         min-width: 0;

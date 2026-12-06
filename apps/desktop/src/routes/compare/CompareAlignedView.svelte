@@ -108,6 +108,11 @@
     }
 
     function scrollSideways(gesture: SidewaysGesture): void {
+        if (gesture.clientX === null) {
+            leftHbar?.scrollBy(gesture.delta)
+            rightHbar?.scrollBy(gesture.delta)
+            return
+        }
         const bounds = body?.getBoundingClientRect()
         const onLeft = bounds ? gesture.clientX < bounds.left + bounds.width / 2 : true
         ;(onLeft ? leftHbar : rightHbar)?.scrollBy(gesture.delta)

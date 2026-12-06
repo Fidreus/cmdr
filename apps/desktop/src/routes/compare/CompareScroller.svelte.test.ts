@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte'
 import CompareScroller from './CompareScroller.svelte'
-import { COMPARE_HBAR_HEIGHT, compareRowHeight } from './compare-text'
+import { COMPARE_HBAR_HEIGHT, COMPARE_KEY_SIDEWAYS_PX, compareRowHeight } from './compare-text'
 import type { ScrollPosition, SidewaysGesture } from './compare-view-api'
 
 let heightSpy: { mockRestore: () => void }
@@ -93,6 +93,35 @@ describe('CompareScroller: the wheel', () => {
 
     expect(sideways.map((gesture) => gesture.delta)).toEqual([30])
     expect(container.scrollTop).toBe(0)
+    await unmount(instance)
+  })
+})
+
+describe('CompareScroller: the keyboard', () => {
+  it('scrolls sideways on ← and →, for every column it shows', async () => {
+    const sideways: SidewaysGesture[] = []
+    const { instance, container } = mountScroller({ onSideways: (gesture) => sideways.push(gesture) })
+
+    const right = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+    container.dispatchEvent(right)
+    container.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+
+    expect(right.defaultPrevented).toBe(true)
+    expect(sideways).toEqual([
+      { clientX: null, delta: COMPARE_KEY_SIDEWAYS_PX },
+      { clientX: null, delta: -COMPARE_KEY_SIDEWAYS_PX },
+    ])
+    await unmount(instance)
+  })
+
+  it('leaves ⌥← and the other chords to their owners', async () => {
+    const sideways: SidewaysGesture[] = []
+    const { instance, container } = mountScroller({ onSideways: (gesture) => sideways.push(gesture) })
+
+    container.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true }))
+    container.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', metaKey: true, bubbles: true }))
+
+    expect(sideways).toEqual([])
     await unmount(instance)
   })
 })

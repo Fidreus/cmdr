@@ -110,8 +110,11 @@ Each scroller follows the raw byte view's recipe (spacer, sticky layer, `transla
 `MAX_RAW_SCROLL_HEIGHT` it runs `scaled` and steps whole rows. Its native vertical scrollbar is hidden in favor of
 `CompareScrollbar`, whose track carries the change ticks (`layout.rulerLeft` / `rulerRight`, or `rulerAligned` in the
 aligned layout); a press jumps there and drags on. Each text column scrolls sideways on its own through a `CompareHbar`
-under its text, clear of its numbers; offsets reach the cells as `--spacing-compare-scroll-left-left` / `-right`. Widths
-count columns (`textColumns`: tabs to the next stop of 4, wide characters two) and only grow until the next layout.
+under its text, clear of its numbers (and of the `−` / `+` / `~` column under Differentiate without color); offsets
+reach the cells as `--spacing-compare-scroll-left-left` / `-right`. The strips are mouse-only (`aria-hidden`): ← / → in
+a scroller are their keyboard path (`COMPARE_KEY_SIDEWAYS_PX` a press), moving the scroller's own column, or both in the
+aligned layout. Widths count columns (`textColumns`: tabs to the next stop of 4, wide characters two) and only grow
+until the next layout.
 
 The scroller moves itself for a vertical wheel in every mode (`handleWheel`: pixels as they come, lines × the row
 height, pages × the view), and the browser's scroll event that follows reads as the person's (`user: true`), so the

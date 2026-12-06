@@ -17,6 +17,9 @@ export function compareRowHeight(): number {
 /** Height of a view's horizontal scrollbar strip under its rows, in CSS pixels. */
 export const COMPARE_HBAR_HEIGHT = 12
 
+/** How far ← or → scrolls a text column sideways, in CSS pixels: a few characters, like a code editor's step. */
+export const COMPARE_KEY_SIDEWAYS_PX = 40
+
 /** Rows drawn beyond each edge of a viewport, so a fast scroll doesn't flash empty. */
 export const COMPARE_RENDER_MARGIN = 4
 

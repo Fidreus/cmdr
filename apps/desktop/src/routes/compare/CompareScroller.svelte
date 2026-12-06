@@ -27,7 +27,7 @@
         wheelRowStep,
     } from '../viewer/raw-byte-view'
     import { focusQuietly } from '../viewer/quiet-focus'
-    import { COMPARE_HBAR_HEIGHT, COMPARE_RENDER_MARGIN, compareRowHeight } from './compare-text'
+    import { COMPARE_HBAR_HEIGHT, COMPARE_KEY_SIDEWAYS_PX, COMPARE_RENDER_MARGIN, compareRowHeight } from './compare-text'
     import type { ScrollPosition, SidewaysGesture } from './compare-view-api'
 
     interface Props {
@@ -43,7 +43,10 @@
         onScroll: (position: ScrollPosition) => void
         /** How many rows fit (fractional), whenever that changes. */
         onViewport: (viewportRows: number) => void
-        /** A sideways wheel or trackpad gesture: the layout scrolls the column under the pointer. */
+        /**
+         * A sideways wheel or trackpad gesture (the layout scrolls the column under the pointer), or ←
+         * / → (`clientX: null`: every text column this scroller shows).
+         */
         onSideways?: (gesture: SidewaysGesture) => void
     }
 
@@ -185,8 +188,18 @@
         return e.deltaY
     }
 
+    /** ← and → scroll the text sideways: the horizontal scrollbars are mouse-only, so these are their keyboard path. */
+    const SIDEWAYS_KEYS: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 }
+
     function handleKeyDown(e: KeyboardEvent): void {
-        if (!scaled || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+        if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+        const sideways = SIDEWAYS_KEYS[e.key]
+        if (sideways !== undefined) {
+            e.preventDefault()
+            onSideways?.({ clientX: null, delta: sideways * COMPARE_KEY_SIDEWAYS_PX })
+            return
+        }
+        if (!scaled) return
         const next = rawKeyTopRow({ key: e.key, topRow, viewportRows, totalRows })
         if (next === null) return
         e.preventDefault()

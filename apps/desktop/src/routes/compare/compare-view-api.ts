@@ -43,8 +43,9 @@ export interface ScrollPosition {
   user: boolean
 }
 
-/** A sideways wheel or trackpad gesture over a scroller. */
+/** A sideways wheel or trackpad gesture over a scroller, or ← / → in it. */
 export interface SidewaysGesture {
-  clientX: number
+  /** Where the wheel was, picking the column under it; `null` for ← / →, which move every column the scroller shows. */
+  clientX: number | null
   delta: number
 }
