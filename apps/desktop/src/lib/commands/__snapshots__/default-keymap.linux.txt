@@ -158,6 +158,7 @@ synchronizeFolders.reverse	R
 synchronizeFolders.cycleAction	C
 synchronizeFolders.viewLeft	F3
 synchronizeFolders.viewRight	Shift+F3
+synchronizeFolders.compareByContent	=
 synchronizeFolders.extendUp	Shift+↑
 synchronizeFolders.extendDown	Shift+↓
 synchronizeFolders.selectAll	Ctrl+A

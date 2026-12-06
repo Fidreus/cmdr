@@ -57,9 +57,11 @@ import {
 } from '#lib/tauri-commands/sync.js'
 import type { Initiator } from '#lib/tauri-commands/index.js'
 import { joinPath } from '#lib/path/grammar.js'
+import type { CompareInput } from '#lib/file-compare/compare-inputs.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { createSyncGrid, type SyncGrid } from './sync-grid.svelte'
 import { formatNameFilter, parseNameFilter } from './name-filter'
+import { isFilePair } from './row-menu'
 import { modeSwitchedText, problemText, refusalText } from './sync-labels'
 import type { SyncDialogRequest } from './sync-trigger.svelte'
 
@@ -556,6 +558,19 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     return names.reduce(joinPath, root)
   }
 
+  /**
+   * Row `index`'s two files as Compare by content takes them, each with its own side's volume and
+   * spelling, or `null` unless both sides hold a file.
+   */
+  async function compareInputsOf(index: number): Promise<{ left: CompareInput; right: CompareInput } | null> {
+    const row = await grid.ensureRow(index)
+    if (row === undefined || !isFilePair(row)) return null
+    const leftPath = await pathOf(index, 'left')
+    const rightPath = await pathOf(index, 'right')
+    if (leftPath === null || rightPath === null) return null
+    return { left: { path: leftPath, volumeId: left.volumeId }, right: { path: rightPath, volumeId: right.volumeId } }
+  }
+
   async function start(): Promise<SyncStartedAnswer | null> {
     const id = sessionId
     if (id === null || starting || phase !== 'ready') return null
@@ -695,6 +710,7 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     act,
     setExpanded,
     pathOf,
+    compareInputsOf,
     async goToReview() {
       if (phase !== 'ready' || mode === 'compareOnly') return
       await refreshReview()

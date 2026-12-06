@@ -174,6 +174,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'synchronizeFolders.cycleAction': 'Change the action',
   'synchronizeFolders.viewLeft': 'View the left file',
   'synchronizeFolders.viewRight': 'View the right file',
+  'synchronizeFolders.compareByContent': 'Compare by content…',
   'synchronizeFolders.extendUp': 'Select up',
   'synchronizeFolders.extendDown': 'Select down',
   'synchronizeFolders.selectAll': 'Select all rows',

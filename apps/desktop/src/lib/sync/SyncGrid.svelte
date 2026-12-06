@@ -65,6 +65,7 @@
                       reverse: tString('commands.synchronizeFoldersReverse.label'),
                       viewLeft: tString('commands.synchronizeFoldersViewLeft.label'),
                       viewRight: tString('commands.synchronizeFoldersViewRight.label'),
+                      compareByContent: tString('commands.synchronizeFoldersCompareByContent.label'),
                   })
         },
         onSelect: (item: MenuItem<RowMenuPick>) => {

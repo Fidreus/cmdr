@@ -944,6 +944,10 @@
   "@commands.synchronizeFoldersViewRight.label": {
     "description": "Row in the Keyboard shortcuts list: what Shift+F3 does while the Synchronize folders dialog (Cmd+S) is open, which compares two folders in a list with one row per file. It opens the right side’s file of the current row in the file viewer. Read-only (the key can't be rebound)."
   },
+  "commands.synchronizeFoldersCompareByContent.label": "Compare by content…",
+  "@commands.synchronizeFoldersCompareByContent.label": {
+    "description": "Row in the Keyboard shortcuts list and item in a row’s right-click menu: what = does while the Synchronize folders dialog (Cmd+S) is open, which compares two folders in a list with one row per file. On a row with a file on both sides, it opens a window that shows the two files side by side and highlights what differs. Same wording as the File menu’s Compare by content; the trailing ellipsis marks that it opens a window. Read-only (the key can't be rebound)."
+  },
   "commands.synchronizeFoldersExtendUp.label": "Select up",
   "@commands.synchronizeFoldersExtendUp.label": {
     "description": "Row in the Keyboard shortcuts list: what Shift+Up arrow does while the Synchronize folders dialog (Cmd+S) is open, which compares two folders in a list with one row per file. It adds the row above to the selection, so one action applies to many rows. Read-only (the key can't be rebound)."

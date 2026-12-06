@@ -74,6 +74,13 @@ export const synchronizeFoldersCommands: CommandSource[] = [
     shortcuts: sameOnAll('⇧F3'),
   }),
   dialogKey({
+    // ⇧F3 is "view the right file" here, so the panes' Compare by content key can't follow; = reads
+    // as "compare the two", and the grid has no text to type it into.
+    id: 'synchronizeFolders.compareByContent',
+    nameKey: 'commands.synchronizeFoldersCompareByContent.label',
+    shortcuts: sameOnAll('='),
+  }),
+  dialogKey({
     id: 'synchronizeFolders.extendUp',
     nameKey: 'commands.synchronizeFoldersExtendUp.label',
     shortcuts: sameOnAll('⇧↑'),

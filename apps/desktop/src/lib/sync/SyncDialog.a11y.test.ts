@@ -35,6 +35,8 @@ const { ipc } = vi.hoisted(() => ({
   },
 }))
 vi.mock('#lib/tauri-commands/sync.js', () => ipc)
+const { openCompareWindow } = vi.hoisted(() => ({ openCompareWindow: vi.fn(() => Promise.resolve()) }))
+vi.mock('#lib/file-compare/open-compare.js', () => ({ openCompareWindow }))
 vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
@@ -219,6 +221,26 @@ describe('SyncDialog', () => {
     press(grid as HTMLElement, { key: ' ', code: 'Space' })
     await settle()
     expect(ipc.syncSetAction).toHaveBeenCalledWith('S', 1, 0, 'skip')
+    close()
+  })
+
+  it('= opens the compare window on the cursor row’s two files, and only on a file pair', async () => {
+    const { close } = await mountDialog()
+    const grid = document.querySelector<HTMLElement>('[role="treegrid"]')
+    grid?.focus()
+    // The cursor starts on the `docs` folder pair: nothing to compare.
+    press(grid as HTMLElement, { key: '=', code: 'Equal' })
+    await settle()
+    expect(openCompareWindow).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('Compare by content needs a file on both sides of the row.')
+    press(grid as HTMLElement, { key: 'ArrowDown', code: 'ArrowDown' })
+    await settle()
+    press(grid as HTMLElement, { key: '=', code: 'Equal' })
+    await settle()
+    expect(openCompareWindow).toHaveBeenCalledWith(
+      { path: '/Users/test_user_1/Documents/docs/report.pdf', volumeId: 'root' },
+      { path: '/backup/Documents/docs/report.pdf', volumeId: 'smb-testnas.local' },
+    )
     close()
   })
 
