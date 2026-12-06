@@ -462,7 +462,7 @@ fn a_text_compare_opens_and_serves_rows_in_these_shapes() {
         .expect("opens");
     pin(
         &opened,
-        r##"{"sessionId":"<masked>","kind":"text","left":{"fileName":"left.txt","totalBytes":28,"encoding":"utf8"},"right":{"fileName":"right.txt","totalBytes":22,"encoding":"utf8"},"layout":{"leftRows":4,"rightRows":3,"alignedRows":4,"identical":false,"changes":1,"insertedLines":0,"deletedLines":0,"modifiedLines":3,"rulerLeft":["modified","modified","modified",null],"rulerRight":["modified","modified",null],"rulerAligned":["modified","modified","modified",null]},"bytes":null}"##,
+        r##"{"sessionId":"<masked>","kind":"text","left":{"fileName":"left.txt","totalBytes":28,"encoding":"utf8"},"right":{"fileName":"right.txt","totalBytes":22,"encoding":"utf8"},"layout":{"leftRows":4,"rightRows":3,"alignedRows":4,"identical":false,"coarse":false,"changes":1,"insertedLines":0,"deletedLines":0,"modifiedLines":3,"rulerLeft":["modified","modified","modified",null],"rulerRight":["modified","modified",null],"rulerAligned":["modified","modified","modified",null]},"bytes":null}"##,
     );
     let id = &opened.session_id;
     pin(
@@ -483,7 +483,7 @@ fn a_text_compare_opens_and_serves_rows_in_these_shapes() {
     );
     pin(
         viewer()
-            .find_compare_change(id, CompareAxis::Aligned, 3, false)
+            .find_compare_change(id, CompareAxis::Aligned, 3, false, false)
             .expect("finds"),
         r##"{"change":1,"leftRow":0,"rightRow":0,"alignedRow":0}"##,
     );
@@ -498,7 +498,7 @@ fn a_text_compare_opens_and_serves_rows_in_these_shapes() {
         .expect("relays out");
     pin(
         &layout,
-        r##"{"leftRows":4,"rightRows":3,"alignedRows":4,"identical":false,"changes":1,"insertedLines":0,"deletedLines":0,"modifiedLines":2,"rulerLeft":[null,"modified","modified",null],"rulerRight":[null,"modified",null],"rulerAligned":[null,"modified","modified",null]}"##,
+        r##"{"leftRows":4,"rightRows":3,"alignedRows":4,"identical":false,"coarse":false,"changes":1,"insertedLines":0,"deletedLines":0,"modifiedLines":2,"rulerLeft":[null,"modified","modified",null],"rulerRight":[null,"modified",null],"rulerAligned":[null,"modified","modified",null]}"##,
     );
     viewer().close_session(&opened.session_id).expect("close");
 }
@@ -568,13 +568,16 @@ fn every_compare_error_and_progress_fact_crosses_in_this_shape() {
         CompareError::Cancelled,
         CompareError::TimedOut,
         CompareError::StoppedResponding,
+        CompareError::Internal {
+            message: "a task panicked".into(),
+        },
     ];
     // `sessionId` is masked by the helper, so the one id here is checked by hand.
     let raw = serde_json::to_string(&errors[2]).expect("serializes");
     assert_eq!(raw, r##"{"kind":"sessionNotFound","sessionId":"abc"}"##);
     pin(
         &errors,
-        r##"[{"kind":"side","side":"right","error":{"kind":"notFound","path":"/a.txt"}},{"kind":"tooLargeForText","side":"left","size":9,"lines":3,"maxBytes":5,"maxLines":2},{"kind":"sessionNotFound","sessionId":"<masked>"},{"kind":"cancelled"},{"kind":"timedOut"},{"kind":"stoppedResponding"}]"##,
+        r##"[{"kind":"side","side":"right","error":{"kind":"notFound","path":"/a.txt"}},{"kind":"tooLargeForText","side":"left","size":9,"lines":3,"maxBytes":5,"maxLines":2},{"kind":"sessionNotFound","sessionId":"<masked>"},{"kind":"cancelled"},{"kind":"timedOut"},{"kind":"stoppedResponding"},{"kind":"internal","message":"a task panicked"}]"##,
     );
     let progress = [
         CompareProgress::Opening {
