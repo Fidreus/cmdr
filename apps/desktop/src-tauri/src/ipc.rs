@@ -274,7 +274,6 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_compare::compare_get_lines,
                     crate::commands::file_compare::compare_get_segments,
                     crate::commands::file_compare::compare_set_view,
-                    crate::commands::file_compare::compare_get_bytes,
                     crate::commands::file_compare::compare_get_byte_pair,
                     crate::commands::file_compare::compare_find_change,
                     crate::commands::file_compare::compare_row_of_line,

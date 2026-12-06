@@ -355,7 +355,7 @@ impl Viewer {
     }
 
     /// At most 64 KiB of `side`'s original bytes from `offset`, through its held handle.
-    pub fn compare_bytes(
+    pub(crate) fn compare_bytes(
         &self,
         session_id: &str,
         side: CompareSide,

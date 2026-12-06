@@ -162,10 +162,6 @@ async fn a_panicking_view_change_answers_internal() {
 async fn reads_of_an_unknown_compare_answer_session_not_found() {
     let id = || "no-such-compare".to_string();
     assert!(matches!(
-        compare_get_bytes(id(), CompareSide::Right, 0, 10).await,
-        Err(CompareError::SessionNotFound { .. })
-    ));
-    assert!(matches!(
         compare_find_change(id(), CompareAxis::Left, 0, true, false).await,
         Err(CompareError::SessionNotFound { .. })
     ));

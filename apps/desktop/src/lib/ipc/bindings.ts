@@ -2742,9 +2742,6 @@ export const commands = {
   // Re-lays out (and re-diffs when the `ignore_*` options change) with `view`.
   compareSetView: (sessionId: string, view: CompareView) =>
     typedError<CompareLayout, CompareError>(__TAURI_INVOKE('compare_set_view', { sessionId, view })),
-  // Up to 64 KiB of one side's bytes, for the binary view.
-  compareGetBytes: (sessionId: string, side: CompareSide, offset: number, count: number) =>
-    typedError<number[], CompareError>(__TAURI_INVOKE('compare_get_bytes', { sessionId, side, offset, count })),
   /**
    *  Both sides' bytes from `offset` (up to 64 KiB each) plus a bitmask of the bytes that differ,
    *  for the binary view: one call per scroll step serves both panes.

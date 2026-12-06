@@ -219,24 +219,6 @@ pub async fn compare_row_of_line(
     .await
 }
 
-/// Up to 64 KiB of one side's bytes, for the binary view.
-#[tauri::command]
-#[specta::specta]
-pub async fn compare_get_bytes(
-    session_id: String,
-    side: CompareSide,
-    offset: u64,
-    count: usize,
-) -> Result<Vec<u8>, CompareError> {
-    blocking_typed_result_with_timeout(
-        VIEWER_TIMEOUT,
-        || CompareError::TimedOut,
-        join_failed,
-        move || file_viewer::app_viewer().compare_bytes(&session_id, side, offset, count),
-    )
-    .await
-}
-
 /// Both sides' bytes from `offset` (up to 64 KiB each) plus a bitmask of the bytes that differ,
 /// for the binary view: one call per scroll step serves both panes.
 #[tauri::command]

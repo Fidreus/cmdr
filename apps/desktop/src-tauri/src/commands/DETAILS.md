@@ -276,9 +276,8 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   (`crates/cmdr-viewer/DETAILS.md` § "Compare by content"). `compare_open` takes the viewer's pulling-open shape (no total
   deadline, the 45 s `PULL_STALL_LIMIT` stall rule, `compare-open-progress` to the window). The reads take the 2 s tier:
   `compare_get_lines` (one side's display rows, at most 1,000 or 4 MiB, short answers normal), `compare_get_segments`
-  (the segments over a window of one axis's rows, `left`, `right`, or `aligned`), `compare_get_bytes`,
-  `compare_get_byte_pair` (both sides plus a differs bitmask, one call per binary-view scroll step),
-  `compare_find_change` (with an `inclusive` flag), and `compare_row_of_line`. The last two are binary searches but stay
+  (the segments over a window of one axis's rows, `left`, `right`, or `aligned`), `compare_get_byte_pair` (both sides
+  plus a differs bitmask, one call per binary-view scroll step), `compare_find_change` (with an `inclusive` flag), and `compare_row_of_line`. The last two are binary searches but stay
   async on the read tier anyway: a sync command runs on the main thread. `compare_set_view` (a re-diff) gets 30 s with its
   cancel flag flipped on timeout, and only the newest view change installs.
 - **`menu.rs`**: the context-menu popups (file / breadcrumb / parent row / tab / a file list header's date Sort by /
