@@ -60,6 +60,8 @@ const SERVICES = 'no license server, updater, report upload, or newsletter from 
 const LIFECYCLE = "a page can't quit, relaunch, or wipe its tab"
 const DEV = 'developer and diagnostics tooling (MCP, logs, debug fixtures) the demo has no backend for'
 const SUBSYSTEM_SETTING = "a setting pushed to a backend subsystem the demo doesn't run"
+const CONFLICT_COMPARE =
+  "the demo's engine doesn't compare a clash's two files yet (#778), so the prompt's Compare contents takes the unanswered path"
 const IN_PAGE_MENUS =
   "the demo draws its bar and menus itself (`menu-bar.svelte.ts`, `context-menu.ts`); answer these from `DemoMenuBar` once the app's own in-page bar asks them (task 63 steps 6 and 7)"
 
@@ -368,6 +370,10 @@ export const notInDemo = {
   pickMenuBarItem: IN_PAGE_MENUS,
   openContextMenuInPage: IN_PAGE_MENUS,
   pickContextMenuItem: IN_PAGE_MENUS,
+  // Comparing a "File already exists" clash's files
+  compareWriteConflict: CONFLICT_COMPARE,
+  cancelWriteConflictCompare: CONFLICT_COMPARE,
+  pendingWriteConflictCompare: CONFLICT_COMPARE,
 } satisfies Record<Unanswered, string>
 
 /**

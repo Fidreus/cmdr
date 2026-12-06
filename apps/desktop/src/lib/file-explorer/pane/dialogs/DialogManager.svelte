@@ -171,6 +171,7 @@
                 sourceVolumeId={transferDialogProps.sourceVolumeId}
                 destVolumeId={transferDialogProps.destVolumeId}
                 presetOnConflict={transferDialogProps.presetOnConflict}
+                presetSkipIdentical={transferDialogProps.presetSkipIdentical}
                 startedBy={startedByWhenGuarded(transferDialogProps.initiator, transferDialogProps.guard)}
                 newName={transferDialogProps.newName}
                 onConfirm={onTransferConfirm}
@@ -220,6 +221,7 @@
             conflictResolution={transferProgressProps.conflictResolution}
             preKnownConflicts={transferProgressProps.preKnownConflicts}
             osJunkFiles={transferProgressProps.osJunkFiles}
+            skipIdentical={transferProgressProps.skipIdentical}
             compressPassword={transferProgressProps.compressPassword}
             compressEncryptFilenames={transferProgressProps.compressEncryptFilenames}
             spaceShortfall={transferProgressProps.spaceShortfall}

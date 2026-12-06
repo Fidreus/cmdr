@@ -38,6 +38,10 @@ export const CONFLICT_KEYS = {
   overwriteAll: 'A',
   overwriteAllSmaller: 'M',
   overwriteAllOlder: 'L',
+  /** Starts comparing the two files' contents, and stops it while it runs: one button, one letter. */
+  compare: 'C',
+  /** Offered once a comparison found the two files the same: skip this one, and every identical one after it. */
+  skipAllIdentical: 'I',
   /** Escape, the key that stops things everywhere else. A key name, which is also ARIA's spelling and the chip's input. */
   cancel: 'Escape',
   rollback: 'B',

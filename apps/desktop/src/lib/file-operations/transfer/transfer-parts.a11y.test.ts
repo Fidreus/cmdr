@@ -544,6 +544,8 @@ describe('TransferConflictsSection a11y', () => {
     onPick: () => {},
     remember: true,
     onRememberChange: () => {},
+    skipIdentical: true,
+    onSkipIdenticalChange: () => {},
     rememberedOverwriteReach: 'all' as const,
     overwriteNoteIsPreset: false,
   }

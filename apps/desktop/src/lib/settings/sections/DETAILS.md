@@ -29,14 +29,15 @@ sections compose).
   `listing.spaceCalculatesFolderSize` switch), File operations (the extension-change confirmation row
   `allowFileExtensionChanges` + the `pasteClipboardAsFile` toggle group + the `skipConfirmation` switch + the
   `defaultConflictPolicy` select, the copy dialog's starting "files already exist" choice, which the dialog's "Remember
-  this choice" box also sets: `lib/file-operations/transfer/DETAILS.md` § "The remembered conflict policy"), Text editor
-  (the `behavior.textEditorApp` row) and Terminal (the `behavior.openTerminalHereApp` row), both macOS-only and
-  described below, then Show in Finder (`RevealHandlerCard`) and Operation log (the retention limits
-  `operationLog.maxAge` / `operationLog.maxSize`, plus the `settings.operationLog.intro` blurb). The conflict/progress
-  settings live ONLY in Advanced (`maxConflictsToShow`, `progressUpdateInterval` → `section: ['Advanced']`), never
-  mirrored here. The one-time-hint flags for this page's features (`behavior.doubleClickOnPaneNotificationSeen`,
-  `behavior.textEditorHintSeen`, `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and
-  warnings" card, not here. Each card frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
+  this choice" box also sets: `lib/file-operations/transfer/DETAILS.md` § "The remembered conflict policy", then the
+  `skipIdenticalFiles` switch, the same box's "Skip identical files" answer), Text editor (the `behavior.textEditorApp`
+  row) and Terminal (the `behavior.openTerminalHereApp` row), both macOS-only and described below, then Show in Finder
+  (`RevealHandlerCard`) and Operation log (the retention limits `operationLog.maxAge` / `operationLog.maxSize`, plus the
+  `settings.operationLog.intro` blurb). The conflict/progress settings live ONLY in Advanced (`maxConflictsToShow`,
+  `progressUpdateInterval` → `section: ['Advanced']`), never mirrored here. The one-time-hint flags for this page's
+  features (`behavior.doubleClickOnPaneNotificationSeen`, `behavior.textEditorHintSeen`,
+  `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and warnings" card, not here. Each card
+  frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
 - **`AppChoiceSelect.svelte`** + **`app-choice-options.ts`**: the shell behind both rows that pick an app off this Mac.
   **`TextEditorSelect.svelte`** + **`text-editor-options.ts`**: the "Edit files in" control.
   **`TerminalAppSelect.svelte`** + **`terminal-app-options.ts`**: the "Open terminal here uses" control. See § "Rows
