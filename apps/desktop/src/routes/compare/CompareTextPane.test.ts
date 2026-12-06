@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   getSegments: vi.fn(),
   setView: vi.fn(),
   findChange: vi.fn(),
+  rowOfLine: vi.fn(),
   written: new Map<string, boolean>(),
 }))
 
@@ -21,6 +22,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   compareGetSegments: mocks.getSegments,
   compareSetView: mocks.setView,
   compareFindChange: mocks.findChange,
+  compareRowOfLine: mocks.rowOfLine,
 }))
 
 vi.mock('./compare-prefs', () => ({
@@ -40,7 +42,14 @@ import {
   type CompareSide,
 } from '#lib/tauri-commands/index.js'
 import type { CompareOptions } from './compare-prefs'
-import { answerFindChange, answerLines, answerSegments, fakeDiff, openResultOf } from './compare-test-fixtures'
+import {
+  answerFindChange,
+  answerRowOfLine,
+  answerLines,
+  answerSegments,
+  fakeDiff,
+  openResultOf,
+} from './compare-test-fixtures'
 
 /** Change 1 inserts at left row 3, change 2 modifies left rows 30–31, change 3 deletes left rows 120–122; a fold at left 60 (id 60). */
 const diff = fakeDiff([
@@ -60,7 +69,8 @@ let heightSpy: { mockRestore: () => void }
 beforeEach(() => {
   document.body.innerHTML = ''
   _setLocaleForTests('en-US')
-  for (const mock of [mocks.getLines, mocks.getSegments, mocks.setView, mocks.findChange]) mock.mockReset()
+  for (const mock of [mocks.getLines, mocks.getSegments, mocks.setView, mocks.findChange, mocks.rowOfLine])
+    mock.mockReset()
   mocks.written.clear()
   mocks.getLines.mockImplementation((_s: string, side: CompareSide, from: number, count: number) =>
     answerLines(diff, side, from, count),
@@ -68,9 +78,11 @@ beforeEach(() => {
   mocks.getSegments.mockImplementation((_s: string, axis: CompareAxis, from: number, to: number) =>
     answerSegments(diff, axis, from, to),
   )
-  mocks.findChange.mockImplementation((_s: string, axis: CompareAxis, from: number, forward: boolean) =>
-    answerFindChange(diff, axis, from, forward),
+  mocks.findChange.mockImplementation(
+    (_s: string, axis: CompareAxis, from: number, forward: boolean, inclusive: boolean) =>
+      answerFindChange(diff, axis, from, forward, inclusive),
   )
+  mocks.rowOfLine.mockImplementation((_s: string, side: CompareSide, line: number) => answerRowOfLine(diff, side, line))
   // jsdom lays nothing out: give the scrollers a viewport (17 rows of 18 px under a 12 px strip).
   heightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(318)
 })
@@ -497,6 +509,9 @@ describe('CompareTextPane: reading position across a re-layout', () => {
       mocks.getSegments.mockImplementation((_s: string, axis: CompareAxis, from: number, to: number) =>
         answerSegments(unfolded, axis, from, to),
       )
+      mocks.rowOfLine.mockImplementation((_s: string, side: CompareSide, line: number) =>
+        answerRowOfLine(unfolded, side, line),
+      )
       return Promise.resolve(unfolded.layout)
     })
     const { target, instance } = await mountPane()
@@ -526,7 +541,7 @@ describe('CompareTextPane: change navigation', () => {
     await vi.waitFor(() => {
       expect(announced(target)).toBe('Change 1 of 3, lines 4–5')
     })
-    expect(mocks.findChange).toHaveBeenCalledWith('session_1', 'left', 0, true)
+    expect(mocks.findChange).toHaveBeenCalledWith('session_1', 'left', 0, true, true)
     expect(position(target)).toBe('Change 1 of 3')
     await unmount(instance)
   })
@@ -543,7 +558,7 @@ describe('CompareTextPane: change navigation', () => {
     await vi.waitFor(() => {
       expect(announced(target)).toBe('Change 2 of 3, lines 31–32')
     })
-    expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 3, true)
+    expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 3, true, false)
     await unmount(instance)
   })
 
@@ -570,7 +585,7 @@ describe('CompareTextPane: change navigation', () => {
     })
     // The presses made meanwhile collapse into one queued step, taken from where the first landed.
     expect(mocks.findChange).toHaveBeenCalledTimes(2)
-    expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 3, true)
+    expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 3, true, false)
     await unmount(instance)
   })
 
@@ -590,7 +605,7 @@ describe('CompareTextPane: change navigation', () => {
     pressNext(target)
 
     await vi.waitFor(() => {
-      expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 39, true)
+      expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 40, true, true)
     })
     await unmount(instance)
   })
@@ -690,7 +705,7 @@ describe('CompareTextPane: the current change', () => {
     // With no current change the next jump starts from the top row again.
     pressNext(target)
     await vi.waitFor(() => {
-      expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 32, true)
+      expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 33, true, true)
     })
     await unmount(instance)
   })
@@ -791,8 +806,9 @@ describe('CompareTextPane: a modified block Rust cut into pair and gap segments'
     mocks.getSegments.mockImplementation((_s: string, axis: CompareAxis, from: number, to: number) =>
       answerSegments(split, axis, from, to),
     )
-    mocks.findChange.mockImplementation((_s: string, axis: CompareAxis, from: number, forward: boolean) =>
-      answerFindChange(split, axis, from, forward),
+    mocks.findChange.mockImplementation(
+      (_s: string, axis: CompareAxis, from: number, forward: boolean, inclusive: boolean) =>
+        answerFindChange(split, axis, from, forward, inclusive),
     )
   })
 
@@ -872,7 +888,7 @@ describe('CompareTextPane: aligned layout', () => {
     await vi.waitFor(() => {
       expect(position(target)).toBe('Change 1 of 3')
     })
-    expect(mocks.findChange).toHaveBeenCalledWith('session_1', 'aligned', 0, true)
+    expect(mocks.findChange).toHaveBeenCalledWith('session_1', 'aligned', 0, true, true)
     await unmount(instance)
   })
 })

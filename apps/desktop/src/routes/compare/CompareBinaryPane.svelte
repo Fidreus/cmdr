@@ -1,5 +1,10 @@
 <script lang="ts">
-    import { compareGetBytes, type CompareOpenResult, type CompareSide } from '#lib/tauri-commands/index.js'
+    import {
+        compareGetBytePair,
+        type CompareBytePair,
+        type CompareOpenResult,
+        type CompareSide,
+    } from '#lib/tauri-commands/index.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatInteger } from '#lib/intl/number-format.js'
     import { formatByteSize } from '#lib/units'
@@ -7,7 +12,13 @@
     import Button from '#lib/ui/Button.svelte'
     import ToggleGroup from '#lib/ui/ToggleGroup.svelte'
     import RawByteView from '../viewer/RawByteView.svelte'
-    import { bytesPerRawRow, type ByteRange, type RawByteViewAPI, type RawViewMode } from '../viewer/raw-byte-view'
+    import {
+        bytesPerRawRow,
+        type ByteRange,
+        type ComparedBytes,
+        type RawByteViewAPI,
+        type RawViewMode,
+    } from '../viewer/raw-byte-view'
 
     interface Props {
         result: CompareOpenResult
@@ -29,8 +40,30 @@
     let leftView = $state<RawByteViewAPI>()
     let rightView = $state<RawByteViewAPI>()
 
-    function reader(side: CompareSide): (range: ByteRange) => Promise<number[]> {
-        return ({ offset: from, count }) => compareGetBytes(result.sessionId, side, from, count)
+    /**
+     * The last range asked for, and its answer: both views scroll in step and ask for the same
+     * range, so one `compare_get_byte_pair` call feeds both, with Rust's differs mask.
+     */
+    let lastPair: { key: string; pair: Promise<CompareBytePair> } | null = null
+
+    function readPair({ offset: from, count }: ByteRange): Promise<CompareBytePair> {
+        const key = `${String(from)}:${String(count)}`
+        if (lastPair?.key !== key) {
+            const entry = { key, pair: compareGetBytePair(result.sessionId, from, count) }
+            // A failed read isn't kept, so the next scroll asks again.
+            entry.pair.catch(() => {
+                if (lastPair === entry) lastPair = null
+            })
+            lastPair = entry
+        }
+        return lastPair.pair
+    }
+
+    function reader(side: CompareSide): (range: ByteRange) => Promise<ComparedBytes> {
+        return async (range) => {
+            const pair = await readPair(range)
+            return { bytes: pair[side], differs: pair.differs }
+        }
     }
     const readLeft = reader('left')
     const readRight = reader('right')
@@ -113,8 +146,7 @@
             {#key mode}
                 <RawByteView
                     bind:this={leftView}
-                    readBytes={readLeft}
-                    peerBytes={readRight}
+                    readCompared={readLeft}
                     fileName={result.left.fileName}
                     totalBytes={result.left.totalBytes}
                     {mode}
@@ -130,8 +162,7 @@
             {#key mode}
                 <RawByteView
                     bind:this={rightView}
-                    readBytes={readRight}
-                    peerBytes={readLeft}
+                    readCompared={readRight}
                     fileName={result.right.fileName}
                     totalBytes={result.right.totalBytes}
                     {mode}

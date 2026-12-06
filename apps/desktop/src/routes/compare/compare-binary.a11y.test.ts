@@ -4,13 +4,14 @@ import { mount, tick } from 'svelte'
 import CompareBinaryPane from './CompareBinaryPane.svelte'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 
-vi.mock('#lib/tauri-commands/index.js', () => ({
-  compareGetBytes: vi.fn((_session: string, side: string, offset: number, count: number) =>
-    Promise.resolve(
-      Array.from({ length: count }, (_, i) => (side === 'right' && offset + i === 20 ? 0xee : (offset + i) % 200)),
+vi.mock('#lib/tauri-commands/index.js', async () => {
+  const { bytePairOf } = await import('./compare-test-fixtures')
+  return {
+    compareGetBytePair: vi.fn((_session: string, offset: number, count: number) =>
+      Promise.resolve(bytePairOf(offset, count, (side, at) => (side === 'right' && at === 20 ? 0xee : at % 200))),
     ),
-  ),
-}))
+  }
+})
 
 describe('CompareBinaryPane a11y', () => {
   it('has no violations with marked differences', async () => {

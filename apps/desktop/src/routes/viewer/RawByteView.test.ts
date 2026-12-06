@@ -122,15 +122,14 @@ describe('RawByteView', () => {
     await unmount(instance)
   })
 
-  it('marks the bytes that differ from the peer and leaves matching ones plain', async () => {
-    viewerGetBytes.mockImplementation(() => Promise.resolve([1, 2, 3]))
+  it('marks the bytes the compare says differ and leaves matching ones plain, in one read', async () => {
+    const readCompared = vi.fn(() => Promise.resolve({ bytes: [1, 2, 3], differs: [0b010] }))
     const target = document.createElement('div')
     document.body.appendChild(target)
     const instance = mount(RawByteView, {
       target,
       props: {
-        readBytes: viewerGetBytes,
-        peerBytes: () => Promise.resolve([1, 9, 3]),
+        readCompared,
         fileName: 'a.bin',
         totalBytes: 3,
         mode: 'hex',
@@ -145,6 +144,7 @@ describe('RawByteView', () => {
     const marked = [...target.querySelectorAll('.raw-hex .raw-cell')].map((c) => c.classList.contains('differs'))
     expect(marked).toEqual([false, true, false])
     expect(target.querySelector('.raw-hex')?.textContent.trimEnd()).toBe('01 02 03')
+    expect(readCompared).toHaveBeenCalledTimes(1)
     await unmount(instance)
   })
 

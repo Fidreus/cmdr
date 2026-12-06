@@ -71,19 +71,24 @@ describe('raw byte views', () => {
     expect(rows[2].characters).toBe('GHIJKLMN')
   })
 
-  it('flags the cells whose byte differs from the peer, and bytes the peer lacks', () => {
-    expect(formatRawRowCells([0x41, 0x0a, 0xff], [0x41, 0x0b])).toEqual([
+  it('flags the cells the differs bitmask marks, counting from the row’s first byte', () => {
+    // Bits 9 and 10 of the chunk: the row starts at chunk byte 8, so its 2nd and 3rd bytes.
+    expect(formatRawRowCells([0x41, 0x0a, 0xff], [0, 0b110], 8)).toEqual([
       { hex: '41', character: 'A', differs: false },
       { hex: '0A', character: '·', differs: true },
       { hex: 'FF', character: 'ÿ', differs: true },
     ])
-    expect(formatRawRowCells([], [1])).toEqual([])
+    expect(formatRawRowCells([], [1], 0)).toEqual([])
   })
 
-  it('adds cells to chunk rows only when the chunk carries peer bytes', () => {
+  it('adds cells to chunk rows only when the chunk carries a differs mask', () => {
     const plain = rawChunkRows({ chunk: { startRow: 0, bytes: [1, 2] }, mode: 'hex', totalBytes: 2 })
     expect(plain[0].cells).toBeUndefined()
-    const compared = rawChunkRows({ chunk: { startRow: 0, bytes: [1, 2], peer: [1, 3] }, mode: 'hex', totalBytes: 2 })
+    const compared = rawChunkRows({
+      chunk: { startRow: 0, bytes: [1, 2], differs: [0b10] },
+      mode: 'hex',
+      totalBytes: 2,
+    })
     expect(compared[0].cells?.map((c) => c.differs)).toEqual([false, true])
   })
 })

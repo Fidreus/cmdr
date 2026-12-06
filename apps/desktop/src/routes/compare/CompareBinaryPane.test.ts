@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import CompareBinaryPane from './CompareBinaryPane.svelte'
-import { compareGetBytes, type CompareOpenResult } from '#lib/tauri-commands/index.js'
+import { compareGetBytePair, type CompareOpenResult } from '#lib/tauri-commands/index.js'
+import { bytePairOf } from './compare-test-fixtures'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
-  compareGetBytes: vi.fn(),
+  compareGetBytePair: vi.fn(),
 }))
 
 const LEFT_NAME = 'left_sample.bin'
@@ -27,13 +28,8 @@ function openResult(overrides: {
 
 /** Both files count up from zero; the right one has 0xEE at `differsAt`. */
 function serveBytes(differsAt: number | null): void {
-  vi.mocked(compareGetBytes).mockImplementation((_session, side, offset, count) =>
-    Promise.resolve(
-      Array.from({ length: count }, (_, i) => {
-        const at = offset + i
-        return side === 'right' && at === differsAt ? 0xee : at % 200
-      }),
-    ),
+  vi.mocked(compareGetBytePair).mockImplementation((_session, offset, count) =>
+    Promise.resolve(bytePairOf(offset, count, (side, at) => (side === 'right' && at === differsAt ? 0xee : at % 200))),
   )
 }
 
@@ -51,7 +47,7 @@ async function render(result: CompareOpenResult): Promise<void> {
 }
 
 beforeEach(() => {
-  vi.mocked(compareGetBytes).mockReset()
+  vi.mocked(compareGetBytePair).mockReset()
 })
 
 afterEach(async () => {
@@ -98,10 +94,9 @@ describe('CompareBinaryPane', () => {
     serveBytes(16 * 40 + 3)
     await render(openResult({ leftSize: 16 * 100, rightSize: 16 * 100, firstDifference: 16 * 40 + 3 }))
 
-    // Each side reads from 16 rows above the top row, which is the difference's own row.
-    const firstReads = vi.mocked(compareGetBytes).mock.calls.map(([, side, offset]) => [side, offset])
-    expect(firstReads).toContainEqual(['left', 16 * 24])
-    expect(firstReads).toContainEqual(['right', 16 * 24])
+    // Both sides read from 16 rows above the top row (the difference's own row), in ONE call.
+    const firstReads = vi.mocked(compareGetBytePair).mock.calls.map(([, offset]) => offset)
+    expect(firstReads.filter((offset) => offset === 16 * 24)).toHaveLength(1)
 
     await vi.waitFor(async () => {
       await tick()
@@ -125,16 +120,16 @@ describe('CompareBinaryPane', () => {
     views[0].scrollTop = 20 * 60
     views[0].dispatchEvent(new Event('scroll'))
     await tick()
-    vi.mocked(compareGetBytes).mockClear()
+    vi.mocked(compareGetBytePair).mockClear()
 
     const button = [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'First difference')
     if (!button) throw new Error('no jump button')
     button.click()
     await vi.waitFor(async () => {
       await tick()
-      expect(vi.mocked(compareGetBytes).mock.calls.length).toBeGreaterThanOrEqual(2)
+      expect(vi.mocked(compareGetBytePair).mock.calls.length).toBeGreaterThanOrEqual(1)
     })
-    expect(vi.mocked(compareGetBytes).mock.calls.every(([, , offset]) => offset === 0)).toBe(true)
+    expect(vi.mocked(compareGetBytePair).mock.calls.every(([, offset]) => offset === 0)).toBe(true)
   })
 
   it('shows Hex and Binary as one shared mode for both sides', async () => {

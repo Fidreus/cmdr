@@ -14,19 +14,23 @@
         scrollTopForRawRow,
         wheelRowStep,
         type ByteRange,
+        type ComparedBytes,
         type RawChunk,
         type RawViewMode,
     } from './raw-byte-view'
     import { focusQuietly } from './quiet-focus'
 
-    interface Props {
-        /** Reads up to 64 KiB of the file's bytes (`count` from `offset`). */
-        readBytes: (range: ByteRange) => Promise<number[]>
-        /**
-         * The other file's reader, when comparing: bytes that differ from it are marked (with
-         * more than color). Left out, rows render as plain text with no per-byte cost.
-         */
-        peerBytes?: (range: ByteRange) => Promise<number[]>
+    /**
+     * Where the bytes come from: the file alone (`readBytes`, up to 64 KiB from `offset`), or,
+     * when comparing, the file with a mask of the bytes that differ from the other one
+     * (`readCompared`), which marks them (with more than color). The plain reader renders rows as
+     * text with no per-byte cost.
+     */
+    type Source =
+        | { readBytes: (range: ByteRange) => Promise<number[]>; readCompared?: never }
+        | { readCompared: (range: ByteRange) => Promise<ComparedBytes>; readBytes?: never }
+
+    type Props = Source & {
         fileName: string
         totalBytes: number
         mode: RawViewMode
@@ -34,7 +38,7 @@
         onOffsetChange: (offset: number) => void
     }
 
-    const { readBytes, peerBytes, fileName, totalBytes, mode, initialOffset, onOffsetChange }: Props = $props()
+    const { readBytes, readCompared, fileName, totalBytes, mode, initialOffset, onOffsetChange }: Props = $props()
     let container: HTMLDivElement
     let viewportHeight = $state(600)
     let scrollTop = $state(0)
@@ -73,9 +77,13 @@
         let cancelled = false
         readError = false
         if (byteCount > 0) {
-            void Promise.all([readBytes({ offset, count: byteCount }), peerBytes ? peerBytes({ offset, count: byteCount }) : undefined])
-                .then(([bytes, peer]) => {
-                    if (!cancelled) fetched = { startRow, bytes, peer }
+            const range = { offset, count: byteCount }
+            const read: Promise<{ bytes: number[]; differs?: number[] }> = readCompared
+                ? readCompared(range)
+                : readBytes(range).then((bytes) => ({ bytes }))
+            void read
+                .then(({ bytes, differs }) => {
+                    if (!cancelled) fetched = { startRow, bytes, differs }
                 })
                 .catch(() => {
                     if (!cancelled) readError = true

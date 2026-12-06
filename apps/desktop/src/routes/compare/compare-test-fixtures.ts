@@ -8,7 +8,10 @@ import type {
   CompareSegment,
   CompareSegmentKind,
   CompareSide,
+  CompareRowOfLine,
+  CompareBytePair,
 } from '#lib/tauri-commands/index.js'
+import { linesOfRow } from './compare-reading-line'
 
 export function line(text: string, lineNumber: number | null, extra: Partial<CompareLine> = {}): CompareLine {
   return { kind: 'equal', lineNumber, text, inline: [], continues: false, eol: 'lf', fold: null, ...extra }
@@ -133,14 +136,17 @@ export function answerFindChange(
   axis: CompareAxis,
   fromRow: number,
   forward: boolean,
+  inclusive: boolean,
 ): Promise<CompareChangeTarget | null> {
   // A block's first segment stands for it.
   const changes = diff.segments.filter(
     (segment, index) => segment.change !== null && diff.segments[index - 1]?.change !== segment.change,
   )
   const pick = forward
-    ? changes.find((segment) => segment[axis].start > fromRow)
-    : [...changes].reverse().find((segment) => segment[axis].start < fromRow)
+    ? changes.find((segment) => segment[axis].start > fromRow || (inclusive && segment[axis].start === fromRow))
+    : [...changes]
+        .reverse()
+        .find((segment) => segment[axis].start < fromRow || (inclusive && segment[axis].start === fromRow))
   if (!pick || pick.change === null) return Promise.resolve(null)
   return Promise.resolve({
     change: pick.change,
@@ -148,4 +154,29 @@ export function answerFindChange(
     rightRow: pick.right.start,
     alignedRow: pick.aligned.start,
   })
+}
+
+/** `compare_row_of_line` over a fake diff: the row starting 1-based `line`, or the fold row hiding it. */
+export function answerRowOfLine(diff: FakeDiff, side: CompareSide, line: number): Promise<CompareRowOfLine | null> {
+  for (const [row, at] of diff.lines[side].entries()) {
+    const lines = linesOfRow(row, at)
+    if (lines && lines.first <= line && line <= lines.last) {
+      return Promise.resolve({ row, firstLine: lines.first, lastLine: lines.last })
+    }
+  }
+  return Promise.resolve(null)
+}
+
+/** `compare_get_byte_pair` over two made-up files of at least `offset + count` bytes, `byteAt` naming each byte. */
+export function bytePairOf(
+  offset: number,
+  count: number,
+  byteAt: (side: CompareSide, at: number) => number,
+): CompareBytePair {
+  const read = (side: CompareSide) => Array.from({ length: count }, (_, i) => byteAt(side, offset + i))
+  const left = read('left')
+  const right = read('right')
+  const differs = new Array<number>(Math.ceil(count / 8)).fill(0)
+  for (let i = 0; i < count; i++) if (left[i] !== right[i]) differs[i >> 3] |= 1 << (i & 7)
+  return { offset, left, right, differs }
 }

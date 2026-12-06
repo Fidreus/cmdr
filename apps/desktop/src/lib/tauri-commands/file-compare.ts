@@ -1,4 +1,4 @@
-// Compare window commands (open, lines, segments, view, bytes, find change, close)
+// Compare window commands (open, lines, segments, view, bytes, find change, row of line, close)
 
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import type { Window } from '@tauri-apps/api/window'
@@ -8,6 +8,7 @@ import {
   events,
   type ByteVerdict,
   type CompareAxis,
+  type CompareBytePair,
   type CompareChangeTarget,
   type CompareError,
   type CompareFileInfo,
@@ -19,6 +20,7 @@ import {
   type CompareMode,
   type CompareOpenResult,
   type CompareProgress,
+  type CompareRowOfLine,
   type CompareSegment,
   type CompareSegmentKind,
   type CompareSegmentsChunk,
@@ -32,6 +34,7 @@ import {
 export type {
   ByteVerdict,
   CompareAxis,
+  CompareBytePair,
   CompareChangeTarget,
   CompareError,
   CompareFileInfo,
@@ -43,6 +46,7 @@ export type {
   CompareMode,
   CompareOpenResult,
   CompareProgress,
+  CompareRowOfLine,
   CompareSegment,
   CompareSegmentKind,
   CompareSegmentsChunk,
@@ -144,14 +148,39 @@ export async function compareGetBytes(
   return res.data
 }
 
-/** The next (or previous) change block starting strictly after (or before) `fromRow` on `axis`, or `null` at the edge. */
+/**
+ * The next (or previous) change block starting after (or before) `fromRow` on `axis`, or `null` at
+ * the edge. `inclusive` also takes a block starting AT `fromRow`; without it the step is strict.
+ */
 export async function compareFindChange(
   sessionId: string,
   axis: CompareAxis,
   fromRow: number,
   forward: boolean,
+  inclusive: boolean,
 ): Promise<CompareChangeTarget | null> {
-  const res = await commands.compareFindChange(sessionId, axis, fromRow, forward)
+  const res = await commands.compareFindChange(sessionId, axis, fromRow, forward, inclusive)
+  if (res.status === 'error') throwCompareError(res.error)
+  return res.data
+}
+
+/**
+ * The row showing 1-based `line` of `side` in the current layout: the row that starts it, or the
+ * fold row hiding it. `null` past the last line.
+ */
+export async function compareRowOfLine(
+  sessionId: string,
+  side: CompareSide,
+  line: number,
+): Promise<CompareRowOfLine | null> {
+  const res = await commands.compareRowOfLine(sessionId, side, line)
+  if (res.status === 'error') throwCompareError(res.error)
+  return res.data
+}
+
+/** Both sides' bytes at `offset` (up to 64 KiB each) and a bitmask of the ones that differ, for the binary view. */
+export async function compareGetBytePair(sessionId: string, offset: number, count: number): Promise<CompareBytePair> {
+  const res = await commands.compareGetBytePair(sessionId, offset, count)
   if (res.status === 'error') throwCompareError(res.error)
   return res.data
 }

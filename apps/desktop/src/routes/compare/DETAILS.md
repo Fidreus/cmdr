@@ -35,8 +35,8 @@ Must-knows are in `CLAUDE.md`. The backend (reading, diffing, segments, folds, c
   `showReadingRow`).
 - Pure: `compare-sync.ts` (axis mapping, the follow rule), `compare-ribbons.ts` (ribbon paths), `compare-aligned.ts`
   (aligned row → side rows), `compare-navigation.ts` (a target's row per axis, the lines it spans),
-  `compare-reading-line.ts` (the line at the top, found again after a re-layout), `compare-text.ts` (row height, ruler
-  ticks, column measuring, encoding labels).
+  `compare-reading-line.ts` (the line at the top before a re-layout), `compare-text.ts` (row height, ruler ticks, column
+  measuring, encoding labels).
 - `compare-prefs.ts`: reads and writes the four options (`compare.ignoreWhitespace`, `compare.ignoreLineEndings`,
   `compare.showAllLines`, `compare.alignChanges`: hidden `kind: 'state'` settings). `+page.svelte` reads them before
   `compareOpen` and hands them to the pane as `opened`; the pane writes a diff option once a layout with it lands (a
@@ -44,7 +44,9 @@ Must-knows are in `CLAUDE.md`. The backend (reading, diffing, segments, folds, c
 - `compare-keyboard.ts`: the window's keys: ⌥↓ / ⌥↑ for changes, and the four options (⌘⌥ W, E, S, G on macOS; Alt with
   the same letter elsewhere; `lib/commands/sources/compare-window.ts` says why those letters).
 - `CompareBinaryPane.svelte`: the verdict banner and two `RawByteView`s (`routes/viewer/DETAILS.md` § Raw byte view),
-  scroll-synced by byte offset, opened at the first difference, differing bytes tinted and underlined.
+  scroll-synced by byte offset, opened at the first difference, differing bytes tinted and underlined. Both views read
+  through one `compare_get_byte_pair` call per range (the pane keeps the last one, since the views ask for the same
+  range in step), and the bytes to mark come from its `differs` mask, ❌ never compared in JS.
 
 ## Segments
 
@@ -130,9 +132,9 @@ verified in WebKit, 2026-11-29: the fix was made without a WebKit build at hand)
 ## Change navigation
 
 ⌥↓ / ⌥↑ (and the toolbar arrows) ask `compareFindChange` on the layout's axis (`left` connected, `aligned` aligned) for
-the first block starting strictly after or before a row: the current change's, or, with none, the top row (forward asks
-from the row above, so a block starting AT the top counts; at row 0 the cached segments answer). The target names its
-number, so "Change 2 of 7" is always true. The view puts the block a quarter down (`changeLead`).
+the first block starting after or before a row: strictly from the current change's, or, with none, from the top row with
+`inclusive` forward, so a block starting AT the top counts. The target names its number, so "Change 2 of 7" is always
+true. The view puts the block a quarter down (`changeLead`).
 
 The block a jump lands on is the CURRENT change (`cursor`); a press on a scrollbar tick sets it too (the first block
 starting in the tick's rows, else the one running into them). Both layouts mark it, calm and IntelliJ-like: a 3 px
@@ -161,9 +163,9 @@ also heard from the body (the pane's window keydown), so they never go dead.
 A re-layout renumbers the rows, so the views would keep a top row index that now shows other text. The pane keeps the
 reading position by LINE: as the answer lands it reads the left line at the top from the still-cached rows (a
 continuation walks back to its line, a fold names its first hidden line), and once the new layout is up it finds the row
-showing that line (`findRowOfLine`: probes `compare_get_lines` near the old index, galloping out then bisecting, at most
-64 probes) and scrolls there (`showReadingRow`), keeping the offset into a long line. Until then, or when the line isn't
-found, the old index stays, clamped. A hand scroll or a newer layout meanwhile wins.
+showing that line in one call (`compare_row_of_line`: the row starting it, or the fold hiding it) and scrolls there
+(`showReadingRow`), keeping the offset into a long line. Until then, or when the line isn't found, the old index stays,
+clamped. A hand scroll or a newer layout meanwhile wins.
 
 ## Decision: a separate window, not a viewer mode
 

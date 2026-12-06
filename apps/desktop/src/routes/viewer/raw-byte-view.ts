@@ -37,11 +37,11 @@ export interface RawRow {
   offset: string
   hex: string
   characters: string
-  /** Per-byte cells with the peer comparison; set only when the chunk carries `peer` bytes. */
+  /** Per-byte cells with the compare's verdict; set only when the chunk carries a `differs` mask. */
   cells?: RawCell[]
 }
 
-/** One byte of a row, marked when the peer file holds a different byte at the same offset. */
+/** One byte of a row, marked when the other file holds a different byte at the same offset (or none). */
 export interface RawCell {
   hex: string
   character: string
@@ -49,15 +49,19 @@ export interface RawCell {
 }
 
 /**
- * The row's bytes as per-byte cells, each flagged when `peer` differs at that position.
- * A byte the peer has no counterpart for (it ended sooner) counts as different.
+ * The row's bytes as per-byte cells, each flagged from `differs`, the compare's bitmask over the
+ * whole chunk (byte `i` is bit `i % 8` of `differs[i >> 3]`, least significant first), read from
+ * `first`, the row's index in the chunk. Rust decides what differs (a byte only one file has does).
  */
-export function formatRawRowCells(bytes: readonly number[], peer: readonly number[]): RawCell[] {
-  return bytes.map((byte, i) => ({
-    hex: byte.toString(16).toUpperCase().padStart(2, '0'),
-    character: byteCharacters([byte]),
-    differs: peer[i] !== byte,
-  }))
+export function formatRawRowCells(bytes: readonly number[], differs: readonly number[], first: number): RawCell[] {
+  return bytes.map((byte, i) => {
+    const at = first + i
+    return {
+      hex: byte.toString(16).toUpperCase().padStart(2, '0'),
+      character: byteCharacters([byte]),
+      differs: ((differs[at >> 3] ?? 0) >> (at & 7)) % 2 === 1,
+    }
+  })
 }
 
 export function formatRawRow(
@@ -80,12 +84,18 @@ export function formatRawRow(
   }
 }
 
+/** One side's bytes from a compare, with the mask of those that differ from the other side's. */
+export interface ComparedBytes {
+  bytes: number[]
+  differs: number[]
+}
+
 /** A fetched window of original bytes, starting at a whole row. */
 export interface RawChunk {
   startRow: number
   bytes: number[]
-  /** The other file's bytes over the same range, when comparing. */
-  peer?: number[]
+  /** When comparing: which of `bytes` differ from the other file's, a bitmask (`formatRawRowCells`). */
+  differs?: number[]
 }
 
 /** The rows `chunk` covers, each labeled with its own byte offset. */
@@ -104,7 +114,7 @@ export function rawChunkRows({
     const offset = (chunk.startRow + start / perRow) * perRow
     const bytes = chunk.bytes.slice(start, start + perRow)
     const row = formatRawRow(bytes, offset, totalBytes, mode)
-    if (chunk.peer) row.cells = formatRawRowCells(bytes, chunk.peer.slice(start, start + perRow))
+    if (chunk.differs) row.cells = formatRawRowCells(bytes, chunk.differs, start)
     rows.push(row)
   }
   return rows

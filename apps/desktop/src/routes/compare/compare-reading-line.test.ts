@@ -1,7 +1,7 @@
-/** Keeping the reading position across a re-layout by line number: which line a row shows, and finding it again. */
+/** Keeping the reading position across a re-layout by line number: which line a row shows. */
 import { describe, expect, it } from 'vitest'
 import type { CompareLine } from '#lib/tauri-commands/index.js'
-import { findRowOfLine, linesOfRow, readingAnchorAt, type RowLines } from './compare-reading-line'
+import { linesOfRow, readingAnchorAt } from './compare-reading-line'
 import { line } from './compare-test-fixtures'
 
 const fold = (foldId: number, hiddenLines: number): CompareLine =>
@@ -17,24 +17,6 @@ function rowsOfLayout(): CompareLine[] {
   rows.push(line('l52a', 52, { continues: true }), continuation('l52b'), continuation('l52c'))
   for (let n = 53; n <= 60; n++) rows.push(line(`l${String(n)}`, n))
   return rows
-}
-
-/** `probe` over `rows`, counting calls: the first row at or after `row` that shows a line. */
-function prober(rows: CompareLine[]) {
-  let calls = 0
-  return {
-    get calls() {
-      return calls
-    },
-    probe: (row: number): Promise<RowLines | null> => {
-      calls++
-      for (let index = row; index < rows.length; index++) {
-        const lines = linesOfRow(index, rows[index])
-        if (lines) return Promise.resolve(lines)
-      }
-      return Promise.resolve(null)
-    },
-  }
 }
 
 describe('linesOfRow', () => {
@@ -60,52 +42,5 @@ describe('readingAnchorAt', () => {
 
   it('has no anchor on a row that hasn’t arrived', () => {
     expect(readingAnchorAt(99, at)).toBeNull()
-  })
-})
-
-describe('findRowOfLine', () => {
-  const rows = rowsOfLayout()
-
-  it('finds a line near where it was', async () => {
-    const { probe } = prober(rows)
-    expect(await findRowOfLine({ line: 53, near: 15, totalRows: rows.length, probe })).toEqual({
-      row: 15,
-      first: 53,
-      last: 53,
-    })
-    expect(await findRowOfLine({ line: 5, near: 7, totalRows: rows.length, probe })).toMatchObject({ row: 4 })
-  })
-
-  it('finds a line that moved far either way, and a line inside a fold', async () => {
-    const { probe } = prober(rows)
-    expect(await findRowOfLine({ line: 60, near: 0, totalRows: rows.length, probe })).toMatchObject({ row: 22 })
-    expect(await findRowOfLine({ line: 2, near: 22, totalRows: rows.length, probe })).toMatchObject({ row: 1 })
-    expect(await findRowOfLine({ line: 30, near: 2, totalRows: rows.length, probe })).toEqual({
-      row: 10,
-      first: 11,
-      last: 50,
-    })
-  })
-
-  it('lands a continuation’s line on its first row', async () => {
-    const { probe } = prober(rows)
-    expect(await findRowOfLine({ line: 52, near: 14, totalRows: rows.length, probe })).toMatchObject({ row: 12 })
-  })
-
-  it('answers null for a line past the end, or with no rows', async () => {
-    const { probe } = prober(rows)
-    expect(await findRowOfLine({ line: 61, near: 5, totalRows: rows.length, probe })).toBeNull()
-    expect(await findRowOfLine({ line: 1, near: 0, totalRows: 0, probe })).toBeNull()
-  })
-
-  it('stays bounded on a million rows', async () => {
-    const total = 1_000_000
-    let calls = 0
-    const probe = (row: number): Promise<RowLines | null> => {
-      calls++
-      return Promise.resolve(row < total ? { row, first: row + 1, last: row + 1 } : null)
-    }
-    expect(await findRowOfLine({ line: 987_654, near: 3, totalRows: total, probe })).toMatchObject({ row: 987_653 })
-    expect(calls).toBeLessThanOrEqual(45)
   })
 })

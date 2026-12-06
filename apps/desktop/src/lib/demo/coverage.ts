@@ -376,6 +376,8 @@ export const notInDemo = {
   compareSetView: COMPARE_WINDOW,
   compareGetBytes: COMPARE_WINDOW,
   compareFindChange: COMPARE_WINDOW,
+  compareRowOfLine: COMPARE_WINDOW,
+  compareGetBytePair: COMPARE_WINDOW,
   compareClose: COMPARE_WINDOW,
 } satisfies Record<Unanswered, string>
 

@@ -26,7 +26,7 @@
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
     import {
         compareFindChange,
-        compareGetLines,
+        compareRowOfLine,
         compareSetView,
         DEFAULT_COMPARE_VIEW,
         type CompareAxis,
@@ -41,8 +41,8 @@
     import { createCompareData } from './compare-data.svelte'
     import { compareKeyAction, type CompareOption } from './compare-keyboard'
     import { writeCompareOption, type CompareOptions } from './compare-prefs'
-    import { changeLines, rowOnAxis, totalOnAxis } from './compare-navigation'
-    import { findRowOfLine, linesOfRow, readingAnchorAt, type RowLines } from './compare-reading-line'
+    import { changeLines, rowOnAxis } from './compare-navigation'
+    import { readingAnchorAt } from './compare-reading-line'
     import type { CompareViewApi } from './compare-view-api'
 
     interface Props {
@@ -54,9 +54,6 @@
     const { result, opened }: Props = $props()
 
     const log = getAppLogger('compare')
-
-    /** Rows one reading-position probe asks for: enough to step past a long line's continuation rows. */
-    const READING_PROBE_ROWS = 8
 
     // svelte-ignore state_referenced_locally
     const initialView: CompareView = {
@@ -196,20 +193,11 @@
     ): Promise<void> {
         const version = layoutVersion
         const scrolls = userScrolls
-        const sessionId = result.sessionId
-        const probe = async (row: number): Promise<RowLines | null> => {
-            const chunk = await compareGetLines(sessionId, 'left', row, READING_PROBE_ROWS)
-            for (const [i, line] of chunk.rows.entries()) {
-                const lines = linesOfRow(chunk.firstRow + i, line)
-                if (lines) return lines
-            }
-            return null
-        }
         try {
-            const found = await findRowOfLine({ line: anchor.line, near: anchor.row, totalRows, probe })
-            if (!found || version !== layoutVersion || scrolls !== userScrolls) return
+            const found = await compareRowOfLine(result.sessionId, 'left', anchor.line)
+            if (!found || found.row >= totalRows || version !== layoutVersion || scrolls !== userScrolls) return
             // A line keeps its offset into its rows (a long line's continuation); a fold has one row.
-            const offset = found.first === found.last ? anchor.reading - anchor.row : 0
+            const offset = found.firstLine === found.lastLine ? anchor.reading - anchor.row : 0
             viewApi?.showReadingRow(found.row + offset)
         } catch (error) {
             log.debug('Keeping the reading position failed: {error}', { error })
@@ -229,7 +217,7 @@
             const target =
                 starting && rowOnAxis(starting, axis) < rows.to
                     ? starting
-                    : await compareFindChange(result.sessionId, axis, rows.from + 1, false)
+                    : await compareFindChange(result.sessionId, axis, rows.from, false, true)
             if (!target || version !== layoutVersion || !layout) return
             const jump = ++jumpCount
             cursor = target
@@ -242,16 +230,7 @@
 
     /** The first change starting at or after `row` on `axis`, or `null`. */
     async function firstChangeFrom(axis: CompareAxis, row: number): Promise<CompareChangeTarget | null> {
-        if (row > 0) return await compareFindChange(result.sessionId, axis, row - 1, true)
-        // The strictly-after lookup can't ask from row -1: a block starting at row 0 comes from the cached segments.
-        if (!layout) return null
-        await data.segments.ensure(axis, 0, 1, totalOnAxis(layout, axis))
-        const first = data.segments.segments.find((segment) => segment[axis].start === 0 && segment.change !== null)
-        if (first?.change != null) {
-            const { change, left, right, aligned: alignedRange } = first
-            return { change, leftRow: left.start, rightRow: right.start, alignedRow: alignedRange.start }
-        }
-        return await compareFindChange(result.sessionId, axis, 0, true)
+        return await compareFindChange(result.sessionId, axis, row, true, true)
     }
 
     function handleToggle(option: CompareOption, on: boolean): void {
@@ -302,12 +281,9 @@
         if (!api || !layout) return null
         const axis = api.navAxis()
         try {
-            if (cursor) return await compareFindChange(result.sessionId, axis, rowOnAxis(cursor, axis), forward)
-            const top = api.topRow()
-            if (!forward) return await compareFindChange(result.sessionId, axis, top, false)
-            // With no cursor, a change starting AT the top row is the next one, which the strictly-after
-            // lookup would step past.
-            return await firstChangeFrom(axis, top)
+            if (cursor) return await compareFindChange(result.sessionId, axis, rowOnAxis(cursor, axis), forward, false)
+            // With no cursor, a change starting AT the top row is the next one; backward stays strict.
+            return await compareFindChange(result.sessionId, axis, api.topRow(), forward, forward)
         } catch (error) {
             log.warn('compare_find_change failed: {error}', { error })
             return null
