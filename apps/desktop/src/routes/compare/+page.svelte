@@ -219,7 +219,6 @@
         font-family: var(--font-system) sans-serif;
         background: var(--color-bg-primary);
         color: var(--color-text-primary);
-        outline: none;
     }
 
     .compare-drag-strip {
@@ -241,8 +240,6 @@
     .compare-failure-message {
         max-width: 480px;
         margin: 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
         overflow-wrap: anywhere;
     }
 

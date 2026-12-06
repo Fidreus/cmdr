@@ -46,7 +46,7 @@
         <div class="open-progress-bar">
             <ProgressBar value={fraction} ariaLabel={title} />
         </div>
-        <p class="open-progress-bytes">
+        <p class="open-progress-bytes type-caption">
             {tString('compare.open.progress', {
                 doneText: formatByteSize(bytes.done),
                 totalText: formatByteSize(bytes.total),
@@ -73,8 +73,6 @@
     .open-progress-title {
         max-width: 100%;
         margin: 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
         overflow-wrap: anywhere;
     }
 
@@ -85,8 +83,6 @@
 
     .open-progress-bytes {
         margin: 0;
-        font-size: var(--font-size-sm);
         font-variant-numeric: tabular-nums;
-        color: var(--color-text-secondary);
     }
 </style>

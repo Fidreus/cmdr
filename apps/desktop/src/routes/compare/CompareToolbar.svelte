@@ -87,7 +87,7 @@
     })
 </script>
 
-<div class="compare-toolbar" role="toolbar" data-tauri-drag-region aria-label={tString('compare.text.toolbar.ariaLabel')}>
+<div class="compare-toolbar type-caption" role="toolbar" data-tauri-drag-region aria-label={tString('compare.text.toolbar.ariaLabel')}>
     <button
         type="button"
         class="icon-button"
@@ -160,8 +160,6 @@
         padding: 0 var(--spacing-sm);
         background: var(--color-bg-secondary);
         border-bottom: 1px solid var(--color-border);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         /* The window's title bar: `+layout.svelte` sets the height under an overlay title bar. */
         min-height: var(--titlebar-height);
         overflow: clip;

@@ -74,7 +74,7 @@
             }}
         />
     </div>
-    <div class="verdict" role="status">
+    <div class="verdict type-small" role="status">
         {#if identical}
             <span class="verdict-line">{tString('compare.binary.verdict.identical')}</span>
         {:else if verdict}
@@ -99,7 +99,7 @@
 
     {#snippet sideName(fileName: string, size: number)}
         <h2
-            class="side-name"
+            class="side-name type-small-heading"
             use:tooltip={fileName}
             aria-label={tString('compare.binary.side.ariaLabel', { fileName, size: formatByteSize(size) })}
         >
@@ -162,7 +162,6 @@
         padding: var(--spacing-sm) var(--spacing-md);
         background: var(--color-bg-secondary);
         border-bottom: 1px solid var(--color-border-subtle);
-        font-size: var(--font-size-sm);
     }
 
     .verdict-line {
@@ -212,8 +211,6 @@
     .side-name {
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        font-weight: var(--font-weight-semibold);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;

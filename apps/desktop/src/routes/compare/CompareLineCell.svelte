@@ -297,9 +297,11 @@
         text-align: center;
         border: none;
         background: none;
+        /* allowed-typography: a button resets `font: inherit` first, so a `.type-*` class can't reach it */
         color: var(--color-text-secondary);
         font: inherit;
         font-family: var(--font-system), sans-serif;
+        /* allowed-typography: a button resets `font: inherit` first, so a `.type-*` class can't reach it */
         font-size: var(--font-size-xs);
         cursor: default;
     }
@@ -343,7 +345,7 @@
         padding: 0 var(--spacing-xs);
         border-radius: var(--radius-xs);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-primary);
+        /* allowed-typography: a key-cap-like tag inside a mono line, one step under the line's text */
         font-size: var(--font-size-xs);
         user-select: none;
         -webkit-user-select: none;

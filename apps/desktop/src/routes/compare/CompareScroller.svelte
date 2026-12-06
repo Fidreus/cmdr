@@ -249,8 +249,8 @@
         /* `CompareScrollbar` is this view's scrollbar: the native one would sit beside it, twice over. */
         scrollbar-width: none;
         font-family: var(--font-mono), monospace;
+        /* allowed-typography: the diff's text size, which the row height (`compareRowHeight`) is measured against */
         font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
         outline: none;
     }
 
@@ -259,6 +259,7 @@
     }
 
     .compare-scroller:focus-visible:not([data-quiet-focus]) {
+        /* allowed-focus-ring: an inset ring on a full-bleed scroll region, as the viewer's raw view draws; the shared ring would be clipped by the window edges */
         outline: 2px solid var(--color-accent);
         outline-offset: -2px;
     }

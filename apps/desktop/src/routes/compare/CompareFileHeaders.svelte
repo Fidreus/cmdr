@@ -22,10 +22,10 @@
 {#snippet header(side: string, info: CompareFileInfo)}
     <span class="sr-only">{side}</span>
     <span class="file-name" use:tooltip={{ text: info.fileName, overflowOnly: true }}>{info.fileName}</span>
-    {#if info.encoding !== null}<span class="encoding">{encodingLabel(info.encoding)}</span>{/if}
+    {#if info.encoding !== null}<span class="encoding type-small-note">{encodingLabel(info.encoding)}</span>{/if}
 {/snippet}
 
-<div class="file-headers">
+<div class="file-headers type-small">
     <div class="bar-gap"></div>
     <div class="file-header">{@render header(tString('compare.text.side.left'), left)}</div>
     <div class="strip-gap"></div>
@@ -44,7 +44,6 @@
         flex-shrink: 0;
         border-bottom: 1px solid var(--color-border-subtle);
         background: var(--color-bg-primary);
-        font-size: var(--font-size-sm);
     }
 
     .bar-gap {
@@ -99,7 +98,5 @@
         flex-shrink: 0;
         margin-left: var(--spacing-xs);
         padding-right: var(--spacing-sm);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
     }
 </style>
