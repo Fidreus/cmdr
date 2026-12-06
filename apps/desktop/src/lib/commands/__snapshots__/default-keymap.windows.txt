@@ -214,6 +214,10 @@ viewer.toggleSearchRegex	Alt+R
 viewer.toggleSearchCase	Alt+C
 compare.nextChange	Alt+↓
 compare.prevChange	Alt+↑
+compare.toggleIgnoreWhitespace	Alt+W
+compare.toggleIgnoreLineEndings	Alt+E
+compare.toggleShowAll	Alt+S
+compare.toggleAlignChanges	Alt+G
 palette.up	↑
 palette.down	↓
 palette.execute	Enter

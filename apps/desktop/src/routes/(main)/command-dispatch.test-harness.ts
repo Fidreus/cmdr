@@ -112,6 +112,10 @@ export const EXEMPT_IDS = [
   'viewer.goForward',
   'compare.nextChange',
   'compare.prevChange',
+  'compare.toggleIgnoreWhitespace',
+  'compare.toggleIgnoreLineEndings',
+  'compare.toggleShowAll',
+  'compare.toggleAlignChanges',
 ] as const satisfies readonly CommandId[]
 
 export const EXEMPT_SET: ReadonlySet<string> = new Set(EXEMPT_IDS)

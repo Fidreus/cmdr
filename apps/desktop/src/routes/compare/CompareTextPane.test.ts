@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   getSegments: vi.fn(),
   setView: vi.fn(),
   findChange: vi.fn(),
-  setting: { aligned: false },
+  written: new Map<string, boolean>(),
 }))
 
 vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
@@ -23,14 +23,14 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   compareFindChange: mocks.findChange,
 }))
 
-vi.mock('./compare-layout-pref', () => ({
-  readAlignChanges: () => mocks.setting.aligned,
-  writeAlignChanges: (on: boolean) => {
-    mocks.setting.aligned = on
+vi.mock('./compare-prefs', () => ({
+  writeCompareOption: (option: string, on: boolean) => {
+    mocks.written.set(option, on)
   },
 }))
 
 import CompareTextPane from './CompareTextPane.svelte'
+import { isMacOS } from '#lib/platform/index.js'
 import { _setLocaleForTests } from '#lib/intl/locale.js'
 import {
   DEFAULT_COMPARE_VIEW,
@@ -39,6 +39,7 @@ import {
   type CompareLayout,
   type CompareSide,
 } from '#lib/tauri-commands/index.js'
+import type { CompareOptions } from './compare-prefs'
 import { answerFindChange, answerLines, answerSegments, fakeDiff, openResultOf } from './compare-test-fixtures'
 
 /** Change 1 inserts at left row 3, change 2 modifies left rows 30–31, change 3 deletes left rows 120–122; a fold at left 60 (id 60). */
@@ -60,7 +61,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
   _setLocaleForTests('en-US')
   for (const mock of [mocks.getLines, mocks.getSegments, mocks.setView, mocks.findChange]) mock.mockReset()
-  mocks.setting.aligned = false
+  mocks.written.clear()
   mocks.getLines.mockImplementation((_s: string, side: CompareSide, from: number, count: number) =>
     answerLines(diff, side, from, count),
   )
@@ -79,10 +80,20 @@ afterEach(() => {
   _setLocaleForTests(null)
 })
 
-async function mountPane(layout: CompareLayout = diff.layout) {
+const NOTHING_ON: CompareOptions = {
+  ignoreWhitespace: false,
+  ignoreLineEndings: false,
+  showAll: false,
+  alignChanges: false,
+}
+
+async function mountPane(layout: CompareLayout = diff.layout, opened: Partial<CompareOptions> = {}) {
   const target = document.createElement('div')
   document.body.appendChild(target)
-  const instance = mount(CompareTextPane, { target, props: { result: openResultOf(layout) } })
+  const instance = mount(CompareTextPane, {
+    target,
+    props: { result: openResultOf(layout), opened: { ...NOTHING_ON, ...opened } },
+  })
   await vi.waitFor(() => {
     expect(target.querySelector('.cell[data-kind="equal"] .text')).not.toBeNull()
   })
@@ -93,37 +104,24 @@ const count = (target: HTMLElement) => target.querySelector('[data-compare-count
 const position = (target: HTMLElement) => target.querySelector('[data-compare-position]')?.textContent.trim()
 const announced = (target: HTMLElement) => target.querySelector('[data-live-announcer]')?.textContent
 
-const MENU_VALUES: Record<string, string> = {
-  'Ignore whitespace': 'ignoreWhitespace',
-  'Ignore line endings': 'ignoreLineEndings',
-  'Show all lines': 'showAll',
-  'Align changes': 'alignChanges',
+/** The title-bar chip labelled `label`. */
+function chip(target: HTMLElement, label: string): HTMLButtonElement {
+  const found = [...target.querySelectorAll<HTMLButtonElement>('[data-compare-chips] button')].find((button) =>
+    button.textContent.includes(label),
+  )
+  if (!found) throw new Error(`no chip "${label}"`)
+  return found
 }
 
-/** Opens the gear menu and waits for the row labelled `label`. */
-async function openRow(target: HTMLElement, label: string): Promise<HTMLElement> {
-  target.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.click()
-  let found: HTMLElement | null = null
-  await vi.waitFor(() => {
-    found = document.querySelector<HTMLElement>(`[data-menu-row="${MENU_VALUES[label]}"]`)
-    expect(found?.textContent).toContain(label)
-  })
-  return found as unknown as HTMLElement
-}
-
-/** Opens the gear menu and picks the row labelled `label`. */
+/** Presses the title-bar chip labelled `label`. */
 async function pick(target: HTMLElement, label: string): Promise<void> {
-  ;(await openRow(target, label)).click()
+  chip(target, label).click()
   await tick()
 }
 
-/** Whether the menu row labelled `label` reads as checked (opens the menu, then closes it). */
-async function checked(label: string, target: HTMLElement): Promise<boolean> {
-  const row = await openRow(target, label)
-  const state = row.getAttribute('aria-checked') === 'true'
-  target.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.click()
-  await tick()
-  return state
+/** Whether the chip labelled `label` reads as on. */
+function checked(label: string, target: HTMLElement): boolean {
+  return chip(target, label).getAttribute('aria-pressed') === 'true'
 }
 
 /** Scrolls the left side to the fold row and waits for its button. */
@@ -207,6 +205,64 @@ describe('CompareTextPane: connected layout', () => {
 })
 
 describe('CompareTextPane: view options', () => {
+  it('opens with the remembered options on, and their chips pressed', async () => {
+    const { target, instance } = await mountPane(diff.layout, { ignoreLineEndings: true, showAll: true })
+
+    expect(checked('Ignore line endings', target)).toBe(true)
+    expect(checked('Show all lines', target)).toBe(true)
+    expect(checked('Ignore whitespace', target)).toBe(false)
+    mocks.setView.mockResolvedValue(diff.layout)
+    await pick(target, 'Ignore whitespace')
+    await vi.waitFor(() => {
+      expect(mocks.setView).toHaveBeenCalledWith('session_1', {
+        ...DEFAULT_COMPARE_VIEW,
+        ignoreWhitespace: true,
+        ignoreLineEndings: true,
+        showAll: true,
+      })
+    })
+    await unmount(instance)
+  })
+
+  it('remembers an option once its layout lands, and not a failed one', async () => {
+    mocks.setView.mockResolvedValueOnce(diff.layout).mockRejectedValueOnce(new Error('boom'))
+    const { target, instance } = await mountPane()
+
+    await pick(target, 'Ignore whitespace')
+    await vi.waitFor(() => {
+      expect(mocks.written.get('ignoreWhitespace')).toBe(true)
+    })
+    await pick(target, 'Show all lines')
+    await vi.waitFor(() => {
+      expect(mocks.setView).toHaveBeenCalledTimes(2)
+      expect(checked('Show all lines', target)).toBe(false)
+    })
+    expect(mocks.written.has('showAll')).toBe(false)
+    await unmount(instance)
+  })
+
+  it('flips an option from its key', async () => {
+    mocks.setView.mockResolvedValue(diff.layout)
+    const { target, instance } = await mountPane()
+
+    target.querySelector('.compare-scroller')?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: isMacOS() ? '∑' : 'w',
+        code: 'KeyW',
+        altKey: true,
+        metaKey: isMacOS(),
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+
+    await vi.waitFor(() => {
+      expect(mocks.setView).toHaveBeenCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, ignoreWhitespace: true })
+      expect(checked('Ignore whitespace', target)).toBe(true)
+    })
+    await unmount(instance)
+  })
+
   it('re-lays out through compareSetView when an option flips, then refetches', async () => {
     mocks.setView.mockResolvedValue({ ...diff.layout, changes: 1 })
     const { target, instance } = await mountPane()
@@ -371,9 +427,9 @@ describe('CompareTextPane: view options', () => {
     rejectFirst({ kind: 'cancelled' })
 
     // Neither change was ever laid out, so neither option may claim it was.
-    await vi.waitFor(async () => {
-      expect(await checked('Show all lines', target)).toBe(false)
-      expect(await checked('Ignore whitespace', target)).toBe(false)
+    await vi.waitFor(() => {
+      expect(checked('Show all lines', target)).toBe(false)
+      expect(checked('Ignore whitespace', target)).toBe(false)
     })
     expect(count(target)).toBe('3 differences')
     await unmount(instance)
@@ -655,8 +711,7 @@ describe('CompareTextPane: the current change', () => {
 
 describe('CompareTextPane: the current change, aligned', () => {
   it('marks the block’s aligned rows on both sides, fillers included', async () => {
-    mocks.setting.aligned = true
-    const { target, instance } = await mountPane()
+    const { target, instance } = await mountPane(diff.layout, { alignChanges: true })
     pressNext(target)
     await vi.waitFor(() => {
       expect(position(target)).toBe('Change 1 of 3')
@@ -723,8 +778,7 @@ describe('CompareTextPane: a modified block Rust cut into pair and gap segments'
   })
 
   it('puts the aligned layout’s fillers above the paired line', async () => {
-    mocks.setting.aligned = true
-    const { target, instance } = await mountPane(split.layout)
+    const { target, instance } = await mountPane(split.layout, { alignChanges: true })
 
     await vi.waitFor(() => {
       const rows = [3, 4, 5, 6].map((row) => target.querySelector(`.compare-row[data-row="${String(row)}"]`))
@@ -742,8 +796,7 @@ describe('CompareTextPane: a modified block Rust cut into pair and gap segments'
 
 describe('CompareTextPane: aligned layout', () => {
   it('opens aligned when the setting says so, padding the side that lacks a block', async () => {
-    mocks.setting.aligned = true
-    const { target, instance } = await mountPane()
+    const { target, instance } = await mountPane(diff.layout, { alignChanges: true })
 
     expect(target.querySelectorAll('[data-compare-scroller]')).toHaveLength(1)
     await vi.waitFor(() => {
@@ -767,13 +820,12 @@ describe('CompareTextPane: aligned layout', () => {
       // Left row 50 sits two aligned rows further down (the inserted block's fillers above it).
       expect(target.querySelector('[data-compare-scroller]')?.scrollTop).toBe(52 * 18)
     })
-    expect(mocks.setting.aligned).toBe(true)
+    expect(mocks.written.get('alignChanges')).toBe(true)
     await unmount(instance)
   })
 
   it('navigates on the aligned axis', async () => {
-    mocks.setting.aligned = true
-    const { target, instance } = await mountPane()
+    const { target, instance } = await mountPane(diff.layout, { alignChanges: true })
 
     pressNext(target)
 

@@ -105,6 +105,10 @@
   "@compare.open.generic": {
     "description": "Message in the compare window when opening the two files didn't work and there's no more specific reason to show. A Retry button sits below it. Conversational; do not use the words \"error\" or \"failed\"."
   },
+  "compare.open.internal": "Something went wrong on our side while comparing these files. Try again?",
+  "@compare.open.internal": {
+    "description": "Shown in the compare window when comparing two files stopped because of a bug in the app itself (not anything the person did, nor a problem with the files). A Retry button sits below it. Keep it calm and conversational; never use the words \"error\" or \"failed\"."
+  },
   "compare.open.noFiles": "No files to compare were given.",
   "@compare.open.noFiles": {
     "description": "Message in the compare window when it opened without the paths of two files to compare. A rare internal condition; terse is fine."
@@ -178,7 +182,7 @@
   },
   "compare.text.toolbar.ariaLabel": "Comparison options",
   "@compare.text.toolbar.ariaLabel": {
-    "description": "Accessible name of the toolbar at the top of the compare window, which holds the previous and next change buttons, the count of differences, and the button opening the view options."
+    "description": "Accessible name of the toolbar at the top of the compare window, which holds the previous and next change buttons, the count of differences, and the view option chips."
   },
   "compare.text.toolbar.prevChange": "Previous change",
   "@compare.text.toolbar.prevChange": {
@@ -190,23 +194,23 @@
   },
   "compare.text.toolbar.ignoreWhitespace": "Ignore whitespace",
   "@compare.text.toolbar.ignoreWhitespace": {
-    "description": "A checkable item in the compare window's view options menu (the gear button). When on, lines that differ only in spaces and tabs count as equal and are no longer highlighted."
+    "description": "A toggle chip in the compare window's title bar, with its keyboard shortcut printed beside it (on a narrow window, a checkable item in the gear button's view options menu instead). When on, lines that differ only in spaces and tabs count as equal and are no longer highlighted."
   },
   "compare.text.toolbar.ignoreLineEndings": "Ignore line endings",
   "@compare.text.toolbar.ignoreLineEndings": {
-    "description": "A checkable item in the compare window's view options menu (the gear button). When on, a line that ends with a Windows line break (CRLF) and the same line ending with a Unix line break (LF) count as equal and are no longer highlighted."
+    "description": "A toggle chip in the compare window's title bar, with its keyboard shortcut printed beside it (on a narrow window, a checkable item in the gear button's view options menu instead). When on, a line that ends with a Windows line break (CRLF) and the same line ending with a Unix line break (LF) count as equal and are no longer highlighted."
   },
   "compare.text.toolbar.showAll": "Show all lines",
   "@compare.text.toolbar.showAll": {
-    "description": "A checkable item in the compare window's view options menu (the gear button). When on, every line of both files shows. When off, long runs of identical lines are folded into one row that says how many lines it hides."
+    "description": "A toggle chip in the compare window's title bar, with its keyboard shortcut printed beside it (on a narrow window, a checkable item in the gear button's view options menu instead). When on, every line of both files shows. When off, long runs of identical lines are folded into one row that says how many lines it hides."
   },
   "compare.text.toolbar.alignChanges": "Align changes",
   "@compare.text.toolbar.alignChanges": {
-    "description": "A checkable item in the compare window's view options menu (the gear button). When on, the lines of each change face each other across the two files, and blank rows pad the shorter side. When off, each file shows as one continuous list, with curved bands joining each change across the middle. The same choice as the \"Align changes in Compare by content\" setting."
+    "description": "A toggle chip in the compare window's title bar, with its keyboard shortcut printed beside it (on a narrow window, a checkable item in the gear button's view options menu instead). When on, the lines of each change face each other across the two files, and blank rows pad the shorter side. When off, each file shows as one continuous list, with curved bands joining each change across the middle."
   },
   "compare.text.toolbar.viewOptions": "View options",
   "@compare.text.toolbar.viewOptions": {
-    "description": "Accessible name and tooltip of the gear button at the right end of the compare window's toolbar, and the name of the menu it opens: switches for ignoring whitespace and line endings, showing every line, and aligning changes."
+    "description": "Accessible name and tooltip of the gear button at the right end of the compare window's toolbar, and the name of the menu it opens. It shows only when the window is too narrow for the four option chips (ignoring whitespace and line endings, showing every line, and aligning changes), which then move into this menu."
   },
   "compare.text.toolbar.differences": "{count, plural, =0 {No differences} one {# difference} other {# differences}}",
   "@compare.text.toolbar.differences": {

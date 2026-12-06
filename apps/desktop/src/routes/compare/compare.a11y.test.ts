@@ -2,13 +2,13 @@
  * Tier 3 a11y tests for the compare window's text view: both layouts with every kind of row on
  * screen (equal, inserted, deleted, modified with inline marks, an ending-only difference, a
  * continuation row, a fold), with and without Differentiate without color, the identical-files
- * state, and the toolbar with its menu open. One file for the directory (`svelte-tests` charges
+ * state, and the toolbar with its chips, and folded with its menu open. One file for the directory (`svelte-tests` charges
  * per test FILE, `docs/testing.md`).
  */
 import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 
-const mocks = vi.hoisted(() => ({ getLines: vi.fn(), getSegments: vi.fn(), setting: { aligned: false } }))
+const mocks = vi.hoisted(() => ({ getLines: vi.fn(), getSegments: vi.fn(), aligned: false }))
 
 vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -16,14 +16,11 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   compareGetSegments: mocks.getSegments,
 }))
 
-vi.mock('./compare-layout-pref', () => ({
-  readAlignChanges: () => mocks.setting.aligned,
-  writeAlignChanges: () => undefined,
-}))
+vi.mock('./compare-prefs', () => ({ writeCompareOption: () => undefined }))
 
 import CompareTextPane from './CompareTextPane.svelte'
 import CompareToolbar from './CompareToolbar.svelte'
-import { DEFAULT_COMPARE_VIEW, type CompareAxis, type CompareSide } from '#lib/tauri-commands/index.js'
+import { type CompareAxis, type CompareSide } from '#lib/tauri-commands/index.js'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import { answerLines, answerSegments, fakeDiff, openResultOf, type FakeDiff } from './compare-test-fixtures'
 
@@ -56,7 +53,7 @@ let heightSpy: { mockRestore: () => void }
 beforeEach(() => {
   mocks.getLines.mockReset()
   mocks.getSegments.mockReset()
-  mocks.setting.aligned = false
+  mocks.aligned = false
   heightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(318)
 })
 
@@ -70,7 +67,13 @@ async function mountPane(diff: FakeDiff) {
   serve(diff)
   const target = document.createElement('div')
   document.body.appendChild(target)
-  const instance = mount(CompareTextPane, { target, props: { result: openResultOf(diff.layout) } })
+  const instance = mount(CompareTextPane, {
+    target,
+    props: {
+      result: openResultOf(diff.layout),
+      opened: { ignoreWhitespace: false, ignoreLineEndings: false, showAll: false, alignChanges: mocks.aligned },
+    },
+  })
   await vi.waitFor(() => {
     if (
       target.querySelector('.cell.fold') === null &&
@@ -92,7 +95,7 @@ describe('compare text view accessibility', () => {
   })
 
   it('the aligned layout has no violations, fillers included', async () => {
-    mocks.setting.aligned = true
+    mocks.aligned = true
     const { target, instance } = await mountPane(everyKind())
     await vi.waitFor(() => {
       if (target.querySelector('.filler') === null) throw new Error('fillers have not arrived')
@@ -117,29 +120,49 @@ describe('compare text view accessibility', () => {
     await unmount(instance)
   })
 
-  it('the toolbar has no violations, with its view options open', async () => {
+  function mountToolbar() {
     const target = document.createElement('div')
     document.body.appendChild(target)
     const instance = mount(CompareToolbar, {
       target,
       props: {
-        view: { ...DEFAULT_COMPARE_VIEW, showAll: true },
-        aligned: false,
+        options: { ignoreWhitespace: false, ignoreLineEndings: true, showAll: true, alignChanges: false },
         changes: 7,
         currentChange: 2,
         onToggle: () => undefined,
-        onAlignChange: () => undefined,
         onPrevChange: () => undefined,
         onNextChange: () => undefined,
       },
     })
+    return { target, instance }
+  }
+
+  it('the toolbar has no violations with its option chips', async () => {
+    const { target, instance } = mountToolbar()
     await tick()
+
+    await expectNoA11yViolations(target)
+    await unmount(instance)
+  })
+
+  it('the toolbar has no violations folded, with its view options open', async () => {
+    // Too narrow for the chips: the row is 400 px wide and the room beside the count 100.
+    const widthSpy = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.hasAttribute('data-compare-chips') ? 400 : 50
+    })
+    const { target, instance } = mountToolbar()
+    await vi.waitFor(() => {
+      if (target.querySelector('button[aria-haspopup="menu"]') === null) throw new Error('not folded')
+    })
     target.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.click()
     await vi.waitFor(() => {
       if (document.querySelector('[data-menu-row="showAll"]') === null) throw new Error('menu not open')
     })
 
     await expectNoA11yViolations(document.body)
+    widthSpy.mockRestore()
     await unmount(instance)
   })
 })

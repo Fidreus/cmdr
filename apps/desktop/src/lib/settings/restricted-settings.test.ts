@@ -46,6 +46,9 @@ const snapshot: RestrictedWindowSettings = {
   appearanceFileSizeFormat: 'si',
   appearanceLanguage: 'hu',
   appearanceMenuBar: 'hidden',
+  compareIgnoreWhitespace: true,
+  compareIgnoreLineEndings: null,
+  compareShowAllLines: false,
   compareAlignChanges: true,
 }
 
@@ -80,6 +83,10 @@ describe('initializeSettings({ restrictedWindow: true })', () => {
     // The viewer has no control of its own for the text cursor, so the Settings toggle
     // only reaches it through this snapshot and the cross-window change event.
     expect(store.getSetting('viewer.showTextCursor')).toBe(true)
+    // The compare window's remembered options; a null one keeps its default.
+    expect(store.getSetting('compare.ignoreWhitespace')).toBe(true)
+    expect(store.getSetting('compare.ignoreLineEndings')).toBe(false)
+    expect(store.getSetting('compare.alignChanges')).toBe(true)
     expect(store.getSetting('appearance.textSize')).toBe(125)
     expect(store.getSetting('appearance.appColor')).toBe('cmdr-gold')
     // The operation queue window renders `<Size>` and is restricted, so the binary/SI

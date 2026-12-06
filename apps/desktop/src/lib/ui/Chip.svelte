@@ -17,6 +17,10 @@
      *     middle-truncated label. Click loads + runs the entry; right-click removes it. No popover
      *     semantics, no clear.
      *
+     * `keyHint` prints the command's live key after the label, the way `Button`'s does: an
+     * `aria-hidden` `ShortcutChip` in its own slot, with the key on `aria-keyshortcuts`. A keyed chip
+     * takes its name from its visible label, so it sets no `aria-label` of its own (WCAG 2.5.3).
+     *
      * `mono` sets literal syntax (`[N]`, `Aa`, `.*`) in the monospace face; words stay sans.
      * `size="field"` stands a chip as tall as the text fields beside it, for a chip in a row of
      * fields; the default sits in a chip strip beside `ToggleGroup`.
@@ -34,6 +38,10 @@
      */
     import type { Snippet } from 'svelte'
     import { tooltip, type TooltipParam } from '#lib/tooltip/tooltip.js'
+    import type { CommandId } from '#lib/commands/index.js'
+    import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
+    import { toAriaKeyShortcut } from '#lib/shortcuts/key-capture.js'
+    import ShortcutChip from './ShortcutChip.svelte'
 
     /**
      * A glyph face is an icon, so its words come from `ariaLabel`, which a glyph can't go without.
@@ -88,6 +96,8 @@
         tooltipContent?: TooltipParam
         /** Optional leading slot, e.g. a tiny icon or a mode badge. */
         leading?: Snippet
+        /** The command whose live key prints after the label (nothing while it has none). Not with `glyph`. */
+        keyHint?: { commandId: CommandId }
     }
 
     type Props = BaseProps & Face
@@ -112,10 +122,15 @@
         ariaLabel,
         tooltipContent,
         leading,
+        keyHint,
     }: Props = $props()
     /* eslint-enable prefer-const */
 
-    const computedAriaLabel = $derived(ariaLabel ?? (value ? `${label}: ${value}` : label))
+    const computedAriaLabel = $derived(
+        ariaLabel ?? (keyHint ? undefined : value ? `${label}: ${value}` : label),
+    )
+    const hintKey = $derived(keyHint ? shortcutAsText(keyHint.commandId, 'ariaLabel') : undefined)
+    const keyshortcuts = $derived(hintKey ? toAriaKeyShortcut(hintKey) : undefined)
     const haspopup = $derived(variant === 'filter')
     /**
      * A filter chip carrying a value is narrowing the results, whoever put the value there, so
@@ -152,6 +167,7 @@
     }
 </script>
 
+<!-- eslint-disable-next-line cmdr/key-hint-via-button-prop -- this IS the chip's key hint slot -->
 <button
     bind:this={chipElement}
     type="button"
@@ -168,6 +184,7 @@
     aria-expanded={haspopup ? isOpen : undefined}
     aria-pressed={isToggle ? pressed : undefined}
     aria-label={computedAriaLabel}
+    aria-keyshortcuts={keyshortcuts}
     {disabled}
     onclick={() => {
         if (!disabled) onActivate()
@@ -183,6 +200,11 @@
         <span class="chip-label">
             {#if value}{label}: {value}{:else}{label}{/if}
         </span>
+    {/if}
+    {#if keyHint && hintKey}
+        <span class="chip-key-hint" aria-hidden="true"
+            ><ShortcutChip commandId={keyHint.commandId} clickable={false} size="sm" /></span
+        >
     {/if}
     {#if haspopup && configured && onClear}
         <!--
@@ -282,6 +304,11 @@
     }
 
     .chip-leading {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .chip-key-hint {
         display: inline-flex;
         align-items: center;
     }

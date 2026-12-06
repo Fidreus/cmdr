@@ -113,3 +113,12 @@ describe('a failure that never reached the typed path', () => {
     expect(log.error).toHaveBeenCalled()
   })
 })
+
+describe('our own bug on the backend', () => {
+  it('reads as a calm generic failure with Retry, and logs at error', () => {
+    const { failure, log } = run({ kind: 'internal', message: 'the diff task panicked' })
+    expect(failure).toEqual({ message: 'compare.open.internal', canRetry: true, offersBytes: false, silent: false })
+    expect(log.error).toHaveBeenCalled()
+    expect(log.warn).not.toHaveBeenCalled()
+  })
+})

@@ -51,6 +51,9 @@ function copyFor(error: CompareError | null): CompareOpenFailure {
       return { ...failure('', false), silent: true }
     case 'sessionNotFound':
       return failure(tString('compare.open.generic'), true)
+    // A panic in our own code: nothing the person did, and the same open may well work again.
+    case 'internal':
+      return failure(tString('compare.open.internal'), true)
     default: {
       const unhandled: never = error
       return unhandled
@@ -73,6 +76,7 @@ function logLevelForCompare(error: CompareError | null): 'warn' | 'error' {
     case 'cancelled':
       return 'warn'
     case 'sessionNotFound':
+    case 'internal':
       return 'error'
     default: {
       const unhandled: never = error

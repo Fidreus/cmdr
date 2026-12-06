@@ -17,11 +17,10 @@
 
     const wordWrapDef = getSettingDefinition('viewer.wordWrap') ?? { label: '', description: '' }
     const textCursorDef = getSettingDefinition('viewer.showTextCursor') ?? { label: '', description: '' }
-    const alignChangesDef = getSettingDefinition('compare.alignChanges') ?? { label: '', description: '' }
 </script>
 
 <SettingsSection title={tString('settings.section.viewer')}>
-    {#if anyVisible(shouldShow, 'viewer.wordWrap', 'viewer.showTextCursor', 'compare.alignChanges')}
+    {#if anyVisible(shouldShow, 'viewer.wordWrap', 'viewer.showTextCursor')}
         <SectionCard>
             {#if shouldShow('viewer.wordWrap')}
                 <SettingRow
@@ -41,16 +40,6 @@
                     {searchQuery}
                 >
                     <SettingSwitch id="viewer.showTextCursor" />
-                </SettingRow>
-            {/if}
-            {#if shouldShow('compare.alignChanges')}
-                <SettingRow
-                    id="compare.alignChanges"
-                    label={alignChangesDef.label}
-                    description={alignChangesDef.description}
-                    {searchQuery}
-                >
-                    <SettingSwitch id="compare.alignChanges" />
                 </SettingRow>
             {/if}
         </SectionCard>

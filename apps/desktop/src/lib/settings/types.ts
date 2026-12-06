@@ -744,6 +744,10 @@ export interface SettingsValues {
    */
   'viewer.searchCaseSensitive': boolean
   'fileViewer.suppressBinaryWarning': boolean
+  /** The compare window's title-bar toggles: hidden remembered state, written by its chips (through the restricted-window persist command). */
+  'compare.ignoreWhitespace': boolean
+  'compare.ignoreLineEndings': boolean
+  'compare.showAllLines': boolean
   'compare.alignChanges': boolean
 
   // AI

@@ -37,31 +37,40 @@
     } from '#lib/tauri-commands/index.js'
     import CompareAlignedView from './CompareAlignedView.svelte'
     import CompareConnectedView from './CompareConnectedView.svelte'
-    import CompareToolbar, { type CompareViewOption } from './CompareToolbar.svelte'
+    import CompareToolbar from './CompareToolbar.svelte'
     import { createCompareData } from './compare-data.svelte'
-    import { compareKeyAction } from './compare-keyboard'
-    import { readAlignChanges, writeAlignChanges } from './compare-layout-pref'
+    import { compareKeyAction, type CompareOption } from './compare-keyboard'
+    import { writeCompareOption, type CompareOptions } from './compare-prefs'
     import { changeLines, rowOnAxis, totalOnAxis } from './compare-navigation'
     import { findRowOfLine, linesOfRow, readingAnchorAt, type RowLines } from './compare-reading-line'
     import type { CompareViewApi } from './compare-view-api'
 
     interface Props {
         result: CompareOpenResult
+        /** The remembered options the session was opened with (`compare-prefs.ts`): `result` is laid out for them. */
+        opened: CompareOptions
     }
 
-    const { result }: Props = $props()
+    const { result, opened }: Props = $props()
 
     const log = getAppLogger('compare')
 
     /** Rows one reading-position probe asks for: enough to step past a long line's continuation rows. */
     const READING_PROBE_ROWS = 8
 
-    const initialView: CompareView = { ...DEFAULT_COMPARE_VIEW }
+    // svelte-ignore state_referenced_locally
+    const initialView: CompareView = {
+        ...DEFAULT_COMPARE_VIEW,
+        ignoreWhitespace: opened.ignoreWhitespace,
+        ignoreLineEndings: opened.ignoreLineEndings,
+        showAll: opened.showAll,
+    }
     let view = $state<CompareView>(initialView)
     // svelte-ignore state_referenced_locally
     let layout = $state<CompareLayout | null>(result.layout)
     let layoutVersion = $state(0)
-    let aligned = $state(readAlignChanges())
+    // svelte-ignore state_referenced_locally
+    let aligned = $state(opened.alignChanges)
     /** The left row the layout being mounted opens at: where the other one was reading. */
     let startRow = $state(0)
     /** Where the last jump landed, while the person hasn't scrolled away from it. */
@@ -71,6 +80,8 @@
     /** The call whose layout is on screen, and the view it laid out. */
     let appliedRequest = 0
     let appliedView: CompareView = initialView
+    /** What the remembered diff options say now, so only a change is written. */
+    const appliedOptions = { ...initialView }
     /** A change jump is running; a press meanwhile waits in `queuedJump` (the latest one wins). */
     let jumping = false
     let queuedJump: boolean | null = null
@@ -116,6 +127,7 @@
             rulerLeft: [],
             rulerRight: [],
             rulerAligned: [],
+            coarse: false,
         }
     }
 
@@ -130,6 +142,7 @@
             const anchor = readingAnchor()
             appliedRequest = request
             appliedView = next
+            rememberView(next)
             layout = nextLayout
             layoutVersion++
             cursor = null
@@ -140,6 +153,14 @@
             log.warn('compare_set_view failed: {error}', { error })
             view = appliedView
             return false
+        }
+    }
+
+    /** Remembers the diff options of a layout that landed, so the next compare opens with them. */
+    function rememberView(applied: CompareView): void {
+        for (const option of ['ignoreWhitespace', 'ignoreLineEndings', 'showAll'] as const) {
+            if (applied[option] !== appliedOptions[option]) writeCompareOption(option, applied[option])
+            appliedOptions[option] = applied[option]
         }
     }
 
@@ -220,7 +241,11 @@
         return await compareFindChange(result.sessionId, axis, 0, true)
     }
 
-    function handleToggle(option: CompareViewOption, on: boolean): void {
+    function handleToggle(option: CompareOption, on: boolean): void {
+        if (option === 'alignChanges') {
+            void handleAlignChange(on)
+            return
+        }
         // A fold's id is the first left line it hides, so an ignore switch, which re-diffs, can make an
         // old id name a different fold. "Show all lines" keeps the diff, and with it the expansions.
         const expandedFolds = option === 'showAll' ? view.expandedFolds : []
@@ -253,7 +278,7 @@
     async function handleAlignChange(on: boolean): Promise<void> {
         startRow = viewApi?.readingRow() ?? 0
         aligned = on
-        writeAlignChanges(on)
+        writeCompareOption('alignChanges', on)
         await tick()
         viewApi?.focus()
     }
@@ -338,7 +363,12 @@
         const action = compareKeyAction(e)
         if (action === null) return
         e.preventDefault()
-        void goToChange(action === 'nextChange')
+        if (action.kind === 'toggle') {
+            const on = action.option === 'alignChanges' ? aligned : view[action.option]
+            handleToggle(action.option, !on)
+            return
+        }
+        void goToChange(action.kind === 'nextChange')
     }
 
     /** With nothing focused (a control that had focus went away), the keys land on the body: still the pane's. */
@@ -354,12 +384,15 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="compare-text-pane" onkeydown={handleKeyDown}>
     <CompareToolbar
-        {view}
-        {aligned}
+        options={{
+            ignoreWhitespace: view.ignoreWhitespace,
+            ignoreLineEndings: view.ignoreLineEndings,
+            showAll: view.showAll,
+            alignChanges: aligned,
+        }}
         changes={layout?.changes ?? 0}
         currentChange={cursor?.change ?? null}
         onToggle={handleToggle}
-        onAlignChange={(on: boolean) => void handleAlignChange(on)}
         onPrevChange={() => void goToChange(false)}
         onNextChange={() => void goToChange(true)}
     />

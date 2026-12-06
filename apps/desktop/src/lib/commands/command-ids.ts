@@ -89,6 +89,10 @@ export const COMMAND_IDS = [
   // The compare window's change-navigation keys (`sources/compare-window.ts`), remappable.
   'compare.nextChange',
   'compare.prevChange',
+  'compare.toggleIgnoreWhitespace',
+  'compare.toggleIgnoreLineEndings',
+  'compare.toggleShowAll',
+  'compare.toggleAlignChanges',
 
   // Operation log (alpha)
   'log.operationLog',

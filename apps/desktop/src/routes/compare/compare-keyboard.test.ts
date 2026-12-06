@@ -11,6 +11,7 @@ vi.mock('#lib/shortcuts/shortcuts-store.js', async (importOriginal) => {
   }
 })
 
+import { isMacOS } from '#lib/platform/index.js'
 import { compareKeyAction } from './compare-keyboard'
 
 const key = (k: string, mods: KeyboardEventInit = {}) =>
@@ -22,8 +23,22 @@ afterEach(() => {
 
 describe('compareKeyAction', () => {
   it('routes the default Alt+arrows to the next and previous change', () => {
-    expect(compareKeyAction(key('ArrowDown', { altKey: true }))).toBe('nextChange')
-    expect(compareKeyAction(key('ArrowUp', { altKey: true }))).toBe('prevChange')
+    expect(compareKeyAction(key('ArrowDown', { altKey: true }))).toEqual({ kind: 'nextChange' })
+    expect(compareKeyAction(key('ArrowUp', { altKey: true }))).toEqual({ kind: 'prevChange' })
+  })
+
+  it('routes the default option chords to the four view toggles, on the physical key', () => {
+    // ⌘⌥ + letter on macOS (it reports `∑` or a dead key, so the code names the key), Alt + letter elsewhere.
+    const chord = (letter: string, typed: string) =>
+      key(isMacOS() ? typed : letter.toLowerCase(), { altKey: true, metaKey: isMacOS(), code: `Key${letter}` })
+    expect(compareKeyAction(chord('W', '∑'))).toEqual({ kind: 'toggle', option: 'ignoreWhitespace' })
+    expect(compareKeyAction(chord('E', 'Dead'))).toEqual({ kind: 'toggle', option: 'ignoreLineEndings' })
+    expect(compareKeyAction(chord('S', 'ß'))).toEqual({ kind: 'toggle', option: 'showAll' })
+    expect(compareKeyAction(chord('G', '©'))).toEqual({ kind: 'toggle', option: 'alignChanges' })
+  })
+
+  it('leaves bare letters alone', () => {
+    expect(compareKeyAction(key('w', { code: 'KeyW' }))).toBeNull()
   })
 
   it('leaves plain arrows to the scroller', () => {
@@ -34,7 +49,7 @@ describe('compareKeyAction', () => {
   it('follows a rebinding and drops the old key', () => {
     overrides.set('compare.nextChange', ['Ctrl+N'])
 
-    expect(compareKeyAction(key('n', { ctrlKey: true, code: 'KeyN' }))).toBe('nextChange')
+    expect(compareKeyAction(key('n', { ctrlKey: true, code: 'KeyN' }))).toEqual({ kind: 'nextChange' })
     expect(compareKeyAction(key('ArrowDown', { altKey: true }))).toBeNull()
   })
 

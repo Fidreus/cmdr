@@ -33,6 +33,7 @@
     import CompareTextPane from './CompareTextPane.svelte'
     import CompareBinaryPane from './CompareBinaryPane.svelte'
     import { handleCompareOpenFailure, type CompareOpenFailure } from './compare-open-failure'
+    import { readCompareOptions, type CompareOptions } from './compare-prefs'
 
     const log = getAppLogger('compare')
 
@@ -42,6 +43,8 @@
     let left = $state<{ path: string; volumeId: string } | null>(null)
     let right = $state<{ path: string; volumeId: string } | null>(null)
     let result = $state<CompareOpenResult | null>(null)
+    /** The remembered options the open laid out for, handed to the text pane with its result. */
+    let openedOptions = $state<CompareOptions | null>(null)
     let failure = $state<CompareOpenFailure | null>(null)
     let loading = $state(true)
     let progress = $state<CompareProgress | null>(null)
@@ -86,11 +89,19 @@
             showProgress = true
         }, PROGRESS_DELAY_MS)
         try {
-            const opened = await compareOpen(getCurrentWindow().label, left, right, mode, DEFAULT_COMPARE_VIEW)
+            const options = readCompareOptions()
+            const view = {
+                ...DEFAULT_COMPARE_VIEW,
+                ignoreWhitespace: options.ignoreWhitespace,
+                ignoreLineEndings: options.ignoreLineEndings,
+                showAll: options.showAll,
+            }
+            const opened = await compareOpen(getCurrentWindow().label, left, right, mode, view)
             if (destroyed) {
                 closeSession(opened.sessionId)
                 return
             }
+            openedOptions = options
             result = opened
         } catch (e) {
             const handled = handleCompareOpenFailure(log, 'Open', e)
@@ -172,9 +183,9 @@
 <main class="compare-window" data-window-ready={windowReady ? (failure ? 'error' : 'loaded') : 'loading'}>
     <h1 class="sr-only">{tString('compare.window.heading')}</h1>
     {#if result}
-        {#if result.kind === 'text'}
-            <CompareTextPane {result} />
-        {:else}
+        {#if result.kind === 'text' && openedOptions}
+            <CompareTextPane {result} opened={openedOptions} />
+        {:else if result.kind !== 'text'}
             <CompareBinaryPane {result} />
         {/if}
     {:else}

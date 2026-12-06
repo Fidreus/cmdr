@@ -37,6 +37,7 @@ scroller, fillers). Pure math: `compare-sync.ts`, `compare-ribbons.ts`, `compare
   The scroller moves itself for the wheel. (§ "Scrolling details")
 - **Keys are registry commands** in the `Compare window` scope (`compare-keyboard.ts`), ❌ never raw key matching.
 - **Each pane's top bar IS the title bar** (`data-tauri-drag-region`, `--titlebar-height`, a 72 px overlay gutter).
-- **"Align changes" persists through the restricted-window allowlist** (`compare-layout-pref.ts`), ❌ never the store.
+- **The four title-bar options persist through the restricted-window allowlist** (`compare-prefs.ts`), ❌ never the
+  store. The open asks Rust for the remembered view, so the pane starts from `opened`, ❌ never the defaults.
 - **Close the session on teardown** (`compareClose` in `onDestroy`); the backend also closes it on `Destroyed` for
   `compare-*` labels (`app_lifecycle.rs`).

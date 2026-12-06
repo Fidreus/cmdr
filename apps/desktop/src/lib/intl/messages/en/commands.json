@@ -1695,5 +1695,21 @@
   "commands.comparePrevChange.label": "Go to the previous change",
   "@commands.comparePrevChange.label": {
     "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It scrolls up to the previous block of lines that differ. A \"change\" is the same word as the Previous change button (compare.text.toolbar.prevChange). The user can rebind or remove this key."
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "Turn ignoring whitespace on or off",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It flips the \"Ignore whitespace\" option (compare.text.toolbar.ignoreWhitespace): when on, lines that differ only in spaces and tabs count as equal. The user can rebind or remove this key."
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "Turn ignoring line endings on or off",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It flips the \"Ignore line endings\" option (compare.text.toolbar.ignoreLineEndings): when on, Windows (CRLF) and Unix (LF) line breaks count as equal. The user can rebind or remove this key."
+  },
+  "commands.compareToggleShowAll.label": "Turn showing all lines on or off",
+  "@commands.compareToggleShowAll.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It flips the \"Show all lines\" option (compare.text.toolbar.showAll): when off, long runs of identical lines fold into one row. The user can rebind or remove this key."
+  },
+  "commands.compareToggleAlignChanges.label": "Turn aligning changes on or off",
+  "@commands.compareToggleAlignChanges.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It flips the \"Align changes\" option (compare.text.toolbar.alignChanges): when on, the lines of each change face each other across the two files. The user can rebind or remove this key."
   }
 }
