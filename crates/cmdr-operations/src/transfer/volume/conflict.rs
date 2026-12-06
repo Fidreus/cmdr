@@ -280,6 +280,19 @@ pub(super) async fn resolve_volume_conflict(
                 )
                 .await;
             }
+            // The same for "Skip all identical": an answer ahead of this one may
+            // have latched it after this clash was checked without it.
+            if !skips_identical
+                && apply_to_all.lock_ignore_poison().skips_identical()
+                && !source_is_directory
+                && destination_kind == Some(EntryKind::File)
+                && identical
+                    .is_identical(state, operation_id, dest_path)
+                    .await
+                    .ok_or_else(|| cancelled_at(dest_app))?
+            {
+                return Ok(None);
+            }
 
             // Need to prompt user - gather metadata for the conflict event.
             // Source size: the pre-flight scan hint is authoritative for both

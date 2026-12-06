@@ -9,6 +9,10 @@
 //!   two files expected empty are `Same` without opening either.
 //! - The bytes are compared in lockstep, re-sliced so differently sized chunks
 //!   line up, stopping at the first differing byte or a side that ends early.
+//! - Two sides that end together short of the length one promised (declared,
+//!   or the caller's `expected_size`) are `Unreadable`, ❌ never `Same`: a read
+//!   that stops early on both (a backend capping its reads, MTP's empty-chunk
+//!   terminator) would otherwise vouch for bytes nobody compared.
 //! - A read that fails or goes silent past [`READ_STALL_LIMIT`] is
 //!   `Unreadable(side)`, ❌ never `Differs`.
 //! - ❌ A read is never dropped mid-chunk (that wedges MTP): every read runs in
@@ -105,7 +109,7 @@ pub async fn compare_files(
         stall_limit: READ_STALL_LIMIT,
     };
     if shares_one_pipe(&**left.0, &**right.0) {
-        return compare_in_turns(left, right, runtime, &waits, on_bytes).await;
+        return compare_in_turns(left, right, expected_size, runtime, &waits, on_bytes).await;
     }
     let mut left = Reader::start(CompareSide::Left, left, expected_size, runtime);
     let mut right = Reader::start(CompareSide::Right, right, expected_size, runtime);
@@ -136,14 +140,19 @@ async fn compare_streams(
 ) -> Option<ContentVerdict> {
     let (left_open, right_open) = tokio::join!(left.opened(waits), right.opened(waits));
     let mut declared = Vec::with_capacity(2);
-    for (side, opened) in [(CompareSide::Left, left_open), (CompareSide::Right, right_open)] {
+    for (side, opened) in [(CompareSide::Left, &left_open), (CompareSide::Right, &right_open)] {
         match opened {
             Opened::Stopped => return None,
             Opened::Failed => return Some(ContentVerdict::Unreadable(side)),
-            Opened::Length(StreamLength::Known(len)) => declared.push(len),
+            Opened::Length(StreamLength::Known(len)) => declared.push(*len),
             Opened::Length(_) => {}
         }
     }
+    // The length each side promised: its declared one, else the caller's.
+    let promised = [&left_open, &right_open].map(|opened| match opened {
+        Opened::Length(StreamLength::Known(len)) => Some(*len),
+        _ => expected_size,
+    });
     let disagrees = |len: &u64| expected_size.is_some_and(|expected| *len != expected);
     if declared.iter().any(disagrees) || matches!(declared[..], [l, r] if l != r) {
         return Some(ContentVerdict::Differs);
@@ -151,6 +160,7 @@ async fn compare_streams(
     left.proceed();
     right.proceed();
 
+    let mut compared = 0u64;
     loop {
         if waits.cancel.is_cancelled() {
             return None;
@@ -165,8 +175,15 @@ async fn compare_streams(
         }
         let (ours, theirs) = (left.pending(), right.pending());
         match (ours.is_empty(), theirs.is_empty()) {
-            // Both ended together, every byte matched.
-            (true, true) => return Some(ContentVerdict::Same),
+            // Both ended together, every byte matched: the same, unless they ended
+            // short of what a side promised.
+            (true, true) => {
+                let short = [CompareSide::Left, CompareSide::Right]
+                    .into_iter()
+                    .zip(promised)
+                    .find(|(_, promised)| promised.is_some_and(|len| len != compared));
+                return Some(short.map_or(ContentVerdict::Same, |(side, _)| ContentVerdict::Unreadable(side)));
+            }
             // One ended while the other still has bytes: a short read.
             (true, false) | (false, true) => return Some(ContentVerdict::Differs),
             (false, false) => {}
@@ -177,6 +194,7 @@ async fn compare_streams(
         }
         left.consume(run);
         right.consume(run);
+        compared += run as u64;
         on_bytes(run as u64);
     }
 }
@@ -186,6 +204,7 @@ async fn compare_streams(
 async fn compare_in_turns(
     left: (&Arc<dyn Volume>, &AppPath),
     right: (&Arc<dyn Volume>, &AppPath),
+    expected_size: Option<u64>,
     runtime: &Runtime,
     waits: &Waits<'_>,
     on_bytes: &(dyn Fn(u64) + Sync),
@@ -212,11 +231,15 @@ async fn compare_in_turns(
         if run > 0 {
             on_bytes(run as u64);
         }
-        // A short window is the end of both files.
-        if run < TURN_WINDOW {
-            return Some(ContentVerdict::Same);
-        }
         offset += run as u64;
+        // A short window is the end of both files, which must be where the
+        // caller expected them to end: nothing says which side stopped early.
+        if run < TURN_WINDOW {
+            return Some(match expected_size {
+                Some(expected) if expected != offset => ContentVerdict::Unreadable(CompareSide::Left),
+                _ => ContentVerdict::Same,
+            });
+        }
     }
 }
 

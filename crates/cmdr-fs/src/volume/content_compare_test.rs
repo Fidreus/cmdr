@@ -170,6 +170,48 @@ async fn a_stream_that_ends_early_differs() {
     assert_eq!(compare(&left, &right, size()).await.0, Some(ContentVerdict::Differs));
 }
 
+/// Both reads stop at the same byte, short of the length both declared (a
+/// backend capping its reads): what was compared matches, but the rest was
+/// never read, so it can't vouch for the files.
+#[tokio::test]
+async fn two_streams_that_end_together_short_of_their_declared_length_are_unreadable() {
+    let short = |at: &str| {
+        ScriptedVolume::new()
+            .file(at, &TEXT[..10])
+            .read(
+                at,
+                ReadScript {
+                    declares: Some(StreamLength::Known(TEXT.len() as u64)),
+                    chunks: vec![4],
+                    ..ReadScript::default()
+                },
+            )
+            .shared()
+    };
+
+    assert_eq!(
+        compare(&short("/a"), &short("/b"), size()).await.0,
+        Some(ContentVerdict::Unreadable(CompareSide::Left))
+    );
+}
+
+/// The same in turns: two windows that end together short of the size the
+/// caller expected aren't "the same file".
+#[tokio::test]
+async fn two_turns_that_end_short_of_the_expected_size_are_unreadable() {
+    let phone = ScriptedVolume::new()
+        .single_pipe(BackendKind::Mtp)
+        .file("/a", &TEXT[..10])
+        .file("/b", &TEXT[..10])
+        .shared();
+
+    assert_eq!(
+        compare(&phone, &phone, size()).await.0,
+        Some(ContentVerdict::Unreadable(CompareSide::Left))
+    );
+    assert_eq!(compare(&phone, &phone, Some(10)).await.0, Some(ContentVerdict::Same));
+}
+
 #[tokio::test]
 async fn a_side_that_cant_be_read_is_unreadable_never_differs() {
     let left = side("/a", TEXT, &[]);

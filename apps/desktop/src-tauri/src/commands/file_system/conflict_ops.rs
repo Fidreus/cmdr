@@ -96,10 +96,6 @@ fn compare_with(
     engine.compare_conflict(events, operation_id, conflict_id)
 }
 
-#[cfg(test)]
-#[path = "conflict_ops_test.rs"]
-mod conflict_ops_test;
-
 /// Stops a running comparison of `conflict_id`'s files. `true` when one was
 /// running; its `write-conflict-compared` then says `cancelled`.
 #[tauri::command]
@@ -118,3 +114,7 @@ pub fn pending_write_conflict_compare(operation_id: String) -> Option<ConflictCo
         .ok()?
         .pending_conflict_compare(&OperationId::from(operation_id))
 }
+
+#[cfg(test)]
+#[path = "conflict_ops_test.rs"]
+mod conflict_ops_test;

@@ -70,11 +70,14 @@ async fn stat_side((volume, path, size): ClashEnd<'_>) -> Option<(EntryKind, Cla
     Some((EntryKind::of(&entry), clash_file((volume, path, size), &entry)))
 }
 
+/// The stat just taken wins over the caller's size: a source's comes from the
+/// preview scan, which can be minutes old, and a stale `0` on both sides reads
+/// as two empty files, `Same` unread.
 fn clash_file((volume, path, size): ClashEnd<'_>, entry: &FileEntry) -> ClashFile {
     ClashFile {
         volume: Arc::clone(volume),
         path: path.to_owned(),
-        size: size.or(entry.size),
+        size: entry.size.or(size),
     }
 }
 
@@ -135,3 +138,7 @@ pub(super) fn transfer_volume_ids(state: &WriteOperationState) -> (Option<String
         None => (None, None),
     }
 }
+
+#[cfg(test)]
+#[path = "conflict_identical_tests.rs"]
+mod tests;

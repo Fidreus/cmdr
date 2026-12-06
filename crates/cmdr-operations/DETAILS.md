@@ -1119,7 +1119,11 @@ are `cmdr_fs::volume::content_compare`'s, `crates/cmdr-fs/DETAILS.md` § "Compar
   never compared: the engine carries a link as itself, so its target's bytes say nothing), and both sizes are known and
   equal, the two are compared; identical ⇒ `Skip`, counted in `state.skipped_identical` and reported as
   `WriteCompleteEvent::files_skipped_identical` (a subset of `files_skipped`, which counts it already). Anything else,
-  an unreadable side included, falls through to the policy or the prompt.
+  an unreadable side included, falls through to the policy or the prompt. The sizes are the stats the resolver takes
+  right then, ❌ never the preview scan's (a source scanned empty that has bytes now would pair with an empty
+  destination as two empty files, `Same` unread). A Stop prompt queued on the volume engine's dispatch mutex re-checks
+  the latch once its turn comes, like the `ApplyToAll` re-check beside it: the answer ahead of it may have latched skip
+  identical after this clash was checked without it.
 - **A skipped identical item is a skip like any other, so a move keeps its source.** The destination already holds those
   bytes, but the move didn't carry them, and its sweep deletes only what it carried.
 - **Decision: a modifier, ❌ not a `ConflictResolution` variant.** "Skip identical" composes with every policy (Stop,

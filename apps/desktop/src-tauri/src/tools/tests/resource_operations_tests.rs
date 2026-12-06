@@ -356,6 +356,14 @@ fn a_compared_clash_says_it_is_comparable_and_what_the_comparison_found() {
         "yaml: {never_compared}"
     );
 
+    // Read apart from the clash: a comparison naming another clash isn't this one's.
+    let other_clash = status(None).map(|status| ConflictCompareStatus {
+        conflict_id: ConflictId(3),
+        ..status
+    });
+    let elsewhere = build_operations_yaml(&[row(other_clash)], 12_000);
+    assert!(!elsewhere.contains("compare:"), "yaml: {elsewhere}");
+
     let running = build_operations_yaml(&[row(status(None))], 12_000);
     assert!(running.contains("bytesCompared: 1024"), "yaml: {running}");
     assert!(running.contains("totalBytes: 2048"), "yaml: {running}");

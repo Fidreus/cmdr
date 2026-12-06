@@ -2339,6 +2339,10 @@ transfer conflict prompt's "Compare contents" and the transfer's "skip identical
   has to match the other's.
 - **A declared length that disagrees is `Differs` unread**, and two files expected empty are `Same` unopened. An
   unreadable side is `Unreadable(side)`, ❌ never `Differs`: "can't tell" must not read as an answer.
+- **Two sides that end together short of the length promised are `Unreadable`, ❌ never `Same`** (the declared length,
+  else the caller's expected size; in turns, the expected size). A read that stops early on both at the same byte (a
+  backend capping its reads, MTP's `read_range` taking an empty chunk as its end) would otherwise vouch for bytes nobody
+  compared, and skip identical would skip a file that differs past that point.
 - **Two sides that may share one serial pipe read in turns** (`shares_one_pipe`: a `max_concurrent_ops() == 1` volume
   facing itself or another volume of its kind, like two storages of one phone). An MTP read session holds the device
   between chunks, so a second live stream on it would wait on the first forever. In turns, each side reads one 4 MiB

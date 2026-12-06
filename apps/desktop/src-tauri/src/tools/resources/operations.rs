@@ -297,7 +297,8 @@ fn pending_conflict_yaml(conflict: &WriteConflictEvent, compare: Option<&Conflic
     // someone compared them, how that stands. `differs` is a fact about the bytes;
     // `unreadable` and `cancelled` say nothing about them.
     yaml.push_str(&format!("      comparable: {}\n", conflict.comparable));
-    if let Some(status) = compare {
+    // Read apart from the clash, so a comparison of the next clash can't sit under this one.
+    if let Some(status) = compare.filter(|status| status.conflict_id == conflict.conflict_id) {
         yaml.push_str(&compare_yaml(status));
     }
     yaml.push_str(
