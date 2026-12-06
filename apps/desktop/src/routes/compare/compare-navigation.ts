@@ -16,11 +16,6 @@ export function rowOnAxis(target: CompareChangeTarget, axis: CompareAxis): numbe
   return axis === 'right' ? target.rightRow : target.alignedRow
 }
 
-export function totalOnAxis(layout: CompareLayout, axis: CompareAxis): number {
-  if (axis === 'left') return layout.leftRows
-  return axis === 'right' ? layout.rightRows : layout.alignedRows
-}
-
 /** The 1-based lines change `target` spans, fetching what it needs; `null` when they never arrived. */
 export async function changeLines(
   data: CompareData,
