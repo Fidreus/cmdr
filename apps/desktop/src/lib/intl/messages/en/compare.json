@@ -7,7 +7,7 @@
   "@compare.entry.tooMany": {
     "description": "Toast shown when Compare by content (Shift+F3) is used with more than two files selected in the active pane. \"Pane\" is one of the two side-by-side file lists; \"the cursor\" is the highlighted row. Conversational; do not use the words \"error\" or \"failed\"."
   },
-  "compare.entry.directory": "Compare by content works on files, not folders. Pick a file in each pane.",
+  "compare.entry.directory": "Compare by content works on two files. Pick a file in each pane, or select two files in one.",
   "@compare.entry.directory": {
     "description": "Toast shown when Compare by content (Shift+F3) is used with a folder (or the parent-folder row) where a file is needed. \"Pane\" is one of the two side-by-side file lists. Conversational; do not use the words \"error\" or \"failed\"."
   },
@@ -105,13 +105,13 @@
   "@compare.open.generic": {
     "description": "Message in the compare window when opening the two files didn't work and there's no more specific reason to show. A Retry button sits below it. Conversational; do not use the words \"error\" or \"failed\"."
   },
-  "compare.open.internal": "Something went wrong on our side while comparing these files. Try again?",
+  "compare.open.internal": "Something went wrong on our side while comparing these files.",
   "@compare.open.internal": {
     "description": "Shown in the compare window when comparing two files stopped because of a bug in the app itself (not anything the person did, nor a problem with the files). A Retry button sits below it. Keep it calm and conversational; never use the words \"error\" or \"failed\"."
   },
-  "compare.open.noFiles": "No files to compare were given.",
+  "compare.open.noFiles": "This window didn’t get two files to compare. Close it and compare them again from the main window.",
   "@compare.open.noFiles": {
-    "description": "Message in the compare window when it opened without the paths of two files to compare. A rare internal condition; terse is fine."
+    "description": "Message in the compare window when it opened without the paths of two files to compare. A rare internal condition. \"The main window\" is the app's two-pane file manager window, where Compare by content starts. Conversational; do not use the words \"error\" or \"failed\"."
   },
   "compare.binary.verdict.identical": "The files are identical",
   "@compare.binary.verdict.identical": {
@@ -226,6 +226,26 @@
       "index": "1-based position of the change shown now",
       "total": "number of change blocks"
     }
+  },
+  "compare.text.notice.identical": "The files are identical",
+  "@compare.text.notice.identical": {
+    "description": "A short status line under the compare window's toolbar when two text files have no differences at all. Same wording as the binary compare's verdict (compare.binary.verdict.identical)."
+  },
+  "compare.text.notice.identicalIgnoring": "The files match, apart from what you’re ignoring",
+  "@compare.text.notice.identicalIgnoring": {
+    "description": "A short status line under the compare window's toolbar when two text files have no differences once the person's \"Ignore whitespace\" or \"Ignore line endings\" option is on (compare.text.toolbar.ignoreWhitespace, compare.text.toolbar.ignoreLineEndings): they may still differ in the spaces or line breaks those options set aside."
+  },
+  "compare.text.notice.coarse": "These files differ a lot, so some changes show as a whole removed block and a whole added one.",
+  "@compare.text.notice.coarse": {
+    "description": "A calm status line under the compare window's toolbar when two text files are so different that the comparison took a shortcut to finish in time. The result is still correct, but some changed stretches appear as a block of removed lines next to a block of added lines, where a finer comparison would have paired up the changed lines. Not a warning; keep the tone relaxed."
+  },
+  "compare.text.readFailed": "Couldn’t read part of these files.",
+  "@compare.text.readFailed": {
+    "description": "A strip over the compare window's text when fetching more lines of the two files didn't work (for example, a network drive dropped). A \"Try again\" link follows it (compare.text.readRetry). Conversational; do not use the words \"error\" or \"failed\"."
+  },
+  "compare.text.readRetry": "Try again",
+  "@compare.text.readRetry": {
+    "description": "A link after \"Couldn’t read part of these files.\" (compare.text.readFailed) in the compare window: fetches the lines again."
   },
   "compare.text.row.removed": "Removed",
   "@compare.text.row.removed": {

@@ -79,7 +79,7 @@
     let viewRequest = 0
     /** The call whose layout is on screen, and the view it laid out. */
     let appliedRequest = 0
-    let appliedView: CompareView = initialView
+    let appliedView = $state.raw<CompareView>(initialView)
     /** What the remembered diff options say now, so only a change is written. */
     const appliedOptions = { ...initialView }
     /** A change jump is running; a press meanwhile waits in `queuedJump` (the latest one wins). */
@@ -91,6 +91,19 @@
     let userScrolls = 0
     let viewApi = $state<CompareViewApi>()
     let announcer = $state<{ announce: (message: string) => void }>()
+
+    /**
+     * A calm line under the toolbar: the files are identical (so the empty diff isn't read as a
+     * failure to load), or the diff ran out of time and is coarser than it could be.
+     */
+    const notice = $derived.by((): string | null => {
+        if (!layout) return null
+        if (layout.identical) {
+            const ignoring = appliedView.ignoreWhitespace || appliedView.ignoreLineEndings
+            return tString(ignoring ? 'compare.text.notice.identicalIgnoring' : 'compare.text.notice.identical')
+        }
+        return layout.coarse ? tString('compare.text.notice.coarse') : null
+    })
 
     const data = createCompareData({
         getSessionId: () => result.sessionId,
@@ -396,6 +409,9 @@
         onPrevChange={() => void goToChange(false)}
         onNextChange={() => void goToChange(true)}
     />
+    {#if notice}
+        <p class="notice type-small" role="status" data-compare-notice>{notice}</p>
+    {/if}
     {#if layout}
         <div class="body">
             {#if aligned}
@@ -425,11 +441,11 @@
             {/if}
             {#if data.failed}
                 <div class="read-error" role="alert">
-                    {tString('viewer.error.readFailed')}
+                    {tString('compare.text.readFailed')}
                     <LinkButton
                         onclick={() => {
                             data.retry()
-                        }}>{tString('viewer.error.retry')}</LinkButton
+                        }}>{tString('compare.text.readRetry')}</LinkButton
                     >
                 </div>
             {/if}
@@ -446,6 +462,15 @@
         min-height: 0;
         background: var(--color-bg-primary);
         color: var(--color-text-primary);
+    }
+
+    .notice {
+        flex-shrink: 0;
+        margin: 0;
+        padding: var(--spacing-xs) var(--spacing-md);
+        background: var(--color-bg-secondary);
+        border-bottom: 1px solid var(--color-border-subtle);
+        color: var(--color-text-secondary);
     }
 
     .body {

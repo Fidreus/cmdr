@@ -102,6 +102,7 @@ async function mountPane(layout: CompareLayout = diff.layout, opened: Partial<Co
 
 const count = (target: HTMLElement) => target.querySelector('[data-compare-count]')?.textContent.trim()
 const position = (target: HTMLElement) => target.querySelector('[data-compare-position]')?.textContent.trim()
+const notice = (target: HTMLElement) => target.querySelector('[data-compare-notice]')?.textContent.trim()
 const announced = (target: HTMLElement) => target.querySelector('[data-live-announcer]')?.textContent
 
 /** The title-bar chip labelled `label`. */
@@ -176,6 +177,45 @@ describe('CompareTextPane: connected layout', () => {
       (b) => b.disabled,
     )
     expect(disabled).toHaveLength(2)
+    await unmount(instance)
+  })
+
+  it('says plainly that the files are identical, and what an ignore option set aside', async () => {
+    const same = fakeDiff([{ kind: 'equal', left: 5, right: 5 }])
+    mocks.getLines.mockImplementation((_s: string, side: CompareSide, from: number, n: number) =>
+      answerLines(same, side, from, n),
+    )
+    mocks.getSegments.mockImplementation((_s: string, axis: CompareAxis, from: number, to: number) =>
+      answerSegments(same, axis, from, to),
+    )
+    const { target, instance } = await mountPane(same.layout)
+
+    expect(notice(target)).toBe('The files are identical')
+    await unmount(instance)
+
+    const ignoring = await mountPane(same.layout, { ignoreWhitespace: true })
+    expect(notice(ignoring.target)).toBe('The files match, apart from what you’re ignoring')
+    await unmount(ignoring.instance)
+  })
+
+  it('shows no note when the files differ', async () => {
+    const { target, instance } = await mountPane()
+
+    expect(notice(target)).toBeUndefined()
+    await unmount(instance)
+  })
+
+  it('says calmly when the diff is approximate, and drops the note once a re-diff is exact', async () => {
+    mocks.setView.mockResolvedValue(diff.layout)
+    const { target, instance } = await mountPane({ ...diff.layout, coarse: true })
+
+    expect(notice(target)).toBe(
+      'These files differ a lot, so some changes show as a whole removed block and a whole added one.',
+    )
+    await pick(target, 'Ignore whitespace')
+    await vi.waitFor(() => {
+      expect(notice(target)).toBeUndefined()
+    })
     await unmount(instance)
   })
 

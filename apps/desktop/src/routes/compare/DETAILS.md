@@ -12,7 +12,10 @@ Must-knows are in `CLAUDE.md`. The backend (reading, diffing, segments, folds, c
   `CompareOpenProgress` only once an open has run 400 ms, turns a typed `CompareError` into copy
   (`compare-open-failure.ts`), and closes the session on teardown. Past the text cap it offers "Compare bytes instead".
 - `CompareTextPane.svelte`: owns the `CompareView`, the layout and its version, the layout choice, and the change
-  cursor. Renders `CompareToolbar` and one of the two layouts, plus the `LiveAnnouncer`.
+  cursor. Renders `CompareToolbar` and one of the two layouts, plus the `LiveAnnouncer`, and under the toolbar a calm
+  `role="status"` line: "The files are identical" (or "match, apart from what you’re ignoring" with an ignore option
+  on), or, when `layout.coarse` (the diff hit its deadline, `crates/cmdr-viewer/DETAILS.md`), that some changes show as
+  whole removed and added blocks.
 - `CompareToolbar.svelte`: ↑ / ↓ change buttons (tooltips name the live keys), "N differences" and "Change 2 of 7", and
   the four options as toggle `Chip`s, each printing its key (`keyHint`). Too narrow for them (`compare-toolbar-fit.ts`:
   the room beside the count must hold the chip row plus 48 px to drag the window by), they fold into a gear opening the
