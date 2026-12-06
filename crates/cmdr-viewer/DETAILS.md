@@ -762,8 +762,10 @@ byte when either is binary. Native only (`#[cfg(not(target_family = "wasm"))]`):
 wire is `compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/commands/file_compare.rs`.
 
 - `open.rs`: one side, opened in a text session's order minus the media and Markdown turns: the volume's held reader
-  (SMB through smb2, no temp, no cap), else the host's pull into a bounded temp, else the local file. Errors are the
-  viewer's own (`NotFound`, `Archive { NeedsPassword }`, `TooLargeToPreview`, …), wrapped as `CompareError::Side`.
+  (SMB through smb2, no temp, no cap), else the host's pull into a bounded temp, else the local file through
+  `origin::open_local_for_viewer`, the one local-open step (no-local-files refusal, `NotFound`, `IsDirectory`) it shares
+  with `open_session_core`. Errors are the viewer's own (`NotFound`, `Archive { NeedsPassword }`, `TooLargeToPreview`,
+  …), wrapped as `CompareError::Side`.
 - `text.rs`: a side read whole through its held handle in 1 MiB chunks (cancel flag, progress), decoded the way the
   viewer decodes it (per-side encoding sniff, BOM stripped), split into lines that keep their `LineEnding`. No empty
   line follows a final break; a lone `\r` is text. Two caps per side, 50 MiB and 1,000,000 lines; the size cap is

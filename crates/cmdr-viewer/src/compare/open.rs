@@ -1,19 +1,18 @@
 //! One side of a compare, opened the way a text session opens its file
 //! (`session.rs`'s `open_session_core`), minus the media and Markdown turns: a volume's
 //! held reader first (SMB through smb2, no temp), else a bounded temp the host pulls
-//! (an archive entry, a phone), else the local file itself.
+//! (an archive entry, a phone), else the local file itself, through the same
+//! `origin::open_local_for_viewer` step a text session ends with.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_fs::tilde::expand_tilde;
-use cmdr_fs::volume::VolumeError;
 
 use crate::host::pulls::PreviewTemp;
-use crate::origin::{SourceOrigin, open_for_viewer};
+use crate::origin::{open_for_viewer, open_local_for_viewer};
 use crate::pending_open::PendingOpen;
 use crate::source::OpenedFile;
-use crate::volume_error::map_volume_error;
 use crate::{Viewer, ViewerError};
 
 /// A side's open file, and the temp copy it reads from when it had to be pulled.
@@ -46,21 +45,6 @@ pub(crate) fn open_side(
     let file_path = temp
         .as_ref()
         .map_or_else(|| requested.clone(), |temp| temp.temp_file.clone());
-    // A host with no local files (the browser, where `exists()` is always false) would
-    // otherwise call every file missing.
-    if !viewer.host().local_files {
-        return Err(map_volume_error(
-            VolumeError::NotSupported,
-            None,
-            &crate::volume_source::app_path_of(&requested),
-        ));
-    }
-    if !file_path.exists() {
-        return Err(ViewerError::NotFound { path: path.to_string() });
-    }
-    if file_path.is_dir() {
-        return Err(ViewerError::IsDirectory);
-    }
-    let opened = SourceOrigin::Local(file_path).open()?;
+    let (_, opened) = open_local_for_viewer(viewer.host(), &requested, &file_path, path)?;
     Ok(OpenedSide { opened, _temp: temp })
 }
