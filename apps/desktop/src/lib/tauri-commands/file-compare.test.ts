@@ -42,7 +42,7 @@ import {
 
 const ok = <T>(data: T) => Promise.resolve({ status: 'ok' as const, data })
 const refused = (error: CompareError) => Promise.resolve({ status: 'error' as const, error })
-const sessionGone: CompareError = { kind: 'sessionNotFound' }
+const sessionGone: CompareError = { kind: 'sessionNotFound', sessionId: 'test_session_1' }
 
 beforeEach(() => {
   for (const command of Object.values(commands)) command.mockReset()
