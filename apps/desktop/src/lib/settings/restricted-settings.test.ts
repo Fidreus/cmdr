@@ -46,6 +46,7 @@ const snapshot: RestrictedWindowSettings = {
   appearanceFileSizeFormat: 'si',
   appearanceLanguage: 'hu',
   appearanceMenuBar: 'hidden',
+  compareAlignChanges: true,
 }
 
 beforeEach(() => {

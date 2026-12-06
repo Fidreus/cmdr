@@ -46,4 +46,15 @@ export const viewerSettings: SettingDefinitionSource[] = [
     component: 'switch',
     hidden: true,
   },
+  {
+    id: 'compare.alignChanges',
+    section: ['Viewer'],
+    labelKey: 'settings.compare.alignChanges.label',
+    descriptionKey: 'settings.compare.alignChanges.description',
+    keywordsKey: 'settings.compare.alignChanges.keywords',
+    type: 'boolean',
+    // Off: the compare window opens in the connected (IntelliJ-style) layout.
+    default: false,
+    component: 'switch',
+  },
 ]
