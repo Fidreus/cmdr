@@ -213,7 +213,7 @@
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-md);
         font-size: var(--font-size-sm);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;

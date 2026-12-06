@@ -90,7 +90,7 @@
 
     .file-name {
         overflow: hidden;
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         text-overflow: ellipsis;
         white-space: nowrap;
     }
