@@ -133,7 +133,6 @@ export {
   compareClose,
   compareFindChange,
   compareGetBytePair,
-  compareGetBytes,
   compareGetLines,
   compareGetSegments,
   compareOpen,

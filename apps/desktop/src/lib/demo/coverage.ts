@@ -374,7 +374,6 @@ export const notInDemo = {
   compareGetLines: COMPARE_WINDOW,
   compareGetSegments: COMPARE_WINDOW,
   compareSetView: COMPARE_WINDOW,
-  compareGetBytes: COMPARE_WINDOW,
   compareFindChange: COMPARE_WINDOW,
   compareRowOfLine: COMPARE_WINDOW,
   compareGetBytePair: COMPARE_WINDOW,

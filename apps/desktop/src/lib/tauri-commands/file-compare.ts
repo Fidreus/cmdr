@@ -136,18 +136,6 @@ export async function compareSetView(sessionId: string, view: CompareView): Prom
   return res.data
 }
 
-/** Up to 64 KiB of one side's bytes, for the binary view. */
-export async function compareGetBytes(
-  sessionId: string,
-  side: CompareSide,
-  offset: number,
-  count: number,
-): Promise<number[]> {
-  const res = await commands.compareGetBytes(sessionId, side, offset, count)
-  if (res.status === 'error') throwCompareError(res.error)
-  return res.data
-}
-
 /**
  * The next (or previous) change block starting after (or before) `fromRow` on `axis`, or `null` at
  * the edge. `inclusive` also takes a block starting AT `fromRow`; without it the step is strict.
