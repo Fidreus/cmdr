@@ -604,6 +604,8 @@ describe('ConflictCompareLine a11y', () => {
       progressText: view.kind === 'running' ? 'Comparing… 1 MB of 4 MB' : '',
       requestPending: false,
       toggle: () => {},
+      canShowDifferences: view.kind !== 'running',
+      showDifferences: () => {},
       keyChoices: () => [],
     }
   }
