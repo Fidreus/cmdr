@@ -15,9 +15,9 @@
   "@compare.entry.unsupportedPane": {
     "sourceHash": "39e895a"
   },
-  "compare.entry.couldNotRead": "No se han podido leer los archivos de los paneles. Inténtalo de nuevo en un momento.",
+  "compare.entry.couldNotRead": "No se ha podido averiguar qué archivos comparar. Inténtalo de nuevo en un momento.",
   "@compare.entry.couldNotRead": {
-    "sourceHash": "45a50cb"
+    "sourceHash": "0bd54a3"
   },
   "compare.window.fallbackTitle": "Comparar por contenido",
   "@compare.window.fallbackTitle": {
@@ -32,13 +32,13 @@
   "@compare.window.heading": {
     "sourceHash": "91f9b27"
   },
-  "compare.open.openingLeft": "Obteniendo el archivo izquierdo…",
+  "compare.open.openingLeft": "Abriendo el archivo izquierdo…",
   "@compare.open.openingLeft": {
-    "sourceHash": "f1c4fab"
+    "sourceHash": "e585cc2"
   },
-  "compare.open.openingRight": "Obteniendo el archivo derecho…",
+  "compare.open.openingRight": "Abriendo el archivo derecho…",
   "@compare.open.openingRight": {
-    "sourceHash": "f28ba70"
+    "sourceHash": "b901017"
   },
   "compare.open.readingLeft": "Leyendo el archivo izquierdo…",
   "@compare.open.readingLeft": {
@@ -181,9 +181,9 @@
   "@compare.text.toolbar.viewOptions": {
     "sourceHash": "1d55ff7"
   },
-  "compare.text.toolbar.differences": "{count, plural, =0 {Sin diferencias} one {# diferencia} many {# diferencias} other {# diferencias}}",
-  "@compare.text.toolbar.differences": {
-    "sourceHash": "cf581d3"
+  "compare.text.toolbar.changes": "{count, plural, =0 {Sin cambios} one {# cambio} many {# cambios} other {# cambios}}",
+  "@compare.text.toolbar.changes": {
+    "sourceHash": "531c93e"
   },
   "compare.text.toolbar.position": "Cambio {index, number} de {total, number}",
   "@compare.text.toolbar.position": {
@@ -247,9 +247,9 @@
   "@compare.text.row.eol.none": {
     "sourceHash": "f59173b"
   },
-  "compare.text.announce.changeAt": "Cambio {index, number} de {total, number}, {lineCount, plural, one {línea {from, number}} many {líneas {from, number}–{to, number}} other {líneas {from, number}–{to, number}}}",
+  "compare.text.announce.changeAt": "Cambio {index, number} de {total, number}, {lineCount, plural, =1 {línea {from, number}} one {líneas {from, number}–{to, number}} many {líneas {from, number}–{to, number}} other {líneas {from, number}–{to, number}}}",
   "@compare.text.announce.changeAt": {
-    "sourceHash": "a1b4dc1"
+    "sourceHash": "cbf525c"
   },
   "compare.text.announce.noMoreChanges": "No hay más cambios",
   "@compare.text.announce.noMoreChanges": {

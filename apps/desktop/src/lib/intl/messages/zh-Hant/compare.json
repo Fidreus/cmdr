@@ -15,9 +15,9 @@
   "@compare.entry.unsupportedPane": {
     "sourceHash": "39e895a"
   },
-  "compare.entry.couldNotRead": "無法讀取窗格中的檔案。請稍後再試一次。",
+  "compare.entry.couldNotRead": "無法確定要比對哪些檔案。請稍後再試一次。",
   "@compare.entry.couldNotRead": {
-    "sourceHash": "45a50cb"
+    "sourceHash": "0bd54a3"
   },
   "compare.window.fallbackTitle": "比對檔案內容",
   "@compare.window.fallbackTitle": {
@@ -32,13 +32,13 @@
   "@compare.window.heading": {
     "sourceHash": "91f9b27"
   },
-  "compare.open.openingLeft": "正在取得左側檔案⋯",
+  "compare.open.openingLeft": "正在開啟左側檔案⋯",
   "@compare.open.openingLeft": {
-    "sourceHash": "f1c4fab"
+    "sourceHash": "e585cc2"
   },
-  "compare.open.openingRight": "正在取得右側檔案⋯",
+  "compare.open.openingRight": "正在開啟右側檔案⋯",
   "@compare.open.openingRight": {
-    "sourceHash": "f28ba70"
+    "sourceHash": "b901017"
   },
   "compare.open.readingLeft": "正在讀取左側檔案⋯",
   "@compare.open.readingLeft": {
@@ -180,9 +180,9 @@
   "@compare.text.toolbar.viewOptions": {
     "sourceHash": "1d55ff7"
   },
-  "compare.text.toolbar.differences": "{count, plural, =0 {沒有差異} other {# 處差異}}",
-  "@compare.text.toolbar.differences": {
-    "sourceHash": "cf581d3"
+  "compare.text.toolbar.changes": "{count, plural, =0 {沒有變更} other {# 處變更}}",
+  "@compare.text.toolbar.changes": {
+    "sourceHash": "531c93e"
   },
   "compare.text.toolbar.position": "第 {index, number} 處變更，共 {total, number} 處",
   "@compare.text.toolbar.position": {
@@ -248,7 +248,7 @@
   },
   "compare.text.announce.changeAt": "第 {index, number} 處變更，共 {total, number} 處，{lineCount, plural, =1 {第 {from, number} 行} other {第 {from, number}–{to, number} 行}}",
   "@compare.text.announce.changeAt": {
-    "sourceHash": "a1b4dc1"
+    "sourceHash": "cbf525c"
   },
   "compare.text.announce.noMoreChanges": "沒有更多變更了",
   "@compare.text.announce.noMoreChanges": {

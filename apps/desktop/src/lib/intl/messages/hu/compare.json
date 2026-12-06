@@ -15,9 +15,9 @@
   "@compare.entry.unsupportedPane": {
     "sourceHash": "39e895a"
   },
-  "compare.entry.couldNotRead": "Nem sikerült beolvasni a paneleken lévő fájlokat. Próbáld újra egy pillanat múlva.",
+  "compare.entry.couldNotRead": "Nem sikerült megállapítani, melyik fájlokat kell összehasonlítani. Próbáld újra egy pillanat múlva.",
   "@compare.entry.couldNotRead": {
-    "sourceHash": "45a50cb"
+    "sourceHash": "0bd54a3"
   },
   "compare.window.fallbackTitle": "Összehasonlítás tartalom alapján",
   "@compare.window.fallbackTitle": {
@@ -32,13 +32,13 @@
   "@compare.window.heading": {
     "sourceHash": "91f9b27"
   },
-  "compare.open.openingLeft": "A bal oldali fájl betöltése…",
+  "compare.open.openingLeft": "A bal oldali fájl megnyitása…",
   "@compare.open.openingLeft": {
-    "sourceHash": "f1c4fab"
+    "sourceHash": "e585cc2"
   },
-  "compare.open.openingRight": "A jobb oldali fájl betöltése…",
+  "compare.open.openingRight": "A jobb oldali fájl megnyitása…",
   "@compare.open.openingRight": {
-    "sourceHash": "f28ba70"
+    "sourceHash": "b901017"
   },
   "compare.open.readingLeft": "A bal oldali fájl beolvasása…",
   "@compare.open.readingLeft": {
@@ -181,9 +181,9 @@
   "@compare.text.toolbar.viewOptions": {
     "sourceHash": "1d55ff7"
   },
-  "compare.text.toolbar.differences": "{count, plural, =0 {Nincs eltérés} one {# eltérés} other {# eltérés}}",
-  "@compare.text.toolbar.differences": {
-    "sourceHash": "cf581d3"
+  "compare.text.toolbar.changes": "{count, plural, =0 {Nincs változás} one {# változás} other {# változás}}",
+  "@compare.text.toolbar.changes": {
+    "sourceHash": "531c93e"
   },
   "compare.text.toolbar.position": "Változás: {index, number} / {total, number}",
   "@compare.text.toolbar.position": {
@@ -247,9 +247,9 @@
   "@compare.text.row.eol.none": {
     "sourceHash": "f59173b"
   },
-  "compare.text.announce.changeAt": "Változás: {index, number} / {total, number}, {lineCount, plural, one {{from, number}. sor} other {{from, number}–{to, number}. sor}}",
+  "compare.text.announce.changeAt": "Változás: {index, number} / {total, number}, {lineCount, plural, =1 {{from, number}. sor} one {{from, number}–{to, number}. sor} other {{from, number}–{to, number}. sor}}",
   "@compare.text.announce.changeAt": {
-    "sourceHash": "a1b4dc1"
+    "sourceHash": "cbf525c"
   },
   "compare.text.announce.noMoreChanges": "Nincs több változás",
   "@compare.text.announce.noMoreChanges": {

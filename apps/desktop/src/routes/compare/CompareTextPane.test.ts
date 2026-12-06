@@ -153,14 +153,14 @@ const pressNext = (target: HTMLElement) =>
     ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }))
 
 describe('CompareTextPane: connected layout', () => {
-  it('heads each side with its filename and encoding, and counts the differences', async () => {
+  it('heads each side with its filename and encoding, and counts the changes', async () => {
     const { target, instance } = await mountPane()
 
     const headers = target.querySelectorAll('.file-header')
     expect(headers[0].textContent).toContain('left_file.txt')
     expect(headers[1].textContent).toContain('right_file.txt')
     expect(headers[1].textContent).toContain('Windows-1252')
-    expect(count(target)).toBe('3 differences')
+    expect(count(target)).toBe('3 changes')
     expect(target.querySelectorAll('[data-compare-scroller]')).toHaveLength(2)
     await unmount(instance)
   })
@@ -174,7 +174,7 @@ describe('CompareTextPane: connected layout', () => {
     await unmount(instance)
   })
 
-  it('says there are no differences, and dims the change buttons, when nothing differs', async () => {
+  it('says there are no changes, and dims the change buttons, when nothing differs', async () => {
     const same = fakeDiff([{ kind: 'equal', left: 5, right: 5 }])
     mocks.getLines.mockImplementation((_s: string, side: CompareSide, from: number, n: number) =>
       answerLines(same, side, from, n),
@@ -184,7 +184,7 @@ describe('CompareTextPane: connected layout', () => {
     )
     const { target, instance } = await mountPane(same.layout)
 
-    expect(count(target)).toBe('No differences')
+    expect(count(target)).toBe('No changes')
     const disabled = [...target.querySelectorAll<HTMLButtonElement>('.compare-toolbar button')].filter(
       (b) => b.disabled,
     )
@@ -324,7 +324,7 @@ describe('CompareTextPane: view options', () => {
 
     await vi.waitFor(() => {
       expect(mocks.setView).toHaveBeenCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, ignoreWhitespace: true })
-      expect(count(target)).toBe('1 difference')
+      expect(count(target)).toBe('1 change')
       expect(mocks.getLines.mock.calls.length).toBeGreaterThan(fetchesBefore)
     })
     await unmount(instance)
@@ -453,12 +453,12 @@ describe('CompareTextPane: view options', () => {
     await pick(target, 'Ignore whitespace')
     await pick(target, 'Show all lines')
     await vi.waitFor(() => {
-      expect(count(target)).toBe('2 differences')
+      expect(count(target)).toBe('2 changes')
     })
     releaseFirst({ ...diff.layout, changes: 7 })
     await tick()
 
-    expect(count(target)).toBe('2 differences')
+    expect(count(target)).toBe('2 changes')
     await unmount(instance)
   })
 
@@ -483,7 +483,7 @@ describe('CompareTextPane: view options', () => {
       expect(checked('Show all lines', target)).toBe(false)
       expect(checked('Ignore whitespace', target)).toBe(false)
     })
-    expect(count(target)).toBe('3 differences')
+    expect(count(target)).toBe('3 changes')
     await unmount(instance)
   })
 })
@@ -815,7 +815,7 @@ describe('CompareTextPane: a modified block Rust cut into pair and gap segments'
   it('counts and walks the block once, and draws it as one ribbon with no insertion line inside', async () => {
     const { target, instance } = await mountPane(split.layout)
 
-    expect(count(target)).toBe('2 differences')
+    expect(count(target)).toBe('2 changes')
     await vi.waitFor(() => {
       expect(target.querySelectorAll('[data-compare-connector] path.fill[data-kind="modified"]')).toHaveLength(1)
     })

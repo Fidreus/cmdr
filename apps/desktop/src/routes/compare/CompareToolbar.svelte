@@ -1,7 +1,7 @@
 <script lang="ts">
     /**
      * The compare window's toolbar, which is also its title bar: the previous and next change
-     * buttons, how many differences there are (and which one a jump landed on), and at the right
+     * buttons, how many changes there are (and which one a jump landed on), and at the right
      * the four view options as toggle chips, each with its key printed on it. Where the window is
      * too narrow for the chips, they fold into a gear opening the same four as a house `Menu`.
      *
@@ -108,7 +108,7 @@
     >
         <Icon name="arrow-down" size={15} aria-hidden="true" />
     </button>
-    <span class="count" data-compare-count>{tString('compare.text.toolbar.differences', { count: changes })}</span>
+    <span class="count" data-compare-count>{tString('compare.text.toolbar.changes', { count: changes })}</span>
     {#if currentChange !== null && changes > 0}
         <span class="position" data-compare-position
             >{tString('compare.text.toolbar.position', { index: currentChange, total: changes })}</span

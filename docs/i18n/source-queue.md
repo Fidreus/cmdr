@@ -55,9 +55,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   the hint's "Cmdr sends them" points at the heading in another key; every locale wrote "these headers". (all)
 - `onboarding.cloudSetup.headers.problem.authorizationWithApiKey`: "to send your own" leaves "own what" open; every
   locale but es, fr, and pt added "value". "to send your own Authorization value" would settle it. (all)
-- Compare window: one diff block is a "difference" in `compare.text.toolbar.differences` and a "change" in
-  `compare.text.toolbar.position`, `compare.text.toolbar.prevChange`, `compare.text.toolbar.nextChange`, and the
-  announcements. Pick one noun, or say in each `@key` they're the same unit. (fr, zh, zh-Hant, de, vi)
 - `compare.text.row.removed` / `.added` / `.changed`: say whether they're status words (like git's) or agree with
   "line"; agreeing (pt `Adicionada`) trips `term-consistency` against `fileExplorer.git.status.added`. (es, fr, pt,
   zh-Hant)
@@ -70,13 +67,7 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `settings.compare.*.label` and `compare.entry.directory` / `.unsupportedPane` splice "Compare by content"
   mid-sentence; "… in the Compare by content window" would give every locale one frame. Most locales quote it. (cs, de,
   es, pt, ru, sv)
-- `compare.text.announce.changeAt`: the English `one` arm means exactly one line; make it `=1` (ru, uk, vi, zh-Hant
-  already wrote `=1`). (ru, uk, vi)
 - `compare.open.compareBytes`: say "instead" may drop, since the message carries it; most locales dropped it. (all)
-- `compare.entry.couldNotRead` reads as "couldn't read the file contents", but the description says Cmdr couldn't tell
-  which files are selected; "Couldn't tell which files to compare"? (hu)
-- `compare.open.openingLeft` / `Right`: "Fetching" under the `fetch` ruling reads as a download for a local file; a
-  neutral "Opening the left file…" or a local-file key. (cs)
 - Descriptions: `compare.text.side.left` / `right` don't say the filename follows with no separator (cs, hu);
   `compare.binary.verdict.firstDifference`'s number is a 0-based offset, not an ordinal (zh-Hant);
   `compare.binary.mode.hex` / `.binary` say "keep it short" but the viewer's same-English keys are long (fr, uk);
@@ -178,3 +169,5 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   bracket, and the orthodox catalogs need a `--context` to read neighboring IDs. (uk, zh-Hant, sv)
 - Translation memory missed identical-English siblings in other families (`compare.open.progress` vs
   `viewer.pull.progress`), costing a `term-consistency` round trip. (hu, zh)
+- A key rename leaves `source-queue.md` citing the old key, which fails `i18n-citations` in every translator's
+  `i18n:check-locale` run; a rename could flag or rewrite those citations. (all; compare `toolbar.changes` rename)

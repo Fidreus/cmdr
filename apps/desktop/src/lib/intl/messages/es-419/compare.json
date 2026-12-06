@@ -1,7 +1,7 @@
 {
-  "compare.entry.couldNotRead": "No se pudieron leer los archivos de los paneles. Inténtalo de nuevo en un momento.",
+  "compare.entry.couldNotRead": "No se pudo averiguar qué archivos comparar. Inténtalo de nuevo en un momento.",
   "@compare.entry.couldNotRead": {
-    "sourceHash": "9a40b25"
+    "sourceHash": "9cd3b07"
   },
   "compare.open.needsPassword": "Este archivo está dentro de un archivo comprimido protegido con contraseña. Abre ese archivo comprimido en un panel, ingresa su contraseña y vuelve a comparar.",
   "@compare.open.needsPassword": {

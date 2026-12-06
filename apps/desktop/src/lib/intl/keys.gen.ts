@@ -1522,7 +1522,7 @@ export type MessageKey =
   | 'compare.text.side.right'
   | 'compare.text.toolbar.alignChanges'
   | 'compare.text.toolbar.ariaLabel'
-  | 'compare.text.toolbar.differences'
+  | 'compare.text.toolbar.changes'
   | 'compare.text.toolbar.ignoreLineEndings'
   | 'compare.text.toolbar.ignoreWhitespace'
   | 'compare.text.toolbar.nextChange'

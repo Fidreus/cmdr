@@ -15,9 +15,9 @@
   "@compare.entry.unsupportedPane": {
     "sourceHash": "39e895a"
   },
-  "compare.entry.couldNotRead": "Kon de bestanden in de panelen niet lezen. Probeer het zo meteen opnieuw.",
+  "compare.entry.couldNotRead": "Kon niet bepalen welke bestanden vergeleken moeten worden. Probeer het zo meteen opnieuw.",
   "@compare.entry.couldNotRead": {
-    "sourceHash": "45a50cb"
+    "sourceHash": "0bd54a3"
   },
   "compare.window.fallbackTitle": "Vergelijk op inhoud",
   "@compare.window.fallbackTitle": {
@@ -32,13 +32,13 @@
   "@compare.window.heading": {
     "sourceHash": "91f9b27"
   },
-  "compare.open.openingLeft": "Linkerbestand ophalen…",
+  "compare.open.openingLeft": "Linkerbestand openen…",
   "@compare.open.openingLeft": {
-    "sourceHash": "f1c4fab"
+    "sourceHash": "e585cc2"
   },
-  "compare.open.openingRight": "Rechterbestand ophalen…",
+  "compare.open.openingRight": "Rechterbestand openen…",
   "@compare.open.openingRight": {
-    "sourceHash": "f28ba70"
+    "sourceHash": "b901017"
   },
   "compare.open.readingLeft": "Linkerbestand lezen…",
   "@compare.open.readingLeft": {
@@ -182,9 +182,9 @@
   "@compare.text.toolbar.viewOptions": {
     "sourceHash": "1d55ff7"
   },
-  "compare.text.toolbar.differences": "{count, plural, =0 {Geen verschillen} one {# verschil} other {# verschillen}}",
-  "@compare.text.toolbar.differences": {
-    "sourceHash": "cf581d3"
+  "compare.text.toolbar.changes": "{count, plural, =0 {Geen wijzigingen} one {# wijziging} other {# wijzigingen}}",
+  "@compare.text.toolbar.changes": {
+    "sourceHash": "531c93e"
   },
   "compare.text.toolbar.position": "Wijziging {index, number} van {total, number}",
   "@compare.text.toolbar.position": {
@@ -248,9 +248,9 @@
   "@compare.text.row.eol.none": {
     "sourceHash": "f59173b"
   },
-  "compare.text.announce.changeAt": "Wijziging {index, number} van {total, number}, {lineCount, plural, one {regel {from, number}} other {regels {from, number}–{to, number}}}",
+  "compare.text.announce.changeAt": "Wijziging {index, number} van {total, number}, {lineCount, plural, =1 {regel {from, number}} one {regels {from, number}–{to, number}} other {regels {from, number}–{to, number}}}",
   "@compare.text.announce.changeAt": {
-    "sourceHash": "a1b4dc1"
+    "sourceHash": "cbf525c"
   },
   "compare.text.announce.noMoreChanges": "Geen wijzigingen meer",
   "@compare.text.announce.noMoreChanges": {

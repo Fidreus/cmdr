@@ -15,9 +15,9 @@
   "@compare.entry.unsupportedPane": {
     "sourceHash": "39e895a"
   },
-  "compare.entry.couldNotRead": "Không đọc được các tệp trong khung. Hãy thử lại sau giây lát.",
+  "compare.entry.couldNotRead": "Không xác định được cần so sánh những tệp nào. Hãy thử lại sau giây lát.",
   "@compare.entry.couldNotRead": {
-    "sourceHash": "45a50cb"
+    "sourceHash": "0bd54a3"
   },
   "compare.window.fallbackTitle": "So sánh theo nội dung",
   "@compare.window.fallbackTitle": {
@@ -32,13 +32,13 @@
   "@compare.window.heading": {
     "sourceHash": "91f9b27"
   },
-  "compare.open.openingLeft": "Đang tải tệp bên trái…",
+  "compare.open.openingLeft": "Đang mở tệp bên trái…",
   "@compare.open.openingLeft": {
-    "sourceHash": "f1c4fab"
+    "sourceHash": "e585cc2"
   },
-  "compare.open.openingRight": "Đang tải tệp bên phải…",
+  "compare.open.openingRight": "Đang mở tệp bên phải…",
   "@compare.open.openingRight": {
-    "sourceHash": "f28ba70"
+    "sourceHash": "b901017"
   },
   "compare.open.readingLeft": "Đang đọc tệp bên trái…",
   "@compare.open.readingLeft": {
@@ -181,9 +181,9 @@
   "@compare.text.toolbar.viewOptions": {
     "sourceHash": "1d55ff7"
   },
-  "compare.text.toolbar.differences": "{count, plural, =0 {Không có khác biệt} other {# khác biệt}}",
-  "@compare.text.toolbar.differences": {
-    "sourceHash": "cf581d3"
+  "compare.text.toolbar.changes": "{count, plural, =0 {Không có thay đổi} other {# thay đổi}}",
+  "@compare.text.toolbar.changes": {
+    "sourceHash": "531c93e"
   },
   "compare.text.toolbar.position": "Thay đổi {index, number} trên {total, number}",
   "@compare.text.toolbar.position": {
@@ -249,7 +249,7 @@
   },
   "compare.text.announce.changeAt": "Thay đổi {index, number} trên {total, number}, {lineCount, plural, =1 {dòng {from, number}} other {dòng {from, number}–{to, number}}}",
   "@compare.text.announce.changeAt": {
-    "sourceHash": "a1b4dc1"
+    "sourceHash": "cbf525c"
   },
   "compare.text.announce.noMoreChanges": "Không còn thay đổi nào",
   "@compare.text.announce.noMoreChanges": {

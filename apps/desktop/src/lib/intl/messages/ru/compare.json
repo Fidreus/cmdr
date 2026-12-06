@@ -15,9 +15,9 @@
   "@compare.entry.unsupportedPane": {
     "sourceHash": "39e895a"
   },
-  "compare.entry.couldNotRead": "Не удалось прочитать файлы в панелях. Попробуйте еще раз чуть позже.",
+  "compare.entry.couldNotRead": "Не удалось определить, какие файлы сравнивать. Попробуйте еще раз чуть позже.",
   "@compare.entry.couldNotRead": {
-    "sourceHash": "45a50cb"
+    "sourceHash": "0bd54a3"
   },
   "compare.window.fallbackTitle": "Сравнить по содержимому",
   "@compare.window.fallbackTitle": {
@@ -32,13 +32,13 @@
   "@compare.window.heading": {
     "sourceHash": "91f9b27"
   },
-  "compare.open.openingLeft": "Получение левого файла…",
+  "compare.open.openingLeft": "Открытие левого файла…",
   "@compare.open.openingLeft": {
-    "sourceHash": "f1c4fab"
+    "sourceHash": "e585cc2"
   },
-  "compare.open.openingRight": "Получение правого файла…",
+  "compare.open.openingRight": "Открытие правого файла…",
   "@compare.open.openingRight": {
-    "sourceHash": "f28ba70"
+    "sourceHash": "b901017"
   },
   "compare.open.readingLeft": "Чтение левого файла…",
   "@compare.open.readingLeft": {
@@ -182,9 +182,9 @@
   "@compare.text.toolbar.viewOptions": {
     "sourceHash": "1d55ff7"
   },
-  "compare.text.toolbar.differences": "{count, plural, =0 {Нет отличий} one {# отличие} few {# отличия} many {# отличий} other {# отличия}}",
-  "@compare.text.toolbar.differences": {
-    "sourceHash": "cf581d3"
+  "compare.text.toolbar.changes": "{count, plural, =0 {Нет изменений} one {# изменение} few {# изменения} many {# изменений} other {# изменения}}",
+  "@compare.text.toolbar.changes": {
+    "sourceHash": "531c93e"
   },
   "compare.text.toolbar.position": "Изменение {index, number} из {total, number}",
   "@compare.text.toolbar.position": {
@@ -250,7 +250,7 @@
   },
   "compare.text.announce.changeAt": "Изменение {index, number} из {total, number}, {lineCount, plural, =1 {строка {from, number}} one {строки {from, number}–{to, number}} few {строки {from, number}–{to, number}} many {строки {from, number}–{to, number}} other {строки {from, number}–{to, number}}}",
   "@compare.text.announce.changeAt": {
-    "sourceHash": "a1b4dc1"
+    "sourceHash": "cbf525c"
   },
   "compare.text.announce.noMoreChanges": "Больше изменений нет",
   "@compare.text.announce.noMoreChanges": {
