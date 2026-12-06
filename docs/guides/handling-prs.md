@@ -36,7 +36,11 @@ enforces it, with no app to install and no `pull_request_target` (`workflows-har
   for "Approve and run". `check` and `remind` carry twin "who hasn't signed" scripts: change both together.
 - **Signing** (job `sign`): the author comments `I have read the CLA and I agree to it.` on any PR (the PR template says
   so too). `issue_comment` runs `main`'s copy of the file with this repo's token, also for a fork PR, so it can record
-  the commenter, thank them on the PR, and rerun the red `CLA signed` run.
+  the commenter, thank them on the PR, and rerun the red `CLA signed` run. The comment must be the phrase alone, but
+  case, whitespace runs, and trailing `.` / `!` don't matter. A near miss (mentions reading the CLA and agreeing, but
+  isn't the phrase alone) gets a reply with the exact line to post.
+- **Gotcha / Why:** the match was once exact, and a signer who left off the final period signed nothing, silently.
+  Signatures the bot missed get added by hand through the contents API in the bot's JSON shape.
 - **Signatures** live in `signatures/cla.json` on the `cla-signatures` branch (account id, login, time, PR, comment URL,
   CLA version), committed through the contents API, so GitHub signs them. Its ruleset
   (`.github/rulesets/cla-signatures.json`) only blocks deletion and force-push, so the bot never fights `main`'s, and

@@ -110,9 +110,11 @@ jobs:
 
   sign:
     name: Record a CLA signature
+    # Loose on purpose (`contains` ignores case): the script decides whether the comment signs, and
+    # answers a near miss so the signer knows to retry.
     if: >-
-      github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, 'I
-      have read the CLA and I agree to it')
+      github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body,
+      'read the CLA')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -132,9 +134,19 @@ jobs:
           SIGNED_AT: ${{ github.event.comment.created_at }}
         run: |
           set -euo pipefail
-          trimmed=$(printf '%s' "$BODY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
-          if [[ "$trimmed" != "$SIGN_PHRASE" ]]; then
-            echo "The comment isn't exactly the signing phrase, so it signs nothing."
+          # The whole comment must be the phrase, forgiving what people really type: any case,
+          # runs of whitespace (newlines too), and trailing `.` or `!`. A longer comment signs nothing.
+          normalize() {
+            printf '%s' "$1" | tr -d '\r' | tr '[:upper:]' '[:lower:]' | tr -s '[:space:]' ' ' \
+              | sed -e 's/^ //' -e 's/ $//' -e 's/[.!]*$//' -e 's/ $//'
+          }
+          if [[ "$(normalize "$BODY")" != "$(normalize "$SIGN_PHRASE")" ]]; then
+            echo "The comment isn't the signing phrase on its own, so it signs nothing."
+            if [[ "$ALLOWLIST" != *" $SIGNER_LOGIN "* ]] && grep -qi 'agree' <<<"$BODY"; then
+              gh api "repos/$REPO/issues/$PR/comments" -f body="$(printf '%s\n' \
+                "Thanks @$SIGNER_LOGIN! That comment didn't record a CLA signature: it has to be the signing phrase on its own." \
+                "To sign, post a new comment with only this line:" '' '```' "$SIGN_PHRASE" '```')" >/dev/null
+            fi
             exit 0
           fi
           # Read, append, write with the file's sha; a 409 means someone else signed meanwhile, so retry.
