@@ -486,11 +486,19 @@ var surfaceGuardedCrates = []struct {
 		//   - `HandleMethods` 33 → 34: v1's one rows call is now two reads, one side's
 		//     display rows (`compare_lines`) and the segments over an axis's rows
 		//     (`compare_segments`), each its own command in `commands/file_compare.rs`.
+		//
+		// Raised on 2026-12-06 (David's OK) for the compare's one-call answers:
+		//
+		//   - `HandleMethods` 34 → 35: `compare_row_of_line` replaces up to 64
+		//     `compare_lines` probes the window made to find its reading position after
+		//     a toggle, and `compare_byte_pair` (both sides plus a differs mask) replaces
+		//     the retired one-side byte read. Folding the row lookup into
+		//     `set_compare_view` was the alternative; it couples a read to a write.
 		Name:       "cmdr-viewer",
 		HandleType: "Viewer",
 		Ceilings: surfaceCeilings{
 			RootPromises:   56,
-			HandleMethods:  34,
+			HandleMethods:  35,
 			PublicModules:  22,
 			SubsystemItems: 139,
 		},
