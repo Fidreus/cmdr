@@ -30,12 +30,19 @@ enforces it, with no app to install and no `pull_request_target` (`workflows-har
   goes red naming each unsigned author, with the signing phrase in its job summary. A commit whose email links to no
   GitHub account also keeps it red, since nothing ties it to a signature. Same-repo PRs (`pnpm land`, Renovate, the M1
   agents) skip it, and it isn't a required check, so it never slows a land.
-- **Signing** (job `sign`): the author comments `I have read the CLA and I agree to it.` on any PR. `issue_comment` runs
-  `main`'s copy of the file with this repo's token, also for a fork PR, so it can record the commenter, thank them on
-  the PR, and rerun the red `CLA signed` run.
+- **Reminder** (job `remind`): every 10 minutes from `main` (a fork PR's own run can't comment), it keeps one "please
+  sign" comment on each open fork PR with an unsigned author, naming who. A hidden `<!-- cla-reminder -->` marker finds
+  it again, so it's posted once and edited when the list changes. It also reaches a first-timer's PR whose `check` waits
+  for "Approve and run". `check` and `remind` carry twin "who hasn't signed" scripts: change both together.
+- **Signing** (job `sign`): the author comments `I have read the CLA and I agree to it.` on any PR (the PR template says
+  so too). `issue_comment` runs `main`'s copy of the file with this repo's token, also for a fork PR, so it can record
+  the commenter, thank them on the PR, and rerun the red `CLA signed` run.
 - **Signatures** live in `signatures/cla.json` on the `cla-signatures` branch (account id, login, time, PR, comment URL,
-  CLA version), committed through the contents API, so GitHub signs them. No ruleset covers that branch, so the bot
-  never fights `main`'s, and nothing from it merges anywhere.
+  CLA version), committed through the contents API, so GitHub signs them. Its ruleset
+  (`.github/rulesets/cla-signatures.json`) only blocks deletion and force-push, so the bot never fights `main`'s, and
+  nothing from it merges anywhere.
+- **Write tokens**: `sign`'s `contents: write` and `actions: write` are accepted Scorecard warnings
+  (`scripts/check/checks/scorecard-local-baseline.json`); `remind` asks only for `pull-requests: write`.
 - **Never asked to sign**: `vdavid`, `renovate[bot]`, `github-actions[bot]`, `dependabot[bot]`, `claude`, and
   `claude[bot]` (`ALLOWLIST` in the workflow).
 - **How to check by hand**: the PR's `CLA signed` check, or
