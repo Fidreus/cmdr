@@ -688,6 +688,11 @@ shows under the field (`role="alert"`, the field `aria-invalid` and described by
 removals speak through a `LiveAnnouncer`, since the row that said what changed is gone or rewritten. Each row's Edit and
 Remove stay one word, described by the row's own text (app and extensions).
 
+**A save follows the rule it opened on, not its slot.** The backend writes by position, and the context menu can drop a
+rule above the one being edited (its last extension moved to another app), sliding it up a slot. So the editor keeps the
+rule it opened on and saves wherever that rule sits now; when that rule changed or went meanwhile, it refuses with
+`listChanged` and keeps what was typed, rather than writing over another rule or dropping what the menu added.
+
 **Remove has no confirmation.** A rule is two fields to retype, and the announcement says which one went.
 
 ### "Edit files in": the text editor row

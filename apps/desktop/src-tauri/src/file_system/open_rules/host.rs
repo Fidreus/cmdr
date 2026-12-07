@@ -29,6 +29,11 @@ const CHOICES_TIMEOUT: Duration = Duration::from_secs(5);
 /// by its extension key. Blocking: the first call reads the rules file, and a match is looked
 /// up ([`platform::find_app`]).
 pub fn rule_open_for(path_text: &str) -> RuleOpen {
+    // Where rules aren't offered, a rules file (copied from a Mac, say) must never stop an open:
+    // no app could be found for it, and every file of that type would refuse to open.
+    if !crate::platform::capabilities().open_with_rules {
+        return RuleOpen::NoRule;
+    }
     let Some(extension) = extension_key(path_text) else {
         return RuleOpen::NoRule;
     };
