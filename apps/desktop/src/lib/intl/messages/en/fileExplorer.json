@@ -563,7 +563,7 @@
   },
   "fileExplorer.open.ruleSet.message": "From now on, Cmdr opens .{extension} files with {appName}.",
   "@fileExplorer.open.ruleSet.message": {
-    "description": "Toast shown right after the user picked an app in the file context menu's \"Open with\" > \"Always open .{extension} with\" submenu: the files opened in that app, and Cmdr saved its own rule so every file with this extension opens there from now on (Enter, double-click, Open). One button follows: fileExplorer.open.ruleSet.settings. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
+    "description": "Toast shown right after the user picked an app in the file context menu's \"Open with\" > \"Cmdr rule for .{extension} files\" submenu (menu.context.openWithAlways): the files opened in that app, and Cmdr saved its own rule so every file with this extension opens there from now on (Enter, double-click, Open). One button follows: fileExplorer.open.ruleSet.settings. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
     "placeholders": {
       "extension": "the file extension without the dot, for example flac (do not translate)",
       "appName": "the app's name, for example foobar2000 (do not translate)"
@@ -571,7 +571,7 @@
   },
   "fileExplorer.open.ruleSet.stopped": "Cmdr opens .{extension} files in their usual app again.",
   "@fileExplorer.open.ruleSet.stopped": {
-    "description": "Toast shown right after the user picked \"Stop always opening .{extension} with …\" in the file context menu: Cmdr removed its own rule for this extension, so these files open in the app the system picks for them again. One button follows: fileExplorer.open.ruleSet.settings. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
+    "description": "Toast shown right after the user picked \"Remove the rule\" (menu.context.openWithAlwaysStop) in the file context menu's \"Open with\" > \"Cmdr rule for .{extension} files\" submenu: Cmdr removed its own rule for this extension, so these files open in the app the system picks for them again. One button follows: fileExplorer.open.ruleSet.settings. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
     "placeholders": {
       "extension": "the file extension without the dot, for example flac (do not translate)"
     }
