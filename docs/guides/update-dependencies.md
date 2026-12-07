@@ -17,9 +17,13 @@ What's left for a human:
   `russh` 0.62.7 → 0.63.0 changed `check_server_key` and broke `cmdr-sftp`, 2026-09-19). The M1 fixer tries it first, up
   to two times per PR (never the `tauri` group or the specta pin): it pushes a fix labeled `sensitive-path` with
   auto-merge on, so David's approval of the new head is the one click that merges it, or it labels the PR `needs-human`
-  with its notes in a comment. A `needs-human` PR, or one the fixer hasn't reached, is yours: fix it on the branch, or
-  take it in the weekly pass. Pushing to the branch yourself, or commenting, keeps the fixer off it.
-  `scripts/slow-checks-fixer/DETAILS.md` § Red Renovate PRs.
+  with its notes in a comment. A `needs-human` PR, or one the fixer hasn't reached, is yours: take it in the weekly
+  pass, or now. Commenting keeps the fixer off it. `scripts/slow-checks-fixer/DETAILS.md` § Red Renovate PRs.
+- ❌ **An interactive session never pushes to a `renovate/*` branch.** It pushes as David, so `main`'s "PR with
+  approval" ruleset (`require_last_push_approval`) can't count his approval of his own push, and Renovate never
+  automerges a branch someone else committed to: the PR sits green and unmergeable (#1727, 2026-12-07). Instead, start a
+  worktree from the Renovate branch (`new-worktree.sh <slug> origin/renovate/<lane>`), fix it there, and `pnpm land` it
+  like any change. Renovate closes its PR once the update is on `main`.
 - **The self-update path** waits on the Dependency Dashboard (issue #11) for a ticked box, because a broken self-update
   can't be fixed by a later release: every Tauri-family update (the `tauri*` crates, `@tauri-apps/*`, and `muda`, in
   their own `tauri` group, patches included), and majors of the updater's signature check and of
