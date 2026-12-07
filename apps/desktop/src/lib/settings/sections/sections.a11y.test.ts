@@ -135,6 +135,7 @@ import AppearanceSection from './AppearanceSection.svelte'
 import AppearanceSizesSection from './AppearanceSizesSection.svelte'
 import AppearanceZoomSection from './AppearanceZoomSection.svelte'
 import ArchivesSection from './ArchivesSection.svelte'
+import ArchiveEnterHint from './ArchiveEnterHint.svelte'
 import DeleteAiModelDialog from './DeleteAiModelDialog.svelte'
 import DriveIndexingSection from './DriveIndexingSection.svelte'
 import GitSection from './GitSection.svelte'
@@ -330,6 +331,25 @@ describe('ArchivesSection a11y', () => {
     await tick()
     await expectNoA11yViolations(target)
   })
+})
+
+/** Tier 3 a11y tests for `ArchiveEnterHint.svelte`: one per message it can show. */
+describe('ArchiveEnterHint a11y', () => {
+  const actions = { browse: 'openInstead', open: 'browseInstead', ask: 'both' } as const
+  let action: keyof typeof actions = 'ask'
+  useSettings(() => action)
+
+  for (const [setting, hint] of Object.entries(actions)) {
+    it(`the ${hint} hint (row on ${setting}) has no a11y violations`, async () => {
+      action = setting as keyof typeof actions
+      const target = container()
+      mount(ArchiveEnterHint, { target, props: { id: 'behavior.archiveEnter.zip' } })
+      await tick()
+      // Guard against auditing an empty container.
+      expect(target.querySelector(`[data-archive-enter-hint="${hint}"]`)).not.toBeNull()
+      await expectNoA11yViolations(target)
+    })
+  }
 })
 
 /**
