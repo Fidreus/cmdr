@@ -3137,7 +3137,9 @@
   "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {This drive doesn’t say whether {path} is the very item you’re moving, reached another way. Replacing it or merging into it could have lost your original, so Cmdr stopped the move here and left that item as it was.} other {This drive doesn’t say whether {path} is the very item you’re moving, reached another way. Replacing it or merging into it could have lost your original, so Cmdr stopped the move here and left that item as it was.}}",
   "errors.write.cantTellIfMovingOntoItself.suggestion": "If you’re sure they’re two different items, delete the one at the destination and move again. Or move to another folder, or keep both under different names.",
   "@errors.write.cantTellIfMovingOntoItself.title": {
-    "description": "Title of the error dialog when a move was about to replace an existing file, or move a folder into an existing folder of the same name, but the system couldn't say whether that destination and the item being moved are the same item reached two ways (for example through a link or a network share). \"Item\" means a file or a folder. Plain text."
+    "description": "Title of the error dialog when a move was about to replace an existing file, or move a folder into an existing folder of the same name, but the system couldn't say whether that destination and the item being moved are the same item reached two ways (for example through a link or a network share). \"Item\" means a file or a folder. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.cantTellIfMovingOntoItself.message": {
     "description": "Body of the same dialog. Plain text. Explains that the drive (often a network share) gives no way to tell two items apart, so Cmdr stopped the whole move at this item instead of replacing it (for a file) or merging into it (for a folder): if the two were really one item reached by two paths, that would have lost the original. Items moved before this one stay moved. \"Item\" means a file or a folder.",
@@ -3148,16 +3150,22 @@
     },
     "identicalBranches": {
       "windows": "Windows calls a disk a drive in its own word, which can differ from the macOS one in a translation (fr lecteur, disque), so Windows needs its own branch to translate."
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.cantTellIfMovingOntoItself.suggestion": {
-    "description": "Recovery suggestion for the same dialog. Plain text. Three ways forward: delete the existing item at the destination by hand first when the person knows it's a different one, move into a different folder, or keep both (the move's option that gives the moved item a different name)."
+    "description": "Recovery suggestion for the same dialog. Plain text. Three ways forward: delete the existing item at the destination by hand first when the person knows it's a different one, move into a different folder, or keep both (the move's option that gives the moved item a different name).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.cantTellIfArchiveIsASource.title": "This archive might be a file you’re compressing",
   "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {This drive doesn’t say whether the archive {path} is one of the files you’re compressing, reached another way. Replacing it could have erased that file, so Cmdr didn’t start the compress.} other {This drive doesn’t say whether the archive {path} is one of the files you’re compressing, reached another way. Replacing it could have erased that file, so Cmdr didn’t start the compress.}}",
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Give the archive another name, or save it in another folder. If you’re sure it’s a different file, delete it first and compress again.",
   "@errors.write.cantTellIfArchiveIsASource.title": {
-    "description": "Title of the error dialog when the person chose to compress files into an archive (a zip or 7z file) whose name already exists, so the new archive would replace the old one, but the system couldn't say whether that existing archive is one of the very files being compressed, reached another way (for example through a link or a network share). Plain text."
+    "description": "Title of the error dialog when the person chose to compress files into an archive (a zip or 7z file) whose name already exists, so the new archive would replace the old one, but the system couldn't say whether that existing archive is one of the very files being compressed, reached another way (for example through a link or a network share). Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.cantTellIfArchiveIsASource.message": {
     "description": "Body of the same dialog. Plain text. Explains that the drive (often a network share) gives no way to tell two files apart, so Cmdr didn't start the compress: if the existing archive were really one of the selected files, replacing it with the new archive would have erased that file. Nothing was written.",
@@ -3168,10 +3176,14 @@
     },
     "identicalBranches": {
       "windows": "Windows calls a disk a drive in its own word, which can differ from the macOS one in a translation (fr lecteur, disque), so Windows needs its own branch to translate."
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
-    "description": "Recovery suggestion for the same dialog. Plain text. Ways forward: pick a different name for the new archive, save it in a different folder, or, when the person knows the existing archive is a different file, delete it by hand first and compress again."
+    "description": "Recovery suggestion for the same dialog. Plain text. Ways forward: pick a different name for the new archive, save it in a different folder, or, when the person knows the existing archive is a different file, delete it by hand first and compress again.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.mountedVolumeInside.title": "A mounted drive is in the way",
   "errors.write.mountedVolumeInside.message.delete": "A drive or server is mounted at {mountPoint}, and deleting there would erase everything on it. Cmdr stopped before deleting anything.",
