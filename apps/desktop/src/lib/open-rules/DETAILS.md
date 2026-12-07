@@ -15,6 +15,17 @@ Must-knows live in `CLAUDE.md`. The rule model, the store, and the open path are
   frontend gets is `open-rule-set-by-menu`: `rule-set-bridge.ts` turns it into one replaceable toast
   (`OpenRuleSetToastContent`, surface `open-rules-menu-toast`) that says what was saved, or that the usual app is back.
 
+## Rules on a type Enter browses
+
+Two axes decide what happens to a file: browse or launch (Enter follows `behavior.archiveEnter.*`; ⌘↓ always browses, ⇧⏎
+always launches), and which app launches it (a rule's, else the OS default). So a rule on `.zip` while zip is set to
+Browse is real but never reached by Enter. `enter-browses.ts` answers which of a rule's extensions Enter browses inside,
+through the pane's own resolver (`enterActionForFileExtension` in `archive-enter-policy.ts`, fed the `isArchive` rule),
+so the two can't disagree; bundles never count (rules name files). Ask counts as not browsing: the popup's Open uses the
+rule. Where it browses, the menu's rule toast names Open in app's live key (or the command, with no key), and the card's
+row carries `OpenRuleEnterNote.svelte` (live on the Enter settings and the key). Decision: a note on the row, not a
+refusal at save time, since the rule is still what Open in app does (#1778).
+
 ## The extensions field
 
 `parseExtensionsInput` reads what people type the forgiving way: commas, semicolons, and whitespace all separate, and a

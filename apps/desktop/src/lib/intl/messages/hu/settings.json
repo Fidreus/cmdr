@@ -2364,6 +2364,14 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
+  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
   "settings.openRules.editor.newRuleLabel": "Új szabály",
   "@settings.openRules.editor.newRuleLabel": {
     "sourceHash": "99cd24e"

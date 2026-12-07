@@ -2,7 +2,9 @@
     /**
      * The "Opening files" card in `Behavior > Navigation & file ops`: Cmdr's own
      * open-with rules. Each rule says "these extensions open with this app", and Enter,
-     * double-click, and Open follow it whatever the OS would pick.
+     * double-click, Open, and Open in app follow it whatever the OS would pick. Where Enter
+     * browses inside a rule's type instead, the row says so and names Open in app's key
+     * (`OpenRuleEnterNote.svelte`).
      *
      * ❗ **Not a registry setting.** The rules live in the backend's own file
      * (`open-with-rules.json`), which the context menu's "Cmdr rule for .flac files" also
@@ -43,6 +45,7 @@
     import { formatExtensions } from '#lib/open-rules/rule-editor-model.js'
     import { OPEN_RULES_ANCHOR_ID } from '#lib/open-rules/open-rules-settings-link.js'
     import OpenRuleEditor from './OpenRuleEditor.svelte'
+    import OpenRuleEnterNote from './OpenRuleEnterNote.svelte'
 
     interface Props {
         searchQuery: string
@@ -194,6 +197,10 @@
                                             >
                                         </span>
                                     {/if}
+                                    <OpenRuleEnterNote
+                                        extensions={view.rule.extensions}
+                                        appName={view.rule.app.displayName}
+                                    />
                                 </span>
                                 <span class="rule-actions" data-edit-index={index}>
                                     <Button

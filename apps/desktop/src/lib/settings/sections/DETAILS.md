@@ -39,7 +39,9 @@ sections compose).
   `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and warnings" card, not here. Each card
   frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
 - **`OpenRulesCard.svelte`** + **`OpenRuleEditor.svelte`**: the "Opening files" card on that page, Cmdr's own open-with
-  rules, above Text editor. Not registry settings; see § "Open-with rules" below.
+  rules, above Text editor. Not registry settings; see § "Open-with rules" below. **`OpenRuleEnterNote.svelte`**: the
+  line under a rule whose types Enter browses inside, naming Open in app's key (`open-rules/DETAILS.md` § "Rules on a
+  type Enter browses").
 - **`AppChoiceSelect.svelte`** + **`app-choice-options.ts`**: the shell behind both rows that pick an app off this Mac.
   **`TextEditorSelect.svelte`** + **`text-editor-options.ts`**: the "Edit files in" control.
   **`TerminalAppSelect.svelte`** + **`terminal-app-options.ts`**: the "Open terminal here uses" control. See § "Rows

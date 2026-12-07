@@ -2925,9 +2925,9 @@
   "@settings.openRules.card.title": {
     "description": "Heading of the card in Settings > Behavior > Navigation & file ops that lists Cmdr's own \"open with\" rules: for files with these extensions, Enter and double-click open this app. A noun phrase about opening files, not a command. macOS only for now, so the card is absent on other platforms."
   },
-  "settings.openRules.intro": "{platform, select, macos {Pick which app opens some kinds of files when you press Enter or double-click them. Your rules win over the app macOS picks.} windows {Pick which app opens some kinds of files when you press Enter or double-click them. Your rules win over the app Windows picks.} other {Pick which app opens some kinds of files when you press Enter or double-click them. Your rules win over the app your system picks.}}",
+  "settings.openRules.intro": "{platform, select, macos {Pick the app some kinds of files open in. Your rules win over the app macOS picks.} windows {Pick the app some kinds of files open in. Your rules win over the app Windows picks.} other {Pick the app some kinds of files open in. Your rules win over the app your system picks.}}",
   "@settings.openRules.intro": {
-    "description": "Explanation at the top of the \"Opening files\" card (settings.openRules.card.title) in Settings > Behavior > Navigation & file ops. A rule says: files with these extensions open in this app, whatever app the operating system would have picked. \"Enter\" is the key name; keep it as your locale's keyboards label it."
+    "description": "Explanation at the top of the card of Cmdr's own \"open with\" rules (settings.openRules.card.title). A rule says: files with these extensions open in this app (on Enter, double-click, Open, and Open in app), whatever app the operating system would have picked. Where Enter browses inside a type instead, the rule's row says so (settings.openRules.enterBrowses)."
   },
   "settings.openRules.empty": "No rules yet, so every file opens in its usual app.",
   "@settings.openRules.empty": {
@@ -2950,6 +2950,22 @@
     "description": "Warning line under a rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), when the app that rule names can't be found anymore (uninstalled or moved). Files the rule covers don't open until the user picks another app or removes the rule. No final period: it sits under the rule's app name and extensions like a status line.",
     "placeholders": {
       "appName": "the app's name as the rule saved it, for example foobar2000 (do not translate)"
+    }
+  },
+  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "description": "Line under a rule in the card of Cmdr's own \"open with\" rules (settings.openRules.card.title), shown when Enter steps inside some of the rule's file types like a folder (archives such as .zip, set to Browse in the \"What Enter does\" card on the same page), so Enter doesn't reach the rule there. The <openKey></openKey> tag is replaced by a key chip (⇧⏎ by default) for the Open in app command (commands.navOpenInDefaultApp.label); keep the empty tag where the key belongs. \"Browses inside\" as in commands.navBrowseInside.label. \"Enter\" is the key name. When no key runs Open in app, settings.openRules.enterBrowsesWithoutKey shows instead.",
+    "placeholders": {
+      "extensions": "the file extensions Enter browses inside, already joined, for example .zip, .cbz (do not translate)",
+      "appName": "the app the rule names, for example Archiver (do not translate)"
+    }
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "description": "The keyless sibling of settings.openRules.enterBrowses, shown when no key runs the Open in app command (the user removed it), so it names the command instead of a key; keep the two worded alike. \"Open in app\" is the command's name as the command palette shows it (commands.navOpenInDefaultApp.label); use the same name.",
+    "placeholders": {
+      "extensions": "the file extensions Enter browses inside, already joined, for example .zip, .cbz (do not translate)",
+      "appName": "the app the rule names, for example Archiver (do not translate)"
     }
   },
   "settings.openRules.editor.newRuleLabel": "New rule",

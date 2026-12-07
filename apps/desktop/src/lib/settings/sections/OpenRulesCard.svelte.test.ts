@@ -29,6 +29,17 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   ...ipc,
 }))
 
+const enter = vi.hoisted(() => ({ behavior: {} as Record<string, string> }))
+vi.mock('#lib/open-rules/enter-browses.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  liveEnterBehavior: () => enter.behavior,
+}))
+const keys = vi.hoisted(() => ({ hasOpenInAppKey: true }))
+vi.mock('#lib/shortcuts/reactive-shortcuts.svelte.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  commandHasShortcut: (id: string) => (id === 'nav.openInDefaultApp' ? keys.hasOpenInAppKey : true),
+}))
+
 // Hoisted: the card's import graph reads the platform while modules load.
 vi.hoisted(() => {
   vi.stubGlobal('__CMDR_PLATFORM__', 'macos')
@@ -116,6 +127,8 @@ beforeEach(() => {
   clearSearchIndex()
   withCapabilities('openWithRules')
   changed = null
+  enter.behavior = { zip: 'ask', ooxml: 'open' }
+  keys.hasOpenInAppKey = true
   ipc.openRulesList.mockResolvedValue([FLAC_RULE, MP3_RULE])
   ipc.openRulesAppsForExtensions.mockResolvedValue([
     { app: MUSIC, icon: null, isDefault: true },
@@ -174,6 +187,39 @@ describe('the rule list', () => {
     await settle()
 
     expect(rowTexts(target)).toEqual(['Music .mp3', 'VLC .ogg'])
+  })
+
+  // A rule on a type Enter browses never reaches Enter, so the row says what does open it
+  // (#1778): the card's intro alone promised Enter.
+  it('says Enter browses inside a rule’s types where it does, and names Open in app’s key', async () => {
+    enter.behavior = { zip: 'browse', ooxml: 'open' }
+    ipc.openRulesList.mockResolvedValue([view(['zip', 'cbz', '7z'], VLC), MP3_RULE])
+    const target = await mountCard()
+
+    const notes = target.querySelectorAll<HTMLElement>('[data-open-rule-enter-note]')
+    expect(notes).toHaveLength(1)
+    expect(notes[0].textContent.replace(/\s+/g, ' ').trim()).toMatch(
+      /^Enter browses inside \.zip, \.7z files\. Press .+ to open them in VLC\.$/,
+    )
+    expect(notes[0].querySelector('.shortcut-chip, kbd, [data-shortcut-chip]')).not.toBeNull()
+  })
+
+  it('names the command where no key runs Open in app', async () => {
+    enter.behavior = { zip: 'browse' }
+    keys.hasOpenInAppKey = false
+    ipc.openRulesList.mockResolvedValue([view(['zip'], VLC)])
+    const target = await mountCard()
+
+    expect(target.querySelector('[data-open-rule-enter-note]')?.textContent.trim()).toBe(
+      'Enter browses inside .zip files. Use Open in app to open them in VLC.',
+    )
+  })
+
+  it('says nothing more where Enter opens every type the rule names', async () => {
+    ipc.openRulesList.mockResolvedValue([view(['zip'], VLC)])
+    const target = await mountCard()
+
+    expect(target.querySelector('[data-open-rule-enter-note]')).toBeNull()
   })
 
   it('renders nothing where the OS has no rules', async () => {

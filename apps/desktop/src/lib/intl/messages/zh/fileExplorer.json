@@ -363,6 +363,14 @@
   "@fileExplorer.open.ruleSet.message": {
     "sourceHash": "1eb5bbe"
   },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "From now on, Cmdr opens .{extension} files with {appName} when you press {openKey}. Enter still browses inside them.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "3080599"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "From now on, Open in app opens .{extension} files with {appName}. Enter still browses inside them.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
+    "sourceHash": "147b6a6"
+  },
   "fileExplorer.open.ruleSet.stopped": "Cmdr 又会用平常的 App 打开 .{extension} 文件了。",
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"

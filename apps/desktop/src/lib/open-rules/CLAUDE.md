@@ -13,6 +13,7 @@ every check. The card itself is `apps/desktop/src/lib/settings/sections/OpenRule
   **`refusal-message.ts`**: words a typed `OpenRuleRefusal`.
 - **`open-rules-settings-link.ts`**: the card's anchor and the Settings deep link. **`RuleAppMissingToastContent`**: the
   app-is-gone toast's body. **`rule-set-bridge.ts`**: the menu's "Cmdr rule for .ext files" toast.
+  **`enter-browses.ts`**: which of a rule's types Enter browses inside, and Open in app's live key.
 
 ## Must-knows
 
@@ -20,6 +21,8 @@ every check. The card itself is `apps/desktop/src/lib/settings/sections/OpenRule
   new list, and the card renders THAT, never its own guess. ❌ No second validator here.
 - **A rule's app being gone opens NOTHING**, never the default app in its place. The toast's "Open in {OS app}" is the
   only way past a rule, one file at a time.
+- **A rule never reaches Enter on a type Enter browses** (`.zip` set to Browse): only Open in app (⇧⏎) and Open use it.
+  The rule toast and the card's row say so, naming the LIVE key (`enter-browses.ts`), ❌ never a literal ⇧⏎.
 - **Refusals are typed (`kind`), words are ours.** ❌ Never read a message from Rust.
 - **`open-rules-changed` carries the whole list**: Settings follows it, so the context menu's "Cmdr rule for .ext files"
   shows up live.

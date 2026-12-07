@@ -17,7 +17,7 @@
  */
 
 import { hasCapability, type Capability } from '#lib/platform/index.js'
-import { SUPPORTED_ARCHIVE_SUFFIXES } from '../volume/archive-paths'
+import { hasSupportedArchiveExtension, SUPPORTED_ARCHIVE_SUFFIXES } from '../volume/archive-paths'
 
 /** What pressing Enter does on an archive/bundle/document entry. */
 export type EnterAction = 'browse' | 'open' | 'ask'
@@ -200,6 +200,19 @@ export function resolveEnterPolicy(entry: EnterCandidate, behavior: EnterBehavio
   const format = classify(entry)
   if (!format) return null
   return behavior[format.key] ?? format.defaultAction
+}
+
+/**
+ * What Enter does on a FILE whose extension is `extension` (no dot), or `null` when Enter simply
+ * opens that type. For the open-with rules, which name extensions, not entries: a rule on a type
+ * Enter browses applies to Open in app (⇧⏎) and Open, not to Enter. The pane's own resolution, fed
+ * a stand-in name and the backend's `isArchive` rule (`hasSupportedArchiveExtension`), so the two
+ * can't disagree. Never a bundle: those are folders, and a rule names files.
+ */
+export function enterActionForFileExtension(extension: string, behavior: EnterBehaviorByFormat): EnterAction | null {
+  if (extension === '') return null
+  const name = `file.${extension}`
+  return resolveEnterPolicy({ name, isDirectory: false, isArchive: hasSupportedArchiveExtension(name) }, behavior)
 }
 
 /**

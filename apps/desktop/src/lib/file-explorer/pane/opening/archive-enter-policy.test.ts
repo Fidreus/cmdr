@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { withCapabilities } from '#lib/platform/test-platform.js'
 import {
   ARCHIVE_ENTER_FORMATS,
+  enterActionForFileExtension,
   enterBehaviorFromSettings,
   enterFormatOf,
   enterFormatExtensions,
@@ -131,6 +132,25 @@ describe('enterFormatOf', () => {
   it('answers null for an ordinary file or folder', () => {
     expect(enterFormatOf(file('notes.md'))).toBeNull()
     expect(enterFormatOf(dir('Documents'))).toBeNull()
+  })
+})
+
+describe('enterActionForFileExtension', () => {
+  it('answers what Enter does on a file with that extension, as the pane would resolve it', () => {
+    const behavior: EnterBehaviorByFormat = { zip: 'browse', ooxml: 'ask' }
+    expect(enterActionForFileExtension('zip', behavior)).toBe('browse')
+    expect(enterActionForFileExtension('7z', behavior)).toBe('browse')
+    expect(enterActionForFileExtension('cbz', behavior)).toBe('ask')
+    expect(enterActionForFileExtension('CBZ', behavior)).toBe('ask')
+  })
+
+  it('answers null for a type Enter simply opens', () => {
+    expect(enterActionForFileExtension('flac', { zip: 'browse' })).toBeNull()
+    expect(enterActionForFileExtension('', { zip: 'browse' })).toBeNull()
+  })
+
+  it('never reads a rule’s extension as a bundle: a rule names files, and bundles are folders', () => {
+    expect(enterActionForFileExtension('app', { bundle: 'browse' })).toBeNull()
   })
 })
 
