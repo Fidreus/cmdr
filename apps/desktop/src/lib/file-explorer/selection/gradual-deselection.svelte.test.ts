@@ -70,7 +70,7 @@ function pane(snapshot: 'names' | 'all' = 'names') {
 
 function done(operationId: string): void {
   if (!ipc.sourceDone) throw new Error('the listener never registered')
-  ipc.sourceDone({ operationId, sourcePath: '/src/a.txt', outcome: 'done', sourceRemoved: false })
+  ipc.sourceDone({ operationId, sourcePath: '/src/a.txt', outcome: 'done', sourceRemoved: false, skipReason: null })
 }
 
 async function settle(): Promise<void> {

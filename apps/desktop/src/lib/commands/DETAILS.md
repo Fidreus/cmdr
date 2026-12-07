@@ -82,8 +82,9 @@ command id of its own.
 `'Main window/Volume chooser'`, `'Main window/Favorites menu'`, `'Main window/Error screen'`,
 `'Main window/Multi-rename'`, `'Main window/Operation log'`, `'Main window/Ask Cmdr'`, `'Main window/Search dialog'`
 (the Search and Select files dialogs' fixed keys, `sources/search-dialog.ts`; its chain skips `Main window`, like Ask
-Cmdr's), `'About window'`, `'Operation queue window'`, `'Viewer window'`, `'Onboarding'`, `'Command palette'`. Scope is
-documentation-only.
+Cmdr's), `'Main window/Synchronize folders'` (the ⌥⇧F5 dialog's fixed keys, `sources/synchronize-folders.ts`; its chain
+skips `Main window` too), `'About window'`, `'Operation queue window'`, `'Viewer window'`, `'Onboarding'`,
+`'Command palette'`. Scope is documentation-only.
 
 ❗ **A NEW scope is three places**: the `CommandScope` union here, its ancestry chain in `shortcuts/scope-hierarchy.ts`
 (without one, `getActiveScopes` returns `[]` and its commands can never conflict with anything), and a row in
@@ -93,13 +94,13 @@ silently vanishes from the rebinding UI, which its exhaustiveness test catches.
 ## Command registry
 
 The registry data is split by top-level scope into `sources/*.ts` (`app`, `main-window`, `file-list`, `multi-rename`,
-`browsers`, `mcp`, `about-window`, `queue-window`, `viewer-window`, `command-palette`, `search-dialog`), each exporting
-a `CommandSource[]`. `command-registry.ts` concatenates them in authoring order into `commandSources` (order is
-load-bearing: it drives palette listing and shortcut conflict resolution) and holds all the logic. Most commands are
-palette-visible; the rest are `showInPalette: false`: low-level navigation and MCP-only per-pane commands.
-`app.commandPalette` is `showInPalette: false` (opening the palette from inside itself makes no sense).
-`getPaletteCommands(holds?)` is the only filter exported; `commands` (the full array) is exported too, for shortcut
-documentation and Settings panes.
+`synchronize-folders`, `browsers`, `mcp`, `about-window`, `queue-window`, `viewer-window`, `command-palette`,
+`search-dialog`), each exporting a `CommandSource[]`. `command-registry.ts` concatenates them in authoring order into
+`commandSources` (order is load-bearing: it drives palette listing and shortcut conflict resolution) and holds all the
+logic. Most commands are palette-visible; the rest are `showInPalette: false`: low-level navigation and MCP-only
+per-pane commands. `app.commandPalette` is `showInPalette: false` (opening the palette from inside itself makes no
+sense). `getPaletteCommands(holds?)` is the only filter exported; `commands` (the full array) is exported too, for
+shortcut documentation and Settings panes.
 
 **Conditional palette rows.** A source may carry a `paletteCondition` (a `PaletteCondition` member:
 `focusedPaneSharesLinks`, `focusedPaneOnSmbShare` (the focused pane's share's "Show “..”" switch), or

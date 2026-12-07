@@ -552,6 +552,13 @@ different name — the dialog holds a `TransferOperationType`, the queue row and
 snapshot's `WriteOperationType` — so `op-kind.ts` maps both onto `OpKind`, the operation log's vocabulary, with a
 `Record` over each source type so a new operation type is a compile error rather than a silent "worded as a copy".
 
+**A synchronize run (`sync`) has no `OpKind`** (it journals no row of its own; its parts are ordinary copies, trashes,
+and set-asides, `crates/cmdr-operations/DETAILS.md` § "Synchronize"), so `op-kind.ts` maps it to `copy` for the one
+question asked of the run itself, how its progress counts. Its reversal is never asked: `rollbackSupport: 'synchronize'`
+makes `liveRollbackBlock` answer `cantReverse`, and the disabled button's tooltip says Cancel keeps what's done and the
+undoable parts undo from the operation history. The queue row wears `refresh-cw`; the progress dialog titles it
+"Synchronizing" from the same `{type}` selects as the other verbs.
+
 **Two more axes, orthogonal to `variant`: `rest` and `subset`.** An operation that's already PARTLY rolled back offers
 to roll back the rest rather than start a fresh reversal, so the dialog swaps its title
 (`fileOperations.rollbackConfirm.titleRest`, "Roll back the rest?") and its confirming button (`…rollBackRest`, matching

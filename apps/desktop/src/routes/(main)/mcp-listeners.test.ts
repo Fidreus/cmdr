@@ -562,6 +562,36 @@ describe('MCP write dispatches tag initiator: aiClient', () => {
     })
   })
 
+  it('mcp-sync opens Synchronize folders prefilled, with who asked and the round trip', async () => {
+    const dispatch = vi.fn(() => Promise.resolve()) as unknown as CommandDispatch
+    const handlers = await setupWithHandlers(dispatch)
+
+    getHandler(
+      handlers,
+      'mcp-sync',
+    )({
+      payload: {
+        requestId: 'r-1',
+        left: { volumeId: 'root', path: '/tmp/test_left' },
+        right: { volumeId: 'root', path: '/tmp/test_right' },
+        mode: 'mirrorRight',
+        options: { by: 'sizeOnly' },
+        initiator: 'agent',
+        guard: true,
+      },
+    })
+
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith('file.synchronizeFolders', {
+      left: { volumeId: 'root', path: '/tmp/test_left' },
+      right: { volumeId: 'root', path: '/tmp/test_right' },
+      mode: 'mirrorRight',
+      options: { by: 'sizeOnly' },
+      mcpRequestId: 'r-1',
+      initiator: 'agent',
+      guard: true,
+    })
+  })
+
   it('mcp-delete forwards initiator alongside pane', async () => {
     const dispatch = vi.fn(() => Promise.resolve()) as unknown as CommandDispatch
     const handlers = await setupWithHandlers(dispatch)

@@ -38,6 +38,7 @@ import type { OpKind } from '#lib/ipc/bindings.js'
 import { raiseToolRollback, type ToolRollbackFacts } from '#lib/file-operations/tool-rollback.svelte.js'
 import { resolveLocation } from '#lib/file-explorer/navigation/resolve-location.js'
 import { tString } from '#lib/intl/messages.svelte.js'
+import { parseSyncAsk } from '#lib/sync/sync-ask.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { LogOnceGate } from '#lib/logging/log-once.js'
 import type { ExplorerAPI } from './explorer-api'
@@ -221,6 +222,7 @@ const fileCompressCommand: CommandId = 'file.compress'
 const fileNewFolderCommand: CommandId = 'file.newFolder'
 const fileNewFileCommand: CommandId = 'file.newFile'
 const fileDeleteCommand: CommandId = 'file.delete'
+const fileSynchronizeFoldersCommand: CommandId = 'file.synchronizeFolders'
 const fileRenameCommand: CommandId = 'file.rename'
 const dialogConfirmCommand: CommandId = 'dialog.confirm'
 const navBackCommand: CommandId = 'nav.back'
@@ -744,6 +746,13 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
     const permanent = typeof raw.permanent === 'boolean' ? raw.permanent : undefined
     const mcpRequestId = typeof raw.requestId === 'string' ? raw.requestId : undefined
     void dispatch(fileDeleteCommand, { pane, permanent, mcpRequestId, ...parseStartedBy(raw) })
+  })
+
+  // `propose_sync`: Synchronize folders opens on the tool's folders, mode, and options.
+  await listenTauri('mcp-sync', (event) => {
+    const raw = asRecord(event.payload)
+    const mcpRequestId = typeof raw.requestId === 'string' ? raw.requestId : undefined
+    void dispatch(fileSynchronizeFoldersCommand, { ...parseSyncAsk(raw), mcpRequestId, ...parseStartedBy(raw) })
   })
 
   await listenTauri('mcp-rollback-dialog', (event) => {

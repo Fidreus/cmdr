@@ -9,6 +9,7 @@
  */
 import type { CommandDispatchArgs, CommandId } from '#lib/commands/index.js'
 import type { ExplorerAPI } from './explorer-api'
+import type { SyncDialogRequest } from '#lib/sync/sync-trigger.svelte.js'
 
 /**
  * Every road a command comes in by. Each gets its own dispatcher, bound once in `+page.svelte`
@@ -81,6 +82,8 @@ export interface CommandDispatchDialogs {
   showSelectionDialog: (mode: 'add' | 'remove' | null) => void
   /** Opens the Multi-Rename Tool on the focused pane's selection (or the file under the cursor). */
   showMultiRename: () => void
+  /** Opens Synchronize folders on two folders: the panes' own, or a tool's prefill. */
+  showSynchronizeFolders: (request: SyncDialogRequest) => void
   /**
    * Opens the onboarding wizard for re-entry from the `Cmdr > Onboarding…`
    * menu item or the `cmdr.openOnboarding` command palette command. No-op when

@@ -949,6 +949,12 @@ with 8px margin.
 - Rich HTML: `use:tooltip={{ html: dirSizeHtml }}`
 - Overflow-only: `use:tooltip={{ text: fullPath, overflowOnly: true }}`
 
+**Warning tone, for a refusal:** `showTooltipNow(row, { text, tone: 'warning' }, { transient: true })` answers a refused
+key on the thing it targeted, at once, in the warning pill's colors (`--color-warning-bg-solid` fill, `--color-warning`
+hairline, `--color-warning-text`, opaque). It goes on the next key, click, or scroll, and after 8 s. Use it where the
+press, not the state, is the problem; a lasting problem belongs in the surface's status line.
+`apps/desktop/src/lib/ui/DETAILS.md` § Tooltip.
+
 **Shortened text always has one.** Anything that ellipsizes (CSS `text-overflow`, the `useShortenMiddle` action, or a JS
 `slice(…) + '…'`) carries `use:tooltip` with the full string, `overflowOnly: true` so a row that fits stays quiet.
 "Overflowing" counts a piece inside the element that clips its own text, so a label laid out as a row of pieces (an Ask
@@ -1112,7 +1118,9 @@ A key that presses a BUTTON sits inside it, after the label, through `Button`'s 
 (`apps/desktop/src/lib/ui/Button.svelte`): a small `ShortcutChip` in its own slot, centered on the button and never
 wrapping away from the label, hidden from screen readers, with the key on the button's `aria-keyshortcuts` instead. The
 Background / Queue buttons' F2, the "file already exists" prompt's letters, and the Follow button's F all use it;
-`cmdr/key-hint-via-button-prop` rejects a chip placed in a button's content.
+`cmdr/key-hint-via-button-prop` rejects a chip placed in a button's content. A toggle `Chip` takes the same `keyHint`
+(`{ commandId }`), drawn quieter (tertiary text): the Synchronize folders dialog's show filters wear their ⌘1–⌘6 that
+way.
 
 ### Loading states (app)
 

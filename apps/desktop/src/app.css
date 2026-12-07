@@ -367,6 +367,13 @@
   --color-git-portal-text: #0a5d68;
   --color-git-portal-subtle: color-mix(in oklch, var(--color-git-portal), transparent 85%);
 
+  /* === Copy direction ===
+     * Synchronize folders' arrows, as Total Commander colors them: a copy to the right green,
+     * to the left blue (the ≠ glyph takes `--color-error-text`). Text-strength (AA, 4.5:1) on
+     * every surface they sit on: the dialog, a hovered chip, a pressed chip's accent tint. */
+  --color-sync-to-right: #1b6e2a;
+  --color-sync-to-left: #1d4ed8;
+
   /* === Server glyph ===
      * The SMB server row's filled monitor (`network:server-smb`, `#lib/glyph-icons.ts`): its edge
      * in the accent, its screen the same color at reduced opacity. Light mode takes the
@@ -1026,6 +1033,10 @@
     --color-git-portal: #4dd0e1;
     --color-git-portal-text: #80deea;
     --color-git-portal-subtle: color-mix(in oklch, var(--color-git-portal), transparent 85%);
+
+    /* Copy direction (see light mode): lighter, still AA on the pressed chip's accent tint. */
+    --color-sync-to-right: #7cc883;
+    --color-sync-to-left: #7cb4fa;
 
     /* Server glyph (see light mode): the raw accent clears 3:1 on the dark surfaces. */
     --color-server-icon: var(--color-accent);

@@ -47,8 +47,8 @@
     import MaskInput from './MaskInput.svelte'
     import { provideRangeSampleSource } from './range-sample-source'
     import { TOGGLE_COMMANDS, WHOLE_NAME_TOGGLES, optionKeyOf, type ToggleField, type WholeNameField } from './option-keys'
-    import { presetKeyOf, type PresetsControlApi } from './preset-keys'
-    import PresetsControl from './PresetsControl.svelte'
+    import { multiRenamePresetsHost, presetKeyOf, type PresetsControlApi } from './presets-host'
+    import PresetsControl from '#lib/presets/PresetsControl.svelte'
     import FieldHistoryChevron from './FieldHistoryChevron.svelte'
     import PreviewList from './PreviewList.svelte'
     import { MEDIA_HELP, PLACEHOLDER_HELP, placeholderExamples } from './placeholder-help'
@@ -538,7 +538,7 @@
 
     {#snippet footerLeading()}
         <div class="footer-leading">
-            <PresetsControl bind:this={presetsControl} {tool} />
+            <PresetsControl bind:this={presetsControl} host={multiRenamePresetsHost(tool)} />
             <span class="counts type-caption" class:is-unavailable={previewStale} role="status">
                 <Trans
                     key={tool.counts.reading > 0 ? 'multiRename.summaryReading' : 'multiRename.summary'}

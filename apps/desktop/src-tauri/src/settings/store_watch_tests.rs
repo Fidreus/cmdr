@@ -138,6 +138,8 @@ fn every_key_the_backend_reads_fresh_is_watched() {
         "askCmdr.spendPause",
         "ai.reasoningEfforts",
         "aboutThis.aiVerdict",
+        "sync.noTrashTarget",
+        "sync.maxRemovalPercent",
     ] {
         assert_eq!(fresh_key_move(key), Some(FreshKeyMove::ReadAtUse), "{key}");
     }

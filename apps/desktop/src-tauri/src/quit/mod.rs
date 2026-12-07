@@ -163,7 +163,8 @@ pub(crate) fn blocks_quit(snapshot: &OperationSnapshot) -> bool {
         | WriteOperationType::Delete
         | WriteOperationType::Trash
         | WriteOperationType::ArchiveEdit
-        | WriteOperationType::Compress => true,
+        | WriteOperationType::Compress
+        | WriteOperationType::Sync => true,
         // Instant metadata ops (`manager::run_instant`) finish faster than a
         // human could read a dialog about them.
         WriteOperationType::Rename | WriteOperationType::CreateFolder | WriteOperationType::CreateFile => false,

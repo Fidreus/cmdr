@@ -1,0 +1,54 @@
+//! One part of a compound operation, run on a state of its own that obeys the
+//! whole's controls: [`WriteOperationState::child_of`].
+//!
+//! A synchronize run (`sync/`) drives the ordinary copy, delete, trash, and move
+//! drivers, and each kind of work journals as the operation it is: its own row,
+//! its own id, the per-kind undo rules unchanged. A state carries its journal
+//! (through its `OpScope`) and the per-transfer facts the drivers read from it
+//! (the journal volumes, the destination's name rules, the entries placed), so a
+//! part takes a fresh state. What it SHARES with the run is everything a person
+//! or the engine reaches the run through by id: its intent, its pause gate, its
+//! outage wait, the human-wait clock, its target binding, and a cancel that
+//! reaches the part's backends. So a click on the run stops or parks whichever
+//! part is running, at the part's own boundaries.
+
+use std::sync::Arc;
+
+use super::super::conflict_slot::ConflictSlot;
+use super::super::locked_sources_slot::LockedSourcesSlot;
+use super::WriteOperationState;
+
+impl WriteOperationState {
+    /// Hold this operation's clashes to what each landing held at review time
+    /// (`target_binding.rs`). Chained before wrapping the state in an `Arc`.
+    pub(crate) fn with_expected_targets(mut self, targets: Arc<super::super::target_binding::ExpectedTargets>) -> Self {
+        self.expected_targets = Some(targets);
+        self
+    }
+
+    /// A fresh state for one part of `parent`, journaling under its own scope,
+    /// that stops, parks, and waits out an outage with `parent`.
+    ///
+    /// ❗ The part's cancel tokens are CHILDREN of the parent's: a stop on the
+    /// run fires them, and a part's own failure drain (`stop_work_after_failure`)
+    /// stays inside the part, so the run decides what a failed part means. The
+    /// conflict slot is the part's own: a run whose parts can prompt must answer
+    /// through the parent's, and the synchronize run never prompts (Skip or
+    /// Overwrite only).
+    pub(crate) fn child_of(parent: &WriteOperationState) -> Self {
+        let mut child = Self::scoped(parent.progress_interval, Arc::new(parent.scope().sibling()));
+        child.intent = parent.intent.clone();
+        child.human_wait = Arc::clone(&parent.human_wait);
+        child.conflict_slot = ConflictSlot::new(Arc::clone(&parent.human_wait));
+        child.locked_sources = LockedSourcesSlot::new(Arc::clone(&parent.human_wait));
+        child.pause_gate = Arc::clone(&parent.pause_gate);
+        child.outage = Arc::clone(&parent.outage);
+        child.outage_policy = parent.outage_policy;
+        child.cleanup_policy = parent.cleanup_policy;
+        child.backend_cancel = parent.backend_cancel.child_token();
+        child.stop_work = child.backend_cancel.child_token();
+        child.backend_abort = parent.backend_abort.child_token();
+        child.expected_targets = parent.expected_targets.clone();
+        child
+    }
+}

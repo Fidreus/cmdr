@@ -10,8 +10,8 @@ The ⌃M sheet over `crates/cmdr-multi-rename` (the engine and its rules), hoste
   the media read's progress.
 - `results.svelte.ts` Results (⌥⏎): whether a names file is out in the editor; window focus reads it back.
 - `field-history-menu.svelte.ts` the fields' history (↓), one house `Menu`; `FieldHistoryChevron.svelte` its chevron.
-- `PresetsControl.svelte` the Presets button, its house `Menu`, and the name popover. `preset-menu.ts` (rows, name
-  clash) and `preset-keys.ts` (F2 / ⌘S) are pure.
+- `presets-host.ts` the sheet's side of the shared Presets control (`#lib/presets/CLAUDE.md`): its keys, words, and
+  Reset all fields.
 - `spec.ts` the default spec, the preset seeds, `specsEqual`, placeholder insertion; `row-status.ts` a row status →
   glyph, label, reason; `error-text.ts` the error line's words. Pure.
 - `MaskInput.svelte` both mask fields; `[C…]`, range, and `[=…]` tokens get a ▾ marker and an inline editor
@@ -38,7 +38,7 @@ The ⌃M sheet over `crates/cmdr-multi-rename` (the engine and its rules), hoste
   claimed, from a text field too. ❌ No raw key tests. An open Presets menu owns every key (its `onKey` answers F2 and
   ⌘S). ↓ strictly inside a mask token is its editor's, elsewhere the field's history.
 - **F2 is also File > Rename's accelerator**: both roads end in `PresetsControl.pressOpenKey`, one toggle per press
-  (`createKeyRoadEcho`). ❌ Don't call `openMenu` from a key path: the echo would close the menu it opened.
+  (`#lib/presets/CLAUDE.md`).
 - macOS: ⌘⌥ C/A/H/L/O/Q/T/V are app commands', D the Dock's, M macOS's. Elsewhere: `Alt+<letter>`. DETAILS § Layout and
   option keys.
 - **The `*-token.ts` grammars read tokens as `mask.rs` does** (`crates/cmdr-multi-rename/src/*_token_vectors.json`);

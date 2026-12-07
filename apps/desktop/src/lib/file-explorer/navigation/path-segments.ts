@@ -14,6 +14,12 @@ export interface PathSegment {
   gitPortal: boolean
 }
 
+/** A segment `BreadcrumbPath.svelte` draws: `target` is where a click goes (`null`: plain text), `displayPath` its tooltip's path. */
+export interface BreadcrumbPathSegment extends PathSegment {
+  target: string | null
+  displayPath?: string
+}
+
 /**
  * Splits `displayPath` on `/` and walks the segments; the first `.git`
  * encountered (and everything after it) is flagged as git-portal.

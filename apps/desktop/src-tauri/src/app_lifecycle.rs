@@ -102,6 +102,8 @@ pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
         && window.label() == "main"
     {
         stop_background_services();
+        // The Synchronize folders dialog lives in the main window; its sessions go with it.
+        crate::sync::app::app_sync().close_all();
     }
     // Free a viewer session when its window is destroyed. Closing a viewer
     // via the titlebar X never fires the FE `viewer_close` IPC (that only

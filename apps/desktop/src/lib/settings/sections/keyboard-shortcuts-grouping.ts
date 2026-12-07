@@ -49,6 +49,7 @@ const scopeOrder: readonly { scope: CommandScope; titleKey: MessageKey }[] = [
   { scope: 'Main window/Places', titleKey: 'shortcuts.scope.places' },
   { scope: 'Main window/Error screen', titleKey: 'shortcuts.scope.errorScreen' },
   { scope: 'Main window/Multi-rename', titleKey: 'shortcuts.scope.multiRename' },
+  { scope: 'Main window/Synchronize folders', titleKey: 'shortcuts.scope.synchronizeFolders' },
   { scope: 'Main window/Operation log', titleKey: 'shortcuts.scope.operationLog' },
   { scope: 'Main window/Tell me about this', titleKey: 'shortcuts.scope.tellMeAbout' },
   { scope: 'Main window/Ask Cmdr', titleKey: 'shortcuts.scope.askCmdr' },

@@ -91,8 +91,8 @@ holds nothing but the authored entries, so the file that grows per tool is pure 
 
 ## Adding a tool: #871's sync as the worked example
 
-[#871](https://github.com/getcmdr/cmdr/issues/871) (Synchronize folders) wants two tools, `compare_folders` and
-`propose_sync`, and it's the acceptance test for one table.
+[#871](https://github.com/getcmdr/cmdr/issues/871) (Synchronize folders) added two tools, `compare_folders` and
+`propose_sync`, and it's the acceptance test for one table: the reference for what a new tool touches.
 
 **What one entry gives you, with no other edit**: `ToolId` with `KNOWN`, the wire names, and serde; `tools/list` with its
 annotations; the dispatch; `admit`'s answer for every caller and origin, so both callers have it the moment it exists; the
@@ -101,33 +101,54 @@ agent's one line in the prompt, and `tool_details` and `use_tool` reaching it; a
 ```rust
 "compare_folders" => {
     id: CompareFolders,
-    brief: "Compare two folders and count what differs.",
+    brief: "Compare two folder trees by name, size, and date, and count what differs.",
     desc: "...",
     schema: schemas::compare_folders_schema(),
     subject: SubjectSpec::None,
     access: Access::Read,
     load: Load::Deferred,
-    run: app_params compare::execute_compare_folders
+    run: ctx_params compare::execute_compare_folders
 },
 ```
 
 **What every new tool also needs, each failing a test when it's missing:**
 
-1. **The handler and the schema**: a `compare.rs` under `actions/`, over `crates/cmdr-sync`'s pure `classify`, sharing the core with the
-   dialog, with each place as `path` + optional `volumeId` (§ The location contract), and `fit_to_result_budget` on its
-   rows. The schema closes itself, and every property has a `type`.
+1. **The handler and the schema**: `actions/compare.rs` and `actions/sync.rs`, schemas in `schemas/sync.rs`. Each place is
+   `path` + optional `volumeId` (§ The location contract, and its two fields in `agent_path.rs`'s `fields`), rows go through
+   `fit_to_result_budget`, and the schema closes itself with a `type` on every property.
 2. **A rail label**: `doing` and `done` in `ask-cmdr-tool-label-keys.ts` and `messages/en/askCmdr.json`, plus `tried` on a
    write (`every_known_tool_has_an_ask_cmdr_rail_label`). English only: the translator does the rest.
 3. **The class's allowlist**, for anything but `Read` and `AppState`: its `EXPECTED_*_TOOL_NAMES`, having read the handler.
+   Every tool also joins `EXPECTED_TOOL_NAMES` (`tests/tool_registry_tests/mod.rs`).
 4. **The wire fixture**: `UPDATE_SNAPSHOT=1` over `tests/tool_snapshot_tests.rs`, then read the diff.
 
 **Only when the tool does more:**
 
-- A new `mcp-*` event: a parser in `mcp-listeners.ts`, and its name in `capability_tests.rs`'s `FRONTEND_EVENTS`.
+- A new `mcp-*` event (`propose_sync`'s `mcp-sync`): a parser in `mcp-listeners.ts`, its name in `capability_tests.rs`'s
+  `FRONTEND_EVENTS`, and the dialog it opens in that file's `play`. A new soft dialog needs no `dialog` tool arm: `close` is
+  generic over the registered ids (`actions/DETAILS.md`).
 - A richer rail line: `subject: SubjectSpec::Custom` and hand arms in `../agent/line/`, held to the table both ways.
 - `Sensitive`: an `ask:` plan, and an `AskFacts` variant if no existing one says it (§ The human gate).
 - `Load::Core`, because a flow or the prompt names it: the whole schema joins the prefix, so raise the core's test cap and
   re-pin `FIXED_PROMPT_OVERHEAD_TOKENS`. A deferred line costs about 15 tokens, inside that test's slack until many add up.
+
+**What the two do.**
+
+- **`compare_folders`** (`actions/compare.rs`) is `Read`, `Load::Deferred`, and `ctx_params` only for the turn's Stop. It runs
+  `sync::oneshot::compare_once`: the dialog's own walk (`sync::walk::walk_trees`) and `classify`, with no session kept,
+  under a 25 s budget and the caller's cancel. ❌ A walk past the budget answers `comparison: "timedOut"` with no counts, never
+  a partial tally (half a tree's counts would read as a wrong zero); a Stop is `cancelled`. `compareBy` is `dateAndSize` or
+  `sizeOnly`, never bytes. The answer is `left` / `right` (`{ location }`), `toleranceSecs`, `counts` per verdict (a folder both
+  sides hold and agree on isn't an item: its children are), `unreadable { count, paths }` (a folder a side couldn't list; its
+  rows read `unknown`, ❌ never empty), and a page of rows `{ path, verdict, left, right }` (`kind`, `size`, `modified`, each
+  with its spoken twin) with `total` / `returned` / `truncated` / `nextOffset`. `verdicts` picks the rows (default: all but
+  `equal`), `limit` (50, max 500) and `offset` page them, and `fit_to_result_budget` cuts the page. A place that doesn't
+  resolve, isn't connected, or whose folder can't be listed is the location contract's miss (`unknownVolume`, `notFound`,
+  `notAFolder`, …) plus `side`, an `Ok`.
+- **`propose_sync`** (`actions/sync.rs`) places both folders the same way (a miss refuses before anything is emitted), then
+  `open_dialog`: `mcp-sync` with `{ left, right, mode, options }` through `ctx.stamp`, and the wait for the
+  `synchronize-folders` soft dialog. `options` is a partial `CompareOptions` in its wire words (`by`, `subfolders`,
+  `includeHidden`, `filter`) holding only what the caller named. It never starts anything: the dialog's Start does.
 
 **The class follows what the handler does, so `propose_sync` isn't `Propose`.** #871 says "propose, Ask Cmdr only", written
 before this table. "Ask Cmdr only" can't be said anymore: it's reachable by both callers unless `DevOnly`. And a tool that

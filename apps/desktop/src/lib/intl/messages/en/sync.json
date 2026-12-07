@@ -1,0 +1,793 @@
+{
+  "sync.title": "Synchronize folders",
+  "@sync.title": {
+    "description": "Title of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Like Total Commander’s “Synchronize dirs”. Match commands.fileSynchronizeFolders.label without its ellipsis."
+  },
+  "sync.leftFolder": "Left:",
+  "@sync.leftFolder": {
+    "description": "Label in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, at the start of the line that shows the path of the left pane’s folder being compared. One short word and a colon, since the path follows on the same line; use your language’s colon spacing."
+  },
+  "sync.rightFolder": "Right:",
+  "@sync.rightFolder": {
+    "description": "Label in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, at the start of the line that shows the path of the right pane’s folder being compared. One short word and a colon, since the path follows on the same line; use your language’s colon spacing."
+  },
+  "sync.swapSides": "Swap sides",
+  "@sync.swapSides": {
+    "description": "Screen-reader name of the button beside the two folder paths in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and the first line of its tooltip. It swaps which folder is left and which is right, then compares again. A short verb phrase."
+  },
+  "sync.swapSides.tooltip": "Swaps the two folders, so the left one goes right and the right one left, then compares again.",
+  "@sync.swapSides.tooltip": {
+    "description": "Tooltip of the swap button beside the two folder paths in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Says what pressing it does."
+  },
+  "sync.mode.label": "Mode",
+  "@sync.mode.label": {
+    "description": "Label of the segmented control in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match that picks what a run does."
+  },
+  "sync.mode.compareOnly": "Compare only",
+  "@sync.mode.compareOnly": {
+    "description": "Segment in the Mode control of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: only shows the differences, changes nothing."
+  },
+  "sync.mode.bothWays": "Both ways",
+  "@sync.mode.bothWays": {
+    "description": "Segment in the Mode control of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: copies newer and missing files in both directions, never deletes."
+  },
+  "sync.mode.updateRight": "Update →",
+  "@sync.mode.updateRight": {
+    "description": "Segment in the Mode control of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: copies newer and missing files from the left folder to the right one, never deletes. Keep the arrow, pointing to the right."
+  },
+  "sync.mode.mirrorRight": "Mirror →",
+  "@sync.mode.mirrorRight": {
+    "description": "Segment in the Mode control of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: makes the right folder an exact copy of the left one, deleting what the left doesn’t have. Keep the arrow, pointing to the right."
+  },
+  "sync.mode.compareOnly.tooltip": "Shows the differences and changes nothing.",
+  "@sync.mode.compareOnly.tooltip": {
+    "description": "Tooltip of the “Compare only” mode in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.mode.bothWays.tooltip": "Copies newer and missing files both ways. Never deletes.",
+  "@sync.mode.bothWays.tooltip": {
+    "description": "Tooltip of the “Both ways” mode in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.mode.updateRight.tooltip": "Copies newer and missing files from left to right. Never deletes, never changes the left.",
+  "@sync.mode.updateRight.tooltip": {
+    "description": "Tooltip of the “Update →” mode in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.mode.mirrorRight.tooltip": "Makes the right folder an exact copy of the left, deleting what the left doesn’t have.",
+  "@sync.mode.mirrorRight.tooltip": {
+    "description": "Tooltip of the “Mirror →” mode in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.compareBy.label": "Compare by",
+  "@sync.compareBy.label": {
+    "description": "Screen-reader name of the dropdown in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, that picks what makes two files with the same name count as equal. Not shown on screen: the dropdown’s choices each start with “Compare”."
+  },
+  "sync.compareBy.dateAndSize": "Compare date+size",
+  "@sync.compareBy.dateAndSize": {
+    "description": "Choice in the comparison dropdown of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: two files count as equal with the same size and the same modification time (within two seconds). The dropdown has no label, so the choice starts with the verb. Keep it short; the “+” means “and”."
+  },
+  "sync.compareBy.sizeOnly": "Compare size",
+  "@sync.compareBy.sizeOnly": {
+    "description": "Choice in the comparison dropdown of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: two files count as equal with the same size, dates ignored. The dropdown has no label, so the choice starts with the verb. Keep it short."
+  },
+  "sync.compareBy.content": "Compare content",
+  "@sync.compareBy.content": {
+    "description": "Choice in the comparison dropdown of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: reads both files byte by byte. The dropdown has no label, so the choice starts with the verb. Keep it short."
+  },
+  "sync.compareBy.tooltip": "What makes two files with the same name count as equal. Date and size is quick; content reads both files byte by byte, which takes longer.",
+  "@sync.compareBy.tooltip": {
+    "description": "Tooltip of the comparison dropdown in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Its choices are “Compare date+size”, “Compare size”, and “Compare content”."
+  },
+  "sync.subfolders": "Subfolders",
+  "@sync.subfolders": {
+    "description": "Checkbox in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: compare the folders’ subfolders too, not only their own files."
+  },
+  "sync.subfolders.tooltip": "Compares the folders inside the two folders too, all the way down. Off, it compares only the files directly in them.",
+  "@sync.subfolders.tooltip": {
+    "description": "Tooltip of the Subfolders checkbox in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.hiddenFiles": "Hidden files",
+  "@sync.hiddenFiles": {
+    "description": "Checkbox in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: include hidden files and folders in the comparison."
+  },
+  "sync.hiddenFiles.tooltip": "Compares hidden files and folders too. Off, the list and the sync leave them alone.",
+  "@sync.hiddenFiles.tooltip": {
+    "description": "Tooltip of the Hidden files checkbox in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. “The sync” is the run that copies and deletes files."
+  },
+  "sync.filter.label": "Filter",
+  "@sync.filter.label": {
+    "description": "Label of the text field in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, that limits which filenames are compared, with wildcard patterns. A noun: the field holds a filter. Short; it sits beside the field."
+  },
+  "sync.filter.tooltip": "Which names to compare. Separate patterns with commas, and start one with ! to leave those names out. * matches any run of characters, ? any one character. Example: *.jpg, *.png, !*.tmp",
+  "@sync.filter.tooltip": {
+    "description": "Tooltip of the filename filter field in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Keep the characters !, *, ?, and the commas, and the example’s patterns, exactly as they are; translate only the words. Same syntax as the Search dialog’s folder field (queryUi.scope.hint)."
+  },
+  "sync.ignoreHourShift": "Ignore 1-hour shifts",
+  "@sync.ignoreHourShift": {
+    "description": "Checkbox in the “More options” of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Two files whose times are exactly one hour apart count as the same time."
+  },
+  "sync.ignoreHourShift.tooltip": "For drives that store local time (such as FAT memory cards), where a daylight saving change shifts every file by an hour.",
+  "@sync.ignoreHourShift.tooltip": {
+    "description": "Tooltip explaining the “Ignore an exact one-hour difference” checkbox in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.timeOffset": "Right clock offset",
+  "@sync.timeOffset": {
+    "description": "Label of a number field in the “More options” of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, in hours: added to every file time on the right side before comparing, for a camera card or phone whose clock is off."
+  },
+  "sync.timeOffset.unit": "h",
+  "@sync.timeOffset.unit": {
+    "description": "Unit shown after the clock-offset number field in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: hours. Use your language’s short symbol for hours."
+  },
+  "sync.refresh": "Refresh",
+  "@sync.refresh": {
+    "description": "Button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, that reads both folders again and compares them anew. A verb, as in a browser’s Refresh."
+  },
+  "sync.refresh.tooltip": "Reads both folders again and compares them anew, to catch changes made since.",
+  "@sync.refresh.tooltip": {
+    "description": "Tooltip of the Refresh button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match."
+  },
+  "sync.stop": "Stop",
+  "@sync.stop": {
+    "description": "Button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match that stops reading the folders or comparing contents. What was already compared stays."
+  },
+  "sync.walk.side": "{count, plural, one {{countText} item} other {{countText} items}}",
+  "@sync.walk.side": {
+    "description": "How many files and folders one side’s reading has found so far in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Shown inside sync.walk.progress.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.walk.progress": "Reading both folders: {leftCount} on the left, {rightCount} on the right",
+  "@sync.walk.progress": {
+    "description": "Progress line in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match while both folders are read. {leftCount} and {rightCount} are each a sync.walk.side phrase (“1,204 items”).",
+    "placeholders": {
+      "leftCount": "items found on the left, already worded",
+      "rightCount": "items found on the right, already worded"
+    }
+  },
+  "sync.content.progress": "Comparing contents: {settledText} of {totalText} pairs",
+  "@sync.content.progress": {
+    "description": "Progress line in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match while it reads same-named files byte by byte.",
+    "placeholders": {
+      "settledText": "pairs done, formatted",
+      "totalText": "all pairs, formatted"
+    }
+  },
+  "sync.content.compare": "{count, plural, one {Compare {countText} file by content} other {Compare {countText} files by content}}",
+  "@sync.content.compare": {
+    "description": "Button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when comparing by content and some same-sized files haven’t been read yet.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.empty.match": "Both folders match. There’s nothing to synchronize.",
+  "@sync.empty.match": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when every file is the same on both sides."
+  },
+  "sync.empty.filtered": "No rows match the Show buttons above.",
+  "@sync.empty.filtered": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when the Show filter buttons hide every row."
+  },
+  "sync.empty.bothEmpty": "Both folders are empty.",
+  "@sync.empty.bothEmpty": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when neither folder holds anything to compare."
+  },
+  "sync.show.label": "Show",
+  "@sync.show.label": {
+    "description": "Label before the row of filter buttons in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match that show or hide kinds of rows."
+  },
+  "sync.show.leftToRight": "Newer on the left, or only there",
+  "@sync.show.leftToRight": {
+    "description": "Screen-reader name of the → filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. The button shows only the arrow and a count."
+  },
+  "sync.show.equal": "The same on both sides",
+  "@sync.show.equal": {
+    "description": "Screen-reader name of the = filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. The button shows only the sign and a count."
+  },
+  "sync.show.differs": "Different, with no newer side",
+  "@sync.show.differs": {
+    "description": "Screen-reader name of the ≠ filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. The button shows only the sign and a count. Also covers files that couldn’t be compared."
+  },
+  "sync.show.rightToLeft": "Newer on the right, or only there",
+  "@sync.show.rightToLeft": {
+    "description": "Screen-reader name of the ← filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. The button shows only the arrow and a count."
+  },
+  "sync.show.leftToRight.tooltip": "Shows or hides the files that are newer on the left, or only on the left.",
+  "@sync.show.leftToRight.tooltip": {
+    "description": "Tooltip of the → filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Pressing it shows or hides those rows of the list."
+  },
+  "sync.show.equal.tooltip": "Shows or hides the files that are the same on both sides.",
+  "@sync.show.equal.tooltip": {
+    "description": "Tooltip of the = filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Pressing it shows or hides those rows of the list."
+  },
+  "sync.show.differs.tooltip": "Shows or hides the files that differ with neither side newer, and the ones that couldn’t be compared.",
+  "@sync.show.differs.tooltip": {
+    "description": "Tooltip of the ≠ filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Pressing it shows or hides those rows of the list."
+  },
+  "sync.show.rightToLeft.tooltip": "Shows or hides the files that are newer on the right, or only on the right.",
+  "@sync.show.rightToLeft.tooltip": {
+    "description": "Tooltip of the ← filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Pressing it shows or hides those rows of the list."
+  },
+  "sync.show.duplicates": "On both sides",
+  "@sync.show.duplicates": {
+    "description": "Filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. It shows or hides rows present on both sides. Its key and its count (sync.show.count) follow it on the button."
+  },
+  "sync.show.singles": "On one side",
+  "@sync.show.singles": {
+    "description": "Filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. It shows or hides rows present on one side only. Its key and its count (sync.show.count) follow it on the button."
+  },
+  "sync.show.count": "({countText})",
+  "@sync.show.count": {
+    "description": "How many rows a filter button in the Synchronize folders dialog (Option+Shift+F5) covers, after the button's name or arrow and its keyboard shortcut, as in “On one side ⌘6 (19)”. Drawn smaller and fainter, as secondary info. Keep the parentheses unless your language marks an aside differently.",
+    "placeholders": {
+      "countText": "the count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.show.duplicates.tooltip": "Shows or hides the files found in both folders, whether they match or not. Turn it off to see only what one folder lacks.",
+  "@sync.show.duplicates.tooltip": {
+    "description": "Tooltip of the “On both sides” filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match (Total Commander calls these “duplicates”)."
+  },
+  "sync.show.singles.tooltip": "Shows or hides the files found in only one of the two folders. Turn it off to compare only the files both folders have.",
+  "@sync.show.singles.tooltip": {
+    "description": "Tooltip of the “On one side” filter button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match (Total Commander calls these “singles”)."
+  },
+  "sync.column.name": "Name",
+  "@sync.column.name": {
+    "description": "Column header in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match’s list. It appears twice, once per side."
+  },
+  "sync.column.size": "Size",
+  "@sync.column.size": {
+    "description": "Column header in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match’s list. It appears twice, once per side."
+  },
+  "sync.column.modified": "Modified",
+  "@sync.column.modified": {
+    "description": "Column header in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match’s list (the file’s modification date). It appears twice, once per side."
+  },
+  "sync.column.side": "{side, select, left {Left {column}} other {Right {column}}}",
+  "@sync.column.side": {
+    "description": "Screen-reader name of a column header in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match’s list, saying which side it belongs to.",
+    "placeholders": {
+      "column": "the header’s visible word (Name, Size, or Modified), lowercased",
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.column.action": "Action",
+  "@sync.column.action": {
+    "description": "Screen-reader name of the narrow middle column in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match’s list, which shows each row’s arrow (what the run does)."
+  },
+  "sync.list.label": "Files in both folders",
+  "@sync.list.label": {
+    "description": "Screen-reader name of the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match that pairs the two folders’ files row by row."
+  },
+  "sync.action.nothing": "Nothing to do",
+  "@sync.action.nothing": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the run the two sides are equal, or the mode leaves the row alone. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.copyToRight": "Copy to the right",
+  "@sync.action.copyToRight": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the run copies the left file over to the right. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.copyToLeft": "Copy to the left",
+  "@sync.action.copyToLeft": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the run copies the right file over to the left. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.deleteLeft": "Delete on the left",
+  "@sync.action.deleteLeft": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the run deletes the left file. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.deleteRight": "Delete on the right",
+  "@sync.action.deleteRight": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the run deletes the right file. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.skip": "Skip",
+  "@sync.action.skip": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the run leaves the row alone. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.action.undecided": "Not decided",
+  "@sync.action.undecided": {
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the run the comparison can’t tell which way to copy; the person picks a direction or it stays as it is. Read by screen readers and shown as the arrow’s tooltip."
+  },
+  "sync.verdict.leftOnly": "Only on the left",
+  "@sync.verdict.leftOnly": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.rightOnly": "Only on the right",
+  "@sync.verdict.rightOnly": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.equal": "The same",
+  "@sync.verdict.equal": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.leftNewer": "Newer on the left",
+  "@sync.verdict.leftNewer": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.rightNewer": "Newer on the right",
+  "@sync.verdict.rightNewer": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.differs": "Different",
+  "@sync.verdict.differs": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.typeConflict": "A file on one side, a folder on the other",
+  "@sync.verdict.typeConflict": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.unknown": "Couldn’t be compared",
+  "@sync.verdict.unknown": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.verdict.contentPending": "Content not compared yet",
+  "@sync.verdict.contentPending": {
+    "description": "How a row’s two files compare, in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Read by screen readers with each row."
+  },
+  "sync.row.changed": "You changed this",
+  "@sync.row.changed": {
+    "description": "Screen-reader words, and tooltip of a small dot, on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match whose action the person changed from what the comparison planned."
+  },
+  "sync.row.selected": "Selected",
+  "@sync.row.selected": {
+    "description": "Screen-reader word on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match that is part of the selection one action applies to."
+  },
+  "sync.row.holdsUnlisted": "This folder holds items the list doesn’t show, so a sync keeps it",
+  "@sync.row.holdsUnlisted": {
+    "description": "Screen-reader words and tooltip on a folder row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. The folder holds hidden items or system files the comparison leaves out, so a sync never removes the folder."
+  },
+  "sync.refusal.compareOnly": "“Compare only” changes nothing. Pick another mode to copy or delete.",
+  "@sync.refusal.compareOnly": {
+    "description": "Shown for a few seconds as a warning tooltip on the list’s cursor row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action while the mode is “Compare only”, which never copies or deletes anything. The row keeps its action."
+  },
+  "sync.refusal.noEntry": "There’s nothing on the {side, select, left {left} other {right}} to act on.",
+  "@sync.refusal.noEntry": {
+    "description": "Shown for a few seconds as a warning tooltip on the list’s cursor row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the row can’t take. The row keeps its action.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.refusal.unknownEntry": "This row couldn’t be compared, so it can’t be deleted.",
+  "@sync.refusal.unknownEntry": {
+    "description": "Shown for a few seconds as a warning tooltip on the list’s cursor row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the row can’t take. The row keeps its action."
+  },
+  "sync.refusal.notAChoice": "Pick a direction, skip, or delete.",
+  "@sync.refusal.notAChoice": {
+    "description": "Shown for a few seconds as a warning tooltip on the list’s cursor row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person picks an action the row can’t take. The row keeps its action."
+  },
+  "sync.row.changeAction": "Change the action, now: {action}",
+  "@sync.row.changeAction": {
+    "description": "Screen-reader name of the arrow button on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Clicking it moves the row to the next action it can take. {action} is one of the sync.action.* phrases.",
+    "placeholders": {
+      "action": "the row’s action now, already worded"
+    }
+  },
+  "sync.row.clickToChange": "Click to change it",
+  "@sync.row.clickToChange": {
+    "description": "Second line of the tooltip on a row’s arrow in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: clicking the arrow moves the row to the next action it can take. The keyboard shortcut shows beside it."
+  },
+  "sync.row.clickToChoose": "Click to choose a direction",
+  "@sync.row.clickToChoose": {
+    "description": "Last line of the tooltip on a row’s question mark in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the comparison left the row for the person to decide, and clicking the arrow picks the next action. The keyboard shortcut shows beside it."
+  },
+  "sync.undecided.noClearWinner": "The files differ, and neither is clearly the one to keep",
+  "@sync.undecided.noClearWinner": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.rightIsNewer": "The right file is newer, so copying would replace it with an older one",
+  "@sync.undecided.rightIsNewer": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.notComparedYet": "Their contents haven’t been compared yet",
+  "@sync.undecided.notComparedYet": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.detailsMissing": "A date or size is missing, so Cmdr can’t tell which is newer",
+  "@sync.undecided.detailsMissing": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.kindsDiffer": "One side is a file and the other a folder, so Cmdr can’t tell which to keep",
+  "@sync.undecided.kindsDiffer": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.insideKindsDiffer": "The folder above is a file on the other side, so decide that row first",
+  "@sync.undecided.insideKindsDiffer": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.folderNotRead": "A folder here couldn’t be read, so Cmdr can’t see what’s in it",
+  "@sync.undecided.folderNotRead": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.undecided.contentUnreadable": "One of the files couldn’t be read to compare",
+  "@sync.undecided.contentUnreadable": {
+    "description": "Tooltip and screen-reader words on a row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match whose arrow shows a question mark (the comparison left the row for the person to decide), or whose files couldn’t be compared. Says why."
+  },
+  "sync.problem.volumeNotFound": "The {side, select, left {left} other {right}} folder’s drive isn’t connected anymore.",
+  "@sync.problem.volumeNotFound": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when one folder can’t be compared.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.problem.rootUnreadable": "Cmdr can’t read the {side, select, left {left} other {right}} folder. Check that it still exists and that you have access.",
+  "@sync.problem.rootUnreadable": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when one folder can’t be compared.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.problem.invalidPath": "The {side, select, left {left} other {right}} folder isn’t one Cmdr can read.",
+  "@sync.problem.invalidPath": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when one folder can’t be compared.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.problem.tooLarge": "The {side, select, left {left} other {right}} folder holds more than one comparison can take. Pick a smaller folder.",
+  "@sync.problem.tooLarge": {
+    "description": "Shown in place of the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when one folder can’t be compared.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.problem.ended": "This comparison has ended. Compare again to start fresh.",
+  "@sync.problem.ended": {
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.busy": "Still comparing. Wait a moment, or press “Stop” first.",
+  "@sync.problem.busy": {
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.cancelled": "Stopped. Compare again to finish the comparison.",
+  "@sync.problem.cancelled": {
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.setAsideFolder": "Cmdr keeps set-aside files in this folder, so a sync never touches it.",
+  "@sync.problem.setAsideFolder": {
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.nothingToDo": "Nothing to synchronize: every row is the same or skipped.",
+  "@sync.problem.nothingToDo": {
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.couldntStart": "The run couldn’t start. Try again in a moment.",
+  "@sync.problem.couldntStart": {
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.internal": "Something went wrong while comparing. Try comparing again.",
+  "@sync.problem.internal": {
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through."
+  },
+  "sync.problem.staleRows": "The list changed while that was being applied, so Cmdr stopped there. Check the rows and try again.",
+  "@sync.problem.staleRows": {
+    "description": "Shown for a few seconds as a warning tooltip on the list’s cursor row in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: the comparison was redone (an option changed) while a change to several rows was on its way; the rows were reloaded and the rest weren’t changed."
+  },
+  "sync.problem.rootsOverlap": "One folder is inside the other, so there’s nothing to compare. Pick two separate folders.",
+  "@sync.problem.rootsOverlap": {
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: the two folders are the same folder, or one holds the other, so the dialog can’t compare them. Also shown in place of the list."
+  },
+  "sync.problem.reviewChanged": "Something changed since you opened this review. Here’s how it looks now; check it, then start again.",
+  "@sync.problem.reviewChanged": {
+    "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: on Start, a folder’s trash, write access, or a setting changed since the review was shown, so the review shows the new picture instead of starting."
+  },
+  "sync.summary.copies": "{count, plural, one {{countText} to copy} other {{countText} to copy}}",
+  "@sync.summary.copies": {
+    "description": "Part of the summary at the bottom of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: how many files and folders the run copies.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.summary.deletes": "{count, plural, one {{countText} to delete} other {{countText} to delete}}",
+  "@sync.summary.deletes": {
+    "description": "Part of the summary at the bottom of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: how many files and folders the run deletes.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.summary.undecided": "{count, plural, one {{countText} not decided} other {{countText} not decided}}",
+  "@sync.summary.undecided": {
+    "description": "Part of the summary at the bottom of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: how many rows have no direction yet and stay as they are.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.summary.nothing": "Nothing to do",
+  "@sync.summary.nothing": {
+    "description": "The summary at the bottom of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when the run would change nothing."
+  },
+  "sync.cancel": "Cancel",
+  "@sync.cancel": {
+    "description": "Button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match that closes it without changing anything."
+  },
+  "sync.review": "Synchronize…",
+  "@sync.review": {
+    "description": "Primary button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match that goes to the review step, which lists every change before anything runs. The ellipsis says more follows."
+  },
+  "sync.review.compareOnlyTip": "“Compare only” changes nothing. Pick a mode that copies to synchronize.",
+  "@sync.review.compareOnlyTip": {
+    "description": "Tooltip of the disabled “Synchronize…” button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match while the mode is “Compare only”."
+  },
+  "sync.back": "Back",
+  "@sync.back": {
+    "description": "Button on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match that returns to the list of files."
+  },
+  "sync.start": "Start",
+  "@sync.start": {
+    "description": "Primary button on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: starts the run that copies and deletes the files listed."
+  },
+  "sync.start.blockedTip": "Sort out what’s listed above first.",
+  "@sync.start.blockedTip": {
+    "description": "Tooltip of the disabled Start button on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match while something stops the run."
+  },
+  "sync.review.intro": "Nothing changes until you press Start.",
+  "@sync.review.intro": {
+    "description": "First line of the review step in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, which lists what the run will do."
+  },
+  "sync.review.olderOverwritesNewer": "Older files replace newer ones",
+  "@sync.review.olderOverwritesNewer": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: copies that overwrite a NEWER file on the other side. Listed first, as a caution."
+  },
+  "sync.review.overwrites": "Replace files on the other side",
+  "@sync.review.overwrites": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: copies that overwrite an older or different file on the other side."
+  },
+  "sync.review.copiesToRight": "Copy to the right",
+  "@sync.review.copiesToRight": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: copies to the right folder where it has nothing."
+  },
+  "sync.review.copiesToLeft": "Copy to the left",
+  "@sync.review.copiesToLeft": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: copies to the left folder where it has nothing."
+  },
+  "sync.review.trash": "{platform, select, windows {Move to the Recycle Bin on the {side, select, left {left} other {right}}} other {Move to the Trash on the {side, select, left {left} other {right}}}}",
+  "@sync.review.trash": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: deletes on one side that go to the Trash, where they can be put back.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.review.setAside": "Set aside on the {side, select, left {left} other {right}}",
+  "@sync.review.setAside": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: deletes on a side with no Trash, kept in a dated folder there instead (a setting chooses this).",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.review.setAsideNote": "They go into a .cmdr-sync folder there, so you can still get them back.",
+  "@sync.review.setAsideNote": {
+    "description": "Note under the “Set aside” group on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Keep “.cmdr-sync” exactly as it is: it’s a folder name."
+  },
+  "sync.review.permanent": "Delete for good on the {side, select, left {left} other {right}}",
+  "@sync.review.permanent": {
+    "description": "Group title on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: deletes on a side that has no Trash, which can’t be undone.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} item will be deleted. That folder has no Recycle Bin, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Recycle Bin, so they can’t be brought back.}}} other {{count, plural, one {{countText} item will be deleted. That folder has no Trash, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Trash, so they can’t be brought back.}}}}",
+  "@sync.review.permanentNote": {
+    "description": "Note under the “Delete for good” group on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.review.undecided": "{count, plural, one {{countText} row has no direction and stays as it is.} other {{countText} rows have no direction and stay as they are.}}",
+  "@sync.review.undecided": {
+    "description": "Line on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: rows the comparison couldn’t decide on, which the run leaves alone.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.review.files": "{count, plural, one {{countText} file} other {{countText} files}}",
+  "@sync.review.files": {
+    "description": "Count in a group on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.review.folders": "{count, plural, one {{countText} folder} other {{countText} folders}}",
+  "@sync.review.folders": {
+    "description": "Count in a group on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.review.nothing": "Nothing to synchronize: every row is the same or skipped.",
+  "@sync.review.nothing": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match when the run would change nothing."
+  },
+  "sync.guard.tooManyRemovals": "This would delete {removingText} of the {totalText} compared items on the {side, select, left {left} other {right}}, more than the {limitText} % limit. Change the plan, or raise the limit in Settings.",
+  "@sync.guard.tooManyRemovals": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "removingText": "items deleted, formatted",
+      "totalText": "the items on that side the comparison covered (after the Files filter and hidden files), formatted",
+      "limitText": "the limit, a whole number",
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.guard.emptySideWouldMirror": "The {side, select, left {left} other {right}} folder is empty, so mirroring it would delete everything on the other side. Check that the right drive is connected.",
+  "@sync.guard.emptySideWouldMirror": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.guard.readOnlyTarget": "The {side, select, left {left} other {right}} folder can’t be written to, and this plan changes it.",
+  "@sync.guard.readOnlyTarget": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.guard.rootInsideRoute": "The {side, select, left {left} other {right}} folder is inside {route, select, archive {an archive} git {a Git repository’s history} other {a restic backup}}, which a sync never writes to.",
+  "@sync.guard.rootInsideRoute": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "route": "what holds the folder (selects the words)",
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.guard.rootsOverlap": "One folder is inside the other, so a sync would work on its own changes.",
+  "@sync.guard.rootsOverlap": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change."
+  },
+  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} row asks for something this mode never does. Compare again to start over.} other {{countText} rows ask for something this mode never does. Compare again to start over.}}",
+  "@sync.guard.actionOutsideMode": {
+    "description": "Shown on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, in place of starting: something stops the run. Start stays disabled until the plan or the options change.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.warning.s3DatesAreUploadTimes": "The {side, select, left {left} other {right}} side’s dates are upload times, so comparing by date can mislead. Size only is safer there.",
+  "@sync.warning.s3DatesAreUploadTimes": {
+    "description": "A caution on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match for a cloud storage (S3) folder. It doesn’t stop the run.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.warning.unreadableFolders": "{count, plural, one {{countText} folder couldn’t be read, so its files are left alone.} other {{countText} folders couldn’t be read, so their files are left alone.}}",
+  "@sync.warning.unreadableFolders": {
+    "description": "A caution on the review step of the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. It doesn’t stop the run.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.deviation.removes": "{count, plural, one {Your changes delete {countText} item, and {mode} on its own never deletes.} other {Your changes delete {countText} items, and {mode} on its own never deletes.}}",
+  "@sync.deviation.removes": {
+    "description": "A caution in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Shown in the tooltip of the active mode’s button (beside a warning sign) and on the review step, when the person’s own row changes make the run delete items in a mode that normally never deletes (Both ways, Update →). A replaced item counts as deleted. It doesn’t stop the run. {mode} is a mode’s name, like “Update →”.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)",
+      "mode": "the mode’s name, already worded (e.g. Update →)"
+    }
+  },
+  "sync.deviation.copiesToLeft": "{count, plural, one {Your changes copy {countText} item to the left, so the left side changes too.} other {Your changes copy {countText} items to the left, so the left side changes too.}}",
+  "@sync.deviation.copiesToLeft": {
+    "description": "A caution in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Shown in the tooltip of the Update → mode’s button (beside a warning sign) and on the review step, when the person’s own row changes copy items from the right folder to the left one, which Update → normally never does. It doesn’t stop the run.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.deviation.unmirrored": "{count, plural, one {Because of your change to {countText} item, the right side won’t be an exact copy of the left.} other {Because of your changes to {countText} items, the right side won’t be an exact copy of the left.}}",
+  "@sync.deviation.unmirrored": {
+    "description": "A caution in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. Shown in the tooltip of the Mirror → mode’s button (beside a warning sign) and on the review step, when the person changed rows (skipped, reversed, or deleted something) so the mirror no longer makes the right folder match the left exactly. It doesn’t stop the run.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.started.leftOut": "{count, plural, one {{countText} file changed since the comparison, so it’s left out of the run.} other {{countText} files changed since the comparison, so they’re left out of the run.}}",
+  "@sync.started.leftOut": {
+    "description": "Toast after Start in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: files that changed after the person reviewed them aren’t copied.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.started.heldBack": "{count, plural, one {{countText} file can’t go where a folder you kept is in the way, so it’s left out.} other {{countText} files can’t go where a folder you kept is in the way, so they’re left out.}}",
+  "@sync.started.heldBack": {
+    "description": "Toast after Start in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: files that would land on a folder the person chose to keep.",
+    "placeholders": {
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.noFolderInPane": "The {side, select, left {left} other {right}} pane isn’t showing a folder, so there’s nothing to synchronize.",
+  "@sync.noFolderInPane": {
+    "description": "Toast when the person presses Synchronize folders (Option+Shift+F5) while one pane shows the servers list or search results instead of a folder. The dialog doesn’t open.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.view.noFile": "There’s no file on the {side, select, left {left} other {right}} to view.",
+  "@sync.view.noFile": {
+    "description": "Shown in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person presses View (F3) on a row that has no file on that side.",
+    "placeholders": {
+      "side": "which folder: left or right (selects the word)"
+    }
+  },
+  "sync.announce.actionSet": "{count, plural, one {Row set to: {action}} other {{countText} rows set to: {action}}}",
+  "@sync.announce.actionSet": {
+    "description": "Read aloud in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match after the person changes what the run does for one or more rows. {action} is one of the sync.action.* phrases.",
+    "placeholders": {
+      "action": "the new action, already worded",
+      "countText": "the same count, formatted (e.g. 1,204)"
+    }
+  },
+  "sync.presets.title": "Presets",
+  "@sync.presets.title": {
+    "description": "Label of the button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, that opens the menu of presets (F2), and the accessible name of that menu. A preset is a saved pair of folders with the dialog's options. Same word as the Multi-rename tool's Presets button (multiRename.presets.title). Followed by a down arrow and, when one is loaded, the preset's name."
+  },
+  "sync.presets.edited": "{preset} (edited)",
+  "@sync.presets.edited": {
+    "description": "Shown on the Presets button of the Synchronize folders dialog (Option+Shift+F5) after the loaded preset's name once the person changed a folder or an option, so the dialog no longer matches the preset. Same wording as multiRename.presets.edited.",
+    "placeholders": {
+      "preset": "the loaded preset's name"
+    }
+  },
+  "sync.presets.tooltip": "Load, save, and manage presets",
+  "@sync.presets.tooltip": {
+    "description": "Tooltip of the Presets button in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match. The keyboard shortcut (F2) is shown beside it. Same wording as multiRename.presets.tooltip."
+  },
+  "sync.presets.saved": "Your presets",
+  "@sync.presets.saved": {
+    "description": "Section heading at the top of the Presets menu of the Synchronize folders dialog (Option+Shift+F5), above the person's saved presets, numbered 1–9 by position."
+  },
+  "sync.presets.saveAs": "Save as preset…",
+  "@sync.presets.saveAs": {
+    "description": "Row in the Presets menu of the Synchronize folders dialog (Option+Shift+F5) that asks for a name and saves the two folders and the dialog's options as a new preset. The ellipsis means it asks for more before acting."
+  },
+  "sync.presets.rename": "Rename…",
+  "@sync.presets.rename": {
+    "description": "Item in a saved preset's submenu in the Synchronize folders dialog (Option+Shift+F5) that asks for a new name for that preset. Renames the preset only, never files."
+  },
+  "sync.presets.update": "Update with current settings",
+  "@sync.presets.update": {
+    "description": "Item in a saved preset's submenu in the Synchronize folders dialog (Option+Shift+F5) that overwrites that preset with the dialog's current folders and options. Greyed out when the preset already matches them. Same wording as multiRename.presets.update."
+  },
+  "sync.presets.moveUp": "Move up",
+  "@sync.presets.moveUp": {
+    "description": "Item in a preset's submenu in the Synchronize folders dialog (Option+Shift+F5) that moves that preset one place up the list, so it swaps numbers (the 1–9 keys) with the one above. Greyed out on the top preset."
+  },
+  "sync.presets.moveDown": "Move down",
+  "@sync.presets.moveDown": {
+    "description": "Item in a preset's submenu in the Synchronize folders dialog (Option+Shift+F5) that moves that preset one place down the list, so it swaps numbers (the 1–9 keys) with the one below. Greyed out on the bottom preset."
+  },
+  "sync.presets.delete": "Delete",
+  "@sync.presets.delete": {
+    "description": "Item in a saved preset's submenu in the Synchronize folders dialog (Option+Shift+F5) that deletes that preset. Only the preset goes; no files are touched."
+  },
+  "sync.presets.name": "Preset name",
+  "@sync.presets.name": {
+    "description": "Label of the name field in the small popup that saves the Synchronize folders dialog's (Option+Shift+F5) folders and options as a preset (Cmd+S) or renames a saved one."
+  },
+  "sync.presets.saveTitle": "Save preset",
+  "@sync.presets.saveTitle": {
+    "description": "Accessible name of the small popup in the Synchronize folders dialog (Option+Shift+F5) that asks for a name to save the two folders and the options as a preset (opened with Cmd+S or Save as preset…).",
+    "visibility": "screenReader"
+  },
+  "sync.presets.renameTitle": "Rename preset",
+  "@sync.presets.renameTitle": {
+    "description": "Accessible name of the small popup in the Synchronize folders dialog (Option+Shift+F5) that asks for a new name for a saved preset.",
+    "visibility": "screenReader"
+  },
+  "sync.presets.save": "Save",
+  "@sync.presets.save": {
+    "description": "Button in the save-preset popup of the Synchronize folders dialog (Option+Shift+F5) that saves the two folders and the options under the typed name."
+  },
+  "sync.presets.renameConfirm": "Rename",
+  "@sync.presets.renameConfirm": {
+    "description": "Button in the rename-preset popup of the Synchronize folders dialog (Option+Shift+F5) that gives the preset the typed name. Renames the preset only, never files."
+  },
+  "sync.presets.replace": "Replace",
+  "@sync.presets.replace": {
+    "description": "Button in the preset-name popup of the Synchronize folders dialog (Option+Shift+F5), shown once the person was told another preset already has the typed name. Replaces that preset."
+  },
+  "sync.presets.clash": "There’s already a preset called “{preset}”. Replace it?",
+  "@sync.presets.clash": {
+    "description": "Shown in the preset-name popup of the Synchronize folders dialog (Option+Shift+F5) when the typed name belongs to another saved preset. Pressing Enter again or the Replace button replaces that preset. Same wording as multiRename.presets.clash.",
+    "placeholders": {
+      "preset": "the other preset's name"
+    }
+  },
+  "sync.presets.listFull": "You have {max, plural, one {# preset} other {# presets}}, the most Cmdr keeps. Delete one to save this.",
+  "@sync.presets.listFull": {
+    "description": "Shown in the save-preset popup of the Synchronize folders dialog (Option+Shift+F5) when the person tries to save a new preset but the list is already at its limit. Nothing was saved; the popup stays open. Deleting a preset (from its submenu in the Presets menu) makes room. Same wording as multiRename.presets.listFull.",
+    "placeholders": {
+      "max": "the limit, 200"
+    }
+  }
+}

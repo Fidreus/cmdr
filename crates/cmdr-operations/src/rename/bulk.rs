@@ -849,6 +849,7 @@ fn emit_bulk_rename_progress(
                 // to the old path any more.
                 source_removed: true,
                 outcome: SourceItemOutcome::Done,
+                skip_reason: None,
             });
         }
     }

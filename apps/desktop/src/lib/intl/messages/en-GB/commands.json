@@ -23,9 +23,17 @@
   "@commands.navForward.label": {
     "sourceHash": "8121136"
   },
+  "commands.fileSynchronizeFolders.label": "Synchronise folders…",
+  "@commands.fileSynchronizeFolders.label": {
+    "sourceHash": "6afcd31"
+  },
   "commands.viewerGoForward.label": "Go forwards to the next document",
   "@commands.viewerGoForward.label": {
     "sourceHash": "a07317a"
+  },
+  "commands.synchronizeFoldersStart.label": "Start synchronising",
+  "@commands.synchronizeFoldersStart.label": {
+    "sourceHash": "683e3b6"
   },
   "commands.fileGoToTrash.label": "{platform, select, windows {Go to Recycle Bin} other {Go to the Bin}}",
   "@commands.fileGoToTrash.label": {

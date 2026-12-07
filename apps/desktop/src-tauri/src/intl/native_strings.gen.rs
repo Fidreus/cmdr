@@ -530,6 +530,7 @@ pub(crate) const NATIVE_STRINGS: &[LocaleStrings] = &[
             ("menu.file.quit", PerOs { macos: "Quit Cmdr", windows: "Exit Cmdr", linux_gnome: "Quit Cmdr", linux_kde: "Quit Cmdr", other: "Quit Cmdr" }),
             ("menu.file.rename", All("Rename")),
             ("menu.file.showInFileManager", PerOs { macos: "Show in Finder", windows: "Show in File Explorer", linux_gnome: "Show in Files", linux_kde: "Show in Dolphin", other: "Show in file manager" }),
+            ("menu.file.synchronizeFolders", All("Synchronize folders…")),
             ("menu.file.tellMeAbout", All("Tell me about this")),
             ("menu.file.view", All("View")),
             ("menu.go.addToFavorites", All("Add to favorites")),

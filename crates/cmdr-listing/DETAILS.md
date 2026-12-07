@@ -278,14 +278,18 @@ copies (`newerAndMissing`, TC's default), nothing more (`missing`), or both copi
   stable shown scratch and stable owned hidden temps are valid settled states. The frontend also requires its applied
   revisions to match; a queued event is safe because its revision was already committed. See § "Diff event coalescing"
   for publication and guarded consumption.
-- **Names match as the Mac does**: the exact spelling first, else a name that folds to the same key
-  (`cmdr_fs::name_fold`, case and Unicode form). A folded match counts only when the key is unique on BOTH sides, so the
-  two directions always agree: `Report` and `report` (a case-sensitive volume) against `REPORT` pair nothing.
+- **Pairs and compares through Synchronize folders' rules** (`cmdr_sync::classify`'s `pair_names` and `compare_files`;
+  the rules and their why: `crates/cmdr-sync/DETAILS.md` § "Classification"), so ⇧F2 and a sync always agree.
+  `rows_to_mark` maps each mode onto them: `newerAndMissing` compares by date and size and marks the newer copy,
+  `sizeAndMissing` compares by size and marks both copies of a `differs` pair, `missing` compares nothing. Files only,
+  one level, every non-folder compared as a file (a symlink included). `compare_test.rs` is the oracle that pins ⇧F2's
+  marks.
 - **Runs off the IPC thread with a 10 s deadline** (`blocking_typed_result_with_timeout`), answering a typed
   `CompareDirectoriesError` (`gone` / `timedOut` / `internal`).
-- **Two seconds apart is the same time** (`SAME_TIME_TOLERANCE_SECS`): FAT and many shares store time in 2 s steps. An
-  unknown time or size never marks a copy; only a difference we can see does.
-- No content comparison: like TC's ⇧F2, it reads metadata only. Byte comparison belongs to Synchronize directories.
+- **Two seconds apart is the same time** (`cmdr-sync`'s default tolerance): FAT and many shares store time in 2 s steps.
+  An unknown time or size never marks a copy; only a difference we can see does.
+- No content comparison: like TC's ⇧F2, it reads metadata only. Byte comparison belongs to Synchronize folders
+  (`crates/cmdr-sync/CLAUDE.md`).
 
 ## Quick filter (name_filter.rs, quick_filter.rs)
 

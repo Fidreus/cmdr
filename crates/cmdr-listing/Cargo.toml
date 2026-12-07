@@ -56,6 +56,10 @@ cmdr-collation = { path = "../cmdr-collation" }
 # re-exported at the root. Its own crate so the menu bar names a sort without
 # linking this engine.
 cmdr-sort = { path = "../cmdr-sort" }
+# Synchronize folders' vocabulary and pure comparison rules, which ⇧F2 (`compare.rs`)
+# shares: the same-time tolerance today, the whole classification next. Its pure
+# half is wasm-clean, so the browser demo still builds.
+cmdr-sync = { path = "../cmdr-sync" }
 # The stall watch polls every read of a volume at once (`FuturesUnordered`).
 futures-util = "0.3"
 # Fuzzy matcher for the in-directory "type to jump" feature (`fuzzy_jump.rs`).

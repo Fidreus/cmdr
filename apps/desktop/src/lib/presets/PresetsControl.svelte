@@ -1,10 +1,10 @@
-<script lang="ts">
+<script lang="ts" generics="P extends PresetLike">
     /**
-     * The Multi-rename sheet's presets: one button (F2) that opens the Presets menu
-     * (the presets numbered 1–9 by position, Reset all fields, Save as preset…, and a
-     * Rename / Update / Move up / Move down / Delete submenu per preset), plus the name popover that
-     * ⌘S and Rename… open. The sheet owns the keys and calls `pressOpenKey` / `openSave`;
-     * everything else lives here.
+     * The Presets control every dialog with presets shares (Multi-rename, Synchronize folders):
+     * one button (F2) that opens the Presets menu (the presets numbered 1–9 by place, a Rename /
+     * Update / Move up / Move down / Delete submenu per preset, the host's own rows, and Save as
+     * preset…), plus the name popover that ⌘S and Rename… open. The host owns the keys and calls
+     * `pressOpenKey` / `openSave`; it supplies its list and calls through `host` (`presets-host.ts`).
      */
     import { onDestroy, onMount } from 'svelte'
     import Button from '#lib/ui/Button.svelte'
@@ -19,55 +19,61 @@
     import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getAppLogger } from '#lib/logging/logger.js'
-    import type { MultiRenameState } from './multi-rename-state.svelte'
     import { createKeyRoadEcho, presetKeyOf, type KeyRoad } from './preset-keys'
-    import { presetMenuSections, presetNameClash, type PresetAction, type PresetNameMode } from './preset-menu'
-    import { asPresetSaveRefusal, type PresetSaveRefusal } from './preset-save-refusal'
+    import {
+        presetMenuSections,
+        presetNameClash,
+        type PresetAction,
+        type PresetLike,
+        type PresetNameMode,
+    } from './preset-menu'
+    import type { PresetSaveRefusal, PresetsHost } from './presets-host'
 
     interface Props {
-        tool: MultiRenameState
+        host: PresetsHost<P>
     }
 
-    const { tool }: Props = $props()
+    const { host }: Props = $props()
 
-    const log = getAppLogger('multiRename')
+    const log = $derived(getAppLogger(host.logFeature))
+    const m = $derived(host.messages)
 
     let wrapperEl = $state<HTMLSpanElement>()
     // The house `Button` doesn't hand out its element, so the menu and the popover find it.
     let buttonEl = $state<HTMLButtonElement>()
     let nameInput = $state<HTMLInputElement>()
 
-    let nameMode = $state<PresetNameMode | null>(null)
+    /** What the popover names: a new preset (`save`), or the preset with this id. */
+    let naming = $state<PresetNameMode | null>(null)
     let name = $state('')
     /** The preset Enter would replace, once the user was told; editing the name forgets it. */
     let confirmedClash = $state<string | null>(null)
     /** Why the last save didn't land (the list is full); the popover stays open and says so. Editing the name forgets it. */
-    let saveRefusal = $state<PresetSaveRefusal | null>(null)
+    let refusal = $state<PresetSaveRefusal | null>(null)
 
-    const openShortcut = $derived(shortcutAsText('multiRename.openPresets', 'tooltip'))
+    const openShortcut = $derived(shortcutAsText(host.commands.open, 'tooltip'))
+    const loadedName = $derived(host.presets.find((p) => p.id === host.loadedId)?.name ?? null)
+    const clash = $derived(naming ? presetNameClash(naming, name, host.presetNamed) : undefined)
+    const askingToReplace = $derived(clash !== undefined && confirmedClash === clash.id)
 
     // F2 can arrive twice for one press: the keydown, and File > Rename's accelerator.
     const isEcho = createKeyRoadEcho()
 
-    const loadedName = $derived(tool.presets.find((p) => p.id === tool.loadedId)?.name ?? null)
-
-    const clash = $derived(nameMode ? presetNameClash(nameMode, name, tool.presetNamed) : undefined)
-
     const menu = createMenu<PresetAction>({
         getSections: () =>
             presetMenuSections({
-                saved: tool.presets,
-                loadedId: tool.loadedId,
-                current: tool.spec,
+                saved: host.presets,
+                loadedId: host.loadedId,
+                matches: (preset) => host.matches(preset),
+                extras: (host.extraRows ?? []).map((row) => ({ id: row.id, label: tString(row.label) })),
                 labels: {
-                    saved: tString('multiRename.presets.saved'),
-                    reset: tString('multiRename.presets.reset'),
-                    saveAs: tString('multiRename.presets.saveAs'),
-                    rename: tString('multiRename.presets.rename'),
-                    update: tString('multiRename.presets.update'),
-                    moveUp: tString('multiRename.presets.moveUp'),
-                    moveDown: tString('multiRename.presets.moveDown'),
-                    delete: tString('multiRename.presets.delete'),
+                    saved: tString(m.saved),
+                    saveAs: tString(m.saveAs),
+                    rename: tString(m.rename),
+                    update: tString(m.update),
+                    moveUp: tString(m.moveUp),
+                    moveDown: tString(m.moveDown),
+                    delete: tString(m.delete),
                 },
             }),
         onSelect: (item: MenuItem<PresetAction>) => {
@@ -75,8 +81,8 @@
         },
         onKey: (event: KeyboardEvent) => {
             // F2 again closes the menu (unless it's the echo of the F2 that opened it), and ⌘S
-            // goes straight to saving, as it does anywhere in the sheet.
-            const key = presetKeyOf(event)
+            // goes straight to saving, as it does anywhere in the dialog.
+            const key = presetKeyOf(event, host.commands)
             if (key === 'openMenu') {
                 pressOpenKey('keyboard')
                 return true
@@ -104,60 +110,59 @@
     function act(action: PresetAction): void {
         switch (action.kind) {
             case 'load':
-                tool.loadPreset(action.id)
+                void run('load', () => host.load(action.id))
                 return
-            case 'reset':
-                tool.resetFields()
+            case 'extra':
+                host.extraRows?.find((row) => row.id === action.id)?.run()
                 return
             case 'saveAs':
                 openSave()
                 return
             case 'rename':
-                openName({ kind: 'rename', id: action.id }, tool.presets.find((p) => p.id === action.id)?.name ?? '')
+                openName({ kind: 'rename', id: action.id }, host.presets.find((p) => p.id === action.id)?.name ?? '')
                 return
             case 'update':
-                void run('update', () => tool.updatePreset(action.id))
+                void run('update', () => host.update(action.id))
                 return
             case 'move':
-                void run('move', () => tool.movePreset({ id: action.id, direction: action.direction }))
+                void run('move', () => host.move({ id: action.id, direction: action.direction }))
                 return
             case 'delete':
-                void run('delete', () => tool.deletePreset(action.id))
+                void run('delete', () => host.delete(action.id))
                 return
         }
     }
 
-    async function run(what: string, change: () => Promise<void>): Promise<void> {
+    async function run(what: string, change: () => void | Promise<void>): Promise<void> {
         try {
             await change()
         } catch (e) {
-            log.warn("couldn't {what} a multi-rename preset: {reason}", { what, reason: e })
+            log.warn("couldn't {what} a preset: {reason}", { what, reason: e })
         }
     }
 
     /** Opens or closes the Presets menu under its button (a click). */
-    function openMenu(): void {
-        if (nameMode !== null || !buttonEl) return
+    function toggleMenu(): void {
+        if (naming !== null || !buttonEl) return
         menu.toggleUnder(buttonEl)
     }
 
-    /** F2, from the sheet's keydown or File > Rename's accelerator: toggles the menu, once per press. */
+    /** F2, from the dialog's keydown or File > Rename's accelerator: toggles the menu, once per press. */
     export function pressOpenKey(road: KeyRoad): void {
-        if (isEcho(road)) return
-        openMenu()
+        if (!isEcho(road)) toggleMenu()
     }
 
-    /** Opens the name popover to save the fields (⌘S), prefilled with the loaded preset's name. */
+    /** ⌘S: the name popover, prefilled with the loaded preset's name. */
     export function openSave(): void {
         openName({ kind: 'save' }, loadedName ?? '')
     }
 
     function openName(mode: PresetNameMode, prefill: string): void {
-        if (nameMode !== null) return
+        if (naming !== null) return
         name = prefill
         confirmedClash = null
-        saveRefusal = null
-        nameMode = mode
+        refusal = null
+        naming = mode
         // The popover focuses its first field; select the prefill so typing replaces it.
         queueMicrotask(() => {
             requestAnimationFrame(() => nameInput?.select())
@@ -165,43 +170,38 @@
     }
 
     function closeName(): void {
-        nameMode = null
+        naming = null
     }
 
     async function submitName(): Promise<void> {
-        const mode = nameMode
-        if (!mode || name.trim() === '') return
+        const mode = naming
+        if (mode === null || name.trim() === '') return
         if (clash && confirmedClash !== clash.id) {
             confirmedClash = clash.id
             return
         }
-        if (mode.kind === 'save') {
-            await saveFromPopover()
+        if (mode.kind === 'rename') {
+            closeName()
+            buttonEl?.focus()
+            await run('rename', () => host.rename({ id: mode.id, name }))
             return
         }
-        closeName()
-        buttonEl?.focus()
-        await run('rename', () => tool.renamePreset({ id: mode.id, name }))
-    }
-
-    /** Saves, closing the popover once it landed; a full list keeps it open with the reason. */
-    async function saveFromPopover(): Promise<void> {
+        // A full list keeps the popover open with the reason; anything else closes it.
         try {
-            await tool.savePreset(name)
-        } catch (e) {
-            const refusal = asPresetSaveRefusal(e)
-            if (refusal) {
-                saveRefusal = refusal
+            const refused = await host.save(name)
+            if (refused !== null) {
+                refusal = refused
                 return
             }
-            log.warn("couldn't save a multi-rename preset: {reason}", { reason: e })
+        } catch (e) {
+            log.warn("couldn't save a preset: {reason}", { reason: e })
         }
         closeName()
         buttonEl?.focus()
     }
 
     function handleNameKeydown(e: KeyboardEvent): void {
-        // Enter here saves (or confirms the replace); it never starts a rename of files.
+        // Enter here saves (or confirms the replace); it never reaches the dialog's own Enter.
         if (e.key !== 'Enter' || e.isComposing) return
         claimKey(e)
         void submitName()
@@ -209,26 +209,23 @@
 </script>
 
 <span class="presets" bind:this={wrapperEl}>
-    <Button
-        onclick={openMenu}
-        tooltipContent={{ text: tString('multiRename.presets.tooltip'), shortcut: openShortcut }}
-    >
+    <Button onclick={toggleMenu} tooltipContent={{ text: tString(m.tooltip), shortcut: openShortcut }}>
         <span class="presets-label">
-            {tString('multiRename.presets.title')}
+            {tString(m.title)}
             <Icon name="chevron-down" size={14} aria-hidden="true" />
             {#if loadedName !== null}
                 <span class="loaded-name">
-                    {tool.edited ? tString('multiRename.presets.edited', { preset: loadedName }) : loadedName}
+                    {host.edited ? tString(m.edited, { preset: loadedName }) : loadedName}
                 </span>
             {/if}
         </span>
     </Button>
 </span>
 
-<Menu {menu} ariaLabel={tString('multiRename.presets.title')} minWidth={240}>
+<Menu {menu} ariaLabel={tString(m.title)} minWidth={240}>
     {#snippet trailing(ctx: MenuRowContext<PresetAction>)}
         {#if ctx.item.data?.kind === 'saveAs'}
-            <ShortcutChip commandId="multiRename.savePreset" clickable={false} size="sm" />
+            <ShortcutChip commandId={host.commands.save} clickable={false} size="sm" />
         {/if}
     {/snippet}
 </Menu>
@@ -236,41 +233,39 @@
 {#if buttonEl}
     <Popover
         anchor={buttonEl}
-        open={nameMode !== null}
+        open={naming !== null}
         onClose={closeName}
-        ariaLabel={nameMode?.kind === 'rename'
-            ? tString('multiRename.presets.renameTitle')
-            : tString('multiRename.presets.saveTitle')}
+        ariaLabel={naming?.kind === 'rename' ? tString(m.renameTitle) : tString(m.saveTitle)}
     >
         <div class="name-form">
             <label class="field">
-                <span class="label">{tString('multiRename.presetName')}</span>
+                <span class="field-label">{tString(m.name)}</span>
                 <TextInput
                     bind:inputElement={nameInput}
                     value={name}
                     oninput={(e: Event) => {
                         name = (e.currentTarget as HTMLInputElement).value
                         confirmedClash = null
-                        saveRefusal = null
+                        refusal = null
                     }}
                     onkeydown={handleNameKeydown}
-                    ariaLabel={tString('multiRename.presetName')}
-                    warning={(clash !== undefined && confirmedClash === clash.id) || saveRefusal !== null}
+                    ariaLabel={tString(m.name)}
+                    warning={askingToReplace || refusal !== null}
                 />
             </label>
-            {#if clash !== undefined && confirmedClash === clash.id}
-                <p class="note type-caption" role="alert">{tString('multiRename.presets.clash', { preset: clash.name })}</p>
-            {:else if saveRefusal?.type === 'listFull'}
-                <p class="note type-caption" role="alert">{tString('multiRename.presets.listFull', { max: saveRefusal.max })}</p>
+            {#if askingToReplace && clash}
+                <p class="note type-caption" role="alert">{tString(m.clash, { preset: clash.name })}</p>
+            {:else if refusal?.type === 'listFull'}
+                <p class="note type-caption" role="alert">{tString(m.listFull, { max: refusal.max })}</p>
             {/if}
             <div class="actions">
                 <Button variant="primary" size="mini" disabled={name.trim() === ''} onclick={() => { void submitName() }}>
-                    {#if clash !== undefined && confirmedClash === clash.id}
-                        {tString('multiRename.presets.replace')}
-                    {:else if nameMode?.kind === 'rename'}
-                        {tString('multiRename.presets.renameConfirm')}
+                    {#if askingToReplace}
+                        {tString(m.replace)}
+                    {:else if naming?.kind === 'rename'}
+                        {tString(m.renameConfirm)}
                     {:else}
-                        {tString('multiRename.presets.save')}
+                        {tString(m.save)}
                     {/if}
                 </Button>
             </div>
@@ -287,7 +282,7 @@
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-xxs);
-        max-width: 320px;
+        max-width: 260px;
     }
 
     .loaded-name {
@@ -296,20 +291,19 @@
         white-space: nowrap;
     }
 
+    /* The popover: the name field over its note, the button at the end. */
     .name-form {
-        display: flex;
-        flex-direction: column;
+        display: grid;
         gap: var(--spacing-sm);
-        width: 260px;
+        inline-size: 260px;
     }
 
     .field {
-        display: flex;
-        flex-direction: column;
+        display: grid;
         gap: var(--spacing-xxs);
     }
 
-    .label {
+    .field-label {
         color: var(--color-text-secondary);
     }
 
@@ -318,7 +312,6 @@
     }
 
     .actions {
-        display: flex;
-        justify-content: flex-end;
+        justify-self: end;
     }
 </style>

@@ -7,6 +7,7 @@ import type { BadgeStatus } from '#lib/feature-status.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type { Capability } from '#lib/platform/index.js'
 import type { Initiator } from '#lib/tauri-commands/index.js'
+import type { CompareOptions, SyncLocation, SyncMode } from '#lib/tauri-commands/sync.js'
 import type { CommandId } from './command-ids'
 import type { PlatformShortcuts } from './platform-shortcuts'
 import type { WhileDialogOpen } from './while-dialog-open'
@@ -26,6 +27,7 @@ export type CommandScope =
   | 'Main window/Favorites menu' // The ⌃D favorites menu, the volume dropdown's sibling
   | 'Main window/Error screen' // The full-pane error screen (ErrorPane)
   | 'Main window/Multi-rename' // The ⌃M Multi-rename sheet
+  | 'Main window/Synchronize folders' // The ⌥⇧F5 Synchronize folders dialog
   | 'Main window/Operation log' // The ⌥⌘L Operation log dialog
   | 'Main window/Tell me about this' // The "Tell me about this" card
   | 'Main window/Ask Cmdr' // The Ask Cmdr rail, while it has focus
@@ -161,6 +163,19 @@ export interface CommandArgsOptionalOverrides {
   }
   'file.newFolder': { pane?: PaneId; mcpRequestId?: string; initiator: Initiator; guard?: boolean }
   'file.newFile': { pane?: PaneId; mcpRequestId?: string; initiator: Initiator; guard?: boolean }
+  /**
+   * The `propose_sync` tool's prefill: the two folders (each defaults to its pane's), the mode,
+   * and the options it named. Arg-less from ⌥⇧F5, the menu, and the palette.
+   */
+  'file.synchronizeFolders': {
+    left?: SyncLocation
+    right?: SyncLocation
+    mode?: SyncMode
+    options?: CompareOptions
+    mcpRequestId?: string
+    initiator: Initiator
+    guard?: boolean
+  }
 }
 
 /**

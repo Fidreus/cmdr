@@ -257,6 +257,21 @@ describe('ToggleGroup (toggles semantics)', () => {
     expect(items[1].querySelector('.tg-hint')).toBeNull()
   })
 
+  it('marks a warned item with a named warning sign, and no other', async () => {
+    const opts: Option[] = [
+      { value: 'a', label: 'A', warning: 'Your changes delete 3 items.' },
+      { value: 'b', label: 'B' },
+    ]
+    const { target } = setupToggles(opts, 'a')
+    await tick()
+    const items = Array.from(
+      target.querySelectorAll<HTMLButtonElement>('[data-scope="toggle-group"][data-part="item"]'),
+    )
+    const sign = items[0].querySelector('.tg-warning [role="img"]')
+    expect(sign?.getAttribute('aria-label')).toBe('Your changes delete 3 items.')
+    expect(items[1].querySelector('.tg-warning')).toBeNull()
+  })
+
   // Single-select toggles expose `aria-checked` (zag sets it for single-value groups), and that
   // is the attribute the query dialog's type filter relies on for AT users. A reference-churning
   // `value` array used to flicker it to all-false on re-render; the wrapper now memoizes the

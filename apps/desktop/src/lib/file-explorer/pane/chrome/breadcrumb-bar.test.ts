@@ -42,7 +42,12 @@ vi.mock('../../network/network-store.svelte', () => ({
   getResolvedShareListHost: () => undefined,
 }))
 
-import { breadcrumbDisplayPath, createBreadcrumbHandlers, type BreadcrumbHandlerDeps } from './breadcrumb-bar'
+import {
+  breadcrumbDisplayPath,
+  createBreadcrumbHandlers,
+  wholeDisplayPath,
+  type BreadcrumbHandlerDeps,
+} from './breadcrumb-bar'
 
 describe('breadcrumbDisplayPath', () => {
   beforeEach(() => {
@@ -219,6 +224,18 @@ describe('breadcrumbDisplayPath', () => {
     )
     // A server the discovery state doesn't hold reads as its key.
     expect(breadcrumbDisplayPath({ ...shareList, currentPath: 'smb://attic', searchLabel: undefined })).toBe('attic')
+  })
+})
+
+describe('wholeDisplayPath', () => {
+  it('reads a whole path from its root, the home folder as `~`', () => {
+    expect(wholeDisplayPath('/Users/test_user_1/Photos', 'root', '/Users/test_user_1')).toBe('~/Photos')
+    expect(wholeDisplayPath('/Volumes/Backup/Photos', 'backup', '/Users/test_user_1')).toBe('/Volumes/Backup/Photos')
+  })
+
+  it('reads a Windows drive like Explorer, from the drive down', () => {
+    onTestFinished(withPlatform('windows'))
+    expect(wholeDisplayPath('D:/Photos/2024', 'd', 'C:/Users/test_user_1')).toBe('D:/Photos/2024')
   })
 })
 

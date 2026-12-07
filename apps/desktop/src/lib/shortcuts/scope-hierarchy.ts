@@ -41,7 +41,10 @@ export type { CommandScope }
  * files dialogs own the keyboard while they're up (central dispatch is suppressed behind a
  * dialog), so their fixed ⌘N, ⌘H, and ⌘1–⌘3 SHADOW Ask Cmdr's new chat and the view modes
  * and sorts there, by design. The Multi-rename sheet's shape (under `Main window`) would read
- * that shadow as a permanent conflict.
+ * that shadow as a permanent conflict. `Main window/Synchronize folders` skips it for the same
+ * reason: the ⌥⇧F5 dialog is modal, and its fixed ⌘R (refresh), ⌘U (swap sides), ⌘1–⌘6 (the
+ * show filters), ⌘⇧. (hidden files), and ⌘→ / ⌘← (copy a row) shadow the panes' refresh, swap,
+ * view, sort, show-hidden, and copy-path keys while it's up.
  *
  * `Operation queue window` is a window of its own, like `About window`: its arrows and
  * Enter never meet the main window's, so they share only `App`. So is `Viewer window`, whose
@@ -68,6 +71,7 @@ const scopeHierarchy: Record<CommandScope, CommandScope[]> = {
   'Main window/Tell me about this': ['Main window/Tell me about this', 'Main window', 'App'],
   'Main window/Ask Cmdr': ['Main window/Ask Cmdr', 'App'],
   'Main window/Search dialog': ['Main window/Search dialog', 'App'],
+  'Main window/Synchronize folders': ['Main window/Synchronize folders', 'App'],
   'About window': ['About window', 'App'],
   'Operation queue window': ['Operation queue window', 'App'],
   'Viewer window': ['Viewer window', 'App'],

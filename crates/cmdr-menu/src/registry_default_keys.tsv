@@ -38,6 +38,7 @@ macos	file.delete	F8
 macos	file.deletePermanently	⇧F8
 macos	file.rename	F2
 macos	file.multiRename	⌃M
+macos	file.synchronizeFolders	⌥⇧F5
 macos	file.showInFinder	⌘⌥O
 macos	file.openTerminalHere	F9
 macos	file.getInfo	⌘I
@@ -126,6 +127,7 @@ windows	file.delete	F8
 windows	file.deletePermanently	Shift+F8
 windows	file.rename	F2
 windows	file.multiRename	Ctrl+M
+windows	file.synchronizeFolders	Alt+Shift+F5
 windows	file.showInFinder	Ctrl+Shift+E
 windows	file.openTerminalHere	F9
 windows	file.tellMeAbout	Ctrl+Shift+Enter
@@ -207,6 +209,7 @@ linux	file.delete	F8
 linux	file.deletePermanently	Shift+F8
 linux	file.rename	F2
 linux	file.multiRename	Ctrl+M
+linux	file.synchronizeFolders	Alt+Shift+F5
 linux	file.showInFinder	Ctrl+Shift+E
 linux	file.tellMeAbout	Ctrl+Shift+Enter
 linux	file.copyPath	Ctrl+Shift+C

@@ -57,12 +57,13 @@ menu menu.bar.file id=menu_file
   13 separator
   14 item rename menu.file.rename [F2] tracked
   15 item multi_rename menu.file.multiRename [Ctrl+M] tracked
-  16 separator
-  17 item show_in_finder menu.file.showInFileManager [Alt+Cmd+O] tracked
-  18 item open_terminal_here menu.file.openTerminalHere [F9] tracked
-  19 item get_info menu.file.getInfo [Cmd+I] tracked
-  20 item tell_me_about menu.file.tellMeAbout [Cmd+Shift+I] tracked
-  21 item quick_look menu.file.quickLook [Shift+Space] tracked
+  16 item synchronize_folders menu.file.synchronizeFolders [Alt+Shift+F5] tracked
+  17 separator
+  18 item show_in_finder menu.file.showInFileManager [Alt+Cmd+O] tracked
+  19 item open_terminal_here menu.file.openTerminalHere [F9] tracked
+  20 item get_info menu.file.getInfo [Cmd+I] tracked
+  21 item tell_me_about menu.file.tellMeAbout [Cmd+Shift+I] tracked
+  22 item quick_look menu.file.quickLook [Shift+Space] tracked
 menu menu.bar.edit id=menu_edit
   0 predefined undo menu.edit.undo
   1 predefined redo menu.edit.redo
@@ -182,11 +183,12 @@ menu menu.bar.file
   13 separator
   14 item rename menu.file.rename (F2) tracked
   15 item multi_rename menu.file.multiRename [Ctrl+M] tracked
-  16 separator
-  17 item show_in_finder menu.file.showInFileManager [Ctrl+Shift+E] tracked
-  18 item tell_me_about menu.file.tellMeAbout [Ctrl+Shift+Enter] tracked
-  19 separator
-  20 item quit menu.file.quit tracked
+  16 item synchronize_folders menu.file.synchronizeFolders (Alt+Shift+F5) tracked
+  17 separator
+  18 item show_in_finder menu.file.showInFileManager [Ctrl+Shift+E] tracked
+  19 item tell_me_about menu.file.tellMeAbout [Ctrl+Shift+Enter] tracked
+  20 separator
+  21 item quit menu.file.quit tracked
 menu menu.bar.edit
   0 item undo_trash menu.edit.undoTrash disabled tracked
   1 separator
@@ -312,12 +314,13 @@ menu menu.bar.file
   13 separator
   14 item rename menu.file.rename (F2) tracked
   15 item multi_rename menu.file.multiRename [Ctrl+M] tracked
-  16 separator
-  17 item show_in_finder menu.file.showInFileManager [Ctrl+Shift+E] tracked
-  18 item open_terminal_here menu.file.openTerminalHere [F9] tracked
-  19 item tell_me_about menu.file.tellMeAbout [Ctrl+Shift+Enter] tracked
-  20 separator
-  21 item quit menu.file.quit tracked
+  16 item synchronize_folders menu.file.synchronizeFolders (Alt+Shift+F5) tracked
+  17 separator
+  18 item show_in_finder menu.file.showInFileManager [Ctrl+Shift+E] tracked
+  19 item open_terminal_here menu.file.openTerminalHere [F9] tracked
+  20 item tell_me_about menu.file.tellMeAbout [Ctrl+Shift+Enter] tracked
+  21 separator
+  22 item quit menu.file.quit tracked
 menu menu.bar.edit
   0 item undo_trash menu.edit.undoTrash disabled tracked
   1 separator

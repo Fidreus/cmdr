@@ -146,7 +146,8 @@ impl Operations {
                 // registration), so a queued op that's canceled before admission
                 // never journals. A local copy/move lands its destination on the
                 // local FS ("root"); a delete/trash has no destination volume.
-                let op_kind = journal::op_kind_of(operation_type);
+                // Only a copy, move, delete, or trash reaches here, and each has its kind.
+                let op_kind = journal::op_kind_of(operation_type).unwrap_or(cmdr_operation_log::types::OpKind::Copy);
                 let dest_volume_id = match operation_type {
                     WriteOperationType::Copy | WriteOperationType::Move => Some(cmdr_fs::volume::DEFAULT_VOLUME_ID),
                     _ => None,
@@ -582,6 +583,7 @@ fn local_rollback_support(operation_type: WriteOperationType) -> RollbackSupport
         | WriteOperationType::CreateFile
         | WriteOperationType::Tag => RollbackSupport::InstantChange,
         WriteOperationType::ArchiveEdit | WriteOperationType::Compress => RollbackSupport::ArchiveRewrite,
+        WriteOperationType::Sync => RollbackSupport::Synchronize,
     }
 }
 

@@ -147,6 +147,7 @@ fn test_command_id_to_menu_id_roundtrip() {
         "search.open",
         "file.rename",
         "file.multiRename",
+        "file.synchronizeFolders",
         "file.edit",
         "file.view",
         "file.copy",

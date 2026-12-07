@@ -85,6 +85,7 @@ export function accessKeySpanIn(label: string, letter: string): { start: number;
 const BAR_INERT_SCOPES: ReadonlySet<CommandScope> = new Set<CommandScope>([
   'Main window/Search dialog',
   'Main window/Multi-rename',
+  'Main window/Synchronize folders',
   'Main window/Operation log',
   'Main window/Volume chooser',
   'Main window/Favorites menu',

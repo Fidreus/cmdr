@@ -18,6 +18,8 @@
     import { resetSearchAfterCrash } from '#lib/search/search-state.svelte.js'
     import SelectionDialog from '#lib/selection-dialog/SelectionDialog.svelte'
     import MultiRenameDialog from '#lib/multi-rename/MultiRenameDialog.svelte'
+    import SyncDialog from '#lib/sync/SyncDialog.svelte'
+    import { closeSyncDialog, openSyncDialog, syncDialogState } from '#lib/sync/sync-trigger.svelte.js'
     import type { MultiRenameRun } from '#lib/multi-rename/last-run.svelte.js'
     import { closeMultiRename as endMultiRenameSession, openMultiRename as openMultiRenameSession } from '#lib/tauri-commands/index.js'
     import { openSettled } from '#lib/multi-rename/open-settled.js'
@@ -761,6 +763,7 @@
             showMultiRename: () => {
                 void openMultiRename()
             },
+            showSynchronizeFolders: openSyncDialog,
             openOnboarding: () => openOnboardingFromMenuOrPalette(startupGatesCtx, 'menu'),
         },
     }
@@ -937,6 +940,10 @@
                     onClose={closeMultiRename}
                 />
             {/if}
+        </DialogBoundary>
+
+        <DialogBoundary name="synchronizeFolders" onClose={closeSyncDialog}>
+            {#if syncDialogState.request}<SyncDialog request={syncDialogState.request} host={explorerRef} />{/if}
         </DialogBoundary>
 
         <DialogBoundary name="selection" onClose={handleSelectionDialogClose}>

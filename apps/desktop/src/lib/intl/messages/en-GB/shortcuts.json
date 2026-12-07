@@ -1,4 +1,8 @@
 {
+  "shortcuts.scope.synchronizeFolders": "Synchronise folders",
+  "@shortcuts.scope.synchronizeFolders": {
+    "sourceHash": "1ff942e"
+  },
   "shortcuts.scope.favoritesMenu": "Favourites menu",
   "@shortcuts.scope.favoritesMenu": {
     "sourceHash": "7e9f06e"

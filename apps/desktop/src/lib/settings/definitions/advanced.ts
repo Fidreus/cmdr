@@ -597,6 +597,46 @@ export const advancedSettings: SettingDefinitionSource[] = [
     },
   },
   {
+    // Synchronize folders: what a delete does on a side with no trash (a share, a phone).
+    // Read fresh by the backend at each review and run (`src-tauri/src/settings/sync.rs`),
+    // so no applier case; `store_watch` saves it the moment it changes.
+    id: 'sync.noTrashTarget',
+    section: ['Advanced'],
+    cardKey: 'settings.advanced.card.fileOperations',
+    labelKey: 'settings.sync.noTrashTarget.label',
+    descriptionKey: 'settings.sync.noTrashTarget.description',
+    descriptionInTip: true,
+    keywordsKey: 'settings.sync.noTrashTarget.keywords',
+    type: 'enum',
+    default: 'deletePermanently',
+    component: 'radio',
+    constraints: {
+      options: [
+        { value: 'deletePermanently', labelKey: 'settings.sync.noTrashTarget.opt.deletePermanently' },
+        { value: 'keepInDatedFolder', labelKey: 'settings.sync.noTrashTarget.opt.keepInDatedFolder' },
+      ],
+    },
+  },
+  {
+    // Synchronize folders' removal guard: a plan deleting more than this share of one side's
+    // items is refused. Read fresh by the backend, like `sync.noTrashTarget`.
+    id: 'sync.maxRemovalPercent',
+    section: ['Advanced'],
+    cardKey: 'settings.advanced.card.fileOperations',
+    labelKey: 'settings.sync.maxRemovalPercent.label',
+    descriptionKey: 'settings.sync.maxRemovalPercent.description',
+    descriptionInTip: true,
+    keywordsKey: 'settings.sync.maxRemovalPercent.keywords',
+    type: 'number',
+    default: 50,
+    component: 'number-input',
+    constraints: {
+      min: 1,
+      max: 100,
+      step: 1,
+    },
+  },
+  {
     id: 'advanced.maxLogStorageMb',
     section: ['Advanced'],
     cardKey: 'settings.advanced.card.loggingAndDiagnostics',

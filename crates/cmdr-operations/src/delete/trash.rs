@@ -339,6 +339,7 @@ pub(crate) fn trash_files_with_progress(
                     // is gone.
                     source_removed: true,
                     outcome: SourceItemOutcome::Done,
+                    skip_reason: None,
                 });
             }
             Err(e) => {
@@ -548,6 +549,7 @@ fn emit_item_failed(events: &dyn OperationEventSink, operation_id: &str, source:
         source_path: source.display().to_string(),
         source_removed,
         outcome: SourceItemOutcome::Failed,
+        skip_reason: None,
     });
 }
 

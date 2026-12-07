@@ -221,6 +221,18 @@ export const fileListCommands: CommandSource[] = [
     keywords: ['batch rename', 'bulk rename', 'mass rename', 'rename multiple', 'rename many'],
   },
   {
+    // Total Commander's Synchronize dirs. ⌥⇧F5 everywhere, beside F5 (copy), which is what a sync
+    // mostly does; Shift+F5 alone is Duplicate off macOS (TC's copy-in-place), so one key for all.
+    id: 'file.synchronizeFolders',
+    nameKey: 'commands.fileSynchronizeFolders.label',
+    scope: 'Main window/File list',
+    showInPalette: true,
+    shortcuts: sameOnAll('⌥⇧F5'),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+    descriptionKey: 'commands.fileSynchronizeFolders.description',
+    keywords: ['sync folders', 'synchronize dirs', 'compare folders', 'mirror folder', 'backup folder'],
+  },
+  {
     id: 'file.view',
     nameKey: 'commands.fileView.label',
     scope: 'Main window/File list',

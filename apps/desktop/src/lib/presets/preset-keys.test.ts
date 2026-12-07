@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { withPlatform } from '#lib/platform/test-platform.js'
-import { createKeyRoadEcho, presetKeyOf } from './preset-keys'
+import { createKeyRoadEcho, presetKeyOf as presetKeyFor, type PresetCommands } from './preset-keys'
 
 // `formatKeyCombo` emits ⌘-form modifiers only when `isMacOS()` is true, and Vitest runs off macOS.
 beforeEach(() => withPlatform('macos'))
+
+const MULTI_RENAME: PresetCommands = { open: 'multiRename.openPresets', save: 'multiRename.savePreset' }
+const SYNC: PresetCommands = { open: 'synchronizeFolders.openPresets', save: 'synchronizeFolders.savePreset' }
+const presetKeyOf = (event: KeyboardEvent) => presetKeyFor(event, MULTI_RENAME)
 
 function key(init: KeyboardEventInit): KeyboardEvent {
   return new KeyboardEvent('keydown', init)
@@ -22,6 +26,11 @@ describe('presetKeyOf', () => {
     expect(presetKeyOf(key({ key: 'F2', code: 'F2', shiftKey: true }))).toBeNull()
     expect(presetKeyOf(key({ key: 's', code: 'KeyS', metaKey: true, altKey: true }))).toBeNull()
     expect(presetKeyOf(key({ key: 's', code: 'KeyS' }))).toBeNull()
+  })
+
+  it('reads the host’s own commands', () => {
+    expect(presetKeyFor(key({ key: 'F2', code: 'F2' }), SYNC)).toBe('openMenu')
+    expect(presetKeyFor(key({ key: 's', code: 'KeyS', metaKey: true }), SYNC)).toBe('save')
   })
 
   it('never acts mid-composition', () => {

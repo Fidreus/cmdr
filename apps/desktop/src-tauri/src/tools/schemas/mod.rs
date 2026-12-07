@@ -22,6 +22,7 @@ mod queue;
 mod resources;
 mod search;
 mod settings;
+mod sync;
 mod unlock;
 mod view;
 
@@ -40,6 +41,7 @@ pub use queue::*;
 pub use resources::*;
 pub use search::*;
 pub use settings::*;
+pub use sync::*;
 pub use unlock::*;
 pub use view::*;
 

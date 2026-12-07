@@ -72,6 +72,18 @@ impl OpScope {
         }
     }
 
+    /// A fresh scope on the same engine, with no journal opened yet: what one
+    /// part of a compound operation journals through as an operation of its
+    /// own (`state/child.rs`).
+    pub(super) fn sibling(&self) -> Self {
+        Self::new(
+            Arc::clone(&self.host),
+            Arc::clone(&self.status),
+            Arc::clone(&self.stores),
+            self.operation_log.clone(),
+        )
+    }
+
     /// Everything the engine reaches its host through.
     pub(crate) fn host(&self) -> &EngineHost {
         &self.host

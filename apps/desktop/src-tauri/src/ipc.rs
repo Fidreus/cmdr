@@ -249,6 +249,26 @@ macro_rules! ipc_command_manifest {
                     crate::commands::multi_rename::update_multi_rename_preset,
                     crate::commands::multi_rename::get_multi_rename_last_settings,
                     crate::commands::multi_rename::save_multi_rename_last_settings,
+                    crate::commands::sync::sync_open,
+                    crate::commands::sync::sync_wait_ready,
+                    crate::commands::sync::sync_cancel,
+                    crate::commands::sync::sync_close,
+                    crate::commands::sync::sync_get_rows,
+                    crate::commands::sync::sync_set_expanded,
+                    crate::commands::sync::sync_set_filters,
+                    crate::commands::sync::sync_set_action,
+                    crate::commands::sync::sync_reset_action,
+                    crate::commands::sync::sync_set_options,
+                    crate::commands::sync::sync_compare_contents,
+                    crate::commands::sync::sync_summary,
+                    crate::commands::sync::sync_start,
+                    crate::commands::sync::get_sync_presets,
+                    crate::commands::sync::save_sync_preset,
+                    crate::commands::sync::delete_sync_preset,
+                    crate::commands::sync::rename_sync_preset,
+                    crate::commands::sync::move_sync_preset,
+                    crate::commands::sync::get_sync_last_settings,
+                    crate::commands::sync::save_sync_last_settings,
                     crate::commands::rename::move_to_trash,
                     crate::commands::rename::get_trash_dir,
                     crate::commands::file_actions::open_trash_view,
@@ -1343,6 +1363,9 @@ pub fn builder() -> Builder<tauri::Wry> {
             ManagedPolicyChanged,
             // A Multi-Rename session's EXIF and tag read moved on (multi_rename/app_host.rs).
             crate::multi_rename::app_host::MultiRenameMediaProgress,
+            // A Synchronize folders session's walk and content pass moved on (sync/session.rs).
+            crate::sync::wire::SyncWalkProgress,
+            crate::sync::wire::SyncContentProgress,
         ])
 }
 

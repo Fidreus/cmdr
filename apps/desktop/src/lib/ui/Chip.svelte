@@ -98,6 +98,8 @@
         leading?: Snippet
         /** The command whose live key prints after the label (nothing while it has none). Not with `glyph`. */
         keyHint?: { commandId: CommandId }
+        /** Optional trailing slot after the key hint, for secondary info such as a count. */
+        trailing?: Snippet
     }
 
     type Props = BaseProps & Face
@@ -123,6 +125,7 @@
         tooltipContent,
         leading,
         keyHint,
+        trailing,
     }: Props = $props()
     /* eslint-enable prefer-const */
 
@@ -196,7 +199,7 @@
     {#if leading}<span class="chip-leading">{@render leading()}</span>{/if}
     {#if glyph}
         <span class="chip-label is-glyph" data-glyph={label}></span>
-    {:else}
+    {:else if label || value}
         <span class="chip-label">
             {#if value}{label}: {value}{:else}{label}{/if}
         </span>
@@ -206,6 +209,7 @@
             ><ShortcutChip commandId={keyHint.commandId} clickable={false} size="sm" /></span
         >
     {/if}
+    {#if trailing}<span class="chip-trailing">{@render trailing()}</span>{/if}
     {#if haspopup && configured && onClear}
         <!--
           Decorative clear marker (no role, no tabindex). The keyboard path is Backspace on the
@@ -303,12 +307,8 @@
         transition: background 1.5s ease-out;
     }
 
-    .chip-leading {
-        display: inline-flex;
-        align-items: center;
-    }
-
-    .chip-key-hint {
+    .chip-leading,
+    .chip-trailing {
         display: inline-flex;
         align-items: center;
     }
@@ -319,6 +319,21 @@
 
     .chip-label.is-glyph::before {
         content: attr(data-glyph);
+    }
+
+    /* The key hint: quiet, a reminder for next time rather than part of the chip's words. */
+    .chip-key-hint {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .chip-key-hint:empty {
+        display: none;
+    }
+
+    .chip-key-hint :global(.shortcut-chip) {
+        color: var(--color-text-tertiary);
+        background: transparent;
     }
 
     /* The recent pill truncates its (potentially long) query text. */

@@ -116,6 +116,8 @@ export function rollbackBlockedTooltipKey(support: RollbackSupport): MessageKey 
       return 'fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip'
     case 'archiveMoveOut':
       return 'fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip'
+    case 'synchronize':
+      return 'fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip'
     case 'nothingToPutBack':
     case 'instantChange':
     case 'isReversal':

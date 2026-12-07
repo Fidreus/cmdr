@@ -2,7 +2,20 @@
     import SectionCard from '#lib/ui/SectionCard.svelte'
     import InfoTip from '#lib/ui/InfoTip.svelte'
     import StatusGlyph from '#lib/ui/StatusGlyph.svelte'
-    import { tooltip } from '#lib/tooltip/tooltip.js'
+    import Button from '#lib/ui/Button.svelte'
+    import { showTooltipNow, tooltip } from '#lib/tooltip/tooltip.js'
+
+    let refusalAnchor = $state<HTMLElement>()
+
+    /**
+     * What the Synchronize folders dialog does with a refused row key: a warning tooltip on the
+     * row, at once, gone on the next key, click, scroll, or after a while. The click that asks for
+     * it has already pressed down, so it doesn't take it straight down.
+     */
+    function showRefusal(): void {
+        if (!refusalAnchor) return
+        showTooltipNow(refusalAnchor, { text: '“Compare only” changes nothing. Pick another mode to copy or delete.', tone: 'warning' }, { transient: true })
+    }
 
     const longPath = '/Users/test_user_3/Library/CloudStorage/Dropbox/notes/40-49 things/test-domain.example and other sites.md'
 </script>
@@ -32,6 +45,12 @@
         <div class="cell">
             <p class="caption type-fine-print">Overflow only</p>
             <span class="anchor truncated" use:tooltip={{ text: longPath, overflowOnly: true }}>{longPath}</span>
+        </div>
+
+        <div class="cell">
+            <p class="caption type-fine-print">Transient warning (a refused key)</p>
+            <span class="anchor" bind:this={refusalAnchor}>Cursor row</span>
+            <Button size="mini" onclick={showRefusal}>Refuse</Button>
         </div>
 
         <div class="cell">

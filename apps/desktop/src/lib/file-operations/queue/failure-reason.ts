@@ -36,6 +36,9 @@ const REASON_OPERATION_TYPE: Record<OperationSnapshot['operationType'], Transfer
   trash: 'trash',
   archive_edit: 'copy',
   compress: 'compress',
+  // A run's failure is one of its parts' (a copy's, a delete's), which the pipeline words by its own kind
+  // from the typed error; `sync` borrows the copy arms like the other non-transfer types.
+  sync: 'copy',
   rename: 'copy',
   create_folder: 'copy',
   create_file: 'copy',

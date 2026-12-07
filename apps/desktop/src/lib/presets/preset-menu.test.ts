@@ -1,44 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import type { MultiRenamePreset } from '#lib/tauri-commands/index.js'
-import { presetMenuSections, presetNameClash, type PresetMenuInput } from './preset-menu'
-import { DEFAULT_SPEC } from './spec'
+import { presetMenuSections, presetNameClash, type PresetLike, type PresetMenuInput } from './preset-menu'
 
-const labels = {
+const labels: PresetMenuInput<PresetLike>['labels'] = {
   saved: 'Your presets',
-  reset: 'Reset all fields',
   saveAs: 'Save as preset…',
   rename: 'Rename…',
-  update: 'Update',
+  update: 'Update with current settings',
   moveUp: 'Move up',
   moveDown: 'Move down',
   delete: 'Delete',
 }
 
-function saved(count: number): MultiRenamePreset[] {
-  return Array.from({ length: count }, (_, i) => ({
-    id: `p${String(i + 1)}`,
-    name: `Preset ${String(i + 1)}`,
-    spec: { ...DEFAULT_SPEC, nameMask: `[N]-${String(i + 1)}` },
-  }))
+function saved(count: number): PresetLike[] {
+  return Array.from({ length: count }, (_, i) => ({ id: `p${String(i + 1)}`, name: `Preset ${String(i + 1)}` }))
 }
 
-function input(overrides: Partial<PresetMenuInput> = {}): PresetMenuInput {
-  return {
-    saved: saved(2),
-    loadedId: null,
-    current: DEFAULT_SPEC,
-    labels,
-    ...overrides,
-  }
+function input(overrides: Partial<PresetMenuInput<PresetLike>> = {}): PresetMenuInput<PresetLike> {
+  return { saved: saved(2), loadedId: null, matches: () => false, extras: [], labels, ...overrides }
 }
 
 describe('presetMenuSections', () => {
-  it('lists the presets top to bottom, then Reset all fields and Save as preset…', () => {
+  it('lists the presets top to bottom, then Save as preset…', () => {
     const sections = presetMenuSections(input())
-    expect(sections.map((s) => s.items.map((i) => i.label))).toEqual([
-      ['Preset 1', 'Preset 2'],
-      ['Reset all fields', 'Save as preset…'],
-    ])
+    expect(sections.map((s) => s.items.map((i) => i.label))).toEqual([['Preset 1', 'Preset 2'], ['Save as preset…']])
+  })
+
+  it('puts the host’s own rows above Save as preset…', () => {
+    const sections = presetMenuSections(input({ extras: [{ id: 'reset', label: 'Reset all fields' }] }))
+    expect(sections[1].items.map((i) => i.label)).toEqual(['Reset all fields', 'Save as preset…'])
+    expect(sections[1].items[0].data).toEqual({ kind: 'extra', id: 'reset' })
   })
 
   it('heads the presets “Your presets”', () => {
@@ -80,20 +70,20 @@ describe('presetMenuSections', () => {
   })
 
   it('offers Update only where it would change the preset', () => {
-    const [savedSection] = presetMenuSections(input({ current: saved(1)[0].spec }))
+    const [savedSection] = presetMenuSections(input({ matches: (p) => p.id === 'p1' }))
     const updateOf = (index: number) => savedSection.items[index].submenu?.find((i) => i.data?.kind === 'update')
     expect(updateOf(0)?.disabled).toBe(true)
     expect(updateOf(1)?.disabled).toBeFalsy()
   })
 
   it('marks the loaded preset, and every row loads or acts through its data', () => {
-    const sections = presetMenuSections(input({ loadedId: 'p2' }))
+    const sections = presetMenuSections(input({ loadedId: 'p2', extras: [{ id: 'reset', label: 'Reset all fields' }] }))
     const rows = sections.flatMap((s) => s.items)
     expect(rows.find((i) => i.check)?.label).toBe('Preset 2')
     expect(rows.map((i) => i.data)).toEqual([
       { kind: 'load', id: 'p1' },
       { kind: 'load', id: 'p2' },
-      { kind: 'reset' },
+      { kind: 'extra', id: 'reset' },
       { kind: 'saveAs' },
     ])
     const values = [...rows, ...rows.flatMap((i) => i.submenu ?? [])].map((i) => i.value)

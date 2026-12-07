@@ -1,12 +1,13 @@
 /**
- * Tier 3 a11y tests for `PresetsControl.svelte`: the Presets button with a preset
- * loaded, its menu open on numbered saved presets with a submenu showing, and the
+ * Tier 3 a11y tests for the shared `PresetsControl` over the sheet's presets (`presets-host.ts`):
+ * the Presets button with a preset loaded, its menu open on numbered saved presets with a submenu showing, and the
  * save popover asking before it replaces a taken name.
  */
 
 import { afterEach, describe, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
-import PresetsControl from './PresetsControl.svelte'
+import PresetsControl from '#lib/presets/PresetsControl.svelte'
+import { multiRenamePresetsHost } from './presets-host'
 import { createMultiRenameState, type MultiRenameState } from './multi-rename-state.svelte'
 import { DEFAULT_SPEC } from './spec'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
@@ -62,7 +63,7 @@ async function mountControl(): Promise<{
   await tool.loadPresets()
   tool.loadPreset('p2')
   tool.update({ nameMask: 'IMG_[C]_x' })
-  const control = mount(PresetsControl, { target: root, props: { tool } })
+  const control = mount(PresetsControl, { target: root, props: { host: multiRenamePresetsHost(tool) } })
   cleanup = () => {
     void unmount(control)
     tool.dispose()
@@ -77,7 +78,7 @@ function key(k: string): void {
   )
 }
 
-describe('PresetsControl a11y', () => {
+describe('Multi-rename presets a11y', () => {
   it('the button, with an edited preset loaded, has no violations', async () => {
     const { root } = await mountControl()
     await expectNoA11yViolations(root)
