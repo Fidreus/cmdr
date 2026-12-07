@@ -2176,7 +2176,8 @@
       "suggestedOps.approve.trash": "English-sense: moving to the trash is placer dans la corbeille.",
       "suggestedOps.reversible.moveBack": "Moving files back where they were is remettre à sa place, the put-back verb Finder uses (Remettre).",
       "transfer.trash": "English-sense: moving to the trash is placer dans la corbeille.",
-      "stateRecovery.credentials.body": "a move to a new computer is changing machines (un passage à un nouveau PC/ordinateur), not moving files"
+      "stateRecovery.credentials.body": "a move to a new computer is changing machines (un passage à un nouveau PC/ordinateur), not moving files",
+      "sync.review.trash": "the other branch is the trash action, so the move-to-trash ruling placer dans la corbeille wins over déplacer"
     },
     "forms": "progress noun Déplacement (Déplacement vers {destination}); participles déplacé/déplacés",
     "sources": "macOS Finder (Déplacer les éléments ici)"
@@ -2259,7 +2260,10 @@
     "decision": "Réseau : connexion, identification et partages",
     "forms": "network share → partage réseau (masculine); SMB share → partage SMB",
     "sources": "macOS (Partage et permissions); NetAuthAgent EINFO_NO_SHARE; MS terminology FRA",
-    "accept": ["partagé", "partagés"]
+    "accept": ["partagé", "partagés"],
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "“this share of the items” is a proportion (cette part), not an SMB share"
+    }
   },
   "nfs-export": {
     "accept": ["partages", "partagé"],
@@ -2845,7 +2849,8 @@
       "ai.secretError.body": "windows branch: Credential Manager’s own button for an entry reads Supprimer",
       "ai.secretError.removeBody": "windows branch: Credential Manager’s own button for an entry reads Supprimer",
       "compare.text.row.removed": "A diff's removed line: the line is gone from the text, which French diff tools write supprimé (git fr « supprimées », Double Commander); same word as operationLog.tree.statusRemoved.",
-      "compare.text.notice.coarse": "A diff's removed block, paired with « ajouté »: French diff tools write supprimé (git fr); nothing on disk is involved, so the delete/remove line doesn't apply."
+      "compare.text.notice.coarse": "A diff's removed block, paired with « ajouté »: French diff tools write supprimé (git fr); nothing on disk is involved, so the delete/remove line doesn't apply.",
+      "settings.sync.noTrashTarget.description": "“removes files” here deletes them (the sync’s removal), so the delete verb supprimer"
     },
     "forms": "take off a list without deleting anything (a favorite, a folder from indexing, a tag, an attachment)",
     "sources": "catalog (Retirer la pièce jointe)"
@@ -3480,7 +3485,10 @@
     "accept": ["permutation", "permuté"],
     "confidence": "high",
     "forms": "tool line Permutation des panneaux / A permuté les panneaux",
-    "sources": "catalog (menu.view.swapPanes, commands.paneSwap.label); Total Commander; Double Commander"
+    "sources": "catalog (menu.view.swapPanes, commands.paneSwap.label); Total Commander; Double Commander",
+    "exceptions": {
+      "sync.swapSides": "swaps the dialog’s two folders (côtés), not the panes; keeps the verb permuter"
+    }
   },
   "symlink": {
     "accept": ["liens symboliques"],
@@ -3494,7 +3502,10 @@
     "chosen": "synchroniser",
     "confidence": "high",
     "forms": "synced (a cloud file’s badge) → Synchronisé; sync status → état de synchronisation",
-    "sources": "macOS Finder (IC7 Synchronisé avec ^0, Synchroniser les dossiers Bureau et Documents, Problème de synchronisation avec ^0)"
+    "sources": "macOS Finder (IC7 Synchronisé avec ^0, Synchroniser les dossiers Bureau et Documents, Problème de synchronisation avec ^0)",
+    "exceptions": {
+      "sync.review.setAsideNote": "matches only the folder name .cmdr-sync, kept verbatim"
+    }
   },
   "system-integrity-protection": {
     "chosen": "protection de l’intégrité du système",
@@ -4592,5 +4603,23 @@
     "forms": "Ignore line endings → Ignorer les fins de ligne; the break itself (no line break) → saut de ligne, like macOS",
     "confidence": "high",
     "sources": "Microsoft terminology (line ending → fin de ligne); macOS AppKit TextFinder (Line Break → Saut de ligne)"
+  },
+  "upload": {
+    "chosen": "chargement",
+    "accept": ["charger", "chargé"],
+    "confidence": "tentative",
+    "sources": "macOS Finder fr/macOS/Finder/LocalizableMerged.json AXBADGE4 Waiting to upload → En attente du chargement, NE88.4 → Attente du chargement",
+    "forms": "upload times (S3 dates) → les dates sont celles du chargement",
+    "avoid": [
+      {
+        "form": "téléverser",
+        "why": "Microsoft’s Canadian-leaning form; Finder says chargement"
+      },
+      {
+        "form": "télécharger",
+        "why": "reads as download in everyday French"
+      }
+    ],
+    "note": "Collides with the load ruling (charger) in form; keep the noun chargement with a clear complement (heures, dates) so it reads as sending."
   }
 }

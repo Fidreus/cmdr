@@ -774,7 +774,7 @@
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
   },
-  "menu.file.synchronizeFolders": "Synchronize folders…",
+  "menu.file.synchronizeFolders": "Synchroniser les dossiers…",
   "@menu.file.synchronizeFolders": {
     "sourceHash": "6afcd31"
   },

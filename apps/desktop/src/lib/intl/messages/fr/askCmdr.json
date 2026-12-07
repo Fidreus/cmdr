@@ -1698,23 +1698,23 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
-  "askCmdr.tool.compareFolders.doing": "Comparing two folder trees",
+  "askCmdr.tool.compareFolders.doing": "Comparaison de deux arborescences de dossiers",
   "@askCmdr.tool.compareFolders.doing": {
     "sourceHash": "f8f196a"
   },
-  "askCmdr.tool.compareFolders.done": "Compared two folder trees",
+  "askCmdr.tool.compareFolders.done": "A comparé deux arborescences de dossiers",
   "@askCmdr.tool.compareFolders.done": {
     "sourceHash": "45d5aee"
   },
-  "askCmdr.tool.proposeSync.doing": "Opening the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.doing": "Ouverture de la boîte de dialogue Synchroniser les dossiers",
   "@askCmdr.tool.proposeSync.doing": {
     "sourceHash": "24dcf7a"
   },
-  "askCmdr.tool.proposeSync.done": "Opened the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.done": "A ouvert la boîte de dialogue Synchroniser les dossiers",
   "@askCmdr.tool.proposeSync.done": {
     "sourceHash": "2c58841"
   },
-  "askCmdr.tool.proposeSync.tried": "Tried to open the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.tried": "A essayé d’ouvrir la boîte de dialogue Synchroniser les dossiers",
   "@askCmdr.tool.proposeSync.tried": {
     "sourceHash": "7615a0d"
   },
