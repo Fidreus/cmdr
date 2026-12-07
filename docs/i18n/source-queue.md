@@ -147,6 +147,11 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   `cd` chain, and an absolute `--keys-file` path trips it too); the brief should print that form (nl, uk, de). The
   termbase check read "picks" as the `choose` concept in three locales, costing each an apply round (ru, uk, zh, hu).
   Adding forms to a ruling means rewriting its whole `forms` string; an `{ add }` merge would be safer (hu, fr).
+- Eject refusal + kept-unsent toast batch (`--lang all`): the brief's "Regional overlays" block names `ordenador`-style
+  forms but not `informe` → `reporte`, so the first es-419 fork failed `i18n-es-overlay.test.ts`; listing every fork
+  pair from `docs/i18n/es-419/style.md` in the brief would save the round trip. `pnpm i18n:*` only runs from
+  `apps/desktop` (`--dir apps/desktop` from the root). No concept exists for "build" (a test or dev build); each
+  language took the Microsoft TBX form in prose, unrecorded. (all)
 
 - Archive Enter batch (`--lang all`): `i18n:check-locale` stays red on the sync batch's known `term-consistency` splits,
   so no locale outside that run can finish green; a `--keys-file` scope for `term-consistency` would fix it. The
