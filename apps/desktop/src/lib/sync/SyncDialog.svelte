@@ -310,6 +310,11 @@
     async function goToReview(): Promise<void> {
         if (!canReview) return
         await tool.goToReview()
+        await tick()
+        // The list held focus and is gone now, which drops it to <body>, out of the dialog's key
+        // handler: Enter (Start) and Escape (Back) would reach nothing. The scrim is the dialog's own
+        // key target (`ModalDialog`), as on open.
+        if (onReview && !bodyEl?.contains(document.activeElement)) bodyEl?.closest<HTMLElement>('.modal-overlay')?.focus()
     }
 
     async function backToGrid(): Promise<void> {

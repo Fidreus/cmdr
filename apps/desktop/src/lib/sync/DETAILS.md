@@ -189,11 +189,12 @@ refused over a dialog anyway, like ⌘1–⌘6's View rows. Off macOS: Ctrl+B, C
 
 `sync_summary`'s groups, empty ones left out: older files replacing newer ones first, then overwrites, copies to the
 right and left, then per side the soft deletes (the Trash, or set aside in `.cmdr-sync/` when `sync.noTrashTarget` says
-so) and the permanent ones with their note. Guard refusals stand on top (`role="alert"`) and keep Start disabled;
-warnings the groups don't already say (S3 dates, unreadable folders) follow. Start calls `sync_start` with
-`fileOperations.progressUpdateInterval`; a guard refusal there updates the list in place, and a `reviewChanged` answer
-(a side's trash, writability, route, or a setting changed since) swaps in the new review and stays on the review step
-with `sync.problem.reviewChanged`, never starting.
+so) and the permanent ones with their note. Going to the review hands the keyboard to the dialog's scrim: the list held
+it and unmounts, which would drop focus to `<body>`, out of reach of the dialog's Enter (Start) and Escape (Back). Guard
+refusals stand on top (`role="alert"`) and keep Start disabled; warnings the groups don't already say (S3 dates,
+unreadable folders) follow. Start calls `sync_start` with `fileOperations.progressUpdateInterval`; a guard refusal there
+updates the list in place, and a `reviewChanged` answer (a side's trash, writability, route, or a setting changed since)
+swaps in the new review and stays on the review step with `sync.problem.reviewChanged`, never starting.
 
 ## Presets
 
@@ -222,3 +223,6 @@ fresh session on them.
 
 `sync-state.svelte.test.ts` (the session against a mocked IPC, the last settings included), the pure modules' own tests,
 `SyncDialog.a11y.test.ts` (the list and review steps under axe), and `routes/(main)/mcp-listeners.test.ts` (`mcp-sync`).
+End to end, through the real app and real files: `test/e2e-playwright/sync-*.spec.ts` over `sync-helpers.ts` (a Mirror →
+run and its undo from History, a pick past the mode, a refused key, the last settings and presets, and, on the Linux
+Docker lane only, a target with no Trash on the SMB fixture).
