@@ -18,9 +18,10 @@ Must-knows live in `CLAUDE.md`. The rule model, the store, and the open path are
 ## The extensions field
 
 `parseExtensionsInput` reads what people type the forgiving way: commas, semicolons, and whitespace all separate, and a
-leading `.` or `*.` drops, so `flac, mp3`, `.flac .mp3`, and `*.flac;*.mp3` are the same rule. It lowercases and drops
-repeats, in typed order. It never refuses: `tar.gz` passes through, and the backend's `badExtension` says why it can't
-match (a file's key is its LAST dot's tail). Keeping the judgment in one place is the point.
+leading `.` or `*.` drops, so `flac, mp3`, `.flac .mp3`, and `*.flac;*.mp3` are the same rule. It lowercases ASCII only
+(the backend's form, so `Ä` stays `Ä` like a file's key) and drops repeats, in typed order. It never refuses: `tar.gz`
+passes through, and the backend's `badExtension` says why it can't match (a file's key is its LAST dot's tail). Keeping
+the judgment in one place is the point.
 
 ## The app chooser
 

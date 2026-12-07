@@ -128,7 +128,8 @@ async fn open(path: String, volume_id: Option<String>, rules: Rules) -> Result<(
 }
 
 /// The app an open rule sends `path` to, `None` when no rule names its extension, or the
-/// rule's refusal when its app is gone. Off macOS no rule ever names one (`open_rules`' seam).
+/// rule's refusal when its app is gone. Where the platform offers no rules, there's never one
+/// (`open_rules::host::rule_open_for`).
 async fn rule_app(path: &str) -> Result<Option<std::path::PathBuf>, OpenPathError> {
     use crate::file_system::open_rules::{RuleOpen, host::rule_open_for};
 

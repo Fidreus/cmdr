@@ -14,8 +14,9 @@
      *
      * One editor at a time (`OpenRuleEditor.svelte`), inline: it replaces the row being
      * edited, or opens under the list for "Add a rule…". Rows are keyed by position, so
-     * a live change keeps an open editor and what's typed in it; the save then writes that
-     * position, and a rule removed meanwhile comes back as `indexOutOfRange`. Closing it puts focus back on
+     * a live change keeps an open editor and what's typed in it; the save then writes
+     * wherever the rule it opened on sits now, and refuses (`listChanged`) when that rule
+     * changed or went meanwhile, so it never lands on another rule's slot. Closing it puts focus back on
      * the button that opened it; a removal moves focus to the next row's Edit, or to
      * "Add a rule…". Saves and removals are spoken through a live region, since the row
      * that said what changed is gone or rewritten.
@@ -117,7 +118,7 @@
         void focusAfterRender(closed?.index == null ? null : `[data-edit-index="${String(closed.index)}"] button`)
     }
 
-    function handleSaved(result: { rules: OpenRuleView[]; rule: OpenRule }): void {
+    function handleSaved(result: { rules: OpenRuleView[]; rule: OpenRule; index: number | null }): void {
         rules = result.rules
         announcer?.announce(
             tString('settings.openRules.announce.saved', {
@@ -125,7 +126,9 @@
                 appName: result.rule.app.displayName,
             }),
         )
-        closeEditor()
+        // The save lands where the rule sits now, which a change elsewhere may have moved.
+        editing = null
+        void focusAfterRender(result.index === null ? null : `[data-edit-index="${String(result.index)}"] button`)
     }
 
     async function remove(index: number, view: OpenRuleView): Promise<void> {

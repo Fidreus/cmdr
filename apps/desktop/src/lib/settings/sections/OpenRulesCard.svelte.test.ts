@@ -326,6 +326,48 @@ describe('a change from elsewhere while editing', () => {
     expect(extensionsField(target).value).toBe('flac wv')
   })
 
+  // The context menu's "Always open .flac with VLC" empties and drops the rule above, so the
+  // edited rule slides up a slot. The save must land on that rule, never on whatever now sits
+  // in the slot the editor opened on (here VLC's new rule).
+  it('saves the edited rule where it now sits when a rule above it went', async () => {
+    const flacOnly = view(['flac'], FOOBAR)
+    const flacToVlc = view(['flac'], VLC)
+    ipc.openRulesList.mockResolvedValue([flacOnly, MP3_RULE])
+    ipc.openRulesSave.mockResolvedValue([view(['mp3', 'm4a'], MUSIC), flacToVlc])
+    const target = await mountCard()
+    const edits = target.querySelectorAll<HTMLButtonElement>('[data-edit-index] button')
+    edits[2].click() // the mp3 rule's Edit
+    await settle()
+    type(extensionsField(target), 'mp3 m4a')
+
+    changed?.([MP3_RULE, flacToVlc])
+    await settle()
+    button(target, 'Save').click()
+    await settle()
+
+    expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(0, { extensions: ['mp3', 'm4a'], app: MUSIC })
+    expect(document.activeElement?.closest('[data-edit-index]')?.getAttribute('data-edit-index')).toBe('0')
+  })
+
+  it('refuses to save over a rule that changed elsewhere, and keeps what’s typed', async () => {
+    const target = await mountCard()
+    button(target, 'Edit').click()
+    await settle()
+    type(extensionsField(target), 'flac ape wv')
+
+    // The menu added .alac to this very rule; saving the editor's list would drop it.
+    changed?.([view(['flac', 'ape', 'alac'], FOOBAR), MP3_RULE])
+    await settle()
+    button(target, 'Save').click()
+    await settle()
+
+    expect(ipc.openRulesSave).not.toHaveBeenCalled()
+    expect(target.querySelector('.editor-note')?.textContent).toBe(
+      'The rules changed while you were editing. Check the list, then save again.',
+    )
+    expect(extensionsField(target).value).toBe('flac ape wv')
+  })
+
   it('closes the editor when the rule being edited is gone', async () => {
     const target = await mountCard()
     const edits = target.querySelectorAll<HTMLButtonElement>('[data-edit-index] button')

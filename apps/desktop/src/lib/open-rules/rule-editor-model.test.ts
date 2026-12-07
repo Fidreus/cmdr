@@ -30,6 +30,12 @@ describe('parseExtensionsInput', () => {
     expect(parseExtensionsInput(typed)).toEqual(expected)
   })
 
+  // A file's key lowercases ASCII only (`extension_key` in Rust), so `.Ä` files match an `Ä` rule
+  // and never an `ä` one. Lowercasing `Ä` here would quietly break a rule the menu saved.
+  it('lowercases ASCII only, like the key a file is matched by', () => {
+    expect(parseExtensionsInput('ÄB, Flac')).toEqual(['Äb', 'flac'])
+  })
+
   it('keeps what the backend should judge, like a dot inside', () => {
     expect(parseExtensionsInput('tar.gz')).toEqual(['tar.gz'])
   })

@@ -37,6 +37,7 @@
         parseExtensionsInput,
         ruleAppKey,
         ruleAppOptions,
+        sameRule,
     } from '#lib/open-rules/rule-editor-model.js'
     import { refusalMessage } from '#lib/open-rules/refusal-message.js'
 
@@ -47,14 +48,19 @@
         initialRule: OpenRule | null
         /** The list the card shows, so a refusal can name another rule's app. */
         rules: readonly OpenRuleView[]
-        /** The save went through: the backend's new list and the rule as saved. */
-        onSaved: (result: { rules: OpenRuleView[]; rule: OpenRule }) => void
+        /** The save went through: the backend's new list, the rule as saved, and where (`null`: added at the end). */
+        onSaved: (result: { rules: OpenRuleView[]; rule: OpenRule; index: number | null }) => void
         onCancel: () => void
     }
 
     const { index, initialRule, rules, onSaved, onCancel }: Props = $props()
 
     const log = getAppLogger('settings')
+
+    // The rule this editor opened on, kept as it was: the card's rows are keyed by position, so
+    // after a change elsewhere `initialRule` can be a different rule in the same slot.
+    // svelte-ignore state_referenced_locally
+    const openedOn = initialRule
 
     /** How long the field rests before the chooser asks which apps open what's typed. */
     const CANDIDATES_DEBOUNCE_MS = 250
@@ -158,11 +164,19 @@
             showNote(tString('settings.openRules.editor.noApp'), false)
             return
         }
+        // A change elsewhere can slide the rule to another slot (the menu emptied a rule above
+        // it) or change it (the menu added an extension to it). Save where it sits now, and
+        // never over another rule or over what changed: the backend writes by position.
+        const target = openedOn === null ? null : rules.findIndex((view) => sameRule(view.rule, openedOn))
+        if (target === -1) {
+            showNote(tString('settings.openRules.refusal.listChanged'), false)
+            return
+        }
         const rule: OpenRule = { extensions, app: chosenApp }
         saving = true
         try {
-            const next = await openRulesSave(index, rule)
-            onSaved({ rules: next, rule })
+            const next = await openRulesSave(target, rule)
+            onSaved({ rules: next, rule, index: target })
         } catch (err) {
             const refusal = asOpenRuleRefusal(err)
             if (refusal === null) {
