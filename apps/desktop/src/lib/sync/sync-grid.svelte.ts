@@ -78,6 +78,8 @@ export function createSyncGrid({ sessionId, onError }: SyncGridOptions): SyncGri
   let wanted = { start: 0, end: 0 }
   let inFlight = false
   let disposed = false
+  /** Read through a call, so a check after an `await` isn't narrowed by one before it. */
+  const isDisposed = (): boolean => disposed
 
   function firstMissing(start: number, end: number): number | null {
     for (let index = start; index < Math.min(end, count); index++) {
@@ -119,6 +121,10 @@ export function createSyncGrid({ sessionId, onError }: SyncGridOptions): SyncGri
         const missing = firstMissing(start, wanted.end + OVERSCAN_ROWS)
         if (missing === null) return
         const landed = await fetchPage(missing, asked)
+        // ❗ Only a NEWER VIEW earns another pass. A disposed grid is stale too, but `dispose`
+        // emptied `held` and `fetchPage` answers it at once without an IPC, so looping on it
+        // spins the microtask queue forever and freezes the webview (#1779).
+        if (isDisposed()) return
         if (!landed && !isStale(asked)) return
       }
     } catch (error: unknown) {
