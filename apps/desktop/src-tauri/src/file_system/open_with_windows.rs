@@ -129,7 +129,11 @@ pub fn compute_open_with_choices(paths: Vec<PathBuf>) -> OpenWithChoices {
         .into_iter()
         .filter(|candidate| kept.contains(&PathBuf::from(candidate.bundle_id.to_lowercase())))
         .collect();
-    OpenWithChoices { candidates }
+    // No "Cmdr rule for .ext files" offer on Windows yet (`openWithRules` is off there).
+    OpenWithChoices {
+        candidates,
+        ..OpenWithChoices::default()
+    }
 }
 
 /// Each of `paths` as the Shell's NUL-terminated plain path.
