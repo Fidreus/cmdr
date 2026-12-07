@@ -588,6 +588,7 @@ fn build_result_entry(index: &SearchIndex, idx: usize, path_prefix: &str, home_d
         modified_at: index.modified_at(idx),
         icon_id,
         entry_id,
+        shown_size: Default::default(),
     }
 }
 
