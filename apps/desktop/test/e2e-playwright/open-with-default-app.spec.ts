@@ -87,9 +87,22 @@ test.describe('Open with the default app', () => {
     await dismissAllToasts(tauriPage)
   })
 
-  test("Open's second key hands each file to its default app exactly once", async ({ tauriPage }) => {
-    // `nav.open`'s second default: ⌘↓ on macOS, Total Commander's `Ctrl+PageDown` elsewhere.
-    const openKey = defaultKey('nav.open', 1)
+  test("Browse inside's key opens a plain file in its default app exactly once", async ({ tauriPage }) => {
+    // `nav.browseInside`'s first default: ⌘↓ on macOS, Total Commander's `Ctrl+PageDown` elsewhere.
+    // A plain file has no inside, so it opens as Enter would.
+    const browseKey = defaultKey('nav.browseInside', 0)
+    await openFileWith(tauriPage, 'file-a.txt', browseKey)
+    await openFileWith(tauriPage, 'file-b.txt', browseKey)
+
+    expect(await getOpenedPaths(tauriPage)).toEqual([
+      `${getFixtureRoot()}/left/file-a.txt`,
+      `${getFixtureRoot()}/left/file-b.txt`,
+    ])
+    await dismissAllToasts(tauriPage)
+  })
+
+  test("Open in default app's key hands each file to its default app exactly once", async ({ tauriPage }) => {
+    const openKey = defaultKey('nav.openInDefaultApp', 0)
     await openFileWith(tauriPage, 'file-a.txt', openKey)
     await openFileWith(tauriPage, 'file-b.txt', openKey)
 
