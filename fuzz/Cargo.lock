@@ -687,6 +687,15 @@ name = "cmdr-platform-cfg"
 version = "0.0.0"
 
 [[package]]
+name = "cmdr-presets"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "specta",
+ "uuid",
+]
+
+[[package]]
 name = "cmdr-s3"
 version = "0.0.0"
 dependencies = [
@@ -729,13 +738,13 @@ version = "0.0.0"
 dependencies = [
  "cmdr-fs",
  "cmdr-platform-cfg",
+ "cmdr-presets",
  "futures-util",
  "log",
  "serde",
  "specta",
  "tokio",
  "tokio-util",
- "uuid",
 ]
 
 [[package]]
