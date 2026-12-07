@@ -595,6 +595,7 @@ dependencies = [
  "cmdr-collation",
  "cmdr-fs",
  "cmdr-sort",
+ "cmdr-sync",
  "futures-util",
  "log",
  "nucleo-matcher",
@@ -720,6 +721,21 @@ version = "0.0.0"
 dependencies = [
  "serde",
  "specta",
+]
+
+[[package]]
+name = "cmdr-sync"
+version = "0.0.0"
+dependencies = [
+ "cmdr-fs",
+ "cmdr-platform-cfg",
+ "futures-util",
+ "log",
+ "serde",
+ "specta",
+ "tokio",
+ "tokio-util",
+ "uuid",
 ]
 
 [[package]]
