@@ -92,7 +92,8 @@ rules, so a refusal means stop and move on, not retry another way.
    ```
 
    The API server copies it onto the card's Severity, Impact, and Size fields on the board within a few hours; anything
-   else is rejected and David gets an alert. The **Size** line above uses the same value.
+   else is rejected and David gets an alert. The **Size** line above uses the same value. Always give a real size (XS to
+   XL), never a word like "done": when the card's work is already fixed, rate the size the fix took.
 
    For feedback that's a feature request, use the same shape: Problem is the need behind the request.
 

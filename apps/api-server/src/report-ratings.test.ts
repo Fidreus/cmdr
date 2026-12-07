@@ -24,6 +24,11 @@ describe('parseRatingLine', () => {
     expect(parsed).toMatchObject({ kind: 'valid', rating: { severity: null, impact: 'High', size: 'XL' } })
   })
 
+  it.each(['done', 'none'])('reads Size=%s as no size, keeping Severity and Impact', (word) => {
+    const parsed = parseRatingLine(comment(`Rating: Severity=Medium Impact=Low Size=${word}`))
+    expect(parsed).toMatchObject({ kind: 'valid', rating: { severity: 'Medium', impact: 'Low', size: null } })
+  })
+
   it('tolerates CRLF line endings and trailing blank lines', () => {
     const parsed = parseRatingLine(
       `${TRIAGE_COMMENT_MARKER}\r\nText\r\nRating: Severity=Low Impact=Low Size=XS\r\n\r\n`,
@@ -189,7 +194,7 @@ const rated = (line: string) => `${TRIAGE_COMMENT_MARKER}\n**Problem**: somethin
 /** What one mutation set, as field name → option name, or null for a cleared field. */
 function setValues(mutation: { variables: Record<string, unknown> }): Record<string, string | null> {
   const values: Record<string, string | null> = {}
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; mutation.variables[`field${String(i)}`] !== undefined; i++) {
     const fieldId = String(mutation.variables[`field${String(i)}`]).replace('F_', '')
     const option = mutation.variables[`option${String(i)}`]
     values[fieldId] = typeof option !== 'string' ? null : option.replace(`O_${fieldId}_`, '')
@@ -268,6 +273,15 @@ describe('applyCardRatings', () => {
     await applyCardRatings(testEnv(), now)
     expect(github.commentListings[0]).toContain(`since=${encodeURIComponent('2026-10-02T06:00:00.000Z')}`)
     expect(github.commentListings[0]).toContain('sort=updated')
+  })
+
+  it('leaves Size unset for Size=done, applies the rest, and does not alert', async () => {
+    const github = fakeGitHub({
+      comments: [{ id: 503, issueNumber: 62, body: rated('Rating: Severity=Medium Impact=Low Size=done') }],
+    })
+    await applyCardRatings(testEnv(), now)
+    expect(setValues(github.mutations[0])).toEqual({ Severity: 'Medium', Impact: 'Low' })
+    expect(opsEvents()).toEqual([])
   })
 
   it('clears Severity for Severity=none', async () => {
