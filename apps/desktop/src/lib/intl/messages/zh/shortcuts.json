@@ -39,7 +39,7 @@
   "@shortcuts.scope.multiRename": {
     "sourceHash": "5ceb1a2"
   },
-  "shortcuts.scope.synchronizeFolders": "Synchronize folders",
+  "shortcuts.scope.synchronizeFolders": "同步文件夹",
   "@shortcuts.scope.synchronizeFolders": {
     "sourceHash": "1ff942e"
   },

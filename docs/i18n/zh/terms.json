@@ -2107,7 +2107,10 @@
     "chosen": "内存",
     "confidence": "high",
     "forms": "RAM 内存 (RAM may stay Latin in a tight sentence); Ask Cmdr's saved notes 笔记 (笔记文件夹); a chat's context memory 聊天记忆",
-    "sources": "standard"
+    "sources": "standard",
+    "exceptions": {
+      "sync.ignoreHourShift.tooltip": "\"memory cards\" are storage cards (存储卡), not RAM"
+    }
   },
   "merge": {
     "accept": ["并入"],
@@ -2245,7 +2248,10 @@
     "confidence": "confirmed",
     "decision": "Share not on server",
     "forms": "共享; network shares 网络共享; mounted shares 已装载的共享; SMB/Network shares section SMB/网络共享",
-    "sources": "macOS Finder"
+    "sources": "macOS Finder",
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "English \"share\" here is a proportion (this share of the items), not an SMB share; 比例"
+    }
   },
   "new-file": {
     "accept": ["创建文件"],
@@ -2824,7 +2830,10 @@
     "confidence": "high",
     "forms": "从列表中移除; tags 移除“{color}”",
     "note": "Deleting what a rollback wrote, a leftover, or a model is 删除; 移除 only takes something out of a list or an archive.",
-    "sources": "macOS"
+    "sources": "macOS",
+    "exceptions": {
+      "settings.sync.noTrashTarget.description": "\"removes files\" means a sync deleting files (deleted for good or set aside), so the delete verb 删掉 fits, not the list verb 移除"
+    }
   },
   "rename": {
     "accept": ["改名", "改成", "改回"],
@@ -3025,7 +3034,8 @@
     "confidence": "confirmed",
     "exceptions": {
       "askCmdr.tool.memoryWrite.doing": "Saving a note about the user is 记下 (jot down), the memory tool line's verb.",
-      "askCmdr.tool.memoryWrite.done": "Saving a note about the user is 记下 (jot down), the memory tool line's verb."
+      "askCmdr.tool.memoryWrite.done": "Saving a note about the user is 记下 (jot down), the memory tool line's verb.",
+      "sync.ignoreHourShift.tooltip": "\"daylight saving\" is 夏令时, not the save verb"
     },
     "sources": "macOS AppKit"
   },
@@ -3420,7 +3430,10 @@
     "chosen": "交换窗格",
     "confidence": "high",
     "forms": "tool lines 正在交换窗格 / 已交换窗格 / 尝试交换窗格",
-    "sources": "catalog menu.view.swapPanes, commands.paneSwap.label"
+    "sources": "catalog menu.view.swapPanes, commands.paneSwap.label",
+    "exceptions": {
+      "sync.swapSides": "Swaps the two folders' sides inside the Synchronize folders dialog, not Cmdr's panes; 交换两侧"
+    }
   },
   "symlink": {
     "chosen": "符号链接",
@@ -3431,7 +3444,10 @@
     "chosen": "同步",
     "confidence": "high",
     "forms": "the cloud badge 已同步; its in-flight siblings 正在上传 / 正在下载 (Finder's AX badges)",
-    "sources": "MS terminology (synced → 已同步); macOS Finder (AXBADGE7 正在上传, AXBADGE8 正在下载, AXBADGE11 不同步); catalog"
+    "sources": "MS terminology (synced → 已同步); macOS Finder (AXBADGE7 正在上传, AXBADGE8 正在下载, AXBADGE11 不同步); catalog",
+    "exceptions": {
+      "sync.review.setAsideNote": "\"sync\" only appears inside the literal folder name .cmdr-sync, kept verbatim"
+    }
   },
   "system-integrity-protection": {
     "chosen": "系统完整性保护",
@@ -4503,5 +4519,17 @@
     "forms": "an accented letter → 带重音的字母",
     "confidence": "high",
     "sources": "Shipped catalog (errors.listing.ambiguousName.explanation: 带重音的字母)"
+  },
+  "compare-by-content": {
+    "chosen": "按内容比较",
+    "confidence": "high",
+    "sources": "Cmdr catalog commands.fileCompareByContent.label 按内容比较… and shortcuts.scope.compareWindow 按内容比较; Double Commander zh 比较文件内容(&B); KDE Dolphin 比较文件",
+    "note": "The command and its window are 按内容比较 (… on the command); the Synchronize folders dialog's row command and its refusal quote it byte for byte. The dialog's own comparison dropdown choice is 比较内容 (sync.compareBy.content), a different control."
+  },
+  "upload": {
+    "chosen": "上传",
+    "confidence": "high",
+    "sources": "macOS Finder zh-CN LocalizableMerged AXBADGE4 正在等待上传; Microsoft terminology upload 上传",
+    "note": "Upload times (S3 dates) → 上传时间."
   }
 }

@@ -1,665 +1,665 @@
 {
-  "sync.title": "Synchronize folders",
+  "sync.title": "同步文件夹",
   "@sync.title": {
     "sourceHash": "1ff942e"
   },
-  "sync.leftFolder": "Left:",
+  "sync.leftFolder": "左侧：",
   "@sync.leftFolder": {
     "sourceHash": "73f9935"
   },
-  "sync.rightFolder": "Right:",
+  "sync.rightFolder": "右侧：",
   "@sync.rightFolder": {
     "sourceHash": "28dcc06"
   },
-  "sync.swapSides": "Swap sides",
+  "sync.swapSides": "交换两侧",
   "@sync.swapSides": {
     "sourceHash": "f2059d5"
   },
-  "sync.swapSides.tooltip": "Swaps the two folders, so the left one goes right and the right one left, then compares again.",
+  "sync.swapSides.tooltip": "交换两个文件夹，左边的换到右边，右边的换到左边，然后重新比较。",
   "@sync.swapSides.tooltip": {
     "sourceHash": "dc51738"
   },
-  "sync.mode.label": "Mode",
+  "sync.mode.label": "模式",
   "@sync.mode.label": {
     "sourceHash": "5e23ec6"
   },
-  "sync.mode.compareOnly": "Compare only",
+  "sync.mode.compareOnly": "只比较",
   "@sync.mode.compareOnly": {
     "sourceHash": "4216074"
   },
-  "sync.mode.bothWays": "Both ways",
+  "sync.mode.bothWays": "双向",
   "@sync.mode.bothWays": {
     "sourceHash": "843f1d3"
   },
-  "sync.mode.updateRight": "Update →",
+  "sync.mode.updateRight": "更新 →",
   "@sync.mode.updateRight": {
     "sourceHash": "3388794"
   },
-  "sync.mode.mirrorRight": "Mirror →",
+  "sync.mode.mirrorRight": "镜像 →",
   "@sync.mode.mirrorRight": {
     "sourceHash": "69024e1"
   },
-  "sync.mode.compareOnly.tooltip": "Shows the differences and changes nothing.",
+  "sync.mode.compareOnly.tooltip": "显示差异，不做任何更改。",
   "@sync.mode.compareOnly.tooltip": {
     "sourceHash": "cf86fef"
   },
-  "sync.mode.bothWays.tooltip": "Copies newer and missing files both ways. Never deletes.",
+  "sync.mode.bothWays.tooltip": "双向拷贝较新的和缺少的文件。从不删除。",
   "@sync.mode.bothWays.tooltip": {
     "sourceHash": "195c6e6"
   },
-  "sync.mode.updateRight.tooltip": "Copies newer and missing files from left to right. Never deletes, never changes the left.",
+  "sync.mode.updateRight.tooltip": "把较新的和缺少的文件从左侧拷贝到右侧。从不删除，也从不更改左侧。",
   "@sync.mode.updateRight.tooltip": {
     "sourceHash": "3c83c1e"
   },
-  "sync.mode.mirrorRight.tooltip": "Makes the right folder an exact copy of the left, deleting what the left doesn’t have.",
+  "sync.mode.mirrorRight.tooltip": "让右侧文件夹成为左侧的完全副本，删除左侧没有的内容。",
   "@sync.mode.mirrorRight.tooltip": {
     "sourceHash": "02f320d"
   },
-  "sync.compareBy.label": "Compare by",
+  "sync.compareBy.label": "比较方式",
   "@sync.compareBy.label": {
     "sourceHash": "f551d7e"
   },
-  "sync.compareBy.dateAndSize": "Compare date+size",
+  "sync.compareBy.dateAndSize": "比较日期+大小",
   "@sync.compareBy.dateAndSize": {
     "sourceHash": "57aa635"
   },
-  "sync.compareBy.sizeOnly": "Compare size",
+  "sync.compareBy.sizeOnly": "比较大小",
   "@sync.compareBy.sizeOnly": {
     "sourceHash": "b8f1b93"
   },
-  "sync.compareBy.content": "Compare content",
+  "sync.compareBy.content": "比较内容",
   "@sync.compareBy.content": {
     "sourceHash": "9250f16"
   },
-  "sync.compareBy.tooltip": "What makes two files with the same name count as equal. Date and size is quick; content reads both files byte by byte, which takes longer.",
+  "sync.compareBy.tooltip": "名称相同的两个文件怎样才算相同。比较日期和大小很快；比较内容会逐字节读取两个文件，要花更长时间。",
   "@sync.compareBy.tooltip": {
     "sourceHash": "911cd85"
   },
-  "sync.subfolders": "Subfolders",
+  "sync.subfolders": "子文件夹",
   "@sync.subfolders": {
     "sourceHash": "0e4012d"
   },
-  "sync.subfolders.tooltip": "Compares the folders inside the two folders too, all the way down. Off, it compares only the files directly in them.",
+  "sync.subfolders.tooltip": "连同两个文件夹里面的文件夹一起比较，一直比较到最深层。关闭时，只比较直接位于其中的文件。",
   "@sync.subfolders.tooltip": {
     "sourceHash": "234fe03"
   },
-  "sync.hiddenFiles": "Hidden files",
+  "sync.hiddenFiles": "隐藏文件",
   "@sync.hiddenFiles": {
     "sourceHash": "866ad54"
   },
-  "sync.hiddenFiles.tooltip": "Compares hidden files and folders too. Off, the list and the sync leave them alone.",
+  "sync.hiddenFiles.tooltip": "也比较隐藏的文件和文件夹。关闭时，列表和同步都不会动它们。",
   "@sync.hiddenFiles.tooltip": {
     "sourceHash": "ca2e2a3"
   },
-  "sync.filter.label": "Filter",
+  "sync.filter.label": "筛选",
   "@sync.filter.label": {
     "sourceHash": "638e249"
   },
-  "sync.filter.tooltip": "Which names to compare. Separate patterns with commas, and start one with ! to leave those names out. * matches any run of characters, ? any one character. Example: *.jpg, *.png, !*.tmp",
+  "sync.filter.tooltip": "要比较哪些名称。用逗号分隔多个模式，在模式前加 ! 表示排除这些名称。* 匹配任意数量的字符，? 匹配任意一个字符。示例：*.jpg, *.png, !*.tmp",
   "@sync.filter.tooltip": {
     "sourceHash": "b016d66"
   },
-  "sync.ignoreHourShift": "Ignore 1-hour shifts",
+  "sync.ignoreHourShift": "忽略正好 1 小时的时差",
   "@sync.ignoreHourShift": {
     "sourceHash": "4f8ace1"
   },
-  "sync.ignoreHourShift.tooltip": "For drives that store local time (such as FAT memory cards), where a daylight saving change shifts every file by an hour.",
+  "sync.ignoreHourShift.tooltip": "适用于按本地时间存储的驱动器（比如 FAT 存储卡），夏令时切换会让每个文件的时间都差一小时。",
   "@sync.ignoreHourShift.tooltip": {
     "sourceHash": "346a649"
   },
-  "sync.timeOffset": "Right clock offset",
+  "sync.timeOffset": "右侧时钟偏差",
   "@sync.timeOffset": {
     "sourceHash": "2a30b08"
   },
-  "sync.timeOffset.unit": "h",
+  "sync.timeOffset.unit": "小时",
   "@sync.timeOffset.unit": {
     "sourceHash": "aaa9402"
   },
-  "sync.refresh": "Refresh",
+  "sync.refresh": "刷新",
   "@sync.refresh": {
     "sourceHash": "0e91610"
   },
-  "sync.refresh.tooltip": "Reads both folders again and compares them anew, to catch changes made since.",
+  "sync.refresh.tooltip": "重新读取两个文件夹并重新比较，找出之后发生的更改。",
   "@sync.refresh.tooltip": {
     "sourceHash": "6d34d45"
   },
-  "sync.stop": "Stop",
+  "sync.stop": "停止",
   "@sync.stop": {
     "sourceHash": "cae7d57"
   },
-  "sync.walk.side": "{count, plural, one {{countText} item} other {{countText} items}}",
+  "sync.walk.side": "{count, plural, other {{countText} 个项目}}",
   "@sync.walk.side": {
     "sourceHash": "5fbad7e"
   },
-  "sync.walk.progress": "Reading both folders: {leftCount} on the left, {rightCount} on the right",
+  "sync.walk.progress": "正在读取两个文件夹：左侧 {leftCount}，右侧 {rightCount}",
   "@sync.walk.progress": {
     "sourceHash": "f0addee"
   },
-  "sync.content.progress": "Comparing contents: {settledText} of {totalText} pairs",
+  "sync.content.progress": "正在比较内容：{settledText} / {totalText} 对",
   "@sync.content.progress": {
     "sourceHash": "7bb1626"
   },
-  "sync.content.compare": "{count, plural, one {Compare {countText} file by content} other {Compare {countText} files by content}}",
+  "sync.content.compare": "{count, plural, other {按内容比较 {countText} 个文件}}",
   "@sync.content.compare": {
     "sourceHash": "5df7092"
   },
-  "sync.empty.match": "Both folders match. There’s nothing to synchronize.",
+  "sync.empty.match": "两个文件夹一致，没有要同步的内容。",
   "@sync.empty.match": {
     "sourceHash": "1a96280"
   },
-  "sync.empty.filtered": "No rows match the Show buttons above.",
+  "sync.empty.filtered": "没有符合上方“显示”按钮的行。",
   "@sync.empty.filtered": {
     "sourceHash": "2676ea7"
   },
-  "sync.empty.bothEmpty": "Both folders are empty.",
+  "sync.empty.bothEmpty": "两个文件夹都是空的。",
   "@sync.empty.bothEmpty": {
     "sourceHash": "3c4ad06"
   },
-  "sync.show.label": "Show",
+  "sync.show.label": "显示",
   "@sync.show.label": {
     "sourceHash": "0df6f1c"
   },
-  "sync.show.leftToRight": "Newer on the left, or only there",
+  "sync.show.leftToRight": "左侧较新，或只在左侧",
   "@sync.show.leftToRight": {
     "sourceHash": "47b6d21"
   },
-  "sync.show.equal": "The same on both sides",
+  "sync.show.equal": "两侧相同",
   "@sync.show.equal": {
     "sourceHash": "b85aa11"
   },
-  "sync.show.differs": "Different, with no newer side",
+  "sync.show.differs": "不同，且没有哪一侧较新",
   "@sync.show.differs": {
     "sourceHash": "db46ae6"
   },
-  "sync.show.rightToLeft": "Newer on the right, or only there",
+  "sync.show.rightToLeft": "右侧较新，或只在右侧",
   "@sync.show.rightToLeft": {
     "sourceHash": "a869c72"
   },
-  "sync.show.leftToRight.tooltip": "Shows or hides the files that are newer on the left, or only on the left.",
+  "sync.show.leftToRight.tooltip": "显示或隐藏左侧较新的文件，或只在左侧的文件。",
   "@sync.show.leftToRight.tooltip": {
     "sourceHash": "2fa4e4c"
   },
-  "sync.show.equal.tooltip": "Shows or hides the files that are the same on both sides.",
+  "sync.show.equal.tooltip": "显示或隐藏两侧相同的文件。",
   "@sync.show.equal.tooltip": {
     "sourceHash": "785cfdd"
   },
-  "sync.show.differs.tooltip": "Shows or hides the files that differ with neither side newer, and the ones that couldn’t be compared.",
+  "sync.show.differs.tooltip": "显示或隐藏不同但没有哪一侧较新的文件，以及无法比较的文件。",
   "@sync.show.differs.tooltip": {
     "sourceHash": "64e326a"
   },
-  "sync.show.rightToLeft.tooltip": "Shows or hides the files that are newer on the right, or only on the right.",
+  "sync.show.rightToLeft.tooltip": "显示或隐藏右侧较新的文件，或只在右侧的文件。",
   "@sync.show.rightToLeft.tooltip": {
     "sourceHash": "454d2d8"
   },
-  "sync.show.duplicates": "On both sides",
+  "sync.show.duplicates": "两侧都有",
   "@sync.show.duplicates": {
     "sourceHash": "4f6a5ad"
   },
-  "sync.show.singles": "On one side",
+  "sync.show.singles": "只在一侧",
   "@sync.show.singles": {
     "sourceHash": "b65c16f"
   },
-  "sync.show.count": "({countText})",
+  "sync.show.count": "（{countText}）",
   "@sync.show.count": {
     "sourceHash": "9ba48ef"
   },
-  "sync.show.duplicates.tooltip": "Shows or hides the files found in both folders, whether they match or not. Turn it off to see only what one folder lacks.",
+  "sync.show.duplicates.tooltip": "显示或隐藏两个文件夹中都有的文件，不论是否相同。关闭它，就只看一个文件夹缺少的内容。",
   "@sync.show.duplicates.tooltip": {
     "sourceHash": "59d7cd9"
   },
-  "sync.show.singles.tooltip": "Shows or hides the files found in only one of the two folders. Turn it off to compare only the files both folders have.",
+  "sync.show.singles.tooltip": "显示或隐藏只在其中一个文件夹中的文件。关闭它，就只比较两个文件夹都有的文件。",
   "@sync.show.singles.tooltip": {
     "sourceHash": "b65a703"
   },
-  "sync.column.name": "Name",
+  "sync.column.name": "名称",
   "@sync.column.name": {
     "sourceHash": "dcd1d52"
   },
-  "sync.column.size": "Size",
+  "sync.column.size": "大小",
   "@sync.column.size": {
     "sourceHash": "1af8519"
   },
-  "sync.column.modified": "Modified",
+  "sync.column.modified": "修改日期",
   "@sync.column.modified": {
     "sourceHash": "e8ce5dc"
   },
-  "sync.column.side": "{side, select, left {Left {column}} other {Right {column}}}",
+  "sync.column.side": "{side, select, left {左侧{column}} other {右侧{column}}}",
   "@sync.column.side": {
     "sourceHash": "dc51abe"
   },
-  "sync.column.action": "Action",
+  "sync.column.action": "操作",
   "@sync.column.action": {
     "sourceHash": "64cff13"
   },
-  "sync.list.label": "Files in both folders",
+  "sync.list.label": "两个文件夹中的文件",
   "@sync.list.label": {
     "sourceHash": "67b70d0"
   },
-  "sync.action.nothing": "Nothing to do",
+  "sync.action.nothing": "无需操作",
   "@sync.action.nothing": {
     "sourceHash": "a288a34"
   },
-  "sync.action.copyToRight": "Copy to the right",
+  "sync.action.copyToRight": "拷贝到右侧",
   "@sync.action.copyToRight": {
     "sourceHash": "2f8fc99"
   },
-  "sync.action.copyToLeft": "Copy to the left",
+  "sync.action.copyToLeft": "拷贝到左侧",
   "@sync.action.copyToLeft": {
     "sourceHash": "a79b13e"
   },
-  "sync.action.deleteLeft": "Delete on the left",
+  "sync.action.deleteLeft": "在左侧删除",
   "@sync.action.deleteLeft": {
     "sourceHash": "a20cfc6"
   },
-  "sync.action.deleteRight": "Delete on the right",
+  "sync.action.deleteRight": "在右侧删除",
   "@sync.action.deleteRight": {
     "sourceHash": "305015c"
   },
-  "sync.action.skip": "Skip",
+  "sync.action.skip": "跳过",
   "@sync.action.skip": {
     "sourceHash": "28d0359"
   },
-  "sync.action.undecided": "Not decided",
+  "sync.action.undecided": "还没决定",
   "@sync.action.undecided": {
     "sourceHash": "4fb8e6b"
   },
-  "sync.verdict.leftOnly": "Only on the left",
+  "sync.verdict.leftOnly": "只在左侧",
   "@sync.verdict.leftOnly": {
     "sourceHash": "a31c61c"
   },
-  "sync.verdict.rightOnly": "Only on the right",
+  "sync.verdict.rightOnly": "只在右侧",
   "@sync.verdict.rightOnly": {
     "sourceHash": "a1c7e1f"
   },
-  "sync.verdict.equal": "The same",
+  "sync.verdict.equal": "相同",
   "@sync.verdict.equal": {
     "sourceHash": "411a502"
   },
-  "sync.verdict.leftNewer": "Newer on the left",
+  "sync.verdict.leftNewer": "左侧较新",
   "@sync.verdict.leftNewer": {
     "sourceHash": "7d13a54"
   },
-  "sync.verdict.rightNewer": "Newer on the right",
+  "sync.verdict.rightNewer": "右侧较新",
   "@sync.verdict.rightNewer": {
     "sourceHash": "eea50f2"
   },
-  "sync.verdict.differs": "Different",
+  "sync.verdict.differs": "不同",
   "@sync.verdict.differs": {
     "sourceHash": "e9cdbd4"
   },
-  "sync.verdict.typeConflict": "A file on one side, a folder on the other",
+  "sync.verdict.typeConflict": "一侧是文件，另一侧是文件夹",
   "@sync.verdict.typeConflict": {
     "sourceHash": "9d5669e"
   },
-  "sync.verdict.unknown": "Couldn’t be compared",
+  "sync.verdict.unknown": "无法比较",
   "@sync.verdict.unknown": {
     "sourceHash": "e7809e6"
   },
-  "sync.verdict.contentPending": "Content not compared yet",
+  "sync.verdict.contentPending": "内容还没比较",
   "@sync.verdict.contentPending": {
     "sourceHash": "6546835"
   },
-  "sync.row.changed": "You changed this",
+  "sync.row.changed": "你改过这一项",
   "@sync.row.changed": {
     "sourceHash": "cb33d35"
   },
-  "sync.row.selected": "Selected",
+  "sync.row.selected": "已选",
   "@sync.row.selected": {
     "sourceHash": "57fd7a0"
   },
-  "sync.row.holdsUnlisted": "This folder holds items the list doesn’t show, so a sync keeps it",
+  "sync.row.holdsUnlisted": "这个文件夹里有列表中没显示的项目，所以同步会保留它",
   "@sync.row.holdsUnlisted": {
     "sourceHash": "8fac453"
   },
-  "sync.refusal.compareOnly": "“Compare only” changes nothing. Pick another mode to copy or delete.",
+  "sync.refusal.compareOnly": "“只比较”不会做任何更改。要拷贝或删除，请选择其他模式。",
   "@sync.refusal.compareOnly": {
     "sourceHash": "ed9ef4e"
   },
-  "sync.refusal.noEntry": "There’s nothing on the {side, select, left {left} other {right}} to act on.",
+  "sync.refusal.noEntry": "{side, select, left {左侧} other {右侧}}没有可操作的内容。",
   "@sync.refusal.noEntry": {
     "sourceHash": "8859a7a"
   },
-  "sync.refusal.unknownEntry": "This row couldn’t be compared, so it can’t be deleted.",
+  "sync.refusal.unknownEntry": "这一行无法比较，所以不能删除。",
   "@sync.refusal.unknownEntry": {
     "sourceHash": "16369b6"
   },
-  "sync.refusal.notAChoice": "Pick a direction, skip, or delete.",
+  "sync.refusal.notAChoice": "请选择一个方向、跳过或删除。",
   "@sync.refusal.notAChoice": {
     "sourceHash": "2c0f885"
   },
-  "sync.row.changeAction": "Change the action, now: {action}",
+  "sync.row.changeAction": "更改操作，当前：{action}",
   "@sync.row.changeAction": {
     "sourceHash": "afb2489"
   },
-  "sync.row.clickToChange": "Click to change it",
+  "sync.row.clickToChange": "点按即可更改",
   "@sync.row.clickToChange": {
     "sourceHash": "6301439"
   },
-  "sync.row.clickToChoose": "Click to choose a direction",
+  "sync.row.clickToChoose": "点按即可选择方向",
   "@sync.row.clickToChoose": {
     "sourceHash": "c83e078"
   },
-  "sync.undecided.noClearWinner": "The files differ, and neither is clearly the one to keep",
+  "sync.undecided.noClearWinner": "两个文件不同，而且看不出该保留哪一个",
   "@sync.undecided.noClearWinner": {
     "sourceHash": "6920819"
   },
-  "sync.undecided.rightIsNewer": "The right file is newer, so copying would replace it with an older one",
+  "sync.undecided.rightIsNewer": "右侧文件较新，拷贝会用较旧的文件替换它",
   "@sync.undecided.rightIsNewer": {
     "sourceHash": "792322d"
   },
-  "sync.undecided.notComparedYet": "Their contents haven’t been compared yet",
+  "sync.undecided.notComparedYet": "它们的内容还没比较",
   "@sync.undecided.notComparedYet": {
     "sourceHash": "3da3e93"
   },
-  "sync.undecided.detailsMissing": "A date or size is missing, so Cmdr can’t tell which is newer",
+  "sync.undecided.detailsMissing": "缺少日期或大小，所以 Cmdr 无法判断哪个较新",
   "@sync.undecided.detailsMissing": {
     "sourceHash": "8ee456e"
   },
-  "sync.undecided.kindsDiffer": "One side is a file and the other a folder, so Cmdr can’t tell which to keep",
+  "sync.undecided.kindsDiffer": "一侧是文件，另一侧是文件夹，所以 Cmdr 无法判断该保留哪一个",
   "@sync.undecided.kindsDiffer": {
     "sourceHash": "a9d7f86"
   },
-  "sync.undecided.insideKindsDiffer": "The folder above is a file on the other side, so decide that row first",
+  "sync.undecided.insideKindsDiffer": "上面的文件夹在另一侧是文件，所以请先决定那一行",
   "@sync.undecided.insideKindsDiffer": {
     "sourceHash": "1c0beab"
   },
-  "sync.undecided.folderNotRead": "A folder here couldn’t be read, so Cmdr can’t see what’s in it",
+  "sync.undecided.folderNotRead": "这里有一个文件夹无法读取，所以 Cmdr 看不到里面有什么",
   "@sync.undecided.folderNotRead": {
     "sourceHash": "465c622"
   },
-  "sync.undecided.contentUnreadable": "One of the files couldn’t be read to compare",
+  "sync.undecided.contentUnreadable": "其中一个文件无法读取，没法比较",
   "@sync.undecided.contentUnreadable": {
     "sourceHash": "ac25292"
   },
-  "sync.problem.volumeNotFound": "The {side, select, left {left} other {right}} folder’s drive isn’t connected anymore.",
+  "sync.problem.volumeNotFound": "{side, select, left {左侧} other {右侧}}文件夹所在的驱动器已经不再连接。",
   "@sync.problem.volumeNotFound": {
     "sourceHash": "f86ad44"
   },
-  "sync.problem.rootUnreadable": "Cmdr can’t read the {side, select, left {left} other {right}} folder. Check that it still exists and that you have access.",
+  "sync.problem.rootUnreadable": "Cmdr 无法读取{side, select, left {左侧} other {右侧}}文件夹。请确认它还在，并且你有访问权限。",
   "@sync.problem.rootUnreadable": {
     "sourceHash": "c84c089"
   },
-  "sync.problem.invalidPath": "The {side, select, left {left} other {right}} folder isn’t one Cmdr can read.",
+  "sync.problem.invalidPath": "{side, select, left {左侧} other {右侧}}文件夹不是 Cmdr 能读取的文件夹。",
   "@sync.problem.invalidPath": {
     "sourceHash": "3c28a24"
   },
-  "sync.problem.tooLarge": "The {side, select, left {left} other {right}} folder holds more than one comparison can take. Pick a smaller folder.",
+  "sync.problem.tooLarge": "{side, select, left {左侧} other {右侧}}文件夹里的内容太多，超出了一次比较能处理的量。请选择小一点的文件夹。",
   "@sync.problem.tooLarge": {
     "sourceHash": "4a0ada9"
   },
-  "sync.problem.ended": "This comparison has ended. Compare again to start fresh.",
+  "sync.problem.ended": "这次比较已经结束了。重新比较即可从头开始。",
   "@sync.problem.ended": {
     "sourceHash": "83b5cc7"
   },
-  "sync.problem.busy": "Still comparing. Wait a moment, or press “Stop” first.",
+  "sync.problem.busy": "还在比较。请稍等，或者先按“停止”。",
   "@sync.problem.busy": {
     "sourceHash": "7ec27e4"
   },
-  "sync.problem.cancelled": "Stopped. Compare again to finish the comparison.",
+  "sync.problem.cancelled": "已停止。重新比较即可完成比较。",
   "@sync.problem.cancelled": {
     "sourceHash": "1bfec35"
   },
-  "sync.problem.setAsideFolder": "Cmdr keeps set-aside files in this folder, so a sync never touches it.",
+  "sync.problem.setAsideFolder": "Cmdr 在这个文件夹里存放暂存的文件，所以同步从不会动它。",
   "@sync.problem.setAsideFolder": {
     "sourceHash": "0e2f315"
   },
-  "sync.problem.nothingToDo": "Nothing to synchronize: every row is the same or skipped.",
+  "sync.problem.nothingToDo": "没有要同步的内容：每一行都相同或已跳过。",
   "@sync.problem.nothingToDo": {
     "sourceHash": "3a8485e"
   },
-  "sync.problem.couldntStart": "The run couldn’t start. Try again in a moment.",
+  "sync.problem.couldntStart": "同步没能开始。请稍后再试。",
   "@sync.problem.couldntStart": {
     "sourceHash": "43d905b"
   },
-  "sync.problem.internal": "Something went wrong while comparing. Try comparing again.",
+  "sync.problem.internal": "比较时出了点问题。请重新比较。",
   "@sync.problem.internal": {
     "sourceHash": "2de0bc9"
   },
-  "sync.problem.staleRows": "The list changed while that was being applied, so Cmdr stopped there. Check the rows and try again.",
+  "sync.problem.staleRows": "应用这项更改时列表变了，所以 Cmdr 在那里停止了。请看看这些行，然后再试一次。",
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
-  "sync.problem.rootsOverlap": "One folder is inside the other, so there’s nothing to compare. Pick two separate folders.",
+  "sync.problem.rootsOverlap": "一个文件夹在另一个文件夹里面，所以没有可比较的内容。请选择两个互不包含的文件夹。",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
-  "sync.problem.reviewChanged": "Something changed since you opened this review. Here’s how it looks now; check it, then start again.",
+  "sync.problem.reviewChanged": "你打开这次复查后有了变化。这是现在的样子；请看一下，然后重新开始。",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"
   },
-  "sync.summary.copies": "{count, plural, one {{countText} to copy} other {{countText} to copy}}",
+  "sync.summary.copies": "{count, plural, other {{countText} 项要拷贝}}",
   "@sync.summary.copies": {
     "sourceHash": "2e72c6d"
   },
-  "sync.summary.deletes": "{count, plural, one {{countText} to delete} other {{countText} to delete}}",
+  "sync.summary.deletes": "{count, plural, other {{countText} 项要删除}}",
   "@sync.summary.deletes": {
     "sourceHash": "e2ae18f"
   },
-  "sync.summary.undecided": "{count, plural, one {{countText} not decided} other {{countText} not decided}}",
+  "sync.summary.undecided": "{count, plural, other {{countText} 项还没决定}}",
   "@sync.summary.undecided": {
     "sourceHash": "04e11f3"
   },
-  "sync.summary.nothing": "Nothing to do",
+  "sync.summary.nothing": "无需操作",
   "@sync.summary.nothing": {
     "sourceHash": "a288a34"
   },
-  "sync.cancel": "Cancel",
+  "sync.cancel": "取消",
   "@sync.cancel": {
     "sourceHash": "19766ed"
   },
-  "sync.review": "Synchronize…",
+  "sync.review": "同步…",
   "@sync.review": {
     "sourceHash": "39a4e73"
   },
-  "sync.review.compareOnlyTip": "“Compare only” changes nothing. Pick a mode that copies to synchronize.",
+  "sync.review.compareOnlyTip": "“只比较”不会做任何更改。要同步，请选择会拷贝的模式。",
   "@sync.review.compareOnlyTip": {
     "sourceHash": "3409f98"
   },
-  "sync.back": "Back",
+  "sync.back": "返回",
   "@sync.back": {
     "sourceHash": "76900f1"
   },
-  "sync.start": "Start",
+  "sync.start": "开始",
   "@sync.start": {
     "sourceHash": "e4bb9f1"
   },
-  "sync.start.blockedTip": "Sort out what’s listed above first.",
+  "sync.start.blockedTip": "请先处理上面列出的问题。",
   "@sync.start.blockedTip": {
     "sourceHash": "448f4fb"
   },
-  "sync.review.intro": "Nothing changes until you press Start.",
+  "sync.review.intro": "在你按下“开始”之前，什么都不会改变。",
   "@sync.review.intro": {
     "sourceHash": "625e4e7"
   },
-  "sync.review.olderOverwritesNewer": "Older files replace newer ones",
+  "sync.review.olderOverwritesNewer": "较旧的文件会替换较新的文件",
   "@sync.review.olderOverwritesNewer": {
     "sourceHash": "cd5bf76"
   },
-  "sync.review.overwrites": "Replace files on the other side",
+  "sync.review.overwrites": "替换另一侧的文件",
   "@sync.review.overwrites": {
     "sourceHash": "3c03587"
   },
-  "sync.review.copiesToRight": "Copy to the right",
+  "sync.review.copiesToRight": "拷贝到右侧",
   "@sync.review.copiesToRight": {
     "sourceHash": "2f8fc99"
   },
-  "sync.review.copiesToLeft": "Copy to the left",
+  "sync.review.copiesToLeft": "拷贝到左侧",
   "@sync.review.copiesToLeft": {
     "sourceHash": "a79b13e"
   },
-  "sync.review.trash": "{platform, select, windows {Move to the Recycle Bin on the {side, select, left {left} other {right}}} other {Move to the Trash on the {side, select, left {left} other {right}}}}",
+  "sync.review.trash": "{platform, select, windows {在{side, select, left {左侧} other {右侧}}移到回收站} other {在{side, select, left {左侧} other {右侧}}移到废纸篓}}",
   "@sync.review.trash": {
     "sourceHash": "a8e7a44"
   },
-  "sync.review.setAside": "Set aside on the {side, select, left {left} other {right}}",
+  "sync.review.setAside": "在{side, select, left {左侧} other {右侧}}暂存",
   "@sync.review.setAside": {
     "sourceHash": "c267357"
   },
-  "sync.review.setAsideNote": "They go into a .cmdr-sync folder there, so you can still get them back.",
+  "sync.review.setAsideNote": "它们会放进那里的 .cmdr-sync 文件夹，以后还能找回来。",
   "@sync.review.setAsideNote": {
     "sourceHash": "3af3081"
   },
-  "sync.review.permanent": "Delete for good on the {side, select, left {left} other {right}}",
+  "sync.review.permanent": "在{side, select, left {左侧} other {右侧}}彻底删除",
   "@sync.review.permanent": {
     "sourceHash": "266404d"
   },
-  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} item will be deleted. That folder has no Recycle Bin, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Recycle Bin, so they can’t be brought back.}}} other {{count, plural, one {{countText} item will be deleted. That folder has no Trash, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Trash, so they can’t be brought back.}}}}",
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, other {将删除 {countText} 个项目。那个文件夹没有回收站，删除后就找不回来了。}}} other {{count, plural, other {将删除 {countText} 个项目。那个文件夹没有废纸篓，删除后就找不回来了。}}}}",
   "@sync.review.permanentNote": {
     "sourceHash": "cbfebf9"
   },
-  "sync.review.undecided": "{count, plural, one {{countText} row has no direction and stays as it is.} other {{countText} rows have no direction and stay as they are.}}",
+  "sync.review.undecided": "{count, plural, other {{countText} 行没有方向，会保持原样。}}",
   "@sync.review.undecided": {
     "sourceHash": "05e0364"
   },
-  "sync.review.files": "{count, plural, one {{countText} file} other {{countText} files}}",
+  "sync.review.files": "{count, plural, other {{countText} 个文件}}",
   "@sync.review.files": {
     "sourceHash": "3c08428"
   },
-  "sync.review.folders": "{count, plural, one {{countText} folder} other {{countText} folders}}",
+  "sync.review.folders": "{count, plural, other {{countText} 个文件夹}}",
   "@sync.review.folders": {
     "sourceHash": "3c46f04"
   },
-  "sync.review.nothing": "Nothing to synchronize: every row is the same or skipped.",
+  "sync.review.nothing": "没有要同步的内容：每一行都相同或已跳过。",
   "@sync.review.nothing": {
     "sourceHash": "3a8485e"
   },
-  "sync.guard.tooManyRemovals": "This would delete {removingText} of the {totalText} compared items on the {side, select, left {left} other {right}}, more than the {limitText} % limit. Change the plan, or raise the limit in Settings.",
+  "sync.guard.tooManyRemovals": "这会删除{side, select, left {左侧} other {右侧}}已比较的 {totalText} 个项目中的 {removingText} 个，超过了 {limitText}% 的上限。请更改计划，或者在“设置”中提高上限。",
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "ec873bd"
   },
-  "sync.guard.emptySideWouldMirror": "The {side, select, left {left} other {right}} folder is empty, so mirroring it would delete everything on the other side. Check that the right drive is connected.",
+  "sync.guard.emptySideWouldMirror": "{side, select, left {左侧} other {右侧}}文件夹是空的，用它做镜像会删除另一侧的所有内容。请确认连接的是正确的驱动器。",
   "@sync.guard.emptySideWouldMirror": {
     "sourceHash": "2021e78"
   },
-  "sync.guard.readOnlyTarget": "The {side, select, left {left} other {right}} folder can’t be written to, and this plan changes it.",
+  "sync.guard.readOnlyTarget": "{side, select, left {左侧} other {右侧}}文件夹无法写入，而这个计划会更改它。",
   "@sync.guard.readOnlyTarget": {
     "sourceHash": "eba9753"
   },
-  "sync.guard.rootInsideRoute": "The {side, select, left {left} other {right}} folder is inside {route, select, archive {an archive} git {a Git repository’s history} other {a restic backup}}, which a sync never writes to.",
+  "sync.guard.rootInsideRoute": "{side, select, left {左侧} other {右侧}}文件夹位于{route, select, archive {一个压缩文件} git {一个 Git 仓库的历史记录} other {一个 restic 备份}}中，同步从不会写入这里。",
   "@sync.guard.rootInsideRoute": {
     "sourceHash": "26c27a0"
   },
-  "sync.guard.rootsOverlap": "One folder is inside the other, so a sync would work on its own changes.",
+  "sync.guard.rootsOverlap": "一个文件夹在另一个文件夹里面，所以同步会处理它自己造成的更改。",
   "@sync.guard.rootsOverlap": {
     "sourceHash": "f4cece1"
   },
-  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} row asks for something this mode never does. Compare again to start over.} other {{countText} rows ask for something this mode never does. Compare again to start over.}}",
+  "sync.guard.actionOutsideMode": "{count, plural, other {{countText} 行请求了这个模式从不会做的操作。请重新比较，从头开始。}}",
   "@sync.guard.actionOutsideMode": {
     "sourceHash": "a2d45be"
   },
-  "sync.warning.s3DatesAreUploadTimes": "The {side, select, left {left} other {right}} side’s dates are upload times, so comparing by date can mislead. Size only is safer there.",
+  "sync.warning.s3DatesAreUploadTimes": "{side, select, left {左侧} other {右侧}}的日期是上传时间，所以按日期比较可能会误导。在那里选“比较大小”更稳妥。",
   "@sync.warning.s3DatesAreUploadTimes": {
     "sourceHash": "1126cc8"
   },
-  "sync.warning.unreadableFolders": "{count, plural, one {{countText} folder couldn’t be read, so its files are left alone.} other {{countText} folders couldn’t be read, so their files are left alone.}}",
+  "sync.warning.unreadableFolders": "{count, plural, other {{countText} 个文件夹无法读取，所以其中的文件会保持原样。}}",
   "@sync.warning.unreadableFolders": {
     "sourceHash": "346fc2f"
   },
-  "sync.deviation.removes": "{count, plural, one {Your changes delete {countText} item, and {mode} on its own never deletes.} other {Your changes delete {countText} items, and {mode} on its own never deletes.}}",
+  "sync.deviation.removes": "{count, plural, other {你的更改会删除 {countText} 个项目，而“{mode}”本身从不删除。}}",
   "@sync.deviation.removes": {
     "sourceHash": "a2bf6b8"
   },
-  "sync.deviation.copiesToLeft": "{count, plural, one {Your changes copy {countText} item to the left, so the left side changes too.} other {Your changes copy {countText} items to the left, so the left side changes too.}}",
+  "sync.deviation.copiesToLeft": "{count, plural, other {你的更改会把 {countText} 个项目拷贝到左侧，所以左侧也会改变。}}",
   "@sync.deviation.copiesToLeft": {
     "sourceHash": "de3fafb"
   },
-  "sync.deviation.unmirrored": "{count, plural, one {Because of your change to {countText} item, the right side won’t be an exact copy of the left.} other {Because of your changes to {countText} items, the right side won’t be an exact copy of the left.}}",
+  "sync.deviation.unmirrored": "{count, plural, other {由于你更改了 {countText} 个项目，右侧不会成为左侧的完全副本。}}",
   "@sync.deviation.unmirrored": {
     "sourceHash": "f61fe6f"
   },
-  "sync.started.leftOut": "{count, plural, one {{countText} file changed since the comparison, so it’s left out of the run.} other {{countText} files changed since the comparison, so they’re left out of the run.}}",
+  "sync.started.leftOut": "{count, plural, other {{countText} 个文件在比较后有了改动，所以不会参与这次同步。}}",
   "@sync.started.leftOut": {
     "sourceHash": "1901787"
   },
-  "sync.started.heldBack": "{count, plural, one {{countText} file can’t go where a folder you kept is in the way, so it’s left out.} other {{countText} files can’t go where a folder you kept is in the way, so they’re left out.}}",
+  "sync.started.heldBack": "{count, plural, other {{countText} 个文件要去的位置被你保留的文件夹占着，所以不会参与这次同步。}}",
   "@sync.started.heldBack": {
     "sourceHash": "02303ae"
   },
-  "sync.noFolderInPane": "The {side, select, left {left} other {right}} pane isn’t showing a folder, so there’s nothing to synchronize.",
+  "sync.noFolderInPane": "{side, select, left {左} other {右}}窗格没有显示文件夹，所以没有要同步的内容。",
   "@sync.noFolderInPane": {
     "sourceHash": "70faa0f"
   },
-  "sync.view.noFile": "There’s no file on the {side, select, left {left} other {right}} to view.",
+  "sync.view.noFile": "{side, select, left {左侧} other {右侧}}没有可查看的文件。",
   "@sync.view.noFile": {
     "sourceHash": "b2ecd28"
   },
-  "sync.compareByContent.needsTwoFiles": "Compare by content needs a file on both sides of the row.",
+  "sync.compareByContent.needsTwoFiles": "“按内容比较”需要这一行两侧都有文件。",
   "@sync.compareByContent.needsTwoFiles": {
     "sourceHash": "43121bc"
   },
-  "sync.announce.actionSet": "{count, plural, one {Row set to: {action}} other {{countText} rows set to: {action}}}",
+  "sync.announce.actionSet": "{count, plural, other {{countText} 行已设为：{action}}}",
   "@sync.announce.actionSet": {
     "sourceHash": "fac7e4b"
   },
-  "sync.presets.title": "Presets",
+  "sync.presets.title": "预置",
   "@sync.presets.title": {
     "sourceHash": "954f93f"
   },
-  "sync.presets.edited": "{preset} (edited)",
+  "sync.presets.edited": "{preset}（已编辑）",
   "@sync.presets.edited": {
     "sourceHash": "6247d29"
   },
-  "sync.presets.tooltip": "Load, save, and manage presets",
+  "sync.presets.tooltip": "加载、保存和管理预置",
   "@sync.presets.tooltip": {
     "sourceHash": "e63a28f"
   },
-  "sync.presets.saved": "Your presets",
+  "sync.presets.saved": "你的预置",
   "@sync.presets.saved": {
     "sourceHash": "e83f142"
   },
-  "sync.presets.saveAs": "Save as preset…",
+  "sync.presets.saveAs": "保存为预置…",
   "@sync.presets.saveAs": {
     "sourceHash": "da93e96"
   },
-  "sync.presets.rename": "Rename…",
+  "sync.presets.rename": "重命名…",
   "@sync.presets.rename": {
     "sourceHash": "6fa62b3"
   },
-  "sync.presets.update": "Update with current settings",
+  "sync.presets.update": "用当前设置更新",
   "@sync.presets.update": {
     "sourceHash": "7440a35"
   },
-  "sync.presets.moveUp": "Move up",
+  "sync.presets.moveUp": "上移",
   "@sync.presets.moveUp": {
     "sourceHash": "c66feb5"
   },
-  "sync.presets.moveDown": "Move down",
+  "sync.presets.moveDown": "下移",
   "@sync.presets.moveDown": {
     "sourceHash": "40bb50d"
   },
-  "sync.presets.delete": "Delete",
+  "sync.presets.delete": "删除",
   "@sync.presets.delete": {
     "sourceHash": "e2d0a54"
   },
-  "sync.presets.name": "Preset name",
+  "sync.presets.name": "预置名称",
   "@sync.presets.name": {
     "sourceHash": "e534a66"
   },
-  "sync.presets.saveTitle": "Save preset",
+  "sync.presets.saveTitle": "保存预置",
   "@sync.presets.saveTitle": {
     "sourceHash": "362a137"
   },
-  "sync.presets.renameTitle": "Rename preset",
+  "sync.presets.renameTitle": "重命名预置",
   "@sync.presets.renameTitle": {
     "sourceHash": "0e7392e"
   },
-  "sync.presets.save": "Save",
+  "sync.presets.save": "保存",
   "@sync.presets.save": {
     "sourceHash": "1509f56"
   },
-  "sync.presets.renameConfirm": "Rename",
+  "sync.presets.renameConfirm": "重命名",
   "@sync.presets.renameConfirm": {
     "sourceHash": "3064d79"
   },
-  "sync.presets.replace": "Replace",
+  "sync.presets.replace": "替换",
   "@sync.presets.replace": {
     "sourceHash": "95e1543"
   },
-  "sync.presets.clash": "There’s already a preset called “{preset}”. Replace it?",
+  "sync.presets.clash": "已经有名为“{preset}”的预置了。要替换它吗？",
   "@sync.presets.clash": {
     "sourceHash": "7b084a2"
   },
-  "sync.presets.listFull": "You have {max, plural, one {# preset} other {# presets}}, the most Cmdr keeps. Delete one to save this.",
+  "sync.presets.listFull": "你已经有 {max, plural, other {# 个预置}}，达到了 Cmdr 的上限。删除一个就能保存这个了。",
   "@sync.presets.listFull": {
     "sourceHash": "83e7c8c"
   }
