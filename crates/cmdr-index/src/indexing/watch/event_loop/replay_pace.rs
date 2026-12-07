@@ -32,25 +32,20 @@ pub(super) const PACE_SWITCH_RATIO: f64 = 1.25;
 /// of journal doesn't throw away a replay that would have sped up.
 pub(super) const PACE_STRIKES_TO_SWITCH: u8 = 2;
 
-/// Completed walks a volume needs on record before its median is trusted.
-pub(in crate::indexing) const PACE_MIN_WALK_SAMPLES: usize = 3;
+/// Completed walks a volume needs on record before the pace is judged: one is
+/// enough (David's call, 2026-12-07), since even one walk beats the bare cost
+/// budget's guess, and the 1.25× headroom covers a walk slower than its history.
+pub(in crate::indexing) const PACE_MIN_WALK_SAMPLES: usize = 1;
 
-/// The typical rescan in place of this volume: the median of its recorded walks,
-/// or `None` below [`PACE_MIN_WALK_SAMPLES`]. The median, because one cold-cache
-/// walk (the drive's history spans 238–622 s) shouldn't drag the estimate.
+/// The typical rescan in place of this volume: the mean of its recorded walks
+/// (up to the last 10), or `None` with none on record.
 pub(in crate::indexing) fn walk_estimate(history_ms: &[u64]) -> Option<Duration> {
     if history_ms.len() < PACE_MIN_WALK_SAMPLES {
         return None;
     }
-    let mut sorted = history_ms.to_vec();
-    sorted.sort_unstable();
-    let mid = sorted.len() / 2;
-    let median = if sorted.len().is_multiple_of(2) {
-        sorted[mid - 1] / 2 + sorted[mid] / 2 + (sorted[mid - 1] % 2 + sorted[mid] % 2) / 2
-    } else {
-        sorted[mid]
-    };
-    Some(Duration::from_millis(median))
+    let total: u128 = history_ms.iter().map(|&ms| u128::from(ms)).sum();
+    let mean = total / history_ms.len() as u128;
+    Some(Duration::from_millis(u64::try_from(mean).unwrap_or(u64::MAX)))
 }
 
 /// What a replay's pace is judged against, decided at launch.
@@ -193,23 +188,27 @@ mod tests {
     }
 
     #[test]
-    fn the_walk_estimate_is_the_median_of_at_least_three_walks() {
-        assert_eq!(walk_estimate(&[]), None);
-        assert_eq!(walk_estimate(&[300_000, 400_000]), None, "two walks aren't a history");
+    fn the_walk_estimate_is_the_mean_of_one_or_more_walks() {
+        assert_eq!(walk_estimate(&[]), None, "no walk on record, no estimate");
+        assert_eq!(walk_estimate(&[400_000]), Some(Duration::from_millis(400_000)));
         assert_eq!(
             walk_estimate(&[622_000, 238_000, 400_000]),
-            Some(Duration::from_millis(400_000))
+            Some(Duration::from_millis(420_000))
         );
         assert_eq!(
-            walk_estimate(&[100, 200, 300, 10_000]),
-            Some(Duration::from_millis(250)),
-            "an even count takes the middle pair's mean, and the outlier doesn't drag it"
+            walk_estimate(&[u64::MAX, u64::MAX]),
+            Some(Duration::from_millis(u64::MAX)),
+            "the sum can't overflow"
         );
     }
 
     #[test]
     fn no_plan_without_history_or_without_an_id_span() {
-        assert_eq!(PacePlan::new(SINCE, SINCE + SPAN, &[1, 2]), None);
+        assert_eq!(PacePlan::new(SINCE, SINCE + SPAN, &[]), None);
+        assert!(
+            PacePlan::new(SINCE, SINCE + SPAN, &[1]).is_some(),
+            "one walk is a history"
+        );
         assert_eq!(PacePlan::new(SINCE, SINCE, &[1, 2, 3]), None);
         assert_eq!(PacePlan::new(SINCE, SINCE - 1, &[1, 2, 3]), None);
         assert!(PacePlan::new(SINCE, SINCE + SPAN, &[1, 2, 3]).is_some());

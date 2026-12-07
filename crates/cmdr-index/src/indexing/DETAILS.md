@@ -57,7 +57,7 @@ App startup
 Replay (watch/event_loop/replay.rs), boot disk:
   |-- no id-gap gate at launch: ids are machine-wide, and a fixed threshold walked fast drives for nothing
   |-- falls back to a rescan in place on a purged journal, the cost budget, the RAM guard, or the PACE check
-  |     (every 15 s: remaining time by event-id progress vs the median of the last 10 rescans; watch/DETAILS.md)
+  |     (every 15 s: remaining time by event-id progress vs the mean of the last 1–10 rescans; watch/DETAILS.md)
   |
 Covering in phases (lifecycle/phases/), a volume with no scan_completed_at:
   |-- prepare the DB through writer messages (epoch, volume_path, the exclusion-policy stamp)
