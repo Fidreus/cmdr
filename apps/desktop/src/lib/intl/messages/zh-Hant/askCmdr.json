@@ -1693,23 +1693,23 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
-  "askCmdr.tool.compareFolders.doing": "Comparing two folder trees",
+  "askCmdr.tool.compareFolders.doing": "正在比對兩個資料夾和裡面的子資料夾",
   "@askCmdr.tool.compareFolders.doing": {
     "sourceHash": "f8f196a"
   },
-  "askCmdr.tool.compareFolders.done": "Compared two folder trees",
+  "askCmdr.tool.compareFolders.done": "已比對兩個資料夾和裡面的子資料夾",
   "@askCmdr.tool.compareFolders.done": {
     "sourceHash": "45d5aee"
   },
-  "askCmdr.tool.proposeSync.doing": "Opening the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.doing": "正在開啟「同步資料夾」對話方塊",
   "@askCmdr.tool.proposeSync.doing": {
     "sourceHash": "24dcf7a"
   },
-  "askCmdr.tool.proposeSync.done": "Opened the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.done": "已開啟「同步資料夾」對話方塊",
   "@askCmdr.tool.proposeSync.done": {
     "sourceHash": "2c58841"
   },
-  "askCmdr.tool.proposeSync.tried": "Tried to open the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.tried": "沒能開啟「同步資料夾」對話方塊",
   "@askCmdr.tool.proposeSync.tried": {
     "sourceHash": "7615a0d"
   },

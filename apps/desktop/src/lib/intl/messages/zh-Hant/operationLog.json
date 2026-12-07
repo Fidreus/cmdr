@@ -211,11 +211,11 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "這個資料夾裡多了新東西，所以 Cmdr 保留了它。",
+  "operationLog.skipReason.dirNotEmpty": "這個資料夾裡還有項目，所以 Cmdr 保留了它。",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
   },
-  "operationLog.skipReason.targetChanged": "This changed since the synchronization was reviewed, so Cmdr left it alone.",
+  "operationLog.skipReason.targetChanged": "這個項目在你檢視這次同步之後有過更動，所以 Cmdr 讓它維持原樣。",
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },

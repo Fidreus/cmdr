@@ -8,6 +8,31 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 
 ## Open
 
+- Synchronize folders batch (#1721), English side: `sync.guard.emptySideWouldMirror` says "Check that the right drive is
+  connected", where "right" reads as the right side (hu, cs); `commands.synchronizeFoldersSkip.label` "Skip or plan
+  again" is unclear (hu, cs, nl); `sync.timeOffset` "Right clock offset" reads as "correct" too (cs). David reviews the
+  copy.
+- `sync.warning.s3DatesAreUploadTimes` recommends "Size only", which the Compare by option now calls "Compare size"; and
+  `sync.deviation.removes` names `{mode}` unquoted, where the refusals quote mode names. (zh-Hant)
+- `sync.content.progress` and `sync.guard.tooManyRemovals` have no plural driver for their totals ("of 1 pairs"); add a
+  `{total}` count. `sync.guard.tooManyRemovals` also writes "{limitText} %" spaced and points to "Settings" in a plain
+  value, so Windows and Linux read the macOS word; make it per-OS. (de, es, fr, pt, ru, uk)
+- `sync.column.side`: `{column}` arrives lowercased, wrong for German nouns and odd sentence-initially; pass the header
+  as displayed, or say in the description whether case matters. (de, es, vi)
+- `sync.filter.label` asks for a noun ("Filter"), but `term-consistency` pulls it to the quick filter's verb (de, sv),
+  or splits it (pt). `sync.refresh` and `sync.mode.updateRight` both come out "Atualizar" in pt; the arrow tells them
+  apart.
+- `term-consistency` splits that are two real senses, each needing a `reviewed` entry in
+  `apps/desktop/scripts/i18n-term-consistency-allowlist.json` (David's OK): "Start" (`sync.start`, a verb, vs
+  Multi-rename's range and counter start, a noun: fr, es, cs, pt, ru, uk), "Left"/"Right" (`sync.leftFolder` /
+  `sync.rightFolder` labels vs compare's adjectives: ru, uk), "Selected" (agreement with a row vs an item: pt, sv),
+  "Filter" (pt), "Action" (`sync.column.action` vs the transfer dialog's operation: vi). Reasons are worded in each
+  translator's feedback; a key-scoped sense split for `sync.start` would cover every locale at once.
+- `notMatch` proposals from the sync batch, each carried as a locale exception meanwhile: `network-share` on "this share
+  of the items" (`settings.sync.maxRemovalPercent.description`, a proportion); `ask` on `sync.guard.actionOutsideMode`;
+  `sync` on the folder name `.cmdr-sync` (`sync.review.setAsideNote`); `swap-panes` on `sync.swapSides` (it swaps the
+  folders); `remove` on `settings.sync.noTrashTarget.description` (delete sense); `move` on "Move to the Trash"
+  (`sync.review.trash`); daylight saving and memory cards (`sync.ignoreHourShift.tooltip`). (de, fr, es, sv, uk, vi, zh)
 - Screenshots: `mtp-browse.png` doesn't show the `mtp.readiness.connecting` row, and the AI suggestions dialog keys ship
   without any (the pills and fact lines need them most). Width budgets need pictures too: the Servers list's F-key bar
   (`fileExplorer.network.servers.addServerKey`) and the slot under the progress bars
@@ -90,10 +115,15 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 
 ## Process feedback
 
-Translators log here every script they wrote and every workaround they needed (the report's Process feedback section,
-`translator-instructions.md`): one bullet per item, the tool or step that was missing, and the locale. The lead reads it
-after each wave. Two locales logging the same kind of script is a missing tool: build it or fix the brief, then delete
-the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
+- Sync batch (#1721): no locale can clear a `term-consistency` split from a parallel run, since the allowlist is shared;
+  a per-locale allowlist under `docs/i18n/<tag>/` would let each translator finish green (fr, es, cs, pt, ru, uk, vi).
+  No tool edits `mechanics.json` (fr hand-edited its `!` pattern for glob negation). Briefs of 290–320 KB took seven or
+  eight ranged reads; a section index or `--section keys` would help (de, fr). Mining a whole dialog's strings from one
+  `.po` context needed a raw grep; an `i18n:pile --context` flag would make it a tool call (es). Translators log here
+  every script they wrote and every workaround they needed (the report's Process feedback section,
+  `translator-instructions.md`): one bullet per item, the tool or step that was missing, and the locale. The lead reads
+  it after each wave. Two locales logging the same kind of script is a missing tool: build it or fix the brief, then
+  delete the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 
 - Brief size: per-OS and new-feature briefs still run 60–160k tokens. A keys-only first read (`--compact`), and no
   Translation memory when every key is a per-OS restale, would fit them in one or two Reads. (cs, hu, de, es, fr, nl,

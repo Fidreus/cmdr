@@ -90,3 +90,6 @@ worth keeping).
   word is `關聯`, so the Windows branch may want `關聯的 App`.
 - **`這可不是按一下 {renameKey} 就能搞定的事` / `隨手改個名`** (`errors.write.homeFolderRename.suggestion.isHome*`): the
   light joke, rephrased to drop the shipped `那麼簡單` (style: no 簡單). Confirm the tone lands.
+- **Synchronize folders vocabulary** (`sync.*`): "mirror" is `鏡像` (Microsoft TBX; Apple has no entry), "set aside" is
+  `另外保留` (`sync.review.setAside`, `sync.problem.setAsideFolder`), and the clock offset is `右側時間偏移`
+  (`sync.timeOffset`, no pile source). Confirm all three read naturally to a Taiwanese user.
