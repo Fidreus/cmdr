@@ -1,0 +1,42 @@
+//! Each OS's answers for the open rules. macOS finds apps through LaunchServices; Linux offers
+//! no rules, and Windows is #729's O4 (the Shell's handlers, like `open_with_windows.rs`), so
+//! both find no app and list none, and `openWithRules` hides every surface there.
+
+use std::path::{Path, PathBuf};
+
+use super::{OpenRuleAppChoice, RuleApp};
+
+#[cfg_attr(target_os = "macos", path = "macos.rs")]
+#[cfg_attr(target_os = "linux", path = "linux.rs")]
+#[cfg_attr(target_os = "windows", path = "windows.rs")]
+mod imp;
+
+/// Where a rule's app is: the bundle id first, the saved path second. The order is portable and
+/// tested everywhere; only macOS asks it until Windows' arm does.
+#[cfg_attr(
+    any(target_os = "linux", target_os = "windows"),
+    allow(dead_code, reason = "only macOS finds rule apps until #729's O4")
+)]
+pub(crate) mod resolve;
+#[cfg(test)]
+mod resolve_test;
+
+const _: fn(&RuleApp) -> Option<PathBuf> = find_app;
+const _: fn(&Path) -> Option<String> = app_icon;
+const _: fn(&[String]) -> Vec<OpenRuleAppChoice> = app_choices;
+const _: fn(&tauri::AppHandle) -> Option<RuleApp> = pick_app;
+
+/// Where the rule's app is now, or `None` when it's gone (or this OS offers no rules). Blocking:
+/// a lookup, and a `stat` of a saved path that can hang on a dead mount.
+pub(crate) use imp::find_app;
+
+/// The app's icon as a WebP data URL, for a Settings row. Blocking (a local file read).
+pub(crate) use imp::app_icon;
+
+/// The apps that open every one of `extensions` (forgiving dots and case; entries that aren't
+/// plain extensions are skipped), installed copies only, sorted by name. Blocking.
+pub(crate) use imp::app_choices;
+
+/// Shows the "Choose an app" open panel and answers the pick, or `None` for a cancel. Blocking
+/// until the person chooses: call it off the main thread, since the panel runs on it.
+pub(crate) use imp::pick_app;

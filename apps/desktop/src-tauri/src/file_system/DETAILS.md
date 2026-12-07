@@ -30,6 +30,7 @@ restic backup's snapshots: the overlay row, the parked hub, and the write guards
   MacDroid, any provider).
 - `default_app.rs`: Enter's open in the default app (§ "Default app").
 - `open_with.rs`: the "Open with" candidate apps. `share.rs`: the `Share` submenu's services.
+- `open_rules/`: Cmdr's own per-extension "open with this app" rules (§ "Open rules").
 - `get_info.rs`: Finder's Get Info window, through `osascript`, refusing up front when the user has turned off Cmdr's control
   of Finder (why `osascript` and not an in-process Apple Event: its module doc).
 - `packages.rs`: asks macOS (`NSURLIsPackageKey`, on its own 8 MB-stack pool) which visible dotted folders are packages
@@ -380,6 +381,54 @@ already provider-agnostic: a streamed Drive file carries `SF_DATALESS` like any 
   the menu knows the pane's listing, not its volume, and announces a refusal as `OpenWithNotOnThisMac`. Rows that need
   extraction (an archive's insides, a `.git` snapshot, a backup) skip it: the copy is what the app opens.
 - The `playwright-e2e` build asks the volume the same way, then records into `crate::open_mock` instead of launching.
+
+## Open rules (`open_rules/`)
+
+Cmdr's own "open with this app" list (#729, Total Commander's internal associations): each rule names extensions and
+one app, and Enter, double-click, the context menu's Open, and MCP's `open_under_cursor` (all `open_with_default_app`)
+open a matching file with that app, whatever LaunchServices' default is. macOS only for now: the capability
+`openWithRules` is off on Linux (no rules) and on Windows (#729's O4, the Shell's handlers, like § "Open with on
+Windows"). Everything above the `platform/` seam is portable and tested everywhere, and the commands are registered on
+every OS; the Linux and Windows arms find and list no apps.
+
+- **Backend-owned.** The rules live in Rust (`open-with-rules.json`, `store.rs`), not in the frontend's settings store,
+  because the open path that follows them is Rust's (`default_app.rs`), and so is the menu's "Always open .ext with" (#729
+  O2): one owner, one lock, and Enter never waits on a webview. Settings and the menu change them through one function
+  (`host::change`, with `rules.rs`' `save_rule` / `remove_rule` / `set_for_extension`), which writes and then broadcasts
+  `open-rules-changed` with the whole list. "Always open .ext with" has no IPC command: only the native menu asks it.
+- **The file**: `{ "version": 1, "rules": [...] }`, read on first use (most sessions never need it), cached, and
+  written temp+rename through `state_recovery` (`StateFile::OpenWithRules`): a file that won't parse, or carries another
+  version, is set aside and the person told once, never saved over. A rule that parses but breaks the invariant (a
+  hand-edited file) is tidied on read with a log line, not set aside: a bad value isn't a recovery. One lock covers the
+  cache and the write, so an edit's write can't land after a later edit's.
+- **The invariant**: no extension in two rules, no empty rule, every extension in `open_with::extension_cache_key`'s form
+  (ASCII-lowercased, no dot), so a file's key matches as is. `rules.rs` holds it for every change, and a proptest runs
+  random sequences of saves, removes, and "always open with" against it. An entry with a `.` inside (`tar.gz`) is
+  refused: a file's key is its LAST dot's tail, so it could never match. `.flac`, `*.flac`, and `FLAC` are forgiven.
+- **An app is its bundle id first, its saved path second** (`open_rules/platform/resolve.rs`). The id follows an app an update moved or
+  renamed; the path finds a bundle with no id, or a copy LaunchServices doesn't list (one on another disk). An id only
+  counts when its bundle is a folder on this computer's own disk (`open_with::counts_as_on_this_disk`): LaunchServices
+  keeps answering for a deleted bundle, a backup disk's copy, and one in the Trash. A saved path only counts as an
+  absolute `.app`, since `open -a` reads anything else as an app NAME to search for. Two rule apps are the same app by id
+  (case-insensitively) when both carry one, else by path, which is how "always open with" joins an app's existing rule
+  (and refreshes its path).
+- **A missing app opens nothing.** The open answers `OpenPathError::RuleAppMissing { extension, app_name }` and the
+  frontend's toast offers "Open with the default app" (`open_path_ignoring_rules`) and the rules page. Silently falling
+  back to the default app would break the rule the person set, with no sign why. The lookup runs under a 5 s deadline
+  (`RULE_APP_TIMEOUT`, a `stat` of a saved path on a dead mount); past it the answer is `TimedOut` and nothing opens,
+  for the same reason.
+- **The launch is `open -a <app> <file>`** through the same `run_opener` as the default-app open: the exit code is the
+  answer, under the same 15 s deadline. The `playwright-e2e` build resolves the rule the same way, then records the file
+  into `crate::open_mock` (the file only, like every other recorder).
+- **The "Opening in …" toast names the rule's app** (`default_app_name`), or nothing when it's gone: the open's own
+  refusal toast replaces it.
+- **The editor's app chooser** (`apps_for_extensions`) is LaunchServices' handlers for each extension's type
+  (`LSCopyAllRoleHandlersForContentType`, every role, as Finder's "Open with" lists), intersected across the
+  extensions by bundle id, installed copies only, sorted by name. `isDefault` marks the app that is the default for EVERY
+  extension asked about. ❌ Not `URLsForApplicationsToOpenURL:` on a made-up path: it answers zero apps (§ "Text
+  editor"). An extension no app declares gets a dynamic type with no handlers, so only "Choose an app…" is offered.
+- **Settings views time out whole** (`VIEWS_TIMEOUT`, 5 s): past it, every rule reads as "app not found", since the
+  lookup that hangs is an app saved on a mount that stopped answering, which couldn't launch either.
 
 ## The Share submenu (`share.rs`)
 

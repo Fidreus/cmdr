@@ -339,6 +339,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_actions::get_info,
                     crate::commands::file_actions::open_in_editor,
                     crate::commands::file_actions::open_path,
+                    crate::commands::file_actions::open_path_ignoring_rules,
                     crate::commands::file_actions::google_drive_links,
                     crate::commands::share_link::copy_share_link,
                     crate::commands::file_actions::cloud_make_available_offline,
@@ -848,6 +849,18 @@ macro_rules! ipc_command_manifest {
                 ]
                 dispatch_only: []
             }
+            // Cmdr's own "open with this app" rules (`file_system/open_rules/`). On every OS: off
+            // macOS the seam finds and lists no apps, and `openWithRules` hides the surfaces.
+            cfg(all()) {
+                typed: [
+                    crate::commands::open_rules::open_rules_list,
+                    crate::commands::open_rules::open_rules_save,
+                    crate::commands::open_rules::open_rules_remove,
+                    crate::commands::open_rules::open_rules_apps_for_extensions,
+                    crate::commands::open_rules::open_rules_pick_app,
+                ]
+                dispatch_only: []
+            }
             // The text editors F4 can open a file in: LaunchServices' answer on macOS, the
             // Shell's plain-text handlers on Windows (`file_system/text_editor/`), while
             // `open_in_editor` itself answers on every platform.
@@ -1134,6 +1147,9 @@ pub fn builder() -> Builder<tauri::Wry> {
             // its paths, so no app launched (file_system/default_app.rs).
             crate::file_system::default_app::OpenWithNotOnThisMac,
             crate::file_system::default_app::OpenWithNoPlainPath,
+            // Cmdr's own open rules changed: Settings and the menu read the new list
+            // (file_system/open_rules/).
+            crate::file_system::open_rules::OpenRulesChanged,
             // A question for a person, and its withdrawal (tools/ask.rs).
             crate::tools::ask::ToolAskRequested,
             crate::tools::ask::ToolAskDismissed,

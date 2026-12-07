@@ -57,4 +57,11 @@ describe('announceOpening', () => {
     expect(ipc.defaultAppName).not.toHaveBeenCalled()
     expect(toast.addToast).toHaveBeenCalledWith('Opening Safari.app…', expect.anything())
   })
+
+  it('names no app for an open that skips the rules: the lookup answers the rule’s app', async () => {
+    ipc.defaultAppName.mockResolvedValue('foobar2000')
+    await announceOpening(entryOf({ name: 'song.flac', path: '/Users/test_user_10/song.flac' }), { nameApp: false })
+    expect(ipc.defaultAppName).not.toHaveBeenCalled()
+    expect(toast.addToast).toHaveBeenCalledWith('Opening song.flac…', expect.anything())
+  })
 })

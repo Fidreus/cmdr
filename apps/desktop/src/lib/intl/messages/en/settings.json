@@ -2921,6 +2921,137 @@
   "@settings.behavior.revealHandler.keywords": {
     "description": "Search keywords for the “Let other apps show files in Cmdr” row (settings.revealHandler.label) in Settings > Behavior > Navigation & file ops. What it does: makes Cmdr open, instead of Finder, when another app (like a browser’s downloads list) asks to show a file. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
+  "settings.openRules.card.title": "Opening files",
+  "@settings.openRules.card.title": {
+    "description": "Heading of the card in Settings > Behavior > Navigation & file ops that lists Cmdr's own \"open with\" rules: for files with these extensions, Enter and double-click open this app. A noun phrase about opening files, not a command. macOS only for now, so the card is absent on other platforms."
+  },
+  "settings.openRules.intro": "{platform, select, macos {Pick which app opens some kinds of files when you press Enter or double-click them. Your rules win over the app macOS picks.} windows {Pick which app opens some kinds of files when you press Enter or double-click them. Your rules win over the app Windows picks.} other {Pick which app opens some kinds of files when you press Enter or double-click them. Your rules win over the app your system picks.}}",
+  "@settings.openRules.intro": {
+    "description": "Explanation at the top of the \"Opening files\" card (settings.openRules.card.title) in Settings > Behavior > Navigation & file ops. A rule says: files with these extensions open in this app, whatever app the operating system would have picked. \"Enter\" is the key name; keep it as your locale's keyboards label it."
+  },
+  "settings.openRules.empty": "No rules yet, so every file opens in its usual app.",
+  "@settings.openRules.empty": {
+    "description": "Shown in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title) instead of the list when the user has no rules. \"Its usual app\" means the app the operating system opens that kind of file with."
+  },
+  "settings.openRules.add": "Add a rule…",
+  "@settings.openRules.add": {
+    "description": "Button under the rule list in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Opens a small form right below to type extensions and pick an app. The ellipsis says more input follows."
+  },
+  "settings.openRules.edit": "Edit",
+  "@settings.openRules.edit": {
+    "description": "Button on each rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Opens the rule's extensions and app for editing, in place. A verb."
+  },
+  "settings.openRules.remove": "Remove",
+  "@settings.openRules.remove": {
+    "description": "Button on each rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Deletes that rule at once; files with those extensions go back to opening in the operating system's usual app. A verb."
+  },
+  "settings.openRules.appMissing": "{appName} isn’t installed",
+  "@settings.openRules.appMissing": {
+    "description": "Warning line under a rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), when the app that rule names can't be found anymore (uninstalled or moved). Files the rule covers don't open until the user picks another app or removes the rule. No final period: it sits under the rule's app name and extensions like a status line.",
+    "placeholders": {
+      "appName": "the app's name as the rule saved it, for example foobar2000 (do not translate)"
+    }
+  },
+  "settings.openRules.editor.newRuleLabel": "New rule",
+  "@settings.openRules.editor.newRuleLabel": {
+    "description": "Accessible name of the form for adding a rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Screen readers announce it when focus enters the form.",
+    "visibility": "screenReader"
+  },
+  "settings.openRules.editor.editRuleLabel": "Rule for {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "description": "Accessible name of the form for editing an existing rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Screen readers announce it when focus enters the form.",
+    "placeholders": {
+      "extensions": "the rule's extensions as a list, for example .flac, .mp3 (do not translate)"
+    },
+    "visibility": "screenReader"
+  },
+  "settings.openRules.editor.extensionsLabel": "Extensions",
+  "@settings.openRules.editor.extensionsLabel": {
+    "description": "Label of the text field in the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)) where the user types file extensions, like flac or mp3. A noun, plural."
+  },
+  "settings.openRules.editor.extensionsHint": "Like flac, mp3. Separate them with commas or spaces.",
+  "@settings.openRules.editor.extensionsHint": {
+    "description": "Help line under the Extensions field in the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)). \"flac\" and \"mp3\" are example file extensions; keep them as they are. Both commas and spaces work as separators, with or without a leading dot."
+  },
+  "settings.openRules.editor.appLabel": "Open with",
+  "@settings.openRules.editor.appLabel": {
+    "description": "Label of the dropdown in the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)) that picks the app for the typed extensions. Use the wording your locale's macOS uses for its own \"Open With\" command."
+  },
+  "settings.openRules.editor.appPlaceholder": "Choose an app",
+  "@settings.openRules.editor.appPlaceholder": {
+    "description": "Placeholder in the \"Open with\" dropdown of the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)), shown until the user picks an app."
+  },
+  "settings.openRules.editor.chooseApp": "Choose an app…",
+  "@settings.openRules.editor.chooseApp": {
+    "description": "Last row of the \"Open with\" dropdown in the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)). Opens the system's app picker, for an app the list doesn't show. Translate it identically to settings.behavior.textEditorApp.chooseApp."
+  },
+  "settings.openRules.editor.save": "Save",
+  "@settings.openRules.editor.save": {
+    "description": "Button that saves the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). A verb."
+  },
+  "settings.openRules.editor.cancel": "Cancel",
+  "@settings.openRules.editor.cancel": {
+    "description": "Button that closes the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title) without saving. A verb."
+  },
+  "settings.openRules.editor.noApp": "Choose the app these files open with.",
+  "@settings.openRules.editor.noApp": {
+    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when the user pressed Save without picking an app in the \"Open with\" dropdown. Never use the words 'error' or 'failed'."
+  },
+  "settings.openRules.editor.notSaved": "Cmdr couldn’t save this rule. Try again in a moment.",
+  "@settings.openRules.editor.notSaved": {
+    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when saving didn't go through for a reason Cmdr can't name. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'."
+  },
+  "settings.openRules.refusal.noExtensions": "Type at least one extension, like flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when the user saved with an empty Extensions field. \"flac\" is an example file extension; keep it. Never use the words 'error' or 'failed'."
+  },
+  "settings.openRules.refusal.badExtension": "“{extension}” doesn’t look like a file extension.",
+  "@settings.openRules.refusal.badExtension": {
+    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when one typed word can't be a file extension: it has a slash or a dot inside (like tar.gz, where only the part after the last dot counts), or it's far too long. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "extension": "the word the user typed, for example mp3/flac (do not translate)"
+    }
+  },
+  "settings.openRules.refusal.extensionTaken": ".{extension} already opens with {appName} in another rule. Take it out of that rule first.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when a typed extension already belongs to another rule. Each extension can be in one rule only. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "extension": "the extension without its dot, for example mp3 (do not translate)",
+      "appName": "the other rule's app, for example Music (do not translate)"
+    }
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} is already in another rule. Take it out of that rule first.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "description": "The nameless sibling of settings.openRules.refusal.extensionTaken, for when Cmdr can't tell which app the other rule names; keep the two worded alike. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "extension": "the extension without its dot, for example mp3 (do not translate)"
+    }
+  },
+  "settings.openRules.refusal.listChanged": "The rules changed while you were editing. Check the list, then save again.",
+  "@settings.openRules.refusal.listChanged": {
+    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when the rule being edited was changed or removed somewhere else (another Settings window, or the file context menu) before Save. Never use the words 'error' or 'failed'."
+  },
+  "settings.openRules.announce.saved": "Saved. {extensions} files now open with {appName}.",
+  "@settings.openRules.announce.saved": {
+    "description": "Spoken by screen readers after a rule is saved in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), since the form closes and the row changes in place.",
+    "placeholders": {
+      "extensions": "the rule's extensions as a list, for example .flac, .mp3 (do not translate)",
+      "appName": "the rule's app, for example foobar2000 (do not translate)"
+    },
+    "visibility": "screenReader"
+  },
+  "settings.openRules.announce.removed": "Removed the rule for {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "description": "Spoken by screen readers after a rule is removed in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), since its row disappears.",
+    "placeholders": {
+      "extensions": "the removed rule's extensions as a list, for example .flac, .mp3 (do not translate)"
+    },
+    "visibility": "screenReader"
+  },
+  "settings.behavior.openRules.keywords": "open with, always open with, default app, file type, file association, extension, rules",
+  "@settings.behavior.openRules.keywords": {
+    "description": "Search keywords for the \"Opening files\" card (settings.openRules.card.title) in Settings > Behavior > Navigation & file ops. What it does: picks which app opens files with given extensions when the user presses Enter or double-clicks, over the system's default app. Never shown. Search already matches its title, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.revealHandler.description": "When another app runs “Show in Finder”, Cmdr opens that folder with the file under the cursor. Finder stays your default file manager everywhere else.",
   "@settings.revealHandler.description": {
     "description": "Help text under the \"Let other apps show files in Cmdr\" switch in Settings > Behavior > Navigation & file ops. Two sentences: what the switch does, then the honest limit (this does NOT make Cmdr replace Finder; double-clicking a folder still opens Finder). “Show in Finder” is the macOS command name and \"Finder\" the macOS file manager; use your locale's macOS wording for both. \"Cmdr\" is the product name; keep it. \"cursor\" = the highlighted row in a Cmdr file pane.",

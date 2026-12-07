@@ -1,0 +1,133 @@
+//! What the app asks of the open rules: the rule for a file (Enter, the "Opening in …" toast),
+//! the views Settings shows, a change and its `open-rules-changed` broadcast (Settings and the
+//! "Always open .ext with" menu), the editor's app chooser, and the open panel. Portable: each
+//! OS's answers come from `platform/`.
+
+use std::time::Duration;
+
+use tauri::{AppHandle, Runtime};
+use tauri_specta::Event as _;
+
+use super::rules::extension_key;
+use super::{
+    OPEN_RULES, OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, OpenRulesChanged, RuleApp, RuleOpen,
+    platform,
+};
+
+const LOG_TARGET: &str = "open_rules";
+
+/// How long Settings waits for the rules' apps to be found and their icons read. Each is a
+/// LaunchServices lookup and a local `.icns` read; only an app saved on a stalled mount takes
+/// longer, and then the list comes back with no app found rather than not at all.
+const VIEWS_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// How long the editor's app chooser waits for LaunchServices' handlers and their icons. Past it
+/// the chooser offers only "Choose an app…".
+const CHOICES_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// What a rule says about opening the file at `path_text` (the path as the open was handed it),
+/// by its extension key. Blocking: the first call reads the rules file, and a match is looked
+/// up ([`platform::find_app`]).
+pub fn rule_open_for(path_text: &str) -> RuleOpen {
+    let Some(extension) = extension_key(path_text) else {
+        return RuleOpen::NoRule;
+    };
+    let Some(rule) = OPEN_RULES.rule_for_extension(&extension) else {
+        return RuleOpen::NoRule;
+    };
+    match platform::find_app(&rule.app) {
+        Some(app_path) => RuleOpen::App(app_path),
+        None => RuleOpen::Missing {
+            extension,
+            app_name: rule.app.display_name,
+        },
+    }
+}
+
+/// The rules as Settings shows them: each app found and drawn. Blocking.
+pub fn views(rules: Vec<OpenRule>) -> Vec<OpenRuleView> {
+    rules
+        .into_iter()
+        .map(|rule| {
+            let resolved_path = platform::find_app(&rule.app);
+            OpenRuleView {
+                icon: resolved_path.as_deref().and_then(platform::app_icon),
+                resolved_path,
+                rule,
+            }
+        })
+        .collect()
+}
+
+/// [`views`] under [`VIEWS_TIMEOUT`]. Past it, every app reads as not found: the one lookup
+/// that hangs is an app saved on a mount that stopped answering, which can't launch either.
+pub async fn views_within(rules: Vec<OpenRule>) -> Vec<OpenRuleView> {
+    let fallback = rules
+        .iter()
+        .cloned()
+        .map(|rule| OpenRuleView {
+            rule,
+            resolved_path: None,
+            icon: None,
+        })
+        .collect();
+    let answer = cmdr_fs::deadline::blocking_with_timeout_flag(VIEWS_TIMEOUT, fallback, move || views(rules)).await;
+    if answer.timed_out {
+        log::warn!(target: LOG_TARGET, "Finding the open rules' apps took over {VIEWS_TIMEOUT:?}, so none show as found");
+    }
+    answer.data
+}
+
+/// Every rule, with where its app is now.
+pub async fn list() -> Vec<OpenRuleView> {
+    // The first use reads the rules file: off the async workers, like the views.
+    let rules = tauri::async_runtime::spawn_blocking(|| OPEN_RULES.rules())
+        .await
+        .unwrap_or_else(|e| {
+            log::warn!(target: LOG_TARGET, "Reading the open rules stopped: {e}");
+            Vec::new()
+        });
+    views_within(rules).await
+}
+
+/// Changes the rules as one step (with `rules.rs`' functions), saves them, and when they changed,
+/// tells every window (`open-rules-changed`). Answers the list after. Settings' commands and the
+/// "Always open .ext with" menu both come through here.
+pub async fn change<R: Runtime>(
+    app: &AppHandle<R>,
+    op: &str,
+    change: impl FnOnce(&mut Vec<OpenRule>) -> Result<(), OpenRuleRefusal>,
+) -> Result<Vec<OpenRuleView>, OpenRuleRefusal> {
+    // A small local file, written under the store's lock: no wait worth a deadline.
+    let edited = OPEN_RULES.edit(op, change)?;
+    let views = views_within(edited.rules).await;
+    if edited.changed
+        && let Err(e) = (OpenRulesChanged { rules: views.clone() }).emit(app)
+    {
+        log::warn!(target: LOG_TARGET, "Couldn't announce the open rules after {op}: {e}");
+    }
+    Ok(views)
+}
+
+/// The apps that open every one of `extensions`, by name, for the rule editor's chooser.
+pub async fn apps_for_extensions(extensions: Vec<String>) -> Vec<OpenRuleAppChoice> {
+    let answer = cmdr_fs::deadline::blocking_with_timeout_flag(CHOICES_TIMEOUT, Vec::new(), move || {
+        platform::app_choices(&extensions)
+    })
+    .await;
+    if answer.timed_out {
+        log::warn!(target: LOG_TARGET, "Listing the apps for an open rule took over {CHOICES_TIMEOUT:?}");
+    }
+    answer.data
+}
+
+/// The "Choose an app" open panel, as a rule app, or `None` for a cancel. No deadline: the person
+/// is choosing.
+pub async fn pick_app(app: AppHandle) -> Option<RuleApp> {
+    tauri::async_runtime::spawn_blocking(move || platform::pick_app(&app))
+        .await
+        .unwrap_or_else(|e| {
+            log::warn!(target: LOG_TARGET, "The open panel's pick didn't come back: {e}");
+            None
+        })
+}

@@ -29,14 +29,17 @@ sections compose).
   `listing.spaceCalculatesFolderSize` switch), File operations (the extension-change confirmation row
   `allowFileExtensionChanges` + the `pasteClipboardAsFile` toggle group + the `skipConfirmation` switch + the
   `defaultConflictPolicy` select, the copy dialog's starting "files already exist" choice, which the dialog's "Remember
-  this choice" box also sets: `lib/file-operations/transfer/DETAILS.md` § "The remembered conflict policy"), Text editor
-  (the `behavior.textEditorApp` row) and Terminal (the `behavior.openTerminalHereApp` row), both macOS-only and
-  described below, then Show in Finder (`RevealHandlerCard`) and Operation log (the retention limits
-  `operationLog.maxAge` / `operationLog.maxSize`, plus the `settings.operationLog.intro` blurb). The conflict/progress
-  settings live ONLY in Advanced (`maxConflictsToShow`, `progressUpdateInterval` → `section: ['Advanced']`), never
-  mirrored here. The one-time-hint flags for this page's features (`behavior.doubleClickOnPaneNotificationSeen`,
-  `behavior.textEditorHintSeen`, `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and
-  warnings" card, not here. Each card frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
+  this choice" box also sets: `lib/file-operations/transfer/DETAILS.md` § "The remembered conflict policy"), Opening
+  files (`OpenRulesCard`, the open-with rules, below), Text editor (the `behavior.textEditorApp` row) and Terminal (the
+  `behavior.openTerminalHereApp` row), both macOS-only and described below, then Show in Finder (`RevealHandlerCard`)
+  and Operation log (the retention limits `operationLog.maxAge` / `operationLog.maxSize`, plus the
+  `settings.operationLog.intro` blurb). The conflict/progress settings live ONLY in Advanced (`maxConflictsToShow`,
+  `progressUpdateInterval` → `section: ['Advanced']`), never mirrored here. The one-time-hint flags for this page's
+  features (`behavior.doubleClickOnPaneNotificationSeen`, `behavior.textEditorHintSeen`,
+  `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and warnings" card, not here. Each card
+  frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
+- **`OpenRulesCard.svelte`** + **`OpenRuleEditor.svelte`**: the "Opening files" card on that page, Cmdr's own open-with
+  rules, above Text editor. Not registry settings; see § "Open-with rules" below.
 - **`AppChoiceSelect.svelte`** + **`app-choice-options.ts`**: the shell behind both rows that pick an app off this Mac.
   **`TextEditorSelect.svelte`** + **`text-editor-options.ts`**: the "Edit files in" control.
   **`TerminalAppSelect.svelte`** + **`terminal-app-options.ts`**: the "Open terminal here uses" control. See § "Rows
@@ -661,6 +664,33 @@ answer confirms it.
 **Each row renders only where its capability holds** (`textEditorChoice`, `openTerminalHere`; macOS today).
 `NavigationAndFileOpsSection.svelte` gates each card on it, and each setting carries it as `needsCapability`, so a
 search elsewhere can't land on them (`../DETAILS.md` § Searchable rows).
+
+### Open-with rules (`OpenRulesCard.svelte`)
+
+The "Opening files" card lists Cmdr's own rules ("these extensions open with this app"), which Enter, double-click, and
+Open follow over the OS's pick. Mechanism and helpers: `apps/desktop/src/lib/open-rules/CLAUDE.md`.
+
+**Decision / why a card on Navigation & file ops, not a page of its own.** A page exists only through a registry setting
+(`../DETAILS.md` § Searchable rows), and the rules aren't one: the backend keeps them in their own file, which the
+context menu writes too. A placeholder setting to conjure a page is forbidden there, and moving "Edit files in" over to
+seed one would churn that row's deep links and translations. The page already holds the other "which app" rows (Text
+editor, Terminal), so the rules sit right above them. If a page is wanted later, it moves with "Edit files in", which is
+the one setting that belongs on it.
+
+**It's shaped like an OS-backed row without being one.** No registry entry, no `SettingRow`, its own `SectionCard` and
+anchor (`OPEN_RULES_ANCHOR_ID`), gated on its own `SearchableRow` (`OpenRulesCard.rows.ts`) and on
+`hasCapability('openWithRules')`, so Linux (and Windows, until #729's O4) shows nothing and search there can't land on
+it. It reads the list on mount, renders whatever each write answers, and follows `open-rules-changed` for writes from
+anywhere else.
+
+**One inline editor, keyboard-first.** "Add a rule…" opens the editor under the list; Edit swaps the row for it. The
+field takes focus; Enter saves; Escape cancels and stops there (the window's own Escape would close Settings). Closing
+returns focus to the button that opened it, and a removal lands on the next rule's Edit, or on "Add a rule…". A refusal
+shows under the field (`role="alert"`, the field `aria-invalid` and described by it) and keeps what was typed. Saves and
+removals speak through a `LiveAnnouncer`, since the row that said what changed is gone or rewritten. Each row's Edit and
+Remove stay one word, described by the row's own text (app and extensions).
+
+**Remove has no confirmation.** A rule is two fields to retype, and the announcement says which one went.
 
 ### "Edit files in": the text editor row
 

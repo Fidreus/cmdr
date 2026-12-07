@@ -11,7 +11,7 @@ use cmdr_about::fact::UnknownWhy;
 use cmdr_about::owner::KnownApp;
 
 use crate::file_system::open_with::{
-    apps_changed_generation, installed_app_path, read_app_display_name, read_bundle_identifier,
+    apps_changed_generation, counts_as_on_this_disk, installed_app_path, read_app_display_name, read_bundle_identifier,
 };
 use crate::ignore_poison::IgnorePoison;
 
@@ -134,11 +134,6 @@ pub(crate) fn app_with_id(id: &str) -> Option<KnownApp> {
     })
 }
 
-/// Whether an app at `path` is on this computer's own disk and not thrown away.
-pub(crate) fn counts_as_on_this_disk(path: &Path) -> bool {
-    !path.starts_with("/Volumes") && !path.components().any(|part| part.as_os_str() == ".Trash")
-}
-
 /// The package ids of the receipts that list `path`.
 pub(crate) fn receipts(path: &str) -> Result<Vec<String>, UnknownWhy> {
     let output = tauri::async_runtime::block_on(crate::subprocess::output_within(
@@ -248,16 +243,5 @@ mod tests {
         assert_eq!(apps[0].id.as_deref(), Some("com.example.tool"));
         assert!(apps[0].other_names.contains(&"ToolKit".to_string()));
         assert!(apps[0].other_names.contains(&"Tool".to_string()));
-    }
-
-    #[test]
-    fn an_app_on_another_volume_or_in_the_trash_isnt_on_this_disk() {
-        assert!(counts_as_on_this_disk(Path::new(
-            "/Library/Application Support/X/Helper.app"
-        )));
-        assert!(!counts_as_on_this_disk(Path::new(
-            "/Volumes/Backup/Applications/Tool.app"
-        )));
-        assert!(!counts_as_on_this_disk(Path::new("/Users/jane/.Trash/Tool.app")));
     }
 }
