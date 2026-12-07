@@ -1981,7 +1981,10 @@
     "accept": ["назад", "вперед", "уперед"],
     "forms": "pair: Назад / Вперед",
     "confidence": "high",
-    "sources": "macOS Finder MenuBar (211 Back → Назад; 249 Forward → Вперед); Nautilus, Thunar (Back → Назад, Forward → Вперед)"
+    "sources": "macOS Finder MenuBar (211 Back → Назад; 249 Forward → Вперед); Nautilus, Thunar (Back → Назад, Forward → Вперед)",
+    "exceptions": {
+      "commands.synchronizeFoldersResetAction.label": "«Go back to the planned action» undoes the person's own choice on a Synchronize folders row; it isn't history navigation, so «Назад» would misread. «Повернути заплановану дію» names the effect."
+    }
   },
   "go-to-path": {
     "chosen": "Перехід до папки",
@@ -2785,7 +2788,10 @@
     "chosen": "спільна папка",
     "accept": ["спільн"],
     "confidence": "high",
-    "sources": "macOS live Sharing (Shared Folders → Спільні папки), NotesShared (Shared Folder → Спільна папка); MS (shared folder → спільна папка)"
+    "sources": "macOS live Sharing (Shared Folders → Спільні папки), NotesShared (Shared Folder → Спільна папка); MS (shared folder → спільна папка)",
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "English «share of the items» means a proportion («частка»), not an SMB shared folder; the concept's match misreads the key."
+    }
   },
   "new-file": {
     "chosen": "Новий файл",
@@ -5207,5 +5213,12 @@
     "forms": "pl. заголовки, gen. заголовка; custom headers → власні заголовки",
     "confidence": "high",
     "sources": "Microsoft terminology (uk/microsoft-terminology/UKRAINIAN.tbx: header → заголовок); git uk (git.po: header → заголовок)"
+  },
+  "compare-by-content": {
+    "chosen": "Порівняти за вмістом",
+    "accept": ["Порівняти за вмістом", "порівняти за вмістом"],
+    "confidence": "high",
+    "sources": "Cmdr catalog (commands.fileCompareByContent.label, menu.file.compareByContent, compare.window.heading, shortcuts.scope.compareWindow all «Порівняти за вмістом»); Double Commander doublecmd.po Compare → «Порівняти»; KDE dolphin.po Compare Files → «Порівняти файли»",
+    "note": "The command and the window share one name; the trailing ellipsis stays on the command form (Порівняти за вмістом…)."
   }
 }

@@ -564,7 +564,7 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
-  "fileOperations.transferProgress.scanTitleSync": "Verifying before synchronizing…",
+  "fileOperations.transferProgress.scanTitleSync": "Перевірка перед синхронізацією…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
@@ -596,7 +596,7 @@
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
   },
-  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Rollback isn’t available while synchronizing, because a delete or an overwrite can’t be put back mid-run. Cancel stops before the next item and keeps what’s done. You can undo the parts that can be undone from the operation history.",
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Під час синхронізації відкат недоступний, бо видалення чи перезапис не можна повернути назад посеред процесу. Кнопка «Скасувати» зупиняє синхронізацію перед наступним елементом і залишає те, що вже виконано. Усе, що можна відмінити, ви зможете відмінити пізніше в журналі операцій.",
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
@@ -636,13 +636,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Копіювання скасовано} move {Переміщення скасовано} compress {Архівування скасовано} delete {Видалення скасовано} trash {Переміщення в Кошик скасовано} other {Скасовано}}} other {{type, select, copy {Копіювання скасовано} move {Переміщення скасовано} compress {Архівування скасовано} delete {Видалення скасовано} trash {Переміщення в Смітник скасовано} other {Скасовано}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Копіювання скасовано} move {Переміщення скасовано} compress {Архівування скасовано} delete {Видалення скасовано} sync {Синхронізацію скасовано} trash {Переміщення в Кошик скасовано} other {Скасовано}}} other {{type, select, copy {Копіювання скасовано} move {Переміщення скасовано} compress {Архівування скасовано} delete {Видалення скасовано} sync {Синхронізацію скасовано} trash {Переміщення в Смітник скасовано} other {Скасовано}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "b041c89"
+    "sourceHash": "cc23f62"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Ви скасували це копіювання. Файли, які вже скопійовано, лишаються там, де є.} move {Ви скасували це переміщення. Файли, які вже переміщено, лишаються там, куди потрапили.} compress {Ви скасували це архівування.} delete {Ви скасували це видалення. Файли, які вже видалено, зникли, а решта на місці.} trash {Ви скасували це переміщення в Кошик. Файли, які вже переміщено, лишаються в Кошику, а решта там, де й були.} other {Ви скасували цю операцію.}}} other {{type, select, copy {Ви скасували це копіювання. Файли, які вже скопійовано, лишаються там, де є.} move {Ви скасували це переміщення. Файли, які вже переміщено, лишаються там, куди потрапили.} compress {Ви скасували це архівування.} delete {Ви скасували це видалення. Файли, які вже видалено, зникли, а решта на місці.} trash {Ви скасували це переміщення в Смітник. Файли, які вже переміщено, лишаються в Смітнику, а решта там, де й були.} other {Ви скасували цю операцію.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Ви скасували це копіювання. Файли, які вже скопійовано, лишаються там, де є.} move {Ви скасували це переміщення. Файли, які вже переміщено, лишаються там, куди потрапили.} compress {Ви скасували це архівування.} delete {Ви скасували це видалення. Файли, які вже видалено, зникли, а решта на місці.} sync {Ви скасували цю синхронізацію. Зміни, які вже внесено, лишаються як є.} trash {Ви скасували це переміщення в Кошик. Файли, які вже переміщено, лишаються в Кошику, а решта там, де й були.} other {Ви скасували цю операцію.}}} other {{type, select, copy {Ви скасували це копіювання. Файли, які вже скопійовано, лишаються там, де є.} move {Ви скасували це переміщення. Файли, які вже переміщено, лишаються там, куди потрапили.} compress {Ви скасували це архівування.} delete {Ви скасували це видалення. Файли, які вже видалено, зникли, а решта на місці.} sync {Ви скасували цю синхронізацію. Зміни, які вже внесено, лишаються як є.} trash {Ви скасували це переміщення в Смітник. Файли, які вже переміщено, лишаються в Смітнику, а решта там, де й були.} other {Ви скасували цю операцію.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "c2ed004"
+    "sourceHash": "5931cf4"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Скасування… (очищення)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -740,9 +740,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Нічого не скопійовано} one {Скопійовано {countText} файл} few {Скопійовано {countText} файли} many {Скопійовано {countText} файлів} other {Скопійовано {countText} файлу}}} move {{count, plural, =0 {Нічого не переміщено} one {Переміщено {countText} файл} few {Переміщено {countText} файли} many {Переміщено {countText} файлів} other {Переміщено {countText} файлу}}} delete {{count, plural, =0 {Нічого не видалено} one {Видалено {countText} файл} few {Видалено {countText} файли} many {Видалено {countText} файлів} other {Видалено {countText} файлу}}} trash {{count, plural, =0 {Нічого не переміщено в Кошик} one {Переміщено в Кошик {countText} файл} few {Переміщено в Кошик {countText} файли} many {Переміщено в Кошик {countText} файлів} other {Переміщено в Кошик {countText} файлу}}} compress {{count, plural, =0 {Нічого не заархівовано} one {Заархівовано {countText} файл} few {Заархівовано {countText} файли} many {Заархівовано {countText} файлів} other {Заархівовано {countText} файлу}}} other {Готово}}} other {{type, select, copy {{count, plural, =0 {Нічого не скопійовано} one {Скопійовано {countText} файл} few {Скопійовано {countText} файли} many {Скопійовано {countText} файлів} other {Скопійовано {countText} файлу}}} move {{count, plural, =0 {Нічого не переміщено} one {Переміщено {countText} файл} few {Переміщено {countText} файли} many {Переміщено {countText} файлів} other {Переміщено {countText} файлу}}} delete {{count, plural, =0 {Нічого не видалено} one {Видалено {countText} файл} few {Видалено {countText} файли} many {Видалено {countText} файлів} other {Видалено {countText} файлу}}} trash {{count, plural, =0 {Нічого не переміщено в Смітник} one {Переміщено в Смітник {countText} файл} few {Переміщено в Смітник {countText} файли} many {Переміщено в Смітник {countText} файлів} other {Переміщено в Смітник {countText} файлу}}} compress {{count, plural, =0 {Нічого не заархівовано} one {Заархівовано {countText} файл} few {Заархівовано {countText} файли} many {Заархівовано {countText} файлів} other {Заархівовано {countText} файлу}}} other {Готово}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Нічого не скопійовано} one {Скопійовано {countText} файл} few {Скопійовано {countText} файли} many {Скопійовано {countText} файлів} other {Скопійовано {countText} файлу}}} move {{count, plural, =0 {Нічого не переміщено} one {Переміщено {countText} файл} few {Переміщено {countText} файли} many {Переміщено {countText} файлів} other {Переміщено {countText} файлу}}} delete {{count, plural, =0 {Нічого не видалено} one {Видалено {countText} файл} few {Видалено {countText} файли} many {Видалено {countText} файлів} other {Видалено {countText} файлу}}} trash {{count, plural, =0 {Нічого не переміщено в Кошик} one {Переміщено в Кошик {countText} файл} few {Переміщено в Кошик {countText} файли} many {Переміщено в Кошик {countText} файлів} other {Переміщено в Кошик {countText} файлу}}} compress {{count, plural, =0 {Нічого не заархівовано} one {Заархівовано {countText} файл} few {Заархівовано {countText} файли} many {Заархівовано {countText} файлів} other {Заархівовано {countText} файлу}}} sync {{count, plural, =0 {Нічого не синхронізовано} one {Синхронізовано {countText} файл} few {Синхронізовано {countText} файли} many {Синхронізовано {countText} файлів} other {Синхронізовано {countText} файлу}}} other {Готово}}} other {{type, select, copy {{count, plural, =0 {Нічого не скопійовано} one {Скопійовано {countText} файл} few {Скопійовано {countText} файли} many {Скопійовано {countText} файлів} other {Скопійовано {countText} файлу}}} move {{count, plural, =0 {Нічого не переміщено} one {Переміщено {countText} файл} few {Переміщено {countText} файли} many {Переміщено {countText} файлів} other {Переміщено {countText} файлу}}} delete {{count, plural, =0 {Нічого не видалено} one {Видалено {countText} файл} few {Видалено {countText} файли} many {Видалено {countText} файлів} other {Видалено {countText} файлу}}} trash {{count, plural, =0 {Нічого не переміщено в Смітник} one {Переміщено в Смітник {countText} файл} few {Переміщено в Смітник {countText} файли} many {Переміщено в Смітник {countText} файлів} other {Переміщено в Смітник {countText} файлу}}} compress {{count, plural, =0 {Нічого не заархівовано} one {Заархівовано {countText} файл} few {Заархівовано {countText} файли} many {Заархівовано {countText} файлів} other {Заархівовано {countText} файлу}}} sync {{count, plural, =0 {Нічого не синхронізовано} one {Синхронізовано {countText} файл} few {Синхронізовано {countText} файли} many {Синхронізовано {countText} файлів} other {Синхронізовано {countText} файлу}}} other {Готово}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "74225e6"
+    "sourceHash": "747bef2"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> за {duration}, у середньому <rate></rate>/с",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -780,9 +780,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Копіювання} move {Переміщення} compress {Архівування} delete {Видалення} other {Переміщення в Кошик}}…} other {{gerund, select, copy {Копіювання} move {Переміщення} compress {Архівування} delete {Видалення} other {Переміщення в Смітник}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Копіювання} move {Переміщення} compress {Архівування} delete {Видалення} sync {Синхронізація} other {Переміщення в Кошик}}…} other {{gerund, select, copy {Копіювання} move {Переміщення} compress {Архівування} delete {Видалення} sync {Синхронізація} other {Переміщення в Смітник}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "f40304c"
+    "sourceHash": "d89b4a9"
   },
   "fileOperations.transferProgress.stageScanning": "Сканування",
   "@fileOperations.transferProgress.stageScanning": {

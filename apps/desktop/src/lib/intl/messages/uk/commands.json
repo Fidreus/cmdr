@@ -524,11 +524,11 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
-  "commands.fileSynchronizeFolders.label": "Synchronize folders…",
+  "commands.fileSynchronizeFolders.label": "Синхронізувати папки…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"
   },
-  "commands.fileSynchronizeFolders.description": "Compares the folders in the two panes and copies or deletes files so they match, after you review every change",
+  "commands.fileSynchronizeFolders.description": "Порівнює папки у двох панелях і копіює або видаляє файли, щоб вони збігалися, після того як ви перевірите кожну зміну",
   "@commands.fileSynchronizeFolders.description": {
     "sourceHash": "a9b47e9"
   },
@@ -744,115 +744,115 @@
   "@commands.multiRenameRename.label": {
     "sourceHash": "da881fb"
   },
-  "commands.synchronizeFoldersCopyToRight.label": "Copy from left to right",
+  "commands.synchronizeFoldersCopyToRight.label": "Скопіювати зліва направо",
   "@commands.synchronizeFoldersCopyToRight.label": {
     "sourceHash": "c25a6e4"
   },
-  "commands.synchronizeFoldersCopyToLeft.label": "Copy from right to left",
+  "commands.synchronizeFoldersCopyToLeft.label": "Скопіювати справа наліво",
   "@commands.synchronizeFoldersCopyToLeft.label": {
     "sourceHash": "2d28ad3"
   },
-  "commands.synchronizeFoldersDelete.label": "Delete the file",
+  "commands.synchronizeFoldersDelete.label": "Видалити файл",
   "@commands.synchronizeFoldersDelete.label": {
     "sourceHash": "46dabc3"
   },
-  "commands.synchronizeFoldersSkip.label": "Skip or plan again",
+  "commands.synchronizeFoldersSkip.label": "Пропустити або знову запланувати",
   "@commands.synchronizeFoldersSkip.label": {
     "sourceHash": "0e0567a"
   },
-  "commands.synchronizeFoldersResetAction.label": "Go back to the planned action",
+  "commands.synchronizeFoldersResetAction.label": "Повернути заплановану дію",
   "@commands.synchronizeFoldersResetAction.label": {
     "sourceHash": "b3c8674"
   },
-  "commands.synchronizeFoldersReverse.label": "Reverse the direction",
+  "commands.synchronizeFoldersReverse.label": "Змінити напрямок на протилежний",
   "@commands.synchronizeFoldersReverse.label": {
     "sourceHash": "daf7b3e"
   },
-  "commands.synchronizeFoldersCycleAction.label": "Change the action",
+  "commands.synchronizeFoldersCycleAction.label": "Змінити дію",
   "@commands.synchronizeFoldersCycleAction.label": {
     "sourceHash": "f479068"
   },
-  "commands.synchronizeFoldersViewLeft.label": "View the left file",
+  "commands.synchronizeFoldersViewLeft.label": "Переглянути лівий файл",
   "@commands.synchronizeFoldersViewLeft.label": {
     "sourceHash": "870196b"
   },
-  "commands.synchronizeFoldersViewRight.label": "View the right file",
+  "commands.synchronizeFoldersViewRight.label": "Переглянути правий файл",
   "@commands.synchronizeFoldersViewRight.label": {
     "sourceHash": "453b660"
   },
-  "commands.synchronizeFoldersCompareByContent.label": "Compare by content…",
+  "commands.synchronizeFoldersCompareByContent.label": "Порівняти за вмістом…",
   "@commands.synchronizeFoldersCompareByContent.label": {
     "sourceHash": "92aac12"
   },
-  "commands.synchronizeFoldersExtendUp.label": "Select up",
+  "commands.synchronizeFoldersExtendUp.label": "Розширити вибір угору",
   "@commands.synchronizeFoldersExtendUp.label": {
     "sourceHash": "8df9dcf"
   },
-  "commands.synchronizeFoldersExtendDown.label": "Select down",
+  "commands.synchronizeFoldersExtendDown.label": "Розширити вибір униз",
   "@commands.synchronizeFoldersExtendDown.label": {
     "sourceHash": "e5cd9c4"
   },
-  "commands.synchronizeFoldersSelectAll.label": "Select all rows",
+  "commands.synchronizeFoldersSelectAll.label": "Вибрати всі рядки",
   "@commands.synchronizeFoldersSelectAll.label": {
     "sourceHash": "9cf6c2b"
   },
-  "commands.synchronizeFoldersShowLeftToRight.label": "Show files newer on the left",
+  "commands.synchronizeFoldersShowLeftToRight.label": "Показати файли, новіші ліворуч",
   "@commands.synchronizeFoldersShowLeftToRight.label": {
     "sourceHash": "de13c40"
   },
-  "commands.synchronizeFoldersShowEqual.label": "Show equal files",
+  "commands.synchronizeFoldersShowEqual.label": "Показати однакові файли",
   "@commands.synchronizeFoldersShowEqual.label": {
     "sourceHash": "41fb5a5"
   },
-  "commands.synchronizeFoldersShowDiffers.label": "Show files that differ",
+  "commands.synchronizeFoldersShowDiffers.label": "Показати файли, що відрізняються",
   "@commands.synchronizeFoldersShowDiffers.label": {
     "sourceHash": "99f0ecf"
   },
-  "commands.synchronizeFoldersShowRightToLeft.label": "Show files newer on the right",
+  "commands.synchronizeFoldersShowRightToLeft.label": "Показати файли, новіші праворуч",
   "@commands.synchronizeFoldersShowRightToLeft.label": {
     "sourceHash": "7e7c78c"
   },
-  "commands.synchronizeFoldersShowDuplicates.label": "Show files on both sides",
+  "commands.synchronizeFoldersShowDuplicates.label": "Показати файли, що є з обох боків",
   "@commands.synchronizeFoldersShowDuplicates.label": {
     "sourceHash": "673d143"
   },
-  "commands.synchronizeFoldersShowSingles.label": "Show files on one side",
+  "commands.synchronizeFoldersShowSingles.label": "Показати файли, що є лише з одного боку",
   "@commands.synchronizeFoldersShowSingles.label": {
     "sourceHash": "2ce86aa"
   },
-  "commands.synchronizeFoldersRefresh.label": "Refresh the comparison",
+  "commands.synchronizeFoldersRefresh.label": "Оновити порівняння",
   "@commands.synchronizeFoldersRefresh.label": {
     "sourceHash": "3b11e2b"
   },
-  "commands.synchronizeFoldersSwapSides.label": "Swap the two sides",
+  "commands.synchronizeFoldersSwapSides.label": "Поміняти боки місцями",
   "@commands.synchronizeFoldersSwapSides.label": {
     "sourceHash": "45f23b0"
   },
-  "commands.synchronizeFoldersCycleCompareBy.label": "Change what makes two files equal",
+  "commands.synchronizeFoldersCycleCompareBy.label": "Змінити спосіб порівняння файлів",
   "@commands.synchronizeFoldersCycleCompareBy.label": {
     "sourceHash": "5db4df5"
   },
-  "commands.synchronizeFoldersToggleSubfolders.label": "Turn Subfolders on or off",
+  "commands.synchronizeFoldersToggleSubfolders.label": "Увімкнути або вимкнути «Підпапки»",
   "@commands.synchronizeFoldersToggleSubfolders.label": {
     "sourceHash": "f2129f5"
   },
-  "commands.synchronizeFoldersToggleHiddenFiles.label": "Turn Hidden files on or off",
+  "commands.synchronizeFoldersToggleHiddenFiles.label": "Увімкнути або вимкнути «Приховані файли»",
   "@commands.synchronizeFoldersToggleHiddenFiles.label": {
     "sourceHash": "8ffb1ac"
   },
-  "commands.synchronizeFoldersOpenPresets.label": "Open the presets menu",
+  "commands.synchronizeFoldersOpenPresets.label": "Відкрити меню наборів параметрів",
   "@commands.synchronizeFoldersOpenPresets.label": {
     "sourceHash": "ca9ede6"
   },
-  "commands.synchronizeFoldersSavePreset.label": "Save the current settings as a preset",
+  "commands.synchronizeFoldersSavePreset.label": "Зберегти поточні значення як набір параметрів",
   "@commands.synchronizeFoldersSavePreset.label": {
     "sourceHash": "f8101a3"
   },
-  "commands.synchronizeFoldersReview.label": "Review the changes",
+  "commands.synchronizeFoldersReview.label": "Перевірити зміни",
   "@commands.synchronizeFoldersReview.label": {
     "sourceHash": "797fac9"
   },
-  "commands.synchronizeFoldersStart.label": "Start synchronizing",
+  "commands.synchronizeFoldersStart.label": "Почати синхронізацію",
   "@commands.synchronizeFoldersStart.label": {
     "sourceHash": "683e3b6"
   },
