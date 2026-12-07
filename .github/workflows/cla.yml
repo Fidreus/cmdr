@@ -11,11 +11,13 @@ name: CLA
 #     and goes red, naming who still has to sign. Same-repo PRs (`pnpm land`, Renovate, the M1
 #     agents) skip it, so landing never waits on it. It isn't a required check.
 #   - `sign` runs on `issue_comment`, which always runs this file from `main` with this repo's
-#     token, also for a fork PR. It records the commenter, thanks them, and reruns the red `check`.
+#     token, also for a fork PR. It records the commenter, thanks them, reruns the red `check`, and
+#     dispatches `remind`.
 #   - `remind` runs every 10 minutes from `main` (a fork PR's own run can't comment). For each open
 #     fork PR with an unsigned author it keeps ONE "please sign" comment, found by its hidden
-#     `REMIND_MARKER`: posted once, edited when the list of who still has to sign changes. It also
-#     covers a first-timer's PR whose `check` waits for David's "Approve and run".
+#     `REMIND_MARKER`: posted once, edited when the list of who still has to sign changes, and
+#     edited once to `REMIND_DONE` when everyone has signed. It also covers a first-timer's PR
+#     whose `check` waits for David's "Approve and run".
 # Comment text and every other event field reach the scripts only through `env`, never `${{ }}`
 # inside `run:`. `check` and `remind` share the "who hasn't signed" logic as twin inline scripts
 # (no checkout means no shared file); change both together.
@@ -40,6 +42,7 @@ env:
   # Never asked to sign: David and the bots. Space-separated, with a space at each end.
   ALLOWLIST: ' vdavid renovate[bot] github-actions[bot] dependabot[bot] claude claude[bot] '
   REMIND_MARKER: '<!-- cla-reminder -->'
+  REMIND_DONE: Everyone here has signed the CLA, thanks!
 
 jobs:
   check:
@@ -183,6 +186,10 @@ jobs:
             gh api -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs" >/dev/null
             echo "Reran the CLA check (run $run)."
           done
+          # Run `remind` now, so a reminder on this PR turns into a thank-you without waiting for the
+          # schedule. `workflow_dispatch` is the one event this token may start a run with.
+          gh api -X POST "repos/$REPO/actions/workflows/cla.yml/dispatches" -f ref=main >/dev/null
+          echo "Started the reminder pass."
 
   remind:
     name: Remind unsigned authors
@@ -226,35 +233,39 @@ jobs:
                 missing+=("@$login")
               fi
             done <<<"$authors"
-            if (( ${#missing[@]} == 0 && ${#unknown[@]} == 0 )); then
-              continue
-            fi
-            body=$(
-              echo "$REMIND_MARKER"
-              echo "Thanks for your contribution! Before we can merge it, each author needs to sign our"
-              echo "[contributor license agreement]($GITHUB_SERVER_URL/$REPO/blob/main/CLA.md) once."
-              echo "To sign, post this exact comment on this pull request:"
-              echo
-              echo '```'
-              echo "$SIGN_PHRASE"
-              echo '```'
-              if (( ${#missing[@]} )); then
-                echo
-                echo "Still to sign: ${missing[*]}"
-              fi
-              if (( ${#unknown[@]} )); then
-                echo
-                echo "Some commits use an email that isn't linked to a GitHub account (${unknown[*]})."
-                echo "Add that email to your GitHub account, or recommit with one that is, so we can match the commits to your signature."
-              fi
-            )
             existing=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" \
               --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith(env.REMIND_MARKER))) | .id' | sed -n 1p)
+            if (( ${#missing[@]} == 0 && ${#unknown[@]} == 0 )); then
+              # Everyone signed: a PR with a reminder gets it turned into a thank-you; others get nothing.
+              [[ -n "$existing" ]] || continue
+              body=$(printf '%s\n%s' "$REMIND_MARKER" "$REMIND_DONE")
+            else
+              body=$(
+                echo "$REMIND_MARKER"
+                echo "Thanks for your contribution! Before we can merge it, each author needs to sign our"
+                echo "[contributor license agreement]($GITHUB_SERVER_URL/$REPO/blob/main/CLA.md) once."
+                echo "To sign, post this exact comment on this pull request:"
+                echo
+                echo '```'
+                echo "$SIGN_PHRASE"
+                echo '```'
+                if (( ${#missing[@]} )); then
+                  echo
+                  echo "Still to sign: ${missing[*]}"
+                fi
+                if (( ${#unknown[@]} )); then
+                  echo
+                  echo "Some commits use an email that isn't linked to a GitHub account (${unknown[*]})."
+                  echo "Add that email to your GitHub account, or recommit with one that is, so we can match the commits to your signature."
+                fi
+              )
+            fi
             if [[ -z "$existing" ]]; then
               gh api "repos/$REPO/issues/$pr/comments" -f body="$body" >/dev/null
               echo "PR #$pr: posted the reminder."
               continue
             fi
+            # Edit only on a change, so a settled comment (reminder or thank-you) is left alone.
             current=$(gh api "repos/$REPO/issues/comments/$existing" --jq .body | tr -d '\r')
             if [[ "$current" != "$body" ]]; then
               gh api -X PATCH "repos/$REPO/issues/comments/$existing" -f body="$body" >/dev/null

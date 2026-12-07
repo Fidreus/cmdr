@@ -32,13 +32,15 @@ enforces it, with no app to install and no `pull_request_target` (`workflows-har
   agents) skip it, and it isn't a required check, so it never slows a land.
 - **Reminder** (job `remind`): every 10 minutes from `main` (a fork PR's own run can't comment), it keeps one "please
   sign" comment on each open fork PR with an unsigned author, naming who. A hidden `<!-- cla-reminder -->` marker finds
-  it again, so it's posted once and edited when the list changes. It also reaches a first-timer's PR whose `check` waits
+  it again, so it's posted once and edited when the list changes. Once everyone has signed, it's edited once more to a
+  thank-you (marker kept), and a PR that never had one gets none. It also reaches a first-timer's PR whose `check` waits
   for "Approve and run". `check` and `remind` carry twin "who hasn't signed" scripts: change both together.
 - **Signing** (job `sign`): the author comments `I have read the CLA and I agree to it.` on any PR (the PR template says
   so too). `issue_comment` runs `main`'s copy of the file with this repo's token, also for a fork PR, so it can record
-  the commenter, thank them on the PR, and rerun the red `CLA signed` run. The comment must be the phrase alone, but
-  case, whitespace runs, and trailing `.` / `!` don't matter. A near miss (mentions reading the CLA and agreeing, but
-  isn't the phrase alone) gets a reply with the exact line to post.
+  the commenter, thank them on the PR, rerun the red `CLA signed` run, and dispatch `remind` so the reminder flips to
+  its thank-you right away (`workflow_dispatch` is the one event a `GITHUB_TOKEN` may start a run with). The comment
+  must be the phrase alone, but case, whitespace runs, and trailing `.` / `!` don't matter. A near miss (mentions
+  reading the CLA and agreeing, but isn't the phrase alone) gets a reply with the exact line to post.
 - **Gotcha / Why:** the match was once exact, and a signer who left off the final period signed nothing, silently.
   Signatures the bot missed get added by hand through the contents API in the bot's JSON shape.
 - **Signatures** live in `signatures/cla.json` on the `cla-signatures` branch (account id, login, time, PR, comment URL,
