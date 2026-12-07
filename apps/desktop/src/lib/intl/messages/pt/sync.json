@@ -1,665 +1,667 @@
 {
-  "sync.title": "Synchronize folders",
+  "sync.title": "Sincronizar pastas",
   "@sync.title": {
     "sourceHash": "1ff942e"
   },
-  "sync.leftFolder": "Left:",
+  "sync.leftFolder": "Esquerda:",
   "@sync.leftFolder": {
     "sourceHash": "73f9935"
   },
-  "sync.rightFolder": "Right:",
+  "sync.rightFolder": "Direita:",
   "@sync.rightFolder": {
     "sourceHash": "28dcc06"
   },
-  "sync.swapSides": "Swap sides",
+  "sync.swapSides": "Trocar os lados",
   "@sync.swapSides": {
     "sourceHash": "f2059d5"
   },
-  "sync.swapSides.tooltip": "Swaps the two folders, so the left one goes right and the right one left, then compares again.",
+  "sync.swapSides.tooltip": "Troca as duas pastas de lugar, a da esquerda vai para a direita e a da direita para a esquerda, e compara de novo.",
   "@sync.swapSides.tooltip": {
     "sourceHash": "dc51738"
   },
-  "sync.mode.label": "Mode",
+  "sync.mode.label": "Modo",
   "@sync.mode.label": {
     "sourceHash": "5e23ec6"
   },
-  "sync.mode.compareOnly": "Compare only",
+  "sync.mode.compareOnly": "Apenas comparar",
   "@sync.mode.compareOnly": {
     "sourceHash": "4216074"
   },
-  "sync.mode.bothWays": "Both ways",
+  "sync.mode.bothWays": "Nos dois sentidos",
   "@sync.mode.bothWays": {
     "sourceHash": "843f1d3"
   },
-  "sync.mode.updateRight": "Update →",
+  "sync.mode.updateRight": "Atualizar →",
   "@sync.mode.updateRight": {
     "sourceHash": "3388794"
   },
-  "sync.mode.mirrorRight": "Mirror →",
+  "sync.mode.mirrorRight": "Espelhar →",
   "@sync.mode.mirrorRight": {
     "sourceHash": "69024e1"
   },
-  "sync.mode.compareOnly.tooltip": "Shows the differences and changes nothing.",
+  "sync.mode.compareOnly.tooltip": "Mostra as diferenças e não muda nada.",
   "@sync.mode.compareOnly.tooltip": {
     "sourceHash": "cf86fef"
   },
-  "sync.mode.bothWays.tooltip": "Copies newer and missing files both ways. Never deletes.",
+  "sync.mode.bothWays.tooltip": "Copia arquivos mais recentes e os que faltam nos dois sentidos. Nunca apaga.",
   "@sync.mode.bothWays.tooltip": {
     "sourceHash": "195c6e6"
   },
-  "sync.mode.updateRight.tooltip": "Copies newer and missing files from left to right. Never deletes, never changes the left.",
+  "sync.mode.updateRight.tooltip": "Copia arquivos mais recentes e os que faltam da esquerda para a direita. Nunca apaga, nunca muda a esquerda.",
   "@sync.mode.updateRight.tooltip": {
     "sourceHash": "3c83c1e"
   },
-  "sync.mode.mirrorRight.tooltip": "Makes the right folder an exact copy of the left, deleting what the left doesn’t have.",
+  "sync.mode.mirrorRight.tooltip": "Faz da pasta da direita uma cópia exata da esquerda, apagando o que a esquerda não tem.",
   "@sync.mode.mirrorRight.tooltip": {
     "sourceHash": "02f320d"
   },
-  "sync.compareBy.label": "Compare by",
+  "sync.compareBy.label": "Comparar por",
   "@sync.compareBy.label": {
     "sourceHash": "f551d7e"
   },
-  "sync.compareBy.dateAndSize": "Compare date+size",
+  "sync.compareBy.dateAndSize": "Comparar data+tamanho",
   "@sync.compareBy.dateAndSize": {
     "sourceHash": "57aa635"
   },
-  "sync.compareBy.sizeOnly": "Compare size",
+  "sync.compareBy.sizeOnly": "Comparar tamanho",
   "@sync.compareBy.sizeOnly": {
     "sourceHash": "b8f1b93"
   },
-  "sync.compareBy.content": "Compare content",
+  "sync.compareBy.content": "Comparar conteúdo",
   "@sync.compareBy.content": {
     "sourceHash": "9250f16"
   },
-  "sync.compareBy.tooltip": "What makes two files with the same name count as equal. Date and size is quick; content reads both files byte by byte, which takes longer.",
+  "sync.compareBy.tooltip": "O que faz dois arquivos com o mesmo nome contarem como iguais. Data e tamanho é rápido; conteúdo lê os dois arquivos byte a byte, o que leva mais tempo.",
   "@sync.compareBy.tooltip": {
     "sourceHash": "911cd85"
   },
-  "sync.subfolders": "Subfolders",
+  "sync.subfolders": "Subpastas",
   "@sync.subfolders": {
     "sourceHash": "0e4012d"
   },
-  "sync.subfolders.tooltip": "Compares the folders inside the two folders too, all the way down. Off, it compares only the files directly in them.",
+  "sync.subfolders.tooltip": "Compara também as pastas dentro das duas pastas, até o fim. Desativado, compara só os arquivos que estão diretamente nelas.",
   "@sync.subfolders.tooltip": {
     "sourceHash": "234fe03"
   },
-  "sync.hiddenFiles": "Hidden files",
+  "sync.hiddenFiles": "Arquivos ocultos",
   "@sync.hiddenFiles": {
     "sourceHash": "866ad54"
   },
-  "sync.hiddenFiles.tooltip": "Compares hidden files and folders too. Off, the list and the sync leave them alone.",
+  "sync.hiddenFiles.tooltip": "Compara também arquivos e pastas ocultos. Desativado, a lista e a sincronização não mexem neles.",
   "@sync.hiddenFiles.tooltip": {
     "sourceHash": "ca2e2a3"
   },
-  "sync.filter.label": "Filter",
+  "sync.filter.label": "Filtro",
   "@sync.filter.label": {
     "sourceHash": "638e249"
   },
-  "sync.filter.tooltip": "Which names to compare. Separate patterns with commas, and start one with ! to leave those names out. * matches any run of characters, ? any one character. Example: *.jpg, *.png, !*.tmp",
+  "sync.filter.tooltip": "Quais nomes comparar. Separe os padrões com vírgulas e comece um com ! para deixar esses nomes de fora. * corresponde a qualquer sequência de caracteres, ? a um caractere qualquer. Exemplo: *.jpg, *.png, !*.tmp",
   "@sync.filter.tooltip": {
     "sourceHash": "b016d66"
   },
-  "sync.ignoreHourShift": "Ignore 1-hour shifts",
+  "sync.ignoreHourShift": "Ignorar diferenças de 1 hora",
   "@sync.ignoreHourShift": {
     "sourceHash": "4f8ace1"
   },
-  "sync.ignoreHourShift.tooltip": "For drives that store local time (such as FAT memory cards), where a daylight saving change shifts every file by an hour.",
+  "sync.ignoreHourShift.tooltip": "Para discos que armazenam a hora local (como cartões de memória FAT), onde a mudança para o horário de verão desloca todos os arquivos em uma hora.",
   "@sync.ignoreHourShift.tooltip": {
     "sourceHash": "346a649"
   },
-  "sync.timeOffset": "Right clock offset",
+  "sync.timeOffset": "Diferença do relógio da direita",
   "@sync.timeOffset": {
     "sourceHash": "2a30b08"
   },
   "sync.timeOffset.unit": "h",
   "@sync.timeOffset.unit": {
-    "sourceHash": "aaa9402"
+    "sourceHash": "aaa9402",
+    "sameAsSourceJustification": "h is the standard pt-BR (and SI) symbol for hours; the catalog already writes {secondsText}s and {minutesText}min the same way."
   },
-  "sync.refresh": "Refresh",
+  "sync.refresh": "Atualizar",
   "@sync.refresh": {
     "sourceHash": "0e91610"
   },
-  "sync.refresh.tooltip": "Reads both folders again and compares them anew, to catch changes made since.",
+  "sync.refresh.tooltip": "Lê as duas pastas de novo e compara outra vez, para pegar mudanças feitas desde então.",
   "@sync.refresh.tooltip": {
     "sourceHash": "6d34d45"
   },
-  "sync.stop": "Stop",
+  "sync.stop": "Parar",
   "@sync.stop": {
     "sourceHash": "cae7d57"
   },
-  "sync.walk.side": "{count, plural, one {{countText} item} other {{countText} items}}",
+  "sync.walk.side": "{count, plural, one {{countText} item} many {{countText} itens} other {{countText} itens}}",
   "@sync.walk.side": {
     "sourceHash": "5fbad7e"
   },
-  "sync.walk.progress": "Reading both folders: {leftCount} on the left, {rightCount} on the right",
+  "sync.walk.progress": "Lendo as duas pastas: {leftCount} à esquerda, {rightCount} à direita",
   "@sync.walk.progress": {
     "sourceHash": "f0addee"
   },
-  "sync.content.progress": "Comparing contents: {settledText} of {totalText} pairs",
+  "sync.content.progress": "Comparando conteúdos: {settledText} de {totalText} pares",
   "@sync.content.progress": {
     "sourceHash": "7bb1626"
   },
-  "sync.content.compare": "{count, plural, one {Compare {countText} file by content} other {Compare {countText} files by content}}",
+  "sync.content.compare": "{count, plural, one {Comparar {countText} arquivo por conteúdo} many {Comparar {countText} arquivos por conteúdo} other {Comparar {countText} arquivos por conteúdo}}",
   "@sync.content.compare": {
     "sourceHash": "5df7092"
   },
-  "sync.empty.match": "Both folders match. There’s nothing to synchronize.",
+  "sync.empty.match": "As duas pastas são iguais. Não há nada para sincronizar.",
   "@sync.empty.match": {
     "sourceHash": "1a96280"
   },
-  "sync.empty.filtered": "No rows match the Show buttons above.",
+  "sync.empty.filtered": "Nenhuma linha corresponde aos botões “Mostrar” acima.",
   "@sync.empty.filtered": {
     "sourceHash": "2676ea7"
   },
-  "sync.empty.bothEmpty": "Both folders are empty.",
+  "sync.empty.bothEmpty": "As duas pastas estão vazias.",
   "@sync.empty.bothEmpty": {
     "sourceHash": "3c4ad06"
   },
-  "sync.show.label": "Show",
+  "sync.show.label": "Mostrar",
   "@sync.show.label": {
     "sourceHash": "0df6f1c"
   },
-  "sync.show.leftToRight": "Newer on the left, or only there",
+  "sync.show.leftToRight": "Mais recentes à esquerda, ou só lá",
   "@sync.show.leftToRight": {
     "sourceHash": "47b6d21"
   },
-  "sync.show.equal": "The same on both sides",
+  "sync.show.equal": "Iguais nos dois lados",
   "@sync.show.equal": {
     "sourceHash": "b85aa11"
   },
-  "sync.show.differs": "Different, with no newer side",
+  "sync.show.differs": "Diferentes, sem lado mais recente",
   "@sync.show.differs": {
     "sourceHash": "db46ae6"
   },
-  "sync.show.rightToLeft": "Newer on the right, or only there",
+  "sync.show.rightToLeft": "Mais recentes à direita, ou só lá",
   "@sync.show.rightToLeft": {
     "sourceHash": "a869c72"
   },
-  "sync.show.leftToRight.tooltip": "Shows or hides the files that are newer on the left, or only on the left.",
+  "sync.show.leftToRight.tooltip": "Mostra ou oculta os arquivos mais recentes à esquerda, ou que só existem à esquerda.",
   "@sync.show.leftToRight.tooltip": {
     "sourceHash": "2fa4e4c"
   },
-  "sync.show.equal.tooltip": "Shows or hides the files that are the same on both sides.",
+  "sync.show.equal.tooltip": "Mostra ou oculta os arquivos que são iguais nos dois lados.",
   "@sync.show.equal.tooltip": {
     "sourceHash": "785cfdd"
   },
-  "sync.show.differs.tooltip": "Shows or hides the files that differ with neither side newer, and the ones that couldn’t be compared.",
+  "sync.show.differs.tooltip": "Mostra ou oculta os arquivos que diferem sem que nenhum lado seja mais recente, e os que não puderam ser comparados.",
   "@sync.show.differs.tooltip": {
     "sourceHash": "64e326a"
   },
-  "sync.show.rightToLeft.tooltip": "Shows or hides the files that are newer on the right, or only on the right.",
+  "sync.show.rightToLeft.tooltip": "Mostra ou oculta os arquivos mais recentes à direita, ou que só existem à direita.",
   "@sync.show.rightToLeft.tooltip": {
     "sourceHash": "454d2d8"
   },
-  "sync.show.duplicates": "On both sides",
+  "sync.show.duplicates": "Nos dois lados",
   "@sync.show.duplicates": {
     "sourceHash": "4f6a5ad"
   },
-  "sync.show.singles": "On one side",
+  "sync.show.singles": "Em um só lado",
   "@sync.show.singles": {
     "sourceHash": "b65c16f"
   },
   "sync.show.count": "({countText})",
   "@sync.show.count": {
-    "sourceHash": "9ba48ef"
+    "sourceHash": "9ba48ef",
+    "sameAsSourceJustification": "Placeholder-only: pt-BR marks an aside with the same ASCII parentheses, as Apple's pt %@ (%@) does."
   },
-  "sync.show.duplicates.tooltip": "Shows or hides the files found in both folders, whether they match or not. Turn it off to see only what one folder lacks.",
+  "sync.show.duplicates.tooltip": "Mostra ou oculta os arquivos que estão nas duas pastas, iguais ou não. Desative para ver só o que falta em uma pasta.",
   "@sync.show.duplicates.tooltip": {
     "sourceHash": "59d7cd9"
   },
-  "sync.show.singles.tooltip": "Shows or hides the files found in only one of the two folders. Turn it off to compare only the files both folders have.",
+  "sync.show.singles.tooltip": "Mostra ou oculta os arquivos que estão em só uma das duas pastas. Desative para comparar só os arquivos que as duas pastas têm.",
   "@sync.show.singles.tooltip": {
     "sourceHash": "b65a703"
   },
-  "sync.column.name": "Name",
+  "sync.column.name": "Nome",
   "@sync.column.name": {
     "sourceHash": "dcd1d52"
   },
-  "sync.column.size": "Size",
+  "sync.column.size": "Tamanho",
   "@sync.column.size": {
     "sourceHash": "1af8519"
   },
-  "sync.column.modified": "Modified",
+  "sync.column.modified": "Modificado",
   "@sync.column.modified": {
     "sourceHash": "e8ce5dc"
   },
-  "sync.column.side": "{side, select, left {Left {column}} other {Right {column}}}",
+  "sync.column.side": "{side, select, left {{column} à esquerda} other {{column} à direita}}",
   "@sync.column.side": {
     "sourceHash": "dc51abe"
   },
-  "sync.column.action": "Action",
+  "sync.column.action": "Ação",
   "@sync.column.action": {
     "sourceHash": "64cff13"
   },
-  "sync.list.label": "Files in both folders",
+  "sync.list.label": "Arquivos das duas pastas",
   "@sync.list.label": {
     "sourceHash": "67b70d0"
   },
-  "sync.action.nothing": "Nothing to do",
+  "sync.action.nothing": "Nada a fazer",
   "@sync.action.nothing": {
     "sourceHash": "a288a34"
   },
-  "sync.action.copyToRight": "Copy to the right",
+  "sync.action.copyToRight": "Copiar para a direita",
   "@sync.action.copyToRight": {
     "sourceHash": "2f8fc99"
   },
-  "sync.action.copyToLeft": "Copy to the left",
+  "sync.action.copyToLeft": "Copiar para a esquerda",
   "@sync.action.copyToLeft": {
     "sourceHash": "a79b13e"
   },
-  "sync.action.deleteLeft": "Delete on the left",
+  "sync.action.deleteLeft": "Apagar à esquerda",
   "@sync.action.deleteLeft": {
     "sourceHash": "a20cfc6"
   },
-  "sync.action.deleteRight": "Delete on the right",
+  "sync.action.deleteRight": "Apagar à direita",
   "@sync.action.deleteRight": {
     "sourceHash": "305015c"
   },
-  "sync.action.skip": "Skip",
+  "sync.action.skip": "Ignorar",
   "@sync.action.skip": {
     "sourceHash": "28d0359"
   },
-  "sync.action.undecided": "Not decided",
+  "sync.action.undecided": "Não decidido",
   "@sync.action.undecided": {
     "sourceHash": "4fb8e6b"
   },
-  "sync.verdict.leftOnly": "Only on the left",
+  "sync.verdict.leftOnly": "Só à esquerda",
   "@sync.verdict.leftOnly": {
     "sourceHash": "a31c61c"
   },
-  "sync.verdict.rightOnly": "Only on the right",
+  "sync.verdict.rightOnly": "Só à direita",
   "@sync.verdict.rightOnly": {
     "sourceHash": "a1c7e1f"
   },
-  "sync.verdict.equal": "The same",
+  "sync.verdict.equal": "Iguais",
   "@sync.verdict.equal": {
     "sourceHash": "411a502"
   },
-  "sync.verdict.leftNewer": "Newer on the left",
+  "sync.verdict.leftNewer": "Mais recente à esquerda",
   "@sync.verdict.leftNewer": {
     "sourceHash": "7d13a54"
   },
-  "sync.verdict.rightNewer": "Newer on the right",
+  "sync.verdict.rightNewer": "Mais recente à direita",
   "@sync.verdict.rightNewer": {
     "sourceHash": "eea50f2"
   },
-  "sync.verdict.differs": "Different",
+  "sync.verdict.differs": "Diferentes",
   "@sync.verdict.differs": {
     "sourceHash": "e9cdbd4"
   },
-  "sync.verdict.typeConflict": "A file on one side, a folder on the other",
+  "sync.verdict.typeConflict": "Um arquivo de um lado, uma pasta do outro",
   "@sync.verdict.typeConflict": {
     "sourceHash": "9d5669e"
   },
-  "sync.verdict.unknown": "Couldn’t be compared",
+  "sync.verdict.unknown": "Não foi possível comparar",
   "@sync.verdict.unknown": {
     "sourceHash": "e7809e6"
   },
-  "sync.verdict.contentPending": "Content not compared yet",
+  "sync.verdict.contentPending": "Conteúdo ainda não comparado",
   "@sync.verdict.contentPending": {
     "sourceHash": "6546835"
   },
-  "sync.row.changed": "You changed this",
+  "sync.row.changed": "Você mudou isto",
   "@sync.row.changed": {
     "sourceHash": "cb33d35"
   },
-  "sync.row.selected": "Selected",
+  "sync.row.selected": "Selecionada",
   "@sync.row.selected": {
     "sourceHash": "57fd7a0"
   },
-  "sync.row.holdsUnlisted": "This folder holds items the list doesn’t show, so a sync keeps it",
+  "sync.row.holdsUnlisted": "Esta pasta tem itens que a lista não mostra, então uma sincronização mantém a pasta",
   "@sync.row.holdsUnlisted": {
     "sourceHash": "8fac453"
   },
-  "sync.refusal.compareOnly": "“Compare only” changes nothing. Pick another mode to copy or delete.",
+  "sync.refusal.compareOnly": "“Apenas comparar” não muda nada. Escolha outro modo para copiar ou apagar.",
   "@sync.refusal.compareOnly": {
     "sourceHash": "ed9ef4e"
   },
-  "sync.refusal.noEntry": "There’s nothing on the {side, select, left {left} other {right}} to act on.",
+  "sync.refusal.noEntry": "Não há nada à {side, select, left {esquerda} other {direita}} para essa ação.",
   "@sync.refusal.noEntry": {
     "sourceHash": "8859a7a"
   },
-  "sync.refusal.unknownEntry": "This row couldn’t be compared, so it can’t be deleted.",
+  "sync.refusal.unknownEntry": "Não foi possível comparar esta linha, então ela não pode ser apagada.",
   "@sync.refusal.unknownEntry": {
     "sourceHash": "16369b6"
   },
-  "sync.refusal.notAChoice": "Pick a direction, skip, or delete.",
+  "sync.refusal.notAChoice": "Escolha uma direção, ignore ou apague.",
   "@sync.refusal.notAChoice": {
     "sourceHash": "2c0f885"
   },
-  "sync.row.changeAction": "Change the action, now: {action}",
+  "sync.row.changeAction": "Mudar a ação, agora: {action}",
   "@sync.row.changeAction": {
     "sourceHash": "afb2489"
   },
-  "sync.row.clickToChange": "Click to change it",
+  "sync.row.clickToChange": "Clique para mudar",
   "@sync.row.clickToChange": {
     "sourceHash": "6301439"
   },
-  "sync.row.clickToChoose": "Click to choose a direction",
+  "sync.row.clickToChoose": "Clique para escolher uma direção",
   "@sync.row.clickToChoose": {
     "sourceHash": "c83e078"
   },
-  "sync.undecided.noClearWinner": "The files differ, and neither is clearly the one to keep",
+  "sync.undecided.noClearWinner": "Os arquivos são diferentes, e nenhum é claramente o que deve ficar",
   "@sync.undecided.noClearWinner": {
     "sourceHash": "6920819"
   },
-  "sync.undecided.rightIsNewer": "The right file is newer, so copying would replace it with an older one",
+  "sync.undecided.rightIsNewer": "O arquivo da direita é mais recente, então copiar substituiria esse arquivo por um mais antigo",
   "@sync.undecided.rightIsNewer": {
     "sourceHash": "792322d"
   },
-  "sync.undecided.notComparedYet": "Their contents haven’t been compared yet",
+  "sync.undecided.notComparedYet": "O conteúdo deles ainda não foi comparado",
   "@sync.undecided.notComparedYet": {
     "sourceHash": "3da3e93"
   },
-  "sync.undecided.detailsMissing": "A date or size is missing, so Cmdr can’t tell which is newer",
+  "sync.undecided.detailsMissing": "Falta uma data ou um tamanho, então o Cmdr não sabe qual é mais recente",
   "@sync.undecided.detailsMissing": {
     "sourceHash": "8ee456e"
   },
-  "sync.undecided.kindsDiffer": "One side is a file and the other a folder, so Cmdr can’t tell which to keep",
+  "sync.undecided.kindsDiffer": "Um lado é um arquivo e o outro é uma pasta, então o Cmdr não sabe qual manter",
   "@sync.undecided.kindsDiffer": {
     "sourceHash": "a9d7f86"
   },
-  "sync.undecided.insideKindsDiffer": "The folder above is a file on the other side, so decide that row first",
+  "sync.undecided.insideKindsDiffer": "A pasta acima é um arquivo no outro lado, então decida aquela linha primeiro",
   "@sync.undecided.insideKindsDiffer": {
     "sourceHash": "1c0beab"
   },
-  "sync.undecided.folderNotRead": "A folder here couldn’t be read, so Cmdr can’t see what’s in it",
+  "sync.undecided.folderNotRead": "Não foi possível ler uma pasta aqui, então o Cmdr não consegue ver o que tem dentro",
   "@sync.undecided.folderNotRead": {
     "sourceHash": "465c622"
   },
-  "sync.undecided.contentUnreadable": "One of the files couldn’t be read to compare",
+  "sync.undecided.contentUnreadable": "Não foi possível ler um dos arquivos para comparar",
   "@sync.undecided.contentUnreadable": {
     "sourceHash": "ac25292"
   },
-  "sync.problem.volumeNotFound": "The {side, select, left {left} other {right}} folder’s drive isn’t connected anymore.",
+  "sync.problem.volumeNotFound": "O disco da pasta da {side, select, left {esquerda} other {direita}} não está mais conectado.",
   "@sync.problem.volumeNotFound": {
     "sourceHash": "f86ad44"
   },
-  "sync.problem.rootUnreadable": "Cmdr can’t read the {side, select, left {left} other {right}} folder. Check that it still exists and that you have access.",
+  "sync.problem.rootUnreadable": "O Cmdr não consegue ler a pasta da {side, select, left {esquerda} other {direita}}. Confira se ela ainda existe e se você tem acesso.",
   "@sync.problem.rootUnreadable": {
     "sourceHash": "c84c089"
   },
-  "sync.problem.invalidPath": "The {side, select, left {left} other {right}} folder isn’t one Cmdr can read.",
+  "sync.problem.invalidPath": "A pasta da {side, select, left {esquerda} other {direita}} não é de um tipo que o Cmdr consegue ler.",
   "@sync.problem.invalidPath": {
     "sourceHash": "3c28a24"
   },
-  "sync.problem.tooLarge": "The {side, select, left {left} other {right}} folder holds more than one comparison can take. Pick a smaller folder.",
+  "sync.problem.tooLarge": "A pasta da {side, select, left {esquerda} other {direita}} tem mais itens do que uma comparação aguenta. Escolha uma pasta menor.",
   "@sync.problem.tooLarge": {
     "sourceHash": "4a0ada9"
   },
-  "sync.problem.ended": "This comparison has ended. Compare again to start fresh.",
+  "sync.problem.ended": "Esta comparação terminou. Compare de novo para recomeçar.",
   "@sync.problem.ended": {
     "sourceHash": "83b5cc7"
   },
-  "sync.problem.busy": "Still comparing. Wait a moment, or press “Stop” first.",
+  "sync.problem.busy": "Ainda comparando. Espere um pouco ou clique em “Parar” antes.",
   "@sync.problem.busy": {
     "sourceHash": "7ec27e4"
   },
-  "sync.problem.cancelled": "Stopped. Compare again to finish the comparison.",
+  "sync.problem.cancelled": "A comparação parou. Compare de novo para terminá-la.",
   "@sync.problem.cancelled": {
     "sourceHash": "1bfec35"
   },
-  "sync.problem.setAsideFolder": "Cmdr keeps set-aside files in this folder, so a sync never touches it.",
+  "sync.problem.setAsideFolder": "O Cmdr mantém nesta pasta os arquivos deixados de lado, então uma sincronização nunca mexe nela.",
   "@sync.problem.setAsideFolder": {
     "sourceHash": "0e2f315"
   },
-  "sync.problem.nothingToDo": "Nothing to synchronize: every row is the same or skipped.",
+  "sync.problem.nothingToDo": "Nada para sincronizar: todas as linhas estão iguais ou ignoradas.",
   "@sync.problem.nothingToDo": {
     "sourceHash": "3a8485e"
   },
-  "sync.problem.couldntStart": "The run couldn’t start. Try again in a moment.",
+  "sync.problem.couldntStart": "Não foi possível iniciar a sincronização. Tente novamente em instantes.",
   "@sync.problem.couldntStart": {
     "sourceHash": "43d905b"
   },
-  "sync.problem.internal": "Something went wrong while comparing. Try comparing again.",
+  "sync.problem.internal": "Algo deu errado durante a comparação. Tente comparar de novo.",
   "@sync.problem.internal": {
     "sourceHash": "2de0bc9"
   },
-  "sync.problem.staleRows": "The list changed while that was being applied, so Cmdr stopped there. Check the rows and try again.",
+  "sync.problem.staleRows": "A lista mudou enquanto isso era aplicado, então o Cmdr parou ali. Confira as linhas e tente de novo.",
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
-  "sync.problem.rootsOverlap": "One folder is inside the other, so there’s nothing to compare. Pick two separate folders.",
+  "sync.problem.rootsOverlap": "Uma pasta está dentro da outra, então não há nada para comparar. Escolha duas pastas separadas.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
-  "sync.problem.reviewChanged": "Something changed since you opened this review. Here’s how it looks now; check it, then start again.",
+  "sync.problem.reviewChanged": "Algo mudou desde que você abriu esta revisão. Veja como ela está agora; confira e depois comece de novo.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"
   },
-  "sync.summary.copies": "{count, plural, one {{countText} to copy} other {{countText} to copy}}",
+  "sync.summary.copies": "{count, plural, one {{countText} a copiar} many {{countText} a copiar} other {{countText} a copiar}}",
   "@sync.summary.copies": {
     "sourceHash": "2e72c6d"
   },
-  "sync.summary.deletes": "{count, plural, one {{countText} to delete} other {{countText} to delete}}",
+  "sync.summary.deletes": "{count, plural, one {{countText} a apagar} many {{countText} a apagar} other {{countText} a apagar}}",
   "@sync.summary.deletes": {
     "sourceHash": "e2ae18f"
   },
-  "sync.summary.undecided": "{count, plural, one {{countText} not decided} other {{countText} not decided}}",
+  "sync.summary.undecided": "{count, plural, one {{countText} não decidido} many {{countText} não decididos} other {{countText} não decididos}}",
   "@sync.summary.undecided": {
     "sourceHash": "04e11f3"
   },
-  "sync.summary.nothing": "Nothing to do",
+  "sync.summary.nothing": "Nada a fazer",
   "@sync.summary.nothing": {
     "sourceHash": "a288a34"
   },
-  "sync.cancel": "Cancel",
+  "sync.cancel": "Cancelar",
   "@sync.cancel": {
     "sourceHash": "19766ed"
   },
-  "sync.review": "Synchronize…",
+  "sync.review": "Sincronizar…",
   "@sync.review": {
     "sourceHash": "39a4e73"
   },
-  "sync.review.compareOnlyTip": "“Compare only” changes nothing. Pick a mode that copies to synchronize.",
+  "sync.review.compareOnlyTip": "“Apenas comparar” não muda nada. Escolha um modo que copie para sincronizar.",
   "@sync.review.compareOnlyTip": {
     "sourceHash": "3409f98"
   },
-  "sync.back": "Back",
+  "sync.back": "Voltar",
   "@sync.back": {
     "sourceHash": "76900f1"
   },
-  "sync.start": "Start",
+  "sync.start": "Iniciar",
   "@sync.start": {
     "sourceHash": "e4bb9f1"
   },
-  "sync.start.blockedTip": "Sort out what’s listed above first.",
+  "sync.start.blockedTip": "Resolva primeiro o que está listado acima.",
   "@sync.start.blockedTip": {
     "sourceHash": "448f4fb"
   },
-  "sync.review.intro": "Nothing changes until you press Start.",
+  "sync.review.intro": "Nada muda até você clicar em “Iniciar”.",
   "@sync.review.intro": {
     "sourceHash": "625e4e7"
   },
-  "sync.review.olderOverwritesNewer": "Older files replace newer ones",
+  "sync.review.olderOverwritesNewer": "Arquivos mais antigos substituem mais recentes",
   "@sync.review.olderOverwritesNewer": {
     "sourceHash": "cd5bf76"
   },
-  "sync.review.overwrites": "Replace files on the other side",
+  "sync.review.overwrites": "Substituir arquivos do outro lado",
   "@sync.review.overwrites": {
     "sourceHash": "3c03587"
   },
-  "sync.review.copiesToRight": "Copy to the right",
+  "sync.review.copiesToRight": "Copiar para a direita",
   "@sync.review.copiesToRight": {
     "sourceHash": "2f8fc99"
   },
-  "sync.review.copiesToLeft": "Copy to the left",
+  "sync.review.copiesToLeft": "Copiar para a esquerda",
   "@sync.review.copiesToLeft": {
     "sourceHash": "a79b13e"
   },
-  "sync.review.trash": "{platform, select, windows {Move to the Recycle Bin on the {side, select, left {left} other {right}}} other {Move to the Trash on the {side, select, left {left} other {right}}}}",
+  "sync.review.trash": "{platform, select, windows {Mover para a Lixeira à {side, select, left {esquerda} other {direita}}} other {Mover para o Lixo à {side, select, left {esquerda} other {direita}}}}",
   "@sync.review.trash": {
     "sourceHash": "a8e7a44"
   },
-  "sync.review.setAside": "Set aside on the {side, select, left {left} other {right}}",
+  "sync.review.setAside": "Deixar de lado à {side, select, left {esquerda} other {direita}}",
   "@sync.review.setAside": {
     "sourceHash": "c267357"
   },
-  "sync.review.setAsideNote": "They go into a .cmdr-sync folder there, so you can still get them back.",
+  "sync.review.setAsideNote": "Eles vão para uma pasta .cmdr-sync ali, então você ainda pode recuperá-los.",
   "@sync.review.setAsideNote": {
     "sourceHash": "3af3081"
   },
-  "sync.review.permanent": "Delete for good on the {side, select, left {left} other {right}}",
+  "sync.review.permanent": "Apagar permanentemente à {side, select, left {esquerda} other {direita}}",
   "@sync.review.permanent": {
     "sourceHash": "266404d"
   },
-  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} item will be deleted. That folder has no Recycle Bin, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Recycle Bin, so they can’t be brought back.}}} other {{count, plural, one {{countText} item will be deleted. That folder has no Trash, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Trash, so they can’t be brought back.}}}}",
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} item será apagado. Essa pasta não tem Lixeira, então ele não poderá ser recuperado.} many {{countText} itens serão apagados. Essa pasta não tem Lixeira, então eles não poderão ser recuperados.} other {{countText} itens serão apagados. Essa pasta não tem Lixeira, então eles não poderão ser recuperados.}}} other {{count, plural, one {{countText} item será apagado. Essa pasta não tem Lixo, então ele não poderá ser recuperado.} many {{countText} itens serão apagados. Essa pasta não tem Lixo, então eles não poderão ser recuperados.} other {{countText} itens serão apagados. Essa pasta não tem Lixo, então eles não poderão ser recuperados.}}}}",
   "@sync.review.permanentNote": {
     "sourceHash": "cbfebf9"
   },
-  "sync.review.undecided": "{count, plural, one {{countText} row has no direction and stays as it is.} other {{countText} rows have no direction and stay as they are.}}",
+  "sync.review.undecided": "{count, plural, one {{countText} linha não tem direção e fica como está.} many {{countText} linhas não têm direção e ficam como estão.} other {{countText} linhas não têm direção e ficam como estão.}}",
   "@sync.review.undecided": {
     "sourceHash": "05e0364"
   },
-  "sync.review.files": "{count, plural, one {{countText} file} other {{countText} files}}",
+  "sync.review.files": "{count, plural, one {{countText} arquivo} many {{countText} arquivos} other {{countText} arquivos}}",
   "@sync.review.files": {
     "sourceHash": "3c08428"
   },
-  "sync.review.folders": "{count, plural, one {{countText} folder} other {{countText} folders}}",
+  "sync.review.folders": "{count, plural, one {{countText} pasta} many {{countText} pastas} other {{countText} pastas}}",
   "@sync.review.folders": {
     "sourceHash": "3c46f04"
   },
-  "sync.review.nothing": "Nothing to synchronize: every row is the same or skipped.",
+  "sync.review.nothing": "Nada para sincronizar: todas as linhas estão iguais ou ignoradas.",
   "@sync.review.nothing": {
     "sourceHash": "3a8485e"
   },
-  "sync.guard.tooManyRemovals": "This would delete {removingText} of the {totalText} compared items on the {side, select, left {left} other {right}}, more than the {limitText} % limit. Change the plan, or raise the limit in Settings.",
+  "sync.guard.tooManyRemovals": "Isto apagaria {removingText} dos {totalText} itens comparados à {side, select, left {esquerda} other {direita}}, mais que o limite de {limitText}%. Mude o plano ou aumente o limite nos Ajustes.",
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "ec873bd"
   },
-  "sync.guard.emptySideWouldMirror": "The {side, select, left {left} other {right}} folder is empty, so mirroring it would delete everything on the other side. Check that the right drive is connected.",
+  "sync.guard.emptySideWouldMirror": "A pasta da {side, select, left {esquerda} other {direita}} está vazia, então espelhá-la apagaria tudo do outro lado. Confira se o disco certo está conectado.",
   "@sync.guard.emptySideWouldMirror": {
     "sourceHash": "2021e78"
   },
-  "sync.guard.readOnlyTarget": "The {side, select, left {left} other {right}} folder can’t be written to, and this plan changes it.",
+  "sync.guard.readOnlyTarget": "Não dá para gravar na pasta da {side, select, left {esquerda} other {direita}}, e este plano muda essa pasta.",
   "@sync.guard.readOnlyTarget": {
     "sourceHash": "eba9753"
   },
-  "sync.guard.rootInsideRoute": "The {side, select, left {left} other {right}} folder is inside {route, select, archive {an archive} git {a Git repository’s history} other {a restic backup}}, which a sync never writes to.",
+  "sync.guard.rootInsideRoute": "A pasta da {side, select, left {esquerda} other {direita}} está dentro {route, select, archive {de um arquivo compactado} git {do histórico de um repositório Git} other {de um backup do restic}}, onde uma sincronização nunca grava.",
   "@sync.guard.rootInsideRoute": {
     "sourceHash": "26c27a0"
   },
-  "sync.guard.rootsOverlap": "One folder is inside the other, so a sync would work on its own changes.",
+  "sync.guard.rootsOverlap": "Uma pasta está dentro da outra, então uma sincronização mexeria nas próprias mudanças.",
   "@sync.guard.rootsOverlap": {
     "sourceHash": "f4cece1"
   },
-  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} row asks for something this mode never does. Compare again to start over.} other {{countText} rows ask for something this mode never does. Compare again to start over.}}",
+  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} linha pede algo que este modo nunca faz. Compare de novo para recomeçar.} many {{countText} linhas pedem algo que este modo nunca faz. Compare de novo para recomeçar.} other {{countText} linhas pedem algo que este modo nunca faz. Compare de novo para recomeçar.}}",
   "@sync.guard.actionOutsideMode": {
     "sourceHash": "a2d45be"
   },
-  "sync.warning.s3DatesAreUploadTimes": "The {side, select, left {left} other {right}} side’s dates are upload times, so comparing by date can mislead. Size only is safer there.",
+  "sync.warning.s3DatesAreUploadTimes": "As datas do lado {side, select, left {esquerdo} other {direito}} são horários de envio, então comparar por data pode enganar. Comparar só o tamanho é mais seguro ali.",
   "@sync.warning.s3DatesAreUploadTimes": {
     "sourceHash": "1126cc8"
   },
-  "sync.warning.unreadableFolders": "{count, plural, one {{countText} folder couldn’t be read, so its files are left alone.} other {{countText} folders couldn’t be read, so their files are left alone.}}",
+  "sync.warning.unreadableFolders": "{count, plural, one {Não foi possível ler {countText} pasta, então os arquivos dela ficam como estão.} many {Não foi possível ler {countText} pastas, então os arquivos delas ficam como estão.} other {Não foi possível ler {countText} pastas, então os arquivos delas ficam como estão.}}",
   "@sync.warning.unreadableFolders": {
     "sourceHash": "346fc2f"
   },
-  "sync.deviation.removes": "{count, plural, one {Your changes delete {countText} item, and {mode} on its own never deletes.} other {Your changes delete {countText} items, and {mode} on its own never deletes.}}",
+  "sync.deviation.removes": "{count, plural, one {Suas mudanças apagam {countText} item, e o modo {mode}, por si só, nunca apaga.} many {Suas mudanças apagam {countText} itens, e o modo {mode}, por si só, nunca apaga.} other {Suas mudanças apagam {countText} itens, e o modo {mode}, por si só, nunca apaga.}}",
   "@sync.deviation.removes": {
     "sourceHash": "a2bf6b8"
   },
-  "sync.deviation.copiesToLeft": "{count, plural, one {Your changes copy {countText} item to the left, so the left side changes too.} other {Your changes copy {countText} items to the left, so the left side changes too.}}",
+  "sync.deviation.copiesToLeft": "{count, plural, one {Suas mudanças copiam {countText} item para a esquerda, então o lado esquerdo também muda.} many {Suas mudanças copiam {countText} itens para a esquerda, então o lado esquerdo também muda.} other {Suas mudanças copiam {countText} itens para a esquerda, então o lado esquerdo também muda.}}",
   "@sync.deviation.copiesToLeft": {
     "sourceHash": "de3fafb"
   },
-  "sync.deviation.unmirrored": "{count, plural, one {Because of your change to {countText} item, the right side won’t be an exact copy of the left.} other {Because of your changes to {countText} items, the right side won’t be an exact copy of the left.}}",
+  "sync.deviation.unmirrored": "{count, plural, one {Por causa da sua mudança em {countText} item, o lado direito não vai ser uma cópia exata do esquerdo.} many {Por causa das suas mudanças em {countText} itens, o lado direito não vai ser uma cópia exata do esquerdo.} other {Por causa das suas mudanças em {countText} itens, o lado direito não vai ser uma cópia exata do esquerdo.}}",
   "@sync.deviation.unmirrored": {
     "sourceHash": "f61fe6f"
   },
-  "sync.started.leftOut": "{count, plural, one {{countText} file changed since the comparison, so it’s left out of the run.} other {{countText} files changed since the comparison, so they’re left out of the run.}}",
+  "sync.started.leftOut": "{count, plural, one {{countText} arquivo mudou desde a comparação, então ficou de fora da sincronização.} many {{countText} arquivos mudaram desde a comparação, então ficaram de fora da sincronização.} other {{countText} arquivos mudaram desde a comparação, então ficaram de fora da sincronização.}}",
   "@sync.started.leftOut": {
     "sourceHash": "1901787"
   },
-  "sync.started.heldBack": "{count, plural, one {{countText} file can’t go where a folder you kept is in the way, so it’s left out.} other {{countText} files can’t go where a folder you kept is in the way, so they’re left out.}}",
+  "sync.started.heldBack": "{count, plural, one {{countText} arquivo não pode ir para onde está uma pasta que você manteve, então ficou de fora.} many {{countText} arquivos não podem ir para onde está uma pasta que você manteve, então ficaram de fora.} other {{countText} arquivos não podem ir para onde está uma pasta que você manteve, então ficaram de fora.}}",
   "@sync.started.heldBack": {
     "sourceHash": "02303ae"
   },
-  "sync.noFolderInPane": "The {side, select, left {left} other {right}} pane isn’t showing a folder, so there’s nothing to synchronize.",
+  "sync.noFolderInPane": "O painel {side, select, left {esquerdo} other {direito}} não está mostrando uma pasta, então não há nada para sincronizar.",
   "@sync.noFolderInPane": {
     "sourceHash": "70faa0f"
   },
-  "sync.view.noFile": "There’s no file on the {side, select, left {left} other {right}} to view.",
+  "sync.view.noFile": "Não há arquivo à {side, select, left {esquerda} other {direita}} para visualizar.",
   "@sync.view.noFile": {
     "sourceHash": "b2ecd28"
   },
-  "sync.compareByContent.needsTwoFiles": "Compare by content needs a file on both sides of the row.",
+  "sync.compareByContent.needsTwoFiles": "“Comparar por conteúdo” precisa de um arquivo nos dois lados da linha.",
   "@sync.compareByContent.needsTwoFiles": {
     "sourceHash": "43121bc"
   },
-  "sync.announce.actionSet": "{count, plural, one {Row set to: {action}} other {{countText} rows set to: {action}}}",
+  "sync.announce.actionSet": "{count, plural, one {Linha definida como: {action}} many {{countText} linhas definidas como: {action}} other {{countText} linhas definidas como: {action}}}",
   "@sync.announce.actionSet": {
     "sourceHash": "fac7e4b"
   },
-  "sync.presets.title": "Presets",
+  "sync.presets.title": "Pré-ajustes",
   "@sync.presets.title": {
     "sourceHash": "954f93f"
   },
-  "sync.presets.edited": "{preset} (edited)",
+  "sync.presets.edited": "{preset} (editado)",
   "@sync.presets.edited": {
     "sourceHash": "6247d29"
   },
-  "sync.presets.tooltip": "Load, save, and manage presets",
+  "sync.presets.tooltip": "Carregar, salvar e gerenciar pré-ajustes",
   "@sync.presets.tooltip": {
     "sourceHash": "e63a28f"
   },
-  "sync.presets.saved": "Your presets",
+  "sync.presets.saved": "Seus pré-ajustes",
   "@sync.presets.saved": {
     "sourceHash": "e83f142"
   },
-  "sync.presets.saveAs": "Save as preset…",
+  "sync.presets.saveAs": "Salvar como pré-ajuste…",
   "@sync.presets.saveAs": {
     "sourceHash": "da93e96"
   },
-  "sync.presets.rename": "Rename…",
+  "sync.presets.rename": "Renomear…",
   "@sync.presets.rename": {
     "sourceHash": "6fa62b3"
   },
-  "sync.presets.update": "Update with current settings",
+  "sync.presets.update": "Atualizar com os ajustes atuais",
   "@sync.presets.update": {
     "sourceHash": "7440a35"
   },
-  "sync.presets.moveUp": "Move up",
+  "sync.presets.moveUp": "Mover para cima",
   "@sync.presets.moveUp": {
     "sourceHash": "c66feb5"
   },
-  "sync.presets.moveDown": "Move down",
+  "sync.presets.moveDown": "Mover para baixo",
   "@sync.presets.moveDown": {
     "sourceHash": "40bb50d"
   },
-  "sync.presets.delete": "Delete",
+  "sync.presets.delete": "Apagar",
   "@sync.presets.delete": {
     "sourceHash": "e2d0a54"
   },
-  "sync.presets.name": "Preset name",
+  "sync.presets.name": "Nome do pré-ajuste",
   "@sync.presets.name": {
     "sourceHash": "e534a66"
   },
-  "sync.presets.saveTitle": "Save preset",
+  "sync.presets.saveTitle": "Salvar pré-ajuste",
   "@sync.presets.saveTitle": {
     "sourceHash": "362a137"
   },
-  "sync.presets.renameTitle": "Rename preset",
+  "sync.presets.renameTitle": "Renomear pré-ajuste",
   "@sync.presets.renameTitle": {
     "sourceHash": "0e7392e"
   },
-  "sync.presets.save": "Save",
+  "sync.presets.save": "Salvar",
   "@sync.presets.save": {
     "sourceHash": "1509f56"
   },
-  "sync.presets.renameConfirm": "Rename",
+  "sync.presets.renameConfirm": "Renomear",
   "@sync.presets.renameConfirm": {
     "sourceHash": "3064d79"
   },
-  "sync.presets.replace": "Replace",
+  "sync.presets.replace": "Substituir",
   "@sync.presets.replace": {
     "sourceHash": "95e1543"
   },
-  "sync.presets.clash": "There’s already a preset called “{preset}”. Replace it?",
+  "sync.presets.clash": "Já existe um pré-ajuste chamado “{preset}”. Substituir?",
   "@sync.presets.clash": {
     "sourceHash": "7b084a2"
   },
-  "sync.presets.listFull": "You have {max, plural, one {# preset} other {# presets}}, the most Cmdr keeps. Delete one to save this.",
+  "sync.presets.listFull": "Você tem {max, plural, one {# pré-ajuste} many {# pré-ajustes} other {# pré-ajustes}}, o máximo que o Cmdr mantém. Apague um para salvar este.",
   "@sync.presets.listFull": {
     "sourceHash": "83e7c8c"
   }

@@ -213,11 +213,11 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "Esta pasta tem algo novo dentro, então o Cmdr a manteve.",
+  "operationLog.skipReason.dirNotEmpty": "Esta pasta ainda tem itens, então o Cmdr manteve a pasta.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
   },
-  "operationLog.skipReason.targetChanged": "This changed since the synchronization was reviewed, so Cmdr left it alone.",
+  "operationLog.skipReason.targetChanged": "Este item mudou depois que a sincronização foi revisada, então o Cmdr não mexeu nele.",
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },
