@@ -2004,35 +2004,35 @@
   "@settings.fileOperations.progressUpdateInterval.keywords": {
     "sourceHash": "49c3811"
   },
-  "settings.sync.noTrashTarget.label": "{platform, select, windows {When a synced folder has no Recycle Bin} other {When a synced folder has no trash}}",
+  "settings.sync.noTrashTarget.label": "{platform, select, windows {Ha egy szinkronizált mappában nincs Lomtár} other {Ha egy szinkronizált mappában nincs Kuka}}",
   "@settings.sync.noTrashTarget.label": {
     "sourceHash": "2abeea3"
   },
-  "settings.sync.noTrashTarget.description": "{platform, select, windows {When Synchronize folders removes files on a drive, share, or phone that has no Recycle Bin, delete them for good, or keep them in a dated folder on that side so you can still get them back.} other {When Synchronize folders removes files on a drive, share, or phone that has no trash, delete them for good, or keep them in a dated folder on that side so you can still get them back.}}",
+  "settings.sync.noTrashTarget.description": "{platform, select, windows {Ha a Mappák szinkronizálása olyan meghajtón, megosztáson vagy telefonon távolít el fájlokat, ahol nincs Lomtár, véglegesen törölheti őket, vagy megtarthatja őket egy dátummal elnevezett mappában azon az oldalon, ahonnan még visszaszerezheted őket.} other {Ha a Mappák szinkronizálása olyan meghajtón, megosztáson vagy telefonon távolít el fájlokat, ahol nincs Kuka, véglegesen törölheti őket, vagy megtarthatja őket egy dátummal elnevezett mappában azon az oldalon, ahonnan még visszaszerezheted őket.}}",
   "@settings.sync.noTrashTarget.description": {
     "sourceHash": "08669bd"
   },
-  "settings.sync.noTrashTarget.opt.deletePermanently": "Delete them for good",
+  "settings.sync.noTrashTarget.opt.deletePermanently": "Végleges törlés",
   "@settings.sync.noTrashTarget.opt.deletePermanently": {
     "sourceHash": "5d4f6a6"
   },
-  "settings.sync.noTrashTarget.opt.keepInDatedFolder": "Keep them in a dated folder",
+  "settings.sync.noTrashTarget.opt.keepInDatedFolder": "Megtartás dátummal elnevezett mappában",
   "@settings.sync.noTrashTarget.opt.keepInDatedFolder": {
     "sourceHash": "e1649c4"
   },
-  "settings.sync.noTrashTarget.keywords": "sync, synchronize, mirror, delete, remove, bin, recycle, permanent, backup, keep",
+  "settings.sync.noTrashTarget.keywords": "szinkron, szinkronizálás, tükrözés, törlés, eltávolítás, lomtár, kuka, végleg, biztonsági mentés, megtartás, dátum, visszaállítás",
   "@settings.sync.noTrashTarget.keywords": {
     "sourceHash": "4108d15"
   },
-  "settings.sync.maxRemovalPercent.label": "Most a sync may delete (%)",
+  "settings.sync.maxRemovalPercent.label": "Egy szinkronizálás legfeljebb ennyit törölhet (%)",
   "@settings.sync.maxRemovalPercent.label": {
     "sourceHash": "e4af404"
   },
-  "settings.sync.maxRemovalPercent.description": "Synchronize folders won't run when it would delete more than this share of the items on one side. It catches a mirror from an empty or wrong folder before it empties the other one. 100 turns the check off.",
+  "settings.sync.maxRemovalPercent.description": "A Mappák szinkronizálása nem fut le, ha az egyik oldal elemeinek ennél nagyobb hányadát törölné. Így még azelőtt kiszűri az üres vagy rossz mappából indított tükrözést, hogy az kiürítené a másikat. A 100 kikapcsolja az ellenőrzést.",
   "@settings.sync.maxRemovalPercent.description": {
     "sourceHash": "cc20cb3"
   },
-  "settings.sync.maxRemovalPercent.keywords": "sync, synchronize, mirror, delete, remove, limit, safety, guard, percent, protect",
+  "settings.sync.maxRemovalPercent.keywords": "szinkron, tükrözés, törlés, eltávolítás, korlát, határ, biztonság, védelem, százalék, arány, véletlen",
   "@settings.sync.maxRemovalPercent.keywords": {
     "sourceHash": "6ecde65"
   },

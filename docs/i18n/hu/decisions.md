@@ -523,3 +523,10 @@ Quoted when named; verb `engedélyezd a felhő-AI-t`. `oldalpanel` (tentative).
 - Name `Összehasonlítás tartalom alapján` (Double Commander), difference → `eltérés` (DC `Első eltérés`), change →
   `változás`, whitespace → `térköz` (macOS TextFinder, ms), line ending → `sorvég` (tentative, no pile hit), View
   options → `Nézetbeállítások` (Finder). Toggles follow the `„X” be-/kikapcsolása` family.
+
+## Mappák szinkronizálása (`sync.*`, `commands.synchronizeFolders*`, `settings.sync.*`, `menu.file.synchronizeFolders`)
+
+- Name `Mappák szinkronizálása` over DC `Könyvtárak szinkronizálása`, because UI copy says `mappa`. Modes:
+  `Csak összehasonlítás`, `Mindkét irányba`, `Frissítés →`, `Tükrözés →` (DC/GNOME `Tükrözés`). Side → `oldal`; `{side}`
+  selects only `bal`/`jobb` after a fixed `A … oldali`; set aside → `félretétel`; upload → `feltöltés` (Finder
+  AXBADGE7).

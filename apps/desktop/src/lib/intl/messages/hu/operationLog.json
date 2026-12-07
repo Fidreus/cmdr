@@ -212,11 +212,11 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "Ebbe a mappába azóta valami új került, ezért a Cmdr megtartotta.",
+  "operationLog.skipReason.dirNotEmpty": "Ebben a mappában még vannak elemek, ezért a Cmdr megtartotta.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
   },
-  "operationLog.skipReason.targetChanged": "This changed since the synchronization was reviewed, so Cmdr left it alone.",
+  "operationLog.skipReason.targetChanged": "Ez a szinkronizálás áttekintése óta megváltozott, ezért a Cmdr nem nyúlt hozzá.",
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },
