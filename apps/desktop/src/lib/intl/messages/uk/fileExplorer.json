@@ -365,9 +365,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Параметри",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Параметри} linuxGnome {Налаштування} linuxKde {Налаштувати Cmdr} other {Параметри}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder не вдалося показати цей елемент. Можливо, його перемістили, або його диск чи сервер офлайн.} windows {Провіднику не вдалося показати цей елемент. Можливо, його перемістили, або його диск чи спільна папка офлайн.} other {Вашому файловому менеджеру не вдалося показати цей елемент. Можливо, його перемістили, або його диск чи сервер офлайн.}}",
   "@fileExplorer.reveal.notShown": {

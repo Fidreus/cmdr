@@ -23,9 +23,9 @@
   "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
     "sourceHash": "f429111"
   },
-  "fileExplorer.open.ruleSet.settings": "Configuración",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Configuración} linuxGnome {Preferencias} linuxKde {Configurar Cmdr} other {Configuración}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "4f2debb"
+    "sourceHash": "18ac003"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder no pudo mostrar este elemento. Puede que se haya movido, o que su disco o servidor no esté disponible.} windows {El Explorador de archivos no pudo mostrar este elemento. Puede que se haya movido, o que su unidad o recurso compartido de red no esté disponible.} other {Tu administrador de archivos no pudo mostrar este elemento. Puede que se haya movido, o que su disco o servidor no esté disponible.}}",
   "@fileExplorer.reveal.notShown": {

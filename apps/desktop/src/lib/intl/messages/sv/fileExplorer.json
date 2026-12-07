@@ -365,9 +365,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Inställningar",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Inställningar} linuxGnome {Inställningar} linuxKde {Anpassa Cmdr} other {Inställningar}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder kunde inte visa det här objektet. Det kan ha flyttats, eller så är enheten eller servern offline.} windows {Utforskaren kunde inte visa det här objektet. Det kan ha flyttats, eller så är enheten eller den delade mappen offline.} other {Din filhanterare kunde inte visa det här objektet. Det kan ha flyttats, eller så är enheten eller servern offline.}}",
   "@fileExplorer.reveal.notShown": {

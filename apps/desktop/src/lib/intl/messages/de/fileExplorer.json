@@ -365,9 +365,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Einstellungen",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Einstellungen} linuxGnome {Einstellungen} linuxKde {Cmdr einrichten} other {Einstellungen}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Der Finder konnte dieses Objekt nicht anzeigen. Vielleicht wurde es bewegt, oder sein Laufwerk oder Server ist offline.} windows {Der Datei-Explorer konnte dieses Objekt nicht anzeigen. Vielleicht wurde es bewegt, oder sein Laufwerk oder seine Netzwerkfreigabe ist offline.} other {Dein Dateimanager konnte dieses Objekt nicht anzeigen. Vielleicht wurde es bewegt, oder sein Laufwerk oder Server ist offline.}}",
   "@fileExplorer.reveal.notShown": {

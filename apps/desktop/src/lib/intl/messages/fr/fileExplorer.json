@@ -365,9 +365,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Réglages",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Paramètres} linuxGnome {Préférences} linuxKde {Configurer Cmdr} other {Réglages}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Le Finder n’a pas pu afficher cet élément. Il a peut-être été déplacé, ou son disque ou serveur est peut-être hors ligne.} windows {L’Explorateur de fichiers n’a pas pu afficher cet élément. Il a peut-être été déplacé, ou son lecteur ou partage réseau est peut-être hors ligne.} other {Votre gestionnaire de fichiers n’a pas pu afficher cet élément. Il a peut-être été déplacé, ou son disque ou serveur est peut-être hors ligne.}}",
   "@fileExplorer.reveal.notShown": {

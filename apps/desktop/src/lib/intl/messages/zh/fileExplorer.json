@@ -363,9 +363,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "设置",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {设置} linuxGnome {首选项} linuxKde {配置 Cmdr} other {设置}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder 无法显示这个项目。它可能已被移动，或者所在的磁盘或服务器已离线。} windows {文件资源管理器无法显示这个项目。它可能已被移动，或者所在的驱动器或网络共享已离线。} other {你的文件管理器无法显示这个项目。它可能已被移动，或者所在的磁盘或服务器已离线。}}",
   "@fileExplorer.reveal.notShown": {

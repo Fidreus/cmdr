@@ -365,9 +365,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Настройки",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Параметры} linuxGnome {Параметры} linuxKde {Настроить Cmdr} other {Настройки}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder не удалось показать этот объект. Возможно, его переместили, либо его диск или сервер сейчас офлайн.} windows {Проводнику не удалось показать этот объект. Возможно, его переместили, либо его диск или общая папка сейчас офлайн.} other {Вашему файловому менеджеру не удалось показать этот объект. Возможно, его переместили, либо его диск или сервер сейчас офлайн.}}",
   "@fileExplorer.reveal.notShown": {

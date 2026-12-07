@@ -365,9 +365,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Nastavení",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Nastavení} linuxGnome {Předvolby} linuxKde {Nastavit Cmdr} other {Nastavení}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder tuto položku nedokázal zobrazit. Možná byla přesunuta, nebo je její disk či server offline.} windows {Průzkumník souborů tuto položku nedokázal zobrazit. Možná byla přesunuta, nebo je její jednotka či sdílená složka offline.} other {Váš správce souborů tuto položku nedokázal zobrazit. Možná byla přesunuta, nebo je její disk či server offline.}}",
   "@fileExplorer.reveal.notShown": {

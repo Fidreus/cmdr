@@ -365,9 +365,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Cài đặt",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Cài đặt} linuxGnome {Tùy thích} linuxKde {Cấu hình Cmdr} other {Cài đặt}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder không hiển thị được mục này. Có thể mục đã bị di chuyển, hoặc ổ đĩa hay máy chủ chứa mục đang ngoại tuyến.} windows {File Explorer không hiển thị được mục này. Có thể mục đã bị di chuyển, hoặc ổ đĩa hay mục chia sẻ mạng chứa mục đang ngoại tuyến.} other {Trình quản lý tệp của bạn không hiển thị được mục này. Có thể mục đã bị di chuyển, hoặc ổ đĩa hay máy chủ chứa mục đang ngoại tuyến.}}",
   "@fileExplorer.reveal.notShown": {

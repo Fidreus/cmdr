@@ -366,9 +366,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Instellingen",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Instellingen} linuxGnome {Voorkeuren} linuxKde {Cmdr configureren} other {Instellingen}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder kon dit onderdeel niet tonen. Het is misschien verplaatst, of de schijf of server is offline.} windows {Verkenner kon dit onderdeel niet tonen. Het is misschien verplaatst, of de schijf of gedeelde map is offline.} other {Je bestandsbeheerder kon dit onderdeel niet tonen. Het is misschien verplaatst, of de schijf of server is offline.}}",
   "@fileExplorer.reveal.notShown": {

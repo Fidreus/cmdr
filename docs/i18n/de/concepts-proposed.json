@@ -1,8 +1,0 @@
-{
-  "open-rule": {
-    "en": "rule",
-    "match": ["rule", "rules"],
-    "sense": "One of Cmdr's own \"open with\" rules: files with these extensions open in this app, over the app the OS picks (Settings card \"Opening files\", the \"Cmdr rule for .ext files\" submenu). Not a udev rule or any other system rule.",
-    "distinct": ["open-with", "default"]
-  }
-}

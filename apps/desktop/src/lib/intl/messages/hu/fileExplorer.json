@@ -365,9 +365,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Beállítások",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Beállítások} linuxGnome {Beállítások} linuxKde {Cmdr beállítása} other {Beállítások}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {A Finder nem tudta megjeleníteni ezt az elemet. Lehet, hogy áthelyezték, vagy a lemeze vagy a szervere nem érhető el.} windows {A Fájlkezelő nem tudta megjeleníteni ezt az elemet. Lehet, hogy áthelyezték, vagy a meghajtója vagy a hálózati megosztása nem érhető el.} other {A fájlkezelőd nem tudta megjeleníteni ezt az elemet. Lehet, hogy áthelyezték, vagy a lemeze vagy a szervere nem érhető el.}}",
   "@fileExplorer.reveal.notShown": {

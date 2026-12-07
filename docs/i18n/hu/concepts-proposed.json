@@ -1,8 +1,0 @@
-{
-  "open-rule": {
-    "en": "rule",
-    "match": ["rule", "rules"],
-    "sense": "One of Cmdr's own \"open with\" rules: files with these extensions open in this app (Settings > Behavior > Navigation & file ops, the \"Opening files\" card, and the context menu's \"Cmdr rule for .ext files\" submenu). Not a firewall, udev, or NFS export rule, and not a policy or privacy rule.",
-    "note": "Proposed by the hu translator in the open-rules batch; other locales' rulings follow when the lead merges it."
-  }
-}

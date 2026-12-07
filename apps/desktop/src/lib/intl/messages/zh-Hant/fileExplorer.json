@@ -363,9 +363,9 @@
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "設定",
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {設定} linuxGnome {偏好設定} linuxKde {設定 Cmdr} other {設定}}",
   "@fileExplorer.open.ruleSet.settings": {
-    "sourceHash": "74a883a"
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder 無法顯示這個項目。它可能已被移動，或所在的磁碟或伺服器已離線。} windows {檔案總管無法顯示這個項目。它可能已被移動，或所在的磁碟機或共享資料夾已離線。} other {你的檔案管理程式無法顯示這個項目。它可能已被移動，或所在的磁碟或伺服器已離線。}}",
   "@fileExplorer.reveal.notShown": {
