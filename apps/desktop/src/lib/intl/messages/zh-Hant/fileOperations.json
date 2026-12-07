@@ -563,6 +563,10 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
+  "fileOperations.transferProgress.scanTitleSync": "Verifying before synchronizing…",
+  "@fileOperations.transferProgress.scanTitleSync": {
+    "sourceHash": "8003247"
+  },
   "fileOperations.transferProgress.scanTitleCompress": "壓縮前正在核對⋯",
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
@@ -590,6 +594,10 @@
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "這裡沒有可以復原的東西。Cmdr 要等這些項目全部解壓縮出來，才會把它們從壓縮檔中移除，所以「取消」會讓壓縮檔保持原樣。已經解壓縮出來的項目會以副本的形式留在目標位置。",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
+  },
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Rollback isn’t available while synchronizing, because a delete or an overwrite can’t be put back mid-run. Cancel stops before the next item and keeps what’s done. You can undo the parts that can be undone from the operation history.",
+  "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
+    "sourceHash": "e627620"
   },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "這項操作無法復原。",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {

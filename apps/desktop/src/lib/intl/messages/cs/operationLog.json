@@ -216,6 +216,10 @@
   "@operationLog.skipReason.dirNotEmpty": {
     "sourceHash": "8fc1b3e"
   },
+  "operationLog.skipReason.targetChanged": "This changed since the synchronization was reviewed, so Cmdr left it alone.",
+  "@operationLog.skipReason.targetChanged": {
+    "sourceHash": "33b427d"
+  },
   "operationLog.skipReason.alreadyGone": "Tato položka už byla zpátky tak, jak byla.",
   "@operationLog.skipReason.alreadyGone": {
     "sourceHash": "71176d1"

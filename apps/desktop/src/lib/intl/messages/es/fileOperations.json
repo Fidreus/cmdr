@@ -564,6 +564,10 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
+  "fileOperations.transferProgress.scanTitleSync": "Verifying before synchronizing…",
+  "@fileOperations.transferProgress.scanTitleSync": {
+    "sourceHash": "8003247"
+  },
   "fileOperations.transferProgress.scanTitleCompress": "Verificando antes de comprimir…",
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
@@ -591,6 +595,10 @@
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "La reversión no tiene nada que deshacer aquí. Cmdr quita estos elementos del archivo comprimido solo cuando ya se han extraído todos, así que Cancelar deja el archivo comprimido como estaba. Lo que ya se haya extraído se queda en el destino como copia.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
+  },
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Rollback isn’t available while synchronizing, because a delete or an overwrite can’t be put back mid-run. Cancel stops before the next item and keeps what’s done. You can undo the parts that can be undone from the operation history.",
+  "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
+    "sourceHash": "e627620"
   },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "La reversión no está disponible para esta operación.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
