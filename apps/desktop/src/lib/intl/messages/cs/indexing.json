@@ -189,10 +189,6 @@
   "@indexing.rescan.watcherChannelOverflow": {
     "sourceHash": "b7ce086"
   },
-  "indexing.rescan.fallback": "Spouští se nové prohledání disku, aby index zůstal přesný.",
-  "@indexing.rescan.fallback": {
-    "sourceHash": "cd99826"
-  },
   "indexing.needsFreshScan.afterDisconnect": "Disk {name} se odpojil, zatímco Cmdr aktualizoval index tohoto disku. Příští prohledání disku proto začne od začátku a velikosti složek budou zase správné.",
   "@indexing.needsFreshScan.afterDisconnect": {
     "sourceHash": "a90dbdf"

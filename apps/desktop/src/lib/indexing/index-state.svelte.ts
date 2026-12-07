@@ -505,8 +505,7 @@ export async function initIndexState(): Promise<void> {
   unlistenHandles.push(unlistenAggComplete)
 
   const unlistenRescan = await onIndexRescanNotification((payload) => {
-    const messageKey = rescanReasonToMessageKey[payload.reason] ?? 'indexing.rescan.fallback'
-    addToast(tString(messageKey), { level: 'info', timeoutMs: 8000, id: 'index-rescan' })
+    addToast(tString(rescanReasonToMessageKey[payload.reason]), { level: 'info', timeoutMs: 8000, id: 'index-rescan' })
   })
   unlistenHandles.push(unlistenRescan)
 

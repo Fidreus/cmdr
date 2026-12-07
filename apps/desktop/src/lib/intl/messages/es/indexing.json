@@ -190,10 +190,6 @@
   "@indexing.rescan.watcherChannelOverflow": {
     "sourceHash": "b7ce086"
   },
-  "indexing.rescan.fallback": "Haciendo un análisis nuevo de la unidad para mantener el índice preciso.",
-  "@indexing.rescan.fallback": {
-    "sourceHash": "cd99826"
-  },
   "indexing.needsFreshScan.afterDisconnect": "{name} se desconectó mientras Cmdr actualizaba su índice. El próximo análisis de esta unidad empieza desde cero, así que sus tamaños de carpetas vuelven a ser correctos.",
   "@indexing.needsFreshScan.afterDisconnect": {
     "sourceHash": "a90dbdf"
