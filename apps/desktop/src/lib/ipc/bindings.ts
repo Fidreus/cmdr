@@ -18224,7 +18224,7 @@ export type OpenRuleView = {
 }
 
 /**
- *  `open-rule-set-by-menu`: the context menu's "Always open .ext with" (or its "Stop") just
+ *  `open-rule-set-by-menu`: the context menu's "Cmdr rule for .ext files" (or its "Stop") just
  *  changed a rule, so the main window says so in a toast with a way to Settings.
  */
 export type OpenRuleSetByMenu = {
@@ -18235,7 +18235,7 @@ export type OpenRuleSetByMenu = {
 }
 
 /**
- *  `open-rules-changed`: the rules changed (Settings, the "Always open .ext with" menu), so every
+ *  `open-rules-changed`: the rules changed (Settings, the "Cmdr rule for .ext files" menu), so every
  *  window showing them reads this list.
  */
 export type OpenRulesChanged = {
@@ -19401,7 +19401,7 @@ export type PlatformCapabilities = {
   textEditorChoice: boolean
   /**
    *  Cmdr's own per-extension "open with this app" rules: the Settings page that lists them and
-   *  the "Always open .ext with" menu (`file_system/open_rules/`).
+   *  the "Cmdr rule for .ext files" menu (`file_system/open_rules/`).
    */
   openWithRules: boolean
   /**

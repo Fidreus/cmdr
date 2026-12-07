@@ -1,6 +1,6 @@
 <script lang="ts">
     /**
-     * The toast after the context menu's "Always open .ext with" (or its "Stop"): what Cmdr
+     * The toast after the context menu's "Cmdr rule for .ext files" (or its "Stop"): what Cmdr
      * saved, and a way to the rules in Settings.
      */
     import { dismissToast } from '#lib/ui/toast/index.js'

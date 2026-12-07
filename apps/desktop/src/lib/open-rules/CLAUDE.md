@@ -12,7 +12,7 @@ every check. The card itself is `apps/desktop/src/lib/settings/sections/OpenRule
 - **`rule-editor-model.ts`**: pure. Reads the extensions field, shows a rule's extensions, builds the app chooser.
   **`refusal-message.ts`**: words a typed `OpenRuleRefusal`.
 - **`open-rules-settings-link.ts`**: the card's anchor and the Settings deep link. **`RuleAppMissingToastContent`**: the
-  app-is-gone toast's body. **`rule-set-bridge.ts`**: the menu's "Always open .ext with" toast.
+  app-is-gone toast's body. **`rule-set-bridge.ts`**: the menu's "Cmdr rule for .ext files" toast.
 
 ## Must-knows
 
@@ -21,7 +21,7 @@ every check. The card itself is `apps/desktop/src/lib/settings/sections/OpenRule
 - **A rule's app being gone opens NOTHING**, never the default app in its place. The toast's "Open with the default app"
   is the only way past a rule, one file at a time.
 - **Refusals are typed (`kind`), words are ours.** ❌ Never read a message from Rust.
-- **`open-rules-changed` carries the whole list**: Settings follows it, so the context menu's "Always open .ext with"
+- **`open-rules-changed` carries the whole list**: Settings follows it, so the context menu's "Cmdr rule for .ext files"
   shows up live.
 
 Flows and decisions: `DETAILS.md`.

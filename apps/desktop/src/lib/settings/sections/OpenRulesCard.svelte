@@ -5,7 +5,7 @@
      * double-click, and Open follow it whatever the OS would pick.
      *
      * ❗ **Not a registry setting.** The rules live in the backend's own file
-     * (`open-with-rules.json`), which the context menu's "Always open .flac with" also
+     * (`open-with-rules.json`), which the context menu's "Cmdr rule for .flac files" also
      * writes. So the card reads the list on mount, renders whatever each write returns,
      * and follows `open-rules-changed` for writes from anywhere else. It owns its card
      * frame and gates itself on search (`OpenRulesCard.rows.ts`), like

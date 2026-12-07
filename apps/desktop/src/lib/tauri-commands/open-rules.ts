@@ -84,5 +84,5 @@ export async function onOpenRulesChanged(handler: (rules: OpenRuleView[]) => voi
   })
 }
 
-/** The context menu's "Always open .ext with" (or "Stop") just changed a rule: say so. */
+/** The context menu's "Cmdr rule for .ext files" (or "Stop") just changed a rule: say so. */
 export const onOpenRuleSetByMenu = listenEvent(() => events.openRuleSetByMenu)

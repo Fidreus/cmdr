@@ -49,7 +49,7 @@ pub(crate) fn other_target(_app: &AppHandle<tauri::Wry>) -> Option<OpenWithTarge
 
 /// Builds the "Open with" submenu and returns it alongside a `bundle_id → app_path`
 /// map that the caller stores in `MenuState` so click events can resolve the launch
-/// target. `always` is the "Always open .ext with" offer, when the selection shares one extension.
+/// target. `always` is the "Cmdr rule for .ext files" offer, when the selection shares one extension.
 pub(crate) fn build_open_with_submenu<R: Runtime>(
     app: &AppHandle<R>,
     candidates: &[AppCandidate],
@@ -111,7 +111,7 @@ pub(crate) fn fill_open_with_submenu<R: Runtime>(
     Ok(bundle_to_path)
 }
 
-/// A separator and the "Always open .ext with" submenu at the end of `submenu`, when `always`
+/// A separator and the "Cmdr rule for .ext files" submenu at the end of `submenu`, when `always`
 /// says the selection has one extension. The rows are `open_rules::platform::always::rows`: the same
 /// candidates (the rule's app checked), "Other…", and "Stop" when a rule has the extension. A
 /// click's app resolves through the same `bundle_id → app_path` map as the plain list. No app
@@ -158,10 +158,10 @@ fn append_always_submenu<R: Runtime>(
                 true,
                 None::<&str>,
             )?)?,
-            AlwaysRow::Stop { app_name } => always_submenu.append(&MenuItem::with_id(
+            AlwaysRow::Stop => always_submenu.append(&MenuItem::with_id(
                 app,
                 ALWAYS_STOP_ID,
-                menu_t_with("menu.context.openWithAlwaysStop", &[("ext", ext), ("app", app_name)]),
+                menu_t("menu.context.openWithAlwaysStop"),
                 true,
                 None::<&str>,
             )?)?,

@@ -1150,7 +1150,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             // Cmdr's own open rules changed: Settings and the menu read the new list
             // (file_system/open_rules/).
             crate::file_system::open_rules::OpenRulesChanged,
-            // The context menu's "Always open .ext with" set or stopped a rule: a toast
+            // The context menu's "Cmdr rule for .ext files" set or stopped a rule: a toast
             // (file_system/open_rules/platform/always.rs).
             crate::file_system::open_rules::OpenRuleSetByMenu,
             // A question for a person, and its withdrawal (tools/ask.rs).

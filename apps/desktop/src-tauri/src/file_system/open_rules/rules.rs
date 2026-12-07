@@ -101,7 +101,7 @@ pub fn remove_rule(rules: &mut Vec<OpenRule>, index: u32) -> Result<(), OpenRule
     Ok(())
 }
 
-/// The menu's "Always open .ext with" (`Some(app)`) and "Stop always opening .ext with"
+/// The menu's "Cmdr rule for .ext files" (`Some(app)`) and "Remove the rule"
 /// (`None`).
 ///
 /// `Some`: the extension leaves whichever rule had it and joins the rule for that same app

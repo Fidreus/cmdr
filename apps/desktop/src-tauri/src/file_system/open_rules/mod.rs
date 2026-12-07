@@ -31,7 +31,7 @@ use serde::{Deserialize, Serialize};
 
 pub use store::OPEN_RULES;
 
-// The macOS context menu's "Always open .ext with" is the only caller outside tests, so off macOS
+// The macOS context menu's "Cmdr rule for .ext files" is the only caller outside tests, so off macOS
 // nothing else names it.
 type SetForExtension = fn(&mut Vec<OpenRule>, &str, Option<RuleApp>) -> Result<(), OpenRuleRefusal>;
 const _: SetForExtension = rules::set_for_extension;
@@ -98,7 +98,7 @@ pub enum OpenRuleRefusal {
     IndexOutOfRange,
 }
 
-/// `open-rules-changed`: the rules changed (Settings, the "Always open .ext with" menu), so every
+/// `open-rules-changed`: the rules changed (Settings, the "Cmdr rule for .ext files" menu), so every
 /// window showing them reads this list.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]
@@ -107,7 +107,7 @@ pub struct OpenRulesChanged {
     pub rules: Vec<OpenRuleView>,
 }
 
-/// `open-rule-set-by-menu`: the context menu's "Always open .ext with" (or its "Stop") just
+/// `open-rule-set-by-menu`: the context menu's "Cmdr rule for .ext files" (or its "Stop") just
 /// changed a rule, so the main window says so in a toast with a way to Settings.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]

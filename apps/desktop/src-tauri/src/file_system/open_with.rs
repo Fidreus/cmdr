@@ -82,7 +82,7 @@ pub struct OpenWithChoices {
     /// Apps that can open every file in the selection. First entry is the OS default
     /// (the default of the first selected file).
     pub candidates: Vec<AppCandidate>,
-    /// "Always open .ext with": set when every file shares one extension (macOS only). Asked with
+    /// "Cmdr rule for .ext files": set when every file shares one extension (macOS only). Asked with
     /// the candidates, off the main thread, since it reads the rules file.
     pub always: Option<super::open_rules::platform::always::AlwaysOpenOffer>,
 }

@@ -21,11 +21,14 @@ pub(crate) mod resolve;
 #[cfg(test)]
 mod resolve_test;
 
-/// The context menu's "Always open .ext with" as data (the rows, the pick an ID names). Pure and
+/// The context menu's "Cmdr rule for .ext files" as data (the rows, the pick an ID names). Pure and
 /// tested everywhere; only the macOS menu draws it.
 #[cfg_attr(
     any(target_os = "linux", target_os = "windows"),
-    allow(dead_code, reason = "only the macOS context menu offers \"Always open .ext with\"")
+    allow(
+        dead_code,
+        reason = "only the macOS context menu offers \"Cmdr rule for .ext files\""
+    )
 )]
 pub(crate) mod always;
 #[cfg(test)]
@@ -48,7 +51,7 @@ pub(crate) use imp::app_icon;
 pub(crate) use imp::app_choices;
 
 /// The app at a `.app` path as a rule app (bundle id, path, Finder's name). Blocking: reads the
-/// bundle's `Info.plist`. macOS only: the one "Always open .ext with" menu is its caller.
+/// bundle's `Info.plist`. macOS only: the one "Cmdr rule for .ext files" menu is its caller.
 #[cfg(target_os = "macos")]
 pub(crate) use imp::rule_app_at;
 

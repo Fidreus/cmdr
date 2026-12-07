@@ -392,10 +392,10 @@ Windows"). Everything above the `platform/` seam is portable and tested everywhe
 every OS; the Linux and Windows arms find and list no apps.
 
 - **Backend-owned.** The rules live in Rust (`open-with-rules.json`, `store.rs`), not in the frontend's settings store,
-  because the open path that follows them is Rust's (`default_app.rs`), and so is the menu's "Always open .ext with" (#729
+  because the open path that follows them is Rust's (`default_app.rs`), and so is the menu's "Cmdr rule for .ext files" (#729
   O2): one owner, one lock, and Enter never waits on a webview. Settings and the menu change them through one function
   (`host::change`, with `rules.rs`' `save_rule` / `remove_rule` / `set_for_extension`), which writes and then broadcasts
-  `open-rules-changed` with the whole list. "Always open .ext with" has no IPC command: only the native menu asks it.
+  `open-rules-changed` with the whole list. "Cmdr rule for .ext files" has no IPC command: only the native menu asks it.
 - **The file**: `{ "version": 1, "rules": [...] }`, read on first use (most sessions never need it), cached, and
   written temp+rename through `state_recovery` (`StateFile::OpenWithRules`): a file that won't parse, or carries another
   version, is set aside and the person told once, never saved over. A rule that parses but breaks the invariant (a
@@ -429,7 +429,7 @@ every OS; the Linux and Windows arms find and list no apps.
   editor"). An extension no app declares gets a dynamic type with no handlers, so only "Choose an app…" is offered.
 - **Settings views time out whole** (`VIEWS_TIMEOUT`, 5 s): past it, every rule reads as "app not found", since the
   lookup that hangs is an app saved on a mount that stopped answering, which couldn't launch either.
-- **The menu's "Always open .ext with"** (macOS): `open_rules/platform/always.rs` holds the submenu as data (one shared extension, the
+- **The menu's "Cmdr rule for .ext files"** (macOS): `open_rules/platform/always.rs` holds the submenu as data (one shared extension, the
   candidates with the rule's app checked, "Other…", "Stop") and what an item ID means; the pick
   (`apps/desktop/src-tauri/src/menu/open_with/platform/macos_always.rs`) opens the files with the app like any "Open with" pick, saves through `host::change` with `set_for_extension`, and
   emits `open-rule-set-by-menu` for the toast. The offer is asked with the candidates, off the main thread.

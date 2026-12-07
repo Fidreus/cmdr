@@ -326,7 +326,7 @@ describe('a change from elsewhere while editing', () => {
     expect(extensionsField(target).value).toBe('flac wv')
   })
 
-  // The context menu's "Always open .flac with VLC" empties and drops the rule above, so the
+  // The context menu's "Cmdr rule for .flac files → VLC" empties and drops the rule above, so the
   // edited rule slides up a slot. The save must land on that rule, never on whatever now sits
   // in the slot the editor opened on (here VLC's new rule).
   it('saves the edited rule where it now sits when a rule above it went', async () => {
