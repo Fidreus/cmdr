@@ -19,10 +19,6 @@
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "48b6f02"
   },
-  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Abrir con la app predeterminada",
-  "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
-    "sourceHash": "f429111"
-  },
   "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Configuración} linuxGnome {Preferencias} linuxKde {Configurar Cmdr} other {Configuración}}",
   "@fileExplorer.open.ruleSet.settings": {
     "sourceHash": "18ac003"

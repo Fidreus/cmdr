@@ -1748,7 +1748,7 @@
         if (entry) await browseInsideEntry(entry)
     }
 
-    /** Open the cursor's entry in its default app (the palette's Open in default app). */
+    /** Open the cursor's entry in its default app (the palette's Open in app). */
     // noinspection JSUnusedGlobalSymbols -- Used dynamically by DualPaneExplorer
     export async function openCursorItemInDefaultApp(): Promise<void> {
         if (!isSearchResultsView && trailing.isUnderCursor()) return

@@ -100,6 +100,7 @@ fn facts<'a>(filename: &'a str, is_directory: bool, pane: PaneFacts) -> FileMenu
         filename,
         is_directory,
         is_archive: false,
+        rule_app_name: None,
         pane,
         image_index: ImageIndexMenuState::default(),
         target: TargetFacts {
@@ -204,6 +205,29 @@ fn an_archive_row_offers_browse_inside_and_open_in_default_app_under_open() {
         !plain.contains("browse_inside") && !plain.contains("open_in_default_app"),
         "{plain}"
     );
+}
+
+/// The open follows Cmdr's rules, so with a rule for the type the item names the rule's app:
+/// "Open in default app" would promise the system's app and launch another (#1778).
+#[test]
+fn an_archive_a_rule_covers_names_the_rule_app_on_open_in_default_app() {
+    let archive = FileMenuFacts {
+        is_archive: true,
+        rule_app_name: Some("Comic Reader"),
+        ..facts("comic.cbz", false, EVERY_PANE_FACT)
+    };
+    let rendered = render(&file_menu(&archive, Platform::MacOs));
+    assert!(
+        rendered.contains("item open_in_default_app menu.context.openInRuleApp(appName=Comic Reader) [own]\n"),
+        "{rendered}"
+    );
+
+    // A rule on a plain file changes nothing: the item exists only on an archive.
+    let plain = FileMenuFacts {
+        rule_app_name: Some("foobar2000"),
+        ..facts("song.flac", false, EVERY_PANE_FACT)
+    };
+    assert!(!render(&file_menu(&plain, Platform::MacOs)).contains("open_in_default_app"));
 }
 
 const WINDOWS_AND_LINUX_FOLDER_ROW: &str = "\

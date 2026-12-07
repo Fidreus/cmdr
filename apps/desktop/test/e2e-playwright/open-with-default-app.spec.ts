@@ -101,7 +101,7 @@ test.describe('Open with the default app', () => {
     await dismissAllToasts(tauriPage)
   })
 
-  test("Open in default app's key hands each file to its default app exactly once", async ({ tauriPage }) => {
+  test("Open in app's key hands each file to its default app exactly once", async ({ tauriPage }) => {
     const openKey = defaultKey('nav.openInDefaultApp', 0)
     await openFileWith(tauriPage, 'file-a.txt', openKey)
     await openFileWith(tauriPage, 'file-b.txt', openKey)

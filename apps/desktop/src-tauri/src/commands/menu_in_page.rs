@@ -123,10 +123,17 @@ pub async fn open_context_menu_in_page(
             let context_paths = if paths.is_empty() { vec![path.clone()] } else { paths };
             let count = context_paths.len();
             stash_file_context(&state, &path, &filename, context_paths, &pane.listing_id);
+            let is_archive = !is_directory && cmdr_fs::archive_format::has_supported_archive_extension(&filename);
+            let rule_app_name = if is_archive {
+                crate::file_system::open_rules::host::rule_app_name_for(&filename)
+            } else {
+                None
+            };
             let facts = FileMenuFacts {
                 filename: &filename,
                 is_directory,
-                is_archive: !is_directory && cmdr_fs::archive_format::has_supported_archive_extension(&filename),
+                is_archive,
+                rule_app_name: rule_app_name.as_deref(),
                 pane: pane_facts(&pane),
                 image_index: image_index_menu_state(&path),
                 target: TargetFacts {

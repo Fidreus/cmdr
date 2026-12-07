@@ -3213,7 +3213,7 @@ export const commands = {
     typedError<null, OpenPathError>(__TAURI_INVOKE('open_path', { path, volumeId })),
   /**
    *  [`open_path`] past Cmdr's open rules: the system's default app, whatever a rule says. Backs
-   *  "Open with default app" on the toast that says a rule's app is gone (`ruleAppMissing`).
+   *  the "Open in {app}" button on the toast that says a rule's app is gone (`ruleAppMissing`).
    *  Off macOS, where no rules apply, it's `open_path`.
    */
   openPathIgnoringRules: (path: string, volumeId: string | null) =>
@@ -6773,16 +6773,18 @@ export const commands = {
     typedError<null, RetryOpenWithError>(__TAURI_INVOKE('retry_open_with', { retryId })),
   /**
    *  The name of the app a file opens in by default, for the "Opening in …" toast that
-   *  Enter and double-click raise.
+   *  Enter and double-click raise, and the missing-app toast's "Open in …" button.
    *
-   *  An open rule for the file's extension answers first: its app's name, or `None` when that
-   *  app is gone (the open then refuses with `ruleAppMissing`, whose toast replaces this one).
-   *  Otherwise asked by the file's extension only
+   *  Unless `ignore_rules`, an open rule for the file's extension answers first: its app's name,
+   *  or `None` when that app is gone (the open then refuses with `ruleAppMissing`, whose toast
+   *  replaces this one). With `ignore_rules`, or with no rule, the OS's default answers, asked by
+   *  the file's extension only
    *  (`macos_icons::default_app_path_for_extension`), so a file on a slow share answers as fast
    *  as a local one. `None` when the file has no extension, nothing claims it, or the lookup
    *  overran: the toast then words its nameless variant.
    */
-  defaultAppName: (path: string) => __TAURI_INVOKE<string | null>('default_app_name', { path }),
+  defaultAppName: (path: string, ignoreRules: boolean) =>
+    __TAURI_INVOKE<string | null>('default_app_name', { path, ignoreRules }),
   // Every rule, in list order, with where its app is now.
   openRulesList: () => __TAURI_INVOKE<OpenRuleView[]>('open_rules_list'),
   // Saves `rule` at the end (`index` `null`) or over the rule at `index`. Answers the list after.

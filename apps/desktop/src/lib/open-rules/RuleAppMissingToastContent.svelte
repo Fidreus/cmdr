@@ -2,9 +2,10 @@
     /**
      * The toast when a rule sends a file to an app that's gone: nothing opened, and
      * Cmdr says so instead of quietly using another app. Two ways on: open this one
-     * file with the OS's default app, or fix the rule in Settings.
+     * file in the OS's default app, named on the button where the OS has one, or fix
+     * the rule in Settings.
      *
-     * The open arrives as `onOpenWithDefaultApp` so this body doesn't import the
+     * The open arrives as `onOpenIgnoringRule` so this body doesn't import the
      * opener that raises it (`file-explorer/pane/opening/default-app-open.ts`).
      */
     import { dismissToast } from '#lib/ui/toast/index.js'
@@ -16,15 +17,23 @@
     interface Props {
         toastId: string
         message: string
-        /** Opens the file with the OS's default app, skipping the rules. */
-        onOpenWithDefaultApp: () => void
+        /** The app the OS opens this type in, for the button; `null` words it nameless. */
+        defaultAppName: string | null
+        /** Opens the file in the OS's default app, skipping the rules. */
+        onOpenIgnoringRule: () => void
     }
 
-    const { toastId, message, onOpenWithDefaultApp }: Props = $props()
+    const { toastId, message, defaultAppName, onOpenIgnoringRule }: Props = $props()
+
+    const openLabel = $derived(
+        defaultAppName === null
+            ? tString('fileExplorer.open.ruleAppMissing.openIgnoringRule')
+            : tString('fileExplorer.open.ruleAppMissing.openInApp', { appName: defaultAppName }),
+    )
 
     function handleOpen(): void {
         dismissToast(toastId)
-        onOpenWithDefaultApp()
+        onOpenIgnoringRule()
     }
 
     async function handleEditRules(): Promise<void> {
@@ -39,9 +48,7 @@
         <Button size="mini" variant="secondary" onclick={() => void handleEditRules()}
             >{tString('fileExplorer.open.ruleAppMissing.editRules')}</Button
         >
-        <Button size="mini" variant="primary" onclick={handleOpen}
-            >{tString('fileExplorer.open.ruleAppMissing.openWithDefaultApp')}</Button
-        >
+        <Button size="mini" variant="primary" onclick={handleOpen}>{openLabel}</Button>
     </ToastActions>
 </div>
 

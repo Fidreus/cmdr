@@ -4542,7 +4542,7 @@
     "accept": ["打开"],
     "confidence": "high",
     "sources": "macOS Finder/AppKit zh-CN Open With = 打开方式; Microsoft TBX Open with = 打开方式; Nautilus/Thunar/Double Commander 打开方式; Nautilus Open With Default App = 使用默认应用打开",
-    "note": "打开方式 names the submenu, the form label, and the Settings card (文件打开方式). In prose and on an action button, open with X is 用 X 打开; Open with default app = 用默认应用打开 (fileExplorer.archiveEnterMenu.open and fileExplorer.open.ruleAppMissing.openWithDefaultApp share it byte for byte).",
+    "note": "打开方式 names the submenu, the form label, and the Settings card (文件打开方式). In prose and on an action button, open with X is 用 X 打开; Open in {app} = 用 {app} 打开.",
     "forms": "label, submenu, card 打开方式; prose and buttons split around the app: 用 {appName} 打开, 用来打开这些文件的 App; Open with default app 用默认应用打开"
   },
   "open-rule": {

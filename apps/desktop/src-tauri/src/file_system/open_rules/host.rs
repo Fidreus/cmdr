@@ -49,6 +49,20 @@ pub fn rule_open_for(path_text: &str) -> RuleOpen {
     }
 }
 
+/// The saved name of the app a rule names for `filename`'s extension, or `None` with no rule (or
+/// where rules aren't offered). For the archive right-click's "Open in {app}", which follows the
+/// rules. Looks nothing up, so a rule whose app is gone still answers its name: the open then
+/// refuses with the missing-app toast, which says so. The first call reads the rules file.
+pub fn rule_app_name_for(filename: &str) -> Option<String> {
+    if !crate::platform::capabilities().open_with_rules {
+        return None;
+    }
+    let extension = extension_key(filename)?;
+    OPEN_RULES
+        .rule_for_extension(&extension)
+        .map(|rule| rule.app.display_name)
+}
+
 /// The rules as Settings shows them: each app found and drawn. Blocking.
 pub fn views(rules: Vec<OpenRule>) -> Vec<OpenRuleView> {
     rules

@@ -55,7 +55,7 @@ export interface PaneKeyRouterDeps {
   openEntry: (entry: FileEntry) => void
   /** Browse inside (⌘↓): step into anything browsable, else open it like Enter. */
   browseInside: (entry: FileEntry) => void
-  /** Open in default app (⇧⏎), whatever the Enter setting says. */
+  /** Open in app (⇧⏎), whatever the Enter setting says. */
   openInDefaultApp: (entry: FileEntry) => void
   navigateToParent: () => void
   /** Bubble a high-level command id out of the pane (the Selection dialog). */
@@ -144,7 +144,7 @@ export function createPaneKeyRouter(deps: PaneKeyRouterDeps): PaneKeyRouter {
    * - Enter → open the entry under the cursor (its Enter setting decides an archive).
    * - ⌘↓ / ⌃PgDown → Browse inside (Finder's ⌘↓, mirror of ⌘↑): step into an archive
    *   whatever its Enter setting says, else open like Enter.
-   * - ⇧⏎ → Open in default app, whatever the Enter setting says.
+   * - ⇧⏎ → Open in app, whatever the Enter setting says.
    * - Backspace / ⌘↑ → go to the parent directory.
    *
    * Every key resolves against the registry (`eventMatchesCommand`), so they follow a

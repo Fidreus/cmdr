@@ -85,6 +85,10 @@ pub struct FileMenuFacts<'a> {
     /// backend's `is_archive`, read off the name. Adds Browse inside and Open in default app beside
     /// Open, which there follows the Enter setting and so can mean either.
     pub is_archive: bool,
+    /// The app a Cmdr open rule names for this file's extension, by its saved name, or `None`
+    /// with no rule. On an archive it names "Open in default app": that open follows the rules,
+    /// so "default app" would name the wrong app (#1778).
+    pub rule_app_name: Option<&'a str>,
     pub pane: PaneFacts,
     /// The image-search group's facts about the folder; all `false` hides the group.
     pub image_index: ImageIndexMenuState,
@@ -142,6 +146,7 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
         filename,
         is_directory,
         is_archive,
+        rule_app_name,
         pane,
         image_index,
         target,
@@ -163,7 +168,7 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
         // each with its key.
         if is_archive {
             rows.push(command(BROWSE_INSIDE_ID, "menu.context.browseInside"));
-            rows.push(command(OPEN_IN_DEFAULT_APP_ID, "menu.context.openInDefaultApp"));
+            rows.push(open_in_app_row(rule_app_name));
         }
         // Windows draws it in the page, from the Shell's handlers (`page_rows_with`).
         if mac || platform == Platform::Windows {
@@ -318,6 +323,24 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
     }
 
     rows
+}
+
+/// "Open in default app" on an archive, or "Open in {the rule's app}" when a Cmdr rule names one:
+/// the open follows the rules, so the label names the app it lands in. Same id and key either way.
+fn open_in_app_row(rule_app_name: Option<&str>) -> ContextRow {
+    let label = match rule_app_name.filter(|name| !name.is_empty()) {
+        Some(app_name) => ContextLabel::Key(LabelText {
+            key: "menu.context.openInRuleApp",
+            args: vec![("appName", truncate_for_menu_label(app_name, FILENAME_MAX_CHARS))],
+        }),
+        None => ContextLabel::key("menu.context.openInDefaultApp"),
+    };
+    ContextRow::Item(ContextItem {
+        id: OPEN_IN_DEFAULT_APP_ID.to_string(),
+        label,
+        enabled: true,
+        shortcut: Shortcut::OfMenuId(OPEN_IN_DEFAULT_APP_ID),
+    })
 }
 
 /// The `Selection >` submenu's rows for one right-click.

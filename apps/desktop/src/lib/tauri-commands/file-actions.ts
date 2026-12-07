@@ -71,7 +71,7 @@ export const openFile = unwrapVoidIpc(
 
 /**
  * Opens a file with the system's default application past Cmdr's open rules, whatever a rule
- * says. For "Open with default app" on the toast that says a rule's app is gone
+ * says. For the "Open in {app}" button on the toast that says a rule's app is gone
  * (`ruleAppMissing`); off macOS, where no rules apply, it's {@link openFile}.
  * @throws OpenPathFailure carrying the typed `OpenPathError`; `asOpenPathError` gets it back.
  */
@@ -466,13 +466,15 @@ export const listTerminalApps = forwardIpc(() => commands.listTerminalApps)
 
 /**
  * The name of the app `path` opens in by default, looked up by extension alone, so
- * it answers as fast for a file on a slow share as for a local one. `null` when no
- * app claims it, on a platform with no lookup (macOS only), or when it overran.
+ * it answers as fast for a file on a slow share as for a local one. A Cmdr open rule's
+ * app answers first, unless `ignoreRules` asks for the OS's own pick (the app an open
+ * that skips the rules lands in). `null` when no app claims it, on a platform with no
+ * lookup (macOS only), or when it overran.
  * @param path - The file about to be opened.
  */
-export async function defaultAppName(path: string): Promise<string | null> {
+export async function defaultAppName(path: string, options: { ignoreRules: boolean }): Promise<string | null> {
   try {
-    return await commands.defaultAppName(path)
+    return await commands.defaultAppName(path, options.ignoreRules)
   } catch {
     return null
   }

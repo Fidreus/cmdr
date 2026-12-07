@@ -1526,9 +1526,9 @@ switcher's port is what moved them here):
   "Connect directly now selected menu item (2 of 4)", ↓ "Use Cmdr's fast direct connection selected checked menu item (4
   of 4)", ← "… collapsed submenu", Escape twice back to the list's cursor row; ⌥F1 then `Tab` keeps focus on the moved
   chooser. Favorites (⌃D): "Applications collapsed submenu Favorites group (1 of 2)", ↓ "Desktop collapsed submenu".
-  Archive Enter popup: "Browse like a folder menu item menu Open archive or bundle", ↓ "Open with default app menu
-  item". Drive-index badge menu: "Rescan now menu item menu Drive index status", ↓ "Turn off indexing for this drive
-  menu item", Escape back to the badge. A submenu that never takes focus itself stays silent on every ↓. The viewer's
+  Archive Enter popup: "Browse like a folder menu item menu Open archive or bundle", ↓ "Open in app menu item".
+  Drive-index badge menu: "Rescan now menu item menu Drive index status", ↓ "Turn off indexing for this drive menu
+  item", Escape back to the badge. A submenu that never takes focus itself stays silent on every ↓. The viewer's
   right-click menu (native muda, not this primitive) was heard by ear in David's VoiceOver guide run on `main` at
   `8feba4c02` (2026-10-15). Full log: `docs/notes/accessibility-audit-2026-10.md` § VoiceOver listening runs.
 

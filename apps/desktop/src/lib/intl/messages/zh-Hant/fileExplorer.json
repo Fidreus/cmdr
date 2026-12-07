@@ -347,9 +347,13 @@
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "3e8c916"
   },
-  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "用預設 App 開啟",
-  "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
-    "sourceHash": "d3d5d6e"
+  "fileExplorer.open.ruleAppMissing.openInApp": "Open in {appName}",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "sourceHash": "6aa73d7"
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Open without the rule",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "sourceHash": "0d31797"
   },
   "fileExplorer.open.ruleAppMissing.editRules": "編輯規則",
   "@fileExplorer.open.ruleAppMissing.editRules": {

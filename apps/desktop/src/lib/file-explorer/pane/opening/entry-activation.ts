@@ -1,7 +1,7 @@
 /**
  * What a pane does when the user opens an entry: Enter, a double-click, or a
- * choice from the Enter-behavior popup. (Browse inside, ⌘↓, and Open in default
- * app, ⇧⏎, are the two explicit overrides: `browseInside` / `openInDefaultApp`.)
+ * choice from the Enter-behavior popup. (Browse inside, ⌘↓, and Open in app
+ * (⇧⏎) are the two explicit overrides: `browseInside` / `openInDefaultApp`.)
  * One decision chain, in order:
  *
  * 1. `redirectToPath` (a backend-marked virtual entry: git worktree / submodule
@@ -122,7 +122,7 @@ export interface EntryActivation {
    * would, so the key still opens a plain file for someone used to Finder's ⌘↓.
    */
   browseInside: (entry: FileEntry) => Promise<void>
-  /** Open in default app (⇧⏎): launch the entry whatever its Enter setting says. Not the `..` row. */
+  /** Open in app (⇧⏎): launch the entry whatever its Enter setting says. Not the `..` row. */
   openInDefaultApp: (entry: FileEntry) => Promise<void>
   /** What opening an entry would do, for a tool's question. */
   describe: (entry: FileEntry) => CursorItemDescription

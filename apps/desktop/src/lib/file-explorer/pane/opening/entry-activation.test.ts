@@ -361,7 +361,7 @@ describe('createEntryActivation', () => {
     })
   })
 
-  describe('Open in default app (⇧⏎), whatever the Enter setting says', () => {
+  describe('Open in app (⇧⏎), whatever the Enter setting says', () => {
     it('launches an archive set to Browse', async () => {
       policy.resolveEnterPolicy.mockReturnValue('browse')
       await createEntryActivation(deps).openInDefaultApp(

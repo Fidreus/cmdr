@@ -1,6 +1,6 @@
 /**
  * Which escape-key hint an archive Enter row shows under its description: the key that does what
- * the row's setting doesn't (Open in default app under Browse, Browse inside under Open), or both
+ * the row's setting doesn't (Open in app under Browse, Browse inside under Open), or both
  * under Ask. Pure: the caller reads the live setting and which commands have a key right now.
  *
  * A hint names only a key that runs its command, so a removed binding drops its half, and with

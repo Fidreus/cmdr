@@ -408,7 +408,7 @@ describe('Menu a11y', () => {
       id: 'enter',
       items: [
         { value: 'browse', label: 'Browse like a folder' },
-        { value: 'open', label: 'Open with default app' },
+        { value: 'open', label: 'Open in app' },
         { value: 'configure', label: 'Configure…' },
       ],
     },

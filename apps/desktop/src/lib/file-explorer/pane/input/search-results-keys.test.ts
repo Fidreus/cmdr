@@ -183,7 +183,7 @@ describe('computeSearchPaneKeyAction', () => {
       expect(computeSearchPaneKeyAction(key('Enter'), ctx)).toEqual({ kind: 'open-cursor' })
     })
 
-    it('leaves Open in default app (⇧⏎) to the unified dispatcher, never reading it as Enter', () => {
+    it('leaves Open in app (⇧⏎) to the unified dispatcher, never reading it as Enter', () => {
       eventMatchesCommandSpy.mockImplementation(
         (_event: unknown, command: string) => command === 'nav.openInDefaultApp',
       )

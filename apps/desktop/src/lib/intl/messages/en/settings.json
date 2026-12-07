@@ -784,9 +784,9 @@
       "extensions": "the bundle extensions this row covers, comma-separated, never translated (“.app, .bundle, .framework”)"
     }
   },
-  "settings.archives.hint.openInstead": "Press <openKey></openKey> to open one in its default app instead.",
+  "settings.archives.hint.openInstead": "Press <openKey></openKey> to open one in its app instead.",
   "@settings.archives.hint.openInstead": {
-    "description": "Small hint under an archive Enter row in Settings > Behavior > Archives while that row is set to Browse (or Ask, when only this key is bound): names the key that opens the file under the cursor in its usual app regardless of the setting. The <openKey></openKey> tag is replaced by a key chip (⇧⏎ by default); keep the empty tag where the key belongs. “one” means one such file.",
+    "description": "Small hint under an archive Enter row in Settings > Behavior > Archives while that row is set to Browse (or Ask, when only this key is bound): names the key that opens the file under the cursor in its app regardless of the setting: the app the user's own Cmdr rule names for that type, else the one the operating system picks. The <openKey></openKey> tag is replaced by a key chip (⇧⏎ by default); keep the empty tag where the key belongs. “one” means one such file.",
     "placeholders": {}
   },
   "settings.archives.hint.browseInstead": "Press <browseKey></browseKey> to browse inside one instead.",

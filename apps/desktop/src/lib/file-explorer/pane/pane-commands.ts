@@ -265,7 +265,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     await access.getPaneRef(access.getFocusedPane())?.browseInsideCursorItem()
   }
 
-  /** Open the focused pane's cursor entry in its default app (the palette's Open in default app). */
+  /** Open the focused pane's cursor entry in its default app (the palette's Open in app). */
   async function openItemUnderCursorInDefaultApp(): Promise<void> {
     await access.getPaneRef(access.getFocusedPane())?.openCursorItemInDefaultApp()
   }

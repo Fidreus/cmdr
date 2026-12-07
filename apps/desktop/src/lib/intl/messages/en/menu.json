@@ -515,7 +515,14 @@
   },
   "menu.context.openInDefaultApp": "Open in default app",
   "@menu.context.openInDefaultApp": {
-    "description": "VERB (imperative). A right-click menu item, right under Open, shown only on an archive or document package (like a .zip or .docx): opens it in the app the system uses for that kind of file, whatever the Enter key is set to do. Same words as the command (commands.navOpenInDefaultApp.label)."
+    "description": "VERB (imperative). A right-click menu item, right under Open, shown only on an archive or document package (like a .zip or .docx) that none of the user's own Cmdr rules covers: opens it in the app the system uses for that kind of file, whatever the Enter key is set to do. When a rule covers the type, menu.context.openInRuleApp names the rule's app in its place."
+  },
+  "menu.context.openInRuleApp": "Open in {appName}",
+  "@menu.context.openInRuleApp": {
+    "description": "VERB phrase (imperative). A right-click menu item, right under Open, shown only on an archive or document package (like a .cbz or .zip) when the user's own Cmdr rule (Settings > Behavior > Opening files) names an app for that file type: opens the file in that app, whatever the Enter key is set to do. Replaces menu.context.openInDefaultApp on such a file.",
+    "placeholders": {
+      "appName": "the name of the app the user's rule names, for example Comic Reader (do not translate)"
+    }
   },
   "menu.context.selection": "Selection",
   "@menu.context.selection": {

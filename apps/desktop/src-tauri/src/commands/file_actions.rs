@@ -148,7 +148,7 @@ pub async fn open_path(path: String, volume_id: Option<String>) -> Result<(), Op
 }
 
 /// [`open_path`] past Cmdr's open rules: the system's default app, whatever a rule says. Backs
-/// "Open with default app" on the toast that says a rule's app is gone (`ruleAppMissing`).
+/// the "Open in {app}" button on the toast that says a rule's app is gone (`ruleAppMissing`).
 /// Off macOS, where no rules apply, it's `open_path`.
 #[tauri::command]
 #[specta::specta]
@@ -157,7 +157,7 @@ pub async fn open_path_ignoring_rules(path: String, volume_id: Option<String>) -
 }
 
 /// E2E: the paths `open_path` recorded (oldest first), so a spec can assert that
-/// "Open with default app" launched the right file. Never touches the OS.
+/// the "Open in {app}" button launched the right file. Never touches the OS.
 #[tauri::command]
 #[specta::specta]
 #[cfg(feature = "playwright-e2e")]
@@ -238,22 +238,28 @@ pub fn terminal_app_display_name(app_choice: String) -> Option<String> {
 }
 
 /// The name of the app a file opens in by default, for the "Opening in …" toast that
-/// Enter and double-click raise.
+/// Enter and double-click raise, and the missing-app toast's "Open in …" button.
 ///
-/// An open rule for the file's extension answers first: its app's name, or `None` when that
-/// app is gone (the open then refuses with `ruleAppMissing`, whose toast replaces this one).
-/// Otherwise asked by the file's extension only
+/// Unless `ignore_rules`, an open rule for the file's extension answers first: its app's name,
+/// or `None` when that app is gone (the open then refuses with `ruleAppMissing`, whose toast
+/// replaces this one). With `ignore_rules`, or with no rule, the OS's default answers, asked by
+/// the file's extension only
 /// (`macos_icons::default_app_path_for_extension`), so a file on a slow share answers as fast
 /// as a local one. `None` when the file has no extension, nothing claims it, or the lookup
 /// overran: the toast then words its nameless variant.
 #[tauri::command]
 #[specta::specta]
 #[cfg(target_os = "macos")]
-pub async fn default_app_name(path: String) -> Option<String> {
+pub async fn default_app_name(path: String, ignore_rules: bool) -> Option<String> {
     use crate::file_system::open_rules::{RuleOpen, host::rule_open_for};
 
     blocking_with_timeout_flag(DEFAULT_APP_NAME_TIMEOUT, None, move || {
-        let app_path = match rule_open_for(&path) {
+        let rule = if ignore_rules {
+            RuleOpen::NoRule
+        } else {
+            rule_open_for(&path)
+        };
+        let app_path = match rule {
             RuleOpen::App(app_path) => app_path,
             RuleOpen::Missing { .. } => return None,
             RuleOpen::NoRule => {

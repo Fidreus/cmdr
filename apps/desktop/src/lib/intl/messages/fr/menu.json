@@ -511,6 +511,10 @@
   "@menu.context.openInDefaultApp": {
     "sourceHash": "9e0b4d6"
   },
+  "menu.context.openInRuleApp": "Open in {appName}",
+  "@menu.context.openInRuleApp": {
+    "sourceHash": "6aa73d7"
+  },
   "menu.context.selection": "Sélection",
   "@menu.context.selection": {
     "sourceHash": "ca40670"

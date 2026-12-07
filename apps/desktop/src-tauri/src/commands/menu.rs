@@ -243,10 +243,17 @@ pub fn show_file_context_menu<R: Runtime>(
     #[cfg(not(target_os = "macos"))]
     let info = FileContextInfo;
 
+    let is_archive = !is_directory && cmdr_fs::archive_format::has_supported_archive_extension(&filename);
+    let rule_app_name = if is_archive {
+        crate::file_system::open_rules::host::rule_app_name_for(&filename)
+    } else {
+        None
+    };
     let facts = FileMenuFacts {
         filename: &filename,
         is_directory,
-        is_archive: !is_directory && cmdr_fs::archive_format::has_supported_archive_extension(&filename),
+        is_archive,
+        rule_app_name: rule_app_name.as_deref(),
         pane: pane_facts(&pane),
         image_index,
         target: TargetFacts {

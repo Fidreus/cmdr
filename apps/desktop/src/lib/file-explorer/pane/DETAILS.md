@@ -494,13 +494,12 @@ rule (`cmdr/no-raw-key-match`, parent `src/CLAUDE.md`): they classify a key, the
 
 **Open / parent keys are FilePane-local, not registry-dispatched.** `handleOpenOrParentKey` (in `FilePane`, above the
 view-mode split so every view inherits it) handles Enter → open (`nav.open`), `⌘↓`/`⌃PgDown` → Browse inside
-(`nav.browseInside`), `⇧⏎` → Open in default app (`nav.openInDefaultApp`), and Backspace/`⌘↑` → parent. Every one is
-ALSO bound in the registry for Settings display and palette/MCP, so the local handler `stopPropagation`s them — without
-that, the document-level dispatcher runs the command a SECOND time (`⌘↑` → grandparent, `⌘↓` → double-open). The
-search-results pane hands `⌘↓` and `⇧⏎` to the dispatcher (`search-results-keys.ts`), whose handlers act on its cursor
-row. Browse inside and Open in default app ignore the archive Enter setting (§ "Enter-behavior policy"). `⌘Backspace` is
-deliberately excluded from the parent branch so it falls through to `file.delete` (`⌘⌫` = move to trash, alongside
-`F8`).
+(`nav.browseInside`), `⇧⏎` → Open in app (`nav.openInDefaultApp`), and Backspace/`⌘↑` → parent. Every one is ALSO bound
+in the registry for Settings display and palette/MCP, so the local handler `stopPropagation`s them — without that, the
+document-level dispatcher runs the command a SECOND time (`⌘↑` → grandparent, `⌘↓` → double-open). The search-results
+pane hands `⌘↓` and `⇧⏎` to the dispatcher (`search-results-keys.ts`), whose handlers act on its cursor row. Browse
+inside and Open in app ignore the archive Enter setting (§ "Enter-behavior policy"). `⌘Backspace` is deliberately
+excluded from the parent branch so it falls through to `file.delete` (`⌘⌫` = move to trash, alongside `F8`).
 
 **Selection moves the cursor on SELECT only.** `FilePane.applyIndices` reveals the first freshly selected row on an
 `add` and leaves the cursor put on a `remove`: there's nothing new to reveal on a deselect, and yanking the cursor onto
@@ -684,10 +683,14 @@ volume-id string. The record has two halves, and which half answers is the whole
 - **Cmdr's own open-with rules apply inside that same `openFile`** (macOS; `#lib/open-rules/CLAUDE.md`). A ruled file
   opens with the rule's app, and the "Opening…" toast names it, because `default_app_name` answers the rule's app first.
   When that app is gone, Rust opens NOTHING and answers `ruleAppMissing { extension, appName }`: a silent fallback would
-  open the file where the person said not to. The toast (`RuleAppMissingToastContent`) offers "Open with the default
-  app", which re-enters `openWithDefaultAppOrExplain(…, { ignoreRules: true })` (the ignore-rules command, and a
-  nameless "Opening…" toast, since the name lookup would answer the skipped app), and "Edit rules", the Settings deep
-  link.
+  open the file where the person said not to. The toast (`RuleAppMissingToastContent`) offers "Open in {OS app}", named
+  through `defaultAppName(path, { ignoreRules: true })` ("Open without the rule" when the OS names none), which
+  re-enters `openWithDefaultAppOrExplain(…, { ignoreRules: true })` (the ignore-rules command, and an "Opening…" toast
+  naming the OS's app), and "Edit rules", the Settings deep link.
+- **"Default app" never names an open that follows the rules.** ⇧⏎ (`nav.openInDefaultApp`, "Open in app") and the Enter
+  popup's Open follow the rules, so they say "app", not "default app"; an archive's right-click item names the rule's
+  app when a rule covers the type (`FileMenuFacts::rule_app_name`), else keeps "Open in default app". Only the
+  missing-app toast's button skips the rules, and it names the app it lands in (#1778).
 - **❗ Nothing switches exhaustively over `VolumeKind`.** Every consumer is a positive-list comparison, so a new member
   compiles clean everywhere and silently falls out of each list. The five to walk when you add one:
   `pane/file-operations/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme
@@ -2293,7 +2296,7 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
 - **Two commands skip the policy, so a person is never stuck with one answer**: Browse inside (`nav.browseInside`, `⌘↓`
   / `⌃PgDown`, `Ctrl+PageDown` off macOS) steps into anything `canBrowseInside` (folder, bundle, `isArchive`, redirect),
   a later RAR part through its first part, and opens anything else as Enter does, so Finder's `⌘↓` keeps opening a plain
-  file. Open in default app (`nav.openInDefaultApp`, `⇧⏎`) always launches (never the `..` row). Both live in
+  file. Open in app (`nav.openInDefaultApp`, `⇧⏎`) always launches (never the `..` row). Both live in
   `entry-activation.ts` (`browseInside` / `openInDefaultApp`), reach the pane from its key router and from the palette
   (`browseInsideCursorItem` / `openCursorItemInDefaultApp`), and sit under Open in an archive's right-click menu
   (`cmdr-menu`'s `FileMenuFacts.is_archive`).

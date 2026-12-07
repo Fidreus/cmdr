@@ -17,10 +17,10 @@
  *
  * Cmdr's own open-with rules (`#lib/open-rules/`) apply inside the backend's open. When
  * a rule names an app that's gone, nothing opens and the toast offers the OS's default
- * app (an open that skips the rules) or the rules in Settings.
+ * app (an open that skips the rules), by name where the OS has one, or the rules in Settings.
  */
 
-import { asOpenPathError, openFile, openFileIgnoringRules } from '#lib/tauri-commands/index.js'
+import { asOpenPathError, defaultAppName, openFile, openFileIgnoringRules } from '#lib/tauri-commands/index.js'
 import { addToast } from '#lib/ui/toast/index.js'
 import RuleAppMissingToastContent from '#lib/open-rules/RuleAppMissingToastContent.svelte'
 import { tString } from '#lib/intl/messages.svelte.js'
@@ -52,7 +52,7 @@ export function viewShortcut(): string | undefined {
 
 /** How to open: through Cmdr's open-with rules (the default), or straight to the OS's default app. */
 export interface DefaultAppOpenOptions {
-  /** Skips the rules: the missing-app toast's "Open with default app". */
+  /** Skips the rules: the missing-app toast's "Open in {app}". */
   ignoreRules?: boolean
 }
 
@@ -76,9 +76,8 @@ export async function openWithDefaultAppOrExplain(
   }
   const ignoreRules = options.ignoreRules === true
   // Side by side with the launch, never in front of it: the toast is the feedback a
-  // slow share otherwise lacks. Skipping the rules, it names no app: the name lookup
-  // answers a rule's app first, which is exactly the app this open skips.
-  const announcing = announceOpening(entry, { nameApp: !ignoreRules })
+  // slow share otherwise lacks. Skipping the rules, it names the OS's pick, not the rule's app.
+  const announcing = announceOpening(entry, { ignoreRules })
   try {
     if (ignoreRules) await openFileIgnoringRules(entry.path, volumeId)
     else await openFile(entry.path, volumeId)
@@ -87,11 +86,11 @@ export async function openWithDefaultAppOrExplain(
     // Let the "Opening…" toast land first, so the reason replaces it and never the
     // other way round: its app-name lookup can answer after a fast refusal.
     await announcing
-    return explainRefusal(volumeId, entry, error)
+    return await explainRefusal(volumeId, entry, error)
   }
 }
 
-function explainRefusal(volumeId: string, entry: FileEntry, error: unknown): DefaultAppOpenOutcome {
+async function explainRefusal(volumeId: string, entry: FileEntry, error: unknown): Promise<DefaultAppOpenOutcome> {
   const failure = asOpenPathError(error)
   log.info('{fileName} didn’t open: {reason}', { fileName: entry.name, reason: failure?.type ?? error })
   if (failure?.type === 'notOnThisMac') {
@@ -101,7 +100,7 @@ function explainRefusal(volumeId: string, entry: FileEntry, error: unknown): Def
   // A rule names an app that's gone. Nothing launched, on purpose: a silent fallback
   // would open the file somewhere the person told Cmdr not to.
   if (failure?.type === 'ruleAppMissing') {
-    explainRuleAppMissing(volumeId, entry, failure)
+    await explainRuleAppMissing(volumeId, entry, failure)
     return 'notOpened'
   }
   // The opener stopped answering, which on a wedged mount is no answer at all. The app
@@ -119,11 +118,14 @@ function explainRefusal(volumeId: string, entry: FileEntry, error: unknown): Def
   return 'notOpened'
 }
 
-function explainRuleAppMissing(
+async function explainRuleAppMissing(
   volumeId: string,
   entry: FileEntry,
   missing: { extension: string; appName: string },
-): void {
+): Promise<void> {
+  // The button names the app it opens, the OS's own pick: "default app" alone read like ⇧⏎'s
+  // "Open in app", which follows the rules. One extension lookup, fast even on a slow share.
+  const osAppName = await defaultAppName(entry.path, { ignoreRules: true })
   addToast(RuleAppMissingToastContent, {
     id: OPENING_TOAST_ID,
     level: 'warn',
@@ -134,7 +136,8 @@ function explainRuleAppMissing(
         extension: missing.extension,
         appName: missing.appName,
       }),
-      onOpenWithDefaultApp: () => void openWithDefaultAppOrExplain(volumeId, entry, { ignoreRules: true }),
+      defaultAppName: osAppName,
+      onOpenIgnoringRule: () => void openWithDefaultAppOrExplain(volumeId, entry, { ignoreRules: true }),
     },
   })
 }

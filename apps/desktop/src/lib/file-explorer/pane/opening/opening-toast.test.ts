@@ -38,7 +38,7 @@ describe('announceOpening', () => {
   it('names the file and the app it opens in, for two seconds', async () => {
     ipc.defaultAppName.mockResolvedValue('Preview')
     await announceOpening(entryOf())
-    expect(ipc.defaultAppName).toHaveBeenCalledWith('/Volumes/testshare/report.pdf')
+    expect(ipc.defaultAppName).toHaveBeenCalledWith('/Volumes/testshare/report.pdf', { ignoreRules: false })
     expect(toast.addToast).toHaveBeenCalledWith(
       'report.pdf is opening in Preview…',
       expect.objectContaining({ dismissal: 'transient', timeoutMs: OPENING_TOAST_MS, id: 'opening-file' }),
@@ -58,10 +58,10 @@ describe('announceOpening', () => {
     expect(toast.addToast).toHaveBeenCalledWith('Opening Safari.app…', expect.anything())
   })
 
-  it('names no app for an open that skips the rules: the lookup answers the rule’s app', async () => {
-    ipc.defaultAppName.mockResolvedValue('foobar2000')
-    await announceOpening(entryOf({ name: 'song.flac', path: '/Users/test_user_10/song.flac' }), { nameApp: false })
-    expect(ipc.defaultAppName).not.toHaveBeenCalled()
-    expect(toast.addToast).toHaveBeenCalledWith('Opening song.flac…', expect.anything())
+  it('names the OS’s default app for an open that skips the rules', async () => {
+    ipc.defaultAppName.mockResolvedValue('Music')
+    await announceOpening(entryOf({ name: 'song.flac', path: '/Users/test_user_10/song.flac' }), { ignoreRules: true })
+    expect(ipc.defaultAppName).toHaveBeenCalledWith('/Users/test_user_10/song.flac', { ignoreRules: true })
+    expect(toast.addToast).toHaveBeenCalledWith('song.flac is opening in Music…', expect.anything())
   })
 })

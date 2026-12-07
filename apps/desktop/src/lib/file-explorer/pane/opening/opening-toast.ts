@@ -12,7 +12,7 @@
  *
  * With Cmdr's open-with rules, the backend's name lookup answers the rule's app first,
  * so a ruled `.flac` reads "opening in foobar2000…". An open that skips the rules passes
- * `nameApp: false` and gets the nameless wording, since the name would be the app it skips.
+ * `ignoreRules`, and the lookup names the OS's own pick, the app that open lands in.
  */
 
 import { defaultAppName } from '#lib/tauri-commands/index.js'
@@ -29,15 +29,15 @@ export const OPENING_TOAST_MS = 2000
  */
 export const OPENING_TOAST_ID = 'opening-file'
 
-/** Whether the toast names the app (`true` unless the open skips the rules). */
+/** Whether the open skips Cmdr's rules, so the toast names the OS's pick, not a rule's app. */
 export interface AnnounceOptions {
-  nameApp?: boolean
+  ignoreRules?: boolean
 }
 
 export async function announceOpening(entry: FileEntry, options: AnnounceOptions = {}): Promise<void> {
-  const nameApp = options.nameApp !== false && !entry.isDirectory
+  const ignoreRules = options.ignoreRules === true
   // `defaultAppName` answers `null` rather than throwing (off macOS, or no app).
-  const appName = nameApp ? await defaultAppName(entry.path) : null
+  const appName = entry.isDirectory ? null : await defaultAppName(entry.path, { ignoreRules })
   const message = appName
     ? tString('fileExplorer.openingToast.withApp', { fileName: entry.name, appName })
     : tString('fileExplorer.openingToast.noApp', { fileName: entry.name })

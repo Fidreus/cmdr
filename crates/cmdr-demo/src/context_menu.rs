@@ -184,6 +184,8 @@ impl DemoMenu {
                     is_directory: a.is_directory,
                     is_archive: !a.is_directory
                         && cmdr_fs::archive_format::has_supported_archive_extension(&a.filename),
+                    // The demo has no open rules.
+                    rule_app_name: None,
                     pane: a.pane,
                     image_index: ImageIndexMenuState::default(),
                     target: TargetFacts {

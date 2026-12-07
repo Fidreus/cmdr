@@ -28,6 +28,7 @@ fn every_icon_names_an_item_the_context_menu_builds() {
             filename: "f",
             is_directory,
             is_archive: false,
+            rule_app_name: None,
             pane: PaneFacts::default(),
             image_index: Default::default(),
             target: Default::default(),

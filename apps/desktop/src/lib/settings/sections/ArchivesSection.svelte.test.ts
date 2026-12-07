@@ -109,7 +109,7 @@ describe('ArchivesSection escape-key hints', () => {
     const target = await mountSection()
 
     expect(hintIn(target, 'Zip archives')?.kind).toBe('openInstead')
-    expect(hintIn(target, 'Zip archives')?.text).toMatch(/^Press .+ to open one in its default app instead\.$/)
+    expect(hintIn(target, 'Zip archives')?.text).toMatch(/^Press .+ to open one in its app instead\.$/)
     expect(hintIn(target, 'Documents and packages')?.kind).toBe('browseInstead')
     // The bundle row has no hint.
     expect(hintIn(target, 'App bundles')).toBeNull()

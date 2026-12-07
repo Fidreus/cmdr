@@ -10,9 +10,9 @@
     "screenshot": "main-window.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
-  "fileExplorer.archiveEnterMenu.open": "Open with default app",
+  "fileExplorer.archiveEnterMenu.open": "Open in app",
   "@fileExplorer.archiveEnterMenu.open": {
-    "description": "Menu item: hand the archive or bundle to its default app instead of browsing it (a .zip opens in the OS archive tool; a .app launches).",
+    "description": "Menu item (VERB phrase, imperative) in the small menu Enter shows on an archive, document, or app bundle set to Ask: opens it in its app instead of browsing it. That's the app the user's own Cmdr rule names for this file type, else the one the operating system picks (a .zip opens in the system's archive tool; a .app launches). Same words as the command commands.navOpenInDefaultApp.label.",
     "screenshot": "main-window.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
@@ -546,16 +546,23 @@
   },
   "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this Mac.} windows {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this PC.} other {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this computer.}}",
   "@fileExplorer.open.ruleAppMissing.message": {
-    "description": "Warning toast shown when the user pressed Enter, double-clicked, or picked Open on a file whose extension has one of Cmdr's own \"open with\" rules (set in Settings > Behavior > Navigation & file ops, card \"Opening files\"), and the app that rule names was uninstalled or moved off the computer. Cmdr opened nothing on purpose, rather than quietly using another app. Two buttons follow: fileExplorer.open.ruleAppMissing.openWithDefaultApp and fileExplorer.open.ruleAppMissing.editRules. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
+    "description": "Warning toast shown when the user pressed Enter, double-clicked, or picked Open on a file whose extension has one of Cmdr's own \"open with\" rules (set in Settings > Behavior > Navigation & file ops, card \"Opening files\"), and the app that rule names was uninstalled or moved off the computer. Cmdr opened nothing on purpose, rather than quietly using another app. Two buttons follow: fileExplorer.open.ruleAppMissing.openInApp (or, when the system names no app, fileExplorer.open.ruleAppMissing.openIgnoringRule) and fileExplorer.open.ruleAppMissing.editRules. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
     "placeholders": {
       "fileName": "the file's name, for example song.flac (do not translate)",
       "extension": "the file's extension without the dot, for example flac (do not translate)",
       "appName": "the app's name as the rule saved it, for example foobar2000 (do not translate)"
     }
   },
-  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Open with default app",
-  "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
-    "description": "Button in the toast fileExplorer.open.ruleAppMissing.message. Opens this one file in the app the operating system itself picks for its type, skipping Cmdr's own rules this once. The rule stays as it is. Keep it short: it sits in a toast's button row."
+  "fileExplorer.open.ruleAppMissing.openInApp": "Open in {appName}",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "description": "Button in the toast fileExplorer.open.ruleAppMissing.message. Opens this one file in the app the operating system itself picks for its type, skipping Cmdr's own rule this once; the button names that app. The rule stays as it is. VERB phrase (imperative). Keep it short: it sits in a toast's button row.",
+    "placeholders": {
+      "appName": "the name of the app the operating system opens this type of file with, for example Music (do not translate)"
+    }
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Open without the rule",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "description": "Button in the toast fileExplorer.open.ruleAppMissing.message, shown in place of fileExplorer.open.ruleAppMissing.openInApp when the operating system names no app for this type of file. Opens this one file the way the system would, skipping Cmdr's own rule this once. The rule stays as it is. VERB phrase (imperative). Keep it short: it sits in a toast's button row."
   },
   "fileExplorer.open.ruleAppMissing.editRules": "Edit rules",
   "@fileExplorer.open.ruleAppMissing.editRules": {

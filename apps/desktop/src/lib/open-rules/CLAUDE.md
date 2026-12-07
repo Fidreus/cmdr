@@ -18,8 +18,8 @@ every check. The card itself is `apps/desktop/src/lib/settings/sections/OpenRule
 
 - **The backend validates and owns the list; the frontend only normalizes and renders.** Every write answers the whole
   new list, and the card renders THAT, never its own guess. ❌ No second validator here.
-- **A rule's app being gone opens NOTHING**, never the default app in its place. The toast's "Open with default app" is
-  the only way past a rule, one file at a time.
+- **A rule's app being gone opens NOTHING**, never the default app in its place. The toast's "Open in {OS app}" is the
+  only way past a rule, one file at a time.
 - **Refusals are typed (`kind`), words are ours.** ❌ Never read a message from Rust.
 - **`open-rules-changed` carries the whole list**: Settings follows it, so the context menu's "Cmdr rule for .ext files"
   shows up live.
