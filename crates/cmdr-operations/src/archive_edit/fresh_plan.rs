@@ -19,6 +19,7 @@ use super::fresh_zip::{FreshZipEntry, FreshZipSource, RemoteZipFeeder, remote_so
 use super::outage_wait::read_through_outages;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::error_detail::ErrorDetail;
+use cmdr_fs::file_identity::Sameness;
 use cmdr_fs::rt::Runtime as Handle;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
@@ -427,6 +428,7 @@ fn local_file(root: &Path, path: &Path) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
     } else {
+        // allowed-std-join: under a volume's native local root
         root.join(path)
     }
 }
@@ -580,6 +582,7 @@ pub(super) async fn validate_aliases(
                 if path.is_absolute() {
                     path.clone()
                 } else {
+                    // allowed-std-join: under a volume's native local root
                     root.as_std_legacy().join(path)
                 }
             })
@@ -587,17 +590,33 @@ pub(super) async fn validate_aliases(
         let absolute_dest = if archive_path.is_absolute() {
             archive_path.to_path_buf()
         } else {
+            // allowed-std-join: under a volume's native local root
             dest_root.as_std_legacy().join(archive_path)
         };
         return runtime
             .spawn_blocking(move || {
                 super::super::validation::validate_destination_not_inside_source(&absolute_sources, &absolute_dest)?;
+                // An existing archive that IS a source (another route to it) would be
+                // replaced by the zip that holds it. One the OS can't tell from a
+                // source file is the same hazard, unproven: the dialog already warned
+                // that the archive gets replaced, and the person said yes, so this is
+                // an Overwrite that refuses like a copy's (`CantTellIfSameFile`),
+                // ❌ never "inside the source", which it isn't known to be. A folder
+                // source is never the archive (`file_sameness` tells kinds apart).
                 for source_path in &absolute_sources {
-                    if super::super::validation::may_be_same_file(source_path, &absolute_dest) {
-                        return Err(WriteOperationError::DestinationInsideSource {
-                            source: source_path.display().to_string(),
-                            destination: absolute_dest.display().to_string(),
-                        });
+                    match super::super::validation::file_sameness(source_path, &absolute_dest) {
+                        Some(Sameness::Same) => {
+                            return Err(WriteOperationError::DestinationInsideSource {
+                                source: source_path.display().to_string(),
+                                destination: absolute_dest.display().to_string(),
+                            });
+                        }
+                        Some(Sameness::Unknown) => {
+                            return Err(WriteOperationError::CantTellIfSameFile {
+                                path: absolute_dest.display().to_string(),
+                            });
+                        }
+                        Some(Sameness::Different) | None => {}
                     }
                 }
                 Ok(())
@@ -653,3 +672,7 @@ mod outage_tests;
 #[cfg(test)]
 #[path = "fresh_plan_walk_tests.rs"]
 mod walk_tests;
+
+#[cfg(test)]
+#[path = "fresh_plan_identity_tests.rs"]
+mod identity_tests;

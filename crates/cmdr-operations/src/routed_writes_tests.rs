@@ -64,8 +64,8 @@ async fn drive_with_routes(label: &str) -> (TestOperations, String, Arc<InMemory
 async fn row(drive: &InMemoryVolume, from: &str, to: &str) -> BulkRenameRow {
     BulkRenameRow {
         row_id: "1".to_string(),
-        source: PathBuf::from(from),
-        destination: PathBuf::from(to),
+        source: crate::testing::app_path_of(Path::new(from)),
+        destination: crate::testing::app_path_of(Path::new(to)),
         expected_fingerprint: crate::SourceFingerprint::capture_remote(drive, Path::new(from))
             .await
             .expect("a fingerprint"),
@@ -244,7 +244,7 @@ async fn a_numbered_create_inside_an_archive_or_dot_git_refuses() {
         let result = engine
             .create_numbered_file(
                 Some(volume_id.clone()),
-                Path::new(dir),
+                AppPath::from_normalized(dir).unwrap(),
                 "pasted",
                 "txt",
                 b"x",

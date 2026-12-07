@@ -49,7 +49,9 @@ use crate::types::{
     WriteCompleteEvent, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType,
     WriteProgressEvent, WriteSourceItemDoneEvent,
 };
-use crate::validation::{is_real_directory, path_exists_or_is_symlink, validate_file_sizes_for_filesystem};
+use crate::validation::{
+    is_real_directory, path_exists_or_is_symlink, refuse_if_cant_tell, validate_file_sizes_for_filesystem,
+};
 use cmdr_fs::staging::StagingTemp;
 
 /// Performs cross-filesystem move using atomic staging pattern.
@@ -99,6 +101,7 @@ pub(super) fn move_with_staging(
     };
 
     // Where the copy phase stages everything before Phase 3 renames it out.
+    // allowed-std-join: the local move's native paths
     let staging_dir = destination.join(format!("{}{}", cmdr_fs::staging::STAGING_DIR_PREFIX, operation_id));
     state.transfer_tree.install(
         scan_result.order_by_transfer_tree(sources, &TreeOrder::active(state.scope().host())),
@@ -413,8 +416,8 @@ pub(super) fn move_with_staging(
             // Where the copy staged it (`Landings::apart`).
             let staged_path = staged_at
                 .root_of(source)
-                .map_or_else(|| staging_dir.join(leaf), Path::to_path_buf);
-            let final_path = destination.join(leaf);
+                .map_or_else(|| staging_dir.join(leaf), Path::to_path_buf); // allowed-std-join: the local move's native paths
+            let final_path = destination.join(leaf); // allowed-std-join: the local move's native paths
 
             // Kept out of the copy on a Locked skip: nothing was staged to land.
             if locked.skips(source) {
@@ -449,7 +452,7 @@ pub(super) fn move_with_staging(
                 )?;
                 for staged_skip in &staged_skips {
                     if let Ok(rel) = staged_skip.strip_prefix(&staged_path) {
-                        skipped_source_paths.insert(source.join(rel));
+                        skipped_source_paths.insert(source.join(rel)); // allowed-std-join: the local move's native paths
                     }
                 }
                 discarded_staged.extend(staged_skips);
@@ -479,15 +482,15 @@ pub(super) fn move_with_staging(
                     &mut apply_to_all_resolution,
                 )? {
                     Some(resolved) => {
-                        // Cross-FS move: stage→final lands the file at its
-                        // final visible name. Register so the watcher
-                        // suppresses; no-ops outside ~/Downloads.
+                        // Phase 4 deletes the source, so an Overwrite onto what might BE it refuses.
+                        if resolved.path == final_path {
+                            refuse_if_cant_tell(source, &final_path)?;
+                        }
+                        // Lands at the final name; registered so the Downloads watcher suppresses it.
                         let landing = state.scope().host().announce(&resolved.path);
-                        // Reuse the same Rename / Overwrite / type-mismatch logic the
-                        // same-FS path uses, operating on the staged copy. The staged
-                        // item mirrors the source's type, so `staged_path` drives the
-                        // file-vs-dir decision correctly. The local `staging_move_tx`
-                        // is throwaway here (staging cleanup handles rollback).
+                        // The same-FS Rename / Overwrite / type-mismatch logic, on the staged
+                        // copy (which mirrors the source's type). Its tx is throwaway: staging
+                        // cleanup handles rollback.
                         let mut throwaway_tx = MoveTransaction::new();
                         // Phase 2 already journaled this item against the staging
                         // area, rebased onto the CONFLICT-FREE final path. This
@@ -568,7 +571,7 @@ pub(super) fn move_with_staging(
         // An apart folder (`Landings::apart`) stands in for the destination too.
         let under = apart_folders.iter().find(|f| p.starts_with(f)).unwrap_or(&staging_dir);
         match p.strip_prefix(under) {
-            Ok(rel) => destination.join(rel),
+            Ok(rel) => destination.join(rel), // allowed-std-join: the local move's native paths
             // Shouldn't happen (every staging dest is under staging_dir), but
             // fall back to the original path rather than dropping it.
             Err(_) => p.to_path_buf(),
@@ -581,7 +584,7 @@ pub(super) fn move_with_staging(
             }
             if let Some(landed) = landings.get(ancestor) {
                 return Some(match p.strip_prefix(ancestor) {
-                    Ok(rest) if !rest.as_os_str().is_empty() => landed.join(rest),
+                    Ok(rest) if !rest.as_os_str().is_empty() => landed.join(rest), // allowed-std-join: the local move's native paths
                     _ => landed.clone(),
                 });
             }
