@@ -345,27 +345,27 @@
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
   },
-  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this Mac.} windows {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this PC.} other {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this computer.}}",
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájl ebben az appban nyílik meg: {appName}. Ez az app azonban nincs ezen a Macen.} windows {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájl ebben az appban nyílik meg: {appName}. Ez az app azonban nincs ezen a gépen.} other {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájl ebben az appban nyílik meg: {appName}. Ez az app azonban nincs ezen a számítógépen.}}",
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "3e8c916"
   },
-  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Open with the default app",
+  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Megnyitás az alapértelmezett appban",
   "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
-    "sourceHash": "1273b1c"
+    "sourceHash": "d3d5d6e"
   },
-  "fileExplorer.open.ruleAppMissing.editRules": "Edit rules",
+  "fileExplorer.open.ruleAppMissing.editRules": "Szabályok szerkesztése",
   "@fileExplorer.open.ruleAppMissing.editRules": {
     "sourceHash": "ba91f61"
   },
-  "fileExplorer.open.ruleSet.message": "From now on, Cmdr opens .{extension} files with {appName}.",
+  "fileExplorer.open.ruleSet.message": "Mostantól a Cmdr minden .{extension} fájlt ebben az appban nyit meg: {appName}.",
   "@fileExplorer.open.ruleSet.message": {
     "sourceHash": "1eb5bbe"
   },
-  "fileExplorer.open.ruleSet.stopped": "Cmdr opens .{extension} files in their usual app again.",
+  "fileExplorer.open.ruleSet.stopped": "A Cmdr újra a szokásos appjában nyit meg minden .{extension} fájlt.",
   "@fileExplorer.open.ruleSet.stopped": {
     "sourceHash": "552fbfd"
   },
-  "fileExplorer.open.ruleSet.settings": "Settings",
+  "fileExplorer.open.ruleSet.settings": "Beállítások",
   "@fileExplorer.open.ruleSet.settings": {
     "sourceHash": "74a883a"
   },

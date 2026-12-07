@@ -1198,7 +1198,10 @@
     "accept": ["otevřít v", "otevřít pomocí", "v aplikaci"],
     "forms": "submenu (menu.context.openWith) → Otevřít v aplikaci; {app} (default) → {app} (výchozí)",
     "confidence": "high",
-    "sources": "macOS Finder MenuBar (Open With → Otevřít v aplikaci); Thunar and Dolphin (Otevřít v aplikaci); AppKit standard menu says Otevřít pomocí:"
+    "sources": "macOS Finder MenuBar (Open With → Otevřít v aplikaci); Thunar and Dolphin (Otevřít v aplikaci); AppKit standard menu says Otevřít pomocí:",
+    "exceptions": {
+      "settings.openRules.editor.noApp": "A sentence asking the user to pick the app, not the Open With command: „Vyberte aplikaci, ve které se tyto soubory otevřou“ splits the phrase around a relative clause, which reads naturally where „otevřít v aplikaci“ would not."
+    }
   },
   "operation": {
     "chosen": "operace",

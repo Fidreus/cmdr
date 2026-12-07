@@ -604,15 +604,15 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
-  "menu.context.openWithAlways": "Cmdr rule for .{ext} files",
+  "menu.context.openWithAlways": "Cmdr 的 .{ext} 文件规则",
   "@menu.context.openWithAlways": {
     "sourceHash": "afa3162"
   },
-  "menu.context.openWithAlwaysOther": "Other…",
+  "menu.context.openWithAlwaysOther": "其他…",
   "@menu.context.openWithAlwaysOther": {
     "sourceHash": "1e37529"
   },
-  "menu.context.openWithAlwaysStop": "Remove the rule",
+  "menu.context.openWithAlwaysStop": "移除规则",
   "@menu.context.openWithAlwaysStop": {
     "sourceHash": "f79d624"
   },

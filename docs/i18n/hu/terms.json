@@ -4823,5 +4823,29 @@
     "accept": ["fejlesztői mód"],
     "confidence": "high",
     "sources": "Microsoft terminology HUNGARIAN.tbx: developer mode → fejlesztői mód"
+  },
+  "open-with": {
+    "chosen": "Megnyitás ezzel",
+    "accept": ["megnyitás ezzel", "alapértelmezett appban", "nyílik meg", "nyissa meg", "nyit meg"],
+    "forms": "the submenu and the rule form's dropdown label → Megnyitás ezzel; Open with default app → Megnyitás az alapértelmezett appban; Always Open With (Finder) → Megnyitás mindig ezzel; in prose the app goes in a colon slot: ebben az appban nyílik meg: {appName}",
+    "avoid": [
+      {
+        "form": "Megnyitás a következővel",
+        "why": "AppKit's generic menu command; Finder's own Open With submenu, Nautilus, Thunar, and Double Commander all say Megnyitás ezzel, and the catalog's menu.context.openWith already does"
+      },
+      {
+        "form": "Társítás",
+        "why": "the Microsoft TBX's Windows menu name, which reads as file association, not opening"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder LocalizableMerged N152 Open With → Megnyitás ezzel, N161 Always Open With → Megnyitás mindig ezzel; gnome-nautilus and xfce-thunar Open With → Megnyitás ezzel; double-commander rsmnuopenwith → Megnyitás ezzel; catalog menu.context.openWith"
+  },
+  "open-rule": {
+    "chosen": "szabály",
+    "accept": ["szabály", "Cmdr-szabály"],
+    "forms": "the context submenu → Cmdr-szabály minden .{ext} fájlhoz (minden dodges the article before .{ext}); Add a rule… → Szabály hozzáadása…; Remove the rule → Szabály eltávolítása; Rule for {extensions} → Szabály: {extensions}",
+    "confidence": "high",
+    "sources": "Microsoft TBX rule (a condition-action pair) → szabály; catalog already says szabály for udev and NFS rules (12 hits)"
   }
 }

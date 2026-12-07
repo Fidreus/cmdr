@@ -2169,10 +2169,13 @@
   },
   "open-with": {
     "chosen": "Abrir com",
-    "accept": ["aplicativo padrão"],
+    "accept": ["aplicativo padrão", "abrem com", "abre com"],
     "forms": "Open with default app → Abrir no aplicativo padrão",
     "confidence": "confirmed",
-    "sources": "macOS Finder pt-BR (N152 Abrir Com)"
+    "sources": "macOS Finder pt-BR (N152 Abrir Com)",
+    "exceptions": {
+      "settings.openRules.editor.noApp": "“Choose the app these files open with” is prose, not the Open With command: “Escolha o app que vai abrir esses arquivos” reads naturally, and a dangling “com” would not."
+    }
   },
   "operation": {
     "chosen": "operação",
@@ -4293,5 +4296,12 @@
     "chosen": "modo do desenvolvedor",
     "confidence": "high",
     "sources": "Microsoft terminology PORTUGUESE (BRAZIL).tbx: developer mode → modo do desenvolvedor"
+  },
+  "open-rule": {
+    "chosen": "regra",
+    "accept": ["regras"],
+    "forms": "feminine (a regra, outra regra); menu title Regra do Cmdr para arquivos .{ext}; Remove the rule → Remover a regra; Add a rule… → Adicionar regra…",
+    "confidence": "high",
+    "sources": "Microsoft pt-BR TBX rule → regra (condition-action pair); the pt catalog's regras udev / regras de NFS"
   }
 }

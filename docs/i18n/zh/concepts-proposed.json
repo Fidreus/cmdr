@@ -1,0 +1,7 @@
+{
+  "open-rule": {
+    "en": "rule",
+    "match": ["rule", "rules"],
+    "sense": "One of Cmdr's own open-with rules: files with these extensions open in this app (Settings > Behavior, the Opening files card, and the Cmdr rule for .ext files submenu)."
+  }
+}

@@ -601,15 +601,15 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
-  "menu.context.openWithAlways": "Cmdr rule for .{ext} files",
+  "menu.context.openWithAlways": "Cmdr-regel för .{ext}-filer",
   "@menu.context.openWithAlways": {
     "sourceHash": "afa3162"
   },
-  "menu.context.openWithAlwaysOther": "Other…",
+  "menu.context.openWithAlwaysOther": "Annan…",
   "@menu.context.openWithAlwaysOther": {
     "sourceHash": "1e37529"
   },
-  "menu.context.openWithAlwaysStop": "Remove the rule",
+  "menu.context.openWithAlwaysStop": "Ta bort regeln",
   "@menu.context.openWithAlwaysStop": {
     "sourceHash": "f79d624"
   },

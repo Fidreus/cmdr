@@ -1,0 +1,8 @@
+{
+  "open-rule": {
+    "en": "rule",
+    "match": ["rule", "rules"],
+    "sense": "One of Cmdr's own \"open with\" rules: files with these extensions open in this app (Settings > Behavior, the \"Opening files\" card; the \"Cmdr rule for .{ext} files\" submenu).",
+    "note": "Proposed by the cs translator (PR 1764 wave). Other senses of \"rule\" (udev rules, NFS export rules) read the same word in most locales but aren't this concept."
+  }
+}

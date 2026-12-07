@@ -2339,7 +2339,7 @@
     "sources": "Finder's wording for an evicted file (per the online-only warning pass); not re-verified in the pile"
   },
   "open": {
-    "accept": ["öppen", "öppet"],
+    "accept": ["öppen", "öppet", "öppning"],
     "chosen": "öppna",
     "confidence": "high",
     "exceptions": {
@@ -4376,5 +4376,22 @@
     "chosen": "utvecklarläge",
     "confidence": "high",
     "sources": "Microsoft terminology SWEDISH.tbx: developer mode → utvecklarläge"
+  },
+  "open-with": {
+    "chosen": "Öppna med",
+    "accept": ["öppna med", "öppnar", "öppnas med", "öppna alltid med", "Öppna i standardappen", "standardappen"],
+    "forms": "the Open With label → Öppna med (ellipsis only where English has one: Öppna med…); Always Open With → Öppna alltid med; open with the default app → Öppna i standardappen (fileExplorer.archiveEnterMenu.open); prose → öppnar … med {app}",
+    "confidence": "confirmed",
+    "sources": "macOS AppKit MenuCommands Open With → Öppna med, Finder N152 / FR18 / N161 (Öppna alltid med); Microsoft SWEDISH.tbx Open with → Öppna med; Nautilus and Thunar Öppna med",
+    "exceptions": {
+      "settings.openRules.announce.saved": "prose: öppnas nu med splits the phrase with the adverb nu; the verb and preposition are the ruled ones"
+    }
+  },
+  "open-rule": {
+    "chosen": "regel",
+    "accept": ["regeln", "regler", "reglerna", "Cmdr-regel"],
+    "forms": "the submenu → Cmdr-regel för .{ext}-filer; Remove the rule → Ta bort regeln; Add a rule… → Lägg till regel…; Edit rules → Redigera regler",
+    "confidence": "high",
+    "sources": "Microsoft SWEDISH.tbx rule (condition-action pair) → regel; git.po ignoreringsregler"
   }
 }

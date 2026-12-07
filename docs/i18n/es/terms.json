@@ -4502,5 +4502,19 @@
     "chosen": "modo para desarrolladores",
     "confidence": "high",
     "sources": "Microsoft terminology SPANISH.tbx: developer mode → modo para desarrolladores (all regions incl. ESP and 419)"
+  },
+  "open-with": {
+    "chosen": "Abrir con",
+    "accept": ["abrir con", "abre con", "abren con", "se abre con", "se abren con", "app por omisión", "abr"],
+    "forms": "the Open With label and submenu → Abrir con (no ellipsis unless English has one: Abrir con…); Finder's Always Open With → Abrir siempre con esta aplicación; Open with default app → Abrir con la app por omisión; prose → abrir X con {app} (con, never en, for the rule's app)",
+    "confidence": "high",
+    "sources": "macOS Finder N152 Open With → Abrir con, FR18 Open With… → Abrir con…, AppKit MenuCommands Open With → Abrir con; Microsoft TBX Open with → Abrir con (ESP); Nautilus Open With %s → Abrir con %s; Thunar Open With → Abrir con"
+  },
+  "open-rule": {
+    "chosen": "regla",
+    "accept": ["reglas"],
+    "forms": "feminine: la regla, otra regla, tus reglas; a new one → Añadir regla…, Nueva regla; the submenu title → Regla de Cmdr para archivos .{ext}; the rule's extensions → Regla para {extensions}",
+    "confidence": "high",
+    "sources": "Microsoft TBX rule (condition-action pair) → regla (ESP); Double Commander More rules → Más reglas; Total Commander 6159 &Reglas (no macOS hit in the pile)"
   }
 }

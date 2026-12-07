@@ -259,6 +259,34 @@
   "@settings.finderExtension.description": {
     "sourceHash": "3e663dc"
   },
+  "settings.openRules.intro": "{platform, select, macos {Elige qué app abre algunos tipos de archivo cuando presionas Intro o haces doble clic en ellos. Tus reglas tienen prioridad sobre la app que elige macOS.} windows {Elige qué app abre algunos tipos de archivo cuando presionas Intro o haces doble clic en ellos. Tus reglas tienen prioridad sobre la app que elige Windows.} other {Elige qué app abre algunos tipos de archivo cuando presionas Intro o haces doble clic en ellos. Tus reglas tienen prioridad sobre la app que elige tu sistema.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "91331bb"
+  },
+  "settings.openRules.add": "Agregar regla…",
+  "@settings.openRules.add": {
+    "sourceHash": "4ac71a6"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr no pudo guardar esta regla. Inténtalo de nuevo en un momento.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "c9d787f"
+  },
+  "settings.openRules.refusal.listChanged": "Las reglas cambiaron mientras editabas. Revisa la lista y vuelve a guardar.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "de7ed1a"
+  },
+  "settings.openRules.announce.saved": "Se guardó. Los archivos que terminan en {extensions} ahora se abren con {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "940ef60"
+  },
+  "settings.openRules.announce.removed": "Se quitó la regla para {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "d8b7949"
+  },
+  "settings.behavior.openRules.keywords": "abrir con, abrir siempre con, app predeterminada, aplicación predeterminada, aplicación, programa, tipo de archivo, asociación de archivos, extensión, reglas",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "611cf26"
+  },
   "settings.revealHandler.description": "Cuando otra app ejecuta “Mostrar en el Finder”, Cmdr abre esa carpeta con el archivo bajo el cursor. Para todo lo demás, el Finder sigue siendo tu administrador de archivos predeterminado.",
   "@settings.revealHandler.description": {
     "sourceHash": "d46bf80"

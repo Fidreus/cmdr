@@ -606,15 +606,15 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
-  "menu.context.openWithAlways": "Cmdr rule for .{ext} files",
+  "menu.context.openWithAlways": "Regra do Cmdr para arquivos .{ext}",
   "@menu.context.openWithAlways": {
     "sourceHash": "afa3162"
   },
-  "menu.context.openWithAlwaysOther": "Other…",
+  "menu.context.openWithAlwaysOther": "Outro…",
   "@menu.context.openWithAlwaysOther": {
     "sourceHash": "1e37529"
   },
-  "menu.context.openWithAlwaysStop": "Remove the rule",
+  "menu.context.openWithAlwaysStop": "Remover a regra",
   "@menu.context.openWithAlwaysStop": {
     "sourceHash": "f79d624"
   },

@@ -4638,5 +4638,26 @@
     "chosen": "ontwikkelaarsmodus",
     "confidence": "high",
     "sources": "Microsoft terminology DUTCH.tbx: developer mode → ontwikkelaarsmodus"
+  },
+  "open-with": {
+    "chosen": "Open met",
+    "accept": ["openen met", "opent", "opengaan", "gaan nu open met", "open met"],
+    "forms": "menu item and Settings field label Open met (Finder N152, AppKit MenuCommands); Open with default app → Open met standaardapp; in prose the verb agrees: … gaan open met {app}, Kies met welke app … opengaan",
+    "avoid": [
+      {
+        "form": "Openen met",
+        "why": "Microsoft, GNOME, and Thunar use the infinitive; macOS Finder and AppKit say Open met"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder LocalizableMerged N152, FR18; AppKit MenuCommands (Open With → Open met); Double Commander ulng.rsmnuopenwith"
+  },
+  "open-rule": {
+    "chosen": "regel",
+    "accept": ["regels", "Cmdr-regel"],
+    "forms": "de regel, pl. regels; submenu Cmdr-regel voor .{ext}-bestanden; Remove the rule → Verwijder de regel; Add a rule… → Voeg regel toe…; New rule → Nieuwe regel",
+    "confidence": "high",
+    "sources": "Microsoft terminology (rule, condition-action pair → regel); Double Commander (More rules → Meer regels); catalog precedent udev-regels, NFS-regels",
+    "note": "regel also means a line of text in this catalog (viewer, logregels); the open-rules strings always sit in the Opening files card or name Cmdr's rule, so context disambiguates."
   }
 }

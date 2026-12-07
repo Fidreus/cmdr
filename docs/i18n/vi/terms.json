@@ -4189,5 +4189,32 @@
     "chosen": "chế độ nhà phát triển",
     "confidence": "high",
     "sources": "Microsoft terminology VIETNAMESE.tbx: developer mode → chế độ nhà phát triển"
+  },
+  "open-rule": {
+    "chosen": "quy tắc",
+    "confidence": "high",
+    "sources": "Microsoft terminology (rule → quy tắc); Total Commander vi (Quy tắc, Thêm quy tắc); catalog (mtp udev rules, errors NFS rules already quy tắc)",
+    "avoid": [
+      {
+        "form": "luật",
+        "why": "reads as law; only git.po uses it, and the catalog ships quy tắc"
+      }
+    ],
+    "note": "Forms: Add a rule… → Thêm quy tắc…; Edit rules → Sửa quy tắc; Remove the rule → Gỡ bỏ quy tắc; the submenu title → Quy tắc của Cmdr cho tệp .{ext}."
+  },
+  "open-with": {
+    "chosen": "mở bằng",
+    "confidence": "confirmed",
+    "sources": "macOS Finder/AppKit (Open With → Mở bằng, Always Open With → Luôn mở bằng); Microsoft terminology (Open with → Mở bằng); GNOME Nautilus (Mở bằng)",
+    "avoid": [
+      {
+        "form": "mở với",
+        "why": "Thunar's calque; macOS, Microsoft, and GNOME all say mở bằng"
+      }
+    ],
+    "note": "Forms: the label/submenu → Mở bằng; Open with default app → Mở bằng ứng dụng mặc định; open X with an app → mở X bằng {app}.",
+    "exceptions": {
+      "settings.openRules.editor.noApp": "\"open with\" here is a relative clause (the app these files open with); vi says it with để mở (Hãy chọn ứng dụng để mở các tệp này), since a stranded bằng reads broken"
+    }
   }
 }
