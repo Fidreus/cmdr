@@ -592,14 +592,13 @@ mod scope_proptests {
 mod index_relative {
     use super::super::to_index_relative;
 
-    /// A mounted volume: its result rows carry its root, so they never read `/…`.
     fn relative(path: &str, root: Option<&str>) -> Option<String> {
-        to_index_relative(path, root, false)
+        to_index_relative(path, root)
     }
 
-    /// The Windows boot volume: rooted at `C:/`, its result rows reading `/…`.
+    /// The Windows boot volume: rooted at `C:/`.
     fn on_boot_volume(path: &str) -> Option<String> {
-        to_index_relative(path, Some("C:/"), true)
+        to_index_relative(path, Some("C:/"))
     }
 
     #[test]
@@ -661,7 +660,7 @@ mod index_relative {
     /// is unresolved rather than mis-rooted.
     #[test]
     fn a_native_drive_root_is_no_root() {
-        assert_eq!(to_index_relative("C:/Users", Some("C:\\"), true), None);
+        assert_eq!(to_index_relative("C:/Users", Some("C:\\")), None);
     }
 
     #[test]
@@ -685,15 +684,12 @@ mod index_relative {
         assert_eq!(relative("/DCIM", device), None, "a scheme root is no drive");
     }
 
-    /// A volume-relative `/…` scope on the boot volume is index-relative already: it's
-    /// how its own rows read, and what a whole-drive search lists. On any other drive
-    /// or share it names nothing there: `/Users/x` never looks up `D:/Users/x`.
+    /// A POSIX-shaped `/…` scope names nothing on a drive or a share: every volume's
+    /// rows carry their root (`C:/Users/…`, #1452), so `/Users/x` never looks up
+    /// `C:/Users/x` or `D:/Users/x`.
     #[test]
-    fn a_volume_relative_scope_passes_through_on_the_boot_volume_only() {
-        assert_eq!(
-            on_boot_volume("/Users/test_user_1/src").as_deref(),
-            Some("/Users/test_user_1/src")
-        );
+    fn a_volume_relative_scope_names_nothing_on_a_drive_or_a_share() {
+        assert_eq!(on_boot_volume("/Users/test_user_1/src"), None);
         assert_eq!(relative("/Users/x", Some("D:/")), None);
         assert_eq!(relative("/Users/x", Some("//testnas.local/share")), None);
     }
