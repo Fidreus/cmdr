@@ -4812,5 +4812,19 @@
     "chosen": "Entwicklermodus",
     "confidence": "high",
     "sources": "Microsoft terminology GERMAN.tbx: developer mode → Entwicklermodus; learn.microsoft.com/de-de Einstellungen für Entwickler"
+  },
+  "open-with": {
+    "chosen": "Öffnen mit",
+    "accept": ["öffnen mit", "Mit Standard-App öffnen", "Standard-App", "öffnet", "öffnen"],
+    "forms": "the Open With label → Öffnen mit (no ellipsis unless English has one: Öffnen mit …); Always Open With → Immer öffnen mit; open with the default app → Mit Standard-App öffnen; prose → mit {app} öffnen, never in {app}",
+    "confidence": "confirmed",
+    "sources": "macOS AppKit MenuCommands „Open With“ → „Öffnen mit“, Finder N152/N161 (Immer öffnen mit); Microsoft TBX Open with → Öffnen mit; Nautilus, Thunar, Double Commander Öffnen mit"
+  },
+  "open-rule": {
+    "chosen": "Regel",
+    "accept": ["Regeln", "Cmdr-Regel"],
+    "forms": "the submenu → Cmdr-Regel für .{ext}-Dateien; Remove the rule → Regel entfernen; Add a rule … → Regel hinzufügen …",
+    "confidence": "high",
+    "sources": "Microsoft TBX rule (condition-action pair) → Regel; catalog mtp.permissionDialog udev-Regeln"
   }
 }

@@ -75,7 +75,7 @@
   "@stateRecovery.syncLastSettings.title": {
     "sourceHash": "c0b0f2c"
   },
-  "stateRecovery.openWithRules.title": "Cmdr couldn’t read your rules for which app opens which files, so the list starts empty",
+  "stateRecovery.openWithRules.title": "Cmdr konnte deine Regeln dafür, welche App welche Dateien öffnet, nicht lesen, deshalb startet die Liste leer",
   "@stateRecovery.openWithRules.title": {
     "sourceHash": "f2a9855"
   },
