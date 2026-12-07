@@ -226,8 +226,8 @@ funnel, and threaded to the completion handler (`lifecycle/scan_completion.rs` f
 oldest first, as a comma list, appended by `../lifecycle/scan_completion/stamps.rs::stamp_a_completed_walk` (a
 read-modify-write, safe under the volume's one whole-volume claim). `IndexStore::read_walk_history` falls back to the
 single `scan_duration_ms_<kind>` a DB from before the history kept. Its one reader is the replay's pace check, which
-takes the median (`../watch/DETAILS.md` § "Replay pace"); one remembered walk would let a single cold-cache run decide.
-Pinned by `store::tests::meta_and_calibration::the_walk_history_*`.
+takes the mean of whatever it holds, from one walk up (`../watch/DETAILS.md` § "Replay pace"). Pinned by
+`store::tests::meta_and_calibration::the_walk_history_*`.
 
 ### The steps after the walk, for the overall "~X left"
 

@@ -470,10 +470,11 @@ and dropped (§ "Replay cost, not event count"), because on a fast drive replayi
 - **The ingestion backlog counts by construction.** Events delivered but not processed sit AHEAD of the processed id, so
   they're already in "remaining"; adding the queue depth again would double-count it. The decision line logs the depth
   anyway.
-- **The walk estimate is the MEDIAN of the volume's last 10 completed rescans in place** (`walk_history_ms_change_check`
+- **The walk estimate is the MEAN of the volume's last 1–10 completed rescans in place** (`walk_history_ms_change_check`
   in `meta`, appended by `stamps::stamp_a_completed_walk`, seeded from the single `scan_duration_ms_change_check` a DB
-  already had). The median, so one cold-cache walk doesn't drag it (this drive's history spans 238–622 s). Under 3
-  samples there's no plan, and the budget alone bounds the replay.
+  already had). One walk on record is enough (David's call, 2026-12-07): even one beats the bare budget's guess, and the
+  1.25× headroom covers a walk slower than its history. With none, there's no plan and the budget alone bounds the
+  replay.
 - **Sunk time doesn't count**: the remaining replay is compared against the WHOLE walk, since switching throws away
   nothing the walk would reuse.
 - **Re-judged every 15 s, with hysteresis**: an early journal can be denser than the rest, so one losing check only
