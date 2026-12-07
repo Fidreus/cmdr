@@ -213,11 +213,11 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "Den här mappen har fått nytt innehåll, så Cmdr behöll den.",
+  "operationLog.skipReason.dirNotEmpty": "Den här mappen innehåller fortfarande objekt, så Cmdr behöll den.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
   },
-  "operationLog.skipReason.targetChanged": "This changed since the synchronization was reviewed, so Cmdr left it alone.",
+  "operationLog.skipReason.targetChanged": "Det här har ändrats sedan synkroniseringen granskades, så Cmdr lät det vara.",
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },
