@@ -153,3 +153,117 @@ fn subscription_drop_unregisters_path() {
     drop(sub);
     assert_eq!(VIEWER_WATCHER_MANAGER.watch_count(), before);
 }
+
+/// Idle debouncers cost no wake-ups (#1345). `notify-debouncer-full` 0.7.0 slept one tick
+/// (a quarter of the window) in a loop forever, so every idle debounced watch (this tail
+/// mode, a pane listing off macOS, Downloads, `.git`) woke 20 times a second; the vendored
+/// copy (`vendor/notify-debouncer-full/CMDR-PATCH.md`) waits with no timeout while nothing
+/// is pending. Counted as the whole process's context switches over an idle second with
+/// eight watches armed: unpatched, the debouncers alone make ~160. The tail of the cell
+/// proves an idle debouncer still wakes for an event.
+#[test]
+fn idle_debounced_watches_do_not_wake_and_still_deliver() {
+    use notify_debouncer_full::notify::{RecommendedWatcher, RecursiveMode};
+    use notify_debouncer_full::{DebounceEventResult, NoCache, new_debouncer_opt};
+
+    const WATCHES: u64 = 8;
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    let debouncers: Vec<_> = (0..WATCHES)
+        .map(|i| {
+            let dir = tmp.path().join(format!("w{i}"));
+            fs::create_dir(&dir).expect("mkdir");
+            let tx = tx.clone();
+            let mut debouncer = new_debouncer_opt::<_, RecommendedWatcher, NoCache>(
+                Duration::from_millis(200),
+                None,
+                move |result: DebounceEventResult| {
+                    if result.is_ok() {
+                        let _ = tx.send(());
+                    }
+                },
+                NoCache,
+                notify_debouncer_full::notify::Config::default(),
+            )
+            .expect("debouncer");
+            debouncer.watch(&dir, RecursiveMode::NonRecursive).expect("watch");
+            (dir, debouncer)
+        })
+        .collect();
+    // Let arming settle (FSEvents' stream start, inotify's setup).
+    // allowed-test-sleep: an idle stretch IS the subject; nothing signals "settled".
+    std::thread::sleep(Duration::from_millis(500));
+
+    // No context-switch counter on this OS (Windows has no reader yet): nothing to measure.
+    let Some(start) = cmdr_fs::process_cpu::CpuSnapshot::take().and_then(|s| s.counters) else {
+        return;
+    };
+    // allowed-test-sleep: the idle window being measured.
+    std::thread::sleep(Duration::from_secs(1));
+    let end = cmdr_fs::process_cpu::CpuSnapshot::take()
+        .and_then(|s| s.counters)
+        .expect("the second reading");
+    // macOS counts in 32 bits, so diff modulo 2^32.
+    let switches = end.context_switches.wrapping_sub(start.context_switches) & 0xffff_ffff;
+    // Generous: the sleeping test thread and the OS backends' own threads add a few.
+    assert!(
+        switches < 40,
+        "eight idle watches made {switches} context switches in 1 s; ticking debouncers make ~{}",
+        WATCHES * 20
+    );
+
+    fs::write(debouncers[0].0.join("new.txt"), b"x").expect("write");
+    rx.recv_timeout(EVENT_WAIT)
+        .expect("an idle debouncer still delivers an event");
+}
+
+/// A debouncer whose thread sleeps until an event (#1345) still stops at once: the
+/// stop wakes the idle thread, so `stop()` (which joins it) returns, and so does a
+/// plain drop, idle or with an event still waiting. A thread that slept through
+/// its stop would hang every pane navigation, viewer close, and quit.
+#[test]
+fn an_idle_debouncer_stops_and_drops_at_once() {
+    use notify_debouncer_full::notify::{RecommendedWatcher, RecursiveMode};
+    use notify_debouncer_full::{DebounceEventResult, NoCache, new_debouncer_opt};
+
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let arm = || {
+        let mut debouncer = new_debouncer_opt::<_, RecommendedWatcher, NoCache>(
+            Duration::from_millis(200),
+            None,
+            |_: DebounceEventResult| {},
+            NoCache,
+            notify_debouncer_full::notify::Config::default(),
+        )
+        .expect("debouncer");
+        debouncer.watch(tmp.path(), RecursiveMode::NonRecursive).expect("watch");
+        debouncer
+    };
+    let within = |what: &str, act: Box<dyn FnOnce() + Send>| {
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            act();
+            let _ = done.send(());
+        });
+        finished
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap_or_else(|_| panic!("{what} didn't return within 1 s"));
+    };
+
+    let idle = arm();
+    // allowed-test-sleep: the thread must have parked on its idle wait first.
+    std::thread::sleep(Duration::from_millis(100));
+    within("stopping an idle debouncer", Box::new(move || idle.stop()));
+
+    let idle = arm();
+    // allowed-test-sleep: as above.
+    std::thread::sleep(Duration::from_millis(100));
+    within("dropping an idle debouncer", Box::new(move || drop(idle)));
+
+    let busy = arm();
+    fs::write(tmp.path().join("pending.txt"), b"x").expect("write");
+    within(
+        "stopping a debouncer with an event waiting",
+        Box::new(move || busy.stop()),
+    );
+}

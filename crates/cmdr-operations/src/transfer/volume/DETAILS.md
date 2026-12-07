@@ -134,8 +134,9 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   root-anchoring its `O_EXCL` reservation needs) walks `unique_name::AppNameCandidates` (the shared ` (N)` sequence over
   an app path's own split and join, so a POSIX server's `a\b.txt` numbers as `a\b (1).txt` beside it on Windows too,
   #1470) and owns only HOW a pick is held on a volume; `conflict.rs` decides POLICY and asks it for a name. The resolver
-  takes and answers app paths (`ResolvedConflict::write_path`); the op's `ClaimedNames` ledger and a local placeholder
-  key by the `std::path` spelling, since a reservation only lands on a local disk. Its tests are `naming_tests.rs`.
+  takes and answers app paths (`ResolvedConflict::write_path`), and the op's `ClaimedNames` ledger keys the pick and its
+  placeholder by that app path (`claim_on_volume`, `hold_placeholder`, `release_placeholder`). Its tests are
+  `naming_tests.rs`.
 - **Duplicating in place is pinned once, for both engines**, in `self_collision_tests.rs` (declared from `mod.rs`, so
   `super::` is `volume`): it drives the real `copy_volumes_with_progress` and `move_within_same_volume_with_progress`
   over one `InMemoryVolume` used as BOTH sides, and pins the folding cases at the `resolve_volume_conflict` seam,
@@ -608,11 +609,16 @@ folder, and app-path `Eq` keeps them apart on purpose (`crates/cmdr-fs/DETAILS.m
 on"). So "inside the source?" is never an app-path question: the local guard compares native `canonicalize` results on
 both sides (`to_native`, then `canonicalize`; ❌ never one canonical native path against an app path). `canonicalize`
 folds `subst`, junctions, symlinks, and 8.3 into the drive path, but leaves a loopback or mapped share as
-`\\?\UNC\localhost\D$\x` (verified on Windows 10 22H2, the builder, by hand, 2026-11-18), so copying `D:/x` into
-`//localhost/D$/x/sub` passes the guard and recurses until the disk fills. The fix is `file_identity` (volume serial
-plus 128-bit file id, an ancestor walk by identity); until then a move asks `same_device` (copy then delete when it
+`\\?\UNC\localhost\D$\x` (verified on Windows 10 22H2, the builder, by hand, 2026-11-18), so the prefix check alone let
+`D:/x` copy into `//localhost/D$/x/sub` and recurse until the disk filled (#1639). So on Windows the guard also walks
+the canonical destination's ancestors by file identity (`validation.rs::source_at_or_above_by_identity`: volume serial
+plus 128-bit file id, links followed, which a share shows as the disk under it) and refuses when one IS a source folder.
+A level not there yet, or an id the filesystem won't give (zero), is skipped, since the prefix check already spoke for
+it; a level that exists but won't open fails closed like `canonicalize`. POSIX keeps the prefix check alone:
+`canonicalize` folds every alias there. Pinned by `validation_identity_tests.rs` (its `windows` cells go through
+`\\localhost\<drive>$`, skipping without an administrator token). A move asks `same_device` (copy then delete when it
 can't tell), and a selection deduped by app path keeps two aliases as two items, whose second op meets an already-gone
-source, never a different file. Open: [#1639](https://github.com/getcmdr/cmdr/issues/1639).
+source, never a different file.
 
 **Self-collision: a source that would land on ITSELF duplicates, and never prompts.** The rule, why it isn't a conflict,
 and why no policy answer is acceptable for it: `../DETAILS.md` § "Self-collision (duplicating in place)". What's
@@ -1012,13 +1018,18 @@ refusal is the typed `VolumeError::InvalidName`, which fails that item the way a
   spellings, the app one for every volume call), `server_side_copy`, the staged write (`staged_paths.rs::Temp::mint`
   names the temp by the app path's split), `CreatedPaths` and the drivers' op-wide ledgers (`WrittenFile<AppPathBuf>`),
   their rollback, the move sweep's `SourceLedger` and skipped set (keyed by app path: a Windows `PathBuf` key compares
-  `a\b` equal to `a/b`), and the journal rows (`journal_split.rs::journal_split_app`, `LandedReadBack`). So it lands
-  whole on a remote destination, and a local NTFS one refuses it by its rules, per item
-  (`name_rules::DestinationNames`). Pinned by `refused_class_tests.rs`' `run_remote_names_case` (both ways, every
-  driver) and `listed_row_tests.rs`' `a_backslash_name_copies_and_moves_as_one_name`, on every host (`InMemoryVolume`
-  keys its store by app path, so Windows holds `a\b.txt` beside `a/b.txt`). A drive or UNC folder takes no name holding
-  `\` (the typed join refuses it), so the walk refuses such a child per item BEFORE `where_it_lands`, ❌ never as the
-  level's failure, which would blame and, on a Skip, drop the whole folder.
+  `a\b` equal to `a/b`), the same-volume engine (`move_same.rs` and `rename_merge.rs` hold every item and child as an
+  app path, its hints, aside, and overwrite sets keyed by one; only the progress tree, the index's search leaves, and
+  the host's announce still take a `std::path` spelling, crossed once per item), the op's `ClaimedNames` picks, and the
+  journal rows (`journal_split.rs::journal_split_app`, `LandedReadBack`, `journal::record_volume_leaf_app` for a
+  same-volume move's, a volume rename's, and a create's row, #1381, pinned by
+  `journal_row_shape_tests.rs::a_same_volume_move_journals_a_backslash_name_as_one_name`). So it lands whole on a remote
+  destination, and a local NTFS one refuses it by its rules, per item (`name_rules::DestinationNames`). Pinned by
+  `refused_class_tests.rs`' `run_remote_names_case` (both ways, every driver) and `listed_row_tests.rs`'
+  `a_backslash_name_copies_and_moves_as_one_name`, on every host (`InMemoryVolume` keys its store by app path, so
+  Windows holds `a\b.txt` beside `a/b.txt`). A drive or UNC folder takes no name holding `\` (the typed join refuses
+  it), so the walk refuses such a child per item BEFORE `where_it_lands`, ❌ never as the level's failure, which would
+  blame and, on a Skip, drop the whole folder.
 - **A TOP-LEVEL source's name is the app path's own last name** (#1457): the drivers take their sources and destination
   as app paths, and `listed_name.rs::top_level` (its chosen name, else `own_name`, joined by `ListedFolder`) is where
   every volume driver's top-level destination comes from: the serial driver's loop (`transfer_driver/async_driver.rs`,
@@ -2483,7 +2494,11 @@ nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land_li
   merge, so "can this destination hold it?" has to be settled before the resolver runs. `can_hold_links` is the
   backend's word, and the filesystem under it has the last one (exFAT on a local volume), so the first link that turns
   up makes one on a tracked temp and removes it. One write and one delete per operation, none if no link appears. A
-  refusal after a good proof (a target the protocol can't carry) is `NoContent`: a counted skip.
+  refusal after a good proof (a target the protocol can't carry) is `NoContent`: a counted skip. A proof Windows refuses
+  for want of the privilege (`PermissionDenied` carrying `ERROR_PRIVILEGE_NOT_HELD`,
+  `error_classification::volume_link_needs_privilege`) still counts as holding links: the drive does, so each link then
+  fails as `LinksNeedDeveloperMode`, which says what to turn on, ❌ never a silent copy of what it points at (#1376;
+  `link_carry_windows_tests.rs`).
 - **A carried link has no bytes**: a selected one is left out of the scan (walking what it points at would count, and
   reserve room for, a tree this copy never writes) and counted as one file; a nested one credits what the scan counted.
   `LocalPosixVolume`'s scan now counts a nested link as one entry, as the shared `scan_walk` and the preview always did.

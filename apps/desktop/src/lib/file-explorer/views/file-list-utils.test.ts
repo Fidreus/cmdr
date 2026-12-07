@@ -49,7 +49,7 @@ vi.mock('../git/commit-count-fill', () => ({ requestPendingCommitCounts: vi.fn()
 import { getFileRange, getDirStatsBatch, enrichPackages, enrichTags } from '#lib/tauri-commands/index.js'
 import { withCapabilities } from '#lib/platform/test-platform.js'
 import { requestPendingCommitCounts } from '../git/commit-count-fill'
-import { prefetchIcons } from '#lib/icon-cache.js'
+import { prefetchIcons, prefetchCustomFolderIcons } from '#lib/icon-cache.js'
 
 describe('getSyncIconPath', () => {
   it('returns undefined for undefined status', () => {
@@ -114,6 +114,7 @@ describe('createParentEntry', () => {
       recursiveFileCount: 3,
       recursiveDirCount: 1,
       recursiveHasSymlinks: false,
+      shownSize: { logical: 1024, physical: 2048, smart: 1024, onDiskDiffers: false },
     })
     expect(entry.recursiveSize).toBe(1024)
     expect(entry.recursivePhysicalSize).toBe(2048)
@@ -488,6 +489,20 @@ describe('refetchIconsForEntries', () => {
     refetchIconsForEntries(entries)
     expect(prefetchIcons).toHaveBeenCalledWith(['txt', 'rs'], true)
   })
+
+  // A flush (app color, accent, theme) drops the `path:` keys custom-icon folders draw from,
+  // and those folders keep the `dir` iconId, so the iconIds alone never bring them back:
+  // under Cmdr gold they turned into plain gold folders until the next navigation (#1479).
+  it('re-detects custom folder icons for the real folders among the entries', () => {
+    const base = { permissions: 0o755, owner: 'user', group: 'group', iconId: 'dir' }
+    const entries: FileEntry[] = [
+      { ...base, name: 'Links', path: '/home/Links', isDirectory: true, isSymlink: false },
+      { ...base, name: 'link', path: '/home/link', isDirectory: true, isSymlink: true, iconId: 'symlink-dir' },
+      { ...base, name: 'a.txt', path: '/home/a.txt', isDirectory: false, isSymlink: false, iconId: 'ext:txt' },
+    ]
+    refetchIconsForEntries(entries)
+    expect(prefetchCustomFolderIcons).toHaveBeenCalledWith(['/home/Links'], true)
+  })
 })
 
 describe('updateIndexSizesInPlace', () => {
@@ -543,6 +558,7 @@ describe('updateIndexSizesInPlace', () => {
         recursiveFileCount: 5,
         recursiveDirCount: 2,
         recursiveHasSymlinks: false,
+        shownSize: { logical: 1024, physical: 2048, smart: 1024, onDiskDiffers: false },
       },
     ])
 
@@ -618,6 +634,7 @@ describe('updateIndexSizesInPlace', () => {
         recursiveFileCount: 1,
         recursiveDirCount: 0,
         recursiveHasSymlinks: false,
+        shownSize: { logical: 100, physical: 200, smart: 100, onDiskDiffers: false },
       },
       {
         path: '/dir',
@@ -626,6 +643,7 @@ describe('updateIndexSizesInPlace', () => {
         recursiveFileCount: 42,
         recursiveDirCount: 3,
         recursiveHasSymlinks: false,
+        shownSize: { logical: 5000, physical: 6000, smart: 5000, onDiskDiffers: false },
       },
     ])
 
@@ -646,6 +664,7 @@ describe('updateIndexSizesInPlace', () => {
         recursiveFileCount: 7,
         recursiveDirCount: 1,
         recursiveHasSymlinks: false,
+        shownSize: { logical: 999, physical: 1000, smart: 999, onDiskDiffers: false },
       },
     ])
 
@@ -784,6 +803,7 @@ describe('applyFolderSizes', () => {
       recursiveFileCount: 3,
       recursiveDirCount: 1,
       recursiveHasSymlinks: false,
+      shownSize: { logical: recursiveSize, physical: recursiveSize, smart: recursiveSize, onDiskDiffers: false },
       recursiveSizePending,
       recursiveSizeComplete: true,
       recursiveSizeStale: false,

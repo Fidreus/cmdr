@@ -417,10 +417,13 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   branches of the volume namer) consults it and records its own pick in one step, so two sources of one ` (N)` family
   duplicated together (`photo.jpg` and `photo (1).jpg`, which continues its series at exactly the name the first one
   took) can't both arrive at `photo (2).jpg` and turn two requested copies into one. It lives on
-  `state::WriteOperationState`, so the ledger's lifetime is the operation's and both engines read the same one;
-  interior-mutable because the volume engine's concurrent driver resolves several top-level sources at once. It also
-  holds which of those picks left a zero-byte `O_EXCL` placeholder on disk and no write has filled yet, for the volume
-  engine's post-loop to take back (`src/transfer/DETAILS.md`, the volume-side Rename reservation).
+  `state::WriteOperationState`, so the ledger's lifetime is the operation's; interior-mutable because the volume
+  engine's concurrent driver resolves several top-level sources at once. Two key spaces: the local engine claims native
+  paths (`claim`), the volume engine app paths by their text (`claim_on_volume`), ❌ never a volume pick keyed by its
+  `std::path` spelling, whose `Hash`/`Eq` read Windows separators (a POSIX server's `a\b (1).txt` and `a/b (1).txt` were
+  one key there, so one claim or placeholder release shadowed the other). It also holds which of those picks left a
+  zero-byte `O_EXCL` placeholder on disk and no write has filled yet, for the volume engine's post-loop to take back
+  (`src/transfer/DETAILS.md`, the volume-side Rename reservation).
 - **`create.rs` co-locates the instant listing update** (`should_emit_synthetic_diff` / `patch_listings_after_create`,
   both `pub(super)`) that lands a brand-new entry in the pane on local-FS-backed volumes, through the local backend's
   mutation patch (`MutationEvent::Created`, so the composer's index apply and badge invalidation run too).
@@ -3165,7 +3168,7 @@ module, which links it. The boundary is enforced: `operations-local-disk-boundar
 `#[cfg(test)]` modules are exempt), and any listed tree whose `mod` line lacks the browser gate. A new host-disk
 question goes into `local_disk/`, each with its browser answer. One whose answer differs per OS goes behind
 `local_disk/platform/` (`docs/guides/platform-seams.md`): an arm per OS plus `wasm.rs`, POSIX code macOS and Linux share
-in `unix.rs`, and a `const _` pin per function in its `mod.rs` (modes, `symlink`, the write probe, free space, lock
+in `unix.rs`, and a `const _` pin per function in its `mod.rs` (modes, `copy_link`, the write probe, free space, lock
 flags, the folder volume; BSD flags and xattrs are macOS-only extras). Desktop-or-browser splits (the rename, the mount
 table, the home folder) stay in `local_disk/mod.rs`.
 

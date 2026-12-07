@@ -56,12 +56,11 @@
         getVirtualizationBufferRows,
         buildDirSizeTooltip,
         buildFileSizeTooltip,
-        getDisplaySize,
+        shownSize,
         getDirSizeDisplayState,
         isDirSizeUpdating,
         LOWER_BOUND_GLYPH,
         showsPausedSizeWarning,
-        hasSizeMismatch,
         extCellText,
         wordResticSnapshot,
         rowDescription,
@@ -965,11 +964,9 @@
                     {@const imageIndexBadge = file.isDirectory
                         ? getFolderCoverageBadge(folderCoverageMap[file.path], tString)
                         : getImageIndexBadge(indexStatusMap[file.path])}
-                    {@const dirDisplaySize = file.isDirectory
-                        ? getDisplaySize(file.recursiveSize, file.recursivePhysicalSize, sizeDisplayMode)
-                        : undefined}
+                    {@const dirDisplaySize = file.isDirectory ? shownSize(file.shownSize, sizeDisplayMode) : undefined}
                     {@const fileDisplaySize = !file.isDirectory
-                        ? getDisplaySize(file.size, file.physicalSize, sizeDisplayMode)
+                        ? shownSize(file.shownSize, sizeDisplayMode)
                         : undefined}
                     {@const fileIsRestricted = isRestricted(file.path)}
                     {@const sizeOverride = pickSizeDisplay(file, fileIsRestricted)}
@@ -1170,7 +1167,7 @@
                                             ><Icon name="triangle-alert" size={12} /></span
                                         >
                                     {/if}
-                                    {#if showSizeMismatchWarning && hasSizeMismatch(file.recursiveSize, file.recursivePhysicalSize)}
+                                    {#if showSizeMismatchWarning && file.shownSize?.onDiskDiffers === true}
                                         {@const dirTooltip = buildDirSizeTooltip(
                                             file.recursiveSize,
                                             file.recursivePhysicalSize,

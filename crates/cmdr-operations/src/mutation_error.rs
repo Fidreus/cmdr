@@ -218,16 +218,17 @@ impl From<VolumeError> for MutationError {
 /// The refusal for an instant mutation whose volume isn't registered. A listed
 /// phone or a saved server nothing has connected answers the volume's own
 /// `NotConnected`, which the frontend's volume factory already words; any other
-/// id is `VolumeGone` (an unmount race). `path` is what the mutation targeted.
+/// id is `VolumeGone` (an unmount race). `path_text` names what the mutation targeted,
+/// as `Path::display` spells it.
 /// The classification: `OperationVolumes::unregistered`.
 pub(crate) async fn unregistered_volume_refusal(
     volumes: &dyn host::OperationVolumes,
     volume_id: String,
-    path: &std::path::Path,
+    path_text: String,
 ) -> MutationError {
     match volumes.unregistered(&volume_id).await {
         UnregisteredVolume::NotConnected => MutationError::Volume {
-            error: VolumeError::NotConnected(path.display().to_string()),
+            error: VolumeError::NotConnected(path_text),
         },
         UnregisteredVolume::Gone => MutationError::VolumeGone { volume_id },
     }

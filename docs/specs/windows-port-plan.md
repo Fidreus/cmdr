@@ -108,9 +108,9 @@ owns its real body. Remove a line when its body lands.
   (dotted and dotless I, final sigma).
 - `cmdr_fs::validation::MAX_PATH_BYTES`: Windows borrows Linux's 4,096 bytes. Task 14 kept path length on the host's
   limit for every volume, so a per-destination limit has no task yet.
-- `cmdr_fs::process_memory` and `process_cpu` (each `platform/windows.rs`), task 13: no footprint and no process CPU
-  census, so the watchdog, `memory_diagnostics`, and `cpu_diagnostics` are off on Windows. `thread_cpu` reads
-  `GetThreadTimes`, so the index writer and rescan lines carry thread CPU there.
+- `memory_diagnostics` (`apps/desktop/src-tauri/src/commands/memory_diagnostics.rs`), task 13: macOS only, as on Linux,
+  since its snapshot is the Mach VM map and malloc zones. The footprint (`PrivateUsage`) and the CPU census (Toolhelp)
+  are real, so the watchdog, the RAM gauge, and `cpu_diagnostics` run on Windows.
 - `cmdr-sftp` agent (`transport/platform/windows.rs`), task 46: asks the OpenSSH agent's pipe (or `SSH_AUTH_SOCK`),
   never Pageant.
 - `cmdr_local::LocalWindowsVolume` (`platform/local_windows.rs`), task 35: no ADS-backed xattrs (the contract doesn't
@@ -123,11 +123,11 @@ owns its real body. Remove a line when its body lands.
 - `cmdr_local::reading` Windows arm (`reading/platform/windows.rs`), task 35: no allocation size and mode `0`; only
   `FILE_ATTRIBUTE_HIDDEN` is real. No owner or group by decision (a SID per entry, and nothing shows the owner yet:
   `crates/cmdr-local/DETAILS.md` § "The Windows sibling").
-- `cmdr_operations::local_disk` Windows arm (`local_disk/platform/windows.rs`), tasks 35 and 36: `set_mode` and
-  `symlink` refuse as unsupported (a copied link fails its item, #1376; a copied folder's mode narrowing is skipped),
-  and there's no purgeable-space figure. Real: the write probe (`FILE_WRITE_DATA` open), free space
-  (`GetDiskFreeSpaceExW`), the folder volume (`LocalWindowsVolume`), and a read-only file as Locked (`is_locked_item`,
-  `locked_against_removal`).
+- `cmdr_operations::local_disk` Windows arm (`local_disk/platform/windows.rs`), tasks 35 and 36: `set_mode` refuses as
+  unsupported (a copied folder's mode narrowing is skipped), and there's no purgeable-space figure. Real: a copied link,
+  as the same kind of link (`cmdr_local::LocalLink`, #1376; a symlink without Developer Mode refuses as
+  `LinksNeedDeveloperMode`), the write probe (`FILE_WRITE_DATA` open), free space (`GetDiskFreeSpaceExW`), the folder
+  volume (`LocalWindowsVolume`), and a read-only file as Locked (`is_locked_item`, `locked_against_removal`).
 - `cmdr_operations` local copy strategy on Windows (`transfer/copy_strategy.rs`), task 36: every file takes the chunked
   loop (cancellable, live progress, staged). No `CopyFileExW` yet, so a copy carries no attributes beyond read-only and
   hidden (the flags, `cmdr_fs::metadata`) and no alternate data streams (Mark of the Web included), and gets no ReFS
@@ -239,9 +239,8 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
     (`FileId::at`, #1291), the mount table (`cmdr_local::mounts`), and the listing watch (#1330,
     `apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Windows listing watches"). Decided against: owner names (no
     consumer, a SID per entry) and, for now, ADS-backed xattrs (#1375). Left:
-    - The engine's Windows `symlink` stub in `cmdr-operations` (#1376): ❗ no link lands on Windows until it's real.
-    - The `Metadata` identity readers (`device_of`, `link_count`, walk dedup, the journal's `NodeIdentity`; the ledger
-      records `Unverifiable`), and the app's `live_volume_space`, `mount_identity_at`, and `network_mount_under` arms.
+    - The `Metadata` identity readers (`device_of`, `link_count`, walk dedup; the ledger records `Unverifiable`), and
+      the app's `live_volume_space`, `mount_identity_at`, and `network_mount_under` arms.
     - An open watch blocks renaming an ANCESTOR of the watched folder and likely vetoes a removable drive's eject, so
       the watch has to let go on demand (#1340, partly task 39); a deleted folder on a drive other than `C:` re-lands on
       itself (#1341).

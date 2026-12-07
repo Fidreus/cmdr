@@ -320,6 +320,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  What the row's Size cell shows under each "Size display" setting (a
+         *  folder's from its recursive sizes), plus whether its two sizes differ
+         *  enough to warn. The frontend picks the field its setting names and
+         *  decides nothing. Derived at serialization, never stored: in Rust, read
+         *  [`FileEntry::shown_sizes`].
+         */
+        shownSize: ShownSizes
       } | null,
       ListingLookupError
     >(__TAURI_INVOKE('get_file_at', { listingId, index, includeHidden })),
@@ -503,6 +511,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  What the row's Size cell shows under each "Size display" setting (a
+         *  folder's from its recursive sizes), plus whether its two sizes differ
+         *  enough to warn. The frontend picks the field its setting names and
+         *  decides nothing. Derived at serialization, never stored: in Rust, read
+         *  [`FileEntry::shown_sizes`].
+         */
+        shownSize: ShownSizes
       } | null,
       ListingLookupError
     >(__TAURI_INVOKE('get_file_beside', { listingId, name, side, includeHidden })),
@@ -687,6 +703,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  What the row's Size cell shows under each "Size display" setting (a
+         *  folder's from its recursive sizes), plus whether its two sizes differ
+         *  enough to warn. The frontend picks the field its setting names and
+         *  decides nothing. Derived at serialization, never stored: in Rust, read
+         *  [`FileEntry::shown_sizes`].
+         */
+        shownSize: ShownSizes
       } | null,
       ListingLookupError
     >(__TAURI_INVOKE('get_archive_set_first_part', { listingId, name, includeHidden })),
@@ -1379,16 +1403,19 @@ export const commands = {
       | { type: 'archive_entry_under_file'; path: string; entry: string; file: string }
       | { type: 'symlink_loop'; path: string }
       /**
-       *  The destination's file system refused to hold a symlink the copy carries
-       *  (a share or file system with no link operation: `ENOTSUP`, `ENOSYS`; Windows, which makes none yet).
-       *  The link is made under a temp name first, so whatever held `path` is still
-       *  there, untouched; `path` is the name the link was meant to take.
-       *
+       *  The destination's file system refused to hold a symlink the copy carries (no link
+       *  operation: `ENOTSUP`, `ENOSYS`; on Windows FAT or exFAT). The link is staged under a
+       *  temp name, so whatever held `path`, the name the link was meant to take, is untouched.
        *  ❗ Built from the errno at the link's creation
-       *  (`error_classification::classify_link_creation_error`), ❌ never from a
-       *  message.
+       *  (`error_classification::classify_link_creation_error`), ❌ never from a message.
        */
       | { type: 'links_not_supported'; path: string }
+      /**
+       *  Windows refused a symlink because Cmdr may not make one (`ERROR_PRIVILEGE_NOT_HELD`: no
+       *  Developer Mode, no elevated token), though the drive holds links. Staged and built like
+       *  [`LinksNotSupported`](Self::LinksNotSupported).
+       */
+      | { type: 'links_need_developer_mode'; path: string }
       | { type: 'cancelled'; message: string }
       /**
        *  Device was disconnected during the operation (USB, MTP, etc.).
@@ -3905,6 +3932,13 @@ export const commands = {
    */
   setMaxLogStorageMb: (value: number) => typedError<null, string>(__TAURI_INVOKE('set_max_log_storage_mb', { value })),
   /**
+   *  Shows this session's live `cmdr.log` in the file manager, or its folder while there's no
+   *  file (logging off, or nothing written yet). The backend's own log folder, which moves with
+   *  `CMDR_DATA_DIR` / `CMDR_LOG_DIR`, and through `reveal_in_file_manager`, which on a Store
+   *  install shows the package's private copy that Explorer can see (#1467).
+   */
+  revealLogFile: () => typedError<null, RevealLogError>(__TAURI_INVOKE('reveal_log_file')),
+  /**
    *  Enable or disable the Flow B error-report auto-dispatcher.
    *  Pushed live from the frontend whenever `updates.errorReports` changes.
    */
@@ -3918,6 +3952,17 @@ export const commands = {
    *  start and on each `state-recovery-queued` nudge; the queue drains, so each shows once.
    */
   takeStateRecoveries: () => __TAURI_INVOKE<StateRecovery[]>('take_state_recoveries'),
+  /**
+   *  Every list whose save didn't land since the last call, one per list. The main
+   *  window calls it at start and on each `unsaved-list-queued` nudge; the queue drains.
+   */
+  takeUnsavedLists: () => __TAURI_INVOKE<UnsavedList[]>('take_unsaved_lists'),
+  /**
+   *  Writes `list`'s pending change again: the unsaved-list notice's "Try again". The write can
+   *  wait out the rename's retry, so it runs off the IPC thread; a write still going at the
+   *  deadline answers `Unsaved`, and a later "Try again" finds it landed (`NothingPending`).
+   */
+  retryUnsavedList: (list: SavedList) => __TAURI_INVOKE<SaveRetry>('retry_unsaved_list', { list }),
   /**
    *  Settings snapshot for windows without `tauri-plugin-store` capability (the
    *  viewer). The viewer can't load `settings.json` itself by security design
@@ -4067,6 +4112,12 @@ export const commands = {
          *  `recursive_size_complete` is `true`; drives the muted "stale" treatment.
          */
         recursiveSizeStale: boolean
+        /**
+         *  What the folder's Size cell shows under each "Size display" setting, plus
+         *  whether its two sizes differ enough to warn. Derived at serialization,
+         *  never stored: in Rust, read [`DirStats::shown_sizes`].
+         */
+        shownSize: ShownSizes
       } | null,
       string
     >(__TAURI_INVOKE('get_dir_stats', { path })),
@@ -7150,6 +7201,7 @@ export const events = {
   tagsSkipped: makeEvent<TagsSkipped>('tags-skipped'),
   toolAskDismissed: makeEvent<ToolAskDismissed>('tool-ask-dismissed'),
   toolAskRequested: makeEvent<ToolAskRequested>('tool-ask-requested'),
+  unsavedListQueued: makeEvent<UnsavedListQueued>('unsaved-list-queued'),
   viewModeChanged: makeEvent<ViewModeChanged>('view-mode-changed'),
   viewerContextMenuAction: makeEvent<ViewerContextMenuAction>('viewer-context-menu-action'),
   viewerEditAction: makeEvent<ViewerEditAction>('viewer-edit-action'),
@@ -10914,8 +10966,11 @@ export type DiffChangeType =
   | 'move'
 
 /**
- *  Dir stats keyed by path string. Used at the IPC boundary and by
- *  the IPC boundary (frontend expects path-keyed dir stats).
+ *  Dir stats keyed by path string. Used at the IPC boundary (the frontend expects
+ *  path-keyed dir stats).
+ *
+ *  `Serialize` is hand-written over a borrowed mirror (`store/dir_stats_wire.rs`)
+ *  that fills `shownSize` from [`DirStats::shown_sizes`] at that moment.
  */
 export type DirStats = {
   // The directory these totals describe, absolute.
@@ -10959,6 +11014,12 @@ export type DirStats = {
    *  `recursive_size_complete` is `true`; drives the muted "stale" treatment.
    */
   recursiveSizeStale: boolean
+  /**
+   *  What the folder's Size cell shows under each "Size display" setting, plus
+   *  whether its two sizes differ enough to warn. Derived at serialization,
+   *  never stored: in Rust, read [`DirStats::shown_sizes`].
+   */
+  shownSize: ShownSizes
 }
 
 // What switching a share's direct connection on or off did.
@@ -12113,6 +12174,9 @@ export type FileEncoding =
  *  Rust → frontend return type.
  *  `None`/empty fields serialize as explicit `null` (no `skip_serializing_if`) so
  *  specta's `validate_exported_command` accepts the type in Unified mode.
+ *
+ *  `Serialize` is hand-written over a borrowed mirror (`entry/wire.rs`) that fills
+ *  `shownSize` from [`FileEntry::shown_sizes`] at that moment.
  */
 export type FileEntry = {
   // The entry's own filename (the last path component).
@@ -12285,6 +12349,14 @@ export type FileEntry = {
    *  `false` on every other backend.
    */
   inColdStorage: boolean
+  /**
+   *  What the row's Size cell shows under each "Size display" setting (a
+   *  folder's from its recursive sizes), plus whether its two sizes differ
+   *  enough to warn. The frontend picks the field its setting names and
+   *  decides nothing. Derived at serialization, never stored: in Rust, read
+   *  [`FileEntry::shown_sizes`].
+   */
+  shownSize: ShownSizes
 }
 
 /**
@@ -15408,33 +15480,34 @@ export type ListingStalledEvent = {
   stalledOn: StalledOn
 }
 
-// Statistics about a directory listing.
+/**
+ *  Statistics about a directory listing.
+ *
+ *  Each size sums one "Size display" setting's per-row value
+ *  (`FileEntry::shown_sizes`), so a sum is what the rows it covers show, added
+ *  up, and the selection's never passes the total's (#1357).
+ */
 export type ListingStats = {
   // Not including directories.
   totalFiles: number
   // How many directories the pane shows.
   totalDirs: number
-  // Total logical size in bytes (files + directory recursive sizes).
+  // Total content size in bytes (files + directory recursive sizes).
   totalSize: number
-  /**
-   *  Total physical (on-disk) size in bytes. Mirrors `total_size` but uses `physical_size` /
-   *  `recursive_physical_size`.
-   */
+  // Total on-disk size in bytes; a row with no on-disk size counts its content size.
   totalPhysicalSize: number
+  // Total of each row's "smart" size.
+  totalSmartSize: number
   // Present only if `selected_indices` was provided.
   selectedFiles: number | null
   // Present only if `selected_indices` was provided.
   selectedDirs: number | null
-  /**
-   *  Total logical size of selected entries in bytes. Present only if `selected_indices` was
-   *  provided.
-   */
+  // Content size of the selected rows. Present only if `selected_indices` was provided.
   selectedSize: number | null
-  /**
-   *  Total physical size of selected entries in bytes. Present only if `selected_indices` was
-   *  provided.
-   */
+  // On-disk size of the selected rows. Present only if `selected_indices` was provided.
   selectedPhysicalSize: number | null
+  // "Smart" size of the selected rows. Present only if `selected_indices` was provided.
+  selectedSmartSize: number | null
 }
 
 // Status of a streaming directory listing
@@ -20881,6 +20954,13 @@ export type RevealHandlerStatus = {
   blockedBy: RevealHandlerBlocker | null
 }
 
+// Why the log couldn't be shown.
+export type RevealLogError =
+  // The logger never started, so there's no log folder to show.
+  | { kind: 'noLogDir' }
+  // The file manager didn't open, or the check didn't finish in time.
+  | { kind: 'unavailable' }
+
 /**
  *  Typed `reveal-not-shown` Tauri event: a reveal raised the window but couldn't show what
  *  it was asked for, so the frontend says what and why. Without it, Cmdr jumps to the
@@ -21475,6 +21555,15 @@ export type SaveCustomHeadersOutcome =
   | { kind: 'saved'; status: CustomHeadersStatus }
   | { kind: 'refused'; issues: CustomHeaderIssue[] }
 
+// What "Try again" did.
+export type SaveRetry =
+  // The pending change is on disk now.
+  | { kind: 'saved' }
+  // It still didn't land.
+  | { kind: 'unsaved'; reason: UnsavedReason }
+  // Nothing was pending: a later save of the list already landed it.
+  | { kind: 'nothing_pending' }
+
 /**
  *  What a finished save wrote, so the viewer can say so when it isn't the UTF-8 text
  *  the user would expect.
@@ -21490,6 +21579,24 @@ export type SavedAs =
    *  characters in the range couldn't be decoded and UTF-8 would have replaced them.
    */
   | { kind: 'sourceEncoding'; encoding: FileEncoding }
+
+/**
+ *  One list the person built, as the unsaved-change notice names it. Each is one file in the
+ *  app data dir, the same one a `StateFile` of the same name names in the recovery notice.
+ */
+export type SavedList =
+  | 'favorites'
+  | 'multi_rename_presets'
+  | 'sync_presets'
+  | 's3_places'
+  | 'nfs_places'
+  | 'sftp_servers'
+  | 'webdav_servers'
+  | 'smb_shares'
+  | 'smb_servers'
+  | 'sftp_host_keys'
+  | 'smb_link_consents'
+  | 'webdav_certificates'
 
 /**
  *  One saved NFS place as the edit sheet reads it: the stored entry plus the
@@ -22318,6 +22425,12 @@ export type SearchResult = {
   hiddenInSystemDirs?: number
 }
 
+/**
+ *  One search hit.
+ *
+ *  `Serialize` is hand-written over a borrowed mirror that fills `shownSize`
+ *  from [`SearchResultEntry::shown_sizes`] at that moment.
+ */
 export type SearchResultEntry = {
   name: string
   path: string
@@ -22326,6 +22439,11 @@ export type SearchResultEntry = {
   size: number | null
   modifiedAt: number | null
   iconId: string
+  /**
+   *  What the hit's Size cell shows under each "Size display" setting. Derived
+   *  at serialization, never stored: in Rust, read [`SearchResultEntry::shown_sizes`].
+   */
+  shownSize: ShownSizes
 }
 
 /**
@@ -23653,6 +23771,35 @@ export type ShareParent = {
  */
 export type ShowSearchResultInFolder = {
   path: string
+}
+
+/**
+ *  What a row shows under each "Size display" setting (`listing.sizeDisplay`),
+ *  keyed by the setting's own values so the frontend picks one with
+ *  `shownSize[mode]` and decides nothing.
+ *
+ *  `None` means "no size to show" (the backend never learned one).
+ */
+export type ShownSizes = {
+  // The content size.
+  logical: number | null
+  /**
+   *  The on-disk size, or the content size when there's no on-disk one (every
+   *  file on Windows, a network share's files): a visible size beats a blank.
+   */
+  physical: number | null
+  /**
+   *  The smaller of the two, except that an on-disk size of 0 with content
+   *  (a dataless iCloud or Dropbox placeholder) shows the content size: the
+   *  file is that big, it just isn't here yet.
+   */
+  smart: number | null
+  /**
+   *  Whether the content and on-disk sizes differ enough to change a decision
+   *  (compression, sparse files): see [`on_disk_differs`]. Drives the row's
+   *  "sizes differ" warning and `cmdr://state`'s `(N on disk)` marker.
+   */
+  onDiskDiffers: boolean
 }
 
 /**
@@ -26790,6 +26937,36 @@ export type UnreachableHint =
    */
   'local_network_permission'
 
+// One list whose latest save didn't land, as the person hears about it.
+export type UnsavedList = {
+  list: SavedList
+  reason: UnsavedReason
+}
+
+/**
+ *  Typed `unsaved-list-queued` event: an [`UnsavedList`] is waiting in the queue. Carries
+ *  nothing on purpose, like `StateRecoveryQueued`: the main window drains the queue.
+ */
+export type UnsavedListQueued = null
+
+// Why a list's save didn't land, as much as the person can act on.
+export type UnsavedReason =
+  /**
+   *  The file didn't read when this session loaded it and couldn't be set aside, so Cmdr
+   *  doesn't write over it (`StateWriteError::NotLoaded`). Trying again changes nothing.
+   */
+  | 'not_loaded'
+  /**
+   *  The OS kept Cmdr from replacing the file past the rename's retry: on Windows, most often
+   *  another program holding it (an antivirus scanner, a backup tool, an indexer), which a
+   *  sharing violation or a refused replace both mean; elsewhere, the file's permissions.
+   */
+  | 'blocked'
+  // The disk or the account's quota is full.
+  | 'disk_full'
+  // Anything else the OS refused.
+  | 'other'
+
 /**
  *  Why a folder takes no writes ([`WriteAccess::Unwritable`]).
  *
@@ -28488,13 +28665,13 @@ export type VolumeUnmounted = {
   // The volume path (like "/Volumes/MyDrive").
   volumePath: string
   /**
-   *  The volume's id, when the emitter knows it.
+   *  The volume's id, set only when the volume itself is gone: every pane on it
+   *  moves. `None` says only `volume_path` went, so only a pane under it moves:
+   *  a promoted volume keeps serving from another mount, and a Windows share
+   *  whose mapped letter went keeps its UNC root (#1492).
    *
-   *  ❗ What the consumer acts on, because a "Forget server" takes the row out
-   *  of the store and a path lookup would then find nothing. The mount
-   *  watchers leave it `None`: they speak in paths, and the id they resolve
-   *  doesn't always mean "gone" (a promoted volume keeps serving from another
-   *  mount).
+   *  ❗ The id is what the consumer acts on when set, because a "Forget server"
+   *  takes the row out of the store and a path lookup would then find nothing.
    */
   volumeId: string | null
 }
@@ -29261,16 +29438,19 @@ export type WriteOperationError =
   | { type: 'archive_entry_under_file'; path: string; entry: string; file: string }
   | { type: 'symlink_loop'; path: string }
   /**
-   *  The destination's file system refused to hold a symlink the copy carries
-   *  (a share or file system with no link operation: `ENOTSUP`, `ENOSYS`; Windows, which makes none yet).
-   *  The link is made under a temp name first, so whatever held `path` is still
-   *  there, untouched; `path` is the name the link was meant to take.
-   *
+   *  The destination's file system refused to hold a symlink the copy carries (no link
+   *  operation: `ENOTSUP`, `ENOSYS`; on Windows FAT or exFAT). The link is staged under a
+   *  temp name, so whatever held `path`, the name the link was meant to take, is untouched.
    *  ❗ Built from the errno at the link's creation
-   *  (`error_classification::classify_link_creation_error`), ❌ never from a
-   *  message.
+   *  (`error_classification::classify_link_creation_error`), ❌ never from a message.
    */
   | { type: 'links_not_supported'; path: string }
+  /**
+   *  Windows refused a symlink because Cmdr may not make one (`ERROR_PRIVILEGE_NOT_HELD`: no
+   *  Developer Mode, no elevated token), though the drive holds links. Staged and built like
+   *  [`LinksNotSupported`](Self::LinksNotSupported).
+   */
+  | { type: 'links_need_developer_mode'; path: string }
   | { type: 'cancelled'; message: string }
   /**
    *  Device was disconnected during the operation (USB, MTP, etc.).

@@ -150,7 +150,8 @@ async fn check_rename_validity_with(
             by_move: None,
         });
     };
-    let expanded_dir = expand_tilde(&dir);
+    // Read at the edge as an app path, like every start's: a `..` refuses.
+    let expanded_dir = crate::commands::wire_path::start_path(&expand_tilde(&dir))?;
     let volume_id_str = volume_id.unwrap_or_else(|| crate::volumes::local_volume_id_for_path(&dir));
 
     // Detached: conflict detection on a non-local volume LISTS the directory, so
@@ -245,15 +246,17 @@ mod tests {
     use cmdr_fs::app_path;
     use std::fs;
 
+    /// On the system drive: a path with `volume_id = None` reads as the boot volume (`root`)
+    /// only there, and a Windows CI runner keeps `TEMP` on `D:` (#1503).
     fn create_test_dir(name: &str) -> TestDir {
-        TestDir::new(&format!("rename_cmd_test_{}", name))
+        TestDir::on_system_drive(&format!("rename_cmd_test_{}", name))
     }
 
     /// Registers a real local-FS "root" volume so `rename_file` with
     /// `volume_id = None` (→ "root") exercises the managed path's local branch,
     /// the same one production hits. Idempotent via `register_if_absent`.
     fn ensure_root_volume() {
-        crate::test_support::ensure_scratch_root_volume();
+        crate::test_support::ensure_system_drive_root_volume();
     }
 
     /// A fixture path as the wire text a pane sends: its app path.

@@ -41,7 +41,7 @@ use crate::reading::{
     ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
 };
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
-pub use links::remove_leaf;
+pub use links::{LocalLink, remove_leaf};
 use paths::{app_of, native_of, not_an_app_path};
 use rename::rename_native_exclusive;
 pub use rename::{rename_local_exclusive, rename_local_exclusive_at};
@@ -159,16 +159,10 @@ impl LocalWindowsVolume {
     }
 }
 
-/// The [`NodeIdentity`] a file id and a creation time make, as `NodeIdentity::of` builds one
-/// from an `lstat` on POSIX: `None` without either, for an id past 64 bits, or for a time
-/// before 1970.
+/// The [`NodeIdentity`] a file id and a creation time make (`NodeIdentity::from_parts`):
+/// `None` without either.
 fn node_identity_of(id: Option<FileId>, born: Option<std::time::SystemTime>) -> Option<NodeIdentity> {
-    let inode = id?.node_u64()?;
-    let born = born?.duration_since(std::time::UNIX_EPOCH).ok()?;
-    Some(NodeIdentity {
-        inode,
-        birth_nanos: i64::try_from(born.as_nanos()).ok()?,
-    })
+    NodeIdentity::from_parts(id?, born?)
 }
 
 /// An entry below a scanned path, named for the recorder in the app spelling: the caller's
@@ -430,8 +424,9 @@ impl Volume for LocalWindowsVolume {
     }
 
     /// A file or folder symlink by what `target` names now (`links.rs`), stored verbatim.
-    /// ❗ Never elevates: no privilege to make links is `NotSupported`, a typed "this drive
-    /// holds no links", which the engine reports as `LinksNotSupported`.
+    /// ❗ Never elevates: no privilege to make links is `PermissionDenied` carrying
+    /// `ERROR_PRIVILEGE_NOT_HELD`, which the engine reports as `LinksNeedDeveloperMode`; a
+    /// filesystem without links is `NotSupported` (`LinksNotSupported`).
     fn create_symlink<'a>(
         &'a self,
         path: &'a AppPath,
@@ -442,7 +437,12 @@ impl Volume for LocalWindowsVolume {
         Box::pin(blocking("create_symlink", move || {
             let at = at?;
             links::create_symlink_at(&at.os, &target).map_err(|e| {
-                if links::holds_no_links(e.raw_os_error()) {
+                if links::needs_link_privilege(e.raw_os_error()) {
+                    VolumeError::PermissionDenied {
+                        path: at.app.as_str().to_owned(),
+                        raw_os_error: e.raw_os_error(),
+                    }
+                } else if links::holds_no_links(e.raw_os_error()) {
                     VolumeError::NotSupported
                 } else {
                     at.error(&e)

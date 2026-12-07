@@ -391,11 +391,22 @@ nearly every method and hide which answers are real.
   (Go's `os.Symlink` and Git for Windows convert the same way), and a `..\lib\x` carried the other way opens nothing
   there; only the separator moves, never the target's meaning
   (`local_windows_test::a_symlink_is_a_folder_link_exactly_when_its_target_is_a_folder` opens a link made from a `/`
-  target). **Decision**: no privilege to make links (`ERROR_PRIVILEGE_NOT_HELD`: no Developer Mode, not elevated) and a
-  filesystem without them (`ERROR_NOT_SUPPORTED`, `ERROR_INVALID_FUNCTION`) answer `NotSupported`, which the engine
-  reports as `LinksNotSupported`; ❌ never elevate, and ❌ never fall back to a junction. **Why**: a junction is a
+  target). **Decision**: a filesystem without links (`ERROR_NOT_SUPPORTED`, `ERROR_INVALID_FUNCTION`) answers
+  `NotSupported`, which the engine reports as `LinksNotSupported`; no privilege to make links
+  (`ERROR_PRIVILEGE_NOT_HELD`: no Developer Mode, not elevated) answers `PermissionDenied` carrying that code, which the
+  engine reports as `LinksNeedDeveloperMode` (`reparse.rs`' `needs_link_privilege`, #1376), since the drive holds links
+  and the person can allow them; ❌ never elevate, and ❌ never fall back to a junction. **Why**: a junction is a
   different thing (folders only, absolute targets, resolved by the server on a share), so a copy that quietly made one
   would land something other than what the source holds. An access refusal stays a permission refusal.
+- **A local copy's link** (`LocalLink`, `links.rs`, #1376): the write engine's local copy reads a link at the source and
+  makes the SAME kind at the destination: a junction as a junction (its whole reparse data buffer read with
+  `FSCTL_GET_REPARSE_POINT` and written onto a fresh empty folder with `FSCTL_SET_REPARSE_POINT`, the folder removed
+  again on a refusal), a symlink as a file or folder symlink by the `FILE_ATTRIBUTE_DIRECTORY` on the link itself, its
+  target as stored. **Why** not `create_symlink`'s rule: a copy has the source, so it keeps the source's kind, which a
+  dangling target or a relative one that resolves differently beside the new name would otherwise flip. A junction needs
+  no privilege, so a junction copies without Developer Mode; a symlink without it refuses `ERROR_PRIVILEGE_NOT_HELD`,
+  which the engine reports as `LinksNeedDeveloperMode`, as it does the volume's. Pinned by
+  `crates/cmdr-operations/src/transfer/windows_link_carry_tests.rs` on the Windows lane.
 - **`has_trash`** reads `recycle_bin.rs`, the ONE "does this drive keep a Recycle Bin" answer (a fixed disk Windows
   names a volume GUID for, its bin not turned off), which the app's switcher row and the Recycle Bin arm's refusal read
   too, so the three can't disagree (#1332). A share's mount class says no first, with no call to it; the rest reads live
@@ -466,8 +477,9 @@ nearly every method and hide which answers are real.
 - **Decision**: `CreateOrReplace` writes in place on Windows too, ❌ no temp inside the backend. **Why**: the trait's
   contract (`WriteMode::CreateOrReplace`): the engine always stages a user's file under a temp and lands it with the
   atomic replacing rename, so a second stage here would cost a rename per file and protect nothing.
-- **Node identity** (`node_identity`) is `FileId::read_at` (the link itself) plus the creation time, as
-  `NodeIdentity::of` builds it from an `lstat`: NTFS's 64-bit file reference fits, a ReFS 128-bit id answers `None`.
+- **Node identity** (`node_identity`) is `FileId::read_at` (the link itself) plus the creation time
+  (`NodeIdentity::from_parts`), the same read the journal's `NodeIdentity::of_at` makes: NTFS's 64-bit file reference
+  fits, a ReFS 128-bit id answers `None`.
 - **Metadata** (`apply_metadata`, `folder_metadata`, `metadata_caps`) is the POSIX volume's own body, shared:
   `src/item_metadata.rs`, over `cmdr_fs::metadata`'s Windows arm. The caps claim the creation date and the flags on
   files and folders: a FILE's read-only attribute is Locked and the hidden attribute is Hidden, read off the source's

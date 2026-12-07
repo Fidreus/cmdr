@@ -48,6 +48,10 @@ pub fn get_group_name(gid: u32) -> String {
 mod platform;
 use platform::{group_name_of, user_name_of};
 
+mod shown_size;
+mod wire;
+pub use shown_size::{ShownOnWire, ShownSizes, ShownSums, on_disk_differs};
+
 /// Whether a name alone marks an entry hidden: a leading dot, the universal
 /// Unix convention every backend understands with no I/O at all.
 ///
@@ -145,7 +149,10 @@ impl ListedNode {
 /// Rust → frontend return type.
 /// `None`/empty fields serialize as explicit `null` (no `skip_serializing_if`) so
 /// specta's `validate_exported_command` accepts the type in Unified mode.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+///
+/// `Serialize` is hand-written over a borrowed mirror (`entry/wire.rs`) that fills
+/// `shownSize` from [`FileEntry::shown_sizes`] at that moment.
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FileEntry {
     /// The entry's own filename (the last path component).
@@ -297,6 +304,13 @@ pub struct FileEntry {
     /// A restored object still lists as archived: the listing can't tell.
     /// `false` on every other backend.
     pub in_cold_storage: bool,
+    /// What the row's Size cell shows under each "Size display" setting (a
+    /// folder's from its recursive sizes), plus whether its two sizes differ
+    /// enough to warn. The frontend picks the field its setting names and
+    /// decides nothing. Derived at serialization, never stored: in Rust, read
+    /// [`FileEntry::shown_sizes`].
+    #[specta(type = ShownSizes)]
+    pub shown_size: ShownOnWire,
 }
 
 impl FileEntry {
@@ -337,6 +351,17 @@ impl FileEntry {
             share_meta: None,
             server_meta: None,
             in_cold_storage: false,
+            shown_size: ShownOnWire,
+        }
+    }
+
+    /// What this row's Size cell shows under each "Size display" setting: a
+    /// folder's recursive sizes, a file's own ([`ShownSizes::of`] is the rule).
+    pub fn shown_sizes(&self) -> ShownSizes {
+        if self.is_directory {
+            ShownSizes::of(self.recursive_size, self.recursive_physical_size)
+        } else {
+            ShownSizes::of(self.size, self.physical_size)
         }
     }
 

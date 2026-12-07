@@ -67,7 +67,16 @@ the next section.
   text), `escape.rs` (the lossless escape), `native.rs` (the pure native conversions), `text.rs` (the text a path is
   stored and sent as, and its door back), `bridge.rs` (the transition bridge), `shape.rs` (root shapes and the compared
   components), `platform/` (the `OsStr` and `PathBuf` crossing per OS). § "App paths".
-- `entry.rs` + `icons/`: `FileEntry` and the classifiers behind `get_icon_id`.
+- `entry.rs` + `icons/`: `FileEntry` and the classifiers behind `get_icon_id`. `src/entry/shown_size.rs`:
+  `ShownSizes::of`, the ONE copy of the "Size display" rule (logical / physical with a content fallback / smart, where a
+  dataless file shows its content size), and `ShownSums`, whose subset-never-passes-the-whole property test pins #1357.
+  `src/entry/wire.rs`: `FileEntry`'s hand-written `Serialize` over a borrowed mirror that adds `shownSize`, derived at
+  serialization so none of the many writers of `size` / `physical_size` / `recursive_*` can leave it stale; `DirStats`
+  (`cmdr-index`) and `SearchResultEntry` (`cmdr-search`) carry the same pattern. The mirrors destructure exhaustively,
+  so a new field won't compile until the wire carries it. The struct's own `shown_size: ShownOnWire` field holds
+  nothing; its `#[specta(type = ShownSizes)]` lets `bindings.ts` come from the struct's derive, field docs included (a
+  `specta(type = Mirror)` on the container dropped every doc), and `ShownOnWire`'s `Deserialize` takes the field present
+  or absent without a `#[serde(default)]`, which would make it optional in the bindings.
 - `sqlite_util.rs`: the ONE process-wide page-cache slab, the connection factories every store opens through, the one
   way a database file is deleted, and freelist reclamation (`run_incremental_vacuum` drains to a cap;
   `run_incremental_vacuum_slice` also stops at a time budget, for a writer that must not hold its queue).
@@ -392,6 +401,10 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   in any test binary linking `testing` reads long as well. Why: CI's `TEMP` is `C:\Users\RUNNER~1\…` while a Windows
   volume answers long, so a fixture path built from `TEMP` failed on the spelling alone. `std::env::temp_dir()` keeps
   the OS's spelling, so production code under test still meets a short `TEMP`.
+- **A cell that needs the boot volume** takes `TestDir::on_system_drive` (`testing::system_drive_scratch_root`): the
+  Windows lane keeps `TEMP` on the runner's `D:`, its own volume, so `scratch_root` isn't `root` there. On Windows it's
+  `scratch_root` when that's on `%SystemDrive%`, else `%LOCALAPPDATA%\Temp`; elsewhere `scratch_root`. The choice is the
+  pure `pick_system_drive_scratch`, tested on every OS (#1503).
 
 ### Typed `..`: the volume answers it
 
@@ -668,14 +681,17 @@ ids, every Windows pair read `Unknown`, so an Overwrite onto an existing file sk
 `SourceFingerprint::capture_local` (which takes the id from its own `stat` where that carries one, so Unix reads id and
 content in one call), and `leaf_validation`'s identity read. `FileId::read_at` keeps the failed read's `io::Error`, so a
 guard that must tell "not there" (`NotFound`) from "there, but no id" answers in one read: the copy's per-file guard
-runs on every file, and a re-stat to tell the two apart doubled its syscalls on a fresh copy. The `Metadata` callers
-(walk dedup, the journal's `NodeIdentity`) still answer `None` on Windows; each moves to the path reader as its Windows
-task needs it. A third reader, `FileId::of_open(&file)`, asks an already open handle (Unix: its `fstat`), for a caller
-whose answer must describe the file it holds open, never whatever took the name since: a resumed read's source version
-(`cmdr-local`'s `streams/platform/`). The device has its own path reader, `device_at` / `same_device_at`;
-`cmdr-operations`' `is_same_filesystem` asks it when `Metadata` can't say, which is what lets a same-drive move on
-Windows rename in place. Unix pays one `stat` per read, the same as before. (Verified on Windows 10 22H2 build 19045,
-NTFS, `cargo nextest run -p cmdr-fs file_identity`, 2026-11-21.)
+runs on every file, and a re-stat to tell the two apart doubled its syscalls on a fresh copy. `NodeIdentity::of_at` (the
+journal's landed node, About's probe) takes the id from the caller's `lstat` on Unix and through a handle on Windows
+(#1445). The write engine's "destination inside a source?" guard walks the destination's ancestors by `FileId::read_at`
+on Windows, since `canonicalize` leaves a loopback or mapped share apart from its drive path (#1639,
+`crates/cmdr-operations/src/transfer/volume/DETAILS.md`). The walk dedup still answers `None` on Windows; it moves to
+the path reader as its Windows task needs it. A third reader, `FileId::of_open(&file)`, asks an already open handle
+(Unix: its `fstat`), for a caller whose answer must describe the file it holds open, never whatever took the name since:
+a resumed read's source version (`cmdr-local`'s `streams/platform/`). The device has its own path reader, `device_at` /
+`same_device_at`; `cmdr-operations`' `is_same_filesystem` asks it when `Metadata` can't say, which is what lets a
+same-drive move on Windows rename in place. Unix pays one `stat` per read, the same as before. (Verified on Windows 10
+22H2 build 19045, NTFS, `cargo nextest run -p cmdr-fs file_identity`, 2026-11-21.)
 
 **Decision**: on Windows `device_at` names the volume by its mount manager GUID (`GetFinalPathNameByHandleW`,
 `VOLUME_NAME_GUID`), or a file on a share by its server and share; ❌ never the volume serial a `FileId` carries.
@@ -888,7 +904,11 @@ through a local helper, a fully-qualified call inline in an expression, a `use` 
   - **Linux**: `/proc/self/task/<tid>/stat` for the name (`comm`, cut to 15 bytes; an unnamed thread carries the
     process's name) and the user/system tick counts, `schedstat` for the exact nanosecond runtime, `getrusage` for
     context switches and faults. No wakeups and no syscall counts (`None`, so the census says `null`, never 0).
-  - **Windows**: none yet (`GetThreadTimes` over a Toolhelp thread walk, task 13 of `docs/specs/windows-port-plan.md`).
+  - **Windows**: a `CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD)` walk filtered to this process, then per thread
+    `OpenThread` (`THREAD_QUERY_LIMITED_INFORMATION`), `GetThreadTimes`, and `GetThreadDescription` (what Rust's
+    `Builder::name` sets); `GetProcessTimes` for the total. No wakeups and no task counters (`None`): Windows keeps
+    context switches per thread in the kernel only. Thread IDs are 32-bit and reused at once, so a reused ID inside a
+    window reads as the old thread running on; the census clamps it.
   - **Decision/Why: on Linux the thread total is `schedstat`, split by the tick ratio.** Without `VIRT_CPU_ACCOUNTING`
     the kernel only knows user against system from the timer tick; `stat` scales the ticks to the exact runtime
     (`cputime_adjust`) and then hands them out cut to whole ticks, 10 ms at `CLK_TCK` 100. Summed over ~50 threads that
@@ -2064,9 +2084,11 @@ mimalloc again means making it that build's default (the rule in `build.rs`), wh
 
 **`current_footprint` is the one reading every OS answers** (`process_memory/platform/`): macOS's `phys_footprint` from
 `task_info`, Linux's `RssAnon` + `VmSwap` from `/proc/self/status` (anonymous memory in RAM and in swap; file-backed
-pages stay out, as `phys_footprint` leaves them out), and `None` on Windows until `K32GetProcessMemoryInfo`'s
-`PrivateUsage` is wired. The index's memory watchdog keys on it (verified on Linux 6.18, a touched 256 MiB block shows
-in the reading, `the_real_reading_sees_a_touched_allocation`, 2026-11-11). Everything below is macOS detail.
+pages stay out, as `phys_footprint` leaves them out), and Windows' `PrivateUsage` from `K32GetProcessMemoryInfo`
+(committed private memory, Task Manager's "Commit size": it leaves out file-backed and shared pages, and unlike the
+working set it doesn't drop when Windows trims the process). The index's memory watchdog keys on it (verified on Linux
+6.18, a touched 256 MiB block shows in the reading, `the_real_reading_sees_a_touched_allocation`, 2026-11-11).
+Everything below is macOS detail.
 
 Under **mimalloc**, `query_rust_heap` reads `mi_process_info` (committed bytes), and mimalloc is not a registered malloc
 zone, so `query_system_malloc_zones` sees every zone and none of the Rust heap. Under the **system allocator**, the Rust

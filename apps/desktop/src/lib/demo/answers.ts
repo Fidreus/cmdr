@@ -152,6 +152,9 @@ export const appAnswers = {
     lockedSettings: [],
   }),
   takeStateRecoveries: empty,
+  // Nothing in the demo writes a list to disk, so nothing is ever left unsaved.
+  takeUnsavedLists: empty,
+  retryUnsavedList: () => ({ kind: 'nothing_pending' }),
   checkPendingCrashReport: none,
   getRestrictedPaths: empty,
 
@@ -185,6 +188,8 @@ export const appAnswers = {
   quitApp: () => {
     sayDesktopOnly('ui.demoDesktopOnly.quit')
   },
+  // Settings' "Open log file": a page has no file manager to show a log in.
+  revealLogFile: () => sayDesktopOnly('ui.demoDesktopOnly.revealFolder'),
   // No visit history to feed: the demo has no frecency store.
   recordVisit: none,
   // A demo panel opens centered every time (`windows.ts`): no remembered rect.

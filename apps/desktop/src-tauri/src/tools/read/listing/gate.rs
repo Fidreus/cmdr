@@ -103,8 +103,9 @@ pub(crate) fn gate_local(target: &LiveTarget, policy: &GatePolicy) -> Result<Str
         }
     };
     // The resolver walks the text's components itself, a `..` included, the way the OS would
-    // (`app_text::native` refuses a `..`), so the text crosses as sent. It walks from `/`: POSIX
-    // only, as its cells are.
+    // (`app_text::native` refuses a `..`), so the text crosses as sent. It walks from the path's
+    // own root (`/`, or a drive's or a share's on Windows) and answers app text, which the
+    // roots below compare in.
     use crate::commands::wire_path::as_sent_std_path;
     let root = physical_string(&as_sent_std_path(&target.root), &check, policy)?;
     let physical = physical_string(&as_sent_std_path(&target.path), &check, policy)?;
@@ -162,9 +163,10 @@ fn physical_string(
     policy: &GatePolicy,
 ) -> Result<String, LiveMiss> {
     let physical = resolve_physical(path, check, policy)?;
-    // App paths are UTF-8; a resolution that leaves UTF-8 left through a link
-    // nothing else could name either.
-    physical.into_os_string().into_string().map_err(|_| LiveMiss::NotFound)
+    // Back as app text, the spelling the volume root and the others' roots compare in:
+    // `C:/Users/x` on Windows, ❌ never the walk's native `C:\Users\x` (#1411). A
+    // resolution that leaves Unicode left through a link nothing else could name either.
+    crate::app_text::of_native(&physical).ok_or(LiveMiss::NotFound)
 }
 
 /// One step of a path still to resolve.
@@ -192,7 +194,7 @@ fn resolve_physical(
         return Err(LiveMiss::NotFound);
     }
     let mut pending: VecDeque<Step> = steps_of(path).collect();
-    let mut resolved = PathBuf::from("/");
+    let mut resolved = root_of(path);
     let mut hops = 0;
     while let Some(step) = pending.pop_front() {
         let name = match step {
@@ -216,13 +218,22 @@ fn resolve_physical(
         }
         let link = std::fs::read_link(&place).map_err(|e| io_miss(&e, &place, policy))?;
         if link.is_absolute() {
-            resolved = PathBuf::from("/");
+            resolved = root_of(&link);
         }
         for step in steps_of(&link).collect::<Vec<_>>().into_iter().rev() {
             pending.push_front(step);
         }
     }
     Ok(resolved)
+}
+
+/// Where an absolute `path` starts: `/`, or on Windows its drive or share root (`C:/`), so
+/// a `C:/…` folder and a link to `D:\…` resolve on their own drive (#1411). The same start
+/// as `about::place`'s walk.
+fn root_of(path: &Path) -> PathBuf {
+    path.ancestors()
+        .last()
+        .map_or_else(|| PathBuf::from("/"), Path::to_path_buf)
 }
 
 fn io_miss(error: &std::io::Error, place: &Path, policy: &GatePolicy) -> LiveMiss {

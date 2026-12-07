@@ -335,7 +335,7 @@ report for the same crash to `~/Library/Logs/DiagnosticReports/`, and `os_crash_
   are macOS's, so on Linux every parser and renderer in it is unreachable and the build fails on dead code (it did,
   after this shipped). `next_launch::attach_os_crash_report` has a non-macOS twin that returns `false`. ❌ Don't gate
   item-by-item and leave the parser compiled everywhere.
-- **It exists because the handler re-raises.** `install()` registers with `SA_RESETHAND` and the handler ends in
+- **It exists because the handler re-raises.** The handler's crash path restores the default action and ends in
   `raise(sig)`, so the default disposition runs and `ReportCrash` does its work. ❌ Don't change either without
   understanding that this whole section depends on them.
 - **Allowlist, never denylist**: the `exception` block and the faulting thread's frames, rendered against the report's
@@ -351,7 +351,10 @@ report for the same crash to `~/Library/Logs/DiagnosticReports/`, and `os_crash_
   than the load-bearing defense. ❌ Don't let that tempt anyone into widening the allowlist: the fields above are not
   path-shaped and the redactor would pass them straight through.
 - **Matching is by the raw crash file's mtime**, which is when the handler wrote it, so the report's `timestamp` is the
-  moment the app DIED rather than when this launch assembled the report. The closest `.ips` within 120 s wins.
+  moment the app DIED rather than when this launch assembled the report. The closest `.ips` within 120 s AFTER it wins
+  (2 s slack before): `ReportCrash` writes after the handler (the handler runs, then re-raises, then macOS reports), so
+  an earlier `.ips` is the previous crash's. A two-sided window gave a stack overflow, relaunched before `ReportCrash`
+  finished, the abort stack from 66 s earlier (`CMDR_DEV_CRASH`, macOS 27.2, 2026-12-07).
   ❌ Never fall back to "the newest report for this process": a wrong stack costs more than a missing one, and the same
   rule is why an absent `faultingThread` yields no frames instead of thread 0.
 - **A miss is normal, not a failure.** A panic that unwinds leaves macOS nothing to report; `ReportCrash` may not have
@@ -541,17 +544,18 @@ linker args and std's backtrace printer; **unverified on a shipped build**, chec
 
 So the panic hook, when std named none of our code (`prefer_named_frames`: no `cmdr_lib::` / `cmdr::` frame), takes
 the same `module+0xoffset` walk instead (`platform::module_backtrace_frames`). Dev and test builds have the PDB and keep
-std's names. To resolve a release's frames: **archive that release's `cmdr.pdb` with its build** (#1474, a release-pipeline
-step for task 52, tens of MB per release, nothing added to the installer), then `cdb`/`llvm-symbolizer` against the
-offsets. The server's `topFunction` is the first `cmdr.exe+0x…` frame (`apps/api-server/src/telemetry/DETAILS.md`).
+std's names. Each Windows release keeps its PDB as the asset `Cmdr_<version>_x64.pdb` (the `Symbols` row of the
+release asset manifest, `windows-build` copies it; nothing goes into an installer); resolving: § Image base. The
+server's `topFunction` is the first `cmdr.exe+0x…` frame (`apps/api-server/src/telemetry/DETAILS.md`).
 
 ### Microsoft Store (MSIX) builds
 
 Nothing here is Store-specific, and the capture works the same in a packaged app (the data dir moves under the
 package's virtualized `LocalAppData`, which `config::resolved_app_data_dir` already answers). Two differences to know
 when the `StorePackage` install kind lands (#1461): the Store collects Windows Error Reporting crashes for packaged apps
-into Partner Center's health reports, which then overlap ours (our filter hands on, so WER still sees each crash); and
-the Store build's PDB is the one to archive, since its binary differs from the NSIS one.
+into Partner Center's health reports, which then overlap ours (our filter hands on, so WER still sees each crash). The
+release's one PDB serves the Store copy too: the MSIX packs the unbundled exe and the NSIS a stamped copy of the same
+link, and neither stamping nor the Store's signature moves code, so `Cmdr.exe+0x…` offsets match.
 
 ## A dead mapped page is recovered before anything is recorded
 
@@ -569,10 +573,35 @@ so the load runs again and the app lives. What qualifies, why a page of a loaded
 
 ## Signal-handler limits we accept
 
+- **A stack overflow is recorded on macOS only.** The handler can't run on the overflowed stack, so it registers with
+  `SA_ONSTACK` and runs on the alternate signal stack std gives the main thread and every `std` thread (128 KiB on
+  macOS). Without it the record stayed empty (verified with `CMDR_DEV_CRASH=stack-overflow`, macOS 27.2, 2026-12-07);
+  with it the record holds the recursion. Not on Linux: std's alternate stack there is 8 KB, and the handler's 2 KB
+  frame buffer plus glibc's unwinder might outgrow it, trading ordinary segfault records for overflow ones. A thread
+  with no alternate stack (a GCD worker) runs the handler on its own stack either way.
 - **The pre-opened fd goes stale if the data dir is deleted while the app runs.** Acceptable: it takes deliberate user
   action and loses at most one report.
 - **`backtrace()` from `execinfo.h` is async-signal-safe on macOS.** On Linux, glibc's is safe in practice but not
   POSIX-guaranteed; the Linux E2E container is the only place we run it.
+
+## Crashing a dev build on purpose
+
+`CMDR_DEV_CRASH=<kind>[@<seconds>]` in the backend's environment crashes a dev build that many seconds (default 3)
+after `init` armed every capture path, on a `dev-crash` thread (`dev_crash.rs`). It's how a person checks native crash
+capture end to end on a real desktop, Windows included: crash, relaunch without the variable, and read the
+`crash-report.json` the next launch assembles in the data dir.
+
+- **Kinds**: `access-violation` (alias `segfault`): a read at `0x10`. `stack-overflow`: unbounded recursion.
+  `abort`: the C runtime's `abort()`, which raises SIGABRT (Rust's `std::process::abort` is a `__fastfail` on Windows,
+  which nothing catches: § What it can't catch). `panic`: a panic on that background thread, which the app survives
+  (the hook and Flow B).
+- **Dev builds only, by construction**: `mod dev_crash` and its call are `#[cfg(debug_assertions)]`, so a release
+  build, E2E builds included, has no code that reads the variable. A value that doesn't parse logs a `warn` and does
+  nothing.
+- **Relaunch after `ReportCrash` finishes** (about 10 s) to see macOS's `.ips` attached; a faster relaunch falls back to
+  our own fault record, which is also worth checking.
+- On Windows: `set CMDR_DEV_CRASH=stack-overflow` (or `$env:CMDR_DEV_CRASH = '…'`) before starting `cmdr.exe`, and
+  point `CMDR_DATA_DIR` at a scratch folder so the record lands somewhere you know (else `%APPDATA%\<identifier>`).
 
 ## Image base
 
@@ -602,6 +631,16 @@ their own they can't be compared between two launches, let alone two users. `ima
   `atos -arch <x86_64|arm64> -o Cmdr.app/Contents/MacOS/Cmdr -l <imageBase> <frame…>`. For a `Cmdr+0x…` offset, pass
   `-l 0x100000000` and the offset plus `0x100000000` (`-l 0` with the bare offset resolves nothing). Turning on `debug = true` for real dSYMs costs longer builds, hundreds of MB per release to retain, and a
   change to the signed/notarized release pipeline, all to add line numbers.
+- **Windows: resolve against the release's PDB.** A Windows report's `osFrames` (native crash) and `backtraceFrames`
+  (a panic std couldn't name) are `Cmdr.exe+0x<offset>`, the offset an RVA. Put the release's exe and PDB in one
+  folder, the PDB renamed `Cmdr.pdb`: `gh release download v<version> -R getcmdr/cmdr -p 'Cmdr_<version>_x64.pdb' -p
+  'Cmdr_<version>_x64-setup.exe'`, then `7z x Cmdr_<version>_x64-setup.exe Cmdr.exe`. Then
+  `llvm-symbolizer --obj=Cmdr.exe --relative-address 0x<offset>…`, or in `cdb -z Cmdr.exe -y .`: `ln Cmdr+0x<offset>`.
+  Function names only, no lines (public symbols). Unverified on a shipped build (no Windows release yet, 2026-12-07):
+  whether the NSIS-stamped exe's CodeView record still matches the PDB (it should: stamping patches data bytes, not
+  the debug directory), and whether `llvm-symbolizer` finds a PDB beside the exe when the recorded CI path is absent
+  (`cdb -y` does). `ntdll.dll+0x…` and other Windows frames resolve against Microsoft's symbol server for the report's
+  `osVersion` build.
 - **Scope check before investing in any of that.** The panic path already carries real function names (the hook captures
   `std::backtrace`, or reads the running image's own symbol table when the file is stale: § Stale binary on disk), so
   symbols only matter for the SIGSEGV/SIGBUS/SIGABRT path, and only for frames in our own compiled

@@ -8,6 +8,7 @@ use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
 
 use super::super::{WriteProbe, no_local_disk};
+use super::LinkCopyFailure;
 
 pub(crate) fn mode_of(permissions: &std::fs::Permissions) -> u32 {
     if permissions.readonly() { 0o444 } else { 0o644 }
@@ -25,8 +26,12 @@ pub(crate) fn with_mode(options: &mut std::fs::OpenOptions, _mode: u32) -> &mut 
     options
 }
 
-pub(crate) fn symlink(_target: &Path, _link: &Path) -> std::io::Result<()> {
-    Err(no_local_disk())
+pub(crate) fn copy_link(_source: &Path, _link: &Path) -> Result<(), LinkCopyFailure> {
+    Err(LinkCopyFailure::Make(no_local_disk()))
+}
+
+pub(crate) fn link_needs_privilege(_e: &std::io::Error) -> bool {
+    false
 }
 
 pub(crate) fn remove_leaf(_path: &Path) -> std::io::Result<()> {
@@ -54,6 +59,12 @@ pub(crate) fn locked_against_removal(_path: &Path) -> bool {
 }
 
 pub(crate) const ASKS_ABOUT_LOCKS: bool = false;
+
+/// No local disk here.
+pub(crate) const NTFS_KEEPS_NODE_IDENTITY: bool = false;
+
+/// No local disk here.
+pub(crate) const CANONICAL_PATHS_MISS_ALIASES: bool = false;
 
 /// Unreachable there (archive edits refuse on a host with no local disk); an
 /// empty in-memory folder is the honest stand-in for "no disk here".

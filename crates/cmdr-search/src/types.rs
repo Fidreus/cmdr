@@ -1,5 +1,6 @@
 //! Pure data definitions for search queries and results.
 
+use cmdr_fs::entry::{ShownOnWire, ShownSizes};
 use serde::{Deserialize, Serialize};
 
 // ── Query types ──────────────────────────────────────────────────────
@@ -143,7 +144,11 @@ pub struct SearchResult {
     pub hidden_in_system_dirs: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+/// One search hit.
+///
+/// `Serialize` is hand-written over a borrowed mirror that fills `shownSize`
+/// from [`SearchResultEntry::shown_sizes`] at that moment.
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResultEntry {
     pub name: String,
@@ -156,6 +161,67 @@ pub struct SearchResultEntry {
     /// Internal entry ID for batch dir_stats lookup. Not sent to frontend.
     #[serde(skip)]
     pub entry_id: i64,
+    /// What the hit's Size cell shows under each "Size display" setting. Derived
+    /// at serialization, never stored: in Rust, read [`SearchResultEntry::shown_sizes`].
+    #[specta(type = ShownSizes)]
+    pub shown_size: ShownOnWire,
+}
+
+impl SearchResultEntry {
+    /// What the hit's Size cell shows under each "Size display" setting. A hit
+    /// carries only a content size, so all three are it. A folder hit shows none:
+    /// its `size` is the index's recursive total, which carries no "exact or lower
+    /// bound" flag here, so its row shows `<dir>` and the footer adds 0 for it.
+    pub fn shown_sizes(&self) -> ShownSizes {
+        if self.is_directory {
+            ShownSizes::default()
+        } else {
+            ShownSizes::of(self.size, None)
+        }
+    }
+}
+
+/// The wire shape of [`SearchResultEntry`], with `shownSize` filled in.
+/// `bindings.ts` describes it from `SearchResultEntry`'s own derive.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SearchResultEntryWire<'a> {
+    name: &'a str,
+    path: &'a str,
+    parent_path: &'a str,
+    is_directory: bool,
+    size: Option<u64>,
+    modified_at: Option<u64>,
+    icon_id: &'a str,
+    shown_size: ShownSizes,
+}
+
+impl Serialize for SearchResultEntry {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        // Exhaustive, so a new field refuses to compile until the wire carries it.
+        let SearchResultEntry {
+            name,
+            path,
+            parent_path,
+            is_directory,
+            size,
+            modified_at,
+            icon_id,
+            entry_id: _,
+            shown_size: _,
+        } = self;
+        SearchResultEntryWire {
+            name,
+            path,
+            parent_path,
+            is_directory: *is_directory,
+            size: *size,
+            modified_at: *modified_at,
+            icon_id,
+            shown_size: self.shown_sizes(),
+        }
+        .serialize(serializer)
+    }
 }
 
 /// Parsed search scope: which subtrees to include and which directory names/paths to exclude.
@@ -169,6 +235,37 @@ pub struct ParsedScope {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // ── A hit's shown sizes ──────────────────────────────────────────
+
+    fn hit(is_directory: bool, size: Option<u64>) -> SearchResultEntry {
+        SearchResultEntry {
+            name: "a".into(),
+            path: "/a".into(),
+            parent_path: "/".into(),
+            is_directory,
+            size,
+            modified_at: None,
+            icon_id: "file".into(),
+            entry_id: 7,
+            shown_size: Default::default(),
+        }
+    }
+
+    #[test]
+    fn a_file_hit_shows_its_content_size_under_every_setting() {
+        let json = serde_json::to_value(hit(false, Some(400))).expect("serializes");
+        assert_eq!(
+            json["shownSize"],
+            serde_json::json!({ "logical": 400, "physical": 400, "smart": 400, "onDiskDiffers": false })
+        );
+        assert!(json.get("entryId").is_none());
+    }
+
+    #[test]
+    fn a_folder_hit_shows_no_size() {
+        assert_eq!(hit(true, Some(2_500_000)).shown_sizes(), ShownSizes::default());
+    }
 
     // ── The row ceiling ──────────────────────────────────────────────
 
@@ -262,6 +359,7 @@ mod tests {
                 modified_at: Some(1000),
                 icon_id: "ext:pdf".to_string(),
                 entry_id: 42,
+                shown_size: Default::default(),
             }],
             total_count: 1,
             uncovered_scopes: Vec::new(),

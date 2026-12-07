@@ -160,8 +160,8 @@ async fn an_offset_past_the_cap_is_refused_before_anything_is_read() {
     assert!(problem.message.contains("subfolder"), "the refusal names the next move");
 }
 
-// `gate_local`'s link walk starts at `/`, so on Windows it places no `C:/…` folder (#1411).
-#[cfg(unix)]
+/// Every OS: on Windows the folder is a `C:/…` one, which `gate_local`'s link walk once
+/// placed from `/` and missed (#1411).
 #[tokio::test]
 async fn a_live_read_lists_a_real_folder_through_its_volume() {
     let dir = TestDir::new("live-real-read");
@@ -248,8 +248,6 @@ async fn a_missing_folder_read_live_is_a_typed_miss_not_an_empty_listing() {
 
 /// A file listed as a folder answered `unreachable`, "stopped answering … may have
 /// disconnected", about the boot disk itself (seen 2026-11-27 on a plain `.zip`).
-/// Unix only for the same reason as the real-folder read above (#1411).
-#[cfg(unix)]
 #[tokio::test]
 async fn a_file_read_live_is_not_a_folder_and_not_an_unreachable_volume() {
     let dir = TestDir::new("live-real-file");

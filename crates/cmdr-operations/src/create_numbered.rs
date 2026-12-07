@@ -9,7 +9,7 @@
 //! there's no pre-scan-then-write TOCTOU window and it works on any writable
 //! volume (local or network).
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::volume::VolumeError;
@@ -53,9 +53,12 @@ impl super::Operations {
         }
         // Plain `get`: the route gate above sent an in-zip or `.git` folder away.
         let Some(volume) = self.host().volumes().get(&volume_id_str) else {
-            return Err(
-                super::mutation_error::unregistered_volume_refusal(self.host().volumes(), volume_id_str, dir).await,
-            );
+            return Err(super::mutation_error::unregistered_volume_refusal(
+                self.host().volumes(),
+                volume_id_str,
+                dir.display().to_string(),
+            )
+            .await);
         };
 
         // Route through the managed `CreateFile` instant op (David-approved bypass routing): the
@@ -93,8 +96,10 @@ impl super::Operations {
                 // Register the destination with the downloads watcher's ignore set
                 // before the syscall (no-op outside ~/Downloads).
                 self.host().announce(&path);
-                match volume.create_file(&AppPath::legacy_unchecked(&path), bytes).await {
-                    Ok(()) => break Ok::<(PathBuf, String), MutationError>((path, name)),
+                // The volume call's and the journal's app path, made once.
+                let path_app = AppPath::legacy_unchecked(&path).into_owned();
+                match volume.create_file(&path_app, bytes).await {
+                    Ok(()) => break Ok::<(PathBuf, AppPathBuf, String), MutationError>((path, path_app, name)),
                     Err(VolumeError::AlreadyExists(_)) => {
                         counter = counter
                             .checked_add(1)
@@ -113,9 +118,9 @@ impl super::Operations {
             OpKind::CreateFile,
             EntryType::File,
             &volume_id_str,
-            result.as_ref().ok().map(|(path, _)| path.as_path()),
+            result.as_ref().ok().map(|(_, path_app, _)| &**path_app),
         );
-        let (new_path, final_name) = result?;
+        let (new_path, _, final_name) = result?;
 
         // Synthetic listing diff so the new file appears and the FE cursor-lands
         // (mirrors create_file). Local-FS volumes only.
