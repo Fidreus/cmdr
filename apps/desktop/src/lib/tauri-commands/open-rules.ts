@@ -6,7 +6,6 @@
 import {
   commands,
   events,
-  type OpenRule,
   type OpenRuleAppChoice,
   type OpenRuleRefusal,
   type OpenRuleView,
