@@ -38,6 +38,15 @@ describe('resolveEnterPolicy classification', () => {
     }
   })
 
+  it('classifies comic books as documents (default open), though the backend flags them as archives', () => {
+    // A `.cbz` is read in a comic reader, so Enter opens it like a `.docx`; Browse stays a choice.
+    for (const name of ['issue.cbz', 'issue.cbr', 'issue.cb7', 'issue.cbt']) {
+      expect(resolveEnterPolicy(file(name, true), {})).toBe('open')
+      expect(enterFormatOf(file(name, true))).toBe('ooxml')
+      expect(resolveEnterPolicy(file(name, true), { zip: 'ask', ooxml: 'browse' })).toBe('browse')
+    }
+  })
+
   it('classifies macOS bundle directories (default ask)', () => {
     for (const name of ['Safari.app', 'Some.bundle', 'Foundation.framework']) {
       expect(resolveEnterPolicy(dir(name), {})).toBe('ask')

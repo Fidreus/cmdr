@@ -69,8 +69,14 @@ interface FormatDescriptor {
   needsCapability?: Capability
 }
 
-/** Zip-based document and app packages users mean as documents, not folders. */
-const OOXML_EXTENSIONS: readonly string[] = ['docx', 'xlsx', 'pptx', 'jar', 'apk']
+/**
+ * Archive-based documents and app packages users mean as documents, not folders: Office files,
+ * Java/Android packages, and comic books (a renamed zip, RAR, 7z, or tar read in a comic reader).
+ * Each one is in the backend's archive suffix table, so Browse really steps inside. ❌ Don't add an
+ * extension the backend doesn't flag `isArchive` (`.epub`, `.whl`): there Browse and Ask's Browse
+ * would quietly launch the app instead.
+ */
+const OOXML_EXTENSIONS: readonly string[] = ['docx', 'xlsx', 'pptx', 'jar', 'apk', 'cbz', 'cbr', 'cb7', 'cbt']
 /** macOS bundle directory extensions (a folder macOS presents as one item). */
 const BUNDLE_EXTENSIONS: readonly string[] = ['app', 'bundle', 'framework']
 
@@ -79,8 +85,8 @@ const BUNDLE_EXTENSIONS: readonly string[] = ['app', 'bundle', 'framework']
  * so a narrow format must sit above every broader one it would otherwise fall into.
  * (Display order is the section's own business; it hand-renders each row.)
  *
- * - `ooxml`: Office and Java/Android packages — zip under the hood, but a document
- *   or an app, so Open by default. FIRST because it's a strict subset of `zip`:
+ * - `ooxml`: Office and Java/Android packages and comic books — archives under the hood, but a
+ *   document or an app, so Open by default. FIRST because it's a strict subset of `zip`:
  *   these files are real zips, and the moment the backend flags one `isArchive`
  *   the broader zip matcher would swallow it. `archive-enter-policy.test.ts` pins it.
  * - `zip`: true archives Cmdr can browse into, keyed off the backend's `isArchive`

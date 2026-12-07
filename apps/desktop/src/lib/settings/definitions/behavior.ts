@@ -445,7 +445,7 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     labelKey: 'settings.archives.ooxml.label',
     descriptionKey: 'settings.archives.ooxml.description',
     keywordsKey: 'settings.behavior.archiveEnter.ooxml.keywords',
-    terms: ['docx', 'xlsx', 'pptx', 'jar', 'apk', 'office', 'word', 'excel', 'powerpoint'],
+    terms: ['docx', 'xlsx', 'pptx', 'jar', 'apk', 'cbz', 'cbr', 'cb7', 'cbt', 'office', 'word', 'excel', 'powerpoint'],
     type: 'enum',
     default: 'open',
     component: 'toggle-group',

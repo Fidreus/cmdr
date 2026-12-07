@@ -2257,9 +2257,10 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   `resolveEnterPolicy(entry, behavior) -> 'browse' | 'open' | 'ask' | null`. `null` means the entry is an ordinary
   file/folder (the caller does its normal open/browse). Zip archives default Ask (matched off `entry.isArchive`, so
   tar/7z join automatically when the backend flags them); bundles default Ask (matched by directory extension);
-  Office/app packages (`.docx`/`.xlsx`/`.pptx`/`.jar`/`.apk`) default Open. The actions come in as a per-format map;
-  `enterBehaviorFromSettings(getSetting)` builds it by walking the format list, so the resolver stays a pure leaf and a
-  new format is read for free.
+  Office/app packages and comic books (`.docx`/`.xlsx`/`.pptx`/`.jar`/`.apk`/`.cbz`/`.cbr`/`.cb7`/`.cbt`) default Open
+  (`OOXML_EXTENSIONS`, only extensions the backend flags `isArchive`, or Browse would quietly launch). The actions come
+  in as a per-format map; `enterBehaviorFromSettings(getSetting)` builds it by walking the format list, so the resolver
+  stays a pure leaf and a new format is read for free.
 - **A format IS its setting.** Each descriptor carries a `settingId` (`behavior.archiveEnter.zip` / `.ooxml` /
   `.bundle`), which is the whole answer to "can the user configure this format?" — there is no second `configurable`
   flag to disagree with it. `archive-enter-policy.test.ts` asserts parity both ways: every format names a registry entry
