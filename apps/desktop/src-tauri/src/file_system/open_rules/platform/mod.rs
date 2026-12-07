@@ -1,14 +1,13 @@
 //! Each OS's answers for the open rules. macOS finds apps through LaunchServices; Linux offers
 //! no rules, and Windows is #729's O4 (the Shell's handlers, like `open_with_windows.rs`), so
-//! both find no app and list none, and `openWithRules` hides every surface there.
+//! both find no app and list none (`none.rs`), and `openWithRules` hides every surface there.
 
 use std::path::{Path, PathBuf};
 
 use super::{OpenRuleAppChoice, RuleApp};
 
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
-#[cfg_attr(target_os = "linux", path = "linux.rs")]
-#[cfg_attr(target_os = "windows", path = "windows.rs")]
+#[cfg_attr(any(target_os = "linux", target_os = "windows"), path = "none.rs")]
 mod imp;
 
 /// Where a rule's app is: the bundle id first, the saved path second. The order is portable and
