@@ -212,11 +212,11 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "В этой папке появилось что-то новое, поэтому Cmdr ее сохранил.",
+  "operationLog.skipReason.dirNotEmpty": "В этой папке еще есть объекты, поэтому Cmdr ее сохранил.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
   },
-  "operationLog.skipReason.targetChanged": "This changed since the synchronization was reviewed, so Cmdr left it alone.",
+  "operationLog.skipReason.targetChanged": "Этот объект изменился с тех пор, как вы проверили план синхронизации, поэтому Cmdr оставил его как есть.",
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },

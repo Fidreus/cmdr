@@ -1,665 +1,666 @@
 {
-  "sync.title": "Synchronize folders",
+  "sync.title": "Синхронизировать папки",
   "@sync.title": {
     "sourceHash": "1ff942e"
   },
-  "sync.leftFolder": "Left:",
+  "sync.leftFolder": "Слева:",
   "@sync.leftFolder": {
     "sourceHash": "73f9935"
   },
-  "sync.rightFolder": "Right:",
+  "sync.rightFolder": "Справа:",
   "@sync.rightFolder": {
     "sourceHash": "28dcc06"
   },
-  "sync.swapSides": "Swap sides",
+  "sync.swapSides": "Поменять стороны местами",
   "@sync.swapSides": {
     "sourceHash": "f2059d5"
   },
-  "sync.swapSides.tooltip": "Swaps the two folders, so the left one goes right and the right one left, then compares again.",
+  "sync.swapSides.tooltip": "Поменять папки местами (левая станет правой, а правая левой) и сравнить заново.",
   "@sync.swapSides.tooltip": {
     "sourceHash": "dc51738"
   },
-  "sync.mode.label": "Mode",
+  "sync.mode.label": "Режим",
   "@sync.mode.label": {
     "sourceHash": "5e23ec6"
   },
-  "sync.mode.compareOnly": "Compare only",
+  "sync.mode.compareOnly": "Только сравнение",
   "@sync.mode.compareOnly": {
     "sourceHash": "4216074"
   },
-  "sync.mode.bothWays": "Both ways",
+  "sync.mode.bothWays": "В обе стороны",
   "@sync.mode.bothWays": {
     "sourceHash": "843f1d3"
   },
-  "sync.mode.updateRight": "Update →",
+  "sync.mode.updateRight": "Обновление →",
   "@sync.mode.updateRight": {
     "sourceHash": "3388794"
   },
-  "sync.mode.mirrorRight": "Mirror →",
+  "sync.mode.mirrorRight": "Зеркало →",
   "@sync.mode.mirrorRight": {
     "sourceHash": "69024e1"
   },
-  "sync.mode.compareOnly.tooltip": "Shows the differences and changes nothing.",
+  "sync.mode.compareOnly.tooltip": "Показывает различия и ничего не меняет.",
   "@sync.mode.compareOnly.tooltip": {
     "sourceHash": "cf86fef"
   },
-  "sync.mode.bothWays.tooltip": "Copies newer and missing files both ways. Never deletes.",
+  "sync.mode.bothWays.tooltip": "Копирует более новые и недостающие файлы в обе стороны. Никогда не удаляет.",
   "@sync.mode.bothWays.tooltip": {
     "sourceHash": "195c6e6"
   },
-  "sync.mode.updateRight.tooltip": "Copies newer and missing files from left to right. Never deletes, never changes the left.",
+  "sync.mode.updateRight.tooltip": "Копирует более новые и недостающие файлы слева направо. Никогда не удаляет и не меняет левую сторону.",
   "@sync.mode.updateRight.tooltip": {
     "sourceHash": "3c83c1e"
   },
-  "sync.mode.mirrorRight.tooltip": "Makes the right folder an exact copy of the left, deleting what the left doesn’t have.",
+  "sync.mode.mirrorRight.tooltip": "Делает правую папку точной копией левой и удаляет то, чего нет слева.",
   "@sync.mode.mirrorRight.tooltip": {
     "sourceHash": "02f320d"
   },
-  "sync.compareBy.label": "Compare by",
+  "sync.compareBy.label": "Способ сравнения",
   "@sync.compareBy.label": {
     "sourceHash": "f551d7e"
   },
-  "sync.compareBy.dateAndSize": "Compare date+size",
+  "sync.compareBy.dateAndSize": "Сравнивать дату+размер",
   "@sync.compareBy.dateAndSize": {
     "sourceHash": "57aa635"
   },
-  "sync.compareBy.sizeOnly": "Compare size",
+  "sync.compareBy.sizeOnly": "Сравнивать размер",
   "@sync.compareBy.sizeOnly": {
     "sourceHash": "b8f1b93"
   },
-  "sync.compareBy.content": "Compare content",
+  "sync.compareBy.content": "Сравнивать содержимое",
   "@sync.compareBy.content": {
     "sourceHash": "9250f16"
   },
-  "sync.compareBy.tooltip": "What makes two files with the same name count as equal. Date and size is quick; content reads both files byte by byte, which takes longer.",
+  "sync.compareBy.tooltip": "По какому признаку два файла с одним именем считаются одинаковыми. Дата и размер сравниваются быстро; при сравнении содержимого оба файла читаются побайтно, а это дольше.",
   "@sync.compareBy.tooltip": {
     "sourceHash": "911cd85"
   },
-  "sync.subfolders": "Subfolders",
+  "sync.subfolders": "Вложенные папки",
   "@sync.subfolders": {
     "sourceHash": "0e4012d"
   },
-  "sync.subfolders.tooltip": "Compares the folders inside the two folders too, all the way down. Off, it compares only the files directly in them.",
+  "sync.subfolders.tooltip": "Сравнивать и папки внутри обеих папок, на всю глубину. Если выключено, сравниваются только файлы, которые лежат прямо в них.",
   "@sync.subfolders.tooltip": {
     "sourceHash": "234fe03"
   },
-  "sync.hiddenFiles": "Hidden files",
+  "sync.hiddenFiles": "Скрытые файлы",
   "@sync.hiddenFiles": {
     "sourceHash": "866ad54"
   },
-  "sync.hiddenFiles.tooltip": "Compares hidden files and folders too. Off, the list and the sync leave them alone.",
+  "sync.hiddenFiles.tooltip": "Сравнивать и скрытые файлы и папки. Если выключено, список и синхронизация их не трогают.",
   "@sync.hiddenFiles.tooltip": {
     "sourceHash": "ca2e2a3"
   },
-  "sync.filter.label": "Filter",
+  "sync.filter.label": "Фильтр",
   "@sync.filter.label": {
     "sourceHash": "638e249"
   },
-  "sync.filter.tooltip": "Which names to compare. Separate patterns with commas, and start one with ! to leave those names out. * matches any run of characters, ? any one character. Example: *.jpg, *.png, !*.tmp",
+  "sync.filter.tooltip": "Какие имена сравнивать. Разделяйте шаблоны запятыми, а чтобы исключить имена, начните шаблон с !. * заменяет любое число символов, а ? один любой символ. Пример: *.jpg, *.png, !*.tmp",
   "@sync.filter.tooltip": {
     "sourceHash": "b016d66"
   },
-  "sync.ignoreHourShift": "Ignore 1-hour shifts",
+  "sync.ignoreHourShift": "Не учитывать сдвиг на 1 час",
   "@sync.ignoreHourShift": {
     "sourceHash": "4f8ace1"
   },
-  "sync.ignoreHourShift.tooltip": "For drives that store local time (such as FAT memory cards), where a daylight saving change shifts every file by an hour.",
+  "sync.ignoreHourShift.tooltip": "Для дисков, которые хранят местное время (например, карт памяти с FAT): после перехода на летнее или зимнее время все файлы на них сдвигаются на час.",
   "@sync.ignoreHourShift.tooltip": {
     "sourceHash": "346a649"
   },
-  "sync.timeOffset": "Right clock offset",
+  "sync.timeOffset": "Поправка часов справа",
   "@sync.timeOffset": {
     "sourceHash": "2a30b08"
   },
-  "sync.timeOffset.unit": "h",
+  "sync.timeOffset.unit": "ч",
   "@sync.timeOffset.unit": {
     "sourceHash": "aaa9402"
   },
-  "sync.refresh": "Refresh",
+  "sync.refresh": "Обновить",
   "@sync.refresh": {
     "sourceHash": "0e91610"
   },
-  "sync.refresh.tooltip": "Reads both folders again and compares them anew, to catch changes made since.",
+  "sync.refresh.tooltip": "Заново прочитать обе папки и сравнить их, чтобы учесть изменения, сделанные с тех пор.",
   "@sync.refresh.tooltip": {
     "sourceHash": "6d34d45"
   },
-  "sync.stop": "Stop",
+  "sync.stop": "Остановить",
   "@sync.stop": {
     "sourceHash": "cae7d57"
   },
-  "sync.walk.side": "{count, plural, one {{countText} item} other {{countText} items}}",
+  "sync.walk.side": "{count, plural, one {{countText} объект} few {{countText} объекта} many {{countText} объектов} other {{countText} объекта}}",
   "@sync.walk.side": {
     "sourceHash": "5fbad7e"
   },
-  "sync.walk.progress": "Reading both folders: {leftCount} on the left, {rightCount} on the right",
+  "sync.walk.progress": "Чтение обеих папок: слева {leftCount}, справа {rightCount}",
   "@sync.walk.progress": {
     "sourceHash": "f0addee"
   },
-  "sync.content.progress": "Comparing contents: {settledText} of {totalText} pairs",
+  "sync.content.progress": "Сравнение содержимого, пары файлов: {settledText} из {totalText}",
   "@sync.content.progress": {
     "sourceHash": "7bb1626"
   },
-  "sync.content.compare": "{count, plural, one {Compare {countText} file by content} other {Compare {countText} files by content}}",
+  "sync.content.compare": "{count, plural, one {Сравнить {countText} файл по содержимому} few {Сравнить {countText} файла по содержимому} many {Сравнить {countText} файлов по содержимому} other {Сравнить {countText} файла по содержимому}}",
   "@sync.content.compare": {
     "sourceHash": "5df7092"
   },
-  "sync.empty.match": "Both folders match. There’s nothing to synchronize.",
+  "sync.empty.match": "Папки совпадают. Синхронизировать нечего.",
   "@sync.empty.match": {
     "sourceHash": "1a96280"
   },
-  "sync.empty.filtered": "No rows match the Show buttons above.",
+  "sync.empty.filtered": "Под выбранные выше кнопки «Показать» не подходит ни одна строка.",
   "@sync.empty.filtered": {
     "sourceHash": "2676ea7"
   },
-  "sync.empty.bothEmpty": "Both folders are empty.",
+  "sync.empty.bothEmpty": "Обе папки пусты.",
   "@sync.empty.bothEmpty": {
     "sourceHash": "3c4ad06"
   },
-  "sync.show.label": "Show",
+  "sync.show.label": "Показать",
   "@sync.show.label": {
     "sourceHash": "0df6f1c"
   },
-  "sync.show.leftToRight": "Newer on the left, or only there",
+  "sync.show.leftToRight": "Новее слева или есть только слева",
   "@sync.show.leftToRight": {
     "sourceHash": "47b6d21"
   },
-  "sync.show.equal": "The same on both sides",
+  "sync.show.equal": "Одинаковые с обеих сторон",
   "@sync.show.equal": {
     "sourceHash": "b85aa11"
   },
-  "sync.show.differs": "Different, with no newer side",
+  "sync.show.differs": "Различаются, но ни одна сторона не новее",
   "@sync.show.differs": {
     "sourceHash": "db46ae6"
   },
-  "sync.show.rightToLeft": "Newer on the right, or only there",
+  "sync.show.rightToLeft": "Новее справа или есть только справа",
   "@sync.show.rightToLeft": {
     "sourceHash": "a869c72"
   },
-  "sync.show.leftToRight.tooltip": "Shows or hides the files that are newer on the left, or only on the left.",
+  "sync.show.leftToRight.tooltip": "Показать или скрыть файлы, которые новее слева или есть только слева.",
   "@sync.show.leftToRight.tooltip": {
     "sourceHash": "2fa4e4c"
   },
-  "sync.show.equal.tooltip": "Shows or hides the files that are the same on both sides.",
+  "sync.show.equal.tooltip": "Показать или скрыть файлы, одинаковые с обеих сторон.",
   "@sync.show.equal.tooltip": {
     "sourceHash": "785cfdd"
   },
-  "sync.show.differs.tooltip": "Shows or hides the files that differ with neither side newer, and the ones that couldn’t be compared.",
+  "sync.show.differs.tooltip": "Показать или скрыть файлы, которые различаются, но ни одна сторона не новее, а также файлы, которые не удалось сравнить.",
   "@sync.show.differs.tooltip": {
     "sourceHash": "64e326a"
   },
-  "sync.show.rightToLeft.tooltip": "Shows or hides the files that are newer on the right, or only on the right.",
+  "sync.show.rightToLeft.tooltip": "Показать или скрыть файлы, которые новее справа или есть только справа.",
   "@sync.show.rightToLeft.tooltip": {
     "sourceHash": "454d2d8"
   },
-  "sync.show.duplicates": "On both sides",
+  "sync.show.duplicates": "С обеих сторон",
   "@sync.show.duplicates": {
     "sourceHash": "4f6a5ad"
   },
-  "sync.show.singles": "On one side",
+  "sync.show.singles": "С одной стороны",
   "@sync.show.singles": {
     "sourceHash": "b65c16f"
   },
   "sync.show.count": "({countText})",
   "@sync.show.count": {
-    "sourceHash": "9ba48ef"
+    "sourceHash": "9ba48ef",
+    "sameAsSourceJustification": "Placeholder-only value: Russian marks an aside with the same parentheses, as Finder's «объекты ({countText})» does."
   },
-  "sync.show.duplicates.tooltip": "Shows or hides the files found in both folders, whether they match or not. Turn it off to see only what one folder lacks.",
+  "sync.show.duplicates.tooltip": "Показать или скрыть файлы, которые есть в обеих папках, совпадают они или нет. Выключите, чтобы видеть только то, чего нет в одной из папок.",
   "@sync.show.duplicates.tooltip": {
     "sourceHash": "59d7cd9"
   },
-  "sync.show.singles.tooltip": "Shows or hides the files found in only one of the two folders. Turn it off to compare only the files both folders have.",
+  "sync.show.singles.tooltip": "Показать или скрыть файлы, которые есть только в одной из двух папок. Выключите, чтобы сравнивать только файлы, которые есть в обеих папках.",
   "@sync.show.singles.tooltip": {
     "sourceHash": "b65a703"
   },
-  "sync.column.name": "Name",
+  "sync.column.name": "Имя",
   "@sync.column.name": {
     "sourceHash": "dcd1d52"
   },
-  "sync.column.size": "Size",
+  "sync.column.size": "Размер",
   "@sync.column.size": {
     "sourceHash": "1af8519"
   },
-  "sync.column.modified": "Modified",
+  "sync.column.modified": "Дата изменения",
   "@sync.column.modified": {
     "sourceHash": "e8ce5dc"
   },
-  "sync.column.side": "{side, select, left {Left {column}} other {Right {column}}}",
+  "sync.column.side": "{side, select, left {Слева: {column}} other {Справа: {column}}}",
   "@sync.column.side": {
     "sourceHash": "dc51abe"
   },
-  "sync.column.action": "Action",
+  "sync.column.action": "Действие",
   "@sync.column.action": {
     "sourceHash": "64cff13"
   },
-  "sync.list.label": "Files in both folders",
+  "sync.list.label": "Файлы обеих папок",
   "@sync.list.label": {
     "sourceHash": "67b70d0"
   },
-  "sync.action.nothing": "Nothing to do",
+  "sync.action.nothing": "Делать нечего",
   "@sync.action.nothing": {
     "sourceHash": "a288a34"
   },
-  "sync.action.copyToRight": "Copy to the right",
+  "sync.action.copyToRight": "Скопировать вправо",
   "@sync.action.copyToRight": {
     "sourceHash": "2f8fc99"
   },
-  "sync.action.copyToLeft": "Copy to the left",
+  "sync.action.copyToLeft": "Скопировать влево",
   "@sync.action.copyToLeft": {
     "sourceHash": "a79b13e"
   },
-  "sync.action.deleteLeft": "Delete on the left",
+  "sync.action.deleteLeft": "Удалить слева",
   "@sync.action.deleteLeft": {
     "sourceHash": "a20cfc6"
   },
-  "sync.action.deleteRight": "Delete on the right",
+  "sync.action.deleteRight": "Удалить справа",
   "@sync.action.deleteRight": {
     "sourceHash": "305015c"
   },
-  "sync.action.skip": "Skip",
+  "sync.action.skip": "Пропустить",
   "@sync.action.skip": {
     "sourceHash": "28d0359"
   },
-  "sync.action.undecided": "Not decided",
+  "sync.action.undecided": "Не решено",
   "@sync.action.undecided": {
     "sourceHash": "4fb8e6b"
   },
-  "sync.verdict.leftOnly": "Only on the left",
+  "sync.verdict.leftOnly": "Только слева",
   "@sync.verdict.leftOnly": {
     "sourceHash": "a31c61c"
   },
-  "sync.verdict.rightOnly": "Only on the right",
+  "sync.verdict.rightOnly": "Только справа",
   "@sync.verdict.rightOnly": {
     "sourceHash": "a1c7e1f"
   },
-  "sync.verdict.equal": "The same",
+  "sync.verdict.equal": "Одинаковые",
   "@sync.verdict.equal": {
     "sourceHash": "411a502"
   },
-  "sync.verdict.leftNewer": "Newer on the left",
+  "sync.verdict.leftNewer": "Новее слева",
   "@sync.verdict.leftNewer": {
     "sourceHash": "7d13a54"
   },
-  "sync.verdict.rightNewer": "Newer on the right",
+  "sync.verdict.rightNewer": "Новее справа",
   "@sync.verdict.rightNewer": {
     "sourceHash": "eea50f2"
   },
-  "sync.verdict.differs": "Different",
+  "sync.verdict.differs": "Различаются",
   "@sync.verdict.differs": {
     "sourceHash": "e9cdbd4"
   },
-  "sync.verdict.typeConflict": "A file on one side, a folder on the other",
+  "sync.verdict.typeConflict": "С одной стороны файл, с другой папка",
   "@sync.verdict.typeConflict": {
     "sourceHash": "9d5669e"
   },
-  "sync.verdict.unknown": "Couldn’t be compared",
+  "sync.verdict.unknown": "Не удалось сравнить",
   "@sync.verdict.unknown": {
     "sourceHash": "e7809e6"
   },
-  "sync.verdict.contentPending": "Content not compared yet",
+  "sync.verdict.contentPending": "Содержимое еще не сравнивалось",
   "@sync.verdict.contentPending": {
     "sourceHash": "6546835"
   },
-  "sync.row.changed": "You changed this",
+  "sync.row.changed": "Изменено вами",
   "@sync.row.changed": {
     "sourceHash": "cb33d35"
   },
-  "sync.row.selected": "Selected",
+  "sync.row.selected": "Выделено",
   "@sync.row.selected": {
     "sourceHash": "57fd7a0"
   },
-  "sync.row.holdsUnlisted": "This folder holds items the list doesn’t show, so a sync keeps it",
+  "sync.row.holdsUnlisted": "В этой папке есть объекты, которых список не показывает, поэтому синхронизация ее сохраняет",
   "@sync.row.holdsUnlisted": {
     "sourceHash": "8fac453"
   },
-  "sync.refusal.compareOnly": "“Compare only” changes nothing. Pick another mode to copy or delete.",
+  "sync.refusal.compareOnly": "В режиме «Только сравнение» ничего не меняется. Чтобы копировать или удалять, выберите другой режим.",
   "@sync.refusal.compareOnly": {
     "sourceHash": "ed9ef4e"
   },
-  "sync.refusal.noEntry": "There’s nothing on the {side, select, left {left} other {right}} to act on.",
+  "sync.refusal.noEntry": "{side, select, left {Слева} other {Справа}} нет ничего, к чему можно применить действие.",
   "@sync.refusal.noEntry": {
     "sourceHash": "8859a7a"
   },
-  "sync.refusal.unknownEntry": "This row couldn’t be compared, so it can’t be deleted.",
+  "sync.refusal.unknownEntry": "Эту строку не удалось сравнить, поэтому ее нельзя удалить.",
   "@sync.refusal.unknownEntry": {
     "sourceHash": "16369b6"
   },
-  "sync.refusal.notAChoice": "Pick a direction, skip, or delete.",
+  "sync.refusal.notAChoice": "Выберите направление, пропуск или удаление.",
   "@sync.refusal.notAChoice": {
     "sourceHash": "2c0f885"
   },
-  "sync.row.changeAction": "Change the action, now: {action}",
+  "sync.row.changeAction": "Сменить действие (сейчас: {action})",
   "@sync.row.changeAction": {
     "sourceHash": "afb2489"
   },
-  "sync.row.clickToChange": "Click to change it",
+  "sync.row.clickToChange": "Нажмите, чтобы изменить",
   "@sync.row.clickToChange": {
     "sourceHash": "6301439"
   },
-  "sync.row.clickToChoose": "Click to choose a direction",
+  "sync.row.clickToChoose": "Нажмите, чтобы выбрать направление",
   "@sync.row.clickToChoose": {
     "sourceHash": "c83e078"
   },
-  "sync.undecided.noClearWinner": "The files differ, and neither is clearly the one to keep",
+  "sync.undecided.noClearWinner": "Файлы различаются, и непонятно, какой из них оставить",
   "@sync.undecided.noClearWinner": {
     "sourceHash": "6920819"
   },
-  "sync.undecided.rightIsNewer": "The right file is newer, so copying would replace it with an older one",
+  "sync.undecided.rightIsNewer": "Правый файл новее, поэтому копирование заменило бы его более старым",
   "@sync.undecided.rightIsNewer": {
     "sourceHash": "792322d"
   },
-  "sync.undecided.notComparedYet": "Their contents haven’t been compared yet",
+  "sync.undecided.notComparedYet": "Их содержимое еще не сравнивалось",
   "@sync.undecided.notComparedYet": {
     "sourceHash": "3da3e93"
   },
-  "sync.undecided.detailsMissing": "A date or size is missing, so Cmdr can’t tell which is newer",
+  "sync.undecided.detailsMissing": "Нет даты или размера, поэтому Cmdr не может определить, какой файл новее",
   "@sync.undecided.detailsMissing": {
     "sourceHash": "8ee456e"
   },
-  "sync.undecided.kindsDiffer": "One side is a file and the other a folder, so Cmdr can’t tell which to keep",
+  "sync.undecided.kindsDiffer": "С одной стороны файл, а с другой папка, поэтому Cmdr не может определить, что оставить",
   "@sync.undecided.kindsDiffer": {
     "sourceHash": "a9d7f86"
   },
-  "sync.undecided.insideKindsDiffer": "The folder above is a file on the other side, so decide that row first",
+  "sync.undecided.insideKindsDiffer": "Вместо папки выше на другой стороне лежит файл, поэтому сначала решите, что делать с той строкой",
   "@sync.undecided.insideKindsDiffer": {
     "sourceHash": "1c0beab"
   },
-  "sync.undecided.folderNotRead": "A folder here couldn’t be read, so Cmdr can’t see what’s in it",
+  "sync.undecided.folderNotRead": "Одну из папок здесь не удалось прочитать, поэтому Cmdr не видит, что в ней",
   "@sync.undecided.folderNotRead": {
     "sourceHash": "465c622"
   },
-  "sync.undecided.contentUnreadable": "One of the files couldn’t be read to compare",
+  "sync.undecided.contentUnreadable": "Один из файлов не удалось прочитать для сравнения",
   "@sync.undecided.contentUnreadable": {
     "sourceHash": "ac25292"
   },
-  "sync.problem.volumeNotFound": "The {side, select, left {left} other {right}} folder’s drive isn’t connected anymore.",
+  "sync.problem.volumeNotFound": "Диск {side, select, left {левой} other {правой}} папки больше не подключен.",
   "@sync.problem.volumeNotFound": {
     "sourceHash": "f86ad44"
   },
-  "sync.problem.rootUnreadable": "Cmdr can’t read the {side, select, left {left} other {right}} folder. Check that it still exists and that you have access.",
+  "sync.problem.rootUnreadable": "Cmdr не может прочитать {side, select, left {левую} other {правую}} папку. Проверьте, что она все еще существует и что у вас есть к ней доступ.",
   "@sync.problem.rootUnreadable": {
     "sourceHash": "c84c089"
   },
-  "sync.problem.invalidPath": "The {side, select, left {left} other {right}} folder isn’t one Cmdr can read.",
+  "sync.problem.invalidPath": "{side, select, left {Левая} other {Правая}} папка не из тех, что Cmdr может прочитать.",
   "@sync.problem.invalidPath": {
     "sourceHash": "3c28a24"
   },
-  "sync.problem.tooLarge": "The {side, select, left {left} other {right}} folder holds more than one comparison can take. Pick a smaller folder.",
+  "sync.problem.tooLarge": "В {side, select, left {левой} other {правой}} папке больше объектов, чем помещается в одно сравнение. Выберите папку поменьше.",
   "@sync.problem.tooLarge": {
     "sourceHash": "4a0ada9"
   },
-  "sync.problem.ended": "This comparison has ended. Compare again to start fresh.",
+  "sync.problem.ended": "Это сравнение завершено. Сравните заново, чтобы начать сначала.",
   "@sync.problem.ended": {
     "sourceHash": "83b5cc7"
   },
-  "sync.problem.busy": "Still comparing. Wait a moment, or press “Stop” first.",
+  "sync.problem.busy": "Сравнение еще идет. Подождите немного или сначала нажмите «Остановить».",
   "@sync.problem.busy": {
     "sourceHash": "7ec27e4"
   },
-  "sync.problem.cancelled": "Stopped. Compare again to finish the comparison.",
+  "sync.problem.cancelled": "Остановлено. Сравните заново, чтобы завершить сравнение.",
   "@sync.problem.cancelled": {
     "sourceHash": "1bfec35"
   },
-  "sync.problem.setAsideFolder": "Cmdr keeps set-aside files in this folder, so a sync never touches it.",
+  "sync.problem.setAsideFolder": "В этой папке Cmdr хранит отложенные файлы, поэтому синхронизация ее никогда не трогает.",
   "@sync.problem.setAsideFolder": {
     "sourceHash": "0e2f315"
   },
-  "sync.problem.nothingToDo": "Nothing to synchronize: every row is the same or skipped.",
+  "sync.problem.nothingToDo": "Синхронизировать нечего: все строки одинаковые или пропущены.",
   "@sync.problem.nothingToDo": {
     "sourceHash": "3a8485e"
   },
-  "sync.problem.couldntStart": "The run couldn’t start. Try again in a moment.",
+  "sync.problem.couldntStart": "Не удалось запустить синхронизацию. Попробуйте еще раз чуть позже.",
   "@sync.problem.couldntStart": {
     "sourceHash": "43d905b"
   },
-  "sync.problem.internal": "Something went wrong while comparing. Try comparing again.",
+  "sync.problem.internal": "Пока Cmdr сравнивал папки, что-то пошло не так. Попробуйте сравнить еще раз.",
   "@sync.problem.internal": {
     "sourceHash": "2de0bc9"
   },
-  "sync.problem.staleRows": "The list changed while that was being applied, so Cmdr stopped there. Check the rows and try again.",
+  "sync.problem.staleRows": "Пока это применялось, список изменился, поэтому Cmdr остановился. Проверьте строки и попробуйте еще раз.",
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
-  "sync.problem.rootsOverlap": "One folder is inside the other, so there’s nothing to compare. Pick two separate folders.",
+  "sync.problem.rootsOverlap": "Одна папка находится внутри другой, поэтому сравнивать нечего. Выберите две отдельные папки.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
-  "sync.problem.reviewChanged": "Something changed since you opened this review. Here’s how it looks now; check it, then start again.",
+  "sync.problem.reviewChanged": "С тех пор как вы открыли проверку, что-то изменилось. Вот текущая картина: проверьте ее и начните снова.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"
   },
-  "sync.summary.copies": "{count, plural, one {{countText} to copy} other {{countText} to copy}}",
+  "sync.summary.copies": "{count, plural, one {Скопировать: {countText}} few {Скопировать: {countText}} many {Скопировать: {countText}} other {Скопировать: {countText}}}",
   "@sync.summary.copies": {
     "sourceHash": "2e72c6d"
   },
-  "sync.summary.deletes": "{count, plural, one {{countText} to delete} other {{countText} to delete}}",
+  "sync.summary.deletes": "{count, plural, one {Удалить: {countText}} few {Удалить: {countText}} many {Удалить: {countText}} other {Удалить: {countText}}}",
   "@sync.summary.deletes": {
     "sourceHash": "e2ae18f"
   },
-  "sync.summary.undecided": "{count, plural, one {{countText} not decided} other {{countText} not decided}}",
+  "sync.summary.undecided": "{count, plural, one {Не решено: {countText}} few {Не решено: {countText}} many {Не решено: {countText}} other {Не решено: {countText}}}",
   "@sync.summary.undecided": {
     "sourceHash": "04e11f3"
   },
-  "sync.summary.nothing": "Nothing to do",
+  "sync.summary.nothing": "Делать нечего",
   "@sync.summary.nothing": {
     "sourceHash": "a288a34"
   },
-  "sync.cancel": "Cancel",
+  "sync.cancel": "Отменить",
   "@sync.cancel": {
     "sourceHash": "19766ed"
   },
-  "sync.review": "Synchronize…",
+  "sync.review": "Синхронизировать…",
   "@sync.review": {
     "sourceHash": "39a4e73"
   },
-  "sync.review.compareOnlyTip": "“Compare only” changes nothing. Pick a mode that copies to synchronize.",
+  "sync.review.compareOnlyTip": "В режиме «Только сравнение» ничего не меняется. Чтобы синхронизировать, выберите режим, который копирует.",
   "@sync.review.compareOnlyTip": {
     "sourceHash": "3409f98"
   },
-  "sync.back": "Back",
+  "sync.back": "Назад",
   "@sync.back": {
     "sourceHash": "76900f1"
   },
-  "sync.start": "Start",
+  "sync.start": "Начать",
   "@sync.start": {
     "sourceHash": "e4bb9f1"
   },
-  "sync.start.blockedTip": "Sort out what’s listed above first.",
+  "sync.start.blockedTip": "Сначала разберитесь с тем, что указано выше.",
   "@sync.start.blockedTip": {
     "sourceHash": "448f4fb"
   },
-  "sync.review.intro": "Nothing changes until you press Start.",
+  "sync.review.intro": "Ничего не изменится, пока вы не нажмете «Начать».",
   "@sync.review.intro": {
     "sourceHash": "625e4e7"
   },
-  "sync.review.olderOverwritesNewer": "Older files replace newer ones",
+  "sync.review.olderOverwritesNewer": "Старые файлы заменят более новые",
   "@sync.review.olderOverwritesNewer": {
     "sourceHash": "cd5bf76"
   },
-  "sync.review.overwrites": "Replace files on the other side",
+  "sync.review.overwrites": "Заменить файлы на другой стороне",
   "@sync.review.overwrites": {
     "sourceHash": "3c03587"
   },
-  "sync.review.copiesToRight": "Copy to the right",
+  "sync.review.copiesToRight": "Скопировать вправо",
   "@sync.review.copiesToRight": {
     "sourceHash": "2f8fc99"
   },
-  "sync.review.copiesToLeft": "Copy to the left",
+  "sync.review.copiesToLeft": "Скопировать влево",
   "@sync.review.copiesToLeft": {
     "sourceHash": "a79b13e"
   },
-  "sync.review.trash": "{platform, select, windows {Move to the Recycle Bin on the {side, select, left {left} other {right}}} other {Move to the Trash on the {side, select, left {left} other {right}}}}",
+  "sync.review.trash": "{platform, select, windows {Переместить в Корзину {side, select, left {слева} other {справа}}} other {Переместить в Корзину {side, select, left {слева} other {справа}}}}",
   "@sync.review.trash": {
     "sourceHash": "a8e7a44"
   },
-  "sync.review.setAside": "Set aside on the {side, select, left {left} other {right}}",
+  "sync.review.setAside": "Отложить {side, select, left {слева} other {справа}}",
   "@sync.review.setAside": {
     "sourceHash": "c267357"
   },
-  "sync.review.setAsideNote": "They go into a .cmdr-sync folder there, so you can still get them back.",
+  "sync.review.setAsideNote": "Они попадут в папку .cmdr-sync на той же стороне, так что их еще можно будет вернуть.",
   "@sync.review.setAsideNote": {
     "sourceHash": "3af3081"
   },
-  "sync.review.permanent": "Delete for good on the {side, select, left {left} other {right}}",
+  "sync.review.permanent": "Удалить безвозвратно {side, select, left {слева} other {справа}}",
   "@sync.review.permanent": {
     "sourceHash": "266404d"
   },
-  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} item will be deleted. That folder has no Recycle Bin, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Recycle Bin, so they can’t be brought back.}}} other {{count, plural, one {{countText} item will be deleted. That folder has no Trash, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Trash, so they can’t be brought back.}}}}",
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {Будет удален {countText} объект. В этой папке нет Корзины, поэтому восстановить удаленное не получится.} few {Будут удалены {countText} объекта. В этой папке нет Корзины, поэтому восстановить удаленное не получится.} many {Будет удалено {countText} объектов. В этой папке нет Корзины, поэтому восстановить удаленное не получится.} other {Будет удалено {countText} объекта. В этой папке нет Корзины, поэтому восстановить удаленное не получится.}}} other {{count, plural, one {Будет удален {countText} объект. В этой папке нет Корзины, поэтому восстановить удаленное не получится.} few {Будут удалены {countText} объекта. В этой папке нет Корзины, поэтому восстановить удаленное не получится.} many {Будет удалено {countText} объектов. В этой папке нет Корзины, поэтому восстановить удаленное не получится.} other {Будет удалено {countText} объекта. В этой папке нет Корзины, поэтому восстановить удаленное не получится.}}}}",
   "@sync.review.permanentNote": {
     "sourceHash": "cbfebf9"
   },
-  "sync.review.undecided": "{count, plural, one {{countText} row has no direction and stays as it is.} other {{countText} rows have no direction and stay as they are.}}",
+  "sync.review.undecided": "{count, plural, one {{countText} строка без направления останется как есть.} few {{countText} строки без направления останутся как есть.} many {{countText} строк без направления останутся как есть.} other {{countText} строки без направления останутся как есть.}}",
   "@sync.review.undecided": {
     "sourceHash": "05e0364"
   },
-  "sync.review.files": "{count, plural, one {{countText} file} other {{countText} files}}",
+  "sync.review.files": "{count, plural, one {{countText} файл} few {{countText} файла} many {{countText} файлов} other {{countText} файла}}",
   "@sync.review.files": {
     "sourceHash": "3c08428"
   },
-  "sync.review.folders": "{count, plural, one {{countText} folder} other {{countText} folders}}",
+  "sync.review.folders": "{count, plural, one {{countText} папка} few {{countText} папки} many {{countText} папок} other {{countText} папки}}",
   "@sync.review.folders": {
     "sourceHash": "3c46f04"
   },
-  "sync.review.nothing": "Nothing to synchronize: every row is the same or skipped.",
+  "sync.review.nothing": "Синхронизировать нечего: все строки одинаковые или пропущены.",
   "@sync.review.nothing": {
     "sourceHash": "3a8485e"
   },
-  "sync.guard.tooManyRemovals": "This would delete {removingText} of the {totalText} compared items on the {side, select, left {left} other {right}}, more than the {limitText} % limit. Change the plan, or raise the limit in Settings.",
+  "sync.guard.tooManyRemovals": "{side, select, left {Слева} other {Справа}} будет удалено сравненных объектов: {removingText} из {totalText}, а это больше ограничения в {limitText} %. Измените план или увеличьте ограничение в настройках.",
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "ec873bd"
   },
-  "sync.guard.emptySideWouldMirror": "The {side, select, left {left} other {right}} folder is empty, so mirroring it would delete everything on the other side. Check that the right drive is connected.",
+  "sync.guard.emptySideWouldMirror": "{side, select, left {Левая} other {Правая}} папка пуста, и зеркало из нее удалит все объекты на другой стороне. Проверьте, что подключен нужный диск.",
   "@sync.guard.emptySideWouldMirror": {
     "sourceHash": "2021e78"
   },
-  "sync.guard.readOnlyTarget": "The {side, select, left {left} other {right}} folder can’t be written to, and this plan changes it.",
+  "sync.guard.readOnlyTarget": "{side, select, left {Левая} other {Правая}} папка недоступна для записи, а этот план ее меняет.",
   "@sync.guard.readOnlyTarget": {
     "sourceHash": "eba9753"
   },
-  "sync.guard.rootInsideRoute": "The {side, select, left {left} other {right}} folder is inside {route, select, archive {an archive} git {a Git repository’s history} other {a restic backup}}, which a sync never writes to.",
+  "sync.guard.rootInsideRoute": "{side, select, left {Левая} other {Правая}} папка находится {route, select, archive {в архиве} git {в истории репозитория Git} other {в резервной копии restic}}, а синхронизация туда никогда не записывает.",
   "@sync.guard.rootInsideRoute": {
     "sourceHash": "26c27a0"
   },
-  "sync.guard.rootsOverlap": "One folder is inside the other, so a sync would work on its own changes.",
+  "sync.guard.rootsOverlap": "Одна папка находится внутри другой, поэтому синхронизация работала бы со своими же изменениями.",
   "@sync.guard.rootsOverlap": {
     "sourceHash": "f4cece1"
   },
-  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} row asks for something this mode never does. Compare again to start over.} other {{countText} rows ask for something this mode never does. Compare again to start over.}}",
+  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} строка запрашивает то, чего этот режим никогда не делает. Сравните заново, чтобы начать сначала.} few {{countText} строки запрашивают то, чего этот режим никогда не делает. Сравните заново, чтобы начать сначала.} many {{countText} строк запрашивают то, чего этот режим никогда не делает. Сравните заново, чтобы начать сначала.} other {{countText} строки запрашивают то, чего этот режим никогда не делает. Сравните заново, чтобы начать сначала.}}",
   "@sync.guard.actionOutsideMode": {
     "sourceHash": "a2d45be"
   },
-  "sync.warning.s3DatesAreUploadTimes": "The {side, select, left {left} other {right}} side’s dates are upload times, so comparing by date can mislead. Size only is safer there.",
+  "sync.warning.s3DatesAreUploadTimes": "{side, select, left {Слева} other {Справа}} даты означают время выгрузки, поэтому сравнение по дате может ввести в заблуждение. Там надежнее сравнивать только размер.",
   "@sync.warning.s3DatesAreUploadTimes": {
     "sourceHash": "1126cc8"
   },
-  "sync.warning.unreadableFolders": "{count, plural, one {{countText} folder couldn’t be read, so its files are left alone.} other {{countText} folders couldn’t be read, so their files are left alone.}}",
+  "sync.warning.unreadableFolders": "{count, plural, one {{countText} папку не удалось прочитать, поэтому ее файлы оставлены как есть.} few {{countText} папки не удалось прочитать, поэтому их файлы оставлены как есть.} many {{countText} папок не удалось прочитать, поэтому их файлы оставлены как есть.} other {{countText} папки не удалось прочитать, поэтому их файлы оставлены как есть.}}",
   "@sync.warning.unreadableFolders": {
     "sourceHash": "346fc2f"
   },
-  "sync.deviation.removes": "{count, plural, one {Your changes delete {countText} item, and {mode} on its own never deletes.} other {Your changes delete {countText} items, and {mode} on its own never deletes.}}",
+  "sync.deviation.removes": "{count, plural, one {Ваши изменения удаляют {countText} объект, хотя режим «{mode}» сам по себе никогда не удаляет.} few {Ваши изменения удаляют {countText} объекта, хотя режим «{mode}» сам по себе никогда не удаляет.} many {Ваши изменения удаляют {countText} объектов, хотя режим «{mode}» сам по себе никогда не удаляет.} other {Ваши изменения удаляют {countText} объекта, хотя режим «{mode}» сам по себе никогда не удаляет.}}",
   "@sync.deviation.removes": {
     "sourceHash": "a2bf6b8"
   },
-  "sync.deviation.copiesToLeft": "{count, plural, one {Your changes copy {countText} item to the left, so the left side changes too.} other {Your changes copy {countText} items to the left, so the left side changes too.}}",
+  "sync.deviation.copiesToLeft": "{count, plural, one {Ваши изменения копируют {countText} объект влево, поэтому левая сторона тоже изменится.} few {Ваши изменения копируют {countText} объекта влево, поэтому левая сторона тоже изменится.} many {Ваши изменения копируют {countText} объектов влево, поэтому левая сторона тоже изменится.} other {Ваши изменения копируют {countText} объекта влево, поэтому левая сторона тоже изменится.}}",
   "@sync.deviation.copiesToLeft": {
     "sourceHash": "de3fafb"
   },
-  "sync.deviation.unmirrored": "{count, plural, one {Because of your change to {countText} item, the right side won’t be an exact copy of the left.} other {Because of your changes to {countText} items, the right side won’t be an exact copy of the left.}}",
+  "sync.deviation.unmirrored": "{count, plural, one {Из-за вашего изменения в {countText} объекте правая сторона не будет точной копией левой.} few {Из-за ваших изменений в {countText} объектах правая сторона не будет точной копией левой.} many {Из-за ваших изменений в {countText} объектах правая сторона не будет точной копией левой.} other {Из-за ваших изменений в {countText} объекта правая сторона не будет точной копией левой.}}",
   "@sync.deviation.unmirrored": {
     "sourceHash": "f61fe6f"
   },
-  "sync.started.leftOut": "{count, plural, one {{countText} file changed since the comparison, so it’s left out of the run.} other {{countText} files changed since the comparison, so they’re left out of the run.}}",
+  "sync.started.leftOut": "{count, plural, one {{countText} файл изменился после сравнения, поэтому он не войдет в синхронизацию.} few {{countText} файла изменились после сравнения, поэтому они не войдут в синхронизацию.} many {{countText} файлов изменились после сравнения, поэтому они не войдут в синхронизацию.} other {{countText} файла изменились после сравнения, поэтому они не войдут в синхронизацию.}}",
   "@sync.started.leftOut": {
     "sourceHash": "1901787"
   },
-  "sync.started.heldBack": "{count, plural, one {{countText} file can’t go where a folder you kept is in the way, so it’s left out.} other {{countText} files can’t go where a folder you kept is in the way, so they’re left out.}}",
+  "sync.started.heldBack": "{count, plural, one {{countText} файл не может попасть туда, где мешает оставленная вами папка, поэтому он пропущен.} few {{countText} файла не могут попасть туда, где мешает оставленная вами папка, поэтому они пропущены.} many {{countText} файлов не могут попасть туда, где мешает оставленная вами папка, поэтому они пропущены.} other {{countText} файла не могут попасть туда, где мешает оставленная вами папка, поэтому они пропущены.}}",
   "@sync.started.heldBack": {
     "sourceHash": "02303ae"
   },
-  "sync.noFolderInPane": "The {side, select, left {left} other {right}} pane isn’t showing a folder, so there’s nothing to synchronize.",
+  "sync.noFolderInPane": "{side, select, left {Левая} other {Правая}} панель не показывает папку, поэтому синхронизировать нечего.",
   "@sync.noFolderInPane": {
     "sourceHash": "70faa0f"
   },
-  "sync.view.noFile": "There’s no file on the {side, select, left {left} other {right}} to view.",
+  "sync.view.noFile": "{side, select, left {Слева} other {Справа}} нет файла для просмотра.",
   "@sync.view.noFile": {
     "sourceHash": "b2ecd28"
   },
-  "sync.compareByContent.needsTwoFiles": "Compare by content needs a file on both sides of the row.",
+  "sync.compareByContent.needsTwoFiles": "Для команды «Сравнить по содержимому» в строке нужен файл с каждой стороны.",
   "@sync.compareByContent.needsTwoFiles": {
     "sourceHash": "43121bc"
   },
-  "sync.announce.actionSet": "{count, plural, one {Row set to: {action}} other {{countText} rows set to: {action}}}",
+  "sync.announce.actionSet": "{count, plural, =1 {Новое действие для строки: {action}} one {Новое действие для {countText} строки: {action}} few {Новое действие для {countText} строк: {action}} many {Новое действие для {countText} строк: {action}} other {Новое действие для {countText} строки: {action}}}",
   "@sync.announce.actionSet": {
     "sourceHash": "fac7e4b"
   },
-  "sync.presets.title": "Presets",
+  "sync.presets.title": "Наборы настроек",
   "@sync.presets.title": {
     "sourceHash": "954f93f"
   },
-  "sync.presets.edited": "{preset} (edited)",
+  "sync.presets.edited": "{preset} (изменен)",
   "@sync.presets.edited": {
     "sourceHash": "6247d29"
   },
-  "sync.presets.tooltip": "Load, save, and manage presets",
+  "sync.presets.tooltip": "Загрузка, сохранение и управление наборами настроек",
   "@sync.presets.tooltip": {
     "sourceHash": "e63a28f"
   },
-  "sync.presets.saved": "Your presets",
+  "sync.presets.saved": "Ваши наборы настроек",
   "@sync.presets.saved": {
     "sourceHash": "e83f142"
   },
-  "sync.presets.saveAs": "Save as preset…",
+  "sync.presets.saveAs": "Сохранить как набор…",
   "@sync.presets.saveAs": {
     "sourceHash": "da93e96"
   },
-  "sync.presets.rename": "Rename…",
+  "sync.presets.rename": "Переименовать…",
   "@sync.presets.rename": {
     "sourceHash": "6fa62b3"
   },
-  "sync.presets.update": "Update with current settings",
+  "sync.presets.update": "Обновить по текущим настройкам",
   "@sync.presets.update": {
     "sourceHash": "7440a35"
   },
-  "sync.presets.moveUp": "Move up",
+  "sync.presets.moveUp": "Переместить выше",
   "@sync.presets.moveUp": {
     "sourceHash": "c66feb5"
   },
-  "sync.presets.moveDown": "Move down",
+  "sync.presets.moveDown": "Переместить ниже",
   "@sync.presets.moveDown": {
     "sourceHash": "40bb50d"
   },
-  "sync.presets.delete": "Delete",
+  "sync.presets.delete": "Удалить",
   "@sync.presets.delete": {
     "sourceHash": "e2d0a54"
   },
-  "sync.presets.name": "Preset name",
+  "sync.presets.name": "Название набора настроек",
   "@sync.presets.name": {
     "sourceHash": "e534a66"
   },
-  "sync.presets.saveTitle": "Save preset",
+  "sync.presets.saveTitle": "Сохранить набор настроек",
   "@sync.presets.saveTitle": {
     "sourceHash": "362a137"
   },
-  "sync.presets.renameTitle": "Rename preset",
+  "sync.presets.renameTitle": "Переименовать набор настроек",
   "@sync.presets.renameTitle": {
     "sourceHash": "0e7392e"
   },
-  "sync.presets.save": "Save",
+  "sync.presets.save": "Сохранить",
   "@sync.presets.save": {
     "sourceHash": "1509f56"
   },
-  "sync.presets.renameConfirm": "Rename",
+  "sync.presets.renameConfirm": "Переименовать",
   "@sync.presets.renameConfirm": {
     "sourceHash": "3064d79"
   },
-  "sync.presets.replace": "Replace",
+  "sync.presets.replace": "Заменить",
   "@sync.presets.replace": {
     "sourceHash": "95e1543"
   },
-  "sync.presets.clash": "There’s already a preset called “{preset}”. Replace it?",
+  "sync.presets.clash": "Набор настроек «{preset}» уже есть. Заменить его?",
   "@sync.presets.clash": {
     "sourceHash": "7b084a2"
   },
-  "sync.presets.listFull": "You have {max, plural, one {# preset} other {# presets}}, the most Cmdr keeps. Delete one to save this.",
+  "sync.presets.listFull": "У вас уже {max, plural, one {# набор настроек} few {# набора настроек} many {# наборов настроек} other {# набора настроек}}, больше Cmdr не хранит. Удалите один, чтобы сохранить этот.",
   "@sync.presets.listFull": {
     "sourceHash": "83e7c8c"
   }

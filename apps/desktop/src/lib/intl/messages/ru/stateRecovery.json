@@ -67,11 +67,11 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "sourceHash": "7b31c57"
   },
-  "stateRecovery.syncPresets.title": "Cmdr couldn’t read your saved sync presets, so the list starts empty",
+  "stateRecovery.syncPresets.title": "Cmdr не удалось прочитать сохраненные наборы настроек для синхронизации, поэтому список пока пуст",
   "@stateRecovery.syncPresets.title": {
     "sourceHash": "49c1cdc"
   },
-  "stateRecovery.syncLastSettings.title": "Cmdr couldn’t read your last sync settings, so the tool opens with the defaults",
+  "stateRecovery.syncLastSettings.title": "Cmdr не удалось прочитать последние настройки синхронизации, поэтому инструмент откроется с настройками по умолчанию",
   "@stateRecovery.syncLastSettings.title": {
     "sourceHash": "c0b0f2c"
   },

@@ -309,3 +309,9 @@ Command `Расскажите об этом`, a polite request, over an infiniti
 `Сравнить по содержимому` (TC, DC) for the command, window title, and shortcut group alike; DC titles its diff window
 with an infinitive too. difference → `отличие` (DC differ), change → `изменение`, whitespace → `пробелы` (DC
 `Не учитывать пробелы`).
+
+## Synchronize folders (`sync.*`, `*SynchronizeFolders*`, `*synchronizeFolders*`)
+
+`Синхронизировать папки` (DC `Синхронизировать каталоги`, папка over каталог) for the command, menu, title, and shortcut
+group, as Compare by content does. Modes are nouns quoted in prose (`Только сравнение`, `В обе стороны`, `Обновление →`,
+`Зеркало →`); side → `сторона`, `слева` / `справа` for locations.
