@@ -315,3 +315,35 @@ fn read_step_durations_is_empty_on_a_fresh_db() {
         StepDurations::default()
     );
 }
+
+/// The walk history keeps the newest ten walks of a kind, and a DB from before
+/// it was kept starts from the one walk of that kind it remembers, so the
+/// replay's pace check gets its three samples a walk sooner.
+#[test]
+fn the_walk_history_keeps_the_newest_ten_and_starts_from_the_last_remembered_walk() {
+    let (store, _dir) = open_temp_store();
+    let conn = IndexStore::open_write_connection(store.db_path()).unwrap();
+    let kind = ScanCalibrationKind::ChangeCheck;
+
+    assert_eq!(IndexStore::read_walk_history(&conn, kind).unwrap(), Vec::<u64>::new());
+    IndexStore::update_meta(&conn, "scan_duration_ms_change_check", "576000").unwrap();
+    assert_eq!(IndexStore::read_walk_history(&conn, kind).unwrap(), vec![576_000]);
+
+    let mut history = IndexStore::read_walk_history(&conn, kind).unwrap();
+    for ms in 1..=12 {
+        let value = WalkHistory::with_walk(history, ms);
+        IndexStore::update_meta(&conn, &kind.meta_key(WalkHistory::KEY), &value).unwrap();
+        history = IndexStore::read_walk_history(&conn, kind).unwrap();
+    }
+    assert_eq!(history, (3..=12).collect::<Vec<u64>>());
+    assert_eq!(
+        IndexStore::read_walk_history(&conn, ScanCalibrationKind::FullWalk).unwrap(),
+        Vec::<u64>::new(),
+        "each kind keeps its own"
+    );
+    assert_eq!(
+        WalkHistory::parse("1, x,3"),
+        vec![1, 3],
+        "a bad entry drops, the rest stay"
+    );
+}

@@ -190,10 +190,6 @@
   "@indexing.rescan.watcherChannelOverflow": {
     "sourceHash": "b7ce086"
   },
-  "indexing.rescan.fallback": "Friss meghajtó-átvizsgálás indul, hogy az index pontos maradjon.",
-  "@indexing.rescan.fallback": {
-    "sourceHash": "cd99826"
-  },
   "indexing.needsFreshScan.afterDisconnect": "{name} leválasztódott, miközben a Cmdr éppen frissítette az indexét. A meghajtó következő átvizsgálása az elejéről indul, így a mappaméretei újra pontosak lesznek.",
   "@indexing.needsFreshScan.afterDisconnect": {
     "sourceHash": "a90dbdf"

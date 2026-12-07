@@ -20580,6 +20580,12 @@ export type RescanReason =
   | 'journal_gap'
   // Replaying would cost more than the full reconcile that replaces it.
   | 'replay_overflow'
+  /**
+   *  At its current pace, the replay would finish later than a rescan in place
+   *  of this volume typically takes, so the rescan is the faster way to a
+   *  current index.
+   */
+  | 'replay_slower_than_walk'
   // DriveWatcher failed to start for replay.
   | 'watcher_start_failed'
   // Reconciler event buffer overflowed during scan.

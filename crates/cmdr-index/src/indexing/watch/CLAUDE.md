@@ -5,12 +5,11 @@ event loop that turns its stream into index writes.
 
 ## Module map
 
-- **watcher.rs** — `DriveWatcher` over a per-OS backend (`watcher/platform/`): FSEvents (event ids + `sinceWhen` replay)
-  on macOS, `notify` elsewhere. `supports_event_replay()` gates replay; `watcher/error.rs` is `WatcherError`.
-- **branches.rs** — `WatchScope` + `BranchWatch`: how much of a volume its loop answers for, and the buffer keeping a
-  cover walk off a live loop's ground.
-- **event_loop.rs + event_loop/** — `live.rs`, `rename_detect.rs`, `replay.rs` (cold start) + `replay_chunks.rs` (its
-  chunked commits), `verification.rs` + `verify_guard.rs` (post-replay diff), `storm.rs`, `tests/`.
+- **watcher.rs** — `DriveWatcher` over a per-OS backend (`watcher/platform/`): FSEvents on macOS, `notify` elsewhere.
+  `supports_event_replay()` gates replay.
+- **branches.rs** — `WatchScope` + `BranchWatch`: how much of a volume its loop answers for.
+- **event_loop.rs + event_loop/** — `live.rs`, `rename_detect.rs`, `replay*.rs` (cold start: chunks, cost, pace,
+  handover), `verification.rs` + `verify_guard.rs` (post-replay diff), `storm.rs`, `tests/`.
 - **churn_monitor.rs** — off-by-default churn rollup (`CMDR_CHURN_SPIKE`). **activity_monitor.rs** — the per-folder
   activity tap, plus `BatchObservers`.
 
@@ -24,6 +23,8 @@ event loop that turns its stream into index writes.
   memory (`INGESTION_HARD_CAP`).
 - **A replay commits in CHUNKS, ❌ never one transaction** (that filled a nearly full disk with WAL). The position moves
   only at a WHOLE-window drain, with the deferred rescans. `DETAILS.md` § "A replay commits in chunks".
+- **Replay progress is EVENT-ID progress, ❌ never events vs the id gap** (machine-wide ids). `DETAILS.md` § "Replay
+  pace".
 - **`process_live_batch` is three-phase, flushing between phases** so later phases see committed state: (1) dir
   creations depth-sorted and flushed per level, (2) the `detect_renames_by_inode` pre-pass, (3) the rest, with
   removal-storm coalescing.

@@ -348,6 +348,33 @@ impl StepDurations {
     pub const CATCH_UP_KEY: &'static str = "catch_up_duration_ms";
 }
 
+/// How long the last few completed walks of one kind took on this volume, oldest
+/// first, in ms. The replay's pace check takes its "what would a walk cost"
+/// from these (`watch/event_loop/replay_pace.rs`), where one remembered walk
+/// would let a single cold-cache run decide. Stored as a comma list under
+/// `walk_history_ms_<kind>`.
+pub(crate) struct WalkHistory;
+
+impl WalkHistory {
+    /// The `meta` key base, suffixed per walk kind by `ScanCalibrationKind::meta_key`.
+    pub const KEY: &'static str = "walk_history_ms";
+    /// How many walks it keeps.
+    pub const LEN: usize = 10;
+
+    /// The durations in a stored value. An entry that doesn't parse is dropped,
+    /// not fatal: it's a timing, and the rest still say what a walk costs.
+    pub fn parse(value: &str) -> Vec<u64> {
+        value.split(',').filter_map(|part| part.trim().parse().ok()).collect()
+    }
+
+    /// The stored value after one more walk of `ms`, keeping the newest [`Self::LEN`].
+    pub fn with_walk(mut history: Vec<u64>, ms: u64) -> String {
+        history.push(ms);
+        let skip = history.len().saturating_sub(Self::LEN);
+        history[skip..].iter().map(u64::to_string).collect::<Vec<_>>().join(",")
+    }
+}
+
 // ── IndexStore ───────────────────────────────────────────────────────
 
 /// Read-oriented handle to the index database.

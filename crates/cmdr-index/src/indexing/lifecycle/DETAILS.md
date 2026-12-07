@@ -1418,6 +1418,23 @@ completion → spawn live loop".
 - A test that waits ON a tick takes `tick_override::tick_every` (test builds only, under the handle test lock) and waits
   for the `ScanProgress` it emits, so it pays milliseconds per tick where a sleep sized to the 500 ms rate paid 1.2–1.5
   s a cell. ❌ Never use it to assert a tick rate. The phase machine's interleaving tests are the users.
+- `logging_pulse(PulseWalk)` (local `start_scan` only) adds the scan pulse below.
+
+## The scan pulse (`scan_pulse.rs`)
+
+**Decision: a whole-volume LOCAL walk, fresh or in place, logs one INFO line every `PULSE_INTERVAL` (60 s): dirs listed,
+entries seen, `+added -removed ~updated` (in place only), dirs/s over the last interval, elapsed, and the directory
+being read now.** Why: on 2026-12-07 a rescan in place re-listed 738,837 dirs in 576 s with no line between "reconcile
+rescan" and "complete", and the writer heartbeat sat near idle for four minutes, so a walk grinding through one slow
+subtree read as a stall. The interval rate (not the run's average) and the current dir are what tell those two apart.
+
+- **One mechanism for both walks.** It rides the reporter's tick and reads only `ScanProgress`: `walk` (a
+  `WalkHeartbeat`, stamped as each read STARTS, so a hung read is the one it names) and `changes` (a `ChangeTally` the
+  reconcile bumps once per directory diff, ❌ never per entry). The fresh scan's walker gets `ScanProgress::walk` as its
+  heartbeat when no cover walk supplied one.
+- **Local only.** The SMB/MTP walks don't feed `walk`, so their line would name nothing; they don't opt in.
+- **Pure over an injected `now`** (`ScanPulse::observe`), and the sample (a mutex read plus a string clone) is taken
+  only when a line is due, so the cadence and rate are pinned in unit tests with no sleeps.
 
 ## `partial_agg` — the pure helpers (`partial_agg.rs`)
 

@@ -508,6 +508,9 @@ fn run_local_reconcile(
         // The rows BEFORE the listing, ❌ never after: see `reconcile_subtree`.
         let db_children =
             IndexStore::list_children_on(dir_id, &conn).map_err(|e| ScanError::WriterSend(e.to_string()))?;
+        // Say where the walk is BEFORE the read: a read that hangs is the one the
+        // scan pulse's log line should name.
+        progress.walk.entering(&dir_path);
         let (listing, read_duration) = reader.read(&dir_path);
         // The entry count is half the cost signal: it's what tells a slow
         // filesystem apart from a big directory. An unlistable read returned
@@ -606,6 +609,7 @@ fn run_local_reconcile(
         added += diff.added;
         removed += diff.removed;
         updated += diff.updated;
+        progress.changes.record(diff.added, diff.removed, diff.updated);
         // Recurse into EVERY matched child dir (changed or not).
         for (child_id, child_name) in diff.matched_child_dirs {
             let child_path = dir_path.join(child_name);

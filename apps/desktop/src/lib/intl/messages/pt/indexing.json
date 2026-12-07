@@ -190,10 +190,6 @@
   "@indexing.rescan.watcherChannelOverflow": {
     "sourceHash": "b7ce086"
   },
-  "indexing.rescan.fallback": "Examinando o disco de novo para manter o índice preciso.",
-  "@indexing.rescan.fallback": {
-    "sourceHash": "cd99826"
-  },
   "indexing.needsFreshScan.afterDisconnect": "O disco {name} foi desconectado enquanto o Cmdr atualizava o índice. A próxima varredura deste disco começa do zero, então os tamanhos das pastas voltam a ficar certos.",
   "@indexing.needsFreshScan.afterDisconnect": {
     "sourceHash": "a90dbdf"
