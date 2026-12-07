@@ -203,7 +203,8 @@ archive's folders (root first) for a step into it or a new folder.
   past the step's last call where the kind can fire (the oracle then judges an uninterrupted step), or `NoneDrawn`.
 - **What the oracle learns**: a session gone exempts its side's scratch for that step, and a delete the interrupt fired
   on (a fault answered it, or it met the dropped session) exempts what sits at its path (`Leniency`,
-  `../transfer/volume/DETAILS.md` § "The step oracle"): the volume turned that delete down.
+  `../transfer/volume/DETAILS.md` § "The step oracle"): the volume turned that delete down. So does an `entry_kind` or
+  `list_directory` it fired on at an aside (`.cmdr-temp-`), the tree sweep's probes before its first delete.
 - **Decision**: no cancel-at-progress kind. **Why**: progress fires between volume calls, so a cancel at call `k`
   already reaches every point a progress cancel would, at finer grain, through the one counter.
 - **Decision**: the firing lives in the forward macro's `traced by` shape (the hook answers a `Firing`), ❌ not in
@@ -364,11 +365,13 @@ different calls or ended differently until the named fix.
   and a move); one per interrupt kind (`interrupted_copy`: an MTP phone's three files into SMB's or WebDAV's inbox, the
   interrupt at the call that lands the first file); one per zip step kind over an SMB share holding the archive beside
   an SFTP server (`zip_program`), two more with the archive in an S3 bucket; and one per phase of a remote edit
-  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins. Five fixed findings are seeds too, the same bytes
+  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins. Six fixed findings are seeds too, the same bytes
   `judge_tests.rs` pins (#1695's move into a zip whose source stays, #1696's refused swap after a blip, a copy of the
   zip moved into it, which the oracle read as lost until the snapshot expanded an archive held inside another, and
   #1697's move out of an S3 zip whose session went mid-swap, whose failure now names the original's aside, and a move
-  into a zip whose swap the share cut off, whose dest-only entries clause 2 now finds at that named aside).
+  into a zip whose swap the share cut off, whose dest-only entries clause 2 now finds at that named aside, and a
+  cross-type Overwrite whose folder aside the share couldn't classify, which the tree sweep read as gone and retired its
+  record, #881).
 
 ## Routes (`routes.rs`)
 

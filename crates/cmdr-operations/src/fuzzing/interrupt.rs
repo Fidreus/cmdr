@@ -211,16 +211,34 @@ impl Fired {
     /// it, or it met the dropped session. The volume turned that delete down,
     /// as a share that refuses deletes does, so Cmdr's scratch there may stay
     /// (clause 8's refused-delete leniency).
+    ///
+    /// A cross-type Overwrite's folder aside comes down through the tree sweep
+    /// (`cleanup.rs::remove_tree`), which asks `entry_kind` and lists before
+    /// any delete, so one of those failing at an aside is that removal turned
+    /// down too: the aside keeps its record for the share's next sweep, as a
+    /// refused delete's does. Only at an aside (`.cmdr-temp-`): nothing else
+    /// probes one that way, so a probe failing at a landing's temp still owes
+    /// its report.
     pub(crate) fn refused_deletes(&self, interrupt: InterruptKind) -> &[AppPathBuf] {
         let deletes = matches!(
             self.method,
             "delete" | "delete_with_cancel" | "delete_directory" | "delete_files"
         );
+        let tree_sweep_probe = matches!(self.method, "entry_kind" | "list_directory")
+            && self.paths.iter().all(|path| {
+                path.as_str()
+                    .split('/')
+                    .any(|name| name.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER))
+            });
         let refused = matches!(
             interrupt,
             InterruptKind::Fail(_) | InterruptKind::SessionBlip | InterruptKind::SessionGone
         );
-        if deletes && refused { &self.paths } else { &[] }
+        if (deletes || tree_sweep_probe) && refused {
+            &self.paths
+        } else {
+            &[]
+        }
     }
 }
 

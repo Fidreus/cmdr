@@ -307,7 +307,10 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    by the event, counted by its groups, or one the volume refused to delete (`Leniency`): a volume that refuses every
    delete, one whose session went away mid-step and stayed away until it settled (a stop's cleanup never waits on the
    share), or a path whose one delete the volume turned down during the step (a swap's aside whose delete is refused
-   keeps its record for the volume's next sweep, `staged_write_landing_aside.rs::discard_aside`).
+   keeps its record for the volume's next sweep, `staged_write_landing_aside.rs::discard_aside`). A folder aside's
+   removal goes through `cleanup.rs::remove_tree`, whose `entry_kind` and listing come before any delete, so one of
+   those failing at an aside counts as that removal turned down (`fuzzing/interrupt.rs::Fired::refused_deletes`): the
+   sweep fails on it (only `NotFound` reads as gone) and the aside keeps its record (#881).
 
 `ProgramWatch` runs clause 1 over a whole program with the same message: every starting content no step released (all
 its places authorized at once) is still reachable at the end, so damage split across two steps can't hide.
