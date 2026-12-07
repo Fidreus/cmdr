@@ -36,10 +36,10 @@ describe('the rule-app-missing toast', () => {
     await expectNoA11yViolations(await mountToast(() => {}))
   })
 
-  it('“Open with the default app” closes the toast and opens the file past the rules', async () => {
+  it('“Open with default app” closes the toast and opens the file past the rules', async () => {
     const open = vi.fn()
     const target = await mountToast(open)
-    button(target, 'Open with the default app')?.click()
+    button(target, 'Open with default app')?.click()
 
     expect(m.dismissToast).toHaveBeenCalledWith('opening-file')
     expect(open).toHaveBeenCalledOnce()

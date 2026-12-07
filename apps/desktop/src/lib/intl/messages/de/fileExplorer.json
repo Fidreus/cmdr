@@ -351,7 +351,7 @@
   },
   "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Mit Standard-App öffnen",
   "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
-    "sourceHash": "1273b1c"
+    "sourceHash": "d3d5d6e"
   },
   "fileExplorer.open.ruleAppMissing.editRules": "Regeln bearbeiten",
   "@fileExplorer.open.ruleAppMissing.editRules": {

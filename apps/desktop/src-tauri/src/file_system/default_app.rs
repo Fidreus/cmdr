@@ -101,7 +101,7 @@ pub async fn open_with_default_app(path: String, volume_id: Option<String>) -> R
 }
 
 /// [`open_with_default_app`] past Cmdr's open rules: the default app, whatever a rule says. For
-/// the "Open with the default app" action on the toast that says a rule's app is gone.
+/// the "Open with default app" action on the toast that says a rule's app is gone.
 pub async fn open_with_default_app_ignoring_rules(
     path: String,
     volume_id: Option<String>,

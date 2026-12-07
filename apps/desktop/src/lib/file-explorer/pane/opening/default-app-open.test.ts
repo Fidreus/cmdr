@@ -221,7 +221,7 @@ describe('a file whose open-with rule names an app that’s gone', () => {
     expect(props.message).toContain('"appName":"foobar2000"')
   })
 
-  it('“Open with the default app” opens the same file past the rules, naming no app', async () => {
+  it('“Open with default app” opens the same file past the rules, naming no app', async () => {
     await openWithDefaultAppOrExplain('root', song)
     const props = (addToast.mock.calls[0] as [unknown, { props: { onOpenWithDefaultApp: () => void } }])[1].props
     announceOpening.mockClear()

@@ -413,7 +413,7 @@ every OS; the Linux and Windows arms find and list no apps.
   (case-insensitively) when both carry one, else by path, which is how "always open with" joins an app's existing rule
   (and refreshes its path).
 - **A missing app opens nothing.** The open answers `OpenPathError::RuleAppMissing { extension, app_name }` and the
-  frontend's toast offers "Open with the default app" (`open_path_ignoring_rules`) and the rules page. Silently falling
+  frontend's toast offers "Open with default app" (`open_path_ignoring_rules`) and the rules page. Silently falling
   back to the default app would break the rule the person set, with no sign why. The lookup runs under a 5 s deadline
   (`RULE_APP_TIMEOUT`, a `stat` of a saved path on a dead mount); past it the answer is `TimedOut` and nothing opens,
   for the same reason.

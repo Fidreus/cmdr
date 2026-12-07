@@ -2437,7 +2437,7 @@
   },
   "settings.openRules.announce.saved": "Gesichert. {appName} öffnet jetzt Dateien mit diesen Endungen: {extensions}.",
   "@settings.openRules.announce.saved": {
-    "sourceHash": "51a4bc6"
+    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "Regel für {extensions} entfernt.",
   "@settings.openRules.announce.removed": {

@@ -3031,7 +3031,7 @@
   "@settings.openRules.refusal.listChanged": {
     "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when the rule being edited was changed or removed somewhere else (another Settings window, or the file context menu) before Save. Never use the words 'error' or 'failed'."
   },
-  "settings.openRules.announce.saved": "Saved. {extensions} files now open with {appName}.",
+  "settings.openRules.announce.saved": "Saved. Files ending in {extensions} now open with {appName}.",
   "@settings.openRules.announce.saved": {
     "description": "Spoken by screen readers after a rule is saved in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), since the form closes and the row changes in place.",
     "placeholders": {

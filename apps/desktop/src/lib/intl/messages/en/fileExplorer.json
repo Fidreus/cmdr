@@ -553,7 +553,7 @@
       "appName": "the app's name as the rule saved it, for example foobar2000 (do not translate)"
     }
   },
-  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Open with the default app",
+  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Open with default app",
   "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
     "description": "Button in the toast fileExplorer.open.ruleAppMissing.message. Opens this one file in the app the operating system itself picks for its type, skipping Cmdr's own rules this once. The rule stays as it is. Keep it short: it sits in a toast's button row."
   },

@@ -34,6 +34,6 @@ An app's identity is its bundle id, else its path (`ruleAppKey`), the same ident
 
 ## The missing-app toast
 
-A persistent warning on the "Opening…" toast's id, so it replaces that toast. "Open with the default app" calls back
-into the opener with `ignoreRules`, passed in as a prop so the body doesn't import the module that raises it (an import
+A persistent warning on the "Opening…" toast's id, so it replaces that toast. "Open with default app" calls back into
+the opener with `ignoreRules`, passed in as a prop so the body doesn't import the module that raises it (an import
 cycle). "Edit rules" opens Settings at `OPEN_RULES_ANCHOR_ID` (surface `open-rules-toast`).

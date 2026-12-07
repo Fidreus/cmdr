@@ -220,7 +220,7 @@ describe('adding a rule', () => {
     expect(target.querySelector('.rule-editor')).toBeNull()
     expect(rowTexts(target)).toContain('VLC .ogg, .opus')
     await vi.waitFor(() => {
-      expect(announced()).toBe('Saved. .ogg, .opus files now open with VLC.')
+      expect(announced()).toBe('Saved. Files ending in .ogg, .opus now open with VLC.')
     })
     expect(document.activeElement?.textContent.trim()).toBe('Add a rule…')
   })

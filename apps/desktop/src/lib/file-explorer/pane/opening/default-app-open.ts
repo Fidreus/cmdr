@@ -52,7 +52,7 @@ export function viewShortcut(): string | undefined {
 
 /** How to open: through Cmdr's open-with rules (the default), or straight to the OS's default app. */
 export interface DefaultAppOpenOptions {
-  /** Skips the rules: the missing-app toast's "Open with the default app". */
+  /** Skips the rules: the missing-app toast's "Open with default app". */
   ignoreRules?: boolean
 }
 

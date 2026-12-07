@@ -3213,7 +3213,7 @@ export const commands = {
     typedError<null, OpenPathError>(__TAURI_INVOKE('open_path', { path, volumeId })),
   /**
    *  [`open_path`] past Cmdr's open rules: the system's default app, whatever a rule says. Backs
-   *  "Open with the default app" on the toast that says a rule's app is gone (`ruleAppMissing`).
+   *  "Open with default app" on the toast that says a rule's app is gone (`ruleAppMissing`).
    *  Off macOS, where no rules apply, it's `open_path`.
    */
   openPathIgnoringRules: (path: string, volumeId: string | null) =>
@@ -18214,15 +18214,6 @@ export type OpenRuleRefusal =
   // The index names no rule.
   | { kind: 'indexOutOfRange' }
 
-// A rule as Settings shows it: the rule plus where its app is now.
-export type OpenRuleView = {
-  rule: OpenRule
-  // The app's current path, or `None` when neither the bundle id nor the saved path finds it.
-  resolvedPath: string | null
-  // The app's icon as a WebP data URL, when it's found and has one.
-  icon: string | null
-}
-
 /**
  *  `open-rule-set-by-menu`: the context menu's "Cmdr rule for .ext files" (or its "Stop") just
  *  changed a rule, so the main window says so in a toast with a way to Settings.
@@ -18232,6 +18223,15 @@ export type OpenRuleSetByMenu = {
   extension: string
   // The app now always opening it, or `None` when the rule was stopped.
   appName: string | null
+}
+
+// A rule as Settings shows it: the rule plus where its app is now.
+export type OpenRuleView = {
+  rule: OpenRule
+  // The app's current path, or `None` when neither the bundle id nor the saved path finds it.
+  resolvedPath: string | null
+  // The app's icon as a WebP data URL, when it's found and has one.
+  icon: string | null
 }
 
 /**

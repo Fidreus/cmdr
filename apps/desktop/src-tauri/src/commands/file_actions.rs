@@ -148,7 +148,7 @@ pub async fn open_path(path: String, volume_id: Option<String>) -> Result<(), Op
 }
 
 /// [`open_path`] past Cmdr's open rules: the system's default app, whatever a rule says. Backs
-/// "Open with the default app" on the toast that says a rule's app is gone (`ruleAppMissing`).
+/// "Open with default app" on the toast that says a rule's app is gone (`ruleAppMissing`).
 /// Off macOS, where no rules apply, it's `open_path`.
 #[tauri::command]
 #[specta::specta]
