@@ -136,7 +136,9 @@ impl ReplayPace {
         let remaining = if fraction >= 1.0 {
             Some(Duration::ZERO)
         } else if rate > 0.0 {
-            Some(Duration::from_secs_f64((1.0 - fraction) / rate))
+            // `try_`: a crawl (a long window across a sleep) can overflow `Duration`, which would
+            // panic; an estimate too big to hold is losing anyway.
+            Duration::try_from_secs_f64((1.0 - fraction) / rate).ok()
         } else {
             None
         };
@@ -211,6 +213,20 @@ mod tests {
         assert_eq!(PacePlan::new(SINCE, SINCE, &[1, 2, 3]), None);
         assert_eq!(PacePlan::new(SINCE, SINCE - 1, &[1, 2, 3]), None);
         assert!(PacePlan::new(SINCE, SINCE + SPAN, &[1, 2, 3]).is_some());
+    }
+
+    #[test]
+    fn a_crawl_too_slow_for_a_duration_is_losing_not_a_panic() {
+        // Regression: `Duration::from_secs_f64` panics past `u64::MAX` seconds. One event id of
+        // progress across the widest id span, over a window as long as a `Duration` holds.
+        let start = Instant::now();
+        let plan = PacePlan::new(0, u64::MAX, &[400_000; 3]).expect("a plan");
+        let mut pace = ReplayPace::start(plan, 0, start);
+        let check = pace
+            .check(start + Duration::from_secs(u64::MAX / 4), 1)
+            .expect("past the window");
+        assert_eq!(check.remaining, None);
+        assert_eq!(check.strikes, 1, "an estimate too big to hold counts as losing");
     }
 
     #[test]
