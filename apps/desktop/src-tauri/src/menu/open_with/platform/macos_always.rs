@@ -29,7 +29,7 @@ pub(crate) fn handle_always_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool 
     let ctx = menu_state.context.lock_ignore_poison();
     let listed = match pick {
         AlwaysPick::App(bundle_id) => ctx.open_with_apps.get(bundle_id).cloned(),
-        AlwaysPick::Other | AlwaysPick::Stop => None,
+        AlwaysPick::Current | AlwaysPick::Other | AlwaysPick::Stop => None,
     };
     let rows = ctx.paths.clone();
     let listing_id = ctx.listing_id.clone();
@@ -42,6 +42,11 @@ pub(crate) fn handle_always_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool 
     let app_path = match pick {
         AlwaysPick::Stop => {
             save(app, extension, None);
+            return true;
+        }
+        // The rule already names this app: open the files with it, and leave the rule be.
+        AlwaysPick::Current => {
+            open_with_rule_app(app, extension, rows, listing_id);
             return true;
         }
         AlwaysPick::App(bundle_id) => match listed {
@@ -60,6 +65,30 @@ pub(crate) fn handle_always_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool 
     launch_with(app, &rows, OpenWithTarget::app(app_path.clone()), &listing_id);
     save(app, extension, Some(app_path));
     true
+}
+
+/// Opens `rows` with the app the rule for `extension` names. Finding the app is LaunchServices, so
+/// it runs off the main thread, and the launch hops back to it like any Open with pick.
+fn open_with_rule_app(app: &AppHandle<tauri::Wry>, extension: String, rows: Vec<String>, listing_id: String) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let found = tauri::async_runtime::spawn_blocking(move || {
+            crate::file_system::open_rules::OPEN_RULES
+                .rule_for_extension(&extension)
+                .and_then(|rule| rules_platform::find_app(&rule.app))
+        })
+        .await;
+        let Ok(Some(app_path)) = found else {
+            log::warn!(target: LOG_TARGET, "Always open with: the rule's app wasn't found");
+            return;
+        };
+        let main = app.clone();
+        if let Err(e) = app.run_on_main_thread(move || {
+            launch_with(&main, &rows, OpenWithTarget::app(app_path), &listing_id);
+        }) {
+            log::warn!(target: LOG_TARGET, "Always open with: couldn't reach the main thread: {e}");
+        }
+    });
 }
 
 /// Saves the rule for `extension` (`None`: removes it) off the main thread, since reading the

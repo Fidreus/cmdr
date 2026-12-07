@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use super::super::rules::{rule_for_extension, set_for_extension};
 use super::super::{OpenRule, RuleApp};
 use super::always::{
-    ALWAYS_ID_PREFIX, ALWAYS_OTHER_ID, ALWAYS_STOP_ID, AlwaysOpenOffer, AlwaysPick, AlwaysRow, ListedApp, parse_pick,
-    rows, shared_extension, shared_extension_of_rows,
+    ALWAYS_CURRENT_ID, ALWAYS_ID_PREFIX, ALWAYS_OTHER_ID, ALWAYS_STOP_ID, AlwaysOpenOffer, AlwaysPick, AlwaysRow,
+    ListedApp, parse_pick, rows, shared_extension, shared_extension_of_rows,
 };
 
 fn paths(names: &[&str]) -> Vec<PathBuf> {
@@ -132,19 +132,51 @@ fn the_rules_app_is_checked_and_a_stop_row_names_it() {
     );
 }
 
+/// Regression: a rule for `.ini` naming Zed, which LaunchServices doesn't list as an `.ini` app,
+/// showed no checked app at all, so the submenu didn't say which app the rule had.
 #[test]
-fn a_rule_app_outside_the_candidates_checks_nothing_but_can_still_stop() {
+fn a_rule_app_outside_the_candidates_is_listed_first_and_checked() {
     let offer = AlwaysOpenOffer {
-        extension: "flac".into(),
-        current: Some(rule_app("gone")),
+        extension: "ini".into(),
+        current: Some(rule_app("zed")),
     };
-    let candidates = [candidate("player", true)];
+    let candidates = [candidate("cursor", true), candidate("code", false)];
     let rows = rows(&offer, &listed(&candidates));
+    assert_eq!(rows[0], AlwaysRow::Current { name: "zed" });
     assert!(
         rows.iter()
             .all(|row| !matches!(row, AlwaysRow::App { checked: true, .. }))
     );
     assert_eq!(rows.last(), Some(&AlwaysRow::Stop));
+}
+
+#[test]
+fn a_listed_rule_app_gets_no_extra_row() {
+    let offer = AlwaysOpenOffer {
+        extension: "py".into(),
+        current: Some(rule_app("zed")),
+    };
+    let candidates = [candidate("zed", false)];
+    let rows = rows(&offer, &listed(&candidates));
+    assert!(rows.iter().all(|row| !matches!(row, AlwaysRow::Current { .. })));
+}
+
+#[test]
+fn an_unlisted_rule_app_with_no_candidates_still_shows() {
+    let offer = AlwaysOpenOffer {
+        extension: "prof".into(),
+        current: Some(rule_app("zed")),
+    };
+    assert_eq!(
+        rows(&offer, &[]),
+        vec![
+            AlwaysRow::Current { name: "zed" },
+            AlwaysRow::Separator,
+            AlwaysRow::Other,
+            AlwaysRow::Separator,
+            AlwaysRow::Stop
+        ]
+    );
 }
 
 #[test]
@@ -173,6 +205,7 @@ fn a_bundle_id_matches_whatever_its_case() {
 fn item_ids_name_their_pick() {
     assert_eq!(parse_pick(ALWAYS_OTHER_ID), Some(AlwaysPick::Other));
     assert_eq!(parse_pick(ALWAYS_STOP_ID), Some(AlwaysPick::Stop));
+    assert_eq!(parse_pick(ALWAYS_CURRENT_ID), Some(AlwaysPick::Current));
     assert_eq!(
         parse_pick(&format!("{ALWAYS_ID_PREFIX}com.example.player")),
         Some(AlwaysPick::App("com.example.player"))

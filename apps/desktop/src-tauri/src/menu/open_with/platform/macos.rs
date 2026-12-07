@@ -10,7 +10,8 @@ use tauri::{AppHandle, Runtime};
 
 use super::super::{OPEN_WITH_ID_PREFIX, OPEN_WITH_OTHER_ID, OPEN_WITH_SUBMENU_ID};
 use crate::file_system::open_rules::platform::always::{
-    self, ALWAYS_ID_PREFIX, ALWAYS_OTHER_ID, ALWAYS_STOP_ID, ALWAYS_SUBMENU_ID, AlwaysOpenOffer, AlwaysRow, ListedApp,
+    self, ALWAYS_CURRENT_ID, ALWAYS_ID_PREFIX, ALWAYS_OTHER_ID, ALWAYS_STOP_ID, ALWAYS_SUBMENU_ID, AlwaysOpenOffer,
+    AlwaysRow, ListedApp,
 };
 use crate::file_system::open_with::{AppCandidate, OpenWithLaunchError};
 use crate::intl::{menu_t, menu_t_with};
@@ -150,6 +151,14 @@ fn append_always_submenu<R: Runtime>(
                 let id = format!("{ALWAYS_ID_PREFIX}{bundle_id}");
                 always_submenu.append(&CheckMenuItem::with_id(app, id, name, true, checked, None::<&str>)?)?;
             }
+            AlwaysRow::Current { name } => always_submenu.append(&CheckMenuItem::with_id(
+                app,
+                ALWAYS_CURRENT_ID,
+                name,
+                true,
+                true,
+                None::<&str>,
+            )?)?,
             AlwaysRow::Separator => always_submenu.append(&PredefinedMenuItem::separator(app)?)?,
             AlwaysRow::Other => always_submenu.append(&MenuItem::with_id(
                 app,
