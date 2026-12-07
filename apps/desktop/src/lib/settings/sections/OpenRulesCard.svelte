@@ -183,7 +183,7 @@
                                         use:tooltip={{ text: view.rule.app.displayName, overflowOnly: true }}
                                         >{view.rule.app.displayName}</span
                                     >
-                                    <span class="rule-extensions type-hint">{formatExtensions(view.rule.extensions)}</span>
+                                    <span class="type-hint">{formatExtensions(view.rule.extensions)}</span>
                                     {#if view.resolvedPath === null}
                                         <span class="rule-missing type-hint">
                                             <Icon name="triangle-alert" size={12} aria-hidden="true" />

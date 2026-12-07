@@ -210,7 +210,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <form class="rule-editor" aria-label={groupLabel} onsubmit={handleSubmit} onkeydown={handleKeydown}>
     <div class="editor-field">
-        <label class="editor-label" for={fieldId}>{tString('settings.openRules.editor.extensionsLabel')}</label>
+        <label for={fieldId}>{tString('settings.openRules.editor.extensionsLabel')}</label>
         <TextInput
             id={fieldId}
             bind:value={extensionsText}
@@ -226,7 +226,7 @@
     </div>
 
     <div class="editor-field">
-        <span class="editor-label" aria-hidden="true">{tString('settings.openRules.editor.appLabel')}</span>
+        <span aria-hidden="true">{tString('settings.openRules.editor.appLabel')}</span>
         <Select
             items={appItems}
             value={chosenApp === null ? '' : ruleAppKey(chosenApp)}
