@@ -20,6 +20,7 @@
     import { initIconDisplayVariant, cleanupIconDisplayVariant } from '#lib/icon-cache.js'
     import { logWebkitCompat } from '#lib/utils/webkit-compat.js'
     import { initFocusWatchdog } from '#lib/focus-watchdog.js'
+    import { initStrandedFocusGuard } from '#lib/stranded-focus.js'
     import { initTextSize, cleanupTextSize } from '#lib/text-size.svelte.js'
     import { initializeShortcuts } from '#lib/shortcuts/index.js'
     import {
@@ -196,6 +197,9 @@
         // while the main window is active and no dialog is open, log a WARN
         // with the offending activeElement so we can trace the culprit.
         initFocusWatchdog()
+        // And fix the commonest leak: the focused element unmounting (the corner hourglass when
+        // indexing ends) puts focus home instead of on `<body>`.
+        initStrandedFocusGuard()
 
         // All async setup, as ordered steps. Each is awaited before the next and runs inside
         // its own catch (`init-steps.ts`), so one step that throws never skips the rest.

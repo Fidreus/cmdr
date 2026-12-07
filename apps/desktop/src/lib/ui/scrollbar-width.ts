@@ -46,6 +46,7 @@ export function trackScrollbarWidth(): () => void {
     root.style.setProperty('--spacing-scrollbar-width', `${String(width)}px`)
   }
 
+  // eslint-disable-next-line no-restricted-syntax -- the fixed-size probe never changes with the variable it writes
   const observer = new ResizeObserver(measure)
   observer.observe(probe, { box: 'content-box' })
   measure()

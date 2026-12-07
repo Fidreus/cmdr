@@ -19,6 +19,7 @@
     import { revealScrollTop, visibleRange } from '#lib/ui/column-list-layout.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { dependOn } from '#lib/utils/reactivity.js'
+    import { observeResizeDeferred } from '#lib/utils/resize-observer-deferred.js'
     import TransferTreeRow from './TransferTreeRow.svelte'
     import { createTransferTreeViewState, type TransferTreeMemory } from './transfer-tree-view.svelte'
     import { MAX_PINNED, pinnedHeaders } from './pinned-headers'
@@ -171,25 +172,9 @@
             if (rowHeight > 0 && viewportHeight > 0) tree.setViewportRows(Math.ceil(viewportHeight / rowHeight))
         }
         read()
-        if (typeof ResizeObserver === 'undefined') return
-        // ❌ Never measure inside the callback. The measurement re-windows the rows, which mounts
-        // rows (each label with its own observer) while WebKit is still delivering this round, and
-        // it reports "ResizeObserver loop completed with undelivered notifications" on every frame
-        // of a dialog drag. A task after the round is one frame late at worst, and, unlike an
-        // animation frame, still comes in a window that's behind another (the E2E app's case).
-        let pending: ReturnType<typeof setTimeout> | null = null
-        const observer = new ResizeObserver(() => {
-            pending ??= setTimeout(() => {
-                pending = null
-                read()
-            }, 0)
-        })
-        observer.observe(viewport)
-        observer.observe(row)
-        return () => {
-            observer.disconnect()
-            if (pending !== null) clearTimeout(pending)
-        }
+        // Deferred: measuring re-windows the rows, which mounts rows (each label with its own
+        // observer) mid-round. `transfer-tree/DETAILS.md` § Rendering and focus.
+        return observeResizeDeferred([viewport, row], read)
     })
 
     // Paused when it went away: back to where the user had scrolled.

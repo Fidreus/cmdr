@@ -11,6 +11,9 @@
  * disabled, or lost it to a click on something unfocusable) so we can trace
  * it back to the component that should have kept or restored focus.
  *
+ * The commonest leak, a focused element unmounting, is fixed by `stranded-focus.ts` before this
+ * fires; what's left here is what no guard can fix.
+ *
  * Event-driven, no polling: `focusin`/`focusout` on document plus
  * `focus`/`blur` on window. Cost is a handful of listeners + at most one
  * timer (only while focus is misplaced). Warns at most once per "lost

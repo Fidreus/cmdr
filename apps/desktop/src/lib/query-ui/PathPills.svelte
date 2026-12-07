@@ -153,6 +153,7 @@
         mounted = true
         const el = container
         containerWidth = el.clientWidth
+        // eslint-disable-next-line no-restricted-syntax -- re-fits the pills inside; the strip's width is its grid track's
         resizeObserver = new ResizeObserver(() => {
             containerWidth = el.clientWidth
         })

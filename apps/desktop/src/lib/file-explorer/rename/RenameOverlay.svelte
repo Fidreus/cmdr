@@ -94,6 +94,7 @@
         // frames back from a window that isn't showing, so a column that got its measured width
         // then (an editor opened at the provisional 260 px) kept the field at its old size for good.
         // Both observers already report once per layout, so this reads no more often than a frame.
+        // eslint-disable-next-line no-restricted-syntax -- `place` sizes the overlay, which neither observed node contains
         const resizes = new ResizeObserver(place)
         resizes.observe(slot)
         resizes.observe(host)

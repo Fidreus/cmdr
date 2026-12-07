@@ -483,6 +483,15 @@ export default tseslint.config(
         // A drop's paths are the OS's native spelling (`C:\…` on Windows), whichever Tauri handle
         // (`Webview`, `Window`, `WebviewWindow`) hands them over, so every subscription goes
         // through the one door that crosses them to app paths (#1311).
+        // A ResizeObserver callback that writes layout-changing state (re-windows a list, mounts
+        // observed elements) makes WebKit log "ResizeObserver loop completed with undelivered
+        // notifications". It bit four times, so a raw observer opts out with a reason why its
+        // callback is safe in-round (`lib/utils/resize-observer-deferred.ts`).
+        {
+          selector: "NewExpression[callee.name='ResizeObserver']",
+          message:
+            'Use `observeResizeDeferred` from `#lib/utils/resize-observer-deferred.js`: a callback that changes layout mid-round makes WebKit log a ResizeObserver loop. A raw observer opts out with a reason its callback is safe in-round.',
+        },
         {
           selector: "CallExpression[callee.property.name='onDragDropEvent']",
           message:
