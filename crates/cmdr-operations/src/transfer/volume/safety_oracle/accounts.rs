@@ -1,5 +1,5 @@
 //! What a step's terminal event accounts for among the engine-chosen names
-//! the after snapshot holds: the step oracle's clauses 1, 2, 7, and 8 read it.
+//! the after snapshot holds: the step oracle's clauses 1, 2, 5, 7, and 8 read it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,7 +14,7 @@ use crate::types::{RecoveredOriginal, StagedLeftovers, WriteOperationError};
 pub(super) struct Accounts {
     pub(super) paths: BTreeSet<String>,
     /// Per original path: the asides the outcome names it kept at (a
-    /// `RecoveredOriginal`), so clause 2 finds an archive's entries there.
+    /// `RecoveredOriginal`), so clauses 2 and 5 find an archive's entries there.
     kept_aside: BTreeMap<String, BTreeSet<String>>,
     /// Per volume name: every group's count, and the new-data groups' alone.
     groups: BTreeMap<String, (u32, u32)>,

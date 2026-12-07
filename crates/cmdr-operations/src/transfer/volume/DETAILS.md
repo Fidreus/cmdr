@@ -238,10 +238,10 @@ expanded: a folder at `<archive>!` and every entry the reader shows at `<archive
 One that doesn't read whole stays a plain file. So does an archive's scratch sibling (an upload temp, or the aside a
 swap moved the original to): its entries wear the scratch class, clause 1 counts them kept when the outcome names the
 file they ride (an original at its aside needs `OriginalsKeptAside`, #1697), clause 2 finds a dest-only entry there
-under the same naming, and clause 8 counts the file once. A `.zip` entry inside an archive (an archive copied or moved
-into one) expands the same way, at `<archive>!/<inner>!/<its inner>`, up to four levels, read through an `ArchiveVolume`
-over a scratch store holding its bytes: without it, a move of an archive file into an archive read the moved file's
-entries as lost though its bytes rode whole (pinned by
+under the same naming, clause 5 a moved entry that didn't land, and clause 8 counts the file once. A `.zip` entry inside
+an archive (an archive copied or moved into one) expands the same way, at `<archive>!/<inner>!/<its inner>`, up to four
+levels, read through an `ArchiveVolume` over a scratch store holding its bytes: without it, a move of an archive file
+into an archive read the moved file's entries as lost though its bytes rode whole (pinned by
 `fuzzing/judge_tests.rs::an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_they_go`). The plan
 matches an entry to its innermost archive (`snapshot::archive_of`), so a nested archive's entries ride it. So an entry
 is a path at or under its archive file's (`is_at_or_under`): deleting, overwriting, or carrying the file takes its
@@ -261,9 +261,9 @@ when the operation ends (`displaced_destination.rs`), which is the consent the r
 
 **Accounting** (`accounts.rs`) is what the terminal event says about engine-chosen names: by path
 (`NewDataKeptAt.kept_at`, every `RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and
-`SourceNotRemoved` causes; each `RecoveredOriginal` also by its original's path, which clause 2 reads), and by group
-(`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on its
-volume).
+`SourceNotRemoved` causes; each `RecoveredOriginal` also by its original's path, which clauses 2 and 5 read), and by
+group (`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on
+its volume).
 
 The clauses, narrowest first so a fault trips the clause that names it before the broad one does (messages in
 `step.rs::messages`, each a mutant record's `expect`):
@@ -279,7 +279,10 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    the data-safety contract"). A zip edit that completed holds exactly the old entries with its change (paths and
    bytes); one that didn't, the old entries or the changed ones, never a set in between (`torn.rs`).
 2. **"a move removed a source that didn't land"** (5): a moved source file gone from its place has its bytes under the
-   destination folder at a non-scratch name.
+   destination folder at a non-scratch name. An archive's entry that didn't land (a conditional skip) may instead be as
+   it was inside an aside the outcome names for that archive (`RecoveredOriginal`, a swap the share cut off, #1697),
+   clause 2's rule; an unnamed aside, or one missing the entry, still trips it (pinned by
+   `step_archive_tests.rs::clause_5_an_unlanded_source_entry_whole_only_at_its_archives_aside_needs_the_failure_to_name_it`).
 3. **"a copy changed its source"** (3): every entry under a copy's sources is as it was.
 4. **"dest-only file changed"** (2): every destination entry no source shadows (a clash, or a cross-type item and all
    under it) is as it was, the merge invariant; a same-volume step's own sources are exempt. An archive's entry may

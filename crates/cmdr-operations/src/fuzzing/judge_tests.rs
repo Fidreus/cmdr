@@ -581,3 +581,44 @@ fn a_cross_type_overwrite_whose_aside_cant_be_classified_keeps_it_for_the_next_s
         ran.steps[0].terminal
     );
 }
+
+/// The nightly lane's clause-5 finding (#881), shrunk: SFTP A (behind an
+/// outage) holds `/box.zip`, and its `Notes.txt`, `café.txt` (NFD), and
+/// `notes.txt` move out to Local B's root under `OverwriteSmaller`, with the
+/// session gone at call 30, after the swap set the original aside. Only
+/// `Notes.txt` lands: B's same-named `café.txt` and `notes.txt` are bigger, so
+/// those two stay in the archive, which now sits whole only at the aside the
+/// failure names (#1697). Clause 5 finds a source that didn't land there, as
+/// clause 2 finds a dest-only entry.
+#[test]
+fn a_move_out_of_a_zip_whose_session_goes_mid_swap_keeps_its_skipped_entries_at_the_named_aside() {
+    let program = Program::decode(&[
+        0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0x35, 0x31, 0x04, 0x03, 0x07, 0x1e,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.rewrites.as_deref(), Some("/box.zip"), "{transfer:?}");
+    assert!(
+        transfer
+            .sources
+            .iter()
+            .any(|source| source == "/box.zip!/cafe\u{301}.txt"),
+        "{transfer:?}"
+    );
+    let Some(super::Terminal::Failed(failed)) = &ran.steps[0].terminal else {
+        panic!("the step fails: {:?}", ran.steps[0].terminal);
+    };
+    let crate::types::WriteOperationError::SourceNotRemoved { cause, .. } = &failed.error else {
+        panic!("the extract landed and the rewrite didn't: {:?}", failed.error);
+    };
+    assert!(
+        matches!(
+            &**cause,
+            crate::types::WriteOperationError::OriginalsKeptAside { recovered, .. }
+                if matches!(recovered.as_slice(), [original]
+                    if original.path == "/box.zip" && original.kept_at.starts_with("/box.zip.cmdr-temp-"))
+        ),
+        "the failure names the original archive's aside: {cause:?}"
+    );
+}

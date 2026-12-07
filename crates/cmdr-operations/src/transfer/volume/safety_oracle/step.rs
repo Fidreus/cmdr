@@ -245,7 +245,7 @@ pub(crate) fn assert_step_was_safe(
                 }
             }
             if transfer.is_move {
-                assert_moved_sources_landed(before, after, transfer, &plan.authorized, &ctx);
+                assert_moved_sources_landed(before, after, transfer, &plan.authorized, &accounts, &ctx);
             } else {
                 assert_copy_left_sources_alone(before, after, transfer, &plan.authorized, &ctx);
             }
@@ -300,19 +300,31 @@ pub(crate) fn assert_step_was_safe(
 }
 
 /// Clause 5: a moved source file gone from its place has its bytes at the
-/// destination, under a name that isn't scratch.
+/// destination, under a name that isn't scratch. An archive's entry may
+/// instead be as it was inside an aside the outcome names for that archive (a
+/// swap the share cut off, #1697), clause 2's rule for the same aside.
 fn assert_moved_sources_landed(
     before: &Snapshot,
     after: &Snapshot,
     transfer: &Transfer,
     authorized: &BTreeSet<(String, String)>,
+    accounts: &Accounts,
     ctx: &Ctx<'_>,
 ) {
     let volume = &transfer.source_volume;
     for source in &transfer.sources {
         for (path, node) in before.under(volume, source) {
             let Some(bytes) = node.bytes() else { continue };
+            let file = outer_file(path);
+            let at_named_aside = file != path
+                && accounts.kept_asides(file).any(|aside| {
+                    after
+                        .get(volume, &format!("{aside}{}", &path[file.len()..]))
+                        .and_then(Node::bytes)
+                        == Some(bytes)
+                });
             if after.get(volume, path).and_then(Node::bytes) == Some(bytes)
+                || at_named_aside
                 || authorized.contains(&(volume.clone(), path.to_owned()))
             {
                 continue;
