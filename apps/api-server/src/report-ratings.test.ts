@@ -114,6 +114,8 @@ function fakeGitHub(options: {
   fields?: ReturnType<typeof field>[]
   failMutation?: boolean
   failCommentListing?: boolean
+  /** Issue state per number for the single-issue read; unlisted numbers are open. */
+  issueStates?: Record<number, 'open' | 'closed'>
   /** Who owns the board. Defaults to the `getcmdr` organization's board 1. */
   owner?: { __typename: 'User' | 'Organization'; login: string; number: number }
 }) {
@@ -122,6 +124,7 @@ function fakeGitHub(options: {
   const itemsUrl = `https://api.github.com/${ownerSegment}/${owner.login}/projectsV2/${String(owner.number)}/items?`
   const mutations: { query: string; variables: Record<string, unknown> }[] = []
   const commentListings: string[] = []
+  const issueReads: number[] = []
   const onBoard = options.onBoard ?? options.comments.map((c) => c.issueNumber)
   const fields = options.fields ?? [
     field('Status', ['Triage', 'Done']),
@@ -145,6 +148,12 @@ function fakeGitHub(options: {
           updated_at: c.updatedAt ?? c.createdAt ?? '2026-10-16T03:40:00Z',
         })),
       )
+    }
+    const issueRead = new RegExp(`^${REPO_URL}/issues/(\\d+)$`).exec(url)
+    if (issueRead) {
+      const number = Number(issueRead[1])
+      issueReads.push(number)
+      return json({ number, state: options.issueStates?.[number] ?? 'open' })
     }
     if (url.startsWith(itemsUrl)) {
       return json([
@@ -186,7 +195,7 @@ function fakeGitHub(options: {
     return json({ message: `unexpected ${url}` }, 404)
   })
 
-  return { mutations, commentListings }
+  return { mutations, commentListings, issueReads }
 }
 
 const rated = (line: string) => `${TRIAGE_COMMENT_MARKER}\n**Problem**: something.\n\n${line}`
@@ -449,6 +458,31 @@ describe('applyCardRatings', () => {
     expect(db.sqlite.prepare(`SELECT last_error FROM card_ratings WHERE comment_id = 513`).get()).toEqual({
       last_error: null,
     })
+  })
+
+  it('settles a rating for a closed card that is not on the board: no alert, no retry', async () => {
+    const comments = [{ id: 520, issueNumber: 141, body: rated('Rating: Severity=Low Impact=Low Size=S') }]
+    const github = fakeGitHub({ comments, onBoard: [], issueStates: { 141: 'closed' } })
+    await applyCardRatings(testEnv(), now)
+    expect(github.mutations).toEqual([])
+    expect(opsEvents()).toHaveLength(0)
+    expect(github.issueReads).toEqual([141])
+
+    // The next tick doesn't look at the card again.
+    await applyCardRatings(testEnv(), new Date(now.getTime() + 3 * 3_600_000))
+    expect(github.issueReads).toEqual([141])
+    expect(opsEvents()).toHaveLength(0)
+  })
+
+  it('still alerts for an open card that is not on the board yet', async () => {
+    const github = fakeGitHub({
+      comments: [{ id: 521, issueNumber: 142, body: rated('Rating: Severity=Low Impact=Low Size=S') }],
+      onBoard: [],
+      issueStates: { 142: 'open' },
+    })
+    await applyCardRatings(testEnv(), now)
+    expect(github.issueReads).toEqual([142])
+    expect(opsEvents()).toHaveLength(1)
   })
 
   it('throws when the board refuses the mutation, leaves the comment pending, and still alerts on the others', async () => {

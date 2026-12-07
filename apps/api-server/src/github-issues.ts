@@ -558,6 +558,24 @@ export async function listOpenCardNumbers(target: IssueTarget, label: string, ma
   )
 }
 
+/** Whether an issue is still open. `gone` is a card GitHub no longer has (404, or 410 for a deleted issue). */
+export type IssueState = 'open' | 'closed' | 'gone'
+
+/**
+ * One issue's state, with a single read. Throws on any other failure, so the caller retries next
+ * tick. A read, so no privacy probe: nothing is written.
+ */
+export async function readIssueState(target: IssueTarget, issueNumber: number): Promise<IssueState> {
+  const url = `${GITHUB_API}/repos/${target.owner}/${target.repo}/issues/${String(issueNumber)}`
+  const response = await githubFetch(url, { headers: githubHeaders(target.token) })
+  if (response.status === 404 || response.status === 410) return 'gone'
+  if (!response.ok) {
+    throw new Error(`GitHub issues: reading #${String(issueNumber)} returned ${String(response.status)}`)
+  }
+  const payload: unknown = await response.json()
+  return isRecord(payload) && payload['state'] === 'closed' ? 'closed' : 'open'
+}
+
 /** Pages of 100 events read per card. A feedback card has a handful; past this, the times may be a little off. */
 const EVENT_PAGES = 3
 

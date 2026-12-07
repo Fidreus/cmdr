@@ -30,12 +30,19 @@
  *
  * ## Failure is loud, and retried
  *
- * A comment that can't be applied (a malformed line, an unknown option, a card not on the board yet)
- * becomes a `board-rating-failed` ops event in the next digest, at most once a day per comment, and
- * is retried every tick. A failed GitHub call throws, so `runCronJob` raises the alarm.
+ * A comment that can't be applied (a malformed line, an unknown option, an OPEN card not on the
+ * board yet) becomes a `board-rating-failed` ops event in the next digest, at most once a day per comment, and
+ * is retried every tick. A card that is closed (or deleted) and not on the board is settled instead:
+ * closed cards leave the board, so there's nothing to rate and nothing to alert about. A failed GitHub call throws, so `runCronJob` raises the alarm.
  */
 
-import { listCommentsUpdatedSince, resolveIssueTarget, type CardComment } from './github-issues'
+import {
+  listCommentsUpdatedSince,
+  readIssueState,
+  resolveIssueTarget,
+  type CardComment,
+  type IssueTarget,
+} from './github-issues'
 import { recordOpsEvent } from './ops-events'
 import {
   listBoardItemsForRepo,
@@ -187,8 +194,10 @@ export async function applyCardRatings(env: Bindings, now = new Date()): Promise
     const layout = await readBoardLayout(board)
     const items = await listBoardItemsForRepo(board, layout, `${issues.owner}/${issues.repo}`)
     for (const entry of due) {
-      const outcome = await applyOne(board, layout, items, entry)
-      if (outcome === 'applied') await recordApplied(db, entry, now.toISOString())
+      const outcome = await applyOne(board, issues, layout, items, entry)
+      if (outcome === 'applied') await recordApplied(db, entry, now.toISOString(), 'is now')
+      else if (outcome === 'settled')
+        await recordApplied(db, entry, now.toISOString(), 'is closed and off the board, so settled as')
       else if (outcome === 'refused') failedWrites++
       else problems.push({ comment: entry.comment, reason: outcome.reason })
     }
@@ -241,12 +250,18 @@ async function sortComments(
 /** Set one card's fields. `refused` is GitHub saying no, which throws later; a problem is ours to report. */
 async function applyOne(
   board: BoardTarget,
+  issues: IssueTarget,
   layout: BoardLayout,
   items: Map<number, string>,
   entry: DueRating,
-): Promise<'applied' | 'refused' | { reason: string }> {
+): Promise<'applied' | 'settled' | 'refused' | { reason: string }> {
   const itemId = items.get(entry.comment.issueNumber)
-  if (!itemId) return { reason: "the card isn't on the board (yet)" }
+  if (!itemId) {
+    // Closed cards leave the board, so only an open card missing from it is a problem.
+    const state = await readIssueState(issues, entry.comment.issueNumber)
+    if (state === 'open') return { reason: "the card isn't on the board (yet)" }
+    return 'settled'
+  }
   const values = fieldValues(layout, entry.rating)
   if (typeof values === 'string') return { reason: values }
   return (await setItemFields(board, itemId, values)) ? 'applied' : 'refused'
@@ -282,7 +297,7 @@ async function readRow(db: D1Database, commentId: number): Promise<RatingRow | n
     .first<RatingRow>()
 }
 
-async function recordApplied(db: D1Database, entry: DueRating, at: string): Promise<void> {
+async function recordApplied(db: D1Database, entry: DueRating, at: string, verb: string): Promise<void> {
   await db
     .prepare(
       `INSERT INTO card_ratings (comment_id, issue_number, applied_rating, applied_at) VALUES (?1, ?2, ?3, ?4)
@@ -291,7 +306,7 @@ async function recordApplied(db: D1Database, entry: DueRating, at: string): Prom
     )
     .bind(entry.comment.id, entry.comment.issueNumber, entry.line, at)
     .run()
-  console.log(`Card ratings: #${String(entry.comment.issueNumber)} is now ${entry.line}`)
+  console.log(`Card ratings: #${String(entry.comment.issueNumber)} ${verb} ${entry.line}`)
 }
 
 /**
