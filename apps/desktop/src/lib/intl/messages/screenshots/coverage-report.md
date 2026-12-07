@@ -19,8 +19,8 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4450 / 6647 keys have a screenshot (67%):** 2215 direct (33%), 2013 representative (30%), and 222 not shown
-(3%). 1999 remain uncoupled, and 198 are native surfaces a webview capture cannot reach.
+**Total: 4452 / 6667 keys have a screenshot (67%):** 2215 direct (33%), 2015 representative (30%), and 222 not shown
+(3%). 2017 remain uncoupled, and 198 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
@@ -38,7 +38,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | errors          |    198 |            529 |         0 |         0 |      0 |   727 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
 | fileExplorer    |    170 |             62 |        11 |       373 |      0 |   616 |   39% |
-| fileOperations  |    130 |            112 |         7 |       143 |      0 |   392 |   64% |
+| fileOperations  |    130 |            114 |         7 |       143 |      0 |   394 |   64% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     39 |             13 |         0 |        18 |      0 |    70 |   74% |
 | licensing       |     53 |             36 |         1 |        26 |      0 |   116 |   78% |
@@ -58,7 +58,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | servers         |     63 |             90 |        15 |        54 |      0 |   222 |   76% |
 | settings        |    429 |             65 |       120 |       353 |      0 |   967 |   63% |
 | shortcuts       |     37 |             47 |         0 |         0 |      0 |    84 |  100% |
-| stateRecovery   |      0 |              0 |         0 |        35 |      0 |    35 |    0% |
+| stateRecovery   |      0 |              0 |         0 |        53 |      0 |    53 |    0% |
 | suggestedOps    |     69 |              0 |        17 |        31 |      0 |   117 |   74% |
 | sync            |      0 |              0 |         0 |       166 |      0 |   166 |    0% |
 | transfer        |      2 |             22 |         0 |         0 |      0 |    24 |  100% |
