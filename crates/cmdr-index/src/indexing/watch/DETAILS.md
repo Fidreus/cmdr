@@ -67,6 +67,9 @@ post-replay verification COST-BOUNDING (the two teeth) in `../reconcile/DETAILS.
   `REPLAY_DEDUP_WINDOW_PATHS`) and `ReplayBudget` (`REPLAY_EVENT_COST`, `REPLAY_PATH_COST`, `REPLAY_BUDGET_FLOOR`). Why:
   § "Replay cost, not event count". `event_loop/replay_cost_bench.rs` is the `#[ignore]`d harness that measured those
   weights on a real journal and boot disk.
+- **event_loop/replay_pace.rs** — `ReplayPace` + `PacePlan`, the pure every-15-s "will the walk win?" check (§ "Replay
+  pace"). **event_loop/replay_handover.rs** — the two handovers to a walk that report through `fallback_tx` (over
+  budget, slower than the walk), each logging its numbers.
 - **event_loop/verification.rs** — `run_background_verification` + `verify_affected_dirs` (below).
 - **event_loop/verify_guard.rs** — the two pure cost-bounding decisions for verification (`VerifyVerdict`,
   `HUGE_DIR_CHILDREN`). Structural role below; the cost-bounding RATIONALE is canonical in `../reconcile/DETAILS.md` §
@@ -421,6 +424,8 @@ future id would deliver nothing and miss every change. Everything else is the re
   upsert, checked before each window drains). A full reconcile visits every entry once, so past that the walk is
   cheaper. This also catches the Full Disk Access toggle that suddenly reveals millions of hidden paths. Falls back with
   `ReplayOverflow`.
+- **Pace** (`ReplayPace`, `replay_pace.rs`): every 15 s, whether the replay will finish later than a rescan in place
+  would. Falls back with `ReplaySlowerThanWalk`. § "Replay pace" below.
 - **Memory**: the ingestion RAM guard (§ "Unbounded ingestion buffer").
 
 **Why not the id gap at launch, which is what it used to be (#751).** FSEvents ids are machine-wide and count every
@@ -447,6 +452,34 @@ it. `REPLAY_DEDUP_WINDOW_PATHS` (100,000, about 30 MB) keeps the window small ne
 connection sees what earlier chunks committed and nothing of the chunk in flight, so a wider window changes no
 parent-resolution order within a window. `UpdateLastEventId` goes out only when a window drains whole, so the stored id
 never passes an event still in the window (§ "A replay commits in chunks").
+
+## Replay pace
+
+**Decision: from 15 s into a replay, and every 15 s after, estimate the replay's REMAINING time and hand over to the
+walk once it looks more than 1.25× a typical rescan in place on two consecutive checks.** The cost budget stays as the
+backstop. Why: the budget bounds what a replay SPENDS, in units measured on an idle machine, so a replay that runs far
+slower than those units assumed (a busy fseventsd, a backed-up writer) keeps going until it has spent the whole index's
+worth. 2026-12-07: a 171.7 M-id gap after three days off replayed for 90 s, its ingestion queue growing, before the
+budget tripped and the reconcile (576 s) started anyway. A fixed id-gap threshold isn't the answer either: it was tried
+and dropped (§ "Replay cost, not event count"), because on a fast drive replaying 10 M ids still beat a rescan.
+
+- **Remaining time comes from the EVENT-ID space, ❌ never events against the id gap.** Ids are machine-wide, so the gap
+  overstates this volume's events wildly (171 M ids, ~1.1 M events). Position = the last PROCESSED event's id between
+  the stored id and the journal's current id at launch (`PacePlan::target_event_id`); rate = that fraction's move over
+  the last 15 s window; remaining = (1 − fraction) / rate. A window with no progress counts as losing.
+- **The ingestion backlog counts by construction.** Events delivered but not processed sit AHEAD of the processed id, so
+  they're already in "remaining"; adding the queue depth again would double-count it. The decision line logs the depth
+  anyway.
+- **The walk estimate is the MEDIAN of the volume's last 10 completed rescans in place** (`walk_history_ms_change_check`
+  in `meta`, appended by `stamps::stamp_a_completed_walk`, seeded from the single `scan_duration_ms_change_check` a DB
+  already had). The median, so one cold-cache walk doesn't drag it (this drive's history spans 238–622 s). Under 3
+  samples there's no plan, and the budget alone bounds the replay.
+- **Sunk time doesn't count**: the remaining replay is compared against the WHOLE walk, since switching throws away
+  nothing the walk would reuse.
+- **Re-judged every 15 s, with hysteresis**: an early journal can be denser than the rest, so one losing check only
+  counts a strike; a winning one clears them; two in a row switch. DEBUG per keep, INFO (via `emit_rescan_notification`)
+  for the switch, with the numbers.
+- Pure over an injected `now`, pinned in `replay_pace.rs`'s unit tests.
 
 ## A replay commits in chunks
 

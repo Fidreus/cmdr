@@ -3,8 +3,8 @@
 
 use super::{
     INDEX_NEEDS_REBUILD_KEY, IndexStatus, IndexStore, IndexStoreError, SCHEMA_VERSION, ScanCalibration,
-    ScanCalibrationKind, ScanCalibrationSet, StepDurations, USER_DISABLED_KEY, USER_ENABLED_KEY, apply_pragmas,
-    create_tables, register_platform_case_collation,
+    ScanCalibrationKind, ScanCalibrationSet, StepDurations, USER_DISABLED_KEY, USER_ENABLED_KEY, WalkHistory,
+    apply_pragmas, create_tables, register_platform_case_collation,
 };
 use cmdr_fs::log_private::LogPrivate;
 use rusqlite::{Connection, params};
@@ -381,6 +381,19 @@ impl IndexStore {
             compute_ms: read_u64(StepDurations::COMPUTE_KEY)?,
             catch_up_ms: read_u64(StepDurations::CATCH_UP_KEY)?,
         })
+    }
+
+    /// The recorded durations of this volume's last completed walks of `kind`,
+    /// oldest first (see [`WalkHistory`]). A DB from before the history was kept
+    /// answers with its one remembered walk of that kind, if it has one.
+    pub(crate) fn read_walk_history(conn: &Connection, kind: ScanCalibrationKind) -> Result<Vec<u64>, IndexStoreError> {
+        if let Some(value) = Self::read_meta_value(conn, &kind.meta_key(WalkHistory::KEY))? {
+            return Ok(WalkHistory::parse(&value));
+        }
+        Ok(Self::read_meta_value(conn, &kind.meta_key("scan_duration_ms"))?
+            .and_then(|v| v.parse::<u64>().ok())
+            .into_iter()
+            .collect())
     }
 
     /// Return the path to the DB file.

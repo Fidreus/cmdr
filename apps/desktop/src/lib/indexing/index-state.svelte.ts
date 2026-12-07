@@ -345,6 +345,8 @@ export function getEntriesScanned(): number {
 const rescanReasonToMessageKey: Record<string, MessageKey> = {
   journal_gap: 'indexing.rescan.journalGap',
   replay_overflow: 'indexing.rescan.replayOverflow',
+  // Same story for the person: lots changed, so a fresh scan beats replaying it.
+  replay_slower_than_walk: 'indexing.rescan.replayOverflow',
   watcher_start_failed: 'indexing.rescan.watcherStartFailed',
   reconciler_buffer_overflow: 'indexing.rescan.reconcilerBufferOverflow',
   incomplete_previous_scan: 'indexing.rescan.incompletePreviousScan',

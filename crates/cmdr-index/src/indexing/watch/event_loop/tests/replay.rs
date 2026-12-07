@@ -46,6 +46,7 @@ async fn a_replay_that_falls_back_over_budget_leaves_the_writer_committing() {
             ground: cover::Claim::take(volume_id, vec!["/".to_string()], cover::Holder::Rewriting),
             // Nothing to spend: the first delivered event already costs more.
             budget: ReplayBudget::with_limit(0),
+            pace: None,
             chunks: ReplayChunks::SHIPPING,
         },
         fallback_tx,

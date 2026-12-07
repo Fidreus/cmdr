@@ -106,6 +106,10 @@ pub enum RescanReason {
     JournalGap,
     /// Replaying would cost more than the full reconcile that replaces it.
     ReplayOverflow,
+    /// At its current pace, the replay would finish later than a rescan in place
+    /// of this volume typically takes, so the rescan is the faster way to a
+    /// current index.
+    ReplaySlowerThanWalk,
     /// DriveWatcher failed to start for replay.
     WatcherStartFailed,
     /// Reconciler event buffer overflowed during scan.
