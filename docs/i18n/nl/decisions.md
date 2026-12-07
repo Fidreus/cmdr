@@ -298,3 +298,17 @@ constantly).
   `AI-commentaar`.
 - Standard folders use Finder's names in `je map ‘…’`; `{what}`/`{kind}` stand before a colon or a non-inflecting
   participle, so no `de`/`het` agreement.
+
+## Vergelijk op inhoud (`compare.*`, `commands.fileCompareByContent.*`, `commands.compare*`, `menu.file.compareByContent`, `settings.compare.*`, `shortcuts.scope.compareWindow`)
+
+- Name `Vergelijk op inhoud` everywhere, titles too (DC `Vergelijken op inhoud`, imperative like `Vergelijk mappen`);
+  one name, no infinitive title variant.
+- change → `wijziging`, difference → `verschil` (DC `Vorige/Eerste verschil`), whitespace → `witruimte` (macOS
+  TextFinder), line ending/break → `regeleinde` (macOS, MS). Option chips infinitive-last (`Witruimte negeren`); their
+  commands `Zet … aan of uit` like the viewer.
+
+## Synchroniseer mappen (`sync.*`, `commands.synchronizeFolders*`, `commands.fileSynchronizeFolders.*`, `menu.file.synchronizeFolders`, `settings.sync.*`)
+
+- Name `Synchroniseer mappen` everywhere, title and shortcut group too (DC `Synchroniseer mappen`, macOS
+  `synchroniseer`), like `Vergelijk op inhoud`. Modes are infinitive names (`Alleen vergelijken`, `Bijwerken →`,
+  `Spiegelen →`, DC/GNOME `Spiegelen`); a run in prose is `de synchronisatie`. Sides: `links` / `rechts`, `linkermap`.

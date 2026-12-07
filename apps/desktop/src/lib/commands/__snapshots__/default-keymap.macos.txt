@@ -95,7 +95,9 @@ nav.lastInFull	→
 file.rename	F2, ⇧F6
 pane.quickFilter	⌃S
 file.multiRename	⌃M
+file.synchronizeFolders	⌥⇧F5
 file.view	F3
+file.compareByContent	⇧F3
 file.edit	F4
 file.copy	F5
 file.move	F6
@@ -165,6 +167,34 @@ multiRename.fieldHistory	↓
 multiRename.moveRowUp	⇧↑, ⌥↑
 multiRename.moveRowDown	⇧↓, ⌥↓
 multiRename.rename	⌘Enter
+synchronizeFolders.copyToRight	⌘→
+synchronizeFolders.copyToLeft	⌘←
+synchronizeFolders.delete	F8, ⌘Backspace
+synchronizeFolders.skip	Space
+synchronizeFolders.resetAction	Backspace
+synchronizeFolders.reverse	R
+synchronizeFolders.cycleAction	C
+synchronizeFolders.viewLeft	F3
+synchronizeFolders.viewRight	⇧F3
+synchronizeFolders.compareByContent	=
+synchronizeFolders.extendUp	⇧↑
+synchronizeFolders.extendDown	⇧↓
+synchronizeFolders.selectAll	⌘A
+synchronizeFolders.showLeftToRight	⌘1
+synchronizeFolders.showEqual	⌘2
+synchronizeFolders.showDiffers	⌘3
+synchronizeFolders.showRightToLeft	⌘4
+synchronizeFolders.showDuplicates	⌘5
+synchronizeFolders.showSingles	⌘6
+synchronizeFolders.refresh	⌘R
+synchronizeFolders.swapSides	⌘U
+synchronizeFolders.cycleCompareBy	⌘B
+synchronizeFolders.toggleSubfolders	⌘⇧F
+synchronizeFolders.toggleHiddenFiles	⌘⇧.
+synchronizeFolders.openPresets	F2
+synchronizeFolders.savePreset	⌘S
+synchronizeFolders.review	⌘Enter
+synchronizeFolders.start	Enter
 operationLog.goToItems	→, Enter
 operationLog.toggleItem	Space
 operationLog.toggleItemAndDown	Insert
@@ -228,6 +258,12 @@ viewer.goForward	⌘], ⌥→
 viewer.search	⌘F
 viewer.toggleSearchRegex	⌘⌥R
 viewer.toggleSearchCase	⌘⌥C
+compare.nextChange	⌥↓
+compare.prevChange	⌥↑
+compare.toggleIgnoreWhitespace	⌘⌥W
+compare.toggleIgnoreLineEndings	⌘⌥E
+compare.toggleShowAll	⌘⌥S
+compare.toggleAlignChanges	⌘⌥G
 palette.up	↑
 palette.down	↓
 palette.execute	Enter

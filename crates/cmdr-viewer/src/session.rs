@@ -28,7 +28,7 @@ use super::full_load::FullLoadBackend;
 use super::line_index::LineIndexBackend;
 use super::markdown_session;
 use super::media_session;
-use super::origin::{SourceOrigin, open_for_viewer, open_ranged_for_media};
+use super::origin::{SourceOrigin, open_for_viewer, open_local_for_viewer, open_ranged_for_media};
 use super::range_read::{
     RangeEnd, RawSource, RowForm, STREAM_CHUNK_BYTES, Walked, read_range as do_read_range,
     read_range_streamed as stream_range,
@@ -41,7 +41,6 @@ use super::session_store::{
     BackendType, SearchState, SearchStatus, ViewerOpenResult, ViewerSession, ViewerSessionInit, generate_session_id,
 };
 use super::source::{OpenedFile, read_head};
-use super::volume_error::map_volume_error;
 #[cfg(not(target_family = "wasm"))]
 use super::watcher::VIEWER_WATCHER_MANAGER;
 use super::watcher_event::WatcherEvent;
@@ -49,7 +48,6 @@ use super::{
     FULL_LOAD_THRESHOLD, FileViewerBackend, LineChunk, MAX_SEARCH_MATCHES, SearchMatch, SeekTarget, TotalRows,
     ViewerError,
 };
-use cmdr_fs::volume::VolumeError;
 
 /// One row in the encoding dropdown.
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -350,23 +348,7 @@ impl Viewer {
         let (origin, opened, watchable) = match on_volume {
             Some(found) => (found.origin, found.opened, found.os_visible),
             None => {
-                // A host with no local files (the browser, where `exists()` is always false)
-                // would otherwise call every file missing.
-                if !self.host().local_files {
-                    return Err(map_volume_error(
-                        VolumeError::NotSupported,
-                        None,
-                        &super::volume_source::app_path_of(&requested),
-                    ));
-                }
-                if !file_path.exists() {
-                    return Err(ViewerError::NotFound { path: path.to_string() });
-                }
-                if file_path.is_dir() {
-                    return Err(ViewerError::IsDirectory);
-                }
-                let origin = SourceOrigin::Local(file_path.clone());
-                let opened = origin.open()?;
+                let (origin, opened) = open_local_for_viewer(self.host(), &requested, &file_path, path)?;
                 (origin, opened, temp.is_none())
             }
         };
@@ -1452,6 +1434,9 @@ impl Viewer {
         // IPC (the common in-app close path). The map holds one entry per open
         // viewer window, so the linear scan is cheap.
         self.windows().retain(|_, sid| sid != session_id);
+        // A compare window's session is a compare (`compare/`): its sides' temps go with it.
+        #[cfg(not(target_family = "wasm"))]
+        self.close_compare(session_id);
 
         let mut sessions = self.sessions();
         if let Some(session) = sessions.remove(session_id) {

@@ -65,6 +65,11 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   Importance row label (ruling `vikt`, but a bare label may read as weight). Confirm all read naturally on the card.
 - **HTTP header** (`onboarding.cloudSetup.headers.*`, `ai.secretError.authorizationHeader*`): `huvud` (MS, git), but
   developers often say `header`; `Anpassade huvuden` may read oddly. Confirm, or switch to the loanword (`http-header`).
+- **Compare by content** (`compare.text.toolbar.alignChanges`, `compare.binary.mode.ariaLabel`): `Rada upp ändringar`
+  (align, coined; no pile hit) and `Bytevisning` (byte display). Confirm both on the toolbar chip and the switch.
+- **Synchronize folders vocabulary** (`sync.*`): `Jämför bara`, `Åt båda hållen`, `Spegla →` (GNOME's Spegla),
+  `Lägg undan` (set aside), `en daterad mapp`, `Likadana` (equal), and `laddades upp` (upload, tentative: macOS has no
+  plain verb). Confirm they read naturally in the dialog.
 
 ## Phrasing and tone
 

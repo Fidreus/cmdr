@@ -1091,6 +1091,221 @@
       }
     },
     {
+      "name": "compare_folders",
+      "description": "Compare two folders (each a path plus optional volumeId), whole trees by default, by name, size, and date; never contents. Counts per verdict (leftOnly, rightOnly, equal, leftNewer, rightNewer, differs, typeConflict, unknown) and a page of rows, equal ones left out unless asked. unreadable counts folders a side couldn't list: their rows read unknown, never empty. Changes nothing: propose_sync opens the dialog that can. A comparison past its time budget answers comparison timedOut with no counts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "object",
+            "description": "The left folder",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Absolute folder path (a leading ~ is this machine's home)"
+              },
+              "volumeId": {
+                "type": "string",
+                "description": "The volume's ID, from list_volumes or a location. Omit to find it from the path"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "right": {
+            "type": "object",
+            "description": "The right folder",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Absolute folder path (a leading ~ is this machine's home)"
+              },
+              "volumeId": {
+                "type": "string",
+                "description": "The volume's ID, from list_volumes or a location. Omit to find it from the path"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "compareBy": {
+            "type": "string",
+            "enum": [
+              "dateAndSize",
+              "sizeOnly"
+            ],
+            "description": "What makes two files equal. Default: dateAndSize"
+          },
+          "subfolders": {
+            "type": "boolean",
+            "description": "Compare the whole trees; false compares the two folders' own entries only. Default: true"
+          },
+          "includeHidden": {
+            "type": "boolean",
+            "description": "Include hidden entries. Default: false"
+          },
+          "filter": {
+            "type": "object",
+            "description": "Which names take part: patterns with * and ?",
+            "properties": {
+              "include": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "A name must match one of these. Empty takes every name"
+              },
+              "exclude": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "A name matching any of these is left out; wins over include"
+              }
+            },
+            "additionalProperties": false
+          },
+          "verdicts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "leftOnly",
+                "rightOnly",
+                "equal",
+                "leftNewer",
+                "rightNewer",
+                "differs",
+                "typeConflict",
+                "unknown"
+              ]
+            },
+            "description": "Which rows to list. Default: everything but equal"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Rows per page, 1 to 500. Default: 50"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Rows to skip, to read the next page. Default: 0"
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "propose_sync",
+      "description": "Open the Synchronize folders dialog on two folders (each a path plus optional volumeId), in the given mode, for a person to review and start. Nothing is copied or deleted until they press Start, so nothing has happened when this returns. compare_folders says what differs first. mirrorRight makes the right folder match the left, deleting what the left lacks.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "object",
+            "description": "The left folder",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Absolute folder path (a leading ~ is this machine's home)"
+              },
+              "volumeId": {
+                "type": "string",
+                "description": "The volume's ID, from list_volumes or a location. Omit to find it from the path"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "right": {
+            "type": "object",
+            "description": "The right folder",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Absolute folder path (a leading ~ is this machine's home)"
+              },
+              "volumeId": {
+                "type": "string",
+                "description": "The volume's ID, from list_volumes or a location. Omit to find it from the path"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "compareOnly",
+              "bothWays",
+              "updateRight",
+              "mirrorRight"
+            ],
+            "description": "The direction to open the dialog in. Default: compareOnly"
+          },
+          "compareBy": {
+            "type": "string",
+            "enum": [
+              "dateAndSize",
+              "sizeOnly"
+            ],
+            "description": "What makes two files equal. Default: the dialog's own"
+          },
+          "subfolders": {
+            "type": "boolean",
+            "description": "Compare the whole trees. Default: the dialog's own"
+          },
+          "includeHidden": {
+            "type": "boolean",
+            "description": "Include hidden entries. Default: the dialog's own"
+          },
+          "filter": {
+            "type": "object",
+            "description": "Which names take part: patterns with * and ?",
+            "properties": {
+              "include": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "A name must match one of these. Empty takes every name"
+              },
+              "exclude": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "A name matching any of these is left out; wins over include"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
       "name": "set_setting",
       "description": "Set a setting value. Use the cmdr://settings resource to discover available settings and their constraints. A setting marked mcpSettable: false there is refused; one marked mcpSettable: offOnly accepts only false. A person confirms the change first, seeing the old and new value, unless the setting is marked safe.",
       "inputSchema": {

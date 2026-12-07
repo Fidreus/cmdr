@@ -40,6 +40,10 @@
   "@shortcuts.scope.multiRename": {
     "sourceHash": "5ceb1a2"
   },
+  "shortcuts.scope.synchronizeFolders": "Mappák szinkronizálása",
+  "@shortcuts.scope.synchronizeFolders": {
+    "sourceHash": "1ff942e"
+  },
   "shortcuts.scope.operationLog": "Műveletnapló",
   "@shortcuts.scope.operationLog": {
     "sourceHash": "2c97965"
@@ -332,5 +336,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {Billentyűparancsok szerkesztése a Beállításokban} linuxGnome {Billentyűparancsok szerkesztése a Beállításokban} linuxKde {Billentyűparancsok szerkesztése a Cmdr beállításaiban} other {Billentyűparancsok szerkesztése a Beállításokban}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "Összehasonlítás tartalom alapján",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

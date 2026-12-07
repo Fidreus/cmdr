@@ -566,6 +566,10 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
+  "fileOperations.transferProgress.scanTitleSync": "Verifierar före synkronisering…",
+  "@fileOperations.transferProgress.scanTitleSync": {
+    "sourceHash": "8003247"
+  },
   "fileOperations.transferProgress.scanTitleCompress": "Verifierar före komprimering…",
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
@@ -593,6 +597,10 @@
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "Här finns inget att ångra. Cmdr tar bort filerna ur arkivet först när alla är ute, så Avbryt lämnar arkivet som det var. Det som redan har extraherats ligger kvar på målet som en kopia.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
+  },
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Det går inte att ångra under en synkronisering, eftersom en radering eller en överskrivning inte kan läggas tillbaka mitt under körningen. Avbryt stoppar före nästa objekt och behåller det som redan är klart. Det som går att ångra kan du ångra i åtgärdshistoriken efteråt.",
+  "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
+    "sourceHash": "e627620"
   },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "Den här åtgärden går inte att ångra.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
@@ -630,13 +638,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopiering avbruten} move {Flytt avbruten} compress {Komprimering avbruten} delete {Radering avbruten} trash {Flytt till Papperskorgen avbruten} other {Avbruten}}} other {{type, select, copy {Kopiering avbruten} move {Flytt avbruten} compress {Komprimering avbruten} delete {Radering avbruten} trash {Flytt till papperskorgen avbruten} other {Avbruten}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopiering avbruten} move {Flytt avbruten} compress {Komprimering avbruten} delete {Radering avbruten} sync {Synkronisering avbruten} trash {Flytt till Papperskorgen avbruten} other {Avbruten}}} other {{type, select, copy {Kopiering avbruten} move {Flytt avbruten} compress {Komprimering avbruten} delete {Radering avbruten} sync {Synkronisering avbruten} trash {Flytt till papperskorgen avbruten} other {Avbruten}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "b041c89"
+    "sourceHash": "cc23f62"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Du har avbrutit den här kopieringen. Filerna som kopierats hittills ligger kvar där de är.} move {Du har avbrutit den här flytten. Filerna som flyttats hittills ligger kvar där de hamnade.} compress {Du har avbrutit den här komprimeringen.} delete {Du har avbrutit den här raderingen. Filerna som raderats hittills är borta och resten finns kvar.} trash {Du har avbrutit den här flytten till Papperskorgen. Filerna som flyttats hittills ligger kvar i Papperskorgen och resten ligger kvar där de var.} other {Du har avbrutit den här åtgärden.}}} other {{type, select, copy {Du har avbrutit den här kopieringen. Filerna som kopierats hittills ligger kvar där de är.} move {Du har avbrutit den här flytten. Filerna som flyttats hittills ligger kvar där de hamnade.} compress {Du har avbrutit den här komprimeringen.} delete {Du har avbrutit den här raderingen. Filerna som raderats hittills är borta och resten finns kvar.} trash {Du har avbrutit den här flytten till papperskorgen. Filerna som flyttats hittills ligger kvar i papperskorgen och resten ligger kvar där de var.} other {Du har avbrutit den här åtgärden.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Du har avbrutit den här kopieringen. Filerna som kopierats hittills ligger kvar där de är.} move {Du har avbrutit den här flytten. Filerna som flyttats hittills ligger kvar där de hamnade.} compress {Du har avbrutit den här komprimeringen.} delete {Du har avbrutit den här raderingen. Filerna som raderats hittills är borta och resten finns kvar.} sync {Du har avbrutit den här synkroniseringen. Ändringarna som gjorts hittills är kvar som de är.} trash {Du har avbrutit den här flytten till Papperskorgen. Filerna som flyttats hittills ligger kvar i Papperskorgen och resten ligger kvar där de var.} other {Du har avbrutit den här åtgärden.}}} other {{type, select, copy {Du har avbrutit den här kopieringen. Filerna som kopierats hittills ligger kvar där de är.} move {Du har avbrutit den här flytten. Filerna som flyttats hittills ligger kvar där de hamnade.} compress {Du har avbrutit den här komprimeringen.} delete {Du har avbrutit den här raderingen. Filerna som raderats hittills är borta och resten finns kvar.} sync {Du har avbrutit den här synkroniseringen. Ändringarna som gjorts hittills är kvar som de är.} trash {Du har avbrutit den här flytten till papperskorgen. Filerna som flyttats hittills ligger kvar i papperskorgen och resten ligger kvar där de var.} other {Du har avbrutit den här åtgärden.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "c2ed004"
+    "sourceHash": "5931cf4"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Avbryter… (rensar upp)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -734,9 +742,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Inget kopierat} one {Kopierade {countText} fil} other {Kopierade {countText} filer}}} move {{count, plural, =0 {Inget flyttat} one {Flyttade {countText} fil} other {Flyttade {countText} filer}}} delete {{count, plural, =0 {Inget raderat} one {Raderade {countText} fil} other {Raderade {countText} filer}}} trash {{count, plural, =0 {Inget flyttat till Papperskorgen} one {Flyttade {countText} fil till Papperskorgen} other {Flyttade {countText} filer till Papperskorgen}}} compress {{count, plural, =0 {Inget komprimerat} one {Komprimerade {countText} fil} other {Komprimerade {countText} filer}}} other {Klart}}} other {{type, select, copy {{count, plural, =0 {Inget kopierat} one {Kopierade {countText} fil} other {Kopierade {countText} filer}}} move {{count, plural, =0 {Inget flyttat} one {Flyttade {countText} fil} other {Flyttade {countText} filer}}} delete {{count, plural, =0 {Inget raderat} one {Raderade {countText} fil} other {Raderade {countText} filer}}} trash {{count, plural, =0 {Inget flyttat till papperskorgen} one {Flyttade {countText} fil till papperskorgen} other {Flyttade {countText} filer till papperskorgen}}} compress {{count, plural, =0 {Inget komprimerat} one {Komprimerade {countText} fil} other {Komprimerade {countText} filer}}} other {Klart}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Inget kopierat} one {Kopierade {countText} fil} other {Kopierade {countText} filer}}} move {{count, plural, =0 {Inget flyttat} one {Flyttade {countText} fil} other {Flyttade {countText} filer}}} delete {{count, plural, =0 {Inget raderat} one {Raderade {countText} fil} other {Raderade {countText} filer}}} trash {{count, plural, =0 {Inget flyttat till Papperskorgen} one {Flyttade {countText} fil till Papperskorgen} other {Flyttade {countText} filer till Papperskorgen}}} compress {{count, plural, =0 {Inget komprimerat} one {Komprimerade {countText} fil} other {Komprimerade {countText} filer}}} sync {{count, plural, =0 {Inget synkroniserat} one {Synkroniserade {countText} fil} other {Synkroniserade {countText} filer}}} other {Klart}}} other {{type, select, copy {{count, plural, =0 {Inget kopierat} one {Kopierade {countText} fil} other {Kopierade {countText} filer}}} move {{count, plural, =0 {Inget flyttat} one {Flyttade {countText} fil} other {Flyttade {countText} filer}}} delete {{count, plural, =0 {Inget raderat} one {Raderade {countText} fil} other {Raderade {countText} filer}}} trash {{count, plural, =0 {Inget flyttat till papperskorgen} one {Flyttade {countText} fil till papperskorgen} other {Flyttade {countText} filer till papperskorgen}}} compress {{count, plural, =0 {Inget komprimerat} one {Komprimerade {countText} fil} other {Komprimerade {countText} filer}}} sync {{count, plural, =0 {Inget synkroniserat} one {Synkroniserade {countText} fil} other {Synkroniserade {countText} filer}}} other {Klart}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "74225e6"
+    "sourceHash": "747bef2"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> på {duration}, i genomsnitt <rate></rate>/s",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -774,9 +782,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Kopierar} move {Flyttar} compress {Komprimerar} delete {Raderar} other {Flyttar till Papperskorgen}}…} other {{gerund, select, copy {Kopierar} move {Flyttar} compress {Komprimerar} delete {Raderar} other {Flyttar till papperskorgen}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Kopierar} move {Flyttar} compress {Komprimerar} delete {Raderar} sync {Synkroniserar} other {Flyttar till Papperskorgen}}…} other {{gerund, select, copy {Kopierar} move {Flyttar} compress {Komprimerar} delete {Raderar} sync {Synkroniserar} other {Flyttar till papperskorgen}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "f40304c"
+    "sourceHash": "d89b4a9"
   },
   "fileOperations.transferProgress.stageScanning": "Söker igenom",
   "@fileOperations.transferProgress.stageScanning": {

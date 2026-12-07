@@ -524,6 +524,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileSynchronizeFolders.label": "同步資料夾⋯",
+  "@commands.fileSynchronizeFolders.label": {
+    "sourceHash": "6afcd31"
+  },
+  "commands.fileSynchronizeFolders.description": "比對兩個窗格中的資料夾，在你檢視過每一項變更後，複製或刪除檔案讓兩邊一致",
+  "@commands.fileSynchronizeFolders.description": {
+    "sourceHash": "a9b47e9"
+  },
   "commands.queueCursorUp.label": "上一項操作",
   "@commands.queueCursorUp.label": {
     "sourceHash": "122b454"
@@ -736,6 +744,118 @@
   "@commands.multiRenameRename.label": {
     "sourceHash": "da881fb"
   },
+  "commands.synchronizeFoldersCopyToRight.label": "從左側複製到右側",
+  "@commands.synchronizeFoldersCopyToRight.label": {
+    "sourceHash": "c25a6e4"
+  },
+  "commands.synchronizeFoldersCopyToLeft.label": "從右側複製到左側",
+  "@commands.synchronizeFoldersCopyToLeft.label": {
+    "sourceHash": "2d28ad3"
+  },
+  "commands.synchronizeFoldersDelete.label": "刪除檔案",
+  "@commands.synchronizeFoldersDelete.label": {
+    "sourceHash": "46dabc3"
+  },
+  "commands.synchronizeFoldersSkip.label": "略過，或改回原本規劃的動作",
+  "@commands.synchronizeFoldersSkip.label": {
+    "sourceHash": "0e0567a"
+  },
+  "commands.synchronizeFoldersResetAction.label": "改回原本規劃的動作",
+  "@commands.synchronizeFoldersResetAction.label": {
+    "sourceHash": "b3c8674"
+  },
+  "commands.synchronizeFoldersReverse.label": "反轉方向",
+  "@commands.synchronizeFoldersReverse.label": {
+    "sourceHash": "daf7b3e"
+  },
+  "commands.synchronizeFoldersCycleAction.label": "更改動作",
+  "@commands.synchronizeFoldersCycleAction.label": {
+    "sourceHash": "f479068"
+  },
+  "commands.synchronizeFoldersViewLeft.label": "檢視左側檔案",
+  "@commands.synchronizeFoldersViewLeft.label": {
+    "sourceHash": "870196b"
+  },
+  "commands.synchronizeFoldersViewRight.label": "檢視右側檔案",
+  "@commands.synchronizeFoldersViewRight.label": {
+    "sourceHash": "453b660"
+  },
+  "commands.synchronizeFoldersCompareByContent.label": "比對檔案內容⋯",
+  "@commands.synchronizeFoldersCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.synchronizeFoldersExtendUp.label": "向上選取",
+  "@commands.synchronizeFoldersExtendUp.label": {
+    "sourceHash": "8df9dcf"
+  },
+  "commands.synchronizeFoldersExtendDown.label": "向下選取",
+  "@commands.synchronizeFoldersExtendDown.label": {
+    "sourceHash": "e5cd9c4"
+  },
+  "commands.synchronizeFoldersSelectAll.label": "選取所有列",
+  "@commands.synchronizeFoldersSelectAll.label": {
+    "sourceHash": "9cf6c2b"
+  },
+  "commands.synchronizeFoldersShowLeftToRight.label": "顯示左側較新的檔案",
+  "@commands.synchronizeFoldersShowLeftToRight.label": {
+    "sourceHash": "de13c40"
+  },
+  "commands.synchronizeFoldersShowEqual.label": "顯示相同的檔案",
+  "@commands.synchronizeFoldersShowEqual.label": {
+    "sourceHash": "41fb5a5"
+  },
+  "commands.synchronizeFoldersShowDiffers.label": "顯示不同的檔案",
+  "@commands.synchronizeFoldersShowDiffers.label": {
+    "sourceHash": "99f0ecf"
+  },
+  "commands.synchronizeFoldersShowRightToLeft.label": "顯示右側較新的檔案",
+  "@commands.synchronizeFoldersShowRightToLeft.label": {
+    "sourceHash": "7e7c78c"
+  },
+  "commands.synchronizeFoldersShowDuplicates.label": "顯示兩側都有的檔案",
+  "@commands.synchronizeFoldersShowDuplicates.label": {
+    "sourceHash": "673d143"
+  },
+  "commands.synchronizeFoldersShowSingles.label": "顯示只在一側的檔案",
+  "@commands.synchronizeFoldersShowSingles.label": {
+    "sourceHash": "2ce86aa"
+  },
+  "commands.synchronizeFoldersRefresh.label": "重新整理比對結果",
+  "@commands.synchronizeFoldersRefresh.label": {
+    "sourceHash": "3b11e2b"
+  },
+  "commands.synchronizeFoldersSwapSides.label": "交換兩側",
+  "@commands.synchronizeFoldersSwapSides.label": {
+    "sourceHash": "45f23b0"
+  },
+  "commands.synchronizeFoldersCycleCompareBy.label": "更改判斷兩個檔案相同的方式",
+  "@commands.synchronizeFoldersCycleCompareBy.label": {
+    "sourceHash": "5db4df5"
+  },
+  "commands.synchronizeFoldersToggleSubfolders.label": "開啟或關閉「子資料夾」",
+  "@commands.synchronizeFoldersToggleSubfolders.label": {
+    "sourceHash": "f2129f5"
+  },
+  "commands.synchronizeFoldersToggleHiddenFiles.label": "開啟或關閉「隱藏檔案」",
+  "@commands.synchronizeFoldersToggleHiddenFiles.label": {
+    "sourceHash": "8ffb1ac"
+  },
+  "commands.synchronizeFoldersOpenPresets.label": "開啟預設組選單",
+  "@commands.synchronizeFoldersOpenPresets.label": {
+    "sourceHash": "ca9ede6"
+  },
+  "commands.synchronizeFoldersSavePreset.label": "將目前設定儲存為預設組",
+  "@commands.synchronizeFoldersSavePreset.label": {
+    "sourceHash": "f8101a3"
+  },
+  "commands.synchronizeFoldersReview.label": "檢視變更",
+  "@commands.synchronizeFoldersReview.label": {
+    "sourceHash": "797fac9"
+  },
+  "commands.synchronizeFoldersStart.label": "開始同步",
+  "@commands.synchronizeFoldersStart.label": {
+    "sourceHash": "683e3b6"
+  },
   "commands.operationLogGoToItems.label": "前往這項操作的項目",
   "@commands.operationLogGoToItems.label": {
     "sourceHash": "495419e"
@@ -763,6 +883,14 @@
   "commands.fileView.label": "檢視",
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
+  },
+  "commands.fileCompareByContent.label": "比對檔案內容⋯",
+  "@commands.fileCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.fileCompareByContent.description": "在新視窗中比對兩個選取的檔案，或兩個窗格中游標所在的檔案",
+  "@commands.fileCompareByContent.description": {
+    "sourceHash": "e432e57"
   },
   "commands.fileEdit.label": "用預設編輯器編輯",
   "@commands.fileEdit.label": {
@@ -1359,5 +1487,29 @@
   "commands.handler.viewDebugLog.unavailable": "無法開啟除錯記錄檔。再試一次。",
   "@commands.handler.viewDebugLog.unavailable": {
     "sourceHash": "794a5b3"
+  },
+  "commands.compareNextChange.label": "前往下一處變更",
+  "@commands.compareNextChange.label": {
+    "sourceHash": "e107d1f"
+  },
+  "commands.comparePrevChange.label": "前往上一處變更",
+  "@commands.comparePrevChange.label": {
+    "sourceHash": "9d2e9fd"
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "開啟或關閉「忽略空白字元」",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "sourceHash": "7503433"
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "開啟或關閉「忽略換行字元」",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "sourceHash": "cc5820c"
+  },
+  "commands.compareToggleShowAll.label": "開啟或關閉「顯示所有行」",
+  "@commands.compareToggleShowAll.label": {
+    "sourceHash": "4808532"
+  },
+  "commands.compareToggleAlignChanges.label": "開啟或關閉「對齊變更」",
+  "@commands.compareToggleAlignChanges.label": {
+    "sourceHash": "81e556e"
   }
 }

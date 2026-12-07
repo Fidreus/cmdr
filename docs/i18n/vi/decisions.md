@@ -480,3 +480,18 @@ Evidence: macOS 26.6.2 live bundles, 2026-09-06/07; richest is `NetAuthAgent.app
   `SystemFolderLocalizations` vi.lproj (macOS 27, 2026-11-14).
 - build → `dựng` (MS) over the loanword; notarization ticket → `phiếu công chứng` (no Apple source); a git tag stays
   `tag`, as the git portal ships it.
+
+## So sánh theo nội dung (`compare.*`, `commands.compare*`, `commands.fileCompareByContent.*`, `menu.file.compareByContent`, `settings.compare.*`, `shortcuts.scope.compareWindow`)
+
+- Compare by content → `So sánh theo nội dung` (Total Commander vi 1558); compare → `so sánh` (MS, KDE, catalog). A
+  change block → `thay đổi`, difference → `khác biệt` (TC 6203), kept apart as EN keeps them.
+- whitespace → `khoảng trắng` (git vi); line ending → `kiểu ngắt dòng`, line break → `dấu ngắt dòng` (MS `ngắt dòng`,
+  `viewer.row.continuesTooltip`); align → `căn thẳng` (MS `căn`). Removed diff lines are `Đã xóa` (deleted text, a
+  `remove` exception).
+
+## Đồng bộ hóa thư mục (`sync.*`, `commands.synchronizeFolders*`, `commands.fileSynchronizeFolders.*`, `menu.file.synchronizeFolders`, `settings.sync.*`)
+
+- Feature → `Đồng bộ hóa thư mục` (TC vi); a run → `lần đồng bộ hóa`. mirror → `Phản chiếu` (MS) over GNOME's `Sao chép`
+  (= Copy).
+- side → `bên`, direction → `chiều`, set aside → `để riêng`. A row's action → `tác vụ`, apart from `operationAria`'s
+  `Thao tác` (operation kind).

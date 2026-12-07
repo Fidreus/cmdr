@@ -303,3 +303,15 @@ Over `экспорт` (reads as exporting), as Synology DSM ru says.
 
 Command `Расскажите об этом`, a polite request, over an infinitive. `{what}`/`{kind}` rows take nouns
 (`записана загрузка`), never a participle guessing the gender.
+
+## Compare by content (`compare.*`, `*CompareByContent*`, `commands.compare*`)
+
+`Сравнить по содержимому` (TC, DC) for the command, window title, and shortcut group alike; DC titles its diff window
+with an infinitive too. difference → `отличие` (DC differ), change → `изменение`, whitespace → `пробелы` (DC
+`Не учитывать пробелы`).
+
+## Synchronize folders (`sync.*`, `*SynchronizeFolders*`, `*synchronizeFolders*`)
+
+`Синхронизировать папки` (DC `Синхронизировать каталоги`, папка over каталог) for the command, menu, title, and shortcut
+group, as Compare by content does. Modes are nouns quoted in prose (`Только сравнение`, `В обе стороны`, `Обновление →`,
+`Зеркало →`); side → `сторона`, `слева` / `справа` for locations.

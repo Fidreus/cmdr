@@ -2441,7 +2441,7 @@
     },
     {
       "name": "mtp-rs",
-      "version": "0.40.0",
+      "version": "0.41.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/vdavid/mtp-rs"
     },
@@ -3740,6 +3740,12 @@
       "version": "0.1.5",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/rusticstuff/simdutf8"
+    },
+    {
+      "name": "similar",
+      "version": "3.2.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/mitsuhiko/similar"
     },
     {
       "name": "siphasher",

@@ -8,7 +8,7 @@
 //! disagree about which server it is.
 
 use crate::network::discovery_gate::{self, DiscoveryLease};
-use crate::network::{NetworkHost, cached_discovered_hosts, fresh_discovered_hosts};
+use crate::network::{HostSource, NetworkHost, cached_discovered_hosts, fresh_discovered_hosts};
 use cmdr_fs::log_private::LogPrivate;
 use std::time::Duration;
 
@@ -169,11 +169,92 @@ pub(crate) fn resolve_server_address(server: &str) -> ServerAddress {
 /// else its hostname. Fresh evidence only: dialing a name at the address it had
 /// under an earlier browse could reach another server.
 fn service_address(server: &str) -> Option<String> {
+    service_address_in(server, &fresh_discovered_hosts())
+}
+
+/// [`service_address`] over `hosts`. ❗ mDNS answers only ([`bonjour_hosts`]).
+fn service_address_in(server: &str, hosts: &[NetworkHost]) -> Option<String> {
     let service_name = server.split("._").next().unwrap_or(server);
-    fresh_discovered_hosts()
-        .into_iter()
+    bonjour_hosts(hosts)
         .filter(|host| host.name.eq_ignore_ascii_case(service_name))
-        .find_map(|host| host.ip_address.or(host.hostname))
+        .find_map(|host| host.ip_address.clone().or_else(|| host.hostname.clone()))
+}
+
+/// The hosts mDNS itself announced. ❗ The discovery cache also pins every saved server
+/// as always-fresh, and a saved server is no evidence of where its own name leads: one
+/// saved as `NUC8` "resolved" `NUC8` (and `NUC8._smb._tcp.local.`) to `NUC8`, which
+/// `getaddrinfo` can't resolve, while Bonjour had it at `fileserver.local` (ERR-VPGWJ).
+fn bonjour_hosts(hosts: &[NetworkHost]) -> impl Iterator<Item = &NetworkHost> {
+    hosts.iter().filter(|host| host.source == HostSource::Discovered)
+}
+
+/// How long a share-list dial of a single-label name nothing resolves waits for a
+/// browse it started to find it. mDNS answers a live server in a few hundred ms
+/// (verified on the ERR-VPGWJ bundle, macOS 27.0.1: browse start to resolve, 220 ms).
+const SINGLE_LABEL_DISCOVERY_WAIT: Duration = Duration::from_secs(2);
+
+/// The address a share-list dial of `server` takes instead of the name itself, or `None`
+/// to dial it as it is. Only for a bare single-label name (a server saved by its Bonjour
+/// or NetBIOS name, `NUC8`): what a running browse found for it, else, when the system
+/// resolver doesn't know the name either, what a browse this starts finds within
+/// [`SINGLE_LABEL_DISCOVERY_WAIT`]. A name the resolver knows (a DNS search domain,
+/// `/etc/hosts`) costs no wait.
+pub(crate) async fn single_label_dial_address(server: &str) -> Option<String> {
+    single_label_dial_address_with(
+        server,
+        || single_label_address_in(server, &fresh_discovered_hosts()),
+        async |name: &str| match tokio::time::timeout(NAME_LOOKUP_LIMIT, tokio::net::lookup_host((name, 445))).await {
+            Ok(Ok(_)) => NameLookup::Resolves,
+            Ok(Err(_)) => NameLookup::DoesNotResolve,
+            Err(_) => NameLookup::NoAnswer,
+        },
+        || crate::network::is_network_enabled().then(discovery_gate::hold),
+        SINGLE_LABEL_DISCOVERY_WAIT,
+    )
+    .await
+}
+
+/// [`single_label_dial_address`] over its seams, for tests: `discovered` asks fresh
+/// discovery, `lookup` the system resolver, and `hold` starts the browse (`None`: the
+/// network is off, so nothing will be found).
+async fn single_label_dial_address_with<L>(
+    server: &str,
+    discovered: impl Fn() -> Option<String>,
+    lookup: impl AsyncFn(&str) -> NameLookup,
+    hold: impl FnOnce() -> Option<L>,
+    wait: Duration,
+) -> Option<String> {
+    if !is_single_label_name(server) {
+        return None;
+    }
+    if let Some(address) = discovered() {
+        return Some(address);
+    }
+    match lookup(server).await {
+        NameLookup::Resolves | NameLookup::NoAnswer => return None,
+        NameLookup::DoesNotResolve => {}
+    }
+    let _browse = hold()?;
+    let poll_interval = Duration::from_millis(100);
+    let start = std::time::Instant::now();
+    loop {
+        if let Some(address) = discovered() {
+            log::debug!(
+                "Discovery found single-label server={:?} after {:?}",
+                LogPrivate::host(server),
+                start.elapsed()
+            );
+            return Some(address);
+        }
+        if start.elapsed() >= wait {
+            log::debug!(
+                "Nothing resolves single-label server={:?}, and discovery didn't find it within {wait:?}",
+                LogPrivate::host(server)
+            );
+            return None;
+        }
+        tokio::time::sleep(poll_interval).await;
+    }
 }
 
 /// A host name with no domain part (`DS718`, `fileserver`): no dots, no colons (so no
@@ -195,8 +276,7 @@ fn single_label_address_in(server: &str, hosts: &[NetworkHost]) -> Option<String
                 .and_then(|hostname| hostname.split('.').next())
                 .is_some_and(|label| label.eq_ignore_ascii_case(server))
     };
-    hosts
-        .iter()
+    bonjour_hosts(hosts)
         .filter(names_it)
         .find_map(|host| host.ip_address.clone().or_else(|| host.hostname.clone()))
 }

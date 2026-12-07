@@ -1,0 +1,667 @@
+{
+  "sync.title": "Đồng bộ hóa thư mục",
+  "@sync.title": {
+    "sourceHash": "1ff942e"
+  },
+  "sync.leftFolder": "Bên trái:",
+  "@sync.leftFolder": {
+    "sourceHash": "73f9935"
+  },
+  "sync.rightFolder": "Bên phải:",
+  "@sync.rightFolder": {
+    "sourceHash": "28dcc06"
+  },
+  "sync.swapSides": "Hoán đổi hai bên",
+  "@sync.swapSides": {
+    "sourceHash": "f2059d5"
+  },
+  "sync.swapSides.tooltip": "Hoán đổi hai thư mục, để thư mục bên trái sang bên phải và ngược lại, rồi so sánh lại.",
+  "@sync.swapSides.tooltip": {
+    "sourceHash": "dc51738"
+  },
+  "sync.mode.label": "Chế độ",
+  "@sync.mode.label": {
+    "sourceHash": "5e23ec6"
+  },
+  "sync.mode.compareOnly": "Chỉ so sánh",
+  "@sync.mode.compareOnly": {
+    "sourceHash": "4216074"
+  },
+  "sync.mode.bothWays": "Cả hai chiều",
+  "@sync.mode.bothWays": {
+    "sourceHash": "843f1d3"
+  },
+  "sync.mode.updateRight": "Cập nhật →",
+  "@sync.mode.updateRight": {
+    "sourceHash": "3388794"
+  },
+  "sync.mode.mirrorRight": "Phản chiếu →",
+  "@sync.mode.mirrorRight": {
+    "sourceHash": "69024e1"
+  },
+  "sync.mode.compareOnly.tooltip": "Hiển thị các khác biệt và không thay đổi gì.",
+  "@sync.mode.compareOnly.tooltip": {
+    "sourceHash": "cf86fef"
+  },
+  "sync.mode.bothWays.tooltip": "Sao chép tệp mới hơn và tệp còn thiếu theo cả hai chiều. Không bao giờ xóa.",
+  "@sync.mode.bothWays.tooltip": {
+    "sourceHash": "195c6e6"
+  },
+  "sync.mode.updateRight.tooltip": "Sao chép tệp mới hơn và tệp còn thiếu từ trái sang phải. Không bao giờ xóa, không bao giờ thay đổi bên trái.",
+  "@sync.mode.updateRight.tooltip": {
+    "sourceHash": "3c83c1e"
+  },
+  "sync.mode.mirrorRight.tooltip": "Biến thư mục bên phải thành bản sao y hệt của bên trái, xóa những gì bên trái không có.",
+  "@sync.mode.mirrorRight.tooltip": {
+    "sourceHash": "02f320d"
+  },
+  "sync.compareBy.label": "So sánh theo",
+  "@sync.compareBy.label": {
+    "sourceHash": "f551d7e"
+  },
+  "sync.compareBy.dateAndSize": "So sánh ngày+kích cỡ",
+  "@sync.compareBy.dateAndSize": {
+    "sourceHash": "57aa635"
+  },
+  "sync.compareBy.sizeOnly": "So sánh kích cỡ",
+  "@sync.compareBy.sizeOnly": {
+    "sourceHash": "b8f1b93"
+  },
+  "sync.compareBy.content": "So sánh nội dung",
+  "@sync.compareBy.content": {
+    "sourceHash": "9250f16"
+  },
+  "sync.compareBy.tooltip": "Điều kiện để hai tệp trùng tên được coi là giống nhau. So sánh ngày và kích cỡ thì nhanh; so sánh nội dung thì đọc cả hai tệp theo từng byte, nên lâu hơn.",
+  "@sync.compareBy.tooltip": {
+    "sourceHash": "911cd85"
+  },
+  "sync.subfolders": "Thư mục con",
+  "@sync.subfolders": {
+    "sourceHash": "0e4012d"
+  },
+  "sync.subfolders.tooltip": "So sánh cả các thư mục bên trong hai thư mục, xuống tận cùng. Khi tắt, chỉ so sánh các tệp nằm trực tiếp trong đó.",
+  "@sync.subfolders.tooltip": {
+    "sourceHash": "234fe03"
+  },
+  "sync.hiddenFiles": "Tệp ẩn",
+  "@sync.hiddenFiles": {
+    "sourceHash": "866ad54"
+  },
+  "sync.hiddenFiles.tooltip": "So sánh cả tệp và thư mục ẩn. Khi tắt, danh sách và lần đồng bộ hóa sẽ để nguyên chúng.",
+  "@sync.hiddenFiles.tooltip": {
+    "sourceHash": "ca2e2a3"
+  },
+  "sync.filter.label": "Lọc",
+  "@sync.filter.label": {
+    "sourceHash": "638e249"
+  },
+  "sync.filter.tooltip": "Những tên cần so sánh. Ngăn cách các mẫu bằng dấu phẩy, và bắt đầu một mẫu bằng ! để loại các tên đó ra. * khớp với một chuỗi ký tự bất kỳ, ? khớp với đúng một ký tự. Ví dụ: *.jpg, *.png, !*.tmp",
+  "@sync.filter.tooltip": {
+    "sourceHash": "b016d66"
+  },
+  "sync.ignoreHourShift": "Bỏ qua chênh lệch 1 giờ",
+  "@sync.ignoreHourShift": {
+    "sourceHash": "4f8ace1"
+  },
+  "sync.ignoreHourShift.tooltip": "Dành cho ổ đĩa lưu giờ địa phương (như thẻ nhớ FAT), nơi việc đổi sang hay thôi giờ mùa hè làm mọi tệp lệch đi một giờ.",
+  "@sync.ignoreHourShift.tooltip": {
+    "sourceHash": "346a649"
+  },
+  "sync.timeOffset": "Độ lệch đồng hồ bên phải",
+  "@sync.timeOffset": {
+    "sourceHash": "2a30b08"
+  },
+  "sync.timeOffset.unit": "giờ",
+  "@sync.timeOffset.unit": {
+    "sourceHash": "aaa9402"
+  },
+  "sync.refresh": "Làm mới",
+  "@sync.refresh": {
+    "sourceHash": "0e91610"
+  },
+  "sync.refresh.tooltip": "Đọc lại cả hai thư mục và so sánh lại từ đầu, để nắm được các thay đổi từ lúc đó.",
+  "@sync.refresh.tooltip": {
+    "sourceHash": "6d34d45"
+  },
+  "sync.stop": "Dừng",
+  "@sync.stop": {
+    "sourceHash": "cae7d57"
+  },
+  "sync.walk.side": "{count, plural, other {{countText} mục}}",
+  "@sync.walk.side": {
+    "sourceHash": "5fbad7e"
+  },
+  "sync.walk.progress": "Đang đọc cả hai thư mục: {leftCount} ở bên trái, {rightCount} ở bên phải",
+  "@sync.walk.progress": {
+    "sourceHash": "f0addee"
+  },
+  "sync.content.progress": "Đang so sánh nội dung: {settledText} trên {totalText} cặp",
+  "@sync.content.progress": {
+    "sourceHash": "7bb1626"
+  },
+  "sync.content.compare": "{count, plural, other {So sánh {countText} tệp theo nội dung}}",
+  "@sync.content.compare": {
+    "sourceHash": "5df7092"
+  },
+  "sync.empty.match": "Hai thư mục khớp nhau. Không có gì để đồng bộ hóa.",
+  "@sync.empty.match": {
+    "sourceHash": "1a96280"
+  },
+  "sync.empty.filtered": "Không có hàng nào khớp với các nút “Hiển thị” ở trên.",
+  "@sync.empty.filtered": {
+    "sourceHash": "2676ea7"
+  },
+  "sync.empty.bothEmpty": "Cả hai thư mục đều trống.",
+  "@sync.empty.bothEmpty": {
+    "sourceHash": "3c4ad06"
+  },
+  "sync.show.label": "Hiển thị",
+  "@sync.show.label": {
+    "sourceHash": "0df6f1c"
+  },
+  "sync.show.leftToRight": "Mới hơn ở bên trái, hoặc chỉ có ở đó",
+  "@sync.show.leftToRight": {
+    "sourceHash": "47b6d21"
+  },
+  "sync.show.equal": "Giống nhau ở cả hai bên",
+  "@sync.show.equal": {
+    "sourceHash": "b85aa11"
+  },
+  "sync.show.differs": "Khác nhau, không bên nào mới hơn",
+  "@sync.show.differs": {
+    "sourceHash": "db46ae6"
+  },
+  "sync.show.rightToLeft": "Mới hơn ở bên phải, hoặc chỉ có ở đó",
+  "@sync.show.rightToLeft": {
+    "sourceHash": "a869c72"
+  },
+  "sync.show.leftToRight.tooltip": "Hiển thị hoặc ẩn các tệp mới hơn ở bên trái, hoặc chỉ có ở bên trái.",
+  "@sync.show.leftToRight.tooltip": {
+    "sourceHash": "2fa4e4c"
+  },
+  "sync.show.equal.tooltip": "Hiển thị hoặc ẩn các tệp giống nhau ở cả hai bên.",
+  "@sync.show.equal.tooltip": {
+    "sourceHash": "785cfdd"
+  },
+  "sync.show.differs.tooltip": "Hiển thị hoặc ẩn các tệp khác nhau mà không bên nào mới hơn, và các tệp không so sánh được.",
+  "@sync.show.differs.tooltip": {
+    "sourceHash": "64e326a"
+  },
+  "sync.show.rightToLeft.tooltip": "Hiển thị hoặc ẩn các tệp mới hơn ở bên phải, hoặc chỉ có ở bên phải.",
+  "@sync.show.rightToLeft.tooltip": {
+    "sourceHash": "454d2d8"
+  },
+  "sync.show.duplicates": "Có ở cả hai bên",
+  "@sync.show.duplicates": {
+    "sourceHash": "4f6a5ad"
+  },
+  "sync.show.singles": "Chỉ có ở một bên",
+  "@sync.show.singles": {
+    "sourceHash": "b65c16f"
+  },
+  "sync.show.count": "({countText})",
+  "@sync.show.count": {
+    "sourceHash": "9ba48ef",
+    "sameAsSourceJustification": "Placeholder-only: a formatted count in parentheses; Vietnamese marks an aside with the same parentheses (macOS vi Finder writes “(^0)”)."
+  },
+  "sync.show.duplicates.tooltip": "Hiển thị hoặc ẩn các tệp có trong cả hai thư mục, dù khớp nhau hay không. Tắt đi để chỉ xem những gì một thư mục còn thiếu.",
+  "@sync.show.duplicates.tooltip": {
+    "sourceHash": "59d7cd9"
+  },
+  "sync.show.singles.tooltip": "Hiển thị hoặc ẩn các tệp chỉ có trong một trong hai thư mục. Tắt đi để chỉ so sánh các tệp mà cả hai thư mục đều có.",
+  "@sync.show.singles.tooltip": {
+    "sourceHash": "b65a703"
+  },
+  "sync.column.name": "Tên",
+  "@sync.column.name": {
+    "sourceHash": "dcd1d52"
+  },
+  "sync.column.size": "Kích cỡ",
+  "@sync.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "sync.column.modified": "Đã sửa đổi",
+  "@sync.column.modified": {
+    "sourceHash": "e8ce5dc"
+  },
+  "sync.column.side": "{side, select, left {Cột {column} bên trái} other {Cột {column} bên phải}}",
+  "@sync.column.side": {
+    "sourceHash": "dc51abe"
+  },
+  "sync.column.action": "Tác vụ",
+  "@sync.column.action": {
+    "sourceHash": "64cff13"
+  },
+  "sync.list.label": "Tệp trong cả hai thư mục",
+  "@sync.list.label": {
+    "sourceHash": "67b70d0"
+  },
+  "sync.action.nothing": "Không có gì để làm",
+  "@sync.action.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.action.copyToRight": "Sao chép sang phải",
+  "@sync.action.copyToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.action.copyToLeft": "Sao chép sang trái",
+  "@sync.action.copyToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.action.deleteLeft": "Xóa ở bên trái",
+  "@sync.action.deleteLeft": {
+    "sourceHash": "a20cfc6"
+  },
+  "sync.action.deleteRight": "Xóa ở bên phải",
+  "@sync.action.deleteRight": {
+    "sourceHash": "305015c"
+  },
+  "sync.action.skip": "Bỏ qua",
+  "@sync.action.skip": {
+    "sourceHash": "28d0359"
+  },
+  "sync.action.undecided": "Chưa quyết định",
+  "@sync.action.undecided": {
+    "sourceHash": "4fb8e6b"
+  },
+  "sync.verdict.leftOnly": "Chỉ có ở bên trái",
+  "@sync.verdict.leftOnly": {
+    "sourceHash": "a31c61c"
+  },
+  "sync.verdict.rightOnly": "Chỉ có ở bên phải",
+  "@sync.verdict.rightOnly": {
+    "sourceHash": "a1c7e1f"
+  },
+  "sync.verdict.equal": "Giống nhau",
+  "@sync.verdict.equal": {
+    "sourceHash": "411a502"
+  },
+  "sync.verdict.leftNewer": "Mới hơn ở bên trái",
+  "@sync.verdict.leftNewer": {
+    "sourceHash": "7d13a54"
+  },
+  "sync.verdict.rightNewer": "Mới hơn ở bên phải",
+  "@sync.verdict.rightNewer": {
+    "sourceHash": "eea50f2"
+  },
+  "sync.verdict.differs": "Khác nhau",
+  "@sync.verdict.differs": {
+    "sourceHash": "e9cdbd4"
+  },
+  "sync.verdict.typeConflict": "Một bên là tệp, bên kia là thư mục",
+  "@sync.verdict.typeConflict": {
+    "sourceHash": "9d5669e"
+  },
+  "sync.verdict.unknown": "Không so sánh được",
+  "@sync.verdict.unknown": {
+    "sourceHash": "e7809e6"
+  },
+  "sync.verdict.contentPending": "Chưa so sánh nội dung",
+  "@sync.verdict.contentPending": {
+    "sourceHash": "6546835"
+  },
+  "sync.row.changed": "Bạn đã thay đổi mục này",
+  "@sync.row.changed": {
+    "sourceHash": "cb33d35"
+  },
+  "sync.row.selected": "Đã chọn",
+  "@sync.row.selected": {
+    "sourceHash": "57fd7a0"
+  },
+  "sync.row.holdsUnlisted": "Thư mục này chứa các mục mà danh sách không hiển thị, nên lần đồng bộ hóa sẽ giữ lại nó",
+  "@sync.row.holdsUnlisted": {
+    "sourceHash": "8fac453"
+  },
+  "sync.refusal.compareOnly": "“Chỉ so sánh” không thay đổi gì. Hãy chọn chế độ khác để sao chép hoặc xóa.",
+  "@sync.refusal.compareOnly": {
+    "sourceHash": "ed9ef4e"
+  },
+  "sync.refusal.noEntry": "Không có gì ở bên {side, select, left {trái} other {phải}} để xử lý.",
+  "@sync.refusal.noEntry": {
+    "sourceHash": "8859a7a"
+  },
+  "sync.refusal.unknownEntry": "Không so sánh được hàng này, nên không thể xóa.",
+  "@sync.refusal.unknownEntry": {
+    "sourceHash": "16369b6"
+  },
+  "sync.refusal.notAChoice": "Hãy chọn một chiều, bỏ qua hoặc xóa.",
+  "@sync.refusal.notAChoice": {
+    "sourceHash": "2c0f885"
+  },
+  "sync.row.changeAction": "Đổi tác vụ, hiện tại: {action}",
+  "@sync.row.changeAction": {
+    "sourceHash": "afb2489"
+  },
+  "sync.row.clickToChange": "Bấm để thay đổi",
+  "@sync.row.clickToChange": {
+    "sourceHash": "6301439"
+  },
+  "sync.row.clickToChoose": "Bấm để chọn chiều",
+  "@sync.row.clickToChoose": {
+    "sourceHash": "c83e078"
+  },
+  "sync.undecided.noClearWinner": "Hai tệp khác nhau, và không rõ nên giữ tệp nào",
+  "@sync.undecided.noClearWinner": {
+    "sourceHash": "6920819"
+  },
+  "sync.undecided.rightIsNewer": "Tệp bên phải mới hơn, nên sao chép sẽ thay thế nó bằng một tệp cũ hơn",
+  "@sync.undecided.rightIsNewer": {
+    "sourceHash": "792322d"
+  },
+  "sync.undecided.notComparedYet": "Chưa so sánh nội dung của hai tệp",
+  "@sync.undecided.notComparedYet": {
+    "sourceHash": "3da3e93"
+  },
+  "sync.undecided.detailsMissing": "Thiếu ngày hoặc kích cỡ, nên Cmdr không biết tệp nào mới hơn",
+  "@sync.undecided.detailsMissing": {
+    "sourceHash": "8ee456e"
+  },
+  "sync.undecided.kindsDiffer": "Một bên là tệp, bên kia là thư mục, nên Cmdr không biết nên giữ bên nào",
+  "@sync.undecided.kindsDiffer": {
+    "sourceHash": "a9d7f86"
+  },
+  "sync.undecided.insideKindsDiffer": "Thư mục phía trên là một tệp ở bên kia, nên hãy quyết định hàng đó trước",
+  "@sync.undecided.insideKindsDiffer": {
+    "sourceHash": "1c0beab"
+  },
+  "sync.undecided.folderNotRead": "Không đọc được một thư mục ở đây, nên Cmdr không thấy bên trong có gì",
+  "@sync.undecided.folderNotRead": {
+    "sourceHash": "465c622"
+  },
+  "sync.undecided.contentUnreadable": "Không đọc được một trong hai tệp để so sánh",
+  "@sync.undecided.contentUnreadable": {
+    "sourceHash": "ac25292"
+  },
+  "sync.problem.volumeNotFound": "Ổ đĩa của thư mục bên {side, select, left {trái} other {phải}} không còn kết nối nữa.",
+  "@sync.problem.volumeNotFound": {
+    "sourceHash": "f86ad44"
+  },
+  "sync.problem.rootUnreadable": "Cmdr không đọc được thư mục bên {side, select, left {trái} other {phải}}. Hãy kiểm tra xem thư mục có còn tồn tại không và bạn có quyền truy cập không.",
+  "@sync.problem.rootUnreadable": {
+    "sourceHash": "c84c089"
+  },
+  "sync.problem.invalidPath": "Thư mục bên {side, select, left {trái} other {phải}} không phải là thư mục Cmdr đọc được.",
+  "@sync.problem.invalidPath": {
+    "sourceHash": "3c28a24"
+  },
+  "sync.problem.tooLarge": "Thư mục bên {side, select, left {trái} other {phải}} chứa nhiều hơn mức một lần so sánh xử lý được. Hãy chọn một thư mục nhỏ hơn.",
+  "@sync.problem.tooLarge": {
+    "sourceHash": "4a0ada9"
+  },
+  "sync.problem.ended": "Lần so sánh này đã kết thúc. Hãy so sánh lại để bắt đầu lại từ đầu.",
+  "@sync.problem.ended": {
+    "sourceHash": "83b5cc7"
+  },
+  "sync.problem.busy": "Vẫn đang so sánh. Hãy chờ một lát, hoặc bấm “Dừng” trước.",
+  "@sync.problem.busy": {
+    "sourceHash": "7ec27e4"
+  },
+  "sync.problem.cancelled": "Đã dừng. Hãy so sánh lại để so sánh cho xong.",
+  "@sync.problem.cancelled": {
+    "sourceHash": "1bfec35"
+  },
+  "sync.problem.setAsideFolder": "Cmdr giữ các tệp được để riêng trong thư mục này, nên lần đồng bộ hóa không bao giờ đụng tới nó.",
+  "@sync.problem.setAsideFolder": {
+    "sourceHash": "0e2f315"
+  },
+  "sync.problem.nothingToDo": "Không có gì để đồng bộ hóa: mọi hàng đều giống nhau hoặc đã bỏ qua.",
+  "@sync.problem.nothingToDo": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.problem.couldntStart": "Không bắt đầu được lần chạy. Hãy thử lại sau giây lát.",
+  "@sync.problem.couldntStart": {
+    "sourceHash": "43d905b"
+  },
+  "sync.problem.internal": "Có gì đó không ổn khi so sánh. Hãy thử so sánh lại.",
+  "@sync.problem.internal": {
+    "sourceHash": "2de0bc9"
+  },
+  "sync.problem.staleRows": "Danh sách đã thay đổi trong lúc đang áp dụng, nên Cmdr dừng ở đó. Hãy kiểm tra các hàng rồi thử lại.",
+  "@sync.problem.staleRows": {
+    "sourceHash": "5f71950"
+  },
+  "sync.problem.rootsOverlap": "Một thư mục nằm bên trong thư mục kia, nên không có gì để so sánh. Hãy chọn hai thư mục riêng biệt.",
+  "@sync.problem.rootsOverlap": {
+    "sourceHash": "1bb172a"
+  },
+  "sync.problem.reviewChanged": "Có gì đó đã thay đổi kể từ lúc bạn mở bước xem lại này. Đây là kết quả hiện tại; hãy kiểm tra rồi bắt đầu lại.",
+  "@sync.problem.reviewChanged": {
+    "sourceHash": "acaa231"
+  },
+  "sync.summary.copies": "{count, plural, other {{countText} cần sao chép}}",
+  "@sync.summary.copies": {
+    "sourceHash": "2e72c6d"
+  },
+  "sync.summary.deletes": "{count, plural, other {{countText} cần xóa}}",
+  "@sync.summary.deletes": {
+    "sourceHash": "e2ae18f"
+  },
+  "sync.summary.undecided": "{count, plural, other {{countText} chưa quyết định}}",
+  "@sync.summary.undecided": {
+    "sourceHash": "04e11f3"
+  },
+  "sync.summary.nothing": "Không có gì để làm",
+  "@sync.summary.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.cancel": "Hủy",
+  "@sync.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "sync.review": "Đồng bộ hóa…",
+  "@sync.review": {
+    "sourceHash": "39a4e73"
+  },
+  "sync.review.compareOnlyTip": "“Chỉ so sánh” không thay đổi gì. Hãy chọn một chế độ có sao chép để đồng bộ hóa.",
+  "@sync.review.compareOnlyTip": {
+    "sourceHash": "3409f98"
+  },
+  "sync.back": "Quay lại",
+  "@sync.back": {
+    "sourceHash": "76900f1"
+  },
+  "sync.start": "Bắt đầu",
+  "@sync.start": {
+    "sourceHash": "e4bb9f1"
+  },
+  "sync.start.blockedTip": "Hãy xử lý những gì được liệt kê ở trên trước.",
+  "@sync.start.blockedTip": {
+    "sourceHash": "448f4fb"
+  },
+  "sync.review.intro": "Chưa có gì thay đổi cho tới khi bạn bấm “Bắt đầu”.",
+  "@sync.review.intro": {
+    "sourceHash": "625e4e7"
+  },
+  "sync.review.olderOverwritesNewer": "Tệp cũ hơn thay thế tệp mới hơn",
+  "@sync.review.olderOverwritesNewer": {
+    "sourceHash": "cd5bf76"
+  },
+  "sync.review.overwrites": "Thay thế tệp ở bên kia",
+  "@sync.review.overwrites": {
+    "sourceHash": "3c03587"
+  },
+  "sync.review.copiesToRight": "Sao chép sang phải",
+  "@sync.review.copiesToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.review.copiesToLeft": "Sao chép sang trái",
+  "@sync.review.copiesToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.review.trash": "{platform, select, windows {Chuyển vào Thùng rác ở bên {side, select, left {trái} other {phải}}} other {Chuyển vào thùng rác ở bên {side, select, left {trái} other {phải}}}}",
+  "@sync.review.trash": {
+    "sourceHash": "a8e7a44"
+  },
+  "sync.review.setAside": "Để riêng ở bên {side, select, left {trái} other {phải}}",
+  "@sync.review.setAside": {
+    "sourceHash": "c267357"
+  },
+  "sync.review.setAsideNote": "Chúng được chuyển vào một thư mục .cmdr-sync ở bên đó, nên bạn vẫn lấy lại được.",
+  "@sync.review.setAsideNote": {
+    "sourceHash": "3af3081"
+  },
+  "sync.review.permanent": "Xóa vĩnh viễn ở bên {side, select, left {trái} other {phải}}",
+  "@sync.review.permanent": {
+    "sourceHash": "266404d"
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, other {{countText} mục sẽ bị xóa. Thư mục đó không có Thùng rác, nên không thể lấy lại.}}} other {{count, plural, other {{countText} mục sẽ bị xóa. Thư mục đó không có thùng rác, nên không thể lấy lại.}}}}",
+  "@sync.review.permanentNote": {
+    "sourceHash": "cbfebf9"
+  },
+  "sync.review.undecided": "{count, plural, other {{countText} hàng chưa có chiều và sẽ giữ nguyên.}}",
+  "@sync.review.undecided": {
+    "sourceHash": "05e0364"
+  },
+  "sync.review.files": "{count, plural, other {{countText} tệp}}",
+  "@sync.review.files": {
+    "sourceHash": "3c08428"
+  },
+  "sync.review.folders": "{count, plural, other {{countText} thư mục}}",
+  "@sync.review.folders": {
+    "sourceHash": "3c46f04"
+  },
+  "sync.review.nothing": "Không có gì để đồng bộ hóa: mọi hàng đều giống nhau hoặc đã bỏ qua.",
+  "@sync.review.nothing": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.guard.tooManyRemovals": "Lần đồng bộ hóa này sẽ xóa {removingText} trên {totalText} mục được so sánh ở bên {side, select, left {trái} other {phải}}, vượt giới hạn {limitText}%. Hãy đổi kế hoạch, hoặc tăng giới hạn trong Cài đặt.",
+  "@sync.guard.tooManyRemovals": {
+    "sourceHash": "ec873bd"
+  },
+  "sync.guard.emptySideWouldMirror": "Thư mục bên {side, select, left {trái} other {phải}} đang trống, nên việc phản chiếu nó sẽ xóa mọi thứ ở bên kia. Hãy kiểm tra xem đã kết nối đúng ổ đĩa chưa.",
+  "@sync.guard.emptySideWouldMirror": {
+    "sourceHash": "2021e78"
+  },
+  "sync.guard.readOnlyTarget": "Không thể ghi vào thư mục bên {side, select, left {trái} other {phải}}, mà kế hoạch này lại thay đổi thư mục đó.",
+  "@sync.guard.readOnlyTarget": {
+    "sourceHash": "eba9753"
+  },
+  "sync.guard.rootInsideRoute": "Thư mục bên {side, select, left {trái} other {phải}} nằm trong {route, select, archive {một tệp nén} git {lịch sử của một kho Git} other {một bản sao lưu restic}}, nơi lần đồng bộ hóa không bao giờ ghi vào.",
+  "@sync.guard.rootInsideRoute": {
+    "sourceHash": "26c27a0"
+  },
+  "sync.guard.rootsOverlap": "Một thư mục nằm bên trong thư mục kia, nên lần đồng bộ hóa sẽ tác động lên chính những thay đổi của nó.",
+  "@sync.guard.rootsOverlap": {
+    "sourceHash": "f4cece1"
+  },
+  "sync.guard.actionOutsideMode": "{count, plural, other {{countText} hàng yêu cầu một việc mà chế độ này không bao giờ làm. Hãy so sánh lại để bắt đầu lại.}}",
+  "@sync.guard.actionOutsideMode": {
+    "sourceHash": "a2d45be"
+  },
+  "sync.warning.s3DatesAreUploadTimes": "Ngày tháng ở bên {side, select, left {trái} other {phải}} là thời điểm tải lên, nên so sánh theo ngày có thể gây nhầm. Ở đó, chỉ so sánh kích cỡ thì an toàn hơn.",
+  "@sync.warning.s3DatesAreUploadTimes": {
+    "sourceHash": "1126cc8"
+  },
+  "sync.warning.unreadableFolders": "{count, plural, other {Không đọc được {countText} thư mục, nên các tệp trong đó được giữ nguyên.}}",
+  "@sync.warning.unreadableFolders": {
+    "sourceHash": "346fc2f"
+  },
+  "sync.deviation.removes": "{count, plural, other {Các thay đổi của bạn xóa {countText} mục, trong khi bản thân {mode} không bao giờ xóa.}}",
+  "@sync.deviation.removes": {
+    "sourceHash": "a2bf6b8"
+  },
+  "sync.deviation.copiesToLeft": "{count, plural, other {Các thay đổi của bạn sao chép {countText} mục sang trái, nên bên trái cũng thay đổi.}}",
+  "@sync.deviation.copiesToLeft": {
+    "sourceHash": "de3fafb"
+  },
+  "sync.deviation.unmirrored": "{count, plural, other {Do các thay đổi của bạn với {countText} mục, bên phải sẽ không phải là bản sao y hệt của bên trái.}}",
+  "@sync.deviation.unmirrored": {
+    "sourceHash": "f61fe6f"
+  },
+  "sync.started.leftOut": "{count, plural, other {{countText} tệp đã thay đổi sau lần so sánh, nên không nằm trong lần chạy này.}}",
+  "@sync.started.leftOut": {
+    "sourceHash": "1901787"
+  },
+  "sync.started.heldBack": "{count, plural, other {{countText} tệp không thể đặt vào chỗ đang có một thư mục bạn đã giữ lại, nên không được đưa vào.}}",
+  "@sync.started.heldBack": {
+    "sourceHash": "02303ae"
+  },
+  "sync.noFolderInPane": "Khung {side, select, left {trái} other {phải}} không hiển thị thư mục nào, nên không có gì để đồng bộ hóa.",
+  "@sync.noFolderInPane": {
+    "sourceHash": "70faa0f"
+  },
+  "sync.view.noFile": "Không có tệp nào ở bên {side, select, left {trái} other {phải}} để xem.",
+  "@sync.view.noFile": {
+    "sourceHash": "b2ecd28"
+  },
+  "sync.compareByContent.needsTwoFiles": "“So sánh theo nội dung” cần một tệp ở cả hai bên của hàng.",
+  "@sync.compareByContent.needsTwoFiles": {
+    "sourceHash": "43121bc"
+  },
+  "sync.announce.actionSet": "{count, plural, other {Đã đặt {countText} hàng thành: {action}}}",
+  "@sync.announce.actionSet": {
+    "sourceHash": "fac7e4b"
+  },
+  "sync.presets.title": "Giá trị đặt trước",
+  "@sync.presets.title": {
+    "sourceHash": "954f93f"
+  },
+  "sync.presets.edited": "{preset} (đã sửa)",
+  "@sync.presets.edited": {
+    "sourceHash": "6247d29"
+  },
+  "sync.presets.tooltip": "Tải, lưu và quản lý giá trị đặt trước",
+  "@sync.presets.tooltip": {
+    "sourceHash": "e63a28f"
+  },
+  "sync.presets.saved": "Giá trị đặt trước của bạn",
+  "@sync.presets.saved": {
+    "sourceHash": "e83f142"
+  },
+  "sync.presets.saveAs": "Lưu làm giá trị đặt trước…",
+  "@sync.presets.saveAs": {
+    "sourceHash": "da93e96"
+  },
+  "sync.presets.rename": "Đổi tên…",
+  "@sync.presets.rename": {
+    "sourceHash": "6fa62b3"
+  },
+  "sync.presets.update": "Cập nhật theo cài đặt hiện tại",
+  "@sync.presets.update": {
+    "sourceHash": "7440a35"
+  },
+  "sync.presets.moveUp": "Đưa lên",
+  "@sync.presets.moveUp": {
+    "sourceHash": "c66feb5"
+  },
+  "sync.presets.moveDown": "Đưa xuống",
+  "@sync.presets.moveDown": {
+    "sourceHash": "40bb50d"
+  },
+  "sync.presets.delete": "Xóa",
+  "@sync.presets.delete": {
+    "sourceHash": "e2d0a54"
+  },
+  "sync.presets.name": "Tên giá trị đặt trước",
+  "@sync.presets.name": {
+    "sourceHash": "e534a66"
+  },
+  "sync.presets.saveTitle": "Lưu giá trị đặt trước",
+  "@sync.presets.saveTitle": {
+    "sourceHash": "362a137"
+  },
+  "sync.presets.renameTitle": "Đổi tên giá trị đặt trước",
+  "@sync.presets.renameTitle": {
+    "sourceHash": "0e7392e"
+  },
+  "sync.presets.save": "Lưu",
+  "@sync.presets.save": {
+    "sourceHash": "1509f56"
+  },
+  "sync.presets.renameConfirm": "Đổi tên",
+  "@sync.presets.renameConfirm": {
+    "sourceHash": "3064d79"
+  },
+  "sync.presets.replace": "Thay thế",
+  "@sync.presets.replace": {
+    "sourceHash": "95e1543"
+  },
+  "sync.presets.clash": "Đã có một giá trị đặt trước tên là “{preset}”. Thay thế?",
+  "@sync.presets.clash": {
+    "sourceHash": "7b084a2"
+  },
+  "sync.presets.listFull": "Bạn đã có {max, plural, other {# giá trị đặt trước}}, mức tối đa Cmdr giữ. Hãy xóa một cái để lưu cái này.",
+  "@sync.presets.listFull": {
+    "sourceHash": "83e7c8c"
+  }
+}

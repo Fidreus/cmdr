@@ -1584,6 +1584,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "Alinear cambios en “Comparar por contenido”",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "Ignorar espacios en blanco en “Comparar por contenido”",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "Ignorar finales de línea en “Comparar por contenido”",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "Mostrar todas las líneas en “Comparar por contenido”",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "Distinguir mayúsculas y minúsculas al buscar en el visor",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
@@ -1987,6 +2003,38 @@
   "settings.fileOperations.progressUpdateInterval.keywords": "progreso, actualización, actualizar, intervalo, refrescar, rendimiento",
   "@settings.fileOperations.progressUpdateInterval.keywords": {
     "sourceHash": "49c3811"
+  },
+  "settings.sync.noTrashTarget.label": "{platform, select, windows {Cuando una carpeta sincronizada no tiene Papelera de reciclaje} other {Cuando una carpeta sincronizada no tiene papelera}}",
+  "@settings.sync.noTrashTarget.label": {
+    "sourceHash": "2abeea3"
+  },
+  "settings.sync.noTrashTarget.description": "{platform, select, windows {Cuando “Sincronizar carpetas” quita archivos de una unidad, un recurso compartido o un teléfono sin Papelera de reciclaje, los elimina para siempre o los conserva en una carpeta con fecha en ese lado, para que aún puedas recuperarlos.} other {Cuando “Sincronizar carpetas” quita archivos de una unidad, un recurso compartido o un teléfono sin papelera, los elimina para siempre o los conserva en una carpeta con fecha en ese lado, para que aún puedas recuperarlos.}}",
+  "@settings.sync.noTrashTarget.description": {
+    "sourceHash": "08669bd"
+  },
+  "settings.sync.noTrashTarget.opt.deletePermanently": "Eliminarlos para siempre",
+  "@settings.sync.noTrashTarget.opt.deletePermanently": {
+    "sourceHash": "5d4f6a6"
+  },
+  "settings.sync.noTrashTarget.opt.keepInDatedFolder": "Conservarlos en una carpeta con fecha",
+  "@settings.sync.noTrashTarget.opt.keepInDatedFolder": {
+    "sourceHash": "e1649c4"
+  },
+  "settings.sync.noTrashTarget.keywords": "sincronizar, sincronización, espejo, borrar, quitar, reciclaje, permanente, para siempre, respaldo, conservar, guardar, fecha",
+  "@settings.sync.noTrashTarget.keywords": {
+    "sourceHash": "4108d15"
+  },
+  "settings.sync.maxRemovalPercent.label": "Máximo que puede eliminar una sincronización (%)",
+  "@settings.sync.maxRemovalPercent.label": {
+    "sourceHash": "e4af404"
+  },
+  "settings.sync.maxRemovalPercent.description": "“Sincronizar carpetas” no se pone en marcha si va a eliminar más de esta proporción de los elementos de un lado. Así se evita que un espejo desde una carpeta vacía o equivocada vacíe la otra. Con 100, la comprobación se desactiva.",
+  "@settings.sync.maxRemovalPercent.description": {
+    "sourceHash": "cc20cb3"
+  },
+  "settings.sync.maxRemovalPercent.keywords": "sincronizar, sincronización, espejo, borrar, quitar, límite, seguridad, protección, proteger, porcentaje, máximo, tope",
+  "@settings.sync.maxRemovalPercent.keywords": {
+    "sourceHash": "6ecde65"
   },
   "settings.advanced.maxLogStorageMb.label": "Espacio máximo en disco para archivos de registro (MB)",
   "@settings.advanced.maxLogStorageMb.label": {

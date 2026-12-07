@@ -479,3 +479,9 @@ TC zh-CN labels: mask `名称规则` (not DC's `掩码`). `查找` / `替换为`
 - Command `介绍一下这个` (a spoken request); AI take and deeper read share `解读`.
 - Recorded claims `据 macOS 记录，…`; Finder folder names quoted; notarization ticket `公证票据` (Apple CN developer
   docs), tentative.
+
+## Compare by content (`compare.*`, `commands.compare*`, `commands.fileCompareByContent.*`, `menu.file.compareByContent`, `settings.compare.*`)
+
+- Command `按内容比较` (like `按名称选择`; Double Commander `比较文件内容`). A change block and a difference are one
+  thing: both `差异`, counted `处` (Double Commander `下一处差异`).
+- Whitespace `空白` (macOS TextFinder); line ending `换行符` (macOS / Microsoft line break), tentative.

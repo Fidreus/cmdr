@@ -67,6 +67,14 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "sourceHash": "7b31c57"
   },
+  "stateRecovery.syncPresets.title": "Cmdr no ha podido leer tus preajustes guardados de sincronización, así que la lista empieza vacía",
+  "@stateRecovery.syncPresets.title": {
+    "sourceHash": "49c1cdc"
+  },
+  "stateRecovery.syncLastSettings.title": "Cmdr no ha podido leer tus últimos ajustes de sincronización, así que la herramienta se abre con los valores por omisión",
+  "@stateRecovery.syncLastSettings.title": {
+    "sourceHash": "c0b0f2c"
+  },
   "stateRecovery.launchDays.title": "Cmdr no ha podido leer su registro de los días en que lo abriste, así que el recuento vuelve a empezar",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

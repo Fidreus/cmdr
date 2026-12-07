@@ -557,6 +557,8 @@ const SKIP_REASON_KEYS: Record<SkipReason, { named: MessageKey; counted: Message
   originalGone: null,
   // A damaged journal row, which no rename this chat made writes; the undo dialog names it.
   unreadablePath: null,
+  // Only a synchronize run checks its targets, and no rename an Ask Cmdr chat made is one.
+  targetChanged: null,
   alreadyGone: null,
 }
 

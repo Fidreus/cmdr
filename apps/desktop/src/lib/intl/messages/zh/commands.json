@@ -524,6 +524,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileSynchronizeFolders.label": "同步文件夹…",
+  "@commands.fileSynchronizeFolders.label": {
+    "sourceHash": "6afcd31"
+  },
+  "commands.fileSynchronizeFolders.description": "比较两个窗格中的文件夹，在你复查每一项更改后拷贝或删除文件，让两边一致",
+  "@commands.fileSynchronizeFolders.description": {
+    "sourceHash": "a9b47e9"
+  },
   "commands.queueCursorUp.label": "上一项操作",
   "@commands.queueCursorUp.label": {
     "sourceHash": "122b454"
@@ -736,6 +744,118 @@
   "@commands.multiRenameRename.label": {
     "sourceHash": "da881fb"
   },
+  "commands.synchronizeFoldersCopyToRight.label": "从左向右拷贝",
+  "@commands.synchronizeFoldersCopyToRight.label": {
+    "sourceHash": "c25a6e4"
+  },
+  "commands.synchronizeFoldersCopyToLeft.label": "从右向左拷贝",
+  "@commands.synchronizeFoldersCopyToLeft.label": {
+    "sourceHash": "2d28ad3"
+  },
+  "commands.synchronizeFoldersDelete.label": "删除文件",
+  "@commands.synchronizeFoldersDelete.label": {
+    "sourceHash": "46dabc3"
+  },
+  "commands.synchronizeFoldersSkip.label": "跳过或重新按计划处理",
+  "@commands.synchronizeFoldersSkip.label": {
+    "sourceHash": "0e0567a"
+  },
+  "commands.synchronizeFoldersResetAction.label": "返回计划的操作",
+  "@commands.synchronizeFoldersResetAction.label": {
+    "sourceHash": "b3c8674"
+  },
+  "commands.synchronizeFoldersReverse.label": "反转方向",
+  "@commands.synchronizeFoldersReverse.label": {
+    "sourceHash": "daf7b3e"
+  },
+  "commands.synchronizeFoldersCycleAction.label": "更改操作",
+  "@commands.synchronizeFoldersCycleAction.label": {
+    "sourceHash": "f479068"
+  },
+  "commands.synchronizeFoldersViewLeft.label": "查看左侧文件",
+  "@commands.synchronizeFoldersViewLeft.label": {
+    "sourceHash": "870196b"
+  },
+  "commands.synchronizeFoldersViewRight.label": "查看右侧文件",
+  "@commands.synchronizeFoldersViewRight.label": {
+    "sourceHash": "453b660"
+  },
+  "commands.synchronizeFoldersCompareByContent.label": "按内容比较…",
+  "@commands.synchronizeFoldersCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.synchronizeFoldersExtendUp.label": "向上选择",
+  "@commands.synchronizeFoldersExtendUp.label": {
+    "sourceHash": "8df9dcf"
+  },
+  "commands.synchronizeFoldersExtendDown.label": "向下选择",
+  "@commands.synchronizeFoldersExtendDown.label": {
+    "sourceHash": "e5cd9c4"
+  },
+  "commands.synchronizeFoldersSelectAll.label": "选择所有行",
+  "@commands.synchronizeFoldersSelectAll.label": {
+    "sourceHash": "9cf6c2b"
+  },
+  "commands.synchronizeFoldersShowLeftToRight.label": "显示左侧较新的文件",
+  "@commands.synchronizeFoldersShowLeftToRight.label": {
+    "sourceHash": "de13c40"
+  },
+  "commands.synchronizeFoldersShowEqual.label": "显示相同的文件",
+  "@commands.synchronizeFoldersShowEqual.label": {
+    "sourceHash": "41fb5a5"
+  },
+  "commands.synchronizeFoldersShowDiffers.label": "显示不同的文件",
+  "@commands.synchronizeFoldersShowDiffers.label": {
+    "sourceHash": "99f0ecf"
+  },
+  "commands.synchronizeFoldersShowRightToLeft.label": "显示右侧较新的文件",
+  "@commands.synchronizeFoldersShowRightToLeft.label": {
+    "sourceHash": "7e7c78c"
+  },
+  "commands.synchronizeFoldersShowDuplicates.label": "显示两侧都有的文件",
+  "@commands.synchronizeFoldersShowDuplicates.label": {
+    "sourceHash": "673d143"
+  },
+  "commands.synchronizeFoldersShowSingles.label": "显示只在一侧的文件",
+  "@commands.synchronizeFoldersShowSingles.label": {
+    "sourceHash": "2ce86aa"
+  },
+  "commands.synchronizeFoldersRefresh.label": "刷新比较结果",
+  "@commands.synchronizeFoldersRefresh.label": {
+    "sourceHash": "3b11e2b"
+  },
+  "commands.synchronizeFoldersSwapSides.label": "交换两侧",
+  "@commands.synchronizeFoldersSwapSides.label": {
+    "sourceHash": "45f23b0"
+  },
+  "commands.synchronizeFoldersCycleCompareBy.label": "更改判断两个文件相同的方式",
+  "@commands.synchronizeFoldersCycleCompareBy.label": {
+    "sourceHash": "5db4df5"
+  },
+  "commands.synchronizeFoldersToggleSubfolders.label": "开启或关闭“子文件夹”",
+  "@commands.synchronizeFoldersToggleSubfolders.label": {
+    "sourceHash": "f2129f5"
+  },
+  "commands.synchronizeFoldersToggleHiddenFiles.label": "开启或关闭“隐藏文件”",
+  "@commands.synchronizeFoldersToggleHiddenFiles.label": {
+    "sourceHash": "8ffb1ac"
+  },
+  "commands.synchronizeFoldersOpenPresets.label": "打开预置菜单",
+  "@commands.synchronizeFoldersOpenPresets.label": {
+    "sourceHash": "ca9ede6"
+  },
+  "commands.synchronizeFoldersSavePreset.label": "将当前设置保存为预置",
+  "@commands.synchronizeFoldersSavePreset.label": {
+    "sourceHash": "f8101a3"
+  },
+  "commands.synchronizeFoldersReview.label": "复查更改",
+  "@commands.synchronizeFoldersReview.label": {
+    "sourceHash": "797fac9"
+  },
+  "commands.synchronizeFoldersStart.label": "开始同步",
+  "@commands.synchronizeFoldersStart.label": {
+    "sourceHash": "683e3b6"
+  },
   "commands.operationLogGoToItems.label": "前往这项操作的项目",
   "@commands.operationLogGoToItems.label": {
     "sourceHash": "495419e"
@@ -763,6 +883,14 @@
   "commands.fileView.label": "查看",
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
+  },
+  "commands.fileCompareByContent.label": "按内容比较…",
+  "@commands.fileCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.fileCompareByContent.description": "在新窗口中比较选中的两个文件，或两个窗格中光标所在的文件",
+  "@commands.fileCompareByContent.description": {
+    "sourceHash": "e432e57"
   },
   "commands.fileEdit.label": "用默认编辑器编辑",
   "@commands.fileEdit.label": {
@@ -1359,5 +1487,29 @@
   "commands.handler.viewDebugLog.unavailable": "无法打开调试日志。再试一次。",
   "@commands.handler.viewDebugLog.unavailable": {
     "sourceHash": "794a5b3"
+  },
+  "commands.compareNextChange.label": "跳到下一处差异",
+  "@commands.compareNextChange.label": {
+    "sourceHash": "e107d1f"
+  },
+  "commands.comparePrevChange.label": "跳到上一处差异",
+  "@commands.comparePrevChange.label": {
+    "sourceHash": "9d2e9fd"
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "开启或关闭“忽略空白”",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "sourceHash": "7503433"
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "开启或关闭“忽略换行符”",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "sourceHash": "cc5820c"
+  },
+  "commands.compareToggleShowAll.label": "开启或关闭“显示所有行”",
+  "@commands.compareToggleShowAll.label": {
+    "sourceHash": "4808532"
+  },
+  "commands.compareToggleAlignChanges.label": "开启或关闭“对齐差异”",
+  "@commands.compareToggleAlignChanges.label": {
+    "sourceHash": "81e556e"
   }
 }

@@ -18,6 +18,10 @@ const SETTING_IDS: Record<RestrictedWindowPersistableSetting, string> = {
   viewerWordWrap: 'viewer.wordWrap',
   viewerSearchCaseSensitive: 'viewer.searchCaseSensitive',
   fileViewerSuppressBinaryWarning: 'fileViewer.suppressBinaryWarning',
+  compareIgnoreWhitespace: 'compare.ignoreWhitespace',
+  compareIgnoreLineEndings: 'compare.ignoreLineEndings',
+  compareShowAllLines: 'compare.showAllLines',
+  compareAlignChanges: 'compare.alignChanges',
 }
 
 /** The commands `relayedAnswers` answers, for the demo's coverage. */

@@ -260,6 +260,10 @@ Items that don't move the targets, each tracked in its own issue:
 
 Newest first.
 
+- `compare-diff-speed.md`: Compare by content at its caps (1,000,000 lines a side): where an open's 1.4–2.7 s went (a
+  decode copy, an unsized SipHash map, `similar`'s patience re-hashing every line), the read, keying, and patience
+  rework that brings realistic edits to ~0.2–0.5 s and the peak heap from ~230–310 to ~135–170 MiB, and the bench that
+  measures it.
 - `clip-compute-units-2026-12-03.md`: the CLIP towers under `All` against `CPUAndNeuralEngine` on real images (predict
   and pass throughput, warm query latency, CPU per image, footprint), and the #232 rule that moved them off the GPU.
 - `spotlight-last-used-sample-2026-12-03.md`: what importance's Spotlight "last used" sample costs per pass at caps 100

@@ -62,6 +62,10 @@
     "description": "Group heading in the Keyboard shortcuts list for keys that work inside the Multi-rename tool (Ctrl+M, the sheet that renames many files at once). A short section title; match multiRename.title.",
     "screenshot": "settings-keyboard-shortcuts-page-9.png"
   },
+  "shortcuts.scope.synchronizeFolders": "Synchronize folders",
+  "@shortcuts.scope.synchronizeFolders": {
+    "description": "Group heading in the Keyboard shortcuts list for keys that work inside the Synchronize folders dialog (Option+Shift+F5, which compares two folders and copies or deletes files so they match). A short section title; match sync.title."
+  },
   "shortcuts.scope.operationLog": "Operation log",
   "@shortcuts.scope.operationLog": {
     "description": "Group heading in the Keyboard shortcuts list for keys that work inside the Operation log dialog (View > Operation log: recent file operations and the items they touched, which can be rolled back). A short section title; match operationLog.dialog.title.",
@@ -567,6 +571,12 @@
     "identicalBranches": {
       "windows": "Microsoft’s word for an app’s settings can differ from Apple’s in a translation (French Paramètres, Réglages), so Windows needs its own branch to translate."
     },
+    "screenshot": "settings-keyboard-shortcuts.png",
+    "screenshotNote": "Keyboard-shortcut UI. This shows the Settings > Keyboard shortcuts list, which uses the same row/scope/conflict layout as the standalone Shortcuts window. macOS modifier glyphs (⌘ ⌥ ⌃ ⇧) and key names are not translated."
+  },
+  "shortcuts.scope.compareWindow": "Compare by content",
+  "@shortcuts.scope.compareWindow": {
+    "description": "Group heading in the Keyboard shortcuts list for the keys that work in the compare window (the separate window that shows two files side by side with their differences highlighted): jumping to the next and previous change. A short section title, the same name as the Compare by content command.",
     "screenshot": "settings-keyboard-shortcuts.png",
     "screenshotNote": "Keyboard-shortcut UI. This shows the Settings > Keyboard shortcuts list, which uses the same row/scope/conflict layout as the standalone Shortcuts window. macOS modifier glyphs (⌘ ⌥ ⌃ ⇧) and key names are not translated."
   }

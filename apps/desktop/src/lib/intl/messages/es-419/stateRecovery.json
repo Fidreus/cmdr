@@ -35,6 +35,14 @@
   "@stateRecovery.operationLog.title": {
     "sourceHash": "e1d4904"
   },
+  "stateRecovery.syncPresets.title": "Cmdr no pudo leer tus preconfiguraciones guardadas de sincronización, así que la lista empieza vacía",
+  "@stateRecovery.syncPresets.title": {
+    "sourceHash": "f287a75"
+  },
+  "stateRecovery.syncLastSettings.title": "Cmdr no pudo leer tu última configuración de sincronización, así que la herramienta se abre con los valores predeterminados",
+  "@stateRecovery.syncLastSettings.title": {
+    "sourceHash": "3ca4fed"
+  },
   "stateRecovery.credentials.title": "Cmdr no pudo leer tus contraseñas y claves guardadas, así que empieza de cero",
   "@stateRecovery.credentials.title": {
     "sourceHash": "0f2d1fa"

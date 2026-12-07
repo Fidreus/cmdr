@@ -348,7 +348,8 @@
     "sources": "AP-TW (詢問, 2) + MS zh-Hant (詢問, 7) + TC; catalog settings.archives.opt.ask, search.coverage.dontAskAgain",
     "exceptions": {
       "askCmdr.tool.upgradeSmbToDirect.tried": "“Ask for” a connection is a request: 要求, the request ruling’s form.",
-      "errors.write.trashRefused.suggestion.notPermitted": "Finder “can ask for your password” is a request: 要求你輸入密碼, the request ruling’s form."
+      "errors.write.trashRefused.suggestion.notPermitted": "Finder “can ask for your password” is a request: 要求你輸入密碼, the request ruling’s form.",
+      "sync.guard.actionOutsideMode": "A row 'asks for' an action (requests it), not Cmdr asking the person, so it takes 要求 (concept notMatch proposed in feedback.md)."
     }
   },
   "ask-cmdr": {
@@ -1820,7 +1821,10 @@
     "confidence": "high",
     "decision": "Go forward",
     "forms": "back / forward → 返回 / 往前 (Finder's Go menu 211.title / 249.title, TW = HK)",
-    "sources": "AP-TW = AP-HK Finder MenuBar 211.title 返回, 249.title 往前"
+    "sources": "AP-TW = AP-HK Finder MenuBar 211.title 返回, 249.title 往前",
+    "exceptions": {
+      "commands.synchronizeFoldersResetAction.label": "Reverts a sync row to its planned action, not pane-history navigation, so it takes 改回 (concept notMatch proposed in feedback.md)."
+    }
   },
   "go-to-path": {
     "avoid": [
@@ -2692,7 +2696,10 @@
     "confidence": "tentative",
     "decision": "Mount and share-list sentences",
     "forms": "mounted share → 已裝載的共享資料夾; a share named X → 名為「X」的共享資料夾",
-    "sources": "derived from Apple Shared → 已共享 + folder; NetAuthAgent EINFO_NO_SHARE says bare 共享"
+    "sources": "derived from Apple Shared → 已共享 + folder; NetAuthAgent EINFO_NO_SHARE says bare 共享",
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "English 'share' here is a proportion (this share of the items), not an SMB share, so it takes 比例 (concept notMatch proposed in feedback.md)."
+    }
   },
   "new-file": {
     "accept": ["新檔案"],
@@ -4003,7 +4010,10 @@
   "swap-panes": {
     "chosen": "交換窗格",
     "confidence": "high",
-    "sources": "TC (左右視窗交換), DC (交換面板), on 窗格"
+    "sources": "TC (左右視窗交換), DC (交換面板), on 窗格",
+    "exceptions": {
+      "sync.swapSides": "Swaps the two folders' sides inside the Synchronize folders dialog, not the main window's panes, so it takes 交換兩側 (concept notMatch proposed in feedback.md)."
+    }
   },
   "symlink": {
     "chosen": "符號連結",
@@ -4014,7 +4024,10 @@
     "chosen": "同步",
     "confidence": "high",
     "forms": "Apple's frame is 與 X 同步 (never the unattested 同步到); synchronize folders → 同步資料夾",
-    "sources": "AP-TW (與iCloud同步), MS; TC/DC 同步資料夾"
+    "sources": "AP-TW (與iCloud同步), MS; TC/DC 同步資料夾",
+    "exceptions": {
+      "sync.review.setAsideNote": "The only 'sync' here is the literal folder name .cmdr-sync, kept verbatim (concept notMatch proposed in feedback.md)."
+    }
   },
   "system-settings": {
     "chosen": "系統設定",
@@ -5054,5 +5067,37 @@
     ],
     "confidence": "high",
     "sources": "Microsoft terminology (zh-Hant/microsoft-terminology/CHINESE (TRADITIONAL).tbx: HTTP header → HTTP 標頭, HKG and TWN)"
+  },
+  "compare-by-content": {
+    "chosen": "比對檔案內容",
+    "confidence": "high",
+    "sources": "catalog 比對資料夾 (compare-folders); TC zh-TW 比對; DC zh-TW 比較檔案內容"
+  },
+  "whitespace": {
+    "chosen": "空白字元",
+    "confidence": "high",
+    "sources": "Microsoft TBX (white space → 空白字元); git zh-TW"
+  },
+  "line-ending": {
+    "chosen": "換行字元",
+    "confidence": "tentative",
+    "sources": "catalog already uses 換行字元 for a newline character; Microsoft line break → 分行符號"
+  },
+  "diff-change": {
+    "chosen": "變更",
+    "forms": "classifier 處: 下一處變更, 第 N 處變更; a difference block is 差異",
+    "confidence": "tentative",
+    "sources": "catalog 變更; DC zh-TW 差異 for difference"
+  },
+  "upload": {
+    "chosen": "上傳",
+    "confidence": "high",
+    "sources": "macOS zh-TW Finder LocalizableMerged AXBADGE4 / NE88.4 Waiting to upload → 正在等待上傳; Microsoft zh-Hant TBX upload → 上傳 (HKG, TWN); catalog Uploading → 正在上傳",
+    "avoid": [
+      {
+        "form": "上載",
+        "why": "MS's one Hong Kong-leaning variant; Finder and the rest of the TBX say 上傳"
+      }
+    ]
   }
 }

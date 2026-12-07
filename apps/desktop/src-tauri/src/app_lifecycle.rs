@@ -102,6 +102,8 @@ pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
         && window.label() == "main"
     {
         stop_background_services();
+        // The Synchronize folders dialog lives in the main window; its sessions go with it.
+        crate::sync::app::app_sync().close_all();
     }
     // Free a viewer session when its window is destroyed. Closing a viewer
     // via the titlebar X never fires the FE `viewer_close` IPC (that only
@@ -109,8 +111,9 @@ pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
     // (backend, line index, watcher thread) leaked until app quit.
     // `close_session_for_window` is idempotent: if the FE already closed the
     // session via IPC, the lookup is a no-op.
+    // A compare window's compare goes the same way (`close_session` frees both sides' temps).
     if let tauri::WindowEvent::Destroyed = event
-        && window.label().starts_with("viewer-")
+        && (window.label().starts_with("viewer-") || window.label().starts_with("compare-"))
     {
         file_viewer::app_viewer().close_session_for_window(window.label());
     }

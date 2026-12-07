@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { tooltip } from './tooltip'
+import { showTooltipNow, TRANSIENT_TOOLTIP_MS, tooltip } from './tooltip'
 
 describe('tooltip', () => {
   beforeEach(() => {
@@ -730,6 +730,92 @@ describe('tooltip', () => {
       action.update?.({ html: () => 'new' })
 
       expect(document.querySelector('.cmdr-tooltip.visible')?.innerHTML).toBe('new')
+    })
+  })
+
+  describe('a transient warning (showTooltipNow with transient)', () => {
+    function showRefusal(el: HTMLElement): HTMLElement {
+      showTooltipNow(el, { text: 'Nothing to copy here.', tone: 'warning' }, { transient: true })
+      const tip = document.querySelector<HTMLElement>('.cmdr-tooltip.visible')
+      expect(tip).not.toBeNull()
+      return tip as HTMLElement
+    }
+
+    it('shows at once, warning-toned, and describes its anchor', () => {
+      const el = makeTrigger()
+      const tip = showRefusal(el)
+
+      expect(tip.classList.contains('cmdr-tooltip-warning')).toBe(true)
+      expect(tip.textContent).toBe('Nothing to copy here.')
+      expect(el.getAttribute('aria-describedby')).toBe(tip.id)
+    })
+
+    // Regression: an open folder row says `aria-expanded="true"`, which read as "its popup is open"
+    // and dropped the show, so a refusal on an open folder row never appeared.
+    it('shows on an open tree row: its children are in place, no popup', () => {
+      const el = makeTrigger()
+      el.setAttribute('role', 'row')
+      el.setAttribute('aria-expanded', 'true')
+      showRefusal(el)
+    })
+
+    it('drops the warning tone when another tooltip takes the element', () => {
+      showRefusal(makeTrigger())
+      const other = makeTrigger()
+      tooltip(other, 'Plain')
+      other.dispatchEvent(new MouseEvent('mouseenter'))
+      vi.advanceTimersByTime(400)
+
+      const tip = document.querySelector('.cmdr-tooltip.visible')
+      expect(tip?.textContent).toBe('Plain')
+      expect(tip?.classList.contains('cmdr-tooltip-warning')).toBe(false)
+    })
+
+    it('goes on the next key press', () => {
+      showRefusal(makeTrigger())
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }))
+      expect(document.querySelector('.cmdr-tooltip.visible')).toBeNull()
+    })
+
+    it('goes on the next click anywhere', () => {
+      showRefusal(makeTrigger())
+      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      expect(document.querySelector('.cmdr-tooltip.visible')).toBeNull()
+    })
+
+    it('goes on the next scroll', () => {
+      showRefusal(makeTrigger())
+      document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))
+      expect(document.querySelector('.cmdr-tooltip.visible')).toBeNull()
+    })
+
+    it('goes by itself after a while', () => {
+      showRefusal(makeTrigger())
+      vi.advanceTimersByTime(TRANSIENT_TOOLTIP_MS - 1)
+      expect(document.querySelector('.cmdr-tooltip.visible')).not.toBeNull()
+      vi.advanceTimersByTime(1)
+      expect(document.querySelector('.cmdr-tooltip.visible')).toBeNull()
+    })
+
+    it('stays while the pointer rests on it', () => {
+      const tip = showRefusal(makeTrigger())
+      tip.dispatchEvent(new MouseEvent('mouseenter'))
+      vi.advanceTimersByTime(TRANSIENT_TOOLTIP_MS * 2)
+      expect(document.querySelector('.cmdr-tooltip.visible')).not.toBeNull()
+    })
+
+    it('leaves a later ordinary tooltip alone: a scroll or the clock no longer hides it', () => {
+      showRefusal(makeTrigger())
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }))
+      document.dispatchEvent(new MouseEvent('mousemove'))
+      const other = makeTrigger()
+      tooltip(other, 'Plain')
+      other.dispatchEvent(new MouseEvent('mouseenter'))
+      vi.advanceTimersByTime(400)
+
+      document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))
+      vi.advanceTimersByTime(TRANSIENT_TOOLTIP_MS)
+      expect(document.querySelector('.cmdr-tooltip.visible')?.textContent).toBe('Plain')
     })
   })
 })

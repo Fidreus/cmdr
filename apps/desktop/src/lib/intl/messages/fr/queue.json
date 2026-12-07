@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Copie} move {Déplacement} delete {Suppression} trash {Déplacement vers la Corbeille} rename {Renommage} create_folder {Création du dossier} create_file {Création du fichier} archive_edit {Modification de l’archive} compress {Compression} tag {Modification des tags} other {En cours}}} other {{type, select, copy {Copie} move {Déplacement} delete {Suppression} trash {Placement dans la corbeille} rename {Renommage} create_folder {Création du dossier} create_file {Création du fichier} archive_edit {Modification de l’archive} compress {Compression} tag {Modification des tags} other {En cours}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Copie} move {Déplacement} delete {Suppression} trash {Déplacement vers la Corbeille} rename {Renommage} create_folder {Création du dossier} create_file {Création du fichier} archive_edit {Modification de l’archive} compress {Compression} sync {Synchronisation} tag {Modification des tags} other {En cours}}} other {{type, select, copy {Copie} move {Déplacement} delete {Suppression} trash {Placement dans la corbeille} rename {Renommage} create_folder {Création du dossier} create_file {Création du fichier} archive_edit {Modification de l’archive} compress {Compression} sync {Synchronisation} tag {Modification des tags} other {En cours}}}}",
   "@queue.row.label": {
-    "sourceHash": "6210892"
+    "sourceHash": "341c9d3"
   },
   "queue.row.reversalMovingBack": "Remise en place des fichiers",
   "@queue.row.reversalMovingBack": {
@@ -160,9 +160,9 @@
   "@queue.toolbar.selectedCount": {
     "sourceHash": "5f13640"
   },
-  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {La copie n’a pas pu se terminer} move {Le déplacement n’a pas pu se terminer} delete {La suppression n’a pas pu se terminer} trash {Le déplacement vers la Corbeille n’a pas pu se terminer} rename {Le renommage n’a pas pu se terminer} create_folder {La création du dossier n’a pas pu se terminer} create_file {La création du fichier n’a pas pu se terminer} archive_edit {La modification de l’archive n’a pas pu se terminer} other {N’a pas pu se terminer}}} other {{type, select, copy {La copie n’a pas pu se terminer} move {Le déplacement n’a pas pu se terminer} delete {La suppression n’a pas pu se terminer} trash {Le placement dans la corbeille n’a pas pu se terminer} rename {Le renommage n’a pas pu se terminer} create_folder {La création du dossier n’a pas pu se terminer} create_file {La création du fichier n’a pas pu se terminer} archive_edit {La modification de l’archive n’a pas pu se terminer} other {N’a pas pu se terminer}}}}",
+  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {La copie n’a pas pu se terminer} move {Le déplacement n’a pas pu se terminer} delete {La suppression n’a pas pu se terminer} trash {Le déplacement vers la Corbeille n’a pas pu se terminer} rename {Le renommage n’a pas pu se terminer} create_folder {La création du dossier n’a pas pu se terminer} create_file {La création du fichier n’a pas pu se terminer} archive_edit {La modification de l’archive n’a pas pu se terminer} sync {La synchronisation n’a pas pu se terminer} other {N’a pas pu se terminer}}} other {{type, select, copy {La copie n’a pas pu se terminer} move {Le déplacement n’a pas pu se terminer} delete {La suppression n’a pas pu se terminer} trash {Le placement dans la corbeille n’a pas pu se terminer} rename {Le renommage n’a pas pu se terminer} create_folder {La création du dossier n’a pas pu se terminer} create_file {La création du fichier n’a pas pu se terminer} archive_edit {La modification de l’archive n’a pas pu se terminer} sync {La synchronisation n’a pas pu se terminer} other {N’a pas pu se terminer}}}}",
   "@queue.failureToast.title": {
-    "sourceHash": "6055ffa"
+    "sourceHash": "4f14c9f"
   },
   "queue.failureToast.action": "Afficher dans la file d’attente des opérations",
   "@queue.failureToast.action": {

@@ -1,0 +1,38 @@
+{
+  "sync.title": "Synchronise folders",
+  "@sync.title": {
+    "sourceHash": "1ff942e"
+  },
+  "sync.empty.match": "Both folders match. There’s nothing to synchronise.",
+  "@sync.empty.match": {
+    "sourceHash": "1a96280"
+  },
+  "sync.problem.nothingToDo": "Nothing to synchronise: every row is the same or skipped.",
+  "@sync.problem.nothingToDo": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.review": "Synchronise…",
+  "@sync.review": {
+    "sourceHash": "39a4e73"
+  },
+  "sync.review.compareOnlyTip": "“Compare only” changes nothing. Pick a mode that copies to synchronise.",
+  "@sync.review.compareOnlyTip": {
+    "sourceHash": "3409f98"
+  },
+  "sync.review.trash": "{platform, select, windows {Move to the Recycle Bin on the {side, select, left {left} other {right}}} other {Move to the Bin on the {side, select, left {left} other {right}}}}",
+  "@sync.review.trash": {
+    "sourceHash": "a8e7a44"
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} item will be deleted. That folder has no Recycle Bin, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Recycle Bin, so they can’t be brought back.}}} other {{count, plural, one {{countText} item will be deleted. That folder has no Bin, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Bin, so they can’t be brought back.}}}}",
+  "@sync.review.permanentNote": {
+    "sourceHash": "cbfebf9"
+  },
+  "sync.review.nothing": "Nothing to synchronise: every row is the same or skipped.",
+  "@sync.review.nothing": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.noFolderInPane": "The {side, select, left {left} other {right}} pane isn’t showing a folder, so there’s nothing to synchronise.",
+  "@sync.noFolderInPane": {
+    "sourceHash": "70faa0f"
+  }
+}

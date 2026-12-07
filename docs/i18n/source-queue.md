@@ -8,6 +8,31 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 
 ## Open
 
+- Synchronize folders batch (#1721), English side: `sync.guard.emptySideWouldMirror` says "Check that the right drive is
+  connected", where "right" reads as the right side (hu, cs); `commands.synchronizeFoldersSkip.label` "Skip or plan
+  again" is unclear (hu, cs, nl); `sync.timeOffset` "Right clock offset" reads as "correct" too (cs). David reviews the
+  copy.
+- `sync.warning.s3DatesAreUploadTimes` recommends "Size only", which the Compare by option now calls "Compare size"; and
+  `sync.deviation.removes` names `{mode}` unquoted, where the refusals quote mode names. (zh-Hant)
+- `sync.content.progress` and `sync.guard.tooManyRemovals` have no plural driver for their totals ("of 1 pairs"); add a
+  `{total}` count. `sync.guard.tooManyRemovals` also writes "{limitText} %" spaced and points to "Settings" in a plain
+  value, so Windows and Linux read the macOS word; make it per-OS. (de, es, fr, pt, ru, uk)
+- `sync.column.side`: `{column}` arrives lowercased, wrong for German nouns and odd sentence-initially; pass the header
+  as displayed, or say in the description whether case matters. (de, es, vi)
+- `sync.filter.label` asks for a noun ("Filter"), but `term-consistency` pulls it to the quick filter's verb (de, sv),
+  or splits it (pt). `sync.refresh` and `sync.mode.updateRight` both come out "Atualizar" in pt; the arrow tells them
+  apart.
+- `term-consistency` splits that are two real senses, each needing a `reviewed` entry in
+  `apps/desktop/scripts/i18n-term-consistency-allowlist.json` (David's OK): "Start" (`sync.start`, a verb, vs
+  Multi-rename's range and counter start, a noun: fr, es, cs, pt, ru, uk), "Left"/"Right" (`sync.leftFolder` /
+  `sync.rightFolder` labels vs compare's adjectives: ru, uk), "Selected" (agreement with a row vs an item: pt, sv),
+  "Filter" (pt), "Action" (`sync.column.action` vs the transfer dialog's operation: vi). Reasons are worded in each
+  translator's feedback; a key-scoped sense split for `sync.start` would cover every locale at once.
+- `notMatch` proposals from the sync batch, each carried as a locale exception meanwhile: `network-share` on "this share
+  of the items" (`settings.sync.maxRemovalPercent.description`, a proportion); `ask` on `sync.guard.actionOutsideMode`;
+  `sync` on the folder name `.cmdr-sync` (`sync.review.setAsideNote`); `swap-panes` on `sync.swapSides` (it swaps the
+  folders); `remove` on `settings.sync.noTrashTarget.description` (delete sense); `move` on "Move to the Trash"
+  (`sync.review.trash`); daylight saving and memory cards (`sync.ignoreHourShift.tooltip`). (de, fr, es, sv, uk, vi, zh)
 - Screenshots: `mtp-browse.png` doesn't show the `mtp.readiness.connecting` row, and the AI suggestions dialog keys ship
   without any (the pills and fact lines need them most). Width budgets need pictures too: the Servers list's F-key bar
   (`fileExplorer.network.servers.addServerKey`) and the slot under the progress bars
@@ -55,6 +80,27 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   the hint's "Cmdr sends them" points at the heading in another key; every locale wrote "these headers". (all)
 - `onboarding.cloudSetup.headers.problem.authorizationWithApiKey`: "to send your own" leaves "own what" open; every
   locale but es, fr, and pt added "value". "to send your own Authorization value" would settle it. (all)
+- `compare.text.row.removed` / `.added` / `.changed`: say whether they're status words (like git's) or agree with
+  "line"; agreeing (pt `Adicionada`) trips `term-consistency` against `fileExplorer.git.status.added`. (es, fr, pt,
+  zh-Hant)
+- `remove` concept: add a key-scoped `notMatch` for `compare.text.row.removed` and `compare.text.notice.coarse` (deleted
+  text, not a list edit), then drop the exceptions es, fr, and vi carry. (es, fr, vi, zh)
+- `clear` concept: "clear the selection" (`compare.entry.tooMany`) is the deselect sense; add a `notMatch`, then drop
+  the exceptions cs, de, es, fr, and ru carry. (cs, de, es, fr, ru)
+- `compare.window.fallbackTitle`, `compare.window.heading`, `shortcuts.scope.compareWindow`: say whether a title must be
+  byte-identical to the command (a verb in nl, ru, uk) or may take a noun/infinitive. (nl, ru, uk)
+- `settings.compare.*.label` and `compare.entry.directory` / `.unsupportedPane` splice "Compare by content"
+  mid-sentence; "… in the Compare by content window" would give every locale one frame. Most locales quote it. (cs, de,
+  es, pt, ru, sv)
+- `compare.open.compareBytes`: say "instead" may drop, since the message carries it; most locales dropped it. (all)
+- Descriptions: `compare.text.side.left` / `right` don't say the filename follows with no separator (cs, hu);
+  `compare.binary.verdict.firstDifference`'s number is a 0-based offset, not an ordinal (zh-Hant);
+  `compare.binary.mode.hex` / `.binary` say "keep it short" but the viewer's same-English keys are long (fr, uk);
+  `compare.entry.unsupportedPane`'s "the server list" should name the surface (de, fr); whitespace's common "spaces"
+  word is fine (de).
+- New concepts merged from this batch: `compare-by-content`, `whitespace`, `line-ending`, `diff-change`; only cs, de,
+  fr, and zh-Hant have rulings so far. The other locales' choices are in their `decisions.md` § Compare by content:
+  write their rulings. (all)
 
 ## For the next translator pass
 
@@ -69,10 +115,15 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 
 ## Process feedback
 
-Translators log here every script they wrote and every workaround they needed (the report's Process feedback section,
-`translator-instructions.md`): one bullet per item, the tool or step that was missing, and the locale. The lead reads it
-after each wave. Two locales logging the same kind of script is a missing tool: build it or fix the brief, then delete
-the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
+- Sync batch (#1721): no locale can clear a `term-consistency` split from a parallel run, since the allowlist is shared;
+  a per-locale allowlist under `docs/i18n/<tag>/` would let each translator finish green (fr, es, cs, pt, ru, uk, vi).
+  No tool edits `mechanics.json` (fr hand-edited its `!` pattern for glob negation). Briefs of 290–320 KB took seven or
+  eight ranged reads; a section index or `--section keys` would help (de, fr). Mining a whole dialog's strings from one
+  `.po` context needed a raw grep; an `i18n:pile --context` flag would make it a tool call (es). Translators log here
+  every script they wrote and every workaround they needed (the report's Process feedback section,
+  `translator-instructions.md`): one bullet per item, the tool or step that was missing, and the locale. The lead reads
+  it after each wave. Two locales logging the same kind of script is a missing tool: build it or fix the brief, then
+  delete the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 
 - Brief size: per-OS and new-feature briefs still run 60–160k tokens. A keys-only first read (`--compact`), and no
   Translation memory when every key is a per-OS restale, would fit them in one or two Reads. (cs, hu, de, es, fr, nl,
@@ -138,3 +189,15 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 - Stem accepts and spelling alternations: fr `replace` accepted `remplace`/`remplacé` but not the imperfect `remplaçait`
   (c → ç before a/o), so the first imperfect in the catalog drifted; added `remplaç`. The matcher could fold `ç`/`c`
   (and similar orthographic alternations) when matching a ruling's stems. (fr, #881 batch)
+- Parallel runs: say whether `i18n-term-consistency-allowlist.json` is shared (pt edited its own section, es avoided
+  it), and tell translators to check sibling locales' `concepts-proposed.json` for IDs first. No tool appends a
+  `decisions.md` or `review-queue.md` entry (hu, vi used `printf >>`, es hand-wrapped). (pt, es, de, hu, vi; compare
+  batch)
+- Relative `--patch` / `--keys-file` paths resolve from `apps/desktop`; the brief should say so.
+  `apply-terms --proposed` refuses a capitalized `match`. (fr, cs)
+- Pile: `i18n:pile --term "line ending"` misses DC's "end of line" (synonyms), `--target "比對(&"` chokes on the
+  bracket, and the orthodox catalogs need a `--context` to read neighboring IDs. (uk, zh-Hant, sv)
+- Translation memory missed identical-English siblings in other families (`compare.open.progress` vs
+  `viewer.pull.progress`), costing a `term-consistency` round trip. (hu, zh)
+- A key rename leaves `source-queue.md` citing the old key, which fails `i18n-citations` in every translator's
+  `i18n:check-locale` run; a rename could flag or rewrite those citations. (all; compare `toolbar.changes` rename)

@@ -23,6 +23,9 @@ export function operationTypeIcon(operationType: WriteOperationType): IconName {
     // Putting a Finder-tag change's prior tags back (the change itself never queues).
     case 'tag':
       return 'tag'
+    // One synchronize run: copies in both directions plus deletes, so a two-way glyph.
+    case 'sync':
+      return 'refresh-cw'
     case 'delete':
     case 'trash':
       return 'trash-2'

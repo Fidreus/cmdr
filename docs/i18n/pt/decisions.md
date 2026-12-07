@@ -278,3 +278,17 @@ The non-obvious why behind `terms.json` rulings. Voice: `style.md`; open questio
 - `Fale sobre isto` (`Fale-me` is stiff, `Me fale` proclisis); card → `ficha`. Headlines dodge `{what}`'s gender with
   nouns (`cópia feita`).
 - AI take → `comentário da IA` over `opinião` (the AI holds no view). Library → `Biblioteca` (Finder).
+
+## Compare by content (`compare.*`, `commands.compare*`, `menu.file.compareByContent`)
+
+- `Comparar por conteúdo` (TC `Comparação por conteúdo`, DC `Comparar`); in prose `a comparação por conteúdo`. A change
+  block → `alteração` (catalog `Nenhuma alteração`), DC's `diferença` only where English says difference.
+- whitespace → `espaços em branco` (git); line ending → `final de linha` (MS `delimitador` is jargon). Row words agree
+  with `linha`: `Removida` / `Adicionada` / `Alterada` (allowlisted beside `Adicionado`).
+
+## Synchronize folders (`sync.*`, `commands.synchronizeFolders*`, `settings.sync.*`)
+
+- `Sincronizar pastas` (Double Commander pt-BR); modes `Apenas comparar` / `Nos dois sentidos` / `Atualizar →` /
+  `Espelhar →`. Sides are `à esquerda` / `à direita` and `a pasta da esquerda`, never a gendered `{side}` article.
+- set aside → `deixar de lado` (catalog `deixado de lado`), never `guardar`. Start button `Iniciar`, apart from
+  Multi-rename's range noun `Início`; the row word agrees with `linha` (`Selecionada`).

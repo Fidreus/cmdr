@@ -1,0 +1,258 @@
+{
+  "compare.entry.needsTwoFiles": "Pro porovnání vyberte dva soubory nebo v každém panelu umístěte kurzor na soubor.",
+  "@compare.entry.needsTwoFiles": {
+    "sourceHash": "04d94b8"
+  },
+  "compare.entry.tooMany": "Pro porovnání vyberte přesně dva soubory, nebo zrušte výběr a použijte kurzor v každém panelu.",
+  "@compare.entry.tooMany": {
+    "sourceHash": "6c006ec"
+  },
+  "compare.entry.directory": "Příkaz „Porovnat podle obsahu“ funguje se dvěma soubory. Zvolte soubor v každém panelu, nebo vyberte dva soubory v jednom z nich.",
+  "@compare.entry.directory": {
+    "sourceHash": "348e8d8"
+  },
+  "compare.entry.unsupportedPane": "Příkaz „Porovnat podle obsahu“ potřebuje v každém panelu otevřenou složku. S výsledky hledání a seznamem serverů zatím nefunguje.",
+  "@compare.entry.unsupportedPane": {
+    "sourceHash": "39e895a"
+  },
+  "compare.entry.couldNotRead": "Nepodařilo se zjistit, které soubory porovnat. Zkuste to za chvíli znovu.",
+  "@compare.entry.couldNotRead": {
+    "sourceHash": "0bd54a3"
+  },
+  "compare.window.fallbackTitle": "Porovnat podle obsahu",
+  "@compare.window.fallbackTitle": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.window.title": "{leftName} ↔ {rightName}",
+  "@compare.window.title": {
+    "sourceHash": "7dd9907",
+    "sameAsSourceJustification": "Two filename placeholders around the ↔ arrow; no words to translate."
+  },
+  "compare.window.heading": "Porovnat podle obsahu",
+  "@compare.window.heading": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.open.openingLeft": "Otevírá se levý soubor…",
+  "@compare.open.openingLeft": {
+    "sourceHash": "e585cc2"
+  },
+  "compare.open.openingRight": "Otevírá se pravý soubor…",
+  "@compare.open.openingRight": {
+    "sourceHash": "b901017"
+  },
+  "compare.open.readingLeft": "Čte se levý soubor…",
+  "@compare.open.readingLeft": {
+    "sourceHash": "fd47ddf"
+  },
+  "compare.open.readingRight": "Čte se pravý soubor…",
+  "@compare.open.readingRight": {
+    "sourceHash": "a9d122d"
+  },
+  "compare.open.diffing": "Porovnávají se soubory…",
+  "@compare.open.diffing": {
+    "sourceHash": "641ca95"
+  },
+  "compare.open.scanning": "Porovnávají se soubory bajt po bajtu…",
+  "@compare.open.scanning": {
+    "sourceHash": "636aade"
+  },
+  "compare.open.progress": "{doneText} z {totalText}",
+  "@compare.open.progress": {
+    "sourceHash": "edce3be"
+  },
+  "compare.open.cancel": "Zrušit",
+  "@compare.open.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "compare.open.retry": "Zkusit znovu",
+  "@compare.open.retry": {
+    "sourceHash": "942087c"
+  },
+  "compare.open.leftFile": "Levý soubor: {message}",
+  "@compare.open.leftFile": {
+    "sourceHash": "27a40c8"
+  },
+  "compare.open.rightFile": "Pravý soubor: {message}",
+  "@compare.open.rightFile": {
+    "sourceHash": "c62ec70"
+  },
+  "compare.open.needsPassword": "Tento soubor je v archivu chráněném heslem. Otevřete archiv v panelu, zadejte jeho heslo a pak soubory porovnejte znovu.",
+  "@compare.open.needsPassword": {
+    "sourceHash": "d0f87ee"
+  },
+  "compare.open.tooLargeForText": "Tyto soubory jsou příliš velké na porovnání po řádcích. Místo toho můžete porovnat jejich bajty.",
+  "@compare.open.tooLargeForText": {
+    "sourceHash": "3756716"
+  },
+  "compare.open.compareBytes": "Porovnat bajty",
+  "@compare.open.compareBytes": {
+    "sourceHash": "ee48b33"
+  },
+  "compare.open.generic": "Tyto soubory se nepodařilo porovnat. Zkuste to za chvíli znovu.",
+  "@compare.open.generic": {
+    "sourceHash": "b87819f"
+  },
+  "compare.open.internal": "Při porovnávání těchto souborů se na naší straně něco nečekaně pokazilo.",
+  "@compare.open.internal": {
+    "sourceHash": "1dcd721"
+  },
+  "compare.open.noFiles": "Toto okno nedostalo dva soubory k porovnání. Zavřete ho a porovnejte je znovu z hlavního okna.",
+  "@compare.open.noFiles": {
+    "sourceHash": "7ad4539"
+  },
+  "compare.binary.verdict.identical": "Soubory jsou stejné",
+  "@compare.binary.verdict.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.binary.verdict.sizesDiffer": "Velikosti se liší: {leftSize} a {rightSize}",
+  "@compare.binary.verdict.sizesDiffer": {
+    "sourceHash": "c5a9aa6"
+  },
+  "compare.binary.verdict.firstDifference": "První rozdíl na bajtu {offsetText}",
+  "@compare.binary.verdict.firstDifference": {
+    "sourceHash": "3457b6f"
+  },
+  "compare.binary.jumpToFirst": "První rozdíl",
+  "@compare.binary.jumpToFirst": {
+    "sourceHash": "7d82b69"
+  },
+  "compare.binary.mode.ariaLabel": "Zobrazení bajtů",
+  "@compare.binary.mode.ariaLabel": {
+    "sourceHash": "f941ff2"
+  },
+  "compare.binary.mode.hex": "Hexadecimální",
+  "@compare.binary.mode.hex": {
+    "sourceHash": "69493e6"
+  },
+  "compare.binary.mode.binary": "Binární",
+  "@compare.binary.mode.binary": {
+    "sourceHash": "ee1c827"
+  },
+  "compare.binary.side.ariaLabel": "{fileName}, {size}",
+  "@compare.binary.side.ariaLabel": {
+    "sourceHash": "144ffe9",
+    "sameAsSourceJustification": "Placeholders only (filename, size) joined by a comma; Czech lists them the same way."
+  },
+  "compare.text.view.ariaLabel": "Rozdíly mezi soubory {leftName} a {rightName}",
+  "@compare.text.view.ariaLabel": {
+    "sourceHash": "5e43d30"
+  },
+  "compare.text.view.sideAriaLabel": "{side, select, left {Levý soubor, {fileName}} other {Pravý soubor, {fileName}}}",
+  "@compare.text.view.sideAriaLabel": {
+    "sourceHash": "a473388"
+  },
+  "compare.text.side.left": "Vlevo",
+  "@compare.text.side.left": {
+    "sourceHash": "58eb903"
+  },
+  "compare.text.side.right": "Vpravo",
+  "@compare.text.side.right": {
+    "sourceHash": "883361d"
+  },
+  "compare.text.toolbar.ariaLabel": "Možnosti porovnání",
+  "@compare.text.toolbar.ariaLabel": {
+    "sourceHash": "c28abeb"
+  },
+  "compare.text.toolbar.prevChange": "Předchozí změna",
+  "@compare.text.toolbar.prevChange": {
+    "sourceHash": "55b2c32"
+  },
+  "compare.text.toolbar.nextChange": "Další změna",
+  "@compare.text.toolbar.nextChange": {
+    "sourceHash": "d7b5e6c"
+  },
+  "compare.text.toolbar.ignoreWhitespace": "Ignorovat mezery",
+  "@compare.text.toolbar.ignoreWhitespace": {
+    "sourceHash": "d1c895a"
+  },
+  "compare.text.toolbar.ignoreLineEndings": "Ignorovat konce řádků",
+  "@compare.text.toolbar.ignoreLineEndings": {
+    "sourceHash": "73841c0"
+  },
+  "compare.text.toolbar.showAll": "Zobrazit všechny řádky",
+  "@compare.text.toolbar.showAll": {
+    "sourceHash": "947f259"
+  },
+  "compare.text.toolbar.alignChanges": "Zarovnat změny",
+  "@compare.text.toolbar.alignChanges": {
+    "sourceHash": "fa82449"
+  },
+  "compare.text.toolbar.viewOptions": "Možnosti zobrazení",
+  "@compare.text.toolbar.viewOptions": {
+    "sourceHash": "1d55ff7"
+  },
+  "compare.text.toolbar.changes": "{count, plural, =0 {Žádné změny} one {# změna} few {# změny} many {# změny} other {# změn}}",
+  "@compare.text.toolbar.changes": {
+    "sourceHash": "531c93e"
+  },
+  "compare.text.toolbar.position": "Změna {index, number} z {total, number}",
+  "@compare.text.toolbar.position": {
+    "sourceHash": "c611852"
+  },
+  "compare.text.notice.identical": "Soubory jsou stejné",
+  "@compare.text.notice.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.text.notice.identicalIgnoring": "Soubory se shodují, až na to, co ignorujete",
+  "@compare.text.notice.identicalIgnoring": {
+    "sourceHash": "75e7179"
+  },
+  "compare.text.notice.coarse": "Tyto soubory se hodně liší, takže se některé změny zobrazují jako celý odstraněný blok a celý přidaný blok.",
+  "@compare.text.notice.coarse": {
+    "sourceHash": "49b1837"
+  },
+  "compare.text.readFailed": "Část těchto souborů se nepodařilo přečíst.",
+  "@compare.text.readFailed": {
+    "sourceHash": "7381622"
+  },
+  "compare.text.readRetry": "Zkusit znovu",
+  "@compare.text.readRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "compare.text.row.removed": "Odstraněno",
+  "@compare.text.row.removed": {
+    "sourceHash": "4118fb4"
+  },
+  "compare.text.row.added": "Přidáno",
+  "@compare.text.row.added": {
+    "sourceHash": "6b02e0d"
+  },
+  "compare.text.row.changed": "Změněno",
+  "@compare.text.row.changed": {
+    "sourceHash": "2a6141e"
+  },
+  "compare.text.row.fold": "{count, plural, one {# nezměněný řádek} few {# nezměněné řádky} many {# nezměněného řádku} other {# nezměněných řádků}}",
+  "@compare.text.row.fold": {
+    "sourceHash": "867fd97"
+  },
+  "compare.text.row.foldTooltip": "Zobrazit tyto řádky",
+  "@compare.text.row.foldTooltip": {
+    "sourceHash": "9ce4f82"
+  },
+  "compare.text.row.eolPrefix": "Konec řádku:",
+  "@compare.text.row.eolPrefix": {
+    "sourceHash": "f538d5f"
+  },
+  "compare.text.row.eol.crLf": "CRLF",
+  "@compare.text.row.eol.crLf": {
+    "sourceHash": "4633c32",
+    "sameAsSourceJustification": "Technical abbreviation (carriage return + line feed); Czech developer usage keeps CRLF, as the key note allows."
+  },
+  "compare.text.row.eol.lf": "LF",
+  "@compare.text.row.eol.lf": {
+    "sourceHash": "53a3637",
+    "sameAsSourceJustification": "Technical abbreviation (line feed); Czech developer usage keeps LF, as the key note allows."
+  },
+  "compare.text.row.eol.none": "bez zalomení řádku",
+  "@compare.text.row.eol.none": {
+    "sourceHash": "f59173b"
+  },
+  "compare.text.announce.changeAt": "Změna {index, number} z {total, number}, {lineCount, plural, =1 {řádek {from, number}} one {řádky {from, number}–{to, number}} few {řádky {from, number}–{to, number}} many {řádky {from, number}–{to, number}} other {řádky {from, number}–{to, number}}}",
+  "@compare.text.announce.changeAt": {
+    "sourceHash": "cbf525c"
+  },
+  "compare.text.announce.noMoreChanges": "Žádné další změny",
+  "@compare.text.announce.noMoreChanges": {
+    "sourceHash": "d8dcb4e"
+  }
+}

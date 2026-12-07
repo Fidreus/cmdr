@@ -1,0 +1,118 @@
+{
+  "sync.show.differs.tooltip": "Muestra u oculta los archivos que difieren sin que ningún lado sea más reciente, y los que no se pudieron comparar.",
+  "@sync.show.differs.tooltip": {
+    "sourceHash": "f79a04b"
+  },
+  "sync.verdict.unknown": "No se pudo comparar",
+  "@sync.verdict.unknown": {
+    "sourceHash": "fbc1dc9"
+  },
+  "sync.row.changed": "Lo cambiaste tú",
+  "@sync.row.changed": {
+    "sourceHash": "6af7f5a"
+  },
+  "sync.refusal.unknownEntry": "Esta fila no se pudo comparar, así que no se puede eliminar.",
+  "@sync.refusal.unknownEntry": {
+    "sourceHash": "491a771"
+  },
+  "sync.undecided.folderNotRead": "Una carpeta de aquí no se pudo leer, así que Cmdr no puede ver lo que contiene",
+  "@sync.undecided.folderNotRead": {
+    "sourceHash": "7a74d44"
+  },
+  "sync.undecided.contentUnreadable": "Uno de los archivos no se pudo leer para compararlo",
+  "@sync.undecided.contentUnreadable": {
+    "sourceHash": "1436b7b"
+  },
+  "sync.problem.ended": "Esta comparación terminó. Vuelve a comparar para empezar de cero.",
+  "@sync.problem.ended": {
+    "sourceHash": "d5764a4"
+  },
+  "sync.problem.cancelled": "Se detuvo la comparación. Vuelve a comparar para terminarla.",
+  "@sync.problem.cancelled": {
+    "sourceHash": "178c2e3"
+  },
+  "sync.problem.couldntStart": "No se pudo iniciar la sincronización. Inténtalo de nuevo en un momento.",
+  "@sync.problem.couldntStart": {
+    "sourceHash": "c4f2fdf"
+  },
+  "sync.problem.internal": "Algo salió mal al comparar. Vuelve a comparar.",
+  "@sync.problem.internal": {
+    "sourceHash": "e52797b"
+  },
+  "sync.problem.staleRows": "La lista cambió mientras se aplicaba el cambio, así que Cmdr se detuvo ahí. Revisa las filas y vuelve a intentarlo.",
+  "@sync.problem.staleRows": {
+    "sourceHash": "41406a1"
+  },
+  "sync.problem.reviewChanged": "Algo cambió desde que abriste esta revisión. Así es como queda ahora; revísala y vuelve a empezar.",
+  "@sync.problem.reviewChanged": {
+    "sourceHash": "7b71864"
+  },
+  "sync.review.trash": "{platform, select, windows {Mover a la Papelera de reciclaje del lado {side, select, left {izquierdo} other {derecho}}} other {Mover al basurero del lado {side, select, left {izquierdo} other {derecho}}}}",
+  "@sync.review.trash": {
+    "sourceHash": "17d64ad"
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {Se eliminará {countText} elemento. Esa carpeta no tiene Papelera de reciclaje, así que no se podrá recuperar.} many {Se eliminarán {countText} elementos. Esa carpeta no tiene Papelera de reciclaje, así que no se podrán recuperar.} other {Se eliminarán {countText} elementos. Esa carpeta no tiene Papelera de reciclaje, así que no se podrán recuperar.}}} other {{count, plural, one {Se eliminará {countText} elemento. Esa carpeta no tiene basurero, así que no se podrá recuperar.} many {Se eliminarán {countText} elementos. Esa carpeta no tiene basurero, así que no se podrán recuperar.} other {Se eliminarán {countText} elementos. Esa carpeta no tiene basurero, así que no se podrán recuperar.}}}}",
+  "@sync.review.permanentNote": {
+    "sourceHash": "46826fd"
+  },
+  "sync.guard.tooManyRemovals": "Esto eliminaría {removingText} de los {totalText} elementos comparados del lado {side, select, left {izquierdo} other {derecho}}, por encima del límite del {limitText}%. Cambia el plan o sube el límite en Configuración.",
+  "@sync.guard.tooManyRemovals": {
+    "sourceHash": "9716088"
+  },
+  "sync.guard.rootInsideRoute": "La carpeta {side, select, left {izquierda} other {derecha}} está dentro de {route, select, archive {un archivo comprimido} git {el historial de un repositorio Git} other {un respaldo de restic}}, donde una sincronización nunca escribe.",
+  "@sync.guard.rootInsideRoute": {
+    "sourceHash": "52f9f08"
+  },
+  "sync.warning.unreadableFolders": "{count, plural, one {{countText} carpeta no se pudo leer, así que sus archivos se quedan como están.} many {{countText} carpetas no se pudieron leer, así que sus archivos se quedan como están.} other {{countText} carpetas no se pudieron leer, así que sus archivos se quedan como están.}}",
+  "@sync.warning.unreadableFolders": {
+    "sourceHash": "8c6e24d"
+  },
+  "sync.started.leftOut": "{count, plural, one {{countText} archivo cambió desde la comparación, así que se queda fuera de la sincronización.} many {{countText} archivos cambiaron desde la comparación, así que se quedan fuera de la sincronización.} other {{countText} archivos cambiaron desde la comparación, así que se quedan fuera de la sincronización.}}",
+  "@sync.started.leftOut": {
+    "sourceHash": "b4e38ed"
+  },
+  "sync.presets.title": "Preconfiguraciones",
+  "@sync.presets.title": {
+    "sourceHash": "8ae0fa8"
+  },
+  "sync.presets.edited": "{preset} (editada)",
+  "@sync.presets.edited": {
+    "sourceHash": "0884b27"
+  },
+  "sync.presets.tooltip": "Cargar, guardar y administrar preconfiguraciones",
+  "@sync.presets.tooltip": {
+    "sourceHash": "e506876"
+  },
+  "sync.presets.saved": "Tus preconfiguraciones",
+  "@sync.presets.saved": {
+    "sourceHash": "e323450"
+  },
+  "sync.presets.saveAs": "Guardar como preconfiguración…",
+  "@sync.presets.saveAs": {
+    "sourceHash": "1d40d04"
+  },
+  "sync.presets.update": "Actualizar con la configuración actual",
+  "@sync.presets.update": {
+    "sourceHash": "dbe34bb"
+  },
+  "sync.presets.name": "Nombre de la preconfiguración",
+  "@sync.presets.name": {
+    "sourceHash": "f1afbfd"
+  },
+  "sync.presets.saveTitle": "Guardar preconfiguración",
+  "@sync.presets.saveTitle": {
+    "sourceHash": "735dd18"
+  },
+  "sync.presets.renameTitle": "Renombrar preconfiguración",
+  "@sync.presets.renameTitle": {
+    "sourceHash": "40981ba"
+  },
+  "sync.presets.clash": "Ya hay una preconfiguración llamada “{preset}”. ¿Reemplazarla?",
+  "@sync.presets.clash": {
+    "sourceHash": "0699f6f"
+  },
+  "sync.presets.listFull": "Ya tienes {max, plural, one {# preconfiguración} many {# preconfiguraciones} other {# preconfiguraciones}}, el máximo que guarda Cmdr. Elimina una para guardar esta.",
+  "@sync.presets.listFull": {
+    "sourceHash": "5e4dac1"
+  }
+}

@@ -108,6 +108,8 @@ const REASON_KEYS: Record<SkipReason, { named: MessageKey; counted: MessageKey }
   originalGone: null,
   // Only the journal's undo reads a stored path; a cancel's reversal holds the live ones.
   unreadablePath: null,
+  // Only a synchronize run checks what it is about to overwrite or delete; a reversal never does.
+  targetChanged: null,
 }
 
 /** What happened to the items one reason applies to: named when it's the only

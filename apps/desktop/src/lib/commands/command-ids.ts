@@ -86,6 +86,14 @@ export const COMMAND_IDS = [
   'viewer.toggleSearchRegex',
   'viewer.toggleSearchCase',
 
+  // The compare window's change-navigation keys (`sources/compare-window.ts`), remappable.
+  'compare.nextChange',
+  'compare.prevChange',
+  'compare.toggleIgnoreWhitespace',
+  'compare.toggleIgnoreLineEndings',
+  'compare.toggleShowAll',
+  'compare.toggleAlignChanges',
+
   // Operation log (alpha)
   'log.operationLog',
 
@@ -222,6 +230,7 @@ export const COMMAND_IDS = [
   // File action commands
   'file.rename',
   'file.multiRename',
+  'file.synchronizeFolders',
   // Keys the Multi-rename sheet answers itself
   'multiRename.openPresets',
   'multiRename.savePreset',
@@ -241,6 +250,35 @@ export const COMMAND_IDS = [
   'multiRename.moveRowUp',
   'multiRename.moveRowDown',
   'multiRename.rename',
+  // Keys the Synchronize folders dialog answers itself
+  'synchronizeFolders.copyToRight',
+  'synchronizeFolders.copyToLeft',
+  'synchronizeFolders.delete',
+  'synchronizeFolders.skip',
+  'synchronizeFolders.cycleAction',
+  'synchronizeFolders.resetAction',
+  'synchronizeFolders.reverse',
+  'synchronizeFolders.viewLeft',
+  'synchronizeFolders.viewRight',
+  'synchronizeFolders.compareByContent',
+  'synchronizeFolders.extendUp',
+  'synchronizeFolders.extendDown',
+  'synchronizeFolders.selectAll',
+  'synchronizeFolders.showLeftToRight',
+  'synchronizeFolders.showEqual',
+  'synchronizeFolders.showDiffers',
+  'synchronizeFolders.showRightToLeft',
+  'synchronizeFolders.showDuplicates',
+  'synchronizeFolders.showSingles',
+  'synchronizeFolders.refresh',
+  'synchronizeFolders.swapSides',
+  'synchronizeFolders.cycleCompareBy',
+  'synchronizeFolders.toggleSubfolders',
+  'synchronizeFolders.toggleHiddenFiles',
+  'synchronizeFolders.openPresets',
+  'synchronizeFolders.savePreset',
+  'synchronizeFolders.review',
+  'synchronizeFolders.start',
   // Keys the Operation log dialog answers itself
   'operationLog.goToItems',
   'operationLog.toggleItem',
@@ -251,6 +289,7 @@ export const COMMAND_IDS = [
   // The "Tell me about this" card's key, answered by the card itself
   'aboutThis.stopVerdict',
   'file.view',
+  'file.compareByContent',
   'file.edit',
   'file.copy',
   'file.move',

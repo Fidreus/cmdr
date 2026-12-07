@@ -54,6 +54,7 @@ const enforcedAreaPathFragments = [
   '/lib/indexing/',
   '/lib/onboarding/',
   '/lib/query-ui/',
+  '/lib/presets/',
   '/lib/search/',
   '/lib/selection-dialog/',
   '/lib/file-viewer/',

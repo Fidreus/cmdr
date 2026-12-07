@@ -260,7 +260,8 @@
   "ask": {
     "exceptions": {
       "askCmdr.tool.upgradeSmbToDirect.tried": "Asking Cmdr for a connection is a request, yêu cầu, not a question to the user",
-      "errors.write.trashRefused.suggestion.notPermitted": "Windows branch: File Explorer asks for administrator permission, a request (xin quyền), not a question"
+      "errors.write.trashRefused.suggestion.notPermitted": "Windows branch: File Explorer asks for administrator permission, a request (xin quyền), not a question",
+      "sync.guard.actionOutsideMode": "English 'asks for something' means a row requests an action, not the ask-me option; Vietnamese says yêu cầu."
     },
     "accept": ["Ask Cmdr"],
     "chosen": "hỏi",
@@ -1836,7 +1837,10 @@
     "chosen": "cục bộ",
     "confidence": "high",
     "forms": "a local model → mô hình cục bộ; stored locally → ở cục bộ",
-    "sources": "MS terminology (local → cục bộ); catalog ai.local.*, askCmdr.error.localWindowTooSmall"
+    "sources": "MS terminology (local → cục bộ); catalog ai.local.*, askCmdr.error.localWindowTooSmall",
+    "exceptions": {
+      "sync.ignoreHourShift.tooltip": "English 'local time' is the clock time of a place, not 'on this Mac'; Vietnamese says giờ địa phương."
+    }
   },
   "local-network": {
     "accept": ["ở gần"],
@@ -1981,7 +1985,10 @@
     "chosen": "hoán đổi khung",
     "confidence": "high",
     "forms": "command and menu Hoán đổi khung; tool line Đang hoán đổi khung",
-    "sources": "MS terminology (swap → hoán đổi); catalog (commands.paneSwap.label, menu.view.swapPanes)"
+    "sources": "MS terminology (swap → hoán đổi); catalog (commands.paneSwap.label, menu.view.swapPanes)",
+    "exceptions": {
+      "sync.swapSides": "Swaps the two folders inside the Synchronize folders dialog, not Cmdr's panes; Vietnamese says Hoán đổi hai bên (the dialog's sides)."
+    }
   },
   "this-mac": {
     "chosen": "máy Mac",
@@ -2016,7 +2023,10 @@
     "chosen": "bộ nhớ",
     "confidence": "high",
     "forms": "RAM → bộ nhớ; Ask Cmdr's memory (its notes) → ghi chú (thư mục ghi chú)",
-    "sources": "MS (memory → bộ nhớ)"
+    "sources": "MS (memory → bộ nhớ)",
+    "exceptions": {
+      "sync.ignoreHourShift.tooltip": "English 'memory cards' are camera cards, not RAM; Vietnamese says thẻ nhớ."
+    }
   },
   "merge": {
     "avoid": [
@@ -2145,7 +2155,10 @@
     "confidence": "high",
     "decision": "Tên tiện ích macOS, mục chia sẻ, liên kết mềm, beta công khai",
     "forms": "a share → mục chia sẻ (also inside Settings); shared folder → thư mục chia sẻ; an S3 share link (a web address, another English sense) → liên kết chia sẻ",
-    "sources": "macOS Finder (Thư mục được chia sẻ, chia sẻ); catalog (37 keys)"
+    "sources": "macOS Finder (Thư mục được chia sẻ, chia sẻ); catalog (37 keys)",
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "English 'share' here is a proportion (this share of the items), not a network share; Vietnamese says tỷ lệ."
+    }
   },
   "new-file": {
     "accept": ["tạo tệp"],
@@ -2664,7 +2677,9 @@
       "menu.context.removeDownload": "Finder's own item: Remove Download → `Xóa bản tải về`; identical to `commands.cloudRemoveDownload.label`.",
       "multiRename.removeDiacritics": "Remove diacritics is a letter transform, not taking an item off a list: Vietnamese says `bỏ dấu` for stripping accents (tiếng Việt không dấu); `gỡ bỏ dấu` is not idiomatic. MS terminology: diacritic → dấu phụ.",
       "multiRename.preset.removeDiacritics": "Same letter transform as `multiRename.removeDiacritics`, so the identical `Bỏ dấu`.",
-      "commands.multiRenameRemoveDiacritics.label": "Quotes the checkbox `multiRename.removeDiacritics` byte for byte (`Bật/tắt “Bỏ dấu”`), so it carries that key's `bỏ dấu` exception."
+      "commands.multiRenameRemoveDiacritics.label": "Quotes the checkbox `multiRename.removeDiacritics` byte for byte (`Bật/tắt “Bỏ dấu”`), so it carries that key's `bỏ dấu` exception.",
+      "compare.text.row.removed": "A diff line that exists only in the left file: text deleted from the file, not an item taken off a list, so xóa (git vi: xóa bỏ dòng; catalog fileExplorer.git.status.deleted Đã xóa)",
+      "compare.text.notice.coarse": "Removed lines in a diff are deleted text, not an item taken off a list, so khối dòng đã xóa pairs with compare.text.row.removed Đã xóa"
     },
     "forms": "taking an item off a list while it lives on → gỡ bỏ (one form, even with an object); the tag row → Gỡ bỏ “{color}”; forget a saved item → Quên; strip diacritics → bỏ dấu",
     "sources": "Xfce Thunar (_Remove → Gỡ bỏ), GNOME Nautilus (Gỡ bỏ ổ đĩa một cách an toàn)"
@@ -3124,11 +3139,14 @@
     "sources": "GNOME Nautilus (liên kết mềm, six strings)"
   },
   "sync": {
-    "accept": ["đồng bộ"],
+    "accept": ["đồng bộ", "lần đồng bộ hóa"],
     "chosen": "đồng bộ hóa",
     "confidence": "high",
-    "forms": "Synced (badge) → Đã đồng bộ hóa; Uploading → Đang tải lên; Downloading → Đang tải về; running prose may use the shorter đồng bộ",
-    "sources": "macOS Finder (IC7 Đã đồng bộ hóa với ^0, N153.6_V1 Đồng bộ hóa, AXBADGE7 Đang tải lên, AXBADGE8 Đang tải về); MS terminology (synced → đã đồng bộ)"
+    "forms": "Synced (badge) → Đã đồng bộ hóa; Uploading → Đang tải lên; Downloading → Đang tải về; running prose may use the shorter đồng bộ; the feature, dialog, and menu item Đồng bộ hóa thư mục (Total Commander vi Đồng bộ hóa các thư mục); one run → lần đồng bộ hóa",
+    "sources": "macOS Finder (IC7 Đã đồng bộ hóa với ^0, N153.6_V1 Đồng bộ hóa, AXBADGE7 Đang tải lên, AXBADGE8 Đang tải về); MS terminology (synced → đã đồng bộ)",
+    "exceptions": {
+      "sync.review.setAsideNote": "English 'sync' here is only inside the folder name .cmdr-sync, kept verbatim."
+    }
   },
   "system-integrity-protection": {
     "chosen": "Bảo vệ Toàn vẹn Hệ thống",
@@ -4154,5 +4172,17 @@
     "forms": "an accented letter → chữ cái có dấu",
     "confidence": "high",
     "sources": "Shipped catalog (errors.listing.ambiguousName.explanation: một chữ cái có dấu); dấu is the everyday Vietnamese word for a diacritic"
+  },
+  "compare-by-content": {
+    "chosen": "So sánh theo nội dung",
+    "confidence": "high",
+    "forms": "command and menu So sánh theo nội dung…; window and shortcut group So sánh theo nội dung; quoted in prose “So sánh theo nội dung”",
+    "sources": "shipped catalog (commands.fileCompareByContent.label, menu.file.compareByContent, compare.window.heading); Total Commander vi WCMD.LNG 1558 So sánh theo nội dung:"
+  },
+  "upload": {
+    "chosen": "tải lên",
+    "confidence": "high",
+    "forms": "upload times → thời điểm tải lên; Finder's badge Uploading → Đang tải lên; Waiting to upload → Đang chờ tải lên",
+    "sources": "macOS Finder LocalizableMerged AXBADGE7 / NE88.6 Đang tải lên, AXBADGE4 Đang chờ tải lên; MS terminology vi TBX upload → tải lên"
   }
 }

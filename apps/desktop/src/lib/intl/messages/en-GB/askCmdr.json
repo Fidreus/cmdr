@@ -7,6 +7,18 @@
   "@askCmdr.error.managedByOrganization": {
     "sourceHash": "845a19f"
   },
+  "askCmdr.tool.proposeSync.doing": "Opening the Synchronise folders dialog",
+  "@askCmdr.tool.proposeSync.doing": {
+    "sourceHash": "24dcf7a"
+  },
+  "askCmdr.tool.proposeSync.done": "Opened the Synchronise folders dialog",
+  "@askCmdr.tool.proposeSync.done": {
+    "sourceHash": "2c58841"
+  },
+  "askCmdr.tool.proposeSync.tried": "Tried to open the Synchronise folders dialog",
+  "@askCmdr.tool.proposeSync.tried": {
+    "sourceHash": "7615a0d"
+  },
   "askCmdr.tool.favorites.doing": "Changing your favourites",
   "@askCmdr.tool.favorites.doing": {
     "sourceHash": "e7a267b"

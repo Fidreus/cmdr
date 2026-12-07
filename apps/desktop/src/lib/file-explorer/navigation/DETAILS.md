@@ -34,6 +34,10 @@ used, in `../pane/DETAILS.md`. Only the layout facts that none of those carry li
   comes back".
 - **`path-segments.ts` flags segments inside a `.git/…` portal** as it splits the breadcrumb display path, purely so
   `FilePane.svelte` can paint them with `--color-git-portal-text`. It's the only consumer of that flag.
+- **`BreadcrumbPath.svelte` draws a path the location bar's way** (segments, separators, the git-portal hue, the fit
+  below): the location bar's clickable ancestors, and the Synchronize folders dialog's two read-only paths (no
+  `onSegmentClick`). Its `.path` carries the bar's vertical padding inside with an equal negative margin, so it's
+  layout-neutral in any host.
 - **`breadcrumb-fit.ts` fits the path into the location bar** (pure, unit-tested; `breadcrumb-fit-observer.svelte.ts`
   feeds it the bar's width and font and measures text on a canvas). Every segment stays on screen: when the path is too
   wide, the widest segments shrink to one shared cap (water-filling), each keeping its start and end around a middle

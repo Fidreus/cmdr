@@ -1693,6 +1693,26 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
+  "askCmdr.tool.compareFolders.doing": "正在比较两个文件夹树",
+  "@askCmdr.tool.compareFolders.doing": {
+    "sourceHash": "f8f196a"
+  },
+  "askCmdr.tool.compareFolders.done": "已比较两个文件夹树",
+  "@askCmdr.tool.compareFolders.done": {
+    "sourceHash": "45d5aee"
+  },
+  "askCmdr.tool.proposeSync.doing": "正在打开“同步文件夹”对话框",
+  "@askCmdr.tool.proposeSync.doing": {
+    "sourceHash": "24dcf7a"
+  },
+  "askCmdr.tool.proposeSync.done": "已打开“同步文件夹”对话框",
+  "@askCmdr.tool.proposeSync.done": {
+    "sourceHash": "2c58841"
+  },
+  "askCmdr.tool.proposeSync.tried": "尝试打开“同步文件夹”对话框",
+  "@askCmdr.tool.proposeSync.tried": {
+    "sourceHash": "7615a0d"
+  },
   "askCmdr.tool.delete.doing": "正在打开“删除”对话框",
   "@askCmdr.tool.delete.doing": {
     "sourceHash": "d32692c"

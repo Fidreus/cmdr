@@ -553,6 +553,13 @@ different name — the dialog holds a `TransferOperationType`, the queue row and
 snapshot's `WriteOperationType` — so `op-kind.ts` maps both onto `OpKind`, the operation log's vocabulary, with a
 `Record` over each source type so a new operation type is a compile error rather than a silent "worded as a copy".
 
+**A synchronize run (`sync`) has no `OpKind`** (it journals no row of its own; its parts are ordinary copies, trashes,
+and set-asides, `crates/cmdr-operations/DETAILS.md` § "Synchronize"), so `op-kind.ts` maps it to `copy` for the one
+question asked of the run itself, how its progress counts. Its reversal is never asked: `rollbackSupport: 'synchronize'`
+makes `liveRollbackBlock` answer `cantReverse`, and the disabled button's tooltip says Cancel keeps what's done and the
+undoable parts undo from the operation history. The queue row wears `refresh-cw`; the progress dialog titles it
+"Synchronizing" from the same `{type}` selects as the other verbs.
+
 **Two more axes, orthogonal to `variant`: `rest` and `subset`.** An operation that's already PARTLY rolled back offers
 to roll back the rest rather than start a fresh reversal, so the dialog swaps its title
 (`fileOperations.rollbackConfirm.titleRest`, "Roll back the rest?") and its confirming button (`…rollBackRest`, matching
@@ -701,5 +708,12 @@ unmounts the dialog partway through, and the async function keeps running.
   deferred null can outrun them; both parents null the props object in the same tick as a close, confirms included
   (`handleTransferConfirm` and `handleDeleteConfirm` alike). Keeping the object alive would pin a possibly 50k-path
   selection until the next open, in two parents.
+- **One exception, inside the close's own flush.** Svelte 5.60 re-checks a closing dialog's deriveds for dirtiness in
+  the same flush that clears the slot, before the `{#if}` tears the dialog down, so a getter over the null object throws
+  synchronously into the pane `DialogBoundary`, which closes every pane dialog, the progress dialog a confirm just
+  opened included. `pane/dialogs/DialogManager.svelte` therefore feeds `TransferDialog` from `shownTransferProps`, the
+  last non-null props, and drops that hold one `setTimeout(0)` after the slot clears. Verified on svelte 5.60.1 and
+  5.60.2 (5.58.0 never re-checked), with the MCP-confirm-while-resolving-home test above and a stack through `batch.js`
+  → `deriveds.js`, 2026-12-07.
 
 The write config’s optional destination leaf follows `transfer/DETAILS.md` § "Single-item destinations".

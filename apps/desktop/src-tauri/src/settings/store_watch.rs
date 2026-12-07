@@ -49,6 +49,8 @@ pub fn fresh_key_move(key: &str) -> Option<FreshKeyMove> {
         "askCmdr.chatMemorySize" | "askCmdr.spendPause" | "ai.reasoningEfforts" | "aboutThis.aiVerdict" => {
             Some(FreshKeyMove::ReadAtUse)
         }
+        // Synchronize folders' review and run (`settings/sync.rs`).
+        "sync.noTrashTarget" | "sync.maxRemovalPercent" => Some(FreshKeyMove::ReadAtUse),
         _ => None,
     }
 }

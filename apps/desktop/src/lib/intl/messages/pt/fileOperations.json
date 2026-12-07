@@ -565,6 +565,10 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
+  "fileOperations.transferProgress.scanTitleSync": "Verificando antes de sincronizar…",
+  "@fileOperations.transferProgress.scanTitleSync": {
+    "sourceHash": "8003247"
+  },
   "fileOperations.transferProgress.scanTitleCompress": "Verificando antes de comprimir…",
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
@@ -592,6 +596,10 @@
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "A reversão não tem nada para desfazer aqui. O Cmdr só remove esses itens do arquivo compactado depois que todos já saíram dele, então Cancelar deixa o arquivo compactado como estava. O que já foi extraído fica no destino como cópia.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
+  },
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "A reversão não está disponível durante a sincronização, porque o que já foi apagado ou substituído não pode ser restaurado no meio do caminho. Cancelar interrompe antes do próximo item e mantém o que já foi concluído. Você pode desfazer as partes que dão para desfazer no Registro de operações.",
+  "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
+    "sourceHash": "e627620"
   },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "A reversão não está disponível para esta operação.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
@@ -629,13 +637,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Cópia cancelada} move {Movimentação cancelada} compress {Compressão cancelada} delete {Operação de apagar cancelada} trash {Mover para a Lixeira cancelado} other {Cancelado}}} other {{type, select, copy {Cópia cancelada} move {Movimentação cancelada} compress {Compressão cancelada} delete {Operação de apagar cancelada} trash {Mover para o Lixo cancelado} other {Cancelado}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Cópia cancelada} move {Movimentação cancelada} compress {Compressão cancelada} delete {Operação de apagar cancelada} sync {Sincronização cancelada} trash {Mover para a Lixeira cancelado} other {Cancelado}}} other {{type, select, copy {Cópia cancelada} move {Movimentação cancelada} compress {Compressão cancelada} delete {Operação de apagar cancelada} sync {Sincronização cancelada} trash {Mover para o Lixo cancelado} other {Cancelado}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "b041c89"
+    "sourceHash": "cc23f62"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Você cancelou esta cópia. Os arquivos copiados até agora ficam onde estão.} move {Você cancelou esta movimentação. Os arquivos movidos até agora ficam onde foram parar.} compress {Você cancelou esta compressão.} delete {Você cancelou esta operação de apagar. Os arquivos apagados até agora não existem mais e o resto continua onde estava.} trash {Você cancelou esta operação de mover para a Lixeira. Os arquivos movidos até agora ficam na Lixeira e o resto continua onde estava.} other {Você cancelou esta operação.}}} other {{type, select, copy {Você cancelou esta cópia. Os arquivos copiados até agora ficam onde estão.} move {Você cancelou esta movimentação. Os arquivos movidos até agora ficam onde foram parar.} compress {Você cancelou esta compressão.} delete {Você cancelou esta operação de apagar. Os arquivos apagados até agora não existem mais e o resto continua onde estava.} trash {Você cancelou esta operação de mover para o Lixo. Os arquivos movidos até agora ficam no Lixo e o resto continua onde estava.} other {Você cancelou esta operação.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Você cancelou esta cópia. Os arquivos copiados até agora ficam onde estão.} move {Você cancelou esta movimentação. Os arquivos movidos até agora ficam onde foram parar.} compress {Você cancelou esta compressão.} delete {Você cancelou esta operação de apagar. Os arquivos apagados até agora não existem mais e o resto continua onde estava.} sync {Você cancelou esta sincronização. As mudanças feitas até agora ficam como estão.} trash {Você cancelou esta operação de mover para a Lixeira. Os arquivos movidos até agora ficam na Lixeira e o resto continua onde estava.} other {Você cancelou esta operação.}}} other {{type, select, copy {Você cancelou esta cópia. Os arquivos copiados até agora ficam onde estão.} move {Você cancelou esta movimentação. Os arquivos movidos até agora ficam onde foram parar.} compress {Você cancelou esta compressão.} delete {Você cancelou esta operação de apagar. Os arquivos apagados até agora não existem mais e o resto continua onde estava.} sync {Você cancelou esta sincronização. As mudanças feitas até agora ficam como estão.} trash {Você cancelou esta operação de mover para o Lixo. Os arquivos movidos até agora ficam no Lixo e o resto continua onde estava.} other {Você cancelou esta operação.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "c2ed004"
+    "sourceHash": "5931cf4"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Cancelando… (limpando)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -733,9 +741,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nada foi copiado} one {{countText} arquivo copiado} many {{countText} arquivos copiados} other {{countText} arquivos copiados}}} move {{count, plural, =0 {Nada foi movido} one {{countText} arquivo movido} many {{countText} arquivos movidos} other {{countText} arquivos movidos}}} delete {{count, plural, =0 {Nada foi apagado} one {{countText} arquivo apagado} many {{countText} arquivos apagados} other {{countText} arquivos apagados}}} trash {{count, plural, =0 {Nada foi movido para a Lixeira} one {{countText} arquivo movido para a Lixeira} many {{countText} arquivos movidos para a Lixeira} other {{countText} arquivos movidos para a Lixeira}}} compress {{count, plural, =0 {Nada foi comprimido} one {{countText} arquivo comprimido} many {{countText} arquivos comprimidos} other {{countText} arquivos comprimidos}}} other {Concluído}}} other {{type, select, copy {{count, plural, =0 {Nada foi copiado} one {{countText} arquivo copiado} many {{countText} arquivos copiados} other {{countText} arquivos copiados}}} move {{count, plural, =0 {Nada foi movido} one {{countText} arquivo movido} many {{countText} arquivos movidos} other {{countText} arquivos movidos}}} delete {{count, plural, =0 {Nada foi apagado} one {{countText} arquivo apagado} many {{countText} arquivos apagados} other {{countText} arquivos apagados}}} trash {{count, plural, =0 {Nada foi movido para o Lixo} one {{countText} arquivo movido para o Lixo} many {{countText} arquivos movidos para o Lixo} other {{countText} arquivos movidos para o Lixo}}} compress {{count, plural, =0 {Nada foi comprimido} one {{countText} arquivo comprimido} many {{countText} arquivos comprimidos} other {{countText} arquivos comprimidos}}} other {Concluído}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nada foi copiado} one {{countText} arquivo copiado} many {{countText} arquivos copiados} other {{countText} arquivos copiados}}} move {{count, plural, =0 {Nada foi movido} one {{countText} arquivo movido} many {{countText} arquivos movidos} other {{countText} arquivos movidos}}} delete {{count, plural, =0 {Nada foi apagado} one {{countText} arquivo apagado} many {{countText} arquivos apagados} other {{countText} arquivos apagados}}} trash {{count, plural, =0 {Nada foi movido para a Lixeira} one {{countText} arquivo movido para a Lixeira} many {{countText} arquivos movidos para a Lixeira} other {{countText} arquivos movidos para a Lixeira}}} compress {{count, plural, =0 {Nada foi comprimido} one {{countText} arquivo comprimido} many {{countText} arquivos comprimidos} other {{countText} arquivos comprimidos}}} sync {{count, plural, =0 {Nada foi sincronizado} one {{countText} arquivo sincronizado} many {{countText} arquivos sincronizados} other {{countText} arquivos sincronizados}}} other {Concluído}}} other {{type, select, copy {{count, plural, =0 {Nada foi copiado} one {{countText} arquivo copiado} many {{countText} arquivos copiados} other {{countText} arquivos copiados}}} move {{count, plural, =0 {Nada foi movido} one {{countText} arquivo movido} many {{countText} arquivos movidos} other {{countText} arquivos movidos}}} delete {{count, plural, =0 {Nada foi apagado} one {{countText} arquivo apagado} many {{countText} arquivos apagados} other {{countText} arquivos apagados}}} trash {{count, plural, =0 {Nada foi movido para o Lixo} one {{countText} arquivo movido para o Lixo} many {{countText} arquivos movidos para o Lixo} other {{countText} arquivos movidos para o Lixo}}} compress {{count, plural, =0 {Nada foi comprimido} one {{countText} arquivo comprimido} many {{countText} arquivos comprimidos} other {{countText} arquivos comprimidos}}} sync {{count, plural, =0 {Nada foi sincronizado} one {{countText} arquivo sincronizado} many {{countText} arquivos sincronizados} other {{countText} arquivos sincronizados}}} other {Concluído}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "74225e6"
+    "sourceHash": "747bef2"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> em {duration}, <rate></rate>/s em média",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -773,9 +781,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copiando} move {Movendo} compress {Comprimindo} delete {Apagando} other {Movendo para a Lixeira}}…} other {{gerund, select, copy {Copiando} move {Movendo} compress {Comprimindo} delete {Apagando} other {Movendo para o Lixo}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copiando} move {Movendo} compress {Comprimindo} delete {Apagando} sync {Sincronizando} other {Movendo para a Lixeira}}…} other {{gerund, select, copy {Copiando} move {Movendo} compress {Comprimindo} delete {Apagando} sync {Sincronizando} other {Movendo para o Lixo}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "f40304c"
+    "sourceHash": "d89b4a9"
   },
   "fileOperations.transferProgress.stageScanning": "Analisando",
   "@fileOperations.transferProgress.stageScanning": {

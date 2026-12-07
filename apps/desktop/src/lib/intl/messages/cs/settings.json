@@ -1581,6 +1581,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "Zarovnat změny v okně „Porovnat podle obsahu“",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "Ignorovat mezery v okně „Porovnat podle obsahu“",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "Ignorovat konce řádků v okně „Porovnat podle obsahu“",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "Zobrazit všechny řádky v okně „Porovnat podle obsahu“",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "Hledání v prohlížeči: rozlišovat velká a malá písmena",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
@@ -1985,6 +2001,38 @@
   "settings.fileOperations.progressUpdateInterval.keywords": "průběh, aktualizace, interval, obnovení, výkon",
   "@settings.fileOperations.progressUpdateInterval.keywords": {
     "sourceHash": "49c3811"
+  },
+  "settings.sync.noTrashTarget.label": "{platform, select, windows {Když synchronizovaná složka nemá koš} other {Když synchronizovaná složka nemá koš}}",
+  "@settings.sync.noTrashTarget.label": {
+    "sourceHash": "2abeea3"
+  },
+  "settings.sync.noTrashTarget.description": "{platform, select, windows {Když funkce Synchronizovat složky odstraňuje soubory na jednotce, ve sdílené složce nebo v telefonu bez koše, smazat je trvale, nebo je ponechat ve složce s datem na té straně, abyste je mohli ještě získat zpět.} other {Když funkce Synchronizovat složky odstraňuje soubory na disku, ve sdílené složce nebo v telefonu bez koše, smazat je trvale, nebo je ponechat ve složce s datem na té straně, abyste je mohli ještě získat zpět.}}",
+  "@settings.sync.noTrashTarget.description": {
+    "sourceHash": "08669bd"
+  },
+  "settings.sync.noTrashTarget.opt.deletePermanently": "Smazat je trvale",
+  "@settings.sync.noTrashTarget.opt.deletePermanently": {
+    "sourceHash": "5d4f6a6"
+  },
+  "settings.sync.noTrashTarget.opt.keepInDatedFolder": "Ponechat je ve složce s datem",
+  "@settings.sync.noTrashTarget.opt.keepInDatedFolder": {
+    "sourceHash": "e1649c4"
+  },
+  "settings.sync.noTrashTarget.keywords": "synchronizace, synchronizovat, zrcadlo, zrcadlit, mazání, odstranit, natrvalo, záloha, obnovit, uschovat, odložit",
+  "@settings.sync.noTrashTarget.keywords": {
+    "sourceHash": "4108d15"
+  },
+  "settings.sync.maxRemovalPercent.label": "Nejvíc, kolik smí synchronizace smazat (%)",
+  "@settings.sync.maxRemovalPercent.label": {
+    "sourceHash": "e4af404"
+  },
+  "settings.sync.maxRemovalPercent.description": "Funkce Synchronizovat složky se nespustí, když by smazala víc než tento podíl položek na jedné straně. Zachytí tak zrcadlení z prázdné nebo špatné složky dřív, než vyprázdní tu druhou. Hodnota 100 kontrolu vypne.",
+  "@settings.sync.maxRemovalPercent.description": {
+    "sourceHash": "cc20cb3"
+  },
+  "settings.sync.maxRemovalPercent.keywords": "synchronizace, synchronizovat, zrcadlo, zrcadlit, mazání, odstranit, limit, bezpečnost, pojistka, procenta, ochrana",
+  "@settings.sync.maxRemovalPercent.keywords": {
+    "sourceHash": "6ecde65"
   },
   "settings.advanced.maxLogStorageMb.label": "Maximální místo na disku pro soubory protokolu (MB)",
   "@settings.advanced.maxLogStorageMb.label": {

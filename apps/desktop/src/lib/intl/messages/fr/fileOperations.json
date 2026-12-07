@@ -568,6 +568,10 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
+  "fileOperations.transferProgress.scanTitleSync": "Vérification avant la synchronisation…",
+  "@fileOperations.transferProgress.scanTitleSync": {
+    "sourceHash": "8003247"
+  },
   "fileOperations.transferProgress.scanTitleCompress": "Vérification avant la compression…",
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
@@ -595,6 +599,10 @@
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "Ici, le retour en arrière n’aurait rien à défaire. Cmdr ne supprime ces fichiers de l’archive qu’une fois qu’ils en sont tous sortis, donc Annuler laisse l’archive telle qu’elle était. Ce qui est déjà extrait reste à destination, sous forme de copie.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
+  },
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Le retour en arrière n’est pas possible pendant une synchronisation, car un fichier supprimé ou écrasé ne peut pas être remis en place en cours de route. Annuler arrête la synchronisation avant l’élément suivant et conserve ce qui est déjà terminé. Vous pouvez annuler ce qui peut l’être depuis l’historique des opérations.",
+  "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
+    "sourceHash": "e627620"
   },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "Le retour en arrière n’est pas possible pour cette opération.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
@@ -632,13 +640,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Copie annulée} move {Déplacement annulé} compress {Compression annulée} delete {Suppression annulée} trash {Déplacement vers la Corbeille annulé} other {Opération annulée}}} other {{type, select, copy {Copie annulée} move {Déplacement annulé} compress {Compression annulée} delete {Suppression annulée} trash {Placement dans la corbeille annulé} other {Opération annulée}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Copie annulée} move {Déplacement annulé} compress {Compression annulée} delete {Suppression annulée} sync {Synchronisation annulée} trash {Déplacement vers la Corbeille annulé} other {Opération annulée}}} other {{type, select, copy {Copie annulée} move {Déplacement annulé} compress {Compression annulée} delete {Suppression annulée} sync {Synchronisation annulée} trash {Placement dans la corbeille annulé} other {Opération annulée}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "b041c89"
+    "sourceHash": "cc23f62"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Vous avez annulé cette copie. Les fichiers copiés jusqu’à présent restent là où ils sont.} move {Vous avez annulé ce déplacement. Les fichiers déplacés jusqu’à présent restent là où ils sont arrivés.} compress {Vous avez annulé cette compression.} delete {Vous avez annulé cette suppression. Les fichiers supprimés jusqu’à présent ont disparu et les autres sont toujours là.} trash {Vous avez annulé ce déplacement vers la Corbeille. Les fichiers déjà déplacés vers la Corbeille y restent et les autres n’ont pas bougé.} other {Vous avez annulé cette opération.}}} other {{type, select, copy {Vous avez annulé cette copie. Les fichiers copiés jusqu’à présent restent là où ils sont.} move {Vous avez annulé ce déplacement. Les fichiers déplacés jusqu’à présent restent là où ils sont arrivés.} compress {Vous avez annulé cette compression.} delete {Vous avez annulé cette suppression. Les fichiers supprimés jusqu’à présent ont disparu et les autres sont toujours là.} trash {Vous avez annulé ce placement dans la corbeille. Les fichiers déjà placés dans la corbeille y restent et les autres n’ont pas bougé.} other {Vous avez annulé cette opération.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Vous avez annulé cette copie. Les fichiers copiés jusqu’à présent restent là où ils sont.} move {Vous avez annulé ce déplacement. Les fichiers déplacés jusqu’à présent restent là où ils sont arrivés.} compress {Vous avez annulé cette compression.} delete {Vous avez annulé cette suppression. Les fichiers supprimés jusqu’à présent ont disparu et les autres sont toujours là.} sync {Vous avez annulé cette synchronisation. Les modifications effectuées jusqu’à présent restent telles quelles.} trash {Vous avez annulé ce déplacement vers la Corbeille. Les fichiers déjà déplacés vers la Corbeille y restent et les autres n’ont pas bougé.} other {Vous avez annulé cette opération.}}} other {{type, select, copy {Vous avez annulé cette copie. Les fichiers copiés jusqu’à présent restent là où ils sont.} move {Vous avez annulé ce déplacement. Les fichiers déplacés jusqu’à présent restent là où ils sont arrivés.} compress {Vous avez annulé cette compression.} delete {Vous avez annulé cette suppression. Les fichiers supprimés jusqu’à présent ont disparu et les autres sont toujours là.} sync {Vous avez annulé cette synchronisation. Les modifications effectuées jusqu’à présent restent telles quelles.} trash {Vous avez annulé ce placement dans la corbeille. Les fichiers déjà placés dans la corbeille y restent et les autres n’ont pas bougé.} other {Vous avez annulé cette opération.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "c2ed004"
+    "sourceHash": "5931cf4"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Annulation… (nettoyage en cours)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -736,9 +744,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Aucun fichier copié} one {{countText} fichier copié} many {{countText} fichiers copiés} other {{countText} fichiers copiés}}} move {{count, plural, =0 {Aucun fichier déplacé} one {{countText} fichier déplacé} many {{countText} fichiers déplacés} other {{countText} fichiers déplacés}}} delete {{count, plural, =0 {Aucun fichier supprimé} one {{countText} fichier supprimé} many {{countText} fichiers supprimés} other {{countText} fichiers supprimés}}} trash {{count, plural, =0 {Aucun fichier déplacé vers la Corbeille} one {{countText} fichier déplacé vers la Corbeille} many {{countText} fichiers déplacés vers la Corbeille} other {{countText} fichiers déplacés vers la Corbeille}}} compress {{count, plural, =0 {Aucun fichier compressé} one {{countText} fichier compressé} many {{countText} fichiers compressés} other {{countText} fichiers compressés}}} other {Terminé}}} other {{type, select, copy {{count, plural, =0 {Aucun fichier copié} one {{countText} fichier copié} many {{countText} fichiers copiés} other {{countText} fichiers copiés}}} move {{count, plural, =0 {Aucun fichier déplacé} one {{countText} fichier déplacé} many {{countText} fichiers déplacés} other {{countText} fichiers déplacés}}} delete {{count, plural, =0 {Aucun fichier supprimé} one {{countText} fichier supprimé} many {{countText} fichiers supprimés} other {{countText} fichiers supprimés}}} trash {{count, plural, =0 {Aucun fichier placé dans la corbeille} one {{countText} fichier placé dans la corbeille} many {{countText} fichiers placés dans la corbeille} other {{countText} fichiers placés dans la corbeille}}} compress {{count, plural, =0 {Aucun fichier compressé} one {{countText} fichier compressé} many {{countText} fichiers compressés} other {{countText} fichiers compressés}}} other {Terminé}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Aucun fichier copié} one {{countText} fichier copié} many {{countText} fichiers copiés} other {{countText} fichiers copiés}}} move {{count, plural, =0 {Aucun fichier déplacé} one {{countText} fichier déplacé} many {{countText} fichiers déplacés} other {{countText} fichiers déplacés}}} delete {{count, plural, =0 {Aucun fichier supprimé} one {{countText} fichier supprimé} many {{countText} fichiers supprimés} other {{countText} fichiers supprimés}}} trash {{count, plural, =0 {Aucun fichier déplacé vers la Corbeille} one {{countText} fichier déplacé vers la Corbeille} many {{countText} fichiers déplacés vers la Corbeille} other {{countText} fichiers déplacés vers la Corbeille}}} compress {{count, plural, =0 {Aucun fichier compressé} one {{countText} fichier compressé} many {{countText} fichiers compressés} other {{countText} fichiers compressés}}} sync {{count, plural, =0 {Aucun fichier synchronisé} one {{countText} fichier synchronisé} many {{countText} fichiers synchronisés} other {{countText} fichiers synchronisés}}} other {Terminé}}} other {{type, select, copy {{count, plural, =0 {Aucun fichier copié} one {{countText} fichier copié} many {{countText} fichiers copiés} other {{countText} fichiers copiés}}} move {{count, plural, =0 {Aucun fichier déplacé} one {{countText} fichier déplacé} many {{countText} fichiers déplacés} other {{countText} fichiers déplacés}}} delete {{count, plural, =0 {Aucun fichier supprimé} one {{countText} fichier supprimé} many {{countText} fichiers supprimés} other {{countText} fichiers supprimés}}} trash {{count, plural, =0 {Aucun fichier placé dans la corbeille} one {{countText} fichier placé dans la corbeille} many {{countText} fichiers placés dans la corbeille} other {{countText} fichiers placés dans la corbeille}}} compress {{count, plural, =0 {Aucun fichier compressé} one {{countText} fichier compressé} many {{countText} fichiers compressés} other {{countText} fichiers compressés}}} sync {{count, plural, =0 {Aucun fichier synchronisé} one {{countText} fichier synchronisé} many {{countText} fichiers synchronisés} other {{countText} fichiers synchronisés}}} other {Terminé}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "74225e6"
+    "sourceHash": "747bef2"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> en {duration}, <rate></rate>/s en moyenne",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -776,9 +784,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copie} move {Déplacement} compress {Compression} delete {Suppression} other {Déplacement vers la Corbeille}} en cours…} other {{gerund, select, copy {Copie} move {Déplacement} compress {Compression} delete {Suppression} other {Placement dans la corbeille}} en cours…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copie} move {Déplacement} compress {Compression} delete {Suppression} sync {Synchronisation} other {Déplacement vers la Corbeille}} en cours…} other {{gerund, select, copy {Copie} move {Déplacement} compress {Compression} delete {Suppression} sync {Synchronisation} other {Placement dans la corbeille}} en cours…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "f40304c"
+    "sourceHash": "d89b4a9"
   },
   "fileOperations.transferProgress.stageScanning": "Analyse",
   "@fileOperations.transferProgress.stageScanning": {

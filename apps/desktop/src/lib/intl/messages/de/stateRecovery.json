@@ -67,6 +67,14 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "sourceHash": "7b31c57"
   },
+  "stateRecovery.syncPresets.title": "Cmdr konnte deine gesicherten Voreinstellungen für „Ordner synchronisieren“ nicht lesen, deshalb startet die Liste leer",
+  "@stateRecovery.syncPresets.title": {
+    "sourceHash": "49c1cdc"
+  },
+  "stateRecovery.syncLastSettings.title": "Cmdr konnte deine letzten Einstellungen für „Ordner synchronisieren“ nicht lesen, deshalb öffnet sich das Werkzeug mit den Standardeinstellungen",
+  "@stateRecovery.syncLastSettings.title": {
+    "sourceHash": "c0b0f2c"
+  },
   "stateRecovery.launchDays.title": "Cmdr konnte nicht lesen, an welchen Tagen du es geöffnet hast, deshalb startet die Zählung von vorn",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

@@ -457,8 +457,8 @@ fn parse_string_array(json: &serde_json::Value, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The settings a restricted-capability window (the viewer) reads at startup via
-/// `get_restricted_window_settings`. The viewer has no `tauri-plugin-store`
+/// The settings a restricted-capability window (the viewer, the compare window) reads
+/// at startup via `get_restricted_window_settings`. The viewer has no `tauri-plugin-store`
 /// capability by security design (see `capabilities/CLAUDE.md` § viewer), so it
 /// can't load `settings.json` itself; this typed allowlist is its read surface.
 /// Field names spell out the full setting id so the FE mapping is mechanical.
@@ -487,6 +487,14 @@ pub struct RestrictedWindowSettings {
     /// Whether the viewer draws its menu bar or a main-menu button in its place (off macOS):
     /// `desktopDefault`, `shown`, or `hidden`.
     pub appearance_menu_bar: Option<String>,
+    /// Whether the compare window opens in the aligned layout ("Align changes").
+    pub compare_align_changes: Option<bool>,
+    /// The compare window's remembered "Ignore whitespace" toggle.
+    pub compare_ignore_whitespace: Option<bool>,
+    /// The compare window's remembered "Ignore line endings" toggle.
+    pub compare_ignore_line_endings: Option<bool>,
+    /// The compare window's remembered "Show all lines" toggle.
+    pub compare_show_all_lines: Option<bool>,
 }
 
 /// Reads the [`RestrictedWindowSettings`] allowlist from `settings.json`.
@@ -534,6 +542,10 @@ fn parse_restricted_window_settings(contents: &str) -> RestrictedWindowSettings 
             .get("appearance.menuBar")
             .and_then(|v| v.as_str())
             .map(String::from),
+        compare_align_changes: json.get("compare.alignChanges").and_then(|v| v.as_bool()),
+        compare_ignore_whitespace: json.get("compare.ignoreWhitespace").and_then(|v| v.as_bool()),
+        compare_ignore_line_endings: json.get("compare.ignoreLineEndings").and_then(|v| v.as_bool()),
+        compare_show_all_lines: json.get("compare.showAllLines").and_then(|v| v.as_bool()),
     }
 }
 

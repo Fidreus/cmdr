@@ -93,3 +93,6 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **License page copy** (`licensing.section.included*`, `licensing.section.commercialNeeded`): `Todos tus Mac`
   (invariable plural, as Apple es writes it), `trabajos por encargo` for contract work, and `hasta 14 días` for the
   evaluation want a native read, since the last line carries a licensing meaning.
+- **Synchronize folders** (`sync.*`): `Espejo →` for the Mirror mode (FreeFileSync-style; DC says `Reflejar` only for
+  images), `En ambos sentidos` for Both ways, `horas de subida` for S3 upload times (Finder's badge says `cargar`), and
+  `Desfase del reloj de la derecha` for the right clock offset want a native read.

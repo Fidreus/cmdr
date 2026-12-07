@@ -267,3 +267,7 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - Tell me about this, coined: the command `Vertel me hierover`, the AI take `AI-commentaar`, `notarisatiebewijs` for
   Apple's notarization ticket (no Apple nl source), `Bundel` for the bundle row (MS `app-bundel`), and `geregistreerd`
   for "recorded". Confirm.
+- Synchroniseer mappen, judgment calls: mode names as infinitives (`Alleen vergelijken`, `Beide kanten op`,
+  `Bijwerken →`, `Spiegelen →`) beside imperative row actions; `sync.back` → `Vorige` and `sync.column.action` →
+  `Bewerking` to match their same-English siblings; `Sla over of neem weer mee` for "Skip or plan again";
+  `{column} links` for the column aria; `u` as the hour unit. Confirm.

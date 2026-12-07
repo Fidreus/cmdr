@@ -163,6 +163,8 @@ export function skipReasonNotice(reason: SkipReason): MessageKey {
       return 'operationLog.skipReason.locked'
     case 'unreadablePath':
       return 'operationLog.skipReason.unreadablePath'
+    case 'targetChanged':
+      return 'operationLog.skipReason.targetChanged'
   }
 }
 

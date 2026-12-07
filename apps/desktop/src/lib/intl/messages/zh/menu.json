@@ -99,6 +99,10 @@
   "@menu.file.open": {
     "sourceHash": "ed077f3"
   },
+  "menu.file.compareByContent": "按内容比较…",
+  "@menu.file.compareByContent": {
+    "sourceHash": "92aac12"
+  },
   "menu.file.view": "查看",
   "@menu.file.view": {
     "sourceHash": "dcc839a"
@@ -767,6 +771,10 @@
   "menu.file.multiRename": "批量重命名…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.synchronizeFolders": "同步文件夹…",
+  "@menu.file.synchronizeFolders": {
+    "sourceHash": "6afcd31"
   },
   "menu.queue.moveUp": "上移",
   "@menu.queue.moveUp": {

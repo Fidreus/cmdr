@@ -40,6 +40,10 @@
   "@shortcuts.scope.multiRename": {
     "sourceHash": "5ceb1a2"
   },
+  "shortcuts.scope.synchronizeFolders": "Sincronizar carpetas",
+  "@shortcuts.scope.synchronizeFolders": {
+    "sourceHash": "1ff942e"
+  },
   "shortcuts.scope.operationLog": "Registro de operaciones",
   "@shortcuts.scope.operationLog": {
     "sourceHash": "2c97965"
@@ -332,5 +336,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {Editar atajos en Configuración} linuxGnome {Editar atajos en Preferencias} linuxKde {Editar atajos en Configurar Cmdr} other {Editar atajos en Ajustes}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "Comparar por contenido",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

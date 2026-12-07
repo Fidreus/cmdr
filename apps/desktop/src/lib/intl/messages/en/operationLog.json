@@ -369,11 +369,17 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
   },
-  "operationLog.skipReason.dirNotEmpty": "This folder has something new in it, so Cmdr kept it.",
+  "operationLog.skipReason.dirNotEmpty": "This folder still holds items, so Cmdr kept it.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "description": "Why a rollback skipped one folder: removing a folder the operation created would have taken files added to it since. Shown under the item tree for the row under the cursor, and read by screen readers.",
+    "description": "Why one folder was kept instead of removed: it still holds items, whatever put them there. In a rollback, files were added to a folder the operation created; in a Synchronize folders run, the folder holds items the run does not remove, such as hidden or unlisted ones, or a file it skipped. Shown under the item tree for the row under the cursor, and read by screen readers.",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.targetChanged": "This changed since the synchronization was reviewed, so Cmdr left it alone.",
+  "@operationLog.skipReason.targetChanged": {
+    "description": "Why a Synchronize folders run skipped one item: the file or folder it was about to overwrite, delete, or create something in no longer matched what the person reviewed (it was edited, replaced, or something new appeared there), so touching it could have lost newer work. Shown under the item tree for the row under the cursor, and read by screen readers. 'Cmdr' is the app name and stays as it is.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why the row under the cursor was skipped, so this screenshot may not show it."
   },
   "operationLog.skipReason.alreadyGone": "This was already back the way it was.",
   "@operationLog.skipReason.alreadyGone": {

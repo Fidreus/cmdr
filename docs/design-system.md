@@ -186,6 +186,36 @@ Tiers 2 and 3 intentionally overlap for the structural rules. Tier 3 is the fast
 `apps/desktop/src/lib/ui/DETAILS.md` § "Adding a component-level a11y test" for the tier-3 quickstart, including the two
 file layouts `a11y-coverage` accepts (colocated per component, or one directory-level file that imports several).
 
+### Text diff colors
+
+The compare window's text diff (`apps/desktop/src/routes/compare/`), modelled on IntelliJ's: three muted hues, each with
+one meaning. Blue is a modified block, green an inserted one (lines only on the right), gray a deleted one (lines only
+on the left), ❌ never red. A block's rows (text and line number) take its `-bg` tint, which also fills the connector
+ribbon between the sides; the changed characters of a modified line take the stronger `-inline-bg`; `-border` draws the
+ribbon's edges, the 1 px line where a side has no rows for a block, and the scrollbar's change markers. The aligned
+layout's filler rows mix the block's `-bg` (30%) into the page with a faint `-border` hatch. All opaque, so text on them
+has a fixed contrast: `--color-text-primary` clears AA on every tint, and `--color-text-secondary` (the block's line
+numbers) on every `-bg` (`pnpm check a11y-contrast` gates the pairs). Only a modified line has inline marks, so only
+modified has an `-inline-bg`. The byte compare marks a differing byte with `--color-diff-modified-inline-bg`.
+
+| Token                             | Light     | Dark      | Increase contrast (light / dark) | Role                                         |
+| --------------------------------- | --------- | --------- | -------------------------------- | -------------------------------------------- |
+| `--color-diff-modified-bg`        | `#dfe8f8` | `#2e4560` | `#ccdbf5` / `#33507a`            | A modified block's rows and ribbon           |
+| `--color-diff-inserted-bg`        | `#d9f2d9` | `#2f4a33` | `#c3eac3` / `#34583a`            | An inserted block's rows and ribbon          |
+| `--color-diff-deleted-bg`         | `#e6e6e6` | `#464646` | `#d9d9d9` / `#525252`            | A deleted block's rows and ribbon            |
+| `--color-diff-modified-inline-bg` | `#bccff2` | `#3e5f88` | `#9cb9ec` / `#41639a`            | Changed characters inside a modified line    |
+| `--color-diff-modified-border`    | `#7892c1` | `#5b80b2` | `#4a72bd` / `#7fa3d6`            | Ribbon edges, insertion line, scrollbar tick |
+| `--color-diff-inserted-border`    | `#639f63` | `#5a8f61` | `#3a8f3a` / `#74b07b`            | Ribbon edges, insertion line, scrollbar tick |
+| `--color-diff-deleted-border`     | `#919191` | `#7a7a7a` | `#6e6e6e` / `#a0a0a0`            | Ribbon edges, insertion line, scrollbar tick |
+
+The current change (the block the last jump landed on) takes no new token: a 3 px `--color-accent` bar at each side's
+divider edge, the block's `-border` as its top and bottom edge, its ribbon edged in `--color-accent`, and an accent
+marker on the scrollbar (`apps/desktop/src/routes/compare/DETAILS.md` § "Change navigation").
+
+Color never carries the meaning alone: a screen reader hears each changed row's kind as a word, and under the OS's
+Differentiate without color the rows gain a `−` / `+` / `~` mark. Under Increase contrast the inline spans also gain a
+1px outline in the modified border hue, so they don't hang on a tint step alone.
+
 ### Search highlight colors
 
 | Token                      | Light                     | Dark                       | Role                                                  |
@@ -919,6 +949,12 @@ with 8px margin.
 - Rich HTML: `use:tooltip={{ html: dirSizeHtml }}`
 - Overflow-only: `use:tooltip={{ text: fullPath, overflowOnly: true }}`
 
+**Warning tone, for a refusal:** `showTooltipNow(row, { text, tone: 'warning' }, { transient: true })` answers a refused
+key on the thing it targeted, at once, in the warning pill's colors (`--color-warning-bg-solid` fill, `--color-warning`
+hairline, `--color-warning-text`, opaque). It goes on the next key, click, or scroll, and after 8 s. Use it where the
+press, not the state, is the problem; a lasting problem belongs in the surface's status line.
+`apps/desktop/src/lib/ui/DETAILS.md` § Tooltip.
+
 **Shortened text always has one.** Anything that ellipsizes (CSS `text-overflow`, the `useShortenMiddle` action, or a JS
 `slice(…) + '…'`) carries `use:tooltip` with the full string, `overflowOnly: true` so a row that fits stays quiet.
 "Overflowing" counts a piece inside the element that clips its own text, so a label laid out as a row of pieces (an Ask
@@ -1082,7 +1118,9 @@ A key that presses a BUTTON sits inside it, after the label, through `Button`'s 
 (`apps/desktop/src/lib/ui/Button.svelte`): a small `ShortcutChip` in its own slot, centered on the button and never
 wrapping away from the label, hidden from screen readers, with the key on the button's `aria-keyshortcuts` instead. The
 Background / Queue buttons' F2, the "file already exists" prompt's letters, and the Follow button's F all use it;
-`cmdr/key-hint-via-button-prop` rejects a chip placed in a button's content.
+`cmdr/key-hint-via-button-prop` rejects a chip placed in a button's content. A toggle `Chip` takes the same `keyHint`
+(`{ commandId }`), drawn quieter (tertiary text): the Synchronize folders dialog's show filters wear their ⌘1–⌘6 that
+way.
 
 ### Loading states (app)
 

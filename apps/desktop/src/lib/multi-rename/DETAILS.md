@@ -136,12 +136,12 @@
 - **Start's toast** says how many files are renaming; a batch that ran as a move on S3 adds a warning for the swaps it
   left out (`swapsLeftOut`), as Ask Cmdr does.
 - **Gallery**: `not-triggerable`, since the preview is computed from a real listing.
-- **Presets** (TC's F2 "Load/save settings"): the footer's `[Presets ▾ <name>]` button opens a house `Menu`: the presets
-  under a "Your presets" heading, in the user's order, numbered 1–9 by position (a digit picks one), then Reset all
-  fields (TC's `<Default>`) and Save as preset… (⌘S chip). Each preset has a submenu (→, hover, or right-click):
-  Rename…, Update with current settings (greyed when nothing would change), Move up, Move down (greyed at the top and
-  bottom; the numbers follow the places), Delete. Picking a preset loads it; nothing runs. Every preset command answers
-  the backend's list after the change, so the sheet takes it from there.
+- **Presets** (TC's F2 "Load/save settings"): the footer mounts the shared Presets control (`#lib/presets/CLAUDE.md`:
+  the menu, the name popover, the F2 echo) over `presets-host.ts`, which adds Reset all fields (TC's `<Default>`) above
+  Save as preset…, greys Update and drives "(edited)" through `specsEqual`, and turns the thrown `PresetSaveFailure`
+  (`preset-save-refusal.ts`) into the control's typed `listFull` answer. Every preset command answers the backend's list
+  after the change, so the sheet takes it from there. Saving or updating makes that preset the loaded one; deleting it
+  leaves nothing loaded and the fields as they are.
   - **Seeds**: `loadPresets` hands the backend `PRESET_SEEDS` (`spec.ts`) named in the UI language; a list that never
     took them gets them once, after its own presets (`crates/cmdr-multi-rename/DETAILS.md` § Presets). From then on
     they're ordinary presets: there's no built-in kind.
@@ -151,27 +151,6 @@
     still names it and `edited` stays honest (fields alone would make an edited preset look like nothing was loaded). A
     remembered preset deleted since is dropped (`loadedId` reads the live list), its fields kept. `touched` makes an
     edit (or a preset pick) made before they arrive win.
-  - The button reads `<name> (edited)` once a field differs from the loaded preset (`specsEqual`), and just "Presets"
-    with nothing loaded. Saving or updating makes that preset the loaded one; deleting it leaves nothing loaded and the
-    fields as they are.
-  - ⌘S (and Save as preset…, and Rename…) open a `Popover` anchored to the button, with one name field prefilled with
-    the loaded preset's name. Enter saves; a name another preset has (`presetNameClash`, the backend's trimmed-lowercase
-    rule) asks inline first, and a second Enter or Replace confirms. Escape closes the popover only (it stops the key
-    before the sheet sees it), and focus goes back to the button. The field's Enter is claimed, so it never reaches the
-    sheet's Enter-starts rule. A save past the cap comes back as a typed `listFull` (`PresetSaveFailure`,
-    `preset-save-refusal.ts`): the popover stays open and says how many presets Cmdr keeps; editing the name clears it.
-  - The menu lives in the sheet's overlay (`Menu` portals through `providePortalTarget`), so it sits above the scrim and
-    inside the focus trap; its capture listener takes every key while open, so the sheet's Enter can't start a rename
-    from it.
-  - **F2 vs File > Rename's accelerator.** wry hands a key equivalent to WKWebView first for a top-level webview
-    (`WryWebView::performKeyEquivalent` defers to super), and WebKit lets the menu fire only when the page didn't handle
-    the key, which the sheet's `claimKey` does; an unhandled keyDown bubbles to `WryWebViewParent`, which runs the main
-    menu's key equivalent (wry 0.57.0 source, 2026-10-09). But this repo has recorded the menu firing first (⌘A) and
-    both firing (⇧Space), and a disabled item's accelerator still fires (`routes/(main)/DETAILS.md` § Native-menu and
-    input-focus interactions). Not verified in the running app. So both roads land in one place: the sheet claims the
-    `file.rename` menu command (`#lib/commands/menu-claims.ts`, run by the dispatch core for the menu road ahead of the
-    dialog gate), its keydown and its Presets menu's `onKey` call the same `pressOpenKey`, and `createKeyRoadEcho` drops
-    the other road's fire within 300 ms, so one F2 toggles the menu once whichever arrives first.
 
 ## Layout and option keys
 

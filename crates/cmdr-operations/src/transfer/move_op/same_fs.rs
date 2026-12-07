@@ -123,6 +123,7 @@ pub(super) fn move_with_rename(
                     source_path: source.display().to_string(),
                     source_removed: false,
                     outcome: SourceItemOutcome::Skipped,
+                    skip_reason: None,
                 });
                 continue;
             }
@@ -314,6 +315,7 @@ pub(super) fn move_with_rename(
                 // move itself, and it's the only honest answer.
                 source_removed: !path_exists_or_is_symlink(source),
                 outcome: SourceItemOutcome::Done,
+                skip_reason: None,
             });
         }
         Ok(())

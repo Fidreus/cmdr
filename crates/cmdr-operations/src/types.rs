@@ -55,6 +55,11 @@ pub use transfer_leaves::TransferLeaves;
 /// archive built from selected sources. Both are O(archive) temp+rename rewrites
 /// that flow through `spawn_managed` with a real progress bar and the parent
 /// drive's lane, NOT the instant path (a rewrite is not a metadata syscall).
+///
+/// `Sync` is a synchronize run between two folders (`synchronize/`): one managed op over
+/// both volumes' lanes whose items are copies, deletes, trashes, and set-asides.
+/// It journals no row of its own; each kind of work it does journals as the
+/// ordinary operation it is (DETAILS § "Synchronize").
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, specta::Type)]
 #[serde(rename_all = "snake_case")]
 #[allow(
@@ -72,6 +77,7 @@ pub enum WriteOperationType {
     ArchiveEdit,
     Compress,
     Tag,
+    Sync,
 }
 
 /// Whether cancelling an operation can also UNDO what it wrote, and when it
@@ -114,6 +120,11 @@ pub enum RollbackSupport {
     /// A retained failure row: the operation is over, and no live intent
     /// machine is left to reverse it.
     Settled,
+    /// A synchronize run: a cancel stops before the next item and keeps what
+    /// it did, because its deletes and overwrites can't be put back mid-run.
+    /// History undoes the parts that can be undone (its trashes, its new
+    /// copies, what it set aside), each as the ordinary operation it journaled.
+    Synchronize,
 }
 
 impl RollbackSupport {

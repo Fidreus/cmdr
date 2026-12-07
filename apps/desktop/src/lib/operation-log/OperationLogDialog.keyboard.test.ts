@@ -167,6 +167,7 @@ function menuCtx(): CommandDispatchContext {
       showLicenseKeyDialog: vi.fn(),
       showSelectionDialog: vi.fn(),
       showMultiRename: vi.fn(),
+      showSynchronizeFolders: vi.fn(),
       openOnboarding: vi.fn(),
     },
     source: 'menu',

@@ -565,6 +565,10 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
+  "fileOperations.transferProgress.scanTitleSync": "Ellenőrzés a szinkronizálás előtt…",
+  "@fileOperations.transferProgress.scanTitleSync": {
+    "sourceHash": "8003247"
+  },
   "fileOperations.transferProgress.scanTitleCompress": "Ellenőrzés a tömörítés előtt…",
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
@@ -592,6 +596,10 @@
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "Itt nincs mit visszagörgetni. A Cmdr csak akkor távolítja el az elemeket az archívumból, amikor már mind kikerültek belőle, így a Mégsem úgy hagyja az archívumot, ahogy volt. A már kicsomagolt elemek másolatként a célhelyen maradnak.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
+  },
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Szinkronizálás közben nem érhető el a visszagörgetés, mert egy törlés vagy felülírás menet közben nem tehető vissza. A Mégsem a következő elem előtt megáll, és ami elkészült, az megmarad. A visszavonható részeket utána a Műveletnaplóban vonhatod vissza.",
+  "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
+    "sourceHash": "e627620"
   },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "Ennél a műveletnél nem érhető el a visszagörgetés.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
@@ -629,13 +637,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {A másolás megszakítva} move {Az áthelyezés megszakítva} compress {A tömörítés megszakítva} delete {A törlés megszakítva} trash {A Lomtárba helyezés megszakítva} other {Megszakítva}}} other {{type, select, copy {A másolás megszakítva} move {Az áthelyezés megszakítva} compress {A tömörítés megszakítva} delete {A törlés megszakítva} trash {A Kukába helyezés megszakítva} other {Megszakítva}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {A másolás megszakítva} move {Az áthelyezés megszakítva} compress {A tömörítés megszakítva} delete {A törlés megszakítva} sync {A szinkronizálás megszakítva} trash {A Lomtárba helyezés megszakítva} other {Megszakítva}}} other {{type, select, copy {A másolás megszakítva} move {Az áthelyezés megszakítva} compress {A tömörítés megszakítva} delete {A törlés megszakítva} sync {A szinkronizálás megszakítva} trash {A Kukába helyezés megszakítva} other {Megszakítva}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "b041c89"
+    "sourceHash": "cc23f62"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Megszakítottad ezt a másolást. Az eddig átmásolt fájlok ott maradnak, ahol vannak.} move {Megszakítottad ezt az áthelyezést. Az eddig áthelyezett fájlok ott maradnak, ahová kerültek.} compress {Megszakítottad ezt a tömörítést.} delete {Megszakítottad ezt a törlést. Az eddig törölt fájlok eltűntek, a többi még megvan.} trash {Megszakítottad ezt a Lomtárba helyezést. Az eddig áthelyezett fájlok a Lomtárban maradnak, a többi ott van, ahol volt.} other {Megszakítottad ezt a műveletet.}}} other {{type, select, copy {Megszakítottad ezt a másolást. Az eddig átmásolt fájlok ott maradnak, ahol vannak.} move {Megszakítottad ezt az áthelyezést. Az eddig áthelyezett fájlok ott maradnak, ahová kerültek.} compress {Megszakítottad ezt a tömörítést.} delete {Megszakítottad ezt a törlést. Az eddig törölt fájlok eltűntek, a többi még megvan.} trash {Megszakítottad ezt a Kukába helyezést. Az eddig áthelyezett fájlok a Kukában maradnak, a többi ott van, ahol volt.} other {Megszakítottad ezt a műveletet.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Megszakítottad ezt a másolást. Az eddig átmásolt fájlok ott maradnak, ahol vannak.} move {Megszakítottad ezt az áthelyezést. Az eddig áthelyezett fájlok ott maradnak, ahová kerültek.} compress {Megszakítottad ezt a tömörítést.} delete {Megszakítottad ezt a törlést. Az eddig törölt fájlok eltűntek, a többi még megvan.} sync {Megszakítottad ezt a szinkronizálást. Az eddigi változtatások megmaradnak.} trash {Megszakítottad ezt a Lomtárba helyezést. Az eddig áthelyezett fájlok a Lomtárban maradnak, a többi ott van, ahol volt.} other {Megszakítottad ezt a műveletet.}}} other {{type, select, copy {Megszakítottad ezt a másolást. Az eddig átmásolt fájlok ott maradnak, ahol vannak.} move {Megszakítottad ezt az áthelyezést. Az eddig áthelyezett fájlok ott maradnak, ahová kerültek.} compress {Megszakítottad ezt a tömörítést.} delete {Megszakítottad ezt a törlést. Az eddig törölt fájlok eltűntek, a többi még megvan.} sync {Megszakítottad ezt a szinkronizálást. Az eddigi változtatások megmaradnak.} trash {Megszakítottad ezt a Kukába helyezést. Az eddig áthelyezett fájlok a Kukában maradnak, a többi ott van, ahol volt.} other {Megszakítottad ezt a műveletet.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "c2ed004"
+    "sourceHash": "5931cf4"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Megszakítás… (rendrakás)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -733,9 +741,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nem történt másolás} one {{countText} fájl másolva} other {{countText} fájl másolva}}} move {{count, plural, =0 {Nem történt áthelyezés} one {{countText} fájl áthelyezve} other {{countText} fájl áthelyezve}}} delete {{count, plural, =0 {Nem történt törlés} one {{countText} fájl törölve} other {{countText} fájl törölve}}} trash {{count, plural, =0 {Semmi sem került a Lomtárba} one {{countText} fájl áthelyezve a Lomtárba} other {{countText} fájl áthelyezve a Lomtárba}}} compress {{count, plural, =0 {Nem történt tömörítés} one {{countText} fájl tömörítve} other {{countText} fájl tömörítve}}} other {Kész}}} other {{type, select, copy {{count, plural, =0 {Nem történt másolás} one {{countText} fájl másolva} other {{countText} fájl másolva}}} move {{count, plural, =0 {Nem történt áthelyezés} one {{countText} fájl áthelyezve} other {{countText} fájl áthelyezve}}} delete {{count, plural, =0 {Nem történt törlés} one {{countText} fájl törölve} other {{countText} fájl törölve}}} trash {{count, plural, =0 {Semmi sem került a Kukába} one {{countText} fájl áthelyezve a Kukába} other {{countText} fájl áthelyezve a Kukába}}} compress {{count, plural, =0 {Nem történt tömörítés} one {{countText} fájl tömörítve} other {{countText} fájl tömörítve}}} other {Kész}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nem történt másolás} one {{countText} fájl másolva} other {{countText} fájl másolva}}} move {{count, plural, =0 {Nem történt áthelyezés} one {{countText} fájl áthelyezve} other {{countText} fájl áthelyezve}}} delete {{count, plural, =0 {Nem történt törlés} one {{countText} fájl törölve} other {{countText} fájl törölve}}} trash {{count, plural, =0 {Semmi sem került a Lomtárba} one {{countText} fájl áthelyezve a Lomtárba} other {{countText} fájl áthelyezve a Lomtárba}}} compress {{count, plural, =0 {Nem történt tömörítés} one {{countText} fájl tömörítve} other {{countText} fájl tömörítve}}} sync {{count, plural, =0 {Nem történt szinkronizálás} one {{countText} fájl szinkronizálva} other {{countText} fájl szinkronizálva}}} other {Kész}}} other {{type, select, copy {{count, plural, =0 {Nem történt másolás} one {{countText} fájl másolva} other {{countText} fájl másolva}}} move {{count, plural, =0 {Nem történt áthelyezés} one {{countText} fájl áthelyezve} other {{countText} fájl áthelyezve}}} delete {{count, plural, =0 {Nem történt törlés} one {{countText} fájl törölve} other {{countText} fájl törölve}}} trash {{count, plural, =0 {Semmi sem került a Kukába} one {{countText} fájl áthelyezve a Kukába} other {{countText} fájl áthelyezve a Kukába}}} compress {{count, plural, =0 {Nem történt tömörítés} one {{countText} fájl tömörítve} other {{countText} fájl tömörítve}}} sync {{count, plural, =0 {Nem történt szinkronizálás} one {{countText} fájl szinkronizálva} other {{countText} fájl szinkronizálva}}} other {Kész}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "74225e6"
+    "sourceHash": "747bef2"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> {duration} alatt, átlagosan <rate></rate>/s",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -773,9 +781,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Másolás} move {Áthelyezés} compress {Tömörítés} delete {Törlés} other {Áthelyezés a Lomtárba}}…} other {{gerund, select, copy {Másolás} move {Áthelyezés} compress {Tömörítés} delete {Törlés} other {Áthelyezés a Kukába}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Másolás} move {Áthelyezés} compress {Tömörítés} delete {Törlés} sync {Szinkronizálás} other {Áthelyezés a Lomtárba}}…} other {{gerund, select, copy {Másolás} move {Áthelyezés} compress {Tömörítés} delete {Törlés} sync {Szinkronizálás} other {Áthelyezés a Kukába}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "f40304c"
+    "sourceHash": "d89b4a9"
   },
   "fileOperations.transferProgress.stageScanning": "Átvizsgálás",
   "@fileOperations.transferProgress.stageScanning": {

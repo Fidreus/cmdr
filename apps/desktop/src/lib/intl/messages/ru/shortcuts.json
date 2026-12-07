@@ -39,6 +39,10 @@
   "@shortcuts.scope.multiRename": {
     "sourceHash": "5ceb1a2"
   },
+  "shortcuts.scope.synchronizeFolders": "Синхронизировать папки",
+  "@shortcuts.scope.synchronizeFolders": {
+    "sourceHash": "1ff942e"
+  },
   "shortcuts.scope.operationLog": "Журнал операций",
   "@shortcuts.scope.operationLog": {
     "sourceHash": "2c97965"
@@ -331,5 +335,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {Изменить сочетания клавиш в параметрах} linuxGnome {Изменить сочетания клавиш в параметрах} linuxKde {Изменить сочетания клавиш в окне «Настроить Cmdr»} other {Изменить сочетания клавиш в настройках}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "Сравнить по содержимому",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

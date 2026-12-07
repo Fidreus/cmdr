@@ -53,9 +53,11 @@ fn journal_finalize(scope: &OpScope, inputs: FinalizeInputs) {
 
 /// Map the pipeline's op type to the journal taxonomy (1:1). The `archive_edit`
 /// subkind + net-new flag are supplied separately by the compress/zip driver
-/// which the journal can't derive here.
-pub(super) fn op_kind_of(t: WriteOperationType) -> OpKind {
-    match t {
+/// which the journal can't derive here. `None` for a `Sync`, which journals no
+/// row of its own: each part of it journals as the operation it is
+/// (`sync/journal_groups.rs`).
+pub(super) fn op_kind_of(t: WriteOperationType) -> Option<OpKind> {
+    Some(match t {
         WriteOperationType::Copy => OpKind::Copy,
         WriteOperationType::Move => OpKind::Move,
         WriteOperationType::Delete => OpKind::Delete,
@@ -65,7 +67,8 @@ pub(super) fn op_kind_of(t: WriteOperationType) -> OpKind {
         WriteOperationType::CreateFile => OpKind::CreateFile,
         WriteOperationType::ArchiveEdit | WriteOperationType::Compress => OpKind::ArchiveEdit,
         WriteOperationType::Tag => OpKind::Tag,
-    }
+        WriteOperationType::Sync => return None,
+    })
 }
 
 /// Map a write op's terminal `Result` error into the journal's `ExecutionStatus`:

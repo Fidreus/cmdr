@@ -480,6 +480,7 @@ pub(super) fn emit_source_outcome(
         source_path: source.display().to_string(),
         source_removed,
         outcome,
+        skip_reason: None,
     });
 }
 

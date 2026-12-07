@@ -11,6 +11,10 @@
      *   On the active cell it drops its tint and takes the cell's `--color-accent-fg`.
      * `hint` renders inline mono text after the label (for example `⌥A` to surface a keyboard hint):
      *   tertiary on a resting cell, `--color-accent-fg` on the accent-filled active one.
+     * `warning` marks the cell with a `triangle-alert` sign after the label, on its own warning pill
+     *   (so it keeps its color and contrast on the accent-filled active cell too). The text is the
+     *   sign's accessible name; say the same in `tooltip` for sighted people. For example the
+     *   Synchronize folders dialog's Mode control, when the person's changes break the mode's promise.
      * `disabled` blocks activation. Combined with `tooltip`, this is the "visible-disabled with tooltip"
      *   pattern used for "Coming soon" affordances: the option stays interactive enough that the tooltip
      *   still fires on hover / focus.
@@ -27,6 +31,7 @@
         icon?: IconName
         badge?: string
         hint?: string
+        warning?: string
         disabled?: boolean
         tooltip?: string
         keyShortcuts?: string
@@ -180,6 +185,23 @@
     }
 </script>
 
+<!-- One segment's contents, the same in both semantics. -->
+{#snippet segment(option: ToggleGroupOption)}
+        {#if option.icon}
+            <Icon name={option.icon} size={14} aria-hidden="true" />
+        {/if}
+        {#if option.badge}
+            <span class="tg-badge">{option.badge}</span>
+        {/if}
+        <span class="tg-label">{option.label}</span>
+        {#if option.hint}
+            <span class="tg-hint" aria-hidden="true">{option.hint}</span>
+        {/if}
+        {#if option.warning}
+            <span class="tg-warning"><Icon name="triangle-alert" size={12} aria-label={option.warning} /></span>
+        {/if}
+{/snippet}
+
 {#if semantics === 'tabs'}
     <div bind:this={rootEl} class="tg-root" class:is-full-width={fullWidth} class:is-stretch={stretch} role="tablist"
         aria-label={ariaLabel}
@@ -206,16 +228,7 @@
                 }}
                 use:tooltip={option.tooltip ?? ''}
             >
-                {#if option.icon}
-                    <Icon name={option.icon} size={14} aria-hidden="true" />
-                {/if}
-                {#if option.badge}
-                    <span class="tg-badge">{option.badge}</span>
-                {/if}
-                <span class="tg-label">{option.label}</span>
-                {#if option.hint}
-                    <span class="tg-hint" aria-hidden="true">{option.hint}</span>
-                {/if}
+                {@render segment(option)}
             </button>
         {/each}
     </div>
@@ -238,16 +251,7 @@
                 aria-keyshortcuts={option.keyShortcuts}
             >
                 <span class="tg-item-inner" use:tooltip={option.tooltip ?? ''}>
-                    {#if option.icon}
-                        <Icon name={option.icon} size={14} aria-hidden="true" />
-                    {/if}
-                    {#if option.badge}
-                        <span class="tg-badge">{option.badge}</span>
-                    {/if}
-                    <span class="tg-label">{option.label}</span>
-                    {#if option.hint}
-                        <span class="tg-hint" aria-hidden="true">{option.hint}</span>
-                    {/if}
+                    {@render segment(option)}
                 </span>
             </ArkToggleGroup.Item>
         {/each}
@@ -412,6 +416,17 @@
         color: var(--color-text-primary); /* allowed-typography: monospace badge: no named style */
         border-radius: var(--radius-xs);
         line-height: var(--font-line-height-flat);
+    }
+
+    /* The warning sign sits on its own warning pill, so it keeps its color and contrast on the
+       accent-filled active cell, where a bare warning glyph would vanish into the fill. */
+    :global(.tg-root .tg-warning) {
+        display: inline-flex;
+        align-items: center;
+        padding: var(--spacing-xxs);
+        border-radius: var(--radius-full);
+        background: var(--color-warning-bg-solid);
+        color: var(--color-warning-text);
     }
 
     :global(.tg-root .tg-label) {

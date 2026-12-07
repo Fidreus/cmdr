@@ -22,9 +22,30 @@ export type TooltipParam =
        * counts as something to show.
        */
       onOpenChange?: (open: boolean) => void
+      /**
+       * `warning` draws the box in the house warning colors, for a tooltip that says something
+       * went against what the person asked (a refused key, with `showTooltipNow`'s `transient`).
+       */
+      tone?: 'warning'
     }
   | null
   | undefined
+
+/** How `showTooltipNow` treats what it shows. */
+export interface ShowNowOptions {
+  /**
+   * A one-off answer to the press just made, which outstays its welcome on the next one: besides
+   * the usual dismissals (any key press, another tooltip showing), it goes on the next click or
+   * wheel scroll anywhere, and after `TRANSIENT_TOOLTIP_MS` unless the pointer rests on it.
+   */
+  transient?: boolean
+}
+
+/**
+ * How long a transient tooltip stays when nothing else takes it down: time to read a sentence
+ * twice. The live region the caller announces it through has already said it by then.
+ */
+export const TRANSIENT_TOOLTIP_MS = 8000
 
 const SHOW_DELAY_MS = 400
 /**
@@ -79,6 +100,48 @@ const BARE_MODIFIER_KEYS = new Set(['Shift', 'Alt', 'Control', 'Meta', 'CapsLock
 let adoptedContentEl: HTMLElement | null = null
 let adoptedContentHost: ParentNode | null = null
 
+/**
+ * The shown transient tooltip's extra dismissals: its clock (`null` once the pointer rested on
+ * it) and `stop`, which removes its click and wheel listeners. `null` while the shown tooltip, if
+ * any, is an ordinary one.
+ */
+let transient: { clock: ReturnType<typeof setTimeout> | null; stop: () => void } | null = null
+
+function pauseTransientClock(): void {
+  if (transient?.clock == null) return
+  clearTimeout(transient.clock)
+  transient.clock = null
+}
+
+function endTransient(): void {
+  const shown = transient
+  transient = null
+  if (shown === null) return
+  if (shown.clock !== null) clearTimeout(shown.clock)
+  shown.stop()
+}
+
+/**
+ * Makes the tooltip just shown a transient one: the next click or wheel scroll anywhere takes it
+ * down, and so does the clock. Capture phase, so a handler that stops propagation can't strand it.
+ * A wheel, not `scroll`: the list scrolling itself (a reload, a cursor kept in view) isn't the
+ * person acting, and a keyboard scroll is a key press, already a dismissal.
+ */
+function startTransient(): void {
+  const dismiss = (): void => {
+    hideTooltip()
+  }
+  document.addEventListener('pointerdown', dismiss, { capture: true })
+  document.addEventListener('wheel', dismiss, { capture: true, passive: true })
+  transient = {
+    clock: setTimeout(dismiss, TRANSIENT_TOOLTIP_MS),
+    stop: () => {
+      document.removeEventListener('pointerdown', dismiss, { capture: true })
+      document.removeEventListener('wheel', dismiss, { capture: true })
+    },
+  }
+}
+
 /** The trigger whose `onOpenChange` last heard `true`, so exactly one `false` answers it. */
 let openListener: { node: HTMLElement; onOpenChange: (open: boolean) => void } | null = null
 
@@ -130,9 +193,13 @@ function ensureTooltipElement(): HTMLDivElement {
   tooltipEl.setAttribute('role', 'tooltip')
   tooltipEl.id = 'cmdr-tooltip-' + String(tooltipIdCounter++)
 
-  // Hoverable: the pointer resting on the tooltip keeps it up, and leaving it starts the grace.
-  // A press dismisses it, so the click after lands on whatever it was covering (a row below).
-  tooltipEl.addEventListener('mouseenter', cancelGrace)
+  // Hoverable: the pointer resting on the tooltip keeps it up (a transient one's clock included),
+  // and leaving it starts the grace. A press dismisses it, so the click after lands on whatever it
+  // was covering (a row below).
+  tooltipEl.addEventListener('mouseenter', () => {
+    cancelGrace()
+    pauseTransientClock()
+  })
   tooltipEl.addEventListener('mouseleave', () => {
     if (activeElement) startGrace()
   })
@@ -186,8 +253,14 @@ type ShownTooltipParam =
   | Exclude<TooltipParam, object>
   | (Exclude<TooltipParam, string | null | undefined> & { html?: string })
 
+/** The tone is the param's, so the next tooltip to take the singleton drops a warning's colors. */
+function applyTone(el: HTMLDivElement, param: ShownTooltipParam): void {
+  el.classList.toggle('cmdr-tooltip-warning', typeof param === 'object' && param !== null && param.tone === 'warning')
+}
+
 function setTooltipContent(el: HTMLDivElement, param: ShownTooltipParam): void {
   const nextContentEl = typeof param === 'object' && param !== null ? param.contentEl : undefined
+  applyTone(el, param)
 
   // Runs on every content write (show, the live `update()` path, and any future call site). If the
   // tooltip currently holds an adopted element and we're about to render something else into it (a
@@ -303,7 +376,10 @@ function isBehindOpenMenu(triggerEl: HTMLElement): boolean {
  * show already pending when the popup opened is dropped too.
  */
 function hasOpenPopup(triggerEl: HTMLElement): boolean {
-  return triggerEl.getAttribute('aria-expanded') === 'true'
+  if (triggerEl.getAttribute('aria-expanded') !== 'true') return false
+  // An open tree row (a treegrid's `row`, a tree's `treeitem`) shows its children in place, no popup.
+  const role = triggerEl.getAttribute('role')
+  return role !== 'row' && role !== 'treeitem'
 }
 
 function showTooltip(triggerEl: HTMLElement, lazyParam: TooltipParam): void {
@@ -324,6 +400,8 @@ function showTooltip(triggerEl: HTMLElement, lazyParam: TooltipParam): void {
   }
   notifyOpen(triggerEl, param)
   cancelGrace()
+  // Whatever shows now is ordinary until `showTooltipNow` says otherwise.
+  endTransient()
 
   const tip = ensureTooltipElement()
   setTooltipContent(tip, param)
@@ -357,6 +435,7 @@ function restoreOwnDescription(): void {
 function hideTooltip(): void {
   cancelTimer()
   cancelGrace()
+  endTransient()
   // Return any adopted rich content to its host so Svelte keeps updating it in place for the next show.
   returnAdoptedContentEl()
   if (tooltipEl) {
@@ -419,12 +498,20 @@ function startGrace(): void {
  *
  * The element joins the normal bookkeeping, so its own `mouseleave` / `blur`, the next
  * keypress, and any other trigger's show all dismiss it the usual way.
+ *
+ * `transient` is for a refusal: an answer that's about the last press, not about any lasting
+ * state, so it also goes on the next click or scroll and by itself after a while. Pair it with
+ * `tone: 'warning'`, and announce the same words through the surface's `LiveAnnouncer`: `node`
+ * rarely holds focus (a list row under `aria-activedescendant`), so its `aria-describedby`
+ * alone would go unheard. The Synchronize folders dialog's refused row keys are the caller.
  */
-export function showTooltipNow(node: HTMLElement, param: TooltipParam): void {
+export function showTooltipNow(node: HTMLElement, param: TooltipParam, options: ShowNowOptions = {}): void {
   if (isEmptyParam(param)) return
+  installGlobalDismissListeners()
   cancelTimer()
   hoverSuppressed = false
   showTooltip(node, param)
+  if (options.transient && activeElement === node) startTransient()
 }
 
 /** Hide the tooltip, but only if `node` is the one currently showing it. */

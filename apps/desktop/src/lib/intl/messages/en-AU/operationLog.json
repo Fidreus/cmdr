@@ -1,4 +1,8 @@
 {
+  "operationLog.skipReason.targetChanged": "This changed since the synchronisation was reviewed, so Cmdr left it alone.",
+  "@operationLog.skipReason.targetChanged": {
+    "sourceHash": "33b427d"
+  },
   "operationLog.summary.trash": "{platform, select, windows {{count, plural, one {Moved {countText} item to the Recycle Bin} other {Moved {countText} items to the Recycle Bin}}} other {{count, plural, one {Moved {countText} item to the Bin} other {Moved {countText} items to the Bin}}}}",
   "@operationLog.summary.trash": {
     "sourceHash": "2dea5c8"

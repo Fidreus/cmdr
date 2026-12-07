@@ -10,7 +10,8 @@ Back/forward history, path resolution, paged keyboard shortcuts, and the pane's 
 - `VolumeBreadcrumb.svelte` is the CHIP, hosting `VolumeChooserMenu.svelte` (the switcher) and `FavoritesMenu.svelte` +
   `favorites-menu.svelte.ts` (⌃D). Plus a helper per concern (grouping, disk space, connection state, eject, labels,
   badges) and the shared dots (`ConnectionDot`, `UsbSpeedDot`, `DetachButton`).
-- `row-menu.ts`: the ONE list of a row's actions, whatever door opens it. `server-row-actions.ts` runs the server ones.
+- `BreadcrumbPath.svelte`: the bar's path, also sync's.
+- `row-menu.ts`: the ONE list of a row's actions, for every door. `server-row-actions.ts` runs the server ones.
 - `row-letters.svelte.ts` + `RowShortcutField.svelte`: every row's A–Z letter and its capture.
 
 ## Must-knows

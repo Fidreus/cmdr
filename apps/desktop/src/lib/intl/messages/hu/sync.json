@@ -1,0 +1,667 @@
+{
+  "sync.title": "Mappák szinkronizálása",
+  "@sync.title": {
+    "sourceHash": "1ff942e"
+  },
+  "sync.leftFolder": "Bal:",
+  "@sync.leftFolder": {
+    "sourceHash": "73f9935"
+  },
+  "sync.rightFolder": "Jobb:",
+  "@sync.rightFolder": {
+    "sourceHash": "28dcc06"
+  },
+  "sync.swapSides": "Oldalak felcserélése",
+  "@sync.swapSides": {
+    "sourceHash": "f2059d5"
+  },
+  "sync.swapSides.tooltip": "Felcseréli a két mappát, így a bal kerül jobbra, a jobb pedig balra, aztán újra összehasonlítja őket.",
+  "@sync.swapSides.tooltip": {
+    "sourceHash": "dc51738"
+  },
+  "sync.mode.label": "Mód",
+  "@sync.mode.label": {
+    "sourceHash": "5e23ec6"
+  },
+  "sync.mode.compareOnly": "Csak összehasonlítás",
+  "@sync.mode.compareOnly": {
+    "sourceHash": "4216074"
+  },
+  "sync.mode.bothWays": "Mindkét irányba",
+  "@sync.mode.bothWays": {
+    "sourceHash": "843f1d3"
+  },
+  "sync.mode.updateRight": "Frissítés →",
+  "@sync.mode.updateRight": {
+    "sourceHash": "3388794"
+  },
+  "sync.mode.mirrorRight": "Tükrözés →",
+  "@sync.mode.mirrorRight": {
+    "sourceHash": "69024e1"
+  },
+  "sync.mode.compareOnly.tooltip": "Megmutatja az eltéréseket, és nem változtat semmin.",
+  "@sync.mode.compareOnly.tooltip": {
+    "sourceHash": "cf86fef"
+  },
+  "sync.mode.bothWays.tooltip": "Mindkét irányba átmásolja az újabb és a hiányzó fájlokat. Soha nem töröl.",
+  "@sync.mode.bothWays.tooltip": {
+    "sourceHash": "195c6e6"
+  },
+  "sync.mode.updateRight.tooltip": "Balról jobbra másolja az újabb és a hiányzó fájlokat. Soha nem töröl, és a bal oldalt soha nem módosítja.",
+  "@sync.mode.updateRight.tooltip": {
+    "sourceHash": "3c83c1e"
+  },
+  "sync.mode.mirrorRight.tooltip": "A jobb oldali mappát a bal pontos másolatává teszi, és törli, ami a bal oldalon nincs meg.",
+  "@sync.mode.mirrorRight.tooltip": {
+    "sourceHash": "02f320d"
+  },
+  "sync.compareBy.label": "Összehasonlítás alapja",
+  "@sync.compareBy.label": {
+    "sourceHash": "f551d7e"
+  },
+  "sync.compareBy.dateAndSize": "Dátum+méret összehasonlítása",
+  "@sync.compareBy.dateAndSize": {
+    "sourceHash": "57aa635"
+  },
+  "sync.compareBy.sizeOnly": "Méret összehasonlítása",
+  "@sync.compareBy.sizeOnly": {
+    "sourceHash": "b8f1b93"
+  },
+  "sync.compareBy.content": "Tartalom összehasonlítása",
+  "@sync.compareBy.content": {
+    "sourceHash": "9250f16"
+  },
+  "sync.compareBy.tooltip": "Mitől számít egyezőnek két azonos nevű fájl. A dátum és méret szerinti összehasonlítás gyors; a tartalom szerinti bájtról bájtra beolvassa mindkét fájlt, ami tovább tart.",
+  "@sync.compareBy.tooltip": {
+    "sourceHash": "911cd85"
+  },
+  "sync.subfolders": "Almappák",
+  "@sync.subfolders": {
+    "sourceHash": "0e4012d"
+  },
+  "sync.subfolders.tooltip": "A két mappán belüli mappákat is összehasonlítja, egészen a legmélyebb szintig. Kikapcsolva csak a közvetlenül bennük lévő fájlokat hasonlítja össze.",
+  "@sync.subfolders.tooltip": {
+    "sourceHash": "234fe03"
+  },
+  "sync.hiddenFiles": "Rejtett fájlok",
+  "@sync.hiddenFiles": {
+    "sourceHash": "866ad54"
+  },
+  "sync.hiddenFiles.tooltip": "A rejtett fájlokat és mappákat is összehasonlítja. Kikapcsolva a lista és a szinkronizálás nem nyúl hozzájuk.",
+  "@sync.hiddenFiles.tooltip": {
+    "sourceHash": "ca2e2a3"
+  },
+  "sync.filter.label": "Szűrés",
+  "@sync.filter.label": {
+    "sourceHash": "638e249"
+  },
+  "sync.filter.tooltip": "Mely neveket hasonlítsa össze. A mintákat vesszővel válaszd el; a ! jellel kezdődő minta kihagyja az illeszkedő neveket. A * tetszőleges karaktersorozatra illeszkedik, a ? pontosan egy karakterre. Példa: *.jpg, *.png, !*.tmp",
+  "@sync.filter.tooltip": {
+    "sourceHash": "b016d66"
+  },
+  "sync.ignoreHourShift": "Egyórás eltolódások figyelmen kívül hagyása",
+  "@sync.ignoreHourShift": {
+    "sourceHash": "4f8ace1"
+  },
+  "sync.ignoreHourShift.tooltip": "Olyan meghajtókhoz, amelyek helyi időt tárolnak (például FAT formátumú memóriakártyák), és ahol a nyári időszámítás váltása minden fájl idejét egy órával eltolja.",
+  "@sync.ignoreHourShift.tooltip": {
+    "sourceHash": "346a649"
+  },
+  "sync.timeOffset": "Jobb oldali óra eltérése",
+  "@sync.timeOffset": {
+    "sourceHash": "2a30b08"
+  },
+  "sync.timeOffset.unit": "ó",
+  "@sync.timeOffset.unit": {
+    "sourceHash": "aaa9402"
+  },
+  "sync.refresh": "Frissítés",
+  "@sync.refresh": {
+    "sourceHash": "0e91610"
+  },
+  "sync.refresh.tooltip": "Újra beolvassa mindkét mappát, és újból összehasonlítja őket, hogy az azóta történt változások is látszódjanak.",
+  "@sync.refresh.tooltip": {
+    "sourceHash": "6d34d45"
+  },
+  "sync.stop": "Leállítás",
+  "@sync.stop": {
+    "sourceHash": "cae7d57"
+  },
+  "sync.walk.side": "{count, plural, one {{countText} elem} other {{countText} elem}}",
+  "@sync.walk.side": {
+    "sourceHash": "5fbad7e"
+  },
+  "sync.walk.progress": "Mindkét mappa beolvasása: bal oldalon {leftCount}, jobb oldalon {rightCount}",
+  "@sync.walk.progress": {
+    "sourceHash": "f0addee"
+  },
+  "sync.content.progress": "Tartalom összehasonlítása: {settledText} / {totalText} pár",
+  "@sync.content.progress": {
+    "sourceHash": "7bb1626"
+  },
+  "sync.content.compare": "{count, plural, one {{countText} fájl összehasonlítása tartalom alapján} other {{countText} fájl összehasonlítása tartalom alapján}}",
+  "@sync.content.compare": {
+    "sourceHash": "5df7092"
+  },
+  "sync.empty.match": "A két mappa egyezik. Nincs mit szinkronizálni.",
+  "@sync.empty.match": {
+    "sourceHash": "1a96280"
+  },
+  "sync.empty.filtered": "Egyik sor sem felel meg a fenti „Megjelenítés” gomboknak.",
+  "@sync.empty.filtered": {
+    "sourceHash": "2676ea7"
+  },
+  "sync.empty.bothEmpty": "Mindkét mappa üres.",
+  "@sync.empty.bothEmpty": {
+    "sourceHash": "3c4ad06"
+  },
+  "sync.show.label": "Megjelenítés",
+  "@sync.show.label": {
+    "sourceHash": "0df6f1c"
+  },
+  "sync.show.leftToRight": "A bal oldalon újabb, vagy csak ott van meg",
+  "@sync.show.leftToRight": {
+    "sourceHash": "47b6d21"
+  },
+  "sync.show.equal": "Mindkét oldalon ugyanaz",
+  "@sync.show.equal": {
+    "sourceHash": "b85aa11"
+  },
+  "sync.show.differs": "Eltérő, és egyik oldal sem újabb",
+  "@sync.show.differs": {
+    "sourceHash": "db46ae6"
+  },
+  "sync.show.rightToLeft": "A jobb oldalon újabb, vagy csak ott van meg",
+  "@sync.show.rightToLeft": {
+    "sourceHash": "a869c72"
+  },
+  "sync.show.leftToRight.tooltip": "Megjeleníti vagy elrejti azokat a fájlokat, amelyek a bal oldalon újabbak, vagy csak a bal oldalon vannak meg.",
+  "@sync.show.leftToRight.tooltip": {
+    "sourceHash": "2fa4e4c"
+  },
+  "sync.show.equal.tooltip": "Megjeleníti vagy elrejti azokat a fájlokat, amelyek mindkét oldalon ugyanazok.",
+  "@sync.show.equal.tooltip": {
+    "sourceHash": "785cfdd"
+  },
+  "sync.show.differs.tooltip": "Megjeleníti vagy elrejti azokat a fájlokat, amelyek eltérnek, de egyik oldalon sem újabbak, és azokat, amelyeket nem sikerült összehasonlítani.",
+  "@sync.show.differs.tooltip": {
+    "sourceHash": "64e326a"
+  },
+  "sync.show.rightToLeft.tooltip": "Megjeleníti vagy elrejti azokat a fájlokat, amelyek a jobb oldalon újabbak, vagy csak a jobb oldalon vannak meg.",
+  "@sync.show.rightToLeft.tooltip": {
+    "sourceHash": "454d2d8"
+  },
+  "sync.show.duplicates": "Mindkét oldalon",
+  "@sync.show.duplicates": {
+    "sourceHash": "4f6a5ad"
+  },
+  "sync.show.singles": "Csak egy oldalon",
+  "@sync.show.singles": {
+    "sourceHash": "b65c16f"
+  },
+  "sync.show.count": "({countText})",
+  "@sync.show.count": {
+    "sourceHash": "9ba48ef",
+    "sameAsSourceJustification": "Only a placeholder in parentheses; Hungarian marks an aside with the same round brackets (hu/mechanics.json declares no other)."
+  },
+  "sync.show.duplicates.tooltip": "Megjeleníti vagy elrejti a mindkét mappában megtalálható fájlokat, akár egyeznek, akár nem. Kapcsold ki, ha csak azt akarod látni, ami az egyik mappából hiányzik.",
+  "@sync.show.duplicates.tooltip": {
+    "sourceHash": "59d7cd9"
+  },
+  "sync.show.singles.tooltip": "Megjeleníti vagy elrejti a csak az egyik mappában megtalálható fájlokat. Kapcsold ki, ha csak a mindkét mappában meglévő fájlokat akarod összehasonlítani.",
+  "@sync.show.singles.tooltip": {
+    "sourceHash": "b65a703"
+  },
+  "sync.column.name": "Név",
+  "@sync.column.name": {
+    "sourceHash": "dcd1d52"
+  },
+  "sync.column.size": "Méret",
+  "@sync.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "sync.column.modified": "Módosítva",
+  "@sync.column.modified": {
+    "sourceHash": "e8ce5dc"
+  },
+  "sync.column.side": "{side, select, left {Bal oldali {column}} other {Jobb oldali {column}}}",
+  "@sync.column.side": {
+    "sourceHash": "dc51abe"
+  },
+  "sync.column.action": "Művelet",
+  "@sync.column.action": {
+    "sourceHash": "64cff13"
+  },
+  "sync.list.label": "A két mappa fájljai",
+  "@sync.list.label": {
+    "sourceHash": "67b70d0"
+  },
+  "sync.action.nothing": "Nincs teendő",
+  "@sync.action.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.action.copyToRight": "Másolás jobbra",
+  "@sync.action.copyToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.action.copyToLeft": "Másolás balra",
+  "@sync.action.copyToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.action.deleteLeft": "Törlés a bal oldalon",
+  "@sync.action.deleteLeft": {
+    "sourceHash": "a20cfc6"
+  },
+  "sync.action.deleteRight": "Törlés a jobb oldalon",
+  "@sync.action.deleteRight": {
+    "sourceHash": "305015c"
+  },
+  "sync.action.skip": "Átugrás",
+  "@sync.action.skip": {
+    "sourceHash": "28d0359"
+  },
+  "sync.action.undecided": "Nincs eldöntve",
+  "@sync.action.undecided": {
+    "sourceHash": "4fb8e6b"
+  },
+  "sync.verdict.leftOnly": "Csak a bal oldalon",
+  "@sync.verdict.leftOnly": {
+    "sourceHash": "a31c61c"
+  },
+  "sync.verdict.rightOnly": "Csak a jobb oldalon",
+  "@sync.verdict.rightOnly": {
+    "sourceHash": "a1c7e1f"
+  },
+  "sync.verdict.equal": "Azonos",
+  "@sync.verdict.equal": {
+    "sourceHash": "411a502"
+  },
+  "sync.verdict.leftNewer": "A bal oldalon újabb",
+  "@sync.verdict.leftNewer": {
+    "sourceHash": "7d13a54"
+  },
+  "sync.verdict.rightNewer": "A jobb oldalon újabb",
+  "@sync.verdict.rightNewer": {
+    "sourceHash": "eea50f2"
+  },
+  "sync.verdict.differs": "Eltérő",
+  "@sync.verdict.differs": {
+    "sourceHash": "e9cdbd4"
+  },
+  "sync.verdict.typeConflict": "Az egyik oldalon fájl, a másikon mappa",
+  "@sync.verdict.typeConflict": {
+    "sourceHash": "9d5669e"
+  },
+  "sync.verdict.unknown": "Nem sikerült összehasonlítani",
+  "@sync.verdict.unknown": {
+    "sourceHash": "e7809e6"
+  },
+  "sync.verdict.contentPending": "A tartalom még nincs összehasonlítva",
+  "@sync.verdict.contentPending": {
+    "sourceHash": "6546835"
+  },
+  "sync.row.changed": "Ezt te módosítottad",
+  "@sync.row.changed": {
+    "sourceHash": "cb33d35"
+  },
+  "sync.row.selected": "Kijelölve",
+  "@sync.row.selected": {
+    "sourceHash": "57fd7a0"
+  },
+  "sync.row.holdsUnlisted": "Ebben a mappában olyan elemek is vannak, amelyeket a lista nem mutat, ezért a szinkronizálás megtartja",
+  "@sync.row.holdsUnlisted": {
+    "sourceHash": "8fac453"
+  },
+  "sync.refusal.compareOnly": "A „Csak összehasonlítás” nem változtat semmin. Másoláshoz vagy törléshez válassz másik módot.",
+  "@sync.refusal.compareOnly": {
+    "sourceHash": "ed9ef4e"
+  },
+  "sync.refusal.noEntry": "{side, select, left {A bal} other {A jobb}} oldalon nincs semmi, amin ez elvégezhető.",
+  "@sync.refusal.noEntry": {
+    "sourceHash": "8859a7a"
+  },
+  "sync.refusal.unknownEntry": "Ezt a sort nem sikerült összehasonlítani, ezért nem törölhető.",
+  "@sync.refusal.unknownEntry": {
+    "sourceHash": "16369b6"
+  },
+  "sync.refusal.notAChoice": "Válassz irányt, átugrást vagy törlést.",
+  "@sync.refusal.notAChoice": {
+    "sourceHash": "2c0f885"
+  },
+  "sync.row.changeAction": "Művelet módosítása, jelenleg: {action}",
+  "@sync.row.changeAction": {
+    "sourceHash": "afb2489"
+  },
+  "sync.row.clickToChange": "Kattints a módosításhoz",
+  "@sync.row.clickToChange": {
+    "sourceHash": "6301439"
+  },
+  "sync.row.clickToChoose": "Kattints az irány kiválasztásához",
+  "@sync.row.clickToChoose": {
+    "sourceHash": "c83e078"
+  },
+  "sync.undecided.noClearWinner": "A fájlok eltérnek, és egyikről sem egyértelmű, hogy azt kell megtartani",
+  "@sync.undecided.noClearWinner": {
+    "sourceHash": "6920819"
+  },
+  "sync.undecided.rightIsNewer": "A jobb oldali fájl az újabb, így a másolás egy régebbire cserélné",
+  "@sync.undecided.rightIsNewer": {
+    "sourceHash": "792322d"
+  },
+  "sync.undecided.notComparedYet": "A tartalmuk még nincs összehasonlítva",
+  "@sync.undecided.notComparedYet": {
+    "sourceHash": "3da3e93"
+  },
+  "sync.undecided.detailsMissing": "Hiányzik egy dátum vagy méret, ezért a Cmdr nem tudja eldönteni, melyik az újabb",
+  "@sync.undecided.detailsMissing": {
+    "sourceHash": "8ee456e"
+  },
+  "sync.undecided.kindsDiffer": "Az egyik oldalon fájl, a másikon mappa van, ezért a Cmdr nem tudja eldönteni, melyiket tartsa meg",
+  "@sync.undecided.kindsDiffer": {
+    "sourceHash": "a9d7f86"
+  },
+  "sync.undecided.insideKindsDiffer": "A fenti mappa a másik oldalon fájl, ezért előbb arról a sorról dönts",
+  "@sync.undecided.insideKindsDiffer": {
+    "sourceHash": "1c0beab"
+  },
+  "sync.undecided.folderNotRead": "Egy itteni mappát nem sikerült beolvasni, ezért a Cmdr nem látja, mi van benne",
+  "@sync.undecided.folderNotRead": {
+    "sourceHash": "465c622"
+  },
+  "sync.undecided.contentUnreadable": "Az egyik fájlt nem sikerült beolvasni az összehasonlításhoz",
+  "@sync.undecided.contentUnreadable": {
+    "sourceHash": "ac25292"
+  },
+  "sync.problem.volumeNotFound": "A {side, select, left {bal} other {jobb}} oldali mappa meghajtója már nincs csatlakoztatva.",
+  "@sync.problem.volumeNotFound": {
+    "sourceHash": "f86ad44"
+  },
+  "sync.problem.rootUnreadable": "A Cmdr nem tudja beolvasni a {side, select, left {bal} other {jobb}} oldali mappát. Ellenőrizd, hogy létezik-e még, és hogy van-e hozzáférésed.",
+  "@sync.problem.rootUnreadable": {
+    "sourceHash": "c84c089"
+  },
+  "sync.problem.invalidPath": "A {side, select, left {bal} other {jobb}} oldali mappát a Cmdr nem tudja olvasni.",
+  "@sync.problem.invalidPath": {
+    "sourceHash": "3c28a24"
+  },
+  "sync.problem.tooLarge": "A {side, select, left {bal} other {jobb}} oldali mappában több elem van, mint amennyit egy összehasonlítás kezelni tud. Válassz kisebb mappát.",
+  "@sync.problem.tooLarge": {
+    "sourceHash": "4a0ada9"
+  },
+  "sync.problem.ended": "Ez az összehasonlítás véget ért. Hasonlítsd össze újra, hogy elölről kezdd.",
+  "@sync.problem.ended": {
+    "sourceHash": "83b5cc7"
+  },
+  "sync.problem.busy": "Az összehasonlítás még folyamatban van. Várj egy kicsit, vagy előbb nyomd meg a „Leállítás” gombot.",
+  "@sync.problem.busy": {
+    "sourceHash": "7ec27e4"
+  },
+  "sync.problem.cancelled": "Leállítva. Hasonlítsd össze újra, hogy befejeződjön az összehasonlítás.",
+  "@sync.problem.cancelled": {
+    "sourceHash": "1bfec35"
+  },
+  "sync.problem.setAsideFolder": "A Cmdr ebben a mappában tartja a félretett fájlokat, ezért a szinkronizálás soha nem nyúl hozzá.",
+  "@sync.problem.setAsideFolder": {
+    "sourceHash": "0e2f315"
+  },
+  "sync.problem.nothingToDo": "Nincs mit szinkronizálni: minden sor egyezik vagy kihagyott.",
+  "@sync.problem.nothingToDo": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.problem.couldntStart": "Nem sikerült elindítani a szinkronizálást. Próbáld újra egy pillanat múlva.",
+  "@sync.problem.couldntStart": {
+    "sourceHash": "43d905b"
+  },
+  "sync.problem.internal": "Valami nem sikerült az összehasonlítás közben. Próbáld újra az összehasonlítást.",
+  "@sync.problem.internal": {
+    "sourceHash": "2de0bc9"
+  },
+  "sync.problem.staleRows": "A lista megváltozott, miközben ez végrehajtás alatt volt, ezért a Cmdr ott megállt. Ellenőrizd a sorokat, és próbáld újra.",
+  "@sync.problem.staleRows": {
+    "sourceHash": "5f71950"
+  },
+  "sync.problem.rootsOverlap": "Az egyik mappa a másikon belül van, így nincs mit összehasonlítani. Válassz két különálló mappát.",
+  "@sync.problem.rootsOverlap": {
+    "sourceHash": "1bb172a"
+  },
+  "sync.problem.reviewChanged": "Valami megváltozott, mióta megnyitottad ezt az áttekintést. Így néz ki most; ellenőrizd, aztán indítsd el újra.",
+  "@sync.problem.reviewChanged": {
+    "sourceHash": "acaa231"
+  },
+  "sync.summary.copies": "{count, plural, one {{countText} másolandó} other {{countText} másolandó}}",
+  "@sync.summary.copies": {
+    "sourceHash": "2e72c6d"
+  },
+  "sync.summary.deletes": "{count, plural, one {{countText} törlendő} other {{countText} törlendő}}",
+  "@sync.summary.deletes": {
+    "sourceHash": "e2ae18f"
+  },
+  "sync.summary.undecided": "{count, plural, one {{countText} eldöntetlen} other {{countText} eldöntetlen}}",
+  "@sync.summary.undecided": {
+    "sourceHash": "04e11f3"
+  },
+  "sync.summary.nothing": "Nincs teendő",
+  "@sync.summary.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.cancel": "Mégsem",
+  "@sync.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "sync.review": "Szinkronizálás…",
+  "@sync.review": {
+    "sourceHash": "39a4e73"
+  },
+  "sync.review.compareOnlyTip": "A „Csak összehasonlítás” nem változtat semmin. A szinkronizáláshoz válassz olyan módot, amely másol.",
+  "@sync.review.compareOnlyTip": {
+    "sourceHash": "3409f98"
+  },
+  "sync.back": "Vissza",
+  "@sync.back": {
+    "sourceHash": "76900f1"
+  },
+  "sync.start": "Indítás",
+  "@sync.start": {
+    "sourceHash": "e4bb9f1"
+  },
+  "sync.start.blockedTip": "Előbb rendezd a fent felsoroltakat.",
+  "@sync.start.blockedTip": {
+    "sourceHash": "448f4fb"
+  },
+  "sync.review.intro": "Semmi sem változik, amíg meg nem nyomod az „Indítás” gombot.",
+  "@sync.review.intro": {
+    "sourceHash": "625e4e7"
+  },
+  "sync.review.olderOverwritesNewer": "Régebbi fájlok lecserélik az újabbakat",
+  "@sync.review.olderOverwritesNewer": {
+    "sourceHash": "cd5bf76"
+  },
+  "sync.review.overwrites": "Fájlok cseréje a másik oldalon",
+  "@sync.review.overwrites": {
+    "sourceHash": "3c03587"
+  },
+  "sync.review.copiesToRight": "Másolás jobbra",
+  "@sync.review.copiesToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.review.copiesToLeft": "Másolás balra",
+  "@sync.review.copiesToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.review.trash": "{platform, select, windows {Áthelyezés a Lomtárba a {side, select, left {bal} other {jobb}} oldalon} other {Áthelyezés a Kukába a {side, select, left {bal} other {jobb}} oldalon}}",
+  "@sync.review.trash": {
+    "sourceHash": "a8e7a44"
+  },
+  "sync.review.setAside": "Félretétel a {side, select, left {bal} other {jobb}} oldalon",
+  "@sync.review.setAside": {
+    "sourceHash": "c267357"
+  },
+  "sync.review.setAsideNote": "Ott egy .cmdr-sync mappába kerülnek, így még visszaszerezheted őket.",
+  "@sync.review.setAsideNote": {
+    "sourceHash": "3af3081"
+  },
+  "sync.review.permanent": "Végleges törlés a {side, select, left {bal} other {jobb}} oldalon",
+  "@sync.review.permanent": {
+    "sourceHash": "266404d"
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} elem törlődik. Abban a mappában nincs Lomtár, ezért nem lehet visszahozni.} other {{countText} elem törlődik. Abban a mappában nincs Lomtár, ezért nem lehet visszahozni őket.}}} other {{count, plural, one {{countText} elem törlődik. Abban a mappában nincs Kuka, ezért nem lehet visszahozni.} other {{countText} elem törlődik. Abban a mappában nincs Kuka, ezért nem lehet visszahozni őket.}}}}",
+  "@sync.review.permanentNote": {
+    "sourceHash": "cbfebf9"
+  },
+  "sync.review.undecided": "{count, plural, one {{countText} sornak nincs iránya, ezért változatlan marad.} other {{countText} sornak nincs iránya, ezért ezek változatlanok maradnak.}}",
+  "@sync.review.undecided": {
+    "sourceHash": "05e0364"
+  },
+  "sync.review.files": "{count, plural, one {{countText} fájl} other {{countText} fájl}}",
+  "@sync.review.files": {
+    "sourceHash": "3c08428"
+  },
+  "sync.review.folders": "{count, plural, one {{countText} mappa} other {{countText} mappa}}",
+  "@sync.review.folders": {
+    "sourceHash": "3c46f04"
+  },
+  "sync.review.nothing": "Nincs mit szinkronizálni: minden sor egyezik vagy kihagyott.",
+  "@sync.review.nothing": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.guard.tooManyRemovals": "A {side, select, left {bal} other {jobb}} oldalon összehasonlított {totalText} elemből ez {removingText} elemet törölne, ami meghaladja a korlátot ({limitText}%). Módosítsd a tervet, vagy emeld meg a korlátot a Beállításokban.",
+  "@sync.guard.tooManyRemovals": {
+    "sourceHash": "ec873bd"
+  },
+  "sync.guard.emptySideWouldMirror": "A {side, select, left {bal} other {jobb}} oldali mappa üres, így a tükrözés mindent törölne a másik oldalon. Ellenőrizd, hogy a megfelelő meghajtó van-e csatlakoztatva.",
+  "@sync.guard.emptySideWouldMirror": {
+    "sourceHash": "2021e78"
+  },
+  "sync.guard.readOnlyTarget": "A {side, select, left {bal} other {jobb}} oldali mappába nem lehet írni, ez a terv pedig módosítaná.",
+  "@sync.guard.readOnlyTarget": {
+    "sourceHash": "eba9753"
+  },
+  "sync.guard.rootInsideRoute": "A {side, select, left {bal} other {jobb}} oldali mappa {route, select, archive {egy archívumban} git {egy Git-repó előzményeiben} other {egy restic biztonsági mentésben}} van, és a szinkronizálás soha nem ír ilyen helyre.",
+  "@sync.guard.rootInsideRoute": {
+    "sourceHash": "26c27a0"
+  },
+  "sync.guard.rootsOverlap": "Az egyik mappa a másikon belül van, így a szinkronizálás a saját változtatásain dolgozna.",
+  "@sync.guard.rootsOverlap": {
+    "sourceHash": "f4cece1"
+  },
+  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} sor olyasmit kér, amit ez a mód soha nem csinál. Hasonlítsd össze újra, hogy elölről kezdd.} other {{countText} sor olyasmit kér, amit ez a mód soha nem csinál. Hasonlítsd össze újra, hogy elölről kezdd.}}",
+  "@sync.guard.actionOutsideMode": {
+    "sourceHash": "a2d45be"
+  },
+  "sync.warning.s3DatesAreUploadTimes": "A {side, select, left {bal} other {jobb}} oldal dátumai a feltöltés időpontjai, így a dátum szerinti összehasonlítás félrevezető lehet. Ott biztonságosabb a csak méret szerinti összehasonlítás.",
+  "@sync.warning.s3DatesAreUploadTimes": {
+    "sourceHash": "1126cc8"
+  },
+  "sync.warning.unreadableFolders": "{count, plural, one {{countText} mappát nem sikerült beolvasni, ezért a benne lévő fájlok változatlanok maradnak.} other {{countText} mappát nem sikerült beolvasni, ezért a bennük lévő fájlok változatlanok maradnak.}}",
+  "@sync.warning.unreadableFolders": {
+    "sourceHash": "346fc2f"
+  },
+  "sync.deviation.removes": "{count, plural, one {A módosításaid miatt {countText} elem törlődik, pedig ez a mód magától soha nem töröl: {mode}.} other {A módosításaid miatt {countText} elem törlődik, pedig ez a mód magától soha nem töröl: {mode}.}}",
+  "@sync.deviation.removes": {
+    "sourceHash": "a2bf6b8"
+  },
+  "sync.deviation.copiesToLeft": "{count, plural, one {A módosításaid miatt {countText} elem balra másolódik, így a bal oldal is megváltozik.} other {A módosításaid miatt {countText} elem balra másolódik, így a bal oldal is megváltozik.}}",
+  "@sync.deviation.copiesToLeft": {
+    "sourceHash": "de3fafb"
+  },
+  "sync.deviation.unmirrored": "{count, plural, one {{countText} elemen végzett módosításod miatt a jobb oldal nem lesz a bal pontos másolata.} other {{countText} elemen végzett módosításaid miatt a jobb oldal nem lesz a bal pontos másolata.}}",
+  "@sync.deviation.unmirrored": {
+    "sourceHash": "f61fe6f"
+  },
+  "sync.started.leftOut": "{count, plural, one {{countText} fájl megváltozott az összehasonlítás óta, ezért kimarad a szinkronizálásból.} other {{countText} fájl megváltozott az összehasonlítás óta, ezért ezek kimaradnak a szinkronizálásból.}}",
+  "@sync.started.leftOut": {
+    "sourceHash": "1901787"
+  },
+  "sync.started.heldBack": "{count, plural, one {{countText} fájl nem kerülhet a helyére, mert egy általad megtartott mappa útban van, ezért kimarad.} other {{countText} fájl nem kerülhet a helyére, mert egy általad megtartott mappa útban van, ezért ezek kimaradnak.}}",
+  "@sync.started.heldBack": {
+    "sourceHash": "02303ae"
+  },
+  "sync.noFolderInPane": "A {side, select, left {bal} other {jobb}} panel nem mappát mutat, így nincs mit szinkronizálni.",
+  "@sync.noFolderInPane": {
+    "sourceHash": "70faa0f"
+  },
+  "sync.view.noFile": "A {side, select, left {bal} other {jobb}} oldalon nincs megtekinthető fájl.",
+  "@sync.view.noFile": {
+    "sourceHash": "b2ecd28"
+  },
+  "sync.compareByContent.needsTwoFiles": "Az „Összehasonlítás tartalom alapján” funkcióhoz a sor mindkét oldalán kell egy fájl.",
+  "@sync.compareByContent.needsTwoFiles": {
+    "sourceHash": "43121bc"
+  },
+  "sync.announce.actionSet": "{count, plural, one {Sor beállítva: {action}} other {{countText} sor beállítva: {action}}}",
+  "@sync.announce.actionSet": {
+    "sourceHash": "fac7e4b"
+  },
+  "sync.presets.title": "Előbeállítások",
+  "@sync.presets.title": {
+    "sourceHash": "954f93f"
+  },
+  "sync.presets.edited": "{preset} (szerkesztve)",
+  "@sync.presets.edited": {
+    "sourceHash": "6247d29"
+  },
+  "sync.presets.tooltip": "Előbeállítások betöltése, mentése és kezelése",
+  "@sync.presets.tooltip": {
+    "sourceHash": "e63a28f"
+  },
+  "sync.presets.saved": "Az előbeállításaid",
+  "@sync.presets.saved": {
+    "sourceHash": "e83f142"
+  },
+  "sync.presets.saveAs": "Mentés előbeállításként…",
+  "@sync.presets.saveAs": {
+    "sourceHash": "da93e96"
+  },
+  "sync.presets.rename": "Átnevezés…",
+  "@sync.presets.rename": {
+    "sourceHash": "6fa62b3"
+  },
+  "sync.presets.update": "Frissítés az aktuális beállításokkal",
+  "@sync.presets.update": {
+    "sourceHash": "7440a35"
+  },
+  "sync.presets.moveUp": "Előrébb helyezés",
+  "@sync.presets.moveUp": {
+    "sourceHash": "c66feb5"
+  },
+  "sync.presets.moveDown": "Hátrébb helyezés",
+  "@sync.presets.moveDown": {
+    "sourceHash": "40bb50d"
+  },
+  "sync.presets.delete": "Törlés",
+  "@sync.presets.delete": {
+    "sourceHash": "e2d0a54"
+  },
+  "sync.presets.name": "Előbeállítás neve",
+  "@sync.presets.name": {
+    "sourceHash": "e534a66"
+  },
+  "sync.presets.saveTitle": "Előbeállítás mentése",
+  "@sync.presets.saveTitle": {
+    "sourceHash": "362a137"
+  },
+  "sync.presets.renameTitle": "Előbeállítás átnevezése",
+  "@sync.presets.renameTitle": {
+    "sourceHash": "0e7392e"
+  },
+  "sync.presets.save": "Mentés",
+  "@sync.presets.save": {
+    "sourceHash": "1509f56"
+  },
+  "sync.presets.renameConfirm": "Átnevezés",
+  "@sync.presets.renameConfirm": {
+    "sourceHash": "3064d79"
+  },
+  "sync.presets.replace": "Csere",
+  "@sync.presets.replace": {
+    "sourceHash": "95e1543"
+  },
+  "sync.presets.clash": "Már van ilyen nevű előbeállítás: „{preset}”. Lecseréled?",
+  "@sync.presets.clash": {
+    "sourceHash": "7b084a2"
+  },
+  "sync.presets.listFull": "Már {max, plural, one {# előbeállításod} other {# előbeállításod}} van, ennél többet a Cmdr nem tárol. A mentéshez törölj egyet.",
+  "@sync.presets.listFull": {
+    "sourceHash": "83e7c8c"
+  }
+}

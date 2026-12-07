@@ -24,12 +24,14 @@ import { appCommands } from './sources/app'
 import { mainWindowCommands } from './sources/main-window'
 import { fileListCommands } from './sources/file-list'
 import { multiRenameCommands } from './sources/multi-rename'
+import { synchronizeFoldersCommands } from './sources/synchronize-folders'
 import { operationLogCommands } from './sources/operation-log'
 import { browsersCommands } from './sources/browsers'
 import { mcpCommands } from './sources/mcp'
 import { aboutWindowCommands } from './sources/about-window'
 import { queueWindowCommands } from './sources/queue-window'
 import { viewerWindowCommands } from './sources/viewer-window'
+import { compareWindowCommands } from './sources/compare-window'
 import { commandPaletteCommands } from './sources/command-palette'
 import { searchDialogCommands } from './sources/search-dialog'
 
@@ -131,6 +133,34 @@ export const FIXED_KEY_COMMAND_IDS = [
   'multiRename.moveRowUp',
   'multiRename.moveRowDown',
   'multiRename.rename',
+  'synchronizeFolders.copyToRight',
+  'synchronizeFolders.copyToLeft',
+  'synchronizeFolders.delete',
+  'synchronizeFolders.skip',
+  'synchronizeFolders.resetAction',
+  'synchronizeFolders.reverse',
+  'synchronizeFolders.cycleAction',
+  'synchronizeFolders.viewLeft',
+  'synchronizeFolders.viewRight',
+  'synchronizeFolders.compareByContent',
+  'synchronizeFolders.extendUp',
+  'synchronizeFolders.extendDown',
+  'synchronizeFolders.selectAll',
+  'synchronizeFolders.showLeftToRight',
+  'synchronizeFolders.showEqual',
+  'synchronizeFolders.showDiffers',
+  'synchronizeFolders.showRightToLeft',
+  'synchronizeFolders.showDuplicates',
+  'synchronizeFolders.showSingles',
+  'synchronizeFolders.refresh',
+  'synchronizeFolders.swapSides',
+  'synchronizeFolders.cycleCompareBy',
+  'synchronizeFolders.toggleSubfolders',
+  'synchronizeFolders.toggleHiddenFiles',
+  'synchronizeFolders.openPresets',
+  'synchronizeFolders.savePreset',
+  'synchronizeFolders.review',
+  'synchronizeFolders.start',
   'operationLog.goToItems',
   'operationLog.toggleItem',
   'operationLog.toggleItemAndDown',
@@ -195,12 +225,14 @@ const commandSources: CommandSource[] = [
   ...mainWindowCommands,
   ...fileListCommands,
   ...multiRenameCommands,
+  ...synchronizeFoldersCommands,
   ...operationLogCommands,
   ...browsersCommands,
   ...mcpCommands,
   ...aboutWindowCommands,
   ...queueWindowCommands,
   ...viewerWindowCommands,
+  ...compareWindowCommands,
   ...commandPaletteCommands,
   ...searchDialogCommands,
 ]

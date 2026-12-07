@@ -214,9 +214,13 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "Er staat nu iets nieuws in deze map, dus Cmdr heeft die behouden.",
+  "operationLog.skipReason.dirNotEmpty": "Er staan nog onderdelen in deze map, dus Cmdr heeft die behouden.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
+  },
+  "operationLog.skipReason.targetChanged": "Daar is iets aan gewijzigd sinds je de synchronisatie hebt beoordeeld, dus Cmdr heeft het ongemoeid gelaten.",
+  "@operationLog.skipReason.targetChanged": {
+    "sourceHash": "33b427d"
   },
   "operationLog.skipReason.alreadyGone": "Dit onderdeel was al terug zoals het was.",
   "@operationLog.skipReason.alreadyGone": {

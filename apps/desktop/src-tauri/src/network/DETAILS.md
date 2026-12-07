@@ -704,6 +704,19 @@ domain), else `<name>.local`, else `NameNotFound`, which both paths read as `Upg
 what makes the failure typed: smb2 reports a failed lookup as an uncategorized io error, which classifies only as
 `Unexpected`. A lookup that doesn't answer within 3 s is no verdict, and the name goes to smb2 as it is.
 
+Only hosts mDNS itself announced count as evidence (`bonjour_hosts`, `HostSource::Discovered`). The discovery cache also
+pins every saved server as always-fresh, so a server saved as `NUC8` "resolved" `NUC8` and `NUC8._smb._tcp.local.` to
+itself, an unresolvable name, while Bonjour had `NUC8` at `fileserver.local` (ERR-VPGWJ: Avahi in a container, whose
+service name isn't its hostname).
+
+The share list dials the same way (`share_list_sign_in::dial_address`, also the sign-in sheet's
+`list_shares_with_credentials`). `share_list_path::resolve` prefers the fresh discovered twin of a saved name, so this
+matters when no browse is live: right at launch, or any time after the browse lingered out. A saved server with no IP
+and a bare single-label hostname runs `smb_server_address::single_label_dial_address`: what fresh discovery found, else,
+when the system resolver doesn't know the name either, it holds a `DiscoveryLease` and polls up to 2 s for the browse
+to find it. A name the resolver knows (a search domain, `/etc/hosts`) costs no wait. Only the dial moves: the server's
+session names and typed account stay keyed by its saved name.
+
 ## An auth rejection says what was actually rejected
 
 A refused smb2 connect has two coordinates, and each changes what the refusal means:

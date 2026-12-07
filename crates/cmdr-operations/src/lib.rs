@@ -178,6 +178,8 @@ mod state;
 mod status_cache;
 mod summary;
 mod sync_primitives;
+mod synchronize;
+mod target_binding;
 mod target_names;
 mod transfer;
 mod transfer_sides;
@@ -238,6 +240,12 @@ pub use conflict_preflight::{SourceItemInput, VolumeScanError};
 pub use rollback::UndoReport;
 pub use scan_cache::ScanCostFacts;
 pub use source_binding::{ExpectedSources, LocalContent, RemoteContent, SourceFingerprint, SourceUnread};
+
+// Synchronizing two folders (`synchronize.rs`): the reviewed plan a run takes,
+// what each landing is expected to hold (`target_binding.rs`), and what a start
+// hands back (the run's id and its parts' ids, for an undo of the whole run).
+pub use synchronize::{SyncDeleteHow, SyncRun, SyncSide, SyncStarted, SyncStep};
+pub use target_binding::TargetExpectation;
 
 // Engine-free helpers the IPC edge asks before or beside an operation: the F8
 // routing question, where a path's trash is, the bare unjournaled trash move

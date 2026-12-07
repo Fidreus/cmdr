@@ -524,6 +524,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileSynchronizeFolders.label": "Sincronizar carpetas…",
+  "@commands.fileSynchronizeFolders.label": {
+    "sourceHash": "6afcd31"
+  },
+  "commands.fileSynchronizeFolders.description": "Compara las carpetas de los dos paneles y copia o elimina archivos para que coincidan, después de que revises cada cambio",
+  "@commands.fileSynchronizeFolders.description": {
+    "sourceHash": "a9b47e9"
+  },
   "commands.queueCursorUp.label": "Operación anterior",
   "@commands.queueCursorUp.label": {
     "sourceHash": "122b454"
@@ -736,6 +744,118 @@
   "@commands.multiRenameRename.label": {
     "sourceHash": "da881fb"
   },
+  "commands.synchronizeFoldersCopyToRight.label": "Copiar de izquierda a derecha",
+  "@commands.synchronizeFoldersCopyToRight.label": {
+    "sourceHash": "c25a6e4"
+  },
+  "commands.synchronizeFoldersCopyToLeft.label": "Copiar de derecha a izquierda",
+  "@commands.synchronizeFoldersCopyToLeft.label": {
+    "sourceHash": "2d28ad3"
+  },
+  "commands.synchronizeFoldersDelete.label": "Eliminar el archivo",
+  "@commands.synchronizeFoldersDelete.label": {
+    "sourceHash": "46dabc3"
+  },
+  "commands.synchronizeFoldersSkip.label": "Omitir o recuperar la acción prevista",
+  "@commands.synchronizeFoldersSkip.label": {
+    "sourceHash": "0e0567a"
+  },
+  "commands.synchronizeFoldersResetAction.label": "Volver a la acción prevista",
+  "@commands.synchronizeFoldersResetAction.label": {
+    "sourceHash": "b3c8674"
+  },
+  "commands.synchronizeFoldersReverse.label": "Invertir la dirección",
+  "@commands.synchronizeFoldersReverse.label": {
+    "sourceHash": "daf7b3e"
+  },
+  "commands.synchronizeFoldersCycleAction.label": "Cambiar la acción",
+  "@commands.synchronizeFoldersCycleAction.label": {
+    "sourceHash": "f479068"
+  },
+  "commands.synchronizeFoldersViewLeft.label": "Ver el archivo izquierdo",
+  "@commands.synchronizeFoldersViewLeft.label": {
+    "sourceHash": "870196b"
+  },
+  "commands.synchronizeFoldersViewRight.label": "Ver el archivo derecho",
+  "@commands.synchronizeFoldersViewRight.label": {
+    "sourceHash": "453b660"
+  },
+  "commands.synchronizeFoldersCompareByContent.label": "Comparar por contenido…",
+  "@commands.synchronizeFoldersCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.synchronizeFoldersExtendUp.label": "Seleccionar hacia arriba",
+  "@commands.synchronizeFoldersExtendUp.label": {
+    "sourceHash": "8df9dcf"
+  },
+  "commands.synchronizeFoldersExtendDown.label": "Seleccionar hacia abajo",
+  "@commands.synchronizeFoldersExtendDown.label": {
+    "sourceHash": "e5cd9c4"
+  },
+  "commands.synchronizeFoldersSelectAll.label": "Seleccionar todas las filas",
+  "@commands.synchronizeFoldersSelectAll.label": {
+    "sourceHash": "9cf6c2b"
+  },
+  "commands.synchronizeFoldersShowLeftToRight.label": "Mostrar archivos más recientes a la izquierda",
+  "@commands.synchronizeFoldersShowLeftToRight.label": {
+    "sourceHash": "de13c40"
+  },
+  "commands.synchronizeFoldersShowEqual.label": "Mostrar archivos iguales",
+  "@commands.synchronizeFoldersShowEqual.label": {
+    "sourceHash": "41fb5a5"
+  },
+  "commands.synchronizeFoldersShowDiffers.label": "Mostrar archivos que difieren",
+  "@commands.synchronizeFoldersShowDiffers.label": {
+    "sourceHash": "99f0ecf"
+  },
+  "commands.synchronizeFoldersShowRightToLeft.label": "Mostrar archivos más recientes a la derecha",
+  "@commands.synchronizeFoldersShowRightToLeft.label": {
+    "sourceHash": "7e7c78c"
+  },
+  "commands.synchronizeFoldersShowDuplicates.label": "Mostrar archivos en ambos lados",
+  "@commands.synchronizeFoldersShowDuplicates.label": {
+    "sourceHash": "673d143"
+  },
+  "commands.synchronizeFoldersShowSingles.label": "Mostrar archivos en un solo lado",
+  "@commands.synchronizeFoldersShowSingles.label": {
+    "sourceHash": "2ce86aa"
+  },
+  "commands.synchronizeFoldersRefresh.label": "Actualizar la comparación",
+  "@commands.synchronizeFoldersRefresh.label": {
+    "sourceHash": "3b11e2b"
+  },
+  "commands.synchronizeFoldersSwapSides.label": "Intercambiar los dos lados",
+  "@commands.synchronizeFoldersSwapSides.label": {
+    "sourceHash": "45f23b0"
+  },
+  "commands.synchronizeFoldersCycleCompareBy.label": "Cambiar lo que hace iguales a dos archivos",
+  "@commands.synchronizeFoldersCycleCompareBy.label": {
+    "sourceHash": "5db4df5"
+  },
+  "commands.synchronizeFoldersToggleSubfolders.label": "Activar o desactivar “Subcarpetas”",
+  "@commands.synchronizeFoldersToggleSubfolders.label": {
+    "sourceHash": "f2129f5"
+  },
+  "commands.synchronizeFoldersToggleHiddenFiles.label": "Activar o desactivar “Archivos ocultos”",
+  "@commands.synchronizeFoldersToggleHiddenFiles.label": {
+    "sourceHash": "8ffb1ac"
+  },
+  "commands.synchronizeFoldersOpenPresets.label": "Abrir el menú de preajustes",
+  "@commands.synchronizeFoldersOpenPresets.label": {
+    "sourceHash": "ca9ede6"
+  },
+  "commands.synchronizeFoldersSavePreset.label": "Guardar los ajustes actuales como preajuste",
+  "@commands.synchronizeFoldersSavePreset.label": {
+    "sourceHash": "f8101a3"
+  },
+  "commands.synchronizeFoldersReview.label": "Revisar los cambios",
+  "@commands.synchronizeFoldersReview.label": {
+    "sourceHash": "797fac9"
+  },
+  "commands.synchronizeFoldersStart.label": "Empezar a sincronizar",
+  "@commands.synchronizeFoldersStart.label": {
+    "sourceHash": "683e3b6"
+  },
   "commands.operationLogGoToItems.label": "Ir a los elementos de la operación",
   "@commands.operationLogGoToItems.label": {
     "sourceHash": "495419e"
@@ -763,6 +883,14 @@
   "commands.fileView.label": "Ver",
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
+  },
+  "commands.fileCompareByContent.label": "Comparar por contenido…",
+  "@commands.fileCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.fileCompareByContent.description": "Compara los dos archivos seleccionados, o el archivo bajo el cursor en cada panel, en una ventana nueva",
+  "@commands.fileCompareByContent.description": {
+    "sourceHash": "e432e57"
   },
   "commands.fileEdit.label": "Editar en el editor por omisión",
   "@commands.fileEdit.label": {
@@ -1359,5 +1487,29 @@
   "commands.handler.viewDebugLog.unavailable": "No se ha podido abrir el registro de depuración. Inténtalo de nuevo.",
   "@commands.handler.viewDebugLog.unavailable": {
     "sourceHash": "794a5b3"
+  },
+  "commands.compareNextChange.label": "Ir al siguiente cambio",
+  "@commands.compareNextChange.label": {
+    "sourceHash": "e107d1f"
+  },
+  "commands.comparePrevChange.label": "Ir al cambio anterior",
+  "@commands.comparePrevChange.label": {
+    "sourceHash": "9d2e9fd"
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "Activar o desactivar “Ignorar espacios en blanco”",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "sourceHash": "7503433"
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "Activar o desactivar “Ignorar finales de línea”",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "sourceHash": "cc5820c"
+  },
+  "commands.compareToggleShowAll.label": "Activar o desactivar “Mostrar todas las líneas”",
+  "@commands.compareToggleShowAll.label": {
+    "sourceHash": "4808532"
+  },
+  "commands.compareToggleAlignChanges.label": "Activar o desactivar “Alinear cambios”",
+  "@commands.compareToggleAlignChanges.label": {
+    "sourceHash": "81e556e"
   }
 }

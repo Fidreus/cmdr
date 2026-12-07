@@ -1,0 +1,668 @@
+{
+  "sync.title": "Ordner synchronisieren",
+  "@sync.title": {
+    "sourceHash": "1ff942e"
+  },
+  "sync.leftFolder": "Links:",
+  "@sync.leftFolder": {
+    "sourceHash": "73f9935"
+  },
+  "sync.rightFolder": "Rechts:",
+  "@sync.rightFolder": {
+    "sourceHash": "28dcc06"
+  },
+  "sync.swapSides": "Seiten tauschen",
+  "@sync.swapSides": {
+    "sourceHash": "f2059d5"
+  },
+  "sync.swapSides.tooltip": "Tauscht die beiden Ordner, sodass der linke nach rechts und der rechte nach links kommt, und vergleicht dann erneut.",
+  "@sync.swapSides.tooltip": {
+    "sourceHash": "dc51738"
+  },
+  "sync.mode.label": "Modus",
+  "@sync.mode.label": {
+    "sourceHash": "5e23ec6"
+  },
+  "sync.mode.compareOnly": "Nur vergleichen",
+  "@sync.mode.compareOnly": {
+    "sourceHash": "4216074"
+  },
+  "sync.mode.bothWays": "In beide Richtungen",
+  "@sync.mode.bothWays": {
+    "sourceHash": "843f1d3"
+  },
+  "sync.mode.updateRight": "Aktualisieren →",
+  "@sync.mode.updateRight": {
+    "sourceHash": "3388794"
+  },
+  "sync.mode.mirrorRight": "Spiegeln →",
+  "@sync.mode.mirrorRight": {
+    "sourceHash": "69024e1"
+  },
+  "sync.mode.compareOnly.tooltip": "Zeigt die Unterschiede und ändert nichts.",
+  "@sync.mode.compareOnly.tooltip": {
+    "sourceHash": "cf86fef"
+  },
+  "sync.mode.bothWays.tooltip": "Kopiert neuere und fehlende Dateien in beide Richtungen. Löscht nie.",
+  "@sync.mode.bothWays.tooltip": {
+    "sourceHash": "195c6e6"
+  },
+  "sync.mode.updateRight.tooltip": "Kopiert neuere und fehlende Dateien von links nach rechts. Löscht nie und ändert links nie etwas.",
+  "@sync.mode.updateRight.tooltip": {
+    "sourceHash": "3c83c1e"
+  },
+  "sync.mode.mirrorRight.tooltip": "Macht den rechten Ordner zu einer exakten Kopie des linken und löscht, was links fehlt.",
+  "@sync.mode.mirrorRight.tooltip": {
+    "sourceHash": "02f320d"
+  },
+  "sync.compareBy.label": "Vergleichen nach",
+  "@sync.compareBy.label": {
+    "sourceHash": "f551d7e"
+  },
+  "sync.compareBy.dateAndSize": "Datum+Größe vergleichen",
+  "@sync.compareBy.dateAndSize": {
+    "sourceHash": "57aa635"
+  },
+  "sync.compareBy.sizeOnly": "Größe vergleichen",
+  "@sync.compareBy.sizeOnly": {
+    "sourceHash": "b8f1b93"
+  },
+  "sync.compareBy.content": "Inhalt vergleichen",
+  "@sync.compareBy.content": {
+    "sourceHash": "9250f16"
+  },
+  "sync.compareBy.tooltip": "Wann zwei Dateien mit demselben Namen als gleich gelten. Datum und Größe geht schnell; beim Inhalt liest Cmdr beide Dateien Byte für Byte, was länger dauert.",
+  "@sync.compareBy.tooltip": {
+    "sourceHash": "911cd85"
+  },
+  "sync.subfolders": "Unterordner",
+  "@sync.subfolders": {
+    "sourceHash": "0e4012d"
+  },
+  "sync.subfolders.tooltip": "Vergleicht auch die Ordner in den beiden Ordnern, bis ganz nach unten. Ausgeschaltet werden nur die Dateien direkt darin verglichen.",
+  "@sync.subfolders.tooltip": {
+    "sourceHash": "234fe03"
+  },
+  "sync.hiddenFiles": "Verborgene Dateien",
+  "@sync.hiddenFiles": {
+    "sourceHash": "866ad54"
+  },
+  "sync.hiddenFiles.tooltip": "Vergleicht auch verborgene Dateien und Ordner. Ausgeschaltet lassen die Liste und die Synchronisierung sie unverändert.",
+  "@sync.hiddenFiles.tooltip": {
+    "sourceHash": "ca2e2a3"
+  },
+  "sync.filter.label": "Filtern",
+  "@sync.filter.label": {
+    "sourceHash": "638e249"
+  },
+  "sync.filter.tooltip": "Welche Namen verglichen werden. Trenne Muster durch Kommas und setze ! vor ein Muster, um diese Namen auszuschließen. * steht für beliebig viele Zeichen, ? für genau ein Zeichen. Beispiel: *.jpg, *.png, !*.tmp",
+  "@sync.filter.tooltip": {
+    "sourceHash": "b016d66"
+  },
+  "sync.ignoreHourShift": "Abweichungen um 1 Stunde ignorieren",
+  "@sync.ignoreHourShift": {
+    "sourceHash": "4f8ace1"
+  },
+  "sync.ignoreHourShift.tooltip": "Für Laufwerke, die die lokale Zeit speichern (etwa FAT-Speicherkarten), bei denen eine Zeitumstellung jede Datei um eine Stunde verschiebt.",
+  "@sync.ignoreHourShift.tooltip": {
+    "sourceHash": "346a649"
+  },
+  "sync.timeOffset": "Zeitversatz rechts",
+  "@sync.timeOffset": {
+    "sourceHash": "2a30b08"
+  },
+  "sync.timeOffset.unit": "Std.",
+  "@sync.timeOffset.unit": {
+    "sourceHash": "aaa9402"
+  },
+  "sync.refresh": "Aktualisieren",
+  "@sync.refresh": {
+    "sourceHash": "0e91610"
+  },
+  "sync.refresh.tooltip": "Liest beide Ordner erneut und vergleicht sie neu, um seither vorgenommene Änderungen zu erfassen.",
+  "@sync.refresh.tooltip": {
+    "sourceHash": "6d34d45"
+  },
+  "sync.stop": "Stopp",
+  "@sync.stop": {
+    "sourceHash": "cae7d57"
+  },
+  "sync.walk.side": "{count, plural, one {{countText} Objekt} other {{countText} Objekte}}",
+  "@sync.walk.side": {
+    "sourceHash": "5fbad7e"
+  },
+  "sync.walk.progress": "Beide Ordner werden gelesen: {leftCount} links, {rightCount} rechts",
+  "@sync.walk.progress": {
+    "sourceHash": "f0addee"
+  },
+  "sync.content.progress": "Inhalte werden verglichen: {settledText} von {totalText} Paaren",
+  "@sync.content.progress": {
+    "sourceHash": "7bb1626"
+  },
+  "sync.content.compare": "{count, plural, one {{countText} Datei nach Inhalt vergleichen} other {{countText} Dateien nach Inhalt vergleichen}}",
+  "@sync.content.compare": {
+    "sourceHash": "5df7092"
+  },
+  "sync.empty.match": "Beide Ordner stimmen überein. Es gibt nichts zu synchronisieren.",
+  "@sync.empty.match": {
+    "sourceHash": "1a96280"
+  },
+  "sync.empty.filtered": "Die Tasten bei „Anzeigen“ blenden alle Zeilen aus.",
+  "@sync.empty.filtered": {
+    "sourceHash": "2676ea7"
+  },
+  "sync.empty.bothEmpty": "Beide Ordner sind leer.",
+  "@sync.empty.bothEmpty": {
+    "sourceHash": "3c4ad06"
+  },
+  "sync.show.label": "Anzeigen",
+  "@sync.show.label": {
+    "sourceHash": "0df6f1c"
+  },
+  "sync.show.leftToRight": "Links neuer oder nur links",
+  "@sync.show.leftToRight": {
+    "sourceHash": "47b6d21"
+  },
+  "sync.show.equal": "Auf beiden Seiten gleich",
+  "@sync.show.equal": {
+    "sourceHash": "b85aa11"
+  },
+  "sync.show.differs": "Verschieden, keine Seite neuer",
+  "@sync.show.differs": {
+    "sourceHash": "db46ae6"
+  },
+  "sync.show.rightToLeft": "Rechts neuer oder nur rechts",
+  "@sync.show.rightToLeft": {
+    "sourceHash": "a869c72"
+  },
+  "sync.show.leftToRight.tooltip": "Blendet die Dateien ein oder aus, die links neuer sind oder nur links liegen.",
+  "@sync.show.leftToRight.tooltip": {
+    "sourceHash": "2fa4e4c"
+  },
+  "sync.show.equal.tooltip": "Blendet die Dateien ein oder aus, die auf beiden Seiten gleich sind.",
+  "@sync.show.equal.tooltip": {
+    "sourceHash": "785cfdd"
+  },
+  "sync.show.differs.tooltip": "Blendet die Dateien ein oder aus, die sich unterscheiden, ohne dass eine Seite neuer ist, und die, die sich nicht vergleichen ließen.",
+  "@sync.show.differs.tooltip": {
+    "sourceHash": "64e326a"
+  },
+  "sync.show.rightToLeft.tooltip": "Blendet die Dateien ein oder aus, die rechts neuer sind oder nur rechts liegen.",
+  "@sync.show.rightToLeft.tooltip": {
+    "sourceHash": "454d2d8"
+  },
+  "sync.show.duplicates": "Auf beiden Seiten",
+  "@sync.show.duplicates": {
+    "sourceHash": "4f6a5ad"
+  },
+  "sync.show.singles": "Auf einer Seite",
+  "@sync.show.singles": {
+    "sourceHash": "b65c16f"
+  },
+  "sync.show.count": "({countText})",
+  "@sync.show.count": {
+    "sourceHash": "9ba48ef",
+    "sameAsSourceJustification": "Placeholder-only: a formatted count in parentheses, which German marks as an aside the same way."
+  },
+  "sync.show.duplicates.tooltip": "Blendet die Dateien ein oder aus, die in beiden Ordnern liegen, ob sie übereinstimmen oder nicht. Schalte die Taste aus, um nur zu sehen, was einem Ordner fehlt.",
+  "@sync.show.duplicates.tooltip": {
+    "sourceHash": "59d7cd9"
+  },
+  "sync.show.singles.tooltip": "Blendet die Dateien ein oder aus, die nur in einem der beiden Ordner liegen. Schalte die Taste aus, um nur die Dateien zu vergleichen, die beide Ordner haben.",
+  "@sync.show.singles.tooltip": {
+    "sourceHash": "b65a703"
+  },
+  "sync.column.name": "Name",
+  "@sync.column.name": {
+    "sourceHash": "dcd1d52",
+    "sameAsSourceJustification": "German column header is „Name“, identical to English; matches queryUi.results.col.name and operationLog.tree.columnName in the de catalog."
+  },
+  "sync.column.size": "Größe",
+  "@sync.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "sync.column.modified": "Geändert",
+  "@sync.column.modified": {
+    "sourceHash": "e8ce5dc"
+  },
+  "sync.column.side": "{side, select, left {Links: {column}} other {Rechts: {column}}}",
+  "@sync.column.side": {
+    "sourceHash": "dc51abe"
+  },
+  "sync.column.action": "Aktion",
+  "@sync.column.action": {
+    "sourceHash": "64cff13"
+  },
+  "sync.list.label": "Dateien in beiden Ordnern",
+  "@sync.list.label": {
+    "sourceHash": "67b70d0"
+  },
+  "sync.action.nothing": "Nichts zu tun",
+  "@sync.action.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.action.copyToRight": "Nach rechts kopieren",
+  "@sync.action.copyToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.action.copyToLeft": "Nach links kopieren",
+  "@sync.action.copyToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.action.deleteLeft": "Links löschen",
+  "@sync.action.deleteLeft": {
+    "sourceHash": "a20cfc6"
+  },
+  "sync.action.deleteRight": "Rechts löschen",
+  "@sync.action.deleteRight": {
+    "sourceHash": "305015c"
+  },
+  "sync.action.skip": "Überspringen",
+  "@sync.action.skip": {
+    "sourceHash": "28d0359"
+  },
+  "sync.action.undecided": "Nicht entschieden",
+  "@sync.action.undecided": {
+    "sourceHash": "4fb8e6b"
+  },
+  "sync.verdict.leftOnly": "Nur links",
+  "@sync.verdict.leftOnly": {
+    "sourceHash": "a31c61c"
+  },
+  "sync.verdict.rightOnly": "Nur rechts",
+  "@sync.verdict.rightOnly": {
+    "sourceHash": "a1c7e1f"
+  },
+  "sync.verdict.equal": "Gleich",
+  "@sync.verdict.equal": {
+    "sourceHash": "411a502"
+  },
+  "sync.verdict.leftNewer": "Links neuer",
+  "@sync.verdict.leftNewer": {
+    "sourceHash": "7d13a54"
+  },
+  "sync.verdict.rightNewer": "Rechts neuer",
+  "@sync.verdict.rightNewer": {
+    "sourceHash": "eea50f2"
+  },
+  "sync.verdict.differs": "Verschieden",
+  "@sync.verdict.differs": {
+    "sourceHash": "e9cdbd4"
+  },
+  "sync.verdict.typeConflict": "Auf einer Seite eine Datei, auf der anderen ein Ordner",
+  "@sync.verdict.typeConflict": {
+    "sourceHash": "9d5669e"
+  },
+  "sync.verdict.unknown": "Ließ sich nicht vergleichen",
+  "@sync.verdict.unknown": {
+    "sourceHash": "e7809e6"
+  },
+  "sync.verdict.contentPending": "Inhalt noch nicht verglichen",
+  "@sync.verdict.contentPending": {
+    "sourceHash": "6546835"
+  },
+  "sync.row.changed": "Von dir geändert",
+  "@sync.row.changed": {
+    "sourceHash": "cb33d35"
+  },
+  "sync.row.selected": "Ausgewählt",
+  "@sync.row.selected": {
+    "sourceHash": "57fd7a0"
+  },
+  "sync.row.holdsUnlisted": "Dieser Ordner enthält Objekte, die die Liste nicht zeigt, deshalb behält eine Synchronisierung ihn",
+  "@sync.row.holdsUnlisted": {
+    "sourceHash": "8fac453"
+  },
+  "sync.refusal.compareOnly": "„Nur vergleichen“ ändert nichts. Wähle einen anderen Modus, um zu kopieren oder zu löschen.",
+  "@sync.refusal.compareOnly": {
+    "sourceHash": "ed9ef4e"
+  },
+  "sync.refusal.noEntry": "{side, select, left {Links} other {Rechts}} gibt es nichts, worauf die Aktion wirken kann.",
+  "@sync.refusal.noEntry": {
+    "sourceHash": "8859a7a"
+  },
+  "sync.refusal.unknownEntry": "Diese Zeile ließ sich nicht vergleichen, deshalb lässt sie sich nicht löschen.",
+  "@sync.refusal.unknownEntry": {
+    "sourceHash": "16369b6"
+  },
+  "sync.refusal.notAChoice": "Wähle eine Richtung, Überspringen oder Löschen.",
+  "@sync.refusal.notAChoice": {
+    "sourceHash": "2c0f885"
+  },
+  "sync.row.changeAction": "Aktion ändern, jetzt: {action}",
+  "@sync.row.changeAction": {
+    "sourceHash": "afb2489"
+  },
+  "sync.row.clickToChange": "Zum Ändern klicken",
+  "@sync.row.clickToChange": {
+    "sourceHash": "6301439"
+  },
+  "sync.row.clickToChoose": "Klicken, um eine Richtung auszuwählen",
+  "@sync.row.clickToChoose": {
+    "sourceHash": "c83e078"
+  },
+  "sync.undecided.noClearWinner": "Die Dateien unterscheiden sich, und keine ist eindeutig die, die bleiben soll",
+  "@sync.undecided.noClearWinner": {
+    "sourceHash": "6920819"
+  },
+  "sync.undecided.rightIsNewer": "Die rechte Datei ist neuer, Kopieren würde sie also durch eine ältere ersetzen",
+  "@sync.undecided.rightIsNewer": {
+    "sourceHash": "792322d"
+  },
+  "sync.undecided.notComparedYet": "Die Inhalte wurden noch nicht verglichen",
+  "@sync.undecided.notComparedYet": {
+    "sourceHash": "3da3e93"
+  },
+  "sync.undecided.detailsMissing": "Ein Datum oder eine Größe fehlt, deshalb kann Cmdr nicht erkennen, welche Datei neuer ist",
+  "@sync.undecided.detailsMissing": {
+    "sourceHash": "8ee456e"
+  },
+  "sync.undecided.kindsDiffer": "Auf einer Seite liegt eine Datei, auf der anderen ein Ordner, deshalb kann Cmdr nicht erkennen, was bleiben soll",
+  "@sync.undecided.kindsDiffer": {
+    "sourceHash": "a9d7f86"
+  },
+  "sync.undecided.insideKindsDiffer": "Der Ordner darüber ist auf der anderen Seite eine Datei, entscheide also zuerst über diese Zeile",
+  "@sync.undecided.insideKindsDiffer": {
+    "sourceHash": "1c0beab"
+  },
+  "sync.undecided.folderNotRead": "Ein Ordner hier ließ sich nicht lesen, deshalb sieht Cmdr nicht, was darin liegt",
+  "@sync.undecided.folderNotRead": {
+    "sourceHash": "465c622"
+  },
+  "sync.undecided.contentUnreadable": "Eine der Dateien ließ sich zum Vergleichen nicht lesen",
+  "@sync.undecided.contentUnreadable": {
+    "sourceHash": "ac25292"
+  },
+  "sync.problem.volumeNotFound": "Das Laufwerk des {side, select, left {linken} other {rechten}} Ordners ist nicht mehr verbunden.",
+  "@sync.problem.volumeNotFound": {
+    "sourceHash": "f86ad44"
+  },
+  "sync.problem.rootUnreadable": "Cmdr kann den {side, select, left {linken} other {rechten}} Ordner nicht lesen. Prüfe, ob es ihn noch gibt und ob du Zugriff darauf hast.",
+  "@sync.problem.rootUnreadable": {
+    "sourceHash": "c84c089"
+  },
+  "sync.problem.invalidPath": "Der {side, select, left {linke} other {rechte}} Ordner ist keiner, den Cmdr lesen kann.",
+  "@sync.problem.invalidPath": {
+    "sourceHash": "3c28a24"
+  },
+  "sync.problem.tooLarge": "Der {side, select, left {linke} other {rechte}} Ordner enthält mehr, als ein Vergleich verkraftet. Wähle einen kleineren Ordner.",
+  "@sync.problem.tooLarge": {
+    "sourceHash": "4a0ada9"
+  },
+  "sync.problem.ended": "Dieser Vergleich ist beendet. Vergleiche erneut, um neu anzufangen.",
+  "@sync.problem.ended": {
+    "sourceHash": "83b5cc7"
+  },
+  "sync.problem.busy": "Der Vergleich läuft noch. Warte einen Moment oder klicke zuerst auf „Stopp“.",
+  "@sync.problem.busy": {
+    "sourceHash": "7ec27e4"
+  },
+  "sync.problem.cancelled": "Gestoppt. Vergleiche erneut, um den Vergleich abzuschließen.",
+  "@sync.problem.cancelled": {
+    "sourceHash": "1bfec35"
+  },
+  "sync.problem.setAsideFolder": "In diesem Ordner bewahrt Cmdr beiseitegelegte Dateien auf, deshalb rührt eine Synchronisierung ihn nie an.",
+  "@sync.problem.setAsideFolder": {
+    "sourceHash": "0e2f315"
+  },
+  "sync.problem.nothingToDo": "Nichts zu synchronisieren: Jede Zeile ist gleich oder übersprungen.",
+  "@sync.problem.nothingToDo": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.problem.couldntStart": "Die Synchronisierung ließ sich nicht starten. Versuche es gleich noch einmal.",
+  "@sync.problem.couldntStart": {
+    "sourceHash": "43d905b"
+  },
+  "sync.problem.internal": "Beim Vergleichen ist etwas schiefgelaufen. Vergleiche noch einmal.",
+  "@sync.problem.internal": {
+    "sourceHash": "2de0bc9"
+  },
+  "sync.problem.staleRows": "Die Liste hat sich geändert, während das angewendet wurde, deshalb hat Cmdr dort gestoppt. Prüfe die Zeilen und versuche es erneut.",
+  "@sync.problem.staleRows": {
+    "sourceHash": "5f71950"
+  },
+  "sync.problem.rootsOverlap": "Ein Ordner liegt im anderen, deshalb gibt es nichts zu vergleichen. Wähle zwei getrennte Ordner.",
+  "@sync.problem.rootsOverlap": {
+    "sourceHash": "1bb172a"
+  },
+  "sync.problem.reviewChanged": "Seit du diese Prüfung geöffnet hast, hat sich etwas geändert. So sieht es jetzt aus; prüfe es und starte dann erneut.",
+  "@sync.problem.reviewChanged": {
+    "sourceHash": "acaa231"
+  },
+  "sync.summary.copies": "{count, plural, one {{countText} zu kopieren} other {{countText} zu kopieren}}",
+  "@sync.summary.copies": {
+    "sourceHash": "2e72c6d"
+  },
+  "sync.summary.deletes": "{count, plural, one {{countText} zu löschen} other {{countText} zu löschen}}",
+  "@sync.summary.deletes": {
+    "sourceHash": "e2ae18f"
+  },
+  "sync.summary.undecided": "{count, plural, one {{countText} nicht entschieden} other {{countText} nicht entschieden}}",
+  "@sync.summary.undecided": {
+    "sourceHash": "04e11f3"
+  },
+  "sync.summary.nothing": "Nichts zu tun",
+  "@sync.summary.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.cancel": "Abbrechen",
+  "@sync.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "sync.review": "Synchronisieren …",
+  "@sync.review": {
+    "sourceHash": "39a4e73"
+  },
+  "sync.review.compareOnlyTip": "„Nur vergleichen“ ändert nichts. Wähle zum Synchronisieren einen Modus, der kopiert.",
+  "@sync.review.compareOnlyTip": {
+    "sourceHash": "3409f98"
+  },
+  "sync.back": "Zurück",
+  "@sync.back": {
+    "sourceHash": "76900f1"
+  },
+  "sync.start": "Starten",
+  "@sync.start": {
+    "sourceHash": "e4bb9f1"
+  },
+  "sync.start.blockedTip": "Kläre zuerst, was oben aufgeführt ist.",
+  "@sync.start.blockedTip": {
+    "sourceHash": "448f4fb"
+  },
+  "sync.review.intro": "Nichts ändert sich, bis du auf „Starten“ klickst.",
+  "@sync.review.intro": {
+    "sourceHash": "625e4e7"
+  },
+  "sync.review.olderOverwritesNewer": "Ältere Dateien ersetzen neuere",
+  "@sync.review.olderOverwritesNewer": {
+    "sourceHash": "cd5bf76"
+  },
+  "sync.review.overwrites": "Dateien auf der anderen Seite ersetzen",
+  "@sync.review.overwrites": {
+    "sourceHash": "3c03587"
+  },
+  "sync.review.copiesToRight": "Nach rechts kopieren",
+  "@sync.review.copiesToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.review.copiesToLeft": "Nach links kopieren",
+  "@sync.review.copiesToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.review.trash": "{platform, select, windows {{side, select, left {Links} other {Rechts}} in den Papierkorb bewegen} other {{side, select, left {Links} other {Rechts}} in den Papierkorb bewegen}}",
+  "@sync.review.trash": {
+    "sourceHash": "a8e7a44"
+  },
+  "sync.review.setAside": "{side, select, left {Links} other {Rechts}} beiseitelegen",
+  "@sync.review.setAside": {
+    "sourceHash": "c267357"
+  },
+  "sync.review.setAsideNote": "Die Objekte kommen dort in einen Ordner „.cmdr-sync“, damit du sie noch zurückholen kannst.",
+  "@sync.review.setAsideNote": {
+    "sourceHash": "3af3081"
+  },
+  "sync.review.permanent": "{side, select, left {Links} other {Rechts}} endgültig löschen",
+  "@sync.review.permanent": {
+    "sourceHash": "266404d"
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} Objekt wird gelöscht. Dieser Ordner hat keinen Papierkorb, deshalb lässt es sich nicht zurückholen.} other {{countText} Objekte werden gelöscht. Dieser Ordner hat keinen Papierkorb, deshalb lassen sie sich nicht zurückholen.}}} other {{count, plural, one {{countText} Objekt wird gelöscht. Dieser Ordner hat keinen Papierkorb, deshalb lässt es sich nicht zurückholen.} other {{countText} Objekte werden gelöscht. Dieser Ordner hat keinen Papierkorb, deshalb lassen sie sich nicht zurückholen.}}}}",
+  "@sync.review.permanentNote": {
+    "sourceHash": "cbfebf9"
+  },
+  "sync.review.undecided": "{count, plural, one {{countText} Zeile hat keine Richtung und bleibt, wie sie ist.} other {{countText} Zeilen haben keine Richtung und bleiben, wie sie sind.}}",
+  "@sync.review.undecided": {
+    "sourceHash": "05e0364"
+  },
+  "sync.review.files": "{count, plural, one {{countText} Datei} other {{countText} Dateien}}",
+  "@sync.review.files": {
+    "sourceHash": "3c08428"
+  },
+  "sync.review.folders": "{count, plural, one {{countText} Ordner} other {{countText} Ordner}}",
+  "@sync.review.folders": {
+    "sourceHash": "3c46f04"
+  },
+  "sync.review.nothing": "Nichts zu synchronisieren: Jede Zeile ist gleich oder übersprungen.",
+  "@sync.review.nothing": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.guard.tooManyRemovals": "Das würde {side, select, left {links} other {rechts}} {removingText} von {totalText} verglichenen Objekten löschen, mehr als das Limit von {limitText} %. Ändere den Plan oder erhöhe das Limit in den Einstellungen.",
+  "@sync.guard.tooManyRemovals": {
+    "sourceHash": "ec873bd"
+  },
+  "sync.guard.emptySideWouldMirror": "Der {side, select, left {linke} other {rechte}} Ordner ist leer, deshalb würde Spiegeln alles auf der anderen Seite löschen. Prüfe, ob das richtige Laufwerk verbunden ist.",
+  "@sync.guard.emptySideWouldMirror": {
+    "sourceHash": "2021e78"
+  },
+  "sync.guard.readOnlyTarget": "In den {side, select, left {linken} other {rechten}} Ordner kann nicht geschrieben werden, aber dieser Plan ändert ihn.",
+  "@sync.guard.readOnlyTarget": {
+    "sourceHash": "eba9753"
+  },
+  "sync.guard.rootInsideRoute": "Der {side, select, left {linke} other {rechte}} Ordner liegt {route, select, archive {in einem Archiv} git {im Git-Verlauf eines Repos} other {in einem restic-Backup}}, und dorthin schreibt eine Synchronisierung nie.",
+  "@sync.guard.rootInsideRoute": {
+    "sourceHash": "26c27a0"
+  },
+  "sync.guard.rootsOverlap": "Ein Ordner liegt im anderen, deshalb würde eine Synchronisierung ihre eigenen Änderungen bearbeiten.",
+  "@sync.guard.rootsOverlap": {
+    "sourceHash": "f4cece1"
+  },
+  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} Zeile verlangt etwas, das dieser Modus nie tut. Vergleiche erneut, um neu anzufangen.} other {{countText} Zeilen verlangen etwas, das dieser Modus nie tut. Vergleiche erneut, um neu anzufangen.}}",
+  "@sync.guard.actionOutsideMode": {
+    "sourceHash": "a2d45be"
+  },
+  "sync.warning.s3DatesAreUploadTimes": "Die Datumsangaben {side, select, left {links} other {rechts}} sind Upload-Zeitpunkte, deshalb kann ein Vergleich nach Datum täuschen. Dort ist „Größe vergleichen“ sicherer.",
+  "@sync.warning.s3DatesAreUploadTimes": {
+    "sourceHash": "1126cc8"
+  },
+  "sync.warning.unreadableFolders": "{count, plural, one {{countText} Ordner ließ sich nicht lesen, deshalb bleiben seine Dateien unverändert.} other {{countText} Ordner ließen sich nicht lesen, deshalb bleiben ihre Dateien unverändert.}}",
+  "@sync.warning.unreadableFolders": {
+    "sourceHash": "346fc2f"
+  },
+  "sync.deviation.removes": "{count, plural, one {Deine Änderungen löschen {countText} Objekt, obwohl der Modus „{mode}“ von sich aus nie löscht.} other {Deine Änderungen löschen {countText} Objekte, obwohl der Modus „{mode}“ von sich aus nie löscht.}}",
+  "@sync.deviation.removes": {
+    "sourceHash": "a2bf6b8"
+  },
+  "sync.deviation.copiesToLeft": "{count, plural, one {Deine Änderungen kopieren {countText} Objekt nach links, deshalb ändert sich auch die linke Seite.} other {Deine Änderungen kopieren {countText} Objekte nach links, deshalb ändert sich auch die linke Seite.}}",
+  "@sync.deviation.copiesToLeft": {
+    "sourceHash": "de3fafb"
+  },
+  "sync.deviation.unmirrored": "{count, plural, one {Wegen deiner Änderung an {countText} Objekt wird die rechte Seite keine exakte Kopie der linken.} other {Wegen deiner Änderungen an {countText} Objekten wird die rechte Seite keine exakte Kopie der linken.}}",
+  "@sync.deviation.unmirrored": {
+    "sourceHash": "f61fe6f"
+  },
+  "sync.started.leftOut": "{count, plural, one {{countText} Datei hat sich seit dem Vergleich geändert und bleibt deshalb außen vor.} other {{countText} Dateien haben sich seit dem Vergleich geändert und bleiben deshalb außen vor.}}",
+  "@sync.started.leftOut": {
+    "sourceHash": "1901787"
+  },
+  "sync.started.heldBack": "{count, plural, one {{countText} Datei kann nicht an ihr Ziel, weil dort ein Ordner im Weg ist, den du behalten hast, und bleibt deshalb außen vor.} other {{countText} Dateien können nicht an ihr Ziel, weil dort ein Ordner im Weg ist, den du behalten hast, und bleiben deshalb außen vor.}}",
+  "@sync.started.heldBack": {
+    "sourceHash": "02303ae"
+  },
+  "sync.noFolderInPane": "Der {side, select, left {linke} other {rechte}} Bereich zeigt keinen Ordner, deshalb gibt es nichts zu synchronisieren.",
+  "@sync.noFolderInPane": {
+    "sourceHash": "70faa0f"
+  },
+  "sync.view.noFile": "{side, select, left {Links} other {Rechts}} gibt es keine Datei zum Ansehen.",
+  "@sync.view.noFile": {
+    "sourceHash": "b2ecd28"
+  },
+  "sync.compareByContent.needsTwoFiles": "„Nach Inhalt vergleichen“ braucht auf beiden Seiten der Zeile eine Datei.",
+  "@sync.compareByContent.needsTwoFiles": {
+    "sourceHash": "43121bc"
+  },
+  "sync.announce.actionSet": "{count, plural, one {Zeile gesetzt auf: {action}} other {{countText} Zeilen gesetzt auf: {action}}}",
+  "@sync.announce.actionSet": {
+    "sourceHash": "fac7e4b"
+  },
+  "sync.presets.title": "Voreinstellungen",
+  "@sync.presets.title": {
+    "sourceHash": "954f93f"
+  },
+  "sync.presets.edited": "{preset} (bearbeitet)",
+  "@sync.presets.edited": {
+    "sourceHash": "6247d29"
+  },
+  "sync.presets.tooltip": "Voreinstellungen laden, sichern und verwalten",
+  "@sync.presets.tooltip": {
+    "sourceHash": "e63a28f"
+  },
+  "sync.presets.saved": "Deine Voreinstellungen",
+  "@sync.presets.saved": {
+    "sourceHash": "e83f142"
+  },
+  "sync.presets.saveAs": "Als Voreinstellung sichern …",
+  "@sync.presets.saveAs": {
+    "sourceHash": "da93e96"
+  },
+  "sync.presets.rename": "Umbenennen …",
+  "@sync.presets.rename": {
+    "sourceHash": "6fa62b3"
+  },
+  "sync.presets.update": "Mit den aktuellen Einstellungen aktualisieren",
+  "@sync.presets.update": {
+    "sourceHash": "7440a35"
+  },
+  "sync.presets.moveUp": "Nach vorn rücken",
+  "@sync.presets.moveUp": {
+    "sourceHash": "c66feb5"
+  },
+  "sync.presets.moveDown": "Nach hinten rücken",
+  "@sync.presets.moveDown": {
+    "sourceHash": "40bb50d"
+  },
+  "sync.presets.delete": "Löschen",
+  "@sync.presets.delete": {
+    "sourceHash": "e2d0a54"
+  },
+  "sync.presets.name": "Name der Voreinstellung",
+  "@sync.presets.name": {
+    "sourceHash": "e534a66"
+  },
+  "sync.presets.saveTitle": "Voreinstellung sichern",
+  "@sync.presets.saveTitle": {
+    "sourceHash": "362a137"
+  },
+  "sync.presets.renameTitle": "Voreinstellung umbenennen",
+  "@sync.presets.renameTitle": {
+    "sourceHash": "0e7392e"
+  },
+  "sync.presets.save": "Sichern",
+  "@sync.presets.save": {
+    "sourceHash": "1509f56"
+  },
+  "sync.presets.renameConfirm": "Umbenennen",
+  "@sync.presets.renameConfirm": {
+    "sourceHash": "3064d79"
+  },
+  "sync.presets.replace": "Ersetzen",
+  "@sync.presets.replace": {
+    "sourceHash": "95e1543"
+  },
+  "sync.presets.clash": "Es gibt bereits eine Voreinstellung namens „{preset}“. Ersetzen?",
+  "@sync.presets.clash": {
+    "sourceHash": "7b084a2"
+  },
+  "sync.presets.listFull": "Du hast {max, plural, one {# Voreinstellung} other {# Voreinstellungen}}, mehr behält Cmdr nicht. Lösche eine, um diese zu sichern.",
+  "@sync.presets.listFull": {
+    "sourceHash": "83e7c8c"
+  }
+}

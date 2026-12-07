@@ -1,6 +1,18 @@
 /** The two fixed-width views over the file's original bytes. */
 export type RawViewMode = 'binary' | 'hex'
 
+/** A byte range to read: `count` bytes from `offset`. */
+export interface ByteRange {
+  offset: number
+  count: number
+}
+
+/** What a `bind:this` on a `RawByteView` can call (a `.ts` type, since the typed lint can't resolve one from a `.svelte` module). */
+export interface RawByteViewAPI {
+  /** A programmatic jump: puts the row holding `offset` on top, without calling `onOffsetChange`. */
+  scrollToOffset: (offset: number) => void
+}
+
 export const RAW_ROW_HEIGHT = 20
 export const MAX_RAW_SCROLL_HEIGHT = 8_000_000
 
@@ -25,6 +37,31 @@ export interface RawRow {
   offset: string
   hex: string
   characters: string
+  /** Per-byte cells with the compare's verdict; set only when the chunk carries a `differs` mask. */
+  cells?: RawCell[]
+}
+
+/** One byte of a row, marked when the other file holds a different byte at the same offset (or none). */
+export interface RawCell {
+  hex: string
+  character: string
+  differs: boolean
+}
+
+/**
+ * The row's bytes as per-byte cells, each flagged from `differs`, the compare's bitmask over the
+ * whole chunk (byte `i` is bit `i % 8` of `differs[i >> 3]`, least significant first), read from
+ * `first`, the row's index in the chunk. Rust decides what differs (a byte only one file has does).
+ */
+export function formatRawRowCells(bytes: readonly number[], differs: readonly number[], first: number): RawCell[] {
+  return bytes.map((byte, i) => {
+    const at = first + i
+    return {
+      hex: byte.toString(16).toUpperCase().padStart(2, '0'),
+      character: byteCharacters([byte]),
+      differs: ((differs[at >> 3] ?? 0) >> (at & 7)) % 2 === 1,
+    }
+  })
 }
 
 export function formatRawRow(
@@ -47,10 +84,18 @@ export function formatRawRow(
   }
 }
 
+/** One side's bytes from a compare, with the mask of those that differ from the other side's. */
+export interface ComparedBytes {
+  bytes: number[]
+  differs: number[]
+}
+
 /** A fetched window of original bytes, starting at a whole row. */
 export interface RawChunk {
   startRow: number
   bytes: number[]
+  /** When comparing: which of `bytes` differ from the other file's, a bitmask (`formatRawRowCells`). */
+  differs?: number[]
 }
 
 /** The rows `chunk` covers, each labeled with its own byte offset. */
@@ -67,7 +112,10 @@ export function rawChunkRows({
   const rows: RawRow[] = []
   for (let start = 0; start < chunk.bytes.length; start += perRow) {
     const offset = (chunk.startRow + start / perRow) * perRow
-    rows.push(formatRawRow(chunk.bytes.slice(start, start + perRow), offset, totalBytes, mode))
+    const bytes = chunk.bytes.slice(start, start + perRow)
+    const row = formatRawRow(bytes, offset, totalBytes, mode)
+    if (chunk.differs) row.cells = formatRawRowCells(bytes, chunk.differs, start)
+    rows.push(row)
   }
   return rows
 }
@@ -76,8 +124,8 @@ export function rawChunkRows({
  * Past `MAX_RAW_SCROLL_HEIGHT` one scrollbar pixel spans many rows, so the view steps
  * the top row itself for wheel and keys, and the scrollbar only serves big jumps.
  */
-export function isRawScrollScaled(totalRows: number): boolean {
-  return totalRows * RAW_ROW_HEIGHT > MAX_RAW_SCROLL_HEIGHT
+export function isRawScrollScaled(totalRows: number, rowHeight: number = RAW_ROW_HEIGHT): boolean {
+  return totalRows * rowHeight > MAX_RAW_SCROLL_HEIGHT
 }
 
 /** Whole rows a wheel event moves; the sub-row pixel remainder carries to the next event. */
@@ -86,17 +134,20 @@ export function wheelRowStep({
   deltaMode,
   viewportRows,
   carry,
+  rowHeight = RAW_ROW_HEIGHT,
 }: {
   deltaY: number
   deltaMode: number
   viewportRows: number
   carry: number
+  /** The row's pixel height; the raw views' own by default. */
+  rowHeight?: number
 }): { rows: number; carry: number } {
   if (deltaMode === WheelEvent.DOM_DELTA_LINE) return { rows: Math.trunc(deltaY), carry: 0 }
   if (deltaMode === WheelEvent.DOM_DELTA_PAGE) return { rows: Math.trunc(deltaY * viewportRows), carry: 0 }
   const pixels = carry + deltaY
-  const rows = Math.trunc(pixels / RAW_ROW_HEIGHT)
-  return { rows, carry: pixels - rows * RAW_ROW_HEIGHT }
+  const rows = Math.trunc(pixels / rowHeight)
+  return { rows, carry: pixels - rows * rowHeight }
 }
 
 export function clampRawTopRow(row: number, viewportRows: number, totalRows: number): number {
@@ -127,22 +178,32 @@ export function rawKeyTopRow({
   return key in next ? clampRawTopRow(next[key], viewportRows, totalRows) : null
 }
 
-/** Maps the bounded DOM scrollbar onto an arbitrarily large byte range. */
-export function firstRawRow(scrollTop: number, viewportHeight: number, totalRows: number): number {
+/** Maps the bounded DOM scrollbar onto an arbitrarily large row range. */
+export function firstRawRow(
+  scrollTop: number,
+  viewportHeight: number,
+  totalRows: number,
+  rowHeight: number = RAW_ROW_HEIGHT,
+): number {
   if (totalRows === 0) return 0
-  const naturalHeight = totalRows * RAW_ROW_HEIGHT
+  const naturalHeight = totalRows * rowHeight
   const scrollHeight = Math.min(naturalHeight, MAX_RAW_SCROLL_HEIGHT)
   const maxScroll = Math.max(0, scrollHeight - viewportHeight)
-  const maxFirst = Math.max(0, totalRows - Math.ceil(viewportHeight / RAW_ROW_HEIGHT))
-  if (naturalHeight <= MAX_RAW_SCROLL_HEIGHT) return Math.min(maxFirst, Math.floor(scrollTop / RAW_ROW_HEIGHT))
+  const maxFirst = Math.max(0, totalRows - Math.ceil(viewportHeight / rowHeight))
+  if (naturalHeight <= MAX_RAW_SCROLL_HEIGHT) return Math.min(maxFirst, Math.floor(scrollTop / rowHeight))
   return maxScroll === 0 ? 0 : Math.min(maxFirst, Math.floor((scrollTop / maxScroll) * maxFirst))
 }
 
-export function scrollTopForRawRow(row: number, viewportHeight: number, totalRows: number): number {
-  const naturalHeight = totalRows * RAW_ROW_HEIGHT
+export function scrollTopForRawRow(
+  row: number,
+  viewportHeight: number,
+  totalRows: number,
+  rowHeight: number = RAW_ROW_HEIGHT,
+): number {
+  const naturalHeight = totalRows * rowHeight
   const scrollHeight = Math.min(naturalHeight, MAX_RAW_SCROLL_HEIGHT)
   const maxScroll = Math.max(0, scrollHeight - viewportHeight)
-  const maxFirst = Math.max(0, totalRows - Math.ceil(viewportHeight / RAW_ROW_HEIGHT))
-  if (naturalHeight <= MAX_RAW_SCROLL_HEIGHT) return Math.min(maxScroll, row * RAW_ROW_HEIGHT)
+  const maxFirst = Math.max(0, totalRows - Math.ceil(viewportHeight / rowHeight))
+  if (naturalHeight <= MAX_RAW_SCROLL_HEIGHT) return Math.min(maxScroll, row * rowHeight)
   return maxFirst === 0 ? 0 : (Math.min(row, maxFirst) / maxFirst) * maxScroll
 }

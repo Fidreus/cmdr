@@ -885,7 +885,8 @@
     "note": "Phone and FaceTime say Удалить for clearing recents; Cmdr keeps Очистить so it never reads as deleting files.",
     "exceptions": {
       "settings.mediaIndex.reclaim.alreadyCleared": "Index entries are deleted, not a field or list being emptied; «записи уже удалены» matches the sibling reclaim strings.",
-      "fileExplorer.quickFilter.clear": "The × lifts the quick filter: macOS says Clear Filter → Снять фильтр (one exact hit), the idiomatic verb for removing a filter."
+      "fileExplorer.quickFilter.clear": "The × lifts the quick filter: macOS says Clear Filter → Снять фильтр (one exact hit), the idiomatic verb for removing a filter.",
+      "compare.entry.tooMany": "Clearing the file selection is the deselect command, «снять выделение» (Total Commander), never «очистить»."
     }
   },
   "click": {
@@ -2788,7 +2789,7 @@
   },
   "line": {
     "chosen": "строка",
-    "accept": ["строк"],
+    "accept": ["строк", "построчн"],
     "exceptions": {
       "errorReporter.dialog.noLogLines": "A log line is a log record → «записей журнала».",
       "servers.sheet.addressHelpSftp": "A whole ssh line is a command → «полная команда ssh»."
@@ -2846,7 +2847,10 @@
     "chosen": "локальный",
     "accept": ["локальн"],
     "confidence": "high",
-    "sources": "macOS Finder (KIND_FORMATTER_27_1 Local → Локальный); live (Local → Локально); MS"
+    "sources": "macOS Finder (KIND_FORMATTER_27_1 Local → Локальный); live (Local → Локально); MS",
+    "exceptions": {
+      "sync.ignoreHourShift.tooltip": "“local time” is clock time in the user’s time zone, not “on this Mac”; Russian says «местное время» (KDE plasma-desktop keywords list «местное время» first)."
+    }
   },
   "local-network": {
     "chosen": "локальная сеть",
@@ -3239,7 +3243,10 @@
     "sources": "macOS live Sharing.appex SHAREPOINT_TABLE_TITLE → «Общие папки», Dock SpecialFolderShared → «Общая папка»; MS share (noun) and file share → «общая папка»; KDE Dolphin «совместно используемых сетевых ресурсов» (outvoted)",
     "note": "macOS's Connect to Server sheet calls the shares on a server «тома» once mounted; keep «общая папка» for the share on the server and «том» for what appears in the volume list.",
     "proseAccept": ["сетев"],
-    "decision": "Network share"
+    "decision": "Network share",
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "English “share” here is a proportion (this share of the items), not a network share; Russian says «доля»."
+    }
   },
   "new-file": {
     "chosen": "Новый файл",
@@ -4368,7 +4375,10 @@
       }
     ],
     "confidence": "high",
-    "sources": "Finder LocalizableMerged: Save → Сохранить; AppKit Document: Save As… → Сохранить как…; MS: save → сохранить; DC: Save → Сохранить"
+    "sources": "Finder LocalizableMerged: Save → Сохранить; AppKit Document: Save As… → Сохранить как…; MS: save → сохранить; DC: Save → Сохранить",
+    "exceptions": {
+      "sync.ignoreHourShift.tooltip": "English “daylight saving” isn’t storing anything; Russian says «переход на летнее время»."
+    }
   },
   "save-panel": {
     "chosen": "окно сохранения",
@@ -5336,7 +5346,8 @@
     "confidence": "high",
     "sources": "Finder LocalizableMerged: Sync → Синхронизировать; AppKit: synchronize → синхронизировать; live SharingPrefs: Sync → Синхронизация; MS: sync → синхронизация; DC: Sync → Синхронизация",
     "exceptions": {
-      "commands.helpOpenShortcuts.description": "Live-synced is said as «автоматически учитывающее ваши изменения»; no sync process is named."
+      "commands.helpOpenShortcuts.description": "Live-synced is said as «автоматически учитывающее ваши изменения»; no sync process is named.",
+      "sync.review.setAsideNote": "“sync” only appears inside the literal folder name .cmdr-sync, kept verbatim; the sentence itself doesn’t name syncing."
     }
   },
   "system-integrity-protection": {
@@ -6629,5 +6640,25 @@
     "forms": "pl. заголовки, gen. заголовка; custom headers → пользовательские заголовки",
     "confidence": "high",
     "sources": "Microsoft terminology (ru/microsoft-terminology/RUSSIAN.tbx: HTTP header → заголовок HTTP); git ru (git.po: header → заголовок)"
+  },
+  "compare-by-content": {
+    "chosen": "Сравнить по содержимому",
+    "accept": ["по содержимому"],
+    "forms": "command, menu item, and window title → «Сравнить по содержимому» / «Сравнить по содержимому…»; quoted in prose → команда «Сравнить по содержимому»; the Synchronize folders dropdown choice → «Сравнивать содержимое» (an option label, imperfective)",
+    "confidence": "high",
+    "sources": "Shipped catalog (commands.fileCompareByContent.label, menu.file.compareByContent, compare.window.heading); Double Commander (Compare by content → Сравнить); Thunar (Сравнить содержимое)"
+  },
+  "upload": {
+    "chosen": "выгрузка",
+    "accept": ["выгруз"],
+    "forms": "Uploading → Выгрузка; Waiting to upload → Ожидание выгрузки; upload times (an S3 object’s date) → время выгрузки",
+    "avoid": [
+      {
+        "form": "отправка",
+        "why": "Microsoft’s Xbox and modem sense; Finder’s cloud badges say «Выгрузка»"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder LocalizableMerged (AXBADGE7 Uploading → Выгрузка; AXBADGE4 Waiting to upload → Ожидание выгрузки)"
   }
 }

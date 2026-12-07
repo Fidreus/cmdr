@@ -39,6 +39,10 @@
   "@shortcuts.scope.multiRename": {
     "sourceHash": "5ceb1a2"
   },
+  "shortcuts.scope.synchronizeFolders": "同步文件夹",
+  "@shortcuts.scope.synchronizeFolders": {
+    "sourceHash": "1ff942e"
+  },
   "shortcuts.scope.operationLog": "操作日志",
   "@shortcuts.scope.operationLog": {
     "sourceHash": "2c97965"
@@ -328,5 +332,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {在设置中编辑快捷键} linuxGnome {在首选项中编辑快捷键} linuxKde {在“配置 Cmdr”中编辑快捷键} other {在设置中编辑快捷键}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "按内容比较",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

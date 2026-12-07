@@ -19,6 +19,14 @@
   "@commands.favoritesAdd.description": {
     "sourceHash": "43043e8"
   },
+  "commands.fileSynchronizeFolders.label": "Synchronise folders…",
+  "@commands.fileSynchronizeFolders.label": {
+    "sourceHash": "6afcd31"
+  },
+  "commands.synchronizeFoldersStart.label": "Start synchronising",
+  "@commands.synchronizeFoldersStart.label": {
+    "sourceHash": "683e3b6"
+  },
   "commands.fileGoToTrash.label": "{platform, select, windows {Go to Recycle Bin} other {Go to the Bin}}",
   "@commands.fileGoToTrash.label": {
     "sourceHash": "687dada"

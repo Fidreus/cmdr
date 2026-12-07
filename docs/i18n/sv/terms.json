@@ -71,7 +71,8 @@
       "lägga till",
       "tillagd",
       "lagt till",
-      "tilläggsdatum"
+      "tilläggsdatum",
+      "tillagt"
     ],
     "avoid": [
       {
@@ -322,7 +323,10 @@
     "chosen": "fråga",
     "confidence": "high",
     "forms": "segmented option Fråga; Fråga för varje / Fråga senare",
-    "sources": "macOS (Fråga … prompts)"
+    "sources": "macOS (Fråga … prompts)",
+    "exceptions": {
+      "sync.guard.actionOutsideMode": "English 'asks for something' means a row requests an action, not the ask-me option; Swedish says begär."
+    }
   },
   "ask-cmdr": {
     "chosen": "Ask Cmdr",
@@ -1942,7 +1946,7 @@
     "sources": "macOS"
   },
   "leave-alone": {
-    "accept": ["lät", "låt det vara", "ligga kvar", "blev kvar"],
+    "accept": ["lät", "låt det vara", "ligga kvar", "blev kvar", "lämnas"],
     "chosen": "lämnades",
     "confidence": "high",
     "forms": "{name} lämnades som den är; spotTaken → {name} lämnades där den ligger; a deliberate choice → lät dem ligga kvar",
@@ -2230,7 +2234,10 @@
     "decision": "Same concept, different English",
     "forms": "delad mapp / delade mappar; -resurs only inside a compound (SMB-/nätverksresurser); the share counter keeps delning / delningar; network shares → delade mappar på nätverket",
     "note": "Apple's NetAuthAgent says Delningspunkten; the catalog keeps delad mapp.",
-    "sources": "macOS Finder (1069.title Delad mapp, Hantera delad mapp)"
+    "sources": "macOS Finder (1069.title Delad mapp, Hantera delad mapp)",
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "English 'share' here is a proportion (this share of the items), not a network share; Swedish says andel."
+    }
   },
   "new-file": {
     "accept": ["skapa fil", "nya fil"],
@@ -2602,7 +2609,7 @@
     "sources": "macOS AddPrinter IP.loctable (Protokoll)"
   },
   "put-back": {
-    "accept": ["lade tillbaka", "lägga tillbaka", "lägger tillbaka", "återställ"],
+    "accept": ["lade tillbaka", "lägga tillbaka", "lägger tillbaka", "återställ", "läggas tillbaka"],
     "avoid": [
       {
         "form": "flytta tillbaka",
@@ -2986,7 +2993,10 @@
     "accept": ["spar"],
     "chosen": "spara",
     "confidence": "high",
-    "sources": "macOS AppKit (Save → Spara)"
+    "sources": "macOS AppKit (Save → Spara)",
+    "exceptions": {
+      "sync.ignoreHourShift.tooltip": "English 'daylight saving' is the clock change, not saving data; Swedish says sommartid."
+    }
   },
   "scan": {
     "accept": ["genomsök", "igenom"],
@@ -3348,7 +3358,10 @@
     "chosen": "byt plats på panelerna",
     "confidence": "high",
     "forms": "menu and command Byt plats på panelerna; progress Byter plats på panelerna",
-    "sources": "catalog menu.view.swapPanes, commands.paneSwap.label"
+    "sources": "catalog menu.view.swapPanes, commands.paneSwap.label",
+    "exceptions": {
+      "sync.swapSides": "Swaps the two folders inside the Synchronize folders dialog, not Cmdr's panes; Swedish says Byt plats på sidorna (sides of the dialog)."
+    }
   },
   "symlink": {
     "accept": ["symbolisk länk", "symboliska länkar"],
@@ -3358,13 +3371,16 @@
     "sources": "standard Swedish; macOS symbolisk länk"
   },
   "sync": {
-    "accept": ["synkroniserad", "synkroniseras"],
+    "accept": ["synkroniserad", "synkroniseras", "synkronisering"],
     "chosen": "synkronisera",
     "confidence": "high",
-    "forms": "cloud badges: Synkroniserad, Skickar (uploading), Hämtar (downloading)",
+    "forms": "cloud badges: Synkroniserad, Skickar (uploading), Hämtar (downloading); the act and a run → synkronisering / synkroniseringen (Synkronisering avbruten); the feature and dialog Synkronisera mappar",
     "proseAccept": ["synka", "synkad", "synkat", "synkappen", "synkstatus"],
     "note": "Uploading is Skickar from Finder’s sync-status column (NE88.6), paired with Hämtar; Finder’s spoken badge AXBADGE7 says Överför, which would clash with Cmdr’s transfer ruling.",
-    "sources": "macOS Finder (Sync → Synkronisera, Synced with ^0 → Synkroniserad med ^0, NE88.6/7 Skickar/Hämtar); MS terminology (synced → synkroniserad, sync → synka)"
+    "sources": "macOS Finder (Sync → Synkronisera, Synced with ^0 → Synkroniserad med ^0, NE88.6/7 Skickar/Hämtar); MS terminology (synced → synkroniserad, sync → synka)",
+    "exceptions": {
+      "sync.review.setAsideNote": "English 'sync' here is only inside the folder name .cmdr-sync, kept verbatim."
+    }
   },
   "system-integrity-protection": {
     "chosen": "System Integrity Protection",
@@ -4341,5 +4357,19 @@
     "confidence": "tentative",
     "sources": "Microsoft terminology (sv/microsoft-terminology/SWEDISH.tbx: header, the information-structure sense → huvud; rubrik is the heading sense); git sv (git.po: header → huvud)",
     "note": "Swedish developers often say header; huvud follows MS and git. A native reviewer may prefer HTTP-huvud or the loanword."
+  },
+  "compare-by-content": {
+    "chosen": "Jämför innehåll",
+    "confidence": "high",
+    "forms": "command and menu Jämför innehåll…; window and shortcut group Jämför innehåll; quoted in prose ”Jämför innehåll”",
+    "sources": "shipped catalog (commands.fileCompareByContent.label, menu.file.compareByContent, compare.window.heading); Total Commander sv WCMD.LNG 1558/6201 Jämför innehåll:"
+  },
+  "upload": {
+    "chosen": "ladda upp",
+    "confidence": "tentative",
+    "accept": ["laddades upp", "laddas upp", "uppladdning", "skickar"],
+    "forms": "upload times → när filerna laddades upp; Finder's sync-status badge Uploading → Skickar (sync ruling)",
+    "note": "Microsoft's upload → ladda upp / uppladdning (sv TBX). macOS has no plain verb: its Finder badges say Skickar (NE88.6) and Överför (AXBADGE7), and Överför would clash with the transfer ruling. Unlike download (hämta, never ladda ner), Swedish has no everyday alternative to ladda upp.",
+    "sources": "MS terminology sv TBX (upload → ladda upp, uppladdning); macOS Finder LocalizableMerged NE88.6 Skickar, AXBADGE7 Överför"
   }
 }

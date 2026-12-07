@@ -1,0 +1,258 @@
+{
+  "compare.entry.needsTwoFiles": "Selecione dois arquivos, ou ponha o cursor em um arquivo em cada painel, para compará-los.",
+  "@compare.entry.needsTwoFiles": {
+    "sourceHash": "04d94b8"
+  },
+  "compare.entry.tooMany": "Selecione exatamente dois arquivos para comparar, ou limpe a seleção e use o cursor em cada painel.",
+  "@compare.entry.tooMany": {
+    "sourceHash": "6c006ec"
+  },
+  "compare.entry.directory": "A comparação por conteúdo funciona com dois arquivos. Escolha um arquivo em cada painel, ou selecione dois arquivos em um só.",
+  "@compare.entry.directory": {
+    "sourceHash": "348e8d8"
+  },
+  "compare.entry.unsupportedPane": "A comparação por conteúdo precisa de uma pasta aberta em cada painel. Ela ainda não funciona com resultados da busca nem com a lista Servidores.",
+  "@compare.entry.unsupportedPane": {
+    "sourceHash": "39e895a"
+  },
+  "compare.entry.couldNotRead": "Não foi possível identificar quais arquivos comparar. Tente novamente em instantes.",
+  "@compare.entry.couldNotRead": {
+    "sourceHash": "0bd54a3"
+  },
+  "compare.window.fallbackTitle": "Comparar por conteúdo",
+  "@compare.window.fallbackTitle": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.window.title": "{leftName} ↔ {rightName}",
+  "@compare.window.title": {
+    "sourceHash": "7dd9907",
+    "sameAsSourceJustification": "Only the two filename placeholders and the ↔ arrow the @key says to keep; no words to translate."
+  },
+  "compare.window.heading": "Comparar por conteúdo",
+  "@compare.window.heading": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.open.openingLeft": "Abrindo o arquivo da esquerda…",
+  "@compare.open.openingLeft": {
+    "sourceHash": "e585cc2"
+  },
+  "compare.open.openingRight": "Abrindo o arquivo da direita…",
+  "@compare.open.openingRight": {
+    "sourceHash": "b901017"
+  },
+  "compare.open.readingLeft": "Lendo o arquivo da esquerda…",
+  "@compare.open.readingLeft": {
+    "sourceHash": "fd47ddf"
+  },
+  "compare.open.readingRight": "Lendo o arquivo da direita…",
+  "@compare.open.readingRight": {
+    "sourceHash": "a9d122d"
+  },
+  "compare.open.diffing": "Comparando os arquivos…",
+  "@compare.open.diffing": {
+    "sourceHash": "641ca95"
+  },
+  "compare.open.scanning": "Comparando os arquivos byte a byte…",
+  "@compare.open.scanning": {
+    "sourceHash": "636aade"
+  },
+  "compare.open.progress": "{doneText} de {totalText}",
+  "@compare.open.progress": {
+    "sourceHash": "edce3be"
+  },
+  "compare.open.cancel": "Cancelar",
+  "@compare.open.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "compare.open.retry": "Tentar novamente",
+  "@compare.open.retry": {
+    "sourceHash": "942087c"
+  },
+  "compare.open.leftFile": "Arquivo da esquerda: {message}",
+  "@compare.open.leftFile": {
+    "sourceHash": "27a40c8"
+  },
+  "compare.open.rightFile": "Arquivo da direita: {message}",
+  "@compare.open.rightFile": {
+    "sourceHash": "c62ec70"
+  },
+  "compare.open.needsPassword": "Este arquivo está em um arquivo compactado protegido por senha. Abra o arquivo compactado em um painel, digite a senha e compare de novo.",
+  "@compare.open.needsPassword": {
+    "sourceHash": "d0f87ee"
+  },
+  "compare.open.tooLargeForText": "Estes arquivos são grandes demais para comparar linha por linha. Em vez disso, você pode comparar os bytes.",
+  "@compare.open.tooLargeForText": {
+    "sourceHash": "3756716"
+  },
+  "compare.open.compareBytes": "Comparar os bytes",
+  "@compare.open.compareBytes": {
+    "sourceHash": "ee48b33"
+  },
+  "compare.open.generic": "Não foi possível comparar estes arquivos. Tente novamente em instantes.",
+  "@compare.open.generic": {
+    "sourceHash": "b87819f"
+  },
+  "compare.open.internal": "Algo deu errado do nosso lado ao comparar estes arquivos.",
+  "@compare.open.internal": {
+    "sourceHash": "1dcd721"
+  },
+  "compare.open.noFiles": "Esta janela não recebeu dois arquivos para comparar. Feche-a e compare os arquivos de novo pela janela principal.",
+  "@compare.open.noFiles": {
+    "sourceHash": "7ad4539"
+  },
+  "compare.binary.verdict.identical": "Os arquivos são idênticos",
+  "@compare.binary.verdict.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.binary.verdict.sizesDiffer": "Os tamanhos são diferentes: {leftSize} e {rightSize}",
+  "@compare.binary.verdict.sizesDiffer": {
+    "sourceHash": "c5a9aa6"
+  },
+  "compare.binary.verdict.firstDifference": "Primeira diferença no byte {offsetText}",
+  "@compare.binary.verdict.firstDifference": {
+    "sourceHash": "3457b6f"
+  },
+  "compare.binary.jumpToFirst": "Primeira diferença",
+  "@compare.binary.jumpToFirst": {
+    "sourceHash": "7d82b69"
+  },
+  "compare.binary.mode.ariaLabel": "Exibição dos bytes",
+  "@compare.binary.mode.ariaLabel": {
+    "sourceHash": "f941ff2"
+  },
+  "compare.binary.mode.hex": "Hexadecimal",
+  "@compare.binary.mode.hex": {
+    "sourceHash": "69493e6"
+  },
+  "compare.binary.mode.binary": "Binário",
+  "@compare.binary.mode.binary": {
+    "sourceHash": "ee1c827"
+  },
+  "compare.binary.side.ariaLabel": "{fileName}, {size}",
+  "@compare.binary.side.ariaLabel": {
+    "sourceHash": "144ffe9",
+    "sameAsSourceJustification": "Two placeholders joined by a comma, which pt-BR writes the same way; no words to translate."
+  },
+  "compare.text.view.ariaLabel": "Diferenças entre {leftName} e {rightName}",
+  "@compare.text.view.ariaLabel": {
+    "sourceHash": "5e43d30"
+  },
+  "compare.text.view.sideAriaLabel": "{side, select, left {Arquivo da esquerda, {fileName}} other {Arquivo da direita, {fileName}}}",
+  "@compare.text.view.sideAriaLabel": {
+    "sourceHash": "a473388"
+  },
+  "compare.text.side.left": "Esquerda",
+  "@compare.text.side.left": {
+    "sourceHash": "58eb903"
+  },
+  "compare.text.side.right": "Direita",
+  "@compare.text.side.right": {
+    "sourceHash": "883361d"
+  },
+  "compare.text.toolbar.ariaLabel": "Opções de comparação",
+  "@compare.text.toolbar.ariaLabel": {
+    "sourceHash": "c28abeb"
+  },
+  "compare.text.toolbar.prevChange": "Alteração anterior",
+  "@compare.text.toolbar.prevChange": {
+    "sourceHash": "55b2c32"
+  },
+  "compare.text.toolbar.nextChange": "Próxima alteração",
+  "@compare.text.toolbar.nextChange": {
+    "sourceHash": "d7b5e6c"
+  },
+  "compare.text.toolbar.ignoreWhitespace": "Ignorar espaços em branco",
+  "@compare.text.toolbar.ignoreWhitespace": {
+    "sourceHash": "d1c895a"
+  },
+  "compare.text.toolbar.ignoreLineEndings": "Ignorar finais de linha",
+  "@compare.text.toolbar.ignoreLineEndings": {
+    "sourceHash": "73841c0"
+  },
+  "compare.text.toolbar.showAll": "Mostrar todas as linhas",
+  "@compare.text.toolbar.showAll": {
+    "sourceHash": "947f259"
+  },
+  "compare.text.toolbar.alignChanges": "Alinhar alterações",
+  "@compare.text.toolbar.alignChanges": {
+    "sourceHash": "fa82449"
+  },
+  "compare.text.toolbar.viewOptions": "Opções de visualização",
+  "@compare.text.toolbar.viewOptions": {
+    "sourceHash": "1d55ff7"
+  },
+  "compare.text.toolbar.changes": "{count, plural, =0 {Nenhuma alteração} one {# alteração} many {# alterações} other {# alterações}}",
+  "@compare.text.toolbar.changes": {
+    "sourceHash": "531c93e"
+  },
+  "compare.text.toolbar.position": "Alteração {index, number} de {total, number}",
+  "@compare.text.toolbar.position": {
+    "sourceHash": "c611852"
+  },
+  "compare.text.notice.identical": "Os arquivos são idênticos",
+  "@compare.text.notice.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.text.notice.identicalIgnoring": "Os arquivos são iguais, exceto pelo que você está ignorando",
+  "@compare.text.notice.identicalIgnoring": {
+    "sourceHash": "75e7179"
+  },
+  "compare.text.notice.coarse": "Estes arquivos diferem muito, então algumas alterações aparecem como um bloco inteiro removido e outro inteiro adicionado.",
+  "@compare.text.notice.coarse": {
+    "sourceHash": "49b1837"
+  },
+  "compare.text.readFailed": "Não foi possível ler parte destes arquivos.",
+  "@compare.text.readFailed": {
+    "sourceHash": "7381622"
+  },
+  "compare.text.readRetry": "Tentar novamente",
+  "@compare.text.readRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "compare.text.row.removed": "Removida",
+  "@compare.text.row.removed": {
+    "sourceHash": "4118fb4"
+  },
+  "compare.text.row.added": "Adicionada",
+  "@compare.text.row.added": {
+    "sourceHash": "6b02e0d"
+  },
+  "compare.text.row.changed": "Alterada",
+  "@compare.text.row.changed": {
+    "sourceHash": "2a6141e"
+  },
+  "compare.text.row.fold": "{count, plural, one {# linha inalterada} many {# linhas inalteradas} other {# linhas inalteradas}}",
+  "@compare.text.row.fold": {
+    "sourceHash": "867fd97"
+  },
+  "compare.text.row.foldTooltip": "Mostrar estas linhas",
+  "@compare.text.row.foldTooltip": {
+    "sourceHash": "9ce4f82"
+  },
+  "compare.text.row.eolPrefix": "Final de linha:",
+  "@compare.text.row.eolPrefix": {
+    "sourceHash": "f538d5f"
+  },
+  "compare.text.row.eol.crLf": "CRLF",
+  "@compare.text.row.eol.crLf": {
+    "sourceHash": "4633c32",
+    "sameAsSourceJustification": "Technical abbreviation for carriage return + line feed; pt-BR tools keep it (the @key says keep it unless the language uses another, and pt-BR has none)."
+  },
+  "compare.text.row.eol.lf": "LF",
+  "@compare.text.row.eol.lf": {
+    "sourceHash": "53a3637",
+    "sameAsSourceJustification": "Technical abbreviation for line feed; pt-BR tools keep it (the @key says keep it unless the language uses another, and pt-BR has none)."
+  },
+  "compare.text.row.eol.none": "sem quebra de linha",
+  "@compare.text.row.eol.none": {
+    "sourceHash": "f59173b"
+  },
+  "compare.text.announce.changeAt": "Alteração {index, number} de {total, number}, {lineCount, plural, =1 {linha {from, number}} one {linhas {from, number}–{to, number}} many {linhas {from, number}–{to, number}} other {linhas {from, number}–{to, number}}}",
+  "@compare.text.announce.changeAt": {
+    "sourceHash": "cbf525c"
+  },
+  "compare.text.announce.noMoreChanges": "Não há mais alterações",
+  "@compare.text.announce.noMoreChanges": {
+    "sourceHash": "d8dcb4e"
+  }
+}

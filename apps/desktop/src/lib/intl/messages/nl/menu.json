@@ -102,6 +102,10 @@
     "sourceHash": "ed077f3",
     "sameAsSourceJustification": "The Dutch bare-stem imperative of \"openen\" is \"Open\", which happens to be spelt like English; macOS Dutch Finder shows exactly this."
   },
+  "menu.file.compareByContent": "Vergelijk op inhoud…",
+  "@menu.file.compareByContent": {
+    "sourceHash": "92aac12"
+  },
   "menu.file.view": "Toon",
   "@menu.file.view": {
     "sourceHash": "dcc839a"
@@ -776,6 +780,10 @@
   "menu.file.multiRename": "Wijzig meerdere namen…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.synchronizeFolders": "Synchroniseer mappen…",
+  "@menu.file.synchronizeFolders": {
+    "sourceHash": "6afcd31"
   },
   "menu.queue.moveUp": "Schuif naar voren",
   "@menu.queue.moveUp": {

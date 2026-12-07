@@ -39,6 +39,10 @@
   "@shortcuts.scope.multiRename": {
     "sourceHash": "5ceb1a2"
   },
+  "shortcuts.scope.synchronizeFolders": "Đồng bộ hóa thư mục",
+  "@shortcuts.scope.synchronizeFolders": {
+    "sourceHash": "1ff942e"
+  },
   "shortcuts.scope.operationLog": "Nhật ký thao tác",
   "@shortcuts.scope.operationLog": {
     "sourceHash": "2c97965"
@@ -331,5 +335,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {Sửa phím tắt trong Cài đặt} linuxGnome {Sửa phím tắt trong Tùy thích} linuxKde {Sửa phím tắt trong Cấu hình Cmdr} other {Sửa phím tắt trong Cài đặt}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "So sánh theo nội dung",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

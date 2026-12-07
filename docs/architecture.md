@@ -67,6 +67,9 @@ All under `apps/desktop/src/lib/`.
   in the progress dialog and inline on running queue rows; the backend's model and view command are
   `crates/cmdr-operations/src/transfer_tree/`. See `apps/desktop/src/lib/file-operations/transfer-tree/CLAUDE.md`
 - `file-viewer/`: Read-only file viewer (separate window, virtual scrolling)
+- `file-compare/`: Compare by content (⇧F3): picks the two files and opens the compare window, whose route is
+  `routes/compare/`; the diff itself is `crates/cmdr-viewer`'s `compare` module. See
+  `apps/desktop/src/routes/compare/CLAUDE.md`
 - `settings/`: Settings UI + registry-based architecture, reactive state
 - `intl/`: The two locale sources (`getUiLocale` for catalog text and, via `getCatalogLocale`, every number;
   `getFormatLocale` for the OS's date conventions) + memoized locale-aware number/size formatters; the `'system'` date
@@ -123,6 +126,10 @@ All under `apps/desktop/src/lib/`.
   size/date matcher, cloud AI translation
 - `multi-rename/`: the Multi-Rename sheet (⌃M): spec, debounced live preview, presets, Start.
   `apps/desktop/src/lib/multi-rename/CLAUDE.md`
+- `sync/`: the Synchronize folders dialog (⌥⇧F5): options, the treegrid of pairs, per-row actions, the review step,
+  presets. `apps/desktop/src/lib/sync/CLAUDE.md`
+- `presets/`: the one Presets control (button, menu, name popover, F2 / ⌘S) that Multi-rename and Synchronize folders
+  mount over their own presets. `apps/desktop/src/lib/presets/CLAUDE.md`
 - `mtp/`: MTP (Android device) file browsing UI
 - `adb/`: Everything the app SHOWS about a phone reached over ADB (`crates/cmdr-adb/` is the wire): the
   `adb://<serial>/path` spelling, a row's device readiness, the words for a dial that stopped, the two settings, and the
@@ -169,7 +176,7 @@ All under `apps/desktop/src/lib/`.
 
 **Adding a new top-level window** (route + opener + capability file, plus the perms gotcha that window-creation is
 checked against the calling window): see `guides/adding-a-window.md`. Existing windows are Settings, the File viewer,
-and Keyboard shortcuts.
+Compare by content, and Keyboard shortcuts.
 
 **Frontend text measurement uses `@chenglou/pretext`.** Whenever you need to measure text on the frontend, reach for
 pretext (its full API reference is at `apps/desktop/node_modules/@chenglou/pretext/README.md`) rather than a Canvas
@@ -209,7 +216,7 @@ All under `apps/desktop/src-tauri/src/`.
   the one model projection. `verdict/` is the AI take (gate, peek, fence, limits). See
   `apps/desktop/src-tauri/src/about/CLAUDE.md`
 - `file_viewer/`: the app's host for the file viewer (its seams, `cmdr-media://`, "Open with", the pull-to-temp); the
-  core (three backends, search, Markdown, media tokens) is `crates/cmdr-viewer`
+  core (three backends, search, Markdown, media tokens, the two-file compare) is `crates/cmdr-viewer`
 - `network/`: SMB's app-side half: the Servers list's rows (`servers_listing.rs`, live through `servers_relist.rs`),
   mDNS discovery, share listing (smb2 + smbutil/smbclient fallback), mounting, Keychain, the auto-upgrade passes, and
   the frontend's connection events. The backend under it is `crates/cmdr-smb/`
@@ -328,6 +335,8 @@ All under `apps/desktop/src-tauri/src/`.
 - `multi_rename/`: the Multi-Rename Tool's desktop host (the app's engine, volume media reads, the presets, last
   settings, history, and Results files) over `crates/cmdr-multi-rename`.
   `apps/desktop/src-tauri/src/multi_rename/CLAUDE.md`
+- `sync/`: Synchronize folders' desktop host (⌥⇧F5): the dialog's sessions (walk, grid, review, the plan as the write
+  engine's steps) and the presets file, over `crates/cmdr-sync`. `apps/desktop/src-tauri/src/sync/CLAUDE.md`
 - `go_to_path/`: "Go to folder" backend: pure path resolution + fixed-cap recent-paths store. IPC in
   `commands/go_to_path.rs`
 - `recents/`: The persisted recents list all three of those keep (dedupe, cap, durable JSON file, quarantine). A
@@ -447,12 +456,12 @@ All under `apps/desktop/src-tauri/src/`.
 All under `crates/`, alongside the four apps. `cmdr-fs`, `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`,
 `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-adb`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-http`, `cmdr-listing`,
 `cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-media-meta`, `cmdr-menu`, `cmdr-operation-log`,
-`cmdr-operations`, `cmdr-recents`, `cmdr-search`, `cmdr-viewer`, `cmdr-multi-rename`, `cmdr-platform-cfg`, `cmdr-about`,
-`cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri` dependency and no reach into the app, and neither do
-`cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces that against the `cargo metadata` graph, and caps the
-public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`,
-`cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`,
-`cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-search`, `cmdr-multi-rename`,
+`cmdr-operations`, `cmdr-recents`, `cmdr-search`, `cmdr-viewer`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`,
+`cmdr-about`, `cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri` dependency and no reach into the app, and
+neither do `cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces that against the `cargo metadata` graph,
+and caps the public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`,
+`cmdr-nfs`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`,
+`cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-search`, `cmdr-multi-rename`, `cmdr-sync`,
 `cmdr-platform-cfg`, `cmdr-about`, and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork
 is an ordinary member.
 
@@ -508,6 +517,10 @@ is an ordinary member.
   and character steps, presets and history as pure list ops, sessions with their media cache, and apply through the
   write engine, behind one `MultiRenameHost` seam. Hosted by the app (`src-tauri/src/multi_rename/`) and the browser
   demo (`cmdr-demo`'s `multi_rename.rs`: no media reads, no Results). See `crates/cmdr-multi-rename/CLAUDE.md`
+- `crates/cmdr-sync/`: Synchronize folders (⌥⇧F5): the shared vocabulary (each side's tree arena, compare options,
+  verdicts, modes, plan actions, the pair rows), the pure classification ⇧F2 shares, the plan, its guards, and saved
+  profiles, plus the host-only tree walk and byte-for-byte comparison. The run is the write engine's. See
+  `crates/cmdr-sync/CLAUDE.md`
 - `crates/cmdr-recents/`: the rules of a most-recently-used list (newest first, dedupe, cap, unique ids), pure `Vec`
   work every recents list keeps; the app's `src-tauri/src/recents/` persists each one. See
   `crates/cmdr-recents/CLAUDE.md`

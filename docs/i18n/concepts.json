@@ -4712,5 +4712,27 @@
     "en": "header",
     "match": ["header", "headers"],
     "sense": "An HTTP header: a name and a value Cmdr sends with each request to an AI endpoint (the custom-headers editor, the Authorization header)."
+  },
+  "compare-by-content": {
+    "en": "Compare by content",
+    "match": ["compare by content"],
+    "sense": "The command (Shift+F3) and window that show two files side by side and highlight what differs, like Total Commander's Compare by content.",
+    "distinct": ["compare-folders"]
+  },
+  "whitespace": {
+    "en": "whitespace",
+    "match": ["whitespace"],
+    "sense": "Spaces and tabs in text, as in the compare window's Ignore whitespace option."
+  },
+  "line-ending": {
+    "en": "line ending",
+    "match": ["line ending", "line endings"],
+    "sense": "The character(s) that end a line of text (CRLF on Windows, LF on Unix), as in the compare window's Ignore line endings option.",
+    "distinct": ["line"]
+  },
+  "diff-change": {
+    "en": "change (in a comparison)",
+    "match": ["next change", "previous change", "aligning changes", "align changes", "no more changes"],
+    "sense": "One block of lines that differ between the two files in the compare window; the toolbar also calls it a difference."
   }
 }

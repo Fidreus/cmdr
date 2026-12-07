@@ -60,7 +60,7 @@ use crate::events::index_mapping::{
 use crate::file_system::git::wiring::GitStateChangedPayload;
 use crate::file_system::volume::eject::VolumesEjectingChanged;
 use crate::file_viewer::open_with_extract::{OpenWithCopyLaunched, OpenWithCopyRefused};
-use crate::file_viewer::{ViewerMediaLoad, ViewerPullProgress};
+use crate::file_viewer::{CompareOpenProgress, ViewerMediaLoad, ViewerPullProgress};
 use crate::listing_host::events::{
     DirectoryDiff, ListingCancelledEvent, ListingCompleteEvent, ListingErrorEvent, ListingOpeningEvent,
     ListingProgressEvent, ListingReadCompleteEvent, ListingRespelledEvent, ListingStalledEvent,
@@ -252,6 +252,26 @@ macro_rules! ipc_command_manifest {
                     crate::commands::multi_rename::update_multi_rename_preset,
                     crate::commands::multi_rename::get_multi_rename_last_settings,
                     crate::commands::multi_rename::save_multi_rename_last_settings,
+                    crate::commands::sync::sync_open,
+                    crate::commands::sync::sync_wait_ready,
+                    crate::commands::sync::sync_cancel,
+                    crate::commands::sync::sync_close,
+                    crate::commands::sync::sync_get_rows,
+                    crate::commands::sync::sync_set_expanded,
+                    crate::commands::sync::sync_set_filters,
+                    crate::commands::sync::sync_set_action,
+                    crate::commands::sync::sync_reset_action,
+                    crate::commands::sync::sync_set_options,
+                    crate::commands::sync::sync_compare_contents,
+                    crate::commands::sync::sync_summary,
+                    crate::commands::sync::sync_start,
+                    crate::commands::sync::get_sync_presets,
+                    crate::commands::sync::save_sync_preset,
+                    crate::commands::sync::delete_sync_preset,
+                    crate::commands::sync::rename_sync_preset,
+                    crate::commands::sync::move_sync_preset,
+                    crate::commands::sync::get_sync_last_settings,
+                    crate::commands::sync::save_sync_last_settings,
                     crate::commands::rename::move_to_trash,
                     crate::commands::rename::get_trash_dir,
                     crate::commands::file_actions::open_trash_view,
@@ -273,6 +293,14 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_viewer::viewer_search_poll,
                     crate::commands::file_viewer::viewer_search_cancel,
                     crate::commands::file_viewer::viewer_close,
+                    crate::commands::file_compare::compare_open,
+                    crate::commands::file_compare::compare_get_lines,
+                    crate::commands::file_compare::compare_get_segments,
+                    crate::commands::file_compare::compare_set_view,
+                    crate::commands::file_compare::compare_get_byte_pair,
+                    crate::commands::file_compare::compare_find_change,
+                    crate::commands::file_compare::compare_row_of_line,
+                    crate::commands::file_compare::compare_close,
                     crate::commands::file_viewer::viewer_read_range,
                     crate::commands::file_viewer::viewer_cancel_read,
                     crate::commands::file_viewer::viewer_write_range_to_file,
@@ -1317,6 +1345,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             ViewerPullProgress,
             // emit_to(viewer label): how a volume-served picture's or PDF's request is going.
             ViewerMediaLoad,
+            // emit_to(compare label): how far a compare window's open has got.
+            CompareOpenProgress,
             TabContextAction,
             // emit_to("main"): a date picked from a file list header's Sort by popup, for its pane.
             DateSortMenuPick,
@@ -1338,6 +1368,9 @@ pub fn builder() -> Builder<tauri::Wry> {
             ManagedPolicyChanged,
             // A Multi-Rename session's EXIF and tag read moved on (multi_rename/app_host.rs).
             crate::multi_rename::app_host::MultiRenameMediaProgress,
+            // A Synchronize folders session's walk and content pass moved on (sync/session.rs).
+            crate::sync::wire::SyncWalkProgress,
+            crate::sync::wire::SyncContentProgress,
         ])
 }
 

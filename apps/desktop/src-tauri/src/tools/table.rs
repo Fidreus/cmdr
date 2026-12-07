@@ -9,8 +9,9 @@ use serde_json::Value;
 
 use super::actions::{ToolError, ToolResult};
 use super::actions::{
-    app, async_tools, conflicts, cpu, dialog_confirm, dialogs, downloads, eject, favorites, file_ops, image_facts,
-    indexing, memory, multi_rename, nav, operation_log, photos, queue, quit, search, tags, unlock, view,
+    app, async_tools, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject, favorites, file_ops,
+    image_facts, indexing, memory, multi_rename, nav, operation_log, photos, queue, quit, search, sync, tags, unlock,
+    view,
 };
 use super::ask_plans;
 use super::params;
@@ -359,6 +360,30 @@ mcp_tools! {
         access: Access::DevOnly("the agent is already an LLM; a nested call bills twice and hides the translation"),
         load: Load::Deferred,
         run: app_params search::execute_ai_search
+    },
+
+    // ── Synchronize folders (#871) ──────────────────────────────────────────
+    // Two tools over `crates/cmdr-sync`: a read that counts what differs, and the opener of the dialog
+    // a person confirms. Neither starts a copy or a delete. `tools/DETAILS.md` § Adding a tool.
+    "compare_folders" => {
+        id: CompareFolders,
+        brief: "Compare two folder trees by name, size, and date, and count what differs.",
+        desc: "Compare two folders (each a path plus optional volumeId), whole trees by default, by name, size, and date; never contents. Counts per verdict (leftOnly, rightOnly, equal, leftNewer, rightNewer, differs, typeConflict, unknown) and a page of rows, equal ones left out unless asked. unreadable counts folders a side couldn't list: their rows read unknown, never empty. Changes nothing: propose_sync opens the dialog that can. A comparison past its time budget answers comparison timedOut with no counts.",
+        schema: schemas::compare_folders_schema(),
+        subject: SubjectSpec::None,
+        access: Access::Read,
+        load: Load::Deferred,
+        run: ctx_params compare::execute_compare_folders
+    },
+    "propose_sync" => {
+        id: ProposeSync,
+        brief: "Open the Synchronize folders dialog on two folders, for a person to review.",
+        desc: "Open the Synchronize folders dialog on two folders (each a path plus optional volumeId), in the given mode, for a person to review and start. Nothing is copied or deleted until they press Start, so nothing has happened when this returns. compare_folders says what differs first. mirrorRight makes the right folder match the left, deleting what the left lacks.",
+        schema: schemas::propose_sync_schema(),
+        subject: SubjectSpec::None,
+        access: Access::Initiate,
+        load: Load::Deferred,
+        run: ctx_params sync::execute_propose_sync
     },
 
     // ── Settings ────────────────────────────────────────────────────────────

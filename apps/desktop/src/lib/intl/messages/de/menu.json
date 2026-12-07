@@ -100,6 +100,10 @@
   "@menu.file.open": {
     "sourceHash": "ed077f3"
   },
+  "menu.file.compareByContent": "Nach Inhalt vergleichen …",
+  "@menu.file.compareByContent": {
+    "sourceHash": "92aac12"
+  },
   "menu.file.view": "Ansehen",
   "@menu.file.view": {
     "sourceHash": "dcc839a"
@@ -769,6 +773,10 @@
   "menu.file.multiRename": "Mehrfach umbenennen …",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.synchronizeFolders": "Ordner synchronisieren …",
+  "@menu.file.synchronizeFolders": {
+    "sourceHash": "6afcd31"
   },
   "menu.queue.moveUp": "Nach vorn rücken",
   "@menu.queue.moveUp": {

@@ -393,6 +393,9 @@ the Mac markup and keys, so a convention change can't move them unnoticed.
     new, reminder, expiration, Move to Applications, SMB link consent, acknowledgements, About, About this, and
     suggested-ops dialogs (Return pressed nothing there before either), multi-rename and the bulk-rename review (Return
     in a field starts; their own rules), the query dialogs (`ownsKeyboard`), the error report and feedback (⌘↩ sends).
+  - Default on one step only: Synchronize folders' review step marks Start (Return starts what's listed there); its list
+    step has none, since Return there is the treegrid's and ⌘↩ opens the review (`apps/desktop/src/lib/sync/DETAILS.md`
+    § Keys).
   - Decision prompts (`letterKeysAnswer`: the transfer conflict, the operation conflict, the transfer error): Enter is
     their safe answer (Skip, Close) from anywhere but a button; on a Mac footer button it does nothing. The onboarding
     wizard is no `ModalDialog` and keeps its own keys.
@@ -752,6 +755,21 @@ not a hover the user didn't ask for.
 
 ❌ Never reach for it to show something a hover or focus would have shown anyway. An unrequested tooltip is a popup; it
 earns its place only as a direct answer to an action.
+
+**A refusal is `{ tone: 'warning' }` plus `{ transient: true }`**: the house's in-place, one-off "that didn't happen".
+The `tone` param draws the box in the warning pill's colors (`cmdr-tooltip-warning`: `--color-warning-bg-solid`, a
+`--color-warning` hairline, `--color-warning-text`, opaque), set by the action like `cmdr-tooltip-rich` and dropped when
+the next tooltip takes the singleton. `transient` adds dismissals beyond the usual ones (any key, another show): the
+next `pointerdown` or `wheel` anywhere (capture phase), and `TRANSIENT_TOOLTIP_MS` (8 s), paused while the pointer rests
+on it (WCAG 1.4.13). A wheel, not `scroll`, because a list scrolling itself (a reload, the cursor kept in view) isn't
+the person acting. The anchor rarely holds focus (a list row under `aria-activedescendant`), so its `aria-describedby`
+goes unheard: the caller says the same words through its `LiveAnnouncer`. Decision/Why a tooltip and not the surface's
+status line: a refusal is about the last press, not a lasting state, and text in a status line outstays it and shifts
+the controls beside it. The Synchronize folders dialog's refused row keys are the first caller (`#lib/sync/DETAILS.md` §
+The session); Debug > Components > Tooltips shows one.
+
+An open tree row (`role="row"` or `treeitem` with `aria-expanded="true"`) can carry a tooltip: `hasOpenPopup` reads
+`aria-expanded` as an open popup only on other roles, since a tree row's children open in place.
 
 ### Live rich content (`contentEl`)
 
@@ -2524,6 +2542,12 @@ normally sizes to its labels and sits inline beside other controls. Turn it on w
 should line up with the fields below it, as `TransferDialog`'s Copy / Move / Compress row and the query dialogs'
 `ModeChips` row do. Cells only split evenly down to their own content size (`min-width: auto` on a flex item), so a long
 option like "AI Ask anything ⌥A" keeps its width and the shorter cells give way.
+
+**A warned cell** (the option's `warning`) wears a `triangle-alert` sign after its label, on its own pill
+(`.tg-warning`: `--color-warning-text` on `--color-warning-bg-solid`), so the sign keeps its warning color and contrast
+on the accent-filled active cell, where a bare warning glyph would vanish into the fill. The warning text is the sign's
+accessible name (so a screen reader hears it after the label); say the same in the option's `tooltip` for sighted
+people. First user: the Synchronize folders dialog's Mode control (`lib/sync/DETAILS.md`).
 
 `focus()` (through `bind:this`, typed as `ToggleGroupAPI` from `toggle-group-types.ts`) moves focus to the active cell,
 or the first enabled one, and returns whether a cell took it (`false` for a disabled group). For a caller that sends a

@@ -292,7 +292,10 @@
     "chosen": "Fragen",
     "confidence": "high",
     "forms": "segmented cell Fragen; prose ask each time → jedes Mal fragen",
-    "sources": "MS terminology (Ask → Fragen); macOS nachfragen is the confirm-prompt sense"
+    "sources": "MS terminology (Ask → Fragen); macOS nachfragen is the confirm-prompt sense",
+    "exceptions": {
+      "sync.guard.actionOutsideMode": "English 'asks for something' means a row requests an action, not the ask-me option; German says verlangt."
+    }
   },
   "ask-cmdr": {
     "accept": ["Ask-Cmdr"],
@@ -676,7 +679,8 @@
     "confidence": "high",
     "exceptions": {
       "fileExplorer.navigation.favoriteShortcutAriaLabel": "Delete removes the shortcut assignment, so entfernen, like the sibling remove actions.",
-      "fileExplorer.searchResults.unavailableBody": "Cmdr threw the result set away, it didn't empty a field: verworfen."
+      "fileExplorer.searchResults.unavailableBody": "Cmdr threw the result set away, it didn't empty a field: verworfen.",
+      "compare.entry.tooMany": "Clearing the file selection takes the catalog's Auswahl aufheben (commands.selectionDeselectAll.label, menu.select.deselectAll); Auswahl löschen would read as deleting the selected files."
     },
     "forms": "Clear search → Suche löschen; Clear index → Index löschen; Clear filter → Filter löschen",
     "note": "Shares its verb with delete; the object (Suche, Filter, Index) keeps it from reading as deleting files.",
@@ -2385,7 +2389,10 @@
     "chosen": "Freigabe",
     "confidence": "high",
     "forms": "network share → Netzwerkfreigabe; SMB share → SMB-Freigabe; Connect directly → Direkt verbinden",
-    "sources": "macOS (Freigabe, Bildschirmfreigabe); NetAuthAgent EINFO_NO_SHARE"
+    "sources": "macOS (Freigabe, Bildschirmfreigabe); NetAuthAgent EINFO_NO_SHARE",
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "English 'share' here is a proportion (this share of the items), not a network share; German says Anteil."
+    }
   },
   "nfs-export": {
     "accept": ["Freigaben", "NFS-Freigabe"],
@@ -3341,7 +3348,8 @@
       "eingeblendet",
       "sichtbar",
       "erschein",
-      "Anzeige"
+      "Anzeige",
+      "blendet"
     ],
     "chosen": "anzeigen",
     "confidence": "high",
@@ -4776,5 +4784,28 @@
     ],
     "confidence": "high",
     "sources": "Microsoft terminology (de/microsoft-terminology/GERMAN.tbx: HTTP header → HTTP-Header; header → Header); git de (git.po: header → Header)"
+  },
+  "compare-by-content": {
+    "chosen": "Nach Inhalt vergleichen",
+    "confidence": "high",
+    "sources": "TC de (Vergleich nach Inhalt); DC de (Anhand des Inhalts vergleichen); infinitive like Ordner vergleichen"
+  },
+  "whitespace": {
+    "chosen": "Leerzeichen",
+    "confidence": "high",
+    "sources": "macOS AppKit TextFinder (White Space → Leerzeichen); DC de (Leerzeichen ignorieren); MS TBX white space → Leerzeichen"
+  },
+  "line-ending": {
+    "chosen": "Zeilenende",
+    "accept": ["Zeilenenden"],
+    "confidence": "high",
+    "sources": "MS TBX (End of Line → Zeilenende); Zeilenumbruch stays the line break (macOS TextFinder)"
+  },
+  "diff-change": {
+    "chosen": "Änderung",
+    "accept": ["Änderungen"],
+    "forms": "Nächste Änderung, Änderung 2 von 5; a difference is Unterschied (DC)",
+    "confidence": "tentative",
+    "sources": "DC de (Nächster/Voriger Unterschied) for difference; Änderung by analogy"
   }
 }

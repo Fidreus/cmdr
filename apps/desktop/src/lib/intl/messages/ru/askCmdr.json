@@ -1694,6 +1694,26 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
+  "askCmdr.tool.compareFolders.doing": "Сравнение двух деревьев папок",
+  "@askCmdr.tool.compareFolders.doing": {
+    "sourceHash": "f8f196a"
+  },
+  "askCmdr.tool.compareFolders.done": "Два дерева папок сравнены",
+  "@askCmdr.tool.compareFolders.done": {
+    "sourceHash": "45d5aee"
+  },
+  "askCmdr.tool.proposeSync.doing": "Открытие диалога «Синхронизировать папки»",
+  "@askCmdr.tool.proposeSync.doing": {
+    "sourceHash": "24dcf7a"
+  },
+  "askCmdr.tool.proposeSync.done": "Диалог «Синхронизировать папки» открыт",
+  "@askCmdr.tool.proposeSync.done": {
+    "sourceHash": "2c58841"
+  },
+  "askCmdr.tool.proposeSync.tried": "Попытка открыть диалог «Синхронизировать папки»",
+  "@askCmdr.tool.proposeSync.tried": {
+    "sourceHash": "7615a0d"
+  },
   "askCmdr.tool.delete.doing": "Открытие диалога удаления",
   "@askCmdr.tool.delete.doing": {
     "sourceHash": "d32692c"

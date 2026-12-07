@@ -181,6 +181,17 @@ impl SourceFingerprint {
         })
     }
 
+    /// Whether the source at `path` is still this fingerprint, asked through
+    /// `volume` when the fingerprint is a `Remote` one: the per-item check a
+    /// synchronize run makes right before it copies the item. The fingerprint
+    /// picks the namespace, as [`ExpectedSources::matches_on`] explains.
+    pub(crate) async fn still_holds_on(&self, volume: &dyn Volume, path: &Path) -> bool {
+        match self {
+            Self::Local { .. } => Self::capture_local(path).as_ref() == Some(self),
+            Self::Remote { .. } => Self::capture_remote(volume, path).await.as_ref() == Some(self),
+        }
+    }
+
     /// The `(size, mtime)` identity snapshot the journal records for one applied
     /// item, in the journal's units: bytes, and Unix **seconds** for mtime.
     ///
@@ -485,6 +496,8 @@ fn announce_skip(events: &dyn OperationEventSink, operation_id: &str, source: &P
         source_path: source.display().to_string(),
         source_removed,
         outcome: SourceItemOutcome::Skipped,
+        // Changed or gone, it's no longer what was reviewed; `source_removed` says which.
+        skip_reason: Some(cmdr_operation_log::types::SkipReason::Drift),
     });
 }
 

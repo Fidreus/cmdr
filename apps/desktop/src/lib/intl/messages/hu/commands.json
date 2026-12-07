@@ -524,6 +524,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileSynchronizeFolders.label": "Mappák szinkronizálása…",
+  "@commands.fileSynchronizeFolders.label": {
+    "sourceHash": "6afcd31"
+  },
+  "commands.fileSynchronizeFolders.description": "Összehasonlítja a két panel mappáit, és fájlok másolásával vagy törlésével egyezteti őket, miután minden változást áttekintettél",
+  "@commands.fileSynchronizeFolders.description": {
+    "sourceHash": "a9b47e9"
+  },
   "commands.queueCursorUp.label": "Előző művelet",
   "@commands.queueCursorUp.label": {
     "sourceHash": "122b454"
@@ -736,6 +744,118 @@
   "@commands.multiRenameRename.label": {
     "sourceHash": "da881fb"
   },
+  "commands.synchronizeFoldersCopyToRight.label": "Másolás balról jobbra",
+  "@commands.synchronizeFoldersCopyToRight.label": {
+    "sourceHash": "c25a6e4"
+  },
+  "commands.synchronizeFoldersCopyToLeft.label": "Másolás jobbról balra",
+  "@commands.synchronizeFoldersCopyToLeft.label": {
+    "sourceHash": "2d28ad3"
+  },
+  "commands.synchronizeFoldersDelete.label": "A fájl törlése",
+  "@commands.synchronizeFoldersDelete.label": {
+    "sourceHash": "46dabc3"
+  },
+  "commands.synchronizeFoldersSkip.label": "Átugrás, vagy vissza a tervhez",
+  "@commands.synchronizeFoldersSkip.label": {
+    "sourceHash": "0e0567a"
+  },
+  "commands.synchronizeFoldersResetAction.label": "Vissza a tervezett művelethez",
+  "@commands.synchronizeFoldersResetAction.label": {
+    "sourceHash": "b3c8674"
+  },
+  "commands.synchronizeFoldersReverse.label": "Irány megfordítása",
+  "@commands.synchronizeFoldersReverse.label": {
+    "sourceHash": "daf7b3e"
+  },
+  "commands.synchronizeFoldersCycleAction.label": "Művelet módosítása",
+  "@commands.synchronizeFoldersCycleAction.label": {
+    "sourceHash": "f479068"
+  },
+  "commands.synchronizeFoldersViewLeft.label": "Bal oldali fájl megtekintése",
+  "@commands.synchronizeFoldersViewLeft.label": {
+    "sourceHash": "870196b"
+  },
+  "commands.synchronizeFoldersViewRight.label": "Jobb oldali fájl megtekintése",
+  "@commands.synchronizeFoldersViewRight.label": {
+    "sourceHash": "453b660"
+  },
+  "commands.synchronizeFoldersCompareByContent.label": "Összehasonlítás tartalom alapján…",
+  "@commands.synchronizeFoldersCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.synchronizeFoldersExtendUp.label": "Kijelölés felfelé",
+  "@commands.synchronizeFoldersExtendUp.label": {
+    "sourceHash": "8df9dcf"
+  },
+  "commands.synchronizeFoldersExtendDown.label": "Kijelölés lefelé",
+  "@commands.synchronizeFoldersExtendDown.label": {
+    "sourceHash": "e5cd9c4"
+  },
+  "commands.synchronizeFoldersSelectAll.label": "Összes sor kijelölése",
+  "@commands.synchronizeFoldersSelectAll.label": {
+    "sourceHash": "9cf6c2b"
+  },
+  "commands.synchronizeFoldersShowLeftToRight.label": "Bal oldalon újabb fájlok megjelenítése",
+  "@commands.synchronizeFoldersShowLeftToRight.label": {
+    "sourceHash": "de13c40"
+  },
+  "commands.synchronizeFoldersShowEqual.label": "Egyező fájlok megjelenítése",
+  "@commands.synchronizeFoldersShowEqual.label": {
+    "sourceHash": "41fb5a5"
+  },
+  "commands.synchronizeFoldersShowDiffers.label": "Eltérő fájlok megjelenítése",
+  "@commands.synchronizeFoldersShowDiffers.label": {
+    "sourceHash": "99f0ecf"
+  },
+  "commands.synchronizeFoldersShowRightToLeft.label": "Jobb oldalon újabb fájlok megjelenítése",
+  "@commands.synchronizeFoldersShowRightToLeft.label": {
+    "sourceHash": "7e7c78c"
+  },
+  "commands.synchronizeFoldersShowDuplicates.label": "Mindkét oldalon lévő fájlok megjelenítése",
+  "@commands.synchronizeFoldersShowDuplicates.label": {
+    "sourceHash": "673d143"
+  },
+  "commands.synchronizeFoldersShowSingles.label": "Csak egy oldalon lévő fájlok megjelenítése",
+  "@commands.synchronizeFoldersShowSingles.label": {
+    "sourceHash": "2ce86aa"
+  },
+  "commands.synchronizeFoldersRefresh.label": "Összehasonlítás frissítése",
+  "@commands.synchronizeFoldersRefresh.label": {
+    "sourceHash": "3b11e2b"
+  },
+  "commands.synchronizeFoldersSwapSides.label": "A két oldal felcserélése",
+  "@commands.synchronizeFoldersSwapSides.label": {
+    "sourceHash": "45f23b0"
+  },
+  "commands.synchronizeFoldersCycleCompareBy.label": "Két fájl egyezési feltételének módosítása",
+  "@commands.synchronizeFoldersCycleCompareBy.label": {
+    "sourceHash": "5db4df5"
+  },
+  "commands.synchronizeFoldersToggleSubfolders.label": "„Almappák” be-/kikapcsolása",
+  "@commands.synchronizeFoldersToggleSubfolders.label": {
+    "sourceHash": "f2129f5"
+  },
+  "commands.synchronizeFoldersToggleHiddenFiles.label": "„Rejtett fájlok” be-/kikapcsolása",
+  "@commands.synchronizeFoldersToggleHiddenFiles.label": {
+    "sourceHash": "8ffb1ac"
+  },
+  "commands.synchronizeFoldersOpenPresets.label": "Előbeállítások menü megnyitása",
+  "@commands.synchronizeFoldersOpenPresets.label": {
+    "sourceHash": "ca9ede6"
+  },
+  "commands.synchronizeFoldersSavePreset.label": "Aktuális beállítások mentése előbeállításként",
+  "@commands.synchronizeFoldersSavePreset.label": {
+    "sourceHash": "f8101a3"
+  },
+  "commands.synchronizeFoldersReview.label": "Változások áttekintése",
+  "@commands.synchronizeFoldersReview.label": {
+    "sourceHash": "797fac9"
+  },
+  "commands.synchronizeFoldersStart.label": "Szinkronizálás indítása",
+  "@commands.synchronizeFoldersStart.label": {
+    "sourceHash": "683e3b6"
+  },
   "commands.operationLogGoToItems.label": "Ugrás a művelet elemeihez",
   "@commands.operationLogGoToItems.label": {
     "sourceHash": "495419e"
@@ -763,6 +883,14 @@
   "commands.fileView.label": "Megtekintés",
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
+  },
+  "commands.fileCompareByContent.label": "Összehasonlítás tartalom alapján…",
+  "@commands.fileCompareByContent.label": {
+    "sourceHash": "92aac12"
+  },
+  "commands.fileCompareByContent.description": "Új ablakban összehasonlítja a két kijelölt fájlt, vagy a két panel kurzor alatti fájlját",
+  "@commands.fileCompareByContent.description": {
+    "sourceHash": "e432e57"
   },
   "commands.fileEdit.label": "Szerkesztés az alapértelmezett szerkesztőben",
   "@commands.fileEdit.label": {
@@ -1359,5 +1487,29 @@
   "commands.handler.viewDebugLog.unavailable": "Nem sikerült megnyitni a hibakeresési naplót. Próbáld újra.",
   "@commands.handler.viewDebugLog.unavailable": {
     "sourceHash": "794a5b3"
+  },
+  "commands.compareNextChange.label": "Ugrás a következő változásra",
+  "@commands.compareNextChange.label": {
+    "sourceHash": "e107d1f"
+  },
+  "commands.comparePrevChange.label": "Ugrás az előző változásra",
+  "@commands.comparePrevChange.label": {
+    "sourceHash": "9d2e9fd"
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "„Térközök figyelmen kívül hagyása” be-/kikapcsolása",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "sourceHash": "7503433"
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "„Sorvégek figyelmen kívül hagyása” be-/kikapcsolása",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "sourceHash": "cc5820c"
+  },
+  "commands.compareToggleShowAll.label": "„Összes sor megjelenítése” be-/kikapcsolása",
+  "@commands.compareToggleShowAll.label": {
+    "sourceHash": "4808532"
+  },
+  "commands.compareToggleAlignChanges.label": "„Változások igazítása” be-/kikapcsolása",
+  "@commands.compareToggleAlignChanges.label": {
+    "sourceHash": "81e556e"
   }
 }

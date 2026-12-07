@@ -421,6 +421,10 @@ export type AiLocalContextSize = '32768' | '65536' | '131072' | '262144'
  * larger than the window Cmdr believes the model has).
  */
 export type AskCmdrToolGroupsOnAnswer = 'collapse' | 'keep'
+
+/** What Synchronize folders does with a delete on a side that has no trash: delete for good, or
+ *  move it into `.cmdr-sync/deleted/<date time>/` on that side. */
+export type SyncNoTrashTarget = 'deletePermanently' | 'keepInDatedFolder'
 export type AskCmdrChatMemorySize = 'auto' | '16000' | '32000' | '60000' | '128000' | '200000'
 
 /** Where one Ask Cmdr answer the user started pauses on its estimated spend and asks to keep going: an
@@ -573,6 +577,11 @@ export interface SettingsValues {
   'fileOperations.maxConflictsToShow': number
   /** Whether a delete or trash that found items already gone says so in a short toast. */
   'fileOperations.showAlreadyGoneToast': boolean
+
+  // Synchronize folders (read fresh by the backend at each review and run)
+  'sync.noTrashTarget': SyncNoTrashTarget
+  /** The most of one side's items a sync may delete, in percent; 100 turns the check off. */
+  'sync.maxRemovalPercent': number
 
   // Updates & privacy
   'updates.autoCheck': boolean
@@ -745,6 +754,11 @@ export interface SettingsValues {
    */
   'viewer.searchCaseSensitive': boolean
   'fileViewer.suppressBinaryWarning': boolean
+  /** The compare window's title-bar toggles: hidden remembered state, written by its chips (through the restricted-window persist command). */
+  'compare.ignoreWhitespace': boolean
+  'compare.ignoreLineEndings': boolean
+  'compare.showAllLines': boolean
+  'compare.alignChanges': boolean
 
   // AI
   'ai.provider': AiProvider

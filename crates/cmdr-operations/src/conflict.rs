@@ -439,6 +439,11 @@ pub(super) fn resolve_conflict(
     } else {
         resolution
     };
+    // A target binding is the cross-volume engine's only (DETAILS § "Binding the targets").
+    debug_assert!(
+        state.expected_targets.is_none(),
+        "the local engine runs no target binding"
+    );
     // Two files holding the same bytes are skipped before anyone is asked, when
     // the operation skips identical files (`conflict_compare.rs`).
     if resolution != ConflictResolution::Skip

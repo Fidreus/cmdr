@@ -39,6 +39,10 @@
   "@shortcuts.scope.multiRename": {
     "sourceHash": "5ceb1a2"
   },
+  "shortcuts.scope.synchronizeFolders": "Synchronizovat složky",
+  "@shortcuts.scope.synchronizeFolders": {
+    "sourceHash": "1ff942e"
+  },
   "shortcuts.scope.operationLog": "Historie operací",
   "@shortcuts.scope.operationLog": {
     "sourceHash": "2c97965"
@@ -330,5 +334,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {Upravit zkratky v Nastavení} linuxGnome {Upravit zkratky v Předvolbách} linuxKde {Upravit zkratky v okně Nastavit Cmdr} other {Upravit zkratky v Nastavení}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "Porovnat podle obsahu",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

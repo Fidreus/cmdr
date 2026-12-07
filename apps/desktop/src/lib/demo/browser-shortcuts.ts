@@ -38,10 +38,19 @@ const MAC_VISITOR_MAP: BrowserSafeMap = {
   'sort.bySize': ['⌃6', '⌘F6'],
 }
 
-/** The search dialog's fixed keys on a Mac, off ⌘N (new window) and ⌘1–⌘3 (switch to tab N), as the map above moves them. */
+/**
+ * The dialogs' fixed keys on a Mac, off ⌘N (new window) and ⌘1–⌘6 (switch to tab N), as the map
+ * above moves them: the search dialog's, and the Synchronize folders dialog's show filters.
+ */
 const MAC_VISITOR_HOST_DEFAULTS: BrowserSafeMap = {
   'search.newQuery': ['⌃N'],
   'search.modeByNumber': ['⌃1', '⌃2', '⌃3'],
+  'synchronizeFolders.showLeftToRight': ['⌃1'],
+  'synchronizeFolders.showEqual': ['⌃2'],
+  'synchronizeFolders.showDiffers': ['⌃3'],
+  'synchronizeFolders.showRightToLeft': ['⌃4'],
+  'synchronizeFolders.showDuplicates': ['⌃5'],
+  'synchronizeFolders.showSingles': ['⌃6'],
 }
 
 /**

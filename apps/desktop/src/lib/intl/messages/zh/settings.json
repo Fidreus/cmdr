@@ -1583,6 +1583,22 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.compare.alignChanges.label": "在“按内容比较”中对齐差异",
+  "@settings.compare.alignChanges.label": {
+    "sourceHash": "df8701e"
+  },
+  "settings.compare.ignoreWhitespace.label": "在“按内容比较”中忽略空白",
+  "@settings.compare.ignoreWhitespace.label": {
+    "sourceHash": "90ed5d0"
+  },
+  "settings.compare.ignoreLineEndings.label": "在“按内容比较”中忽略换行符",
+  "@settings.compare.ignoreLineEndings.label": {
+    "sourceHash": "d44c32f"
+  },
+  "settings.compare.showAllLines.label": "在“按内容比较”中显示所有行",
+  "@settings.compare.showAllLines.label": {
+    "sourceHash": "21ff454"
+  },
   "settings.viewer.searchCaseSensitive.label": "查看器搜索区分大小写",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
@@ -1986,6 +2002,38 @@
   "settings.fileOperations.progressUpdateInterval.keywords": "进度、更新、间隔、频率、刷新、性能",
   "@settings.fileOperations.progressUpdateInterval.keywords": {
     "sourceHash": "49c3811"
+  },
+  "settings.sync.noTrashTarget.label": "{platform, select, windows {同步的文件夹没有回收站时} other {同步的文件夹没有废纸篓时}}",
+  "@settings.sync.noTrashTarget.label": {
+    "sourceHash": "2abeea3"
+  },
+  "settings.sync.noTrashTarget.description": "{platform, select, windows {“同步文件夹”要删掉没有回收站的驱动器、共享或手机上的文件时：彻底删除，或者保留在那一侧一个以日期命名的文件夹里，以后还能找回来。} other {“同步文件夹”要删掉没有废纸篓的驱动器、共享或手机上的文件时：彻底删除，或者保留在那一侧一个以日期命名的文件夹里，以后还能找回来。}}",
+  "@settings.sync.noTrashTarget.description": {
+    "sourceHash": "08669bd"
+  },
+  "settings.sync.noTrashTarget.opt.deletePermanently": "彻底删除",
+  "@settings.sync.noTrashTarget.opt.deletePermanently": {
+    "sourceHash": "5d4f6a6"
+  },
+  "settings.sync.noTrashTarget.opt.keepInDatedFolder": "保留在以日期命名的文件夹里",
+  "@settings.sync.noTrashTarget.opt.keepInDatedFolder": {
+    "sourceHash": "e1649c4"
+  },
+  "settings.sync.noTrashTarget.keywords": "同步、镜像、删掉、移除、回收站、废纸篓、永久、彻底、备份、找回",
+  "@settings.sync.noTrashTarget.keywords": {
+    "sourceHash": "4108d15"
+  },
+  "settings.sync.maxRemovalPercent.label": "一次同步最多可删除的比例（%）",
+  "@settings.sync.maxRemovalPercent.label": {
+    "sourceHash": "e4af404"
+  },
+  "settings.sync.maxRemovalPercent.description": "如果一次同步要删除某一侧超过这个比例的项目，“同步文件夹”就不会运行。这样能在从空的或选错的文件夹做镜像、把另一侧清空之前及时拦住。设为 100 会关闭这项检查。",
+  "@settings.sync.maxRemovalPercent.description": {
+    "sourceHash": "cc20cb3"
+  },
+  "settings.sync.maxRemovalPercent.keywords": "同步、镜像、删掉、移除、上限、限制、安全、保护、百分比、比例",
+  "@settings.sync.maxRemovalPercent.keywords": {
+    "sourceHash": "6ecde65"
   },
   "settings.advanced.maxLogStorageMb.label": "日志文件的最大磁盘空间（MB）",
   "@settings.advanced.maxLogStorageMb.label": {

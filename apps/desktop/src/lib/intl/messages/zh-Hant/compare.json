@@ -1,0 +1,257 @@
+{
+  "compare.entry.needsTwoFiles": "選取兩個檔案，或在兩個窗格中各把游標放在一個檔案上，就能比對。",
+  "@compare.entry.needsTwoFiles": {
+    "sourceHash": "04d94b8"
+  },
+  "compare.entry.tooMany": "請選取剛好兩個檔案來比對，或清除選取範圍，改用兩個窗格中游標所在的檔案。",
+  "@compare.entry.tooMany": {
+    "sourceHash": "6c006ec"
+  },
+  "compare.entry.directory": "「比對檔案內容」只能用在兩個檔案上。請在兩個窗格中各挑一個檔案，或在同一個窗格中選取兩個檔案。",
+  "@compare.entry.directory": {
+    "sourceHash": "348e8d8"
+  },
+  "compare.entry.unsupportedPane": "「比對檔案內容」需要兩個窗格都開著資料夾。目前還不支援搜尋結果和伺服器列表。",
+  "@compare.entry.unsupportedPane": {
+    "sourceHash": "39e895a"
+  },
+  "compare.entry.couldNotRead": "無法確定要比對哪些檔案。請稍後再試一次。",
+  "@compare.entry.couldNotRead": {
+    "sourceHash": "0bd54a3"
+  },
+  "compare.window.fallbackTitle": "比對檔案內容",
+  "@compare.window.fallbackTitle": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.window.title": "{leftName} ↔ {rightName}",
+  "@compare.window.title": {
+    "sourceHash": "7dd9907",
+    "sameAsSourceJustification": "Two filename placeholders joined by the ↔ arrow the description says to keep. There is no translatable text, and Traditional Chinese writes it the same way."
+  },
+  "compare.window.heading": "比對檔案內容",
+  "@compare.window.heading": {
+    "sourceHash": "91f9b27"
+  },
+  "compare.open.openingLeft": "正在開啟左側檔案⋯",
+  "@compare.open.openingLeft": {
+    "sourceHash": "e585cc2"
+  },
+  "compare.open.openingRight": "正在開啟右側檔案⋯",
+  "@compare.open.openingRight": {
+    "sourceHash": "b901017"
+  },
+  "compare.open.readingLeft": "正在讀取左側檔案⋯",
+  "@compare.open.readingLeft": {
+    "sourceHash": "fd47ddf"
+  },
+  "compare.open.readingRight": "正在讀取右側檔案⋯",
+  "@compare.open.readingRight": {
+    "sourceHash": "a9d122d"
+  },
+  "compare.open.diffing": "正在比對檔案⋯",
+  "@compare.open.diffing": {
+    "sourceHash": "641ca95"
+  },
+  "compare.open.scanning": "正在逐位元組比對檔案⋯",
+  "@compare.open.scanning": {
+    "sourceHash": "636aade"
+  },
+  "compare.open.progress": "{doneText}，共 {totalText}",
+  "@compare.open.progress": {
+    "sourceHash": "edce3be"
+  },
+  "compare.open.cancel": "取消",
+  "@compare.open.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "compare.open.retry": "再試一次",
+  "@compare.open.retry": {
+    "sourceHash": "942087c"
+  },
+  "compare.open.leftFile": "左側檔案：{message}",
+  "@compare.open.leftFile": {
+    "sourceHash": "27a40c8"
+  },
+  "compare.open.rightFile": "右側檔案：{message}",
+  "@compare.open.rightFile": {
+    "sourceHash": "c62ec70"
+  },
+  "compare.open.needsPassword": "這個檔案在有密碼保護的封存檔裡。請在窗格中開啟這個封存檔並輸入密碼，然後再比對一次。",
+  "@compare.open.needsPassword": {
+    "sourceHash": "d0f87ee"
+  },
+  "compare.open.tooLargeForText": "這些檔案太大，無法逐行比對。你可以改為比對位元組。",
+  "@compare.open.tooLargeForText": {
+    "sourceHash": "3756716"
+  },
+  "compare.open.compareBytes": "改為比對位元組",
+  "@compare.open.compareBytes": {
+    "sourceHash": "ee48b33"
+  },
+  "compare.open.generic": "無法比對這些檔案。請稍後再試一次。",
+  "@compare.open.generic": {
+    "sourceHash": "b87819f"
+  },
+  "compare.open.internal": "比對這些檔案時，Cmdr 這邊出了點狀況。",
+  "@compare.open.internal": {
+    "sourceHash": "1dcd721"
+  },
+  "compare.open.noFiles": "這個視窗沒有收到兩個要比對的檔案。請關閉這個視窗，再從主視窗重新比對。",
+  "@compare.open.noFiles": {
+    "sourceHash": "7ad4539"
+  },
+  "compare.binary.verdict.identical": "這兩個檔案完全相同",
+  "@compare.binary.verdict.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.binary.verdict.sizesDiffer": "大小不同：{leftSize} 和 {rightSize}",
+  "@compare.binary.verdict.sizesDiffer": {
+    "sourceHash": "c5a9aa6"
+  },
+  "compare.binary.verdict.firstDifference": "第一處差異位於位元組 {offsetText}",
+  "@compare.binary.verdict.firstDifference": {
+    "sourceHash": "3457b6f"
+  },
+  "compare.binary.jumpToFirst": "第一處差異",
+  "@compare.binary.jumpToFirst": {
+    "sourceHash": "7d82b69"
+  },
+  "compare.binary.mode.ariaLabel": "位元組顯示方式",
+  "@compare.binary.mode.ariaLabel": {
+    "sourceHash": "f941ff2"
+  },
+  "compare.binary.mode.hex": "十六進位",
+  "@compare.binary.mode.hex": {
+    "sourceHash": "69493e6"
+  },
+  "compare.binary.mode.binary": "二進位",
+  "@compare.binary.mode.binary": {
+    "sourceHash": "ee1c827"
+  },
+  "compare.binary.side.ariaLabel": "{fileName}，{size}",
+  "@compare.binary.side.ariaLabel": {
+    "sourceHash": "144ffe9"
+  },
+  "compare.text.view.ariaLabel": "{leftName} 和 {rightName} 之間的差異",
+  "@compare.text.view.ariaLabel": {
+    "sourceHash": "5e43d30"
+  },
+  "compare.text.view.sideAriaLabel": "{side, select, left {左側檔案，{fileName}} other {右側檔案，{fileName}}}",
+  "@compare.text.view.sideAriaLabel": {
+    "sourceHash": "a473388"
+  },
+  "compare.text.side.left": "左側",
+  "@compare.text.side.left": {
+    "sourceHash": "58eb903"
+  },
+  "compare.text.side.right": "右側",
+  "@compare.text.side.right": {
+    "sourceHash": "883361d"
+  },
+  "compare.text.toolbar.ariaLabel": "比對選項",
+  "@compare.text.toolbar.ariaLabel": {
+    "sourceHash": "c28abeb"
+  },
+  "compare.text.toolbar.prevChange": "上一處變更",
+  "@compare.text.toolbar.prevChange": {
+    "sourceHash": "55b2c32"
+  },
+  "compare.text.toolbar.nextChange": "下一處變更",
+  "@compare.text.toolbar.nextChange": {
+    "sourceHash": "d7b5e6c"
+  },
+  "compare.text.toolbar.ignoreWhitespace": "忽略空白字元",
+  "@compare.text.toolbar.ignoreWhitespace": {
+    "sourceHash": "d1c895a"
+  },
+  "compare.text.toolbar.ignoreLineEndings": "忽略換行字元",
+  "@compare.text.toolbar.ignoreLineEndings": {
+    "sourceHash": "73841c0"
+  },
+  "compare.text.toolbar.showAll": "顯示所有行",
+  "@compare.text.toolbar.showAll": {
+    "sourceHash": "947f259"
+  },
+  "compare.text.toolbar.alignChanges": "對齊變更",
+  "@compare.text.toolbar.alignChanges": {
+    "sourceHash": "fa82449"
+  },
+  "compare.text.toolbar.viewOptions": "顯示選項",
+  "@compare.text.toolbar.viewOptions": {
+    "sourceHash": "1d55ff7"
+  },
+  "compare.text.toolbar.changes": "{count, plural, =0 {沒有變更} other {# 處變更}}",
+  "@compare.text.toolbar.changes": {
+    "sourceHash": "531c93e"
+  },
+  "compare.text.toolbar.position": "第 {index, number} 處變更，共 {total, number} 處",
+  "@compare.text.toolbar.position": {
+    "sourceHash": "c611852"
+  },
+  "compare.text.notice.identical": "這兩個檔案完全相同",
+  "@compare.text.notice.identical": {
+    "sourceHash": "dd031f8"
+  },
+  "compare.text.notice.identicalIgnoring": "除了你忽略的部分之外，這兩個檔案相同",
+  "@compare.text.notice.identicalIgnoring": {
+    "sourceHash": "75e7179"
+  },
+  "compare.text.notice.coarse": "這些檔案差異很大，所以有些變更會顯示成一整塊移除的行，加上一整塊加入的行。",
+  "@compare.text.notice.coarse": {
+    "sourceHash": "49b1837"
+  },
+  "compare.text.readFailed": "無法讀取這些檔案的部分內容。",
+  "@compare.text.readFailed": {
+    "sourceHash": "7381622"
+  },
+  "compare.text.readRetry": "再試一次",
+  "@compare.text.readRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "compare.text.row.removed": "已移除",
+  "@compare.text.row.removed": {
+    "sourceHash": "4118fb4"
+  },
+  "compare.text.row.added": "已加入",
+  "@compare.text.row.added": {
+    "sourceHash": "6b02e0d"
+  },
+  "compare.text.row.changed": "已變更",
+  "@compare.text.row.changed": {
+    "sourceHash": "2a6141e"
+  },
+  "compare.text.row.fold": "{count, plural, other {# 行未變更}}",
+  "@compare.text.row.fold": {
+    "sourceHash": "867fd97"
+  },
+  "compare.text.row.foldTooltip": "顯示這些行",
+  "@compare.text.row.foldTooltip": {
+    "sourceHash": "9ce4f82"
+  },
+  "compare.text.row.eolPrefix": "換行字元：",
+  "@compare.text.row.eolPrefix": {
+    "sourceHash": "f538d5f"
+  },
+  "compare.text.row.eol.crLf": "CRLF",
+  "@compare.text.row.eol.crLf": {
+    "sourceHash": "4633c32",
+    "sameAsSourceJustification": "CRLF is the technical abbreviation for a Windows line break; Traditional Chinese developer docs and git zh-TW keep it in Latin, and the description says to keep it unless the language uses another."
+  },
+  "compare.text.row.eol.lf": "LF",
+  "@compare.text.row.eol.lf": {
+    "sourceHash": "53a3637",
+    "sameAsSourceJustification": "LF is the technical abbreviation for a Unix line break; Traditional Chinese developer docs and git zh-TW keep it in Latin, and the description says to keep it unless the language uses another."
+  },
+  "compare.text.row.eol.none": "沒有換行",
+  "@compare.text.row.eol.none": {
+    "sourceHash": "f59173b"
+  },
+  "compare.text.announce.changeAt": "第 {index, number} 處變更，共 {total, number} 處，{lineCount, plural, =1 {第 {from, number} 行} other {第 {from, number}–{to, number} 行}}",
+  "@compare.text.announce.changeAt": {
+    "sourceHash": "cbf525c"
+  },
+  "compare.text.announce.noMoreChanges": "沒有更多變更了",
+  "@compare.text.announce.noMoreChanges": {
+    "sourceHash": "d8dcb4e"
+  }
+}

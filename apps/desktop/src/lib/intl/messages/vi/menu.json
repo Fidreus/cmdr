@@ -100,6 +100,10 @@
   "@menu.file.open": {
     "sourceHash": "ed077f3"
   },
+  "menu.file.compareByContent": "So sánh theo nội dung…",
+  "@menu.file.compareByContent": {
+    "sourceHash": "92aac12"
+  },
   "menu.file.view": "Xem",
   "@menu.file.view": {
     "sourceHash": "dcc839a"
@@ -769,6 +773,10 @@
   "menu.file.multiRename": "Đổi tên hàng loạt…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.synchronizeFolders": "Đồng bộ hóa thư mục…",
+  "@menu.file.synchronizeFolders": {
+    "sourceHash": "6afcd31"
   },
   "menu.queue.moveUp": "Đưa lên",
   "@menu.queue.moveUp": {

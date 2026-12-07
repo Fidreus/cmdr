@@ -46,4 +46,47 @@ export const viewerSettings: SettingDefinitionSource[] = [
     component: 'switch',
     hidden: true,
   },
+  // The compare window's four title-bar toggles (`routes/compare/compare-prefs.ts`), remembered so the
+  // next compare opens the way the last one was left. Hidden: each chip is its only control. All off
+  // by default: nothing ignored, equal runs folded, the connected (IntelliJ-style) layout.
+  {
+    id: 'compare.ignoreWhitespace',
+    kind: 'state',
+    section: ['Viewer'],
+    labelKey: 'settings.compare.ignoreWhitespace.label',
+    type: 'boolean',
+    default: false,
+    component: 'switch',
+    hidden: true,
+  },
+  {
+    id: 'compare.ignoreLineEndings',
+    kind: 'state',
+    section: ['Viewer'],
+    labelKey: 'settings.compare.ignoreLineEndings.label',
+    type: 'boolean',
+    default: false,
+    component: 'switch',
+    hidden: true,
+  },
+  {
+    id: 'compare.showAllLines',
+    kind: 'state',
+    section: ['Viewer'],
+    labelKey: 'settings.compare.showAllLines.label',
+    type: 'boolean',
+    default: false,
+    component: 'switch',
+    hidden: true,
+  },
+  {
+    id: 'compare.alignChanges',
+    kind: 'state',
+    section: ['Viewer'],
+    labelKey: 'settings.compare.alignChanges.label',
+    type: 'boolean',
+    default: false,
+    component: 'switch',
+    hidden: true,
+  },
 ]

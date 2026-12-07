@@ -27,6 +27,12 @@ const WIRE_TO_OP_KIND: Record<WriteOperationType, OpKind> = {
   archive_edit: 'archiveEdit',
   compress: 'archiveEdit',
   tag: 'tag',
+  // A synchronize run journals no row of its own: its parts are ordinary copies, trashes, and
+  // set-asides (`crates/cmdr-operations/DETAILS.md` § "Synchronize"), so `OpKind` has no
+  // arm for it. `copy` is the nearest spelling for the one question asked of the RUN (how its
+  // progress counts, like a copy's); its reversal is never asked, because its
+  // `rollbackSupport` is `synchronize`, which `liveRollbackBlock` refuses first.
+  sync: 'copy',
 }
 
 /**
@@ -41,6 +47,7 @@ const TRANSFER_TO_OP_KIND: Record<TransferOperationType, OpKind> = {
   trash: 'trash',
   archive_edit: 'archiveEdit',
   compress: 'archiveEdit',
+  sync: 'copy', // see `WIRE_TO_OP_KIND.sync`
 }
 
 /** The `OpKind` a registry snapshot's `operationType` names. */

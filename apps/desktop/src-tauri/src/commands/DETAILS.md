@@ -272,6 +272,14 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   pickers (`viewer_set_encoding` / `viewer_get_encoding_options`), tail mode (`viewer_set_tail_mode`), `viewer_reload`.
   `viewer_get_lines` runs through `get_lines_within`, which flips the fetch's cancel flag when its deadline fires
   (`apps/desktop/src-tauri/src/file_viewer/DETAILS.md` § Tauri commands).
+- **`file_compare.rs`**: the compare window's seven `compare_*` commands, thin over the viewer core's compare
+  (`crates/cmdr-viewer/DETAILS.md` § "Compare by content"). `compare_open` takes the viewer's pulling-open shape (no total
+  deadline, the 45 s `PULL_STALL_LIMIT` stall rule, `compare-open-progress` to the window). The reads take the 2 s tier:
+  `compare_get_lines` (one side's display rows, at most 1,000 or 4 MiB, short answers normal), `compare_get_segments`
+  (the segments over a window of one axis's rows, `left`, `right`, or `aligned`), `compare_get_byte_pair` (both sides
+  plus a differs bitmask, one call per binary-view scroll step), `compare_find_change` (with an `inclusive` flag), and `compare_row_of_line`. The last two are binary searches but stay
+  async on the read tier anyway: a sync command runs on the main thread. `compare_set_view` (a re-diff) gets 30 s with its
+  cancel flag flipped on timeout, and only the newest view change installs.
 - **`menu.rs`**: the context-menu popups (file / breadcrumb / parent row / tab / a file list header's date Sort by /
   function key bar / the viewer's text / a queue row), plus `update_menu_context`, and their in-page twin in
   `menu_in_page.rs`, `open_context_menu_in_page` + `pick_context_menu_item` (Windows), which stash through the same helpers
@@ -436,6 +444,14 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   (`selection_request_for_log`): the file log is always debug, and an error report carries it.
 - **`go_to_path.rs`**: the "Go to path" quick-nav surface: `resolve_go_to_path(input, base_dir)` plus recent-paths
   history (`get_recent_paths`, `add_recent_path`, `remove_recent_path`, `clear_recent_paths`).
+- **`sync.rs`**: Synchronize folders (⌘S), pass-throughs over `crate::sync::app::app_sync()` and the presets file:
+  `sync_open` (answers the session id at once; the walk runs on), `sync_wait_ready`, `sync_cancel`, `sync_close`, the
+  grid (`sync_get_rows`, `sync_set_expanded`, `sync_set_filters`), actions (`sync_set_action`, `sync_reset_action`),
+  `sync_set_options`, `sync_compare_contents`, `sync_summary`, `sync_start`, and the preset list
+  (`get_`/`save_`/`delete_`/`rename_`/`move_sync_preset`). Every error is `SyncError`. Decision/Why no total deadline:
+  the long work runs in the session's own task, and each listing and read carries its own stall limit
+  (`crates/cmdr-sync/DETAILS.md` § "The walk"); a frontend that stops waiting calls `sync_cancel`. The grid commands
+  are `async` though in-memory: a filter change re-reads every row. `../sync/DETAILS.md`.
 - **`sync_status.rs`**: `get_sync_status`: macOS delegates to `file_system::sync_status`; non-macOS returns an empty map
   via `#[cfg]` on the function itself (not the module).
 - **`e2e.rs`**: E2E/test-support hooks. The three READERS are always compiled in (reading an unset env var is a no-op in

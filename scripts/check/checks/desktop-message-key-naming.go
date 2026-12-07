@@ -29,6 +29,7 @@ var messageKeyKnownAreas = map[string]bool{
 	"errors":          true,
 	"search":          true,
 	"viewer":          true,
+	"compare":         true,
 	"menu":            true,
 	"commands":        true,
 	"onboarding":      true,
@@ -62,6 +63,7 @@ var messageKeyKnownAreas = map[string]bool{
 	"servers":         true,
 	"securityNotices": true,
 	"stateRecovery":   true,
+	"sync":            true,
 }
 
 // messageKeyNamingViolation is one bad catalog key with why it's bad.

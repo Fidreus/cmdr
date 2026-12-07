@@ -43,7 +43,8 @@
   "action": {
     "chosen": "actie",
     "exceptions": {
-      "fileOperations.transferDialog.operationAria": "names the Copy / Move / Compress choice, a file operation, so bewerking"
+      "fileOperations.transferDialog.operationAria": "names the Copy / Move / Compress choice, a file operation, so bewerking",
+      "sync.column.action": "Same English as fileOperations.transferDialog.operationAria (a column naming what happens to each row's files: copy, delete, skip), so it repeats that key's Bewerking."
     },
     "accept": ["acties"],
     "forms": "Dialog actions → Dialoogacties; the actions below → de acties hieronder",
@@ -1914,7 +1915,9 @@
     "decision": "Terugdraaien",
     "exceptions": {
       "fileOperations.rollbackConfirm.bodyUndoByRenamingBack": "\"May keep the names they have now\": houden misschien hun huidige naam.",
-      "fileOperations.rollbackConfirm.bodyUndoByRenamingBackSelected": "Same sentence as bodyUndoByRenamingBack: houden misschien hun huidige naam."
+      "fileOperations.rollbackConfirm.bodyUndoByRenamingBackSelected": "Same sentence as bodyUndoByRenamingBack: houden misschien hun huidige naam.",
+      "settings.sync.noTrashTarget.description": "'Keep them in a dated folder' means storing the files somewhere, the store/save sense, so bewaren.",
+      "settings.sync.noTrashTarget.opt.keepInDatedFolder": "'Keep them in a dated folder' means storing the files somewhere, the store/save sense, so Bewaar."
     },
     "forms": "rollback prompt's safe button Behoud de bestanden; a rename that kept its name → behoudt zijn naam",
     "sources": "macOS AppKit Revisions (Behoud beide), Finder (Behoud origineel)"
@@ -2314,7 +2317,10 @@
     "confidence": "high",
     "decision": "Gedeelde mappen die niet aankoppelen",
     "forms": "in the pane, share lists, and mount messages → gedeelde map; \"not a network share\" and the error family → netwerkshare; compounds keep share (SMB-share, SMB-/netwerkshares)",
-    "sources": "macOS Finder (Shared folder → Gedeelde map), MS (network share → netwerkshare)"
+    "sources": "macOS Finder (Shared folder → Gedeelde map), MS (network share → netwerkshare)",
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "English 'this share of the items' is a proportion (deel), not a network share."
+    }
   },
   "new-file": {
     "accept": ["Bestand aanmaken", "Maak nieuw bestand", "Maak bestand"],
@@ -2509,7 +2515,7 @@
     "sources": "GN totaal, DC Totaal:; catalog in totaal (servers.paneState.retryKeepsTrying)"
   },
   "overwrite": {
-    "accept": ["overschrijven", "overschreven"],
+    "accept": ["overschrijven", "overschreven", "overschrijving"],
     "chosen": "Overschrijf",
     "confidence": "high",
     "forms": "button Overschrijf; in a sentence Met ‘Overschrijf’ vervang je …",
@@ -3495,11 +3501,22 @@
     "sources": "macOS (koppeling)"
   },
   "sync": {
-    "accept": ["gesynchroniseerd", "synchroniseer", "synchronisatie", "synchronisatie-app", "synchronisatiestatus"],
+    "accept": [
+      "gesynchroniseerd",
+      "synchroniseer",
+      "synchronisatie",
+      "synchronisatie-app",
+      "synchronisatiestatus",
+      "Synchroniseer mappen",
+      "synchroniseren"
+    ],
     "chosen": "synchroniseren",
     "confidence": "high",
     "forms": "cloud-status badge Gesynchroniseerd; sync status → synchronisatiestatus; live-synced → live gesynchroniseerd",
-    "sources": "macOS Finder (Je mappen ... worden gesynchroniseerd met %@; Synchroniseer mappen ... met iCloud); MS terminology (synced → gesynchroniseerd, id 2822164); catalog (commands.helpOpenShortcuts.description, errors.provider.appBased.needsAction)"
+    "sources": "macOS Finder (Je mappen ... worden gesynchroniseerd met %@; Synchroniseer mappen ... met iCloud); MS terminology (synced → gesynchroniseerd, id 2822164); catalog (commands.helpOpenShortcuts.description, errors.provider.appBased.needsAction)",
+    "exceptions": {
+      "sync.review.setAsideNote": "'.cmdr-sync' is a literal folder name, kept verbatim; the rest of the sentence has no sync verb."
+    }
   },
   "system-integrity-protection": {
     "chosen": "System Integrity Protection",
@@ -4602,5 +4619,19 @@
     "forms": "an accented letter → letter met een accent",
     "confidence": "high",
     "sources": "Shipped catalog (errors.listing.ambiguousName.explanation: een letter met een accent)"
+  },
+  "compare-by-content": {
+    "chosen": "Vergelijk op inhoud",
+    "accept": ["vergelijken op inhoud", "Vergelijk inhoud"],
+    "confidence": "high",
+    "sources": "nl catalog commands.fileCompareByContent.label, menu.file.compareByContent, compare.window.heading (Vergelijk op inhoud); Double Commander 'Compare &by content' → Vergelijken op inhoud",
+    "note": "The command and window name is Vergelijk op inhoud…; the Synchronize folders dropdown choice is the shorter Vergelijk inhoud (sync.compareBy.content). Quote the name as ‘Vergelijk op inhoud’ in prose."
+  },
+  "upload": {
+    "chosen": "uploaden",
+    "accept": ["upload", "geüpload", "uploadtijden", "Uploaden"],
+    "confidence": "high",
+    "sources": "macOS Finder LocalizableMerged AXBADGE7 / NE88.6: Uploading → Uploaden",
+    "note": "Cloud-status badge Uploaden (Finder); compounds close up (uploadtijden)."
   }
 }

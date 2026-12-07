@@ -2,8 +2,11 @@ import type { Component } from 'svelte'
 import IconArchive from '~icons/lucide/archive'
 import IconAppWindow from '~icons/lucide/app-window'
 import IconArchiveRestore from '~icons/lucide/archive-restore'
+import IconArrowDown from '~icons/lucide/arrow-down'
 import IconArrowLeft from '~icons/lucide/arrow-left'
 import IconArrowRight from '~icons/lucide/arrow-right'
+import IconArrowUp from '~icons/lucide/arrow-up'
+import IconArrowLeftRight from '~icons/lucide/arrow-left-right'
 import IconBot from '~icons/lucide/bot'
 import IconChartNoAxesColumn from '~icons/lucide/chart-no-axes-column'
 import IconCheck from '~icons/lucide/check'
@@ -16,11 +19,15 @@ import IconCircleAlert from '~icons/lucide/circle-alert'
 import IconCircleCheck from '~icons/lucide/circle-check'
 import IconCircleDashed from '~icons/lucide/circle-dashed'
 import IconCircleDot from '~icons/lucide/circle-dot'
+import IconCircleQuestionMark from '~icons/lucide/circle-question-mark'
 import IconCirclePause from '~icons/lucide/circle-pause'
 import IconCircleSlash from '~icons/lucide/circle-slash'
 import IconCircleX from '~icons/lucide/circle-x'
 import IconClock from '~icons/lucide/clock'
 import IconCopy from '~icons/lucide/copy'
+import IconDot from '~icons/lucide/dot'
+import IconEqual from '~icons/lucide/equal'
+import IconEqualNot from '~icons/lucide/equal-not'
 import IconCornerDownLeft from '~icons/lucide/corner-down-left'
 import IconEye from '~icons/lucide/eye'
 import IconEyeOff from '~icons/lucide/eye-off'
@@ -59,10 +66,12 @@ import IconPin from '~icons/lucide/pin'
 import IconPinOff from '~icons/lucide/pin-off'
 import IconPlay from '~icons/lucide/play'
 import IconPlus from '~icons/lucide/plus'
+import IconRefreshCw from '~icons/lucide/refresh-cw'
 import IconRotateCcw from '~icons/lucide/rotate-ccw'
 import IconRotateCw from '~icons/lucide/rotate-cw'
 import IconSearch from '~icons/lucide/search'
 import IconServer from '~icons/lucide/server'
+import IconSettings from '~icons/lucide/settings'
 import IconShieldCheck from '~icons/lucide/shield-check'
 import IconShieldOff from '~icons/lucide/shield-off'
 import IconSmartphone from '~icons/lucide/smartphone'
@@ -98,8 +107,11 @@ export const ICON_COMPONENTS = {
   archive: IconArchive,
   'app-window': IconAppWindow,
   'archive-restore': IconArchiveRestore,
+  'arrow-down': IconArrowDown,
   'arrow-left': IconArrowLeft,
   'arrow-right': IconArrowRight,
+  'arrow-up': IconArrowUp,
+  'arrow-left-right': IconArrowLeftRight,
   bot: IconBot,
   bucket: BucketIcon,
   'chart-no-axes-column': IconChartNoAxesColumn,
@@ -113,15 +125,19 @@ export const ICON_COMPONENTS = {
   'circle-check': IconCircleCheck,
   'circle-dashed': IconCircleDashed,
   'circle-dot': IconCircleDot,
+  'circle-question-mark': IconCircleQuestionMark,
   'circle-pause': IconCirclePause,
   'circle-slash': IconCircleSlash,
   'circle-x': IconCircleX,
   clock: IconClock,
   copy: IconCopy,
+  dot: IconDot,
   'corner-down-left': IconCornerDownLeft,
   eject: EjectIcon,
   eye: IconEye,
   'eye-off': IconEyeOff,
+  equal: IconEqual,
+  'equal-not': IconEqualNot,
   file: IconFile,
   'file-archive': IconFileArchive,
   'file-plus': IconFilePlus,
@@ -158,10 +174,12 @@ export const ICON_COMPONENTS = {
   'pin-off': IconPinOff,
   play: IconPlay,
   plus: IconPlus,
+  'refresh-cw': IconRefreshCw,
   'rotate-ccw': IconRotateCcw,
   'rotate-cw': IconRotateCw,
   search: IconSearch,
   server: IconServer,
+  settings: IconSettings,
   'shield-check': IconShieldCheck,
   'shield-off': IconShieldOff,
   smartphone: IconSmartphone,

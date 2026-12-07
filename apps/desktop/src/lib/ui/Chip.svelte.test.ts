@@ -219,6 +219,26 @@ describe('Chip toggle variant', () => {
   })
 })
 
+describe('Chip key hint', () => {
+  it('prints the command key after the label, hidden from the name and announced as aria-keyshortcuts', async () => {
+    const target = mountChip({
+      variant: 'toggle',
+      label: 'Ignore whitespace',
+      keyHint: { commandId: 'compare.toggleIgnoreWhitespace' },
+      onActivate: () => {},
+    })
+    await tick()
+    const button = target.querySelector('button') as HTMLButtonElement
+    const hint = button.querySelector('.chip-key-hint')
+    expect(hint?.getAttribute('aria-hidden')).toBe('true')
+    expect(hint?.querySelector('kbd')?.textContent).not.toBe('')
+    // Named by its visible label, so the key on screen never has to fit an aria-label (WCAG 2.5.3).
+    expect(button.getAttribute('aria-label')).toBeNull()
+    expect(button.getAttribute('aria-keyshortcuts')).toMatch(/^(Meta\+Alt|Alt)\+W$/)
+    target.remove()
+  })
+})
+
 describe('Chip aria-pressed is the toggle variant alone', () => {
   it('leaves a filter chip without aria-pressed even when given `pressed`', async () => {
     const target = mountChip({ label: 'Size', pressed: true, onActivate: () => {} })

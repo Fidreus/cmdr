@@ -635,6 +635,14 @@
   "@commands.fileMultiRename.description": {
     "description": "Longer help text for \"Multi-rename\", shown as a secondary line in the command palette."
   },
+  "commands.fileSynchronizeFolders.label": "Synchronize folders…",
+  "@commands.fileSynchronizeFolders.label": {
+    "description": "Command name (Option+Shift+F5 on a Mac, like Total Commander’s “Synchronize dirs”) in the command palette and the File menu: opens a dialog that compares the folders in the two panes, file by file and down through their subfolders, and copies or deletes files so both sides match. The ellipsis says it opens a dialog that asks before doing anything."
+  },
+  "commands.fileSynchronizeFolders.description": "Compares the folders in the two panes and copies or deletes files so they match, after you review every change",
+  "@commands.fileSynchronizeFolders.description": {
+    "description": "Longer help text for “Synchronize folders…”, shown as a secondary line in the command palette."
+  },
   "commands.queueCursorUp.label": "Previous operation",
   "@commands.queueCursorUp.label": {
     "description": "Row in the Keyboard shortcuts list: what the key does in the operation queue window (the separate window listing running, waiting, and stopped copies, moves, and deletes, one operation per row). Read-only (the key can’t be rebound). It moves the row cursor to the operation above.",
@@ -900,6 +908,118 @@
     "description": "Row in the Keyboard shortcuts list: what the key does while the Multi-rename tool (renames many files at once) is open. Read-only (the key can’t be rebound). It renames every file the preview shows as ready, as the tool’s main Rename button does.",
     "screenshot": "settings-keyboard-shortcuts-page-18.png"
   },
+  "commands.synchronizeFoldersCopyToRight.label": "Copy from left to right",
+  "@commands.synchronizeFoldersCopyToRight.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+Right arrow does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It sets the selected rows to copy the left side’s file over to the right side. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersCopyToLeft.label": "Copy from right to left",
+  "@commands.synchronizeFoldersCopyToLeft.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+Left arrow does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It sets the selected rows to copy the right side’s file over to the left side. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersDelete.label": "Delete the file",
+  "@commands.synchronizeFoldersDelete.label": {
+    "description": "Row in the Keyboard shortcuts list: what F8 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It sets the selected rows to delete the file on the side that has it (the run asks for a review first). Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersSkip.label": "Skip or plan again",
+  "@commands.synchronizeFoldersSkip.label": {
+    "description": "Row in the Keyboard shortcuts list: what Space does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It sets the selected rows to be left alone, or puts a skipped row back to what was planned. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersResetAction.label": "Go back to the planned action",
+  "@commands.synchronizeFoldersResetAction.label": {
+    "description": "Row in the Keyboard shortcuts list: what Backspace does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It undoes the person’s own choice for the selected rows, so they do what the comparison planned. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersReverse.label": "Reverse the direction",
+  "@commands.synchronizeFoldersReverse.label": {
+    "description": "Row in the Keyboard shortcuts list: what R does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It flips a row’s copy to go the other way (left to right becomes right to left). Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersCycleAction.label": "Change the action",
+  "@commands.synchronizeFoldersCycleAction.label": {
+    "description": "Row in the Keyboard shortcuts list: what C does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It moves the selected rows to the next action they can take (copy to the right, copy to the left, delete, skip), as a click on a row’s arrow does. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersViewLeft.label": "View the left file",
+  "@commands.synchronizeFoldersViewLeft.label": {
+    "description": "Row in the Keyboard shortcuts list: what F3 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It opens the left side’s file of the current row in the file viewer. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersViewRight.label": "View the right file",
+  "@commands.synchronizeFoldersViewRight.label": {
+    "description": "Row in the Keyboard shortcuts list: what Shift+F3 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It opens the right side’s file of the current row in the file viewer. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersCompareByContent.label": "Compare by content…",
+  "@commands.synchronizeFoldersCompareByContent.label": {
+    "description": "Row in the Keyboard shortcuts list and item in a row’s right-click menu: what = does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. On a row with a file on both sides, it opens a window that shows the two files side by side and highlights what differs. Same wording as the File menu’s Compare by content; the trailing ellipsis marks that it opens a window. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersExtendUp.label": "Select up",
+  "@commands.synchronizeFoldersExtendUp.label": {
+    "description": "Row in the Keyboard shortcuts list: what Shift+Up arrow does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It adds the row above to the selection, so one action applies to many rows. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersExtendDown.label": "Select down",
+  "@commands.synchronizeFoldersExtendDown.label": {
+    "description": "Row in the Keyboard shortcuts list: what Shift+Down arrow does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It adds the row below to the selection, so one action applies to many rows. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersSelectAll.label": "Select all rows",
+  "@commands.synchronizeFoldersSelectAll.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+A does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It selects every row in the list, so one action applies to all of them. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersShowLeftToRight.label": "Show files newer on the left",
+  "@commands.synchronizeFoldersShowLeftToRight.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+1 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It shows or hides the rows whose newer copy is on the left, or that only the left has (the → filter button). Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersShowEqual.label": "Show equal files",
+  "@commands.synchronizeFoldersShowEqual.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+2 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It shows or hides the rows that are the same on both sides (the = filter button). Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersShowDiffers.label": "Show files that differ",
+  "@commands.synchronizeFoldersShowDiffers.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+3 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It shows or hides the rows that differ with no newer side, or that couldn’t be compared (the ≠ filter button). Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersShowRightToLeft.label": "Show files newer on the right",
+  "@commands.synchronizeFoldersShowRightToLeft.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+4 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It shows or hides the rows whose newer copy is on the right, or that only the right has (the ← filter button). Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersShowDuplicates.label": "Show files on both sides",
+  "@commands.synchronizeFoldersShowDuplicates.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+5 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It shows or hides the rows that exist on both sides. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersShowSingles.label": "Show files on one side",
+  "@commands.synchronizeFoldersShowSingles.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+6 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It shows or hides the rows that exist on one side only. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersRefresh.label": "Refresh the comparison",
+  "@commands.synchronizeFoldersRefresh.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+R does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It reads both folders again and compares them anew, like the dialog’s Refresh button (sync.refresh). Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersSwapSides.label": "Swap the two sides",
+  "@commands.synchronizeFoldersSwapSides.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+U does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It swaps which folder is on the left and which is on the right, and compares again. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersCycleCompareBy.label": "Change what makes two files equal",
+  "@commands.synchronizeFoldersCycleCompareBy.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+B does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It steps the comparison dropdown to its next choice: date and size, then size only, then content, then back. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersToggleSubfolders.label": "Turn Subfolders on or off",
+  "@commands.synchronizeFoldersToggleSubfolders.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+Shift+F does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It turns the dialog’s Subfolders checkbox on or off (sync.subfolders), which decides whether the folders inside the two folders are compared too. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersToggleHiddenFiles.label": "Turn Hidden files on or off",
+  "@commands.synchronizeFoldersToggleHiddenFiles.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+Shift+. does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It turns the dialog’s Hidden files checkbox on or off (sync.hiddenFiles), which decides whether hidden files and folders are compared. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersOpenPresets.label": "Open the presets menu",
+  "@commands.synchronizeFoldersOpenPresets.label": {
+    "description": "Row in the Keyboard shortcuts list: what F2 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It opens the menu of saved presets (a saved pair of folders with their options). Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersSavePreset.label": "Save the current settings as a preset",
+  "@commands.synchronizeFoldersSavePreset.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+S does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It asks for a name and saves the two folders and the dialog’s options as a preset to load later. Same wording as commands.multiRenameSavePreset.label. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersReview.label": "Review the changes",
+  "@commands.synchronizeFoldersReview.label": {
+    "description": "Row in the Keyboard shortcuts list: what Cmd+Return does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It goes from the list to the review step, which lists every change before anything runs. Read-only (the key can't be rebound)."
+  },
+  "commands.synchronizeFoldersStart.label": "Start synchronizing",
+  "@commands.synchronizeFoldersStart.label": {
+    "description": "Row in the Keyboard shortcuts list: what Return does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. On the review step, it starts the run that copies and deletes the files listed there. Read-only (the key can't be rebound)."
+  },
   "commands.operationLogGoToItems.label": "Go to the operation’s items",
   "@commands.operationLogGoToItems.label": {
     "description": "Row in the Keyboard shortcuts list: what the key does while the Operation log dialog (View > Operation log: the list of recent file operations, each with the items it touched, which can be rolled back) is open. Read-only (the key can’t be rebound). In the list of operations on the left, it moves the keyboard focus to the item tree on the right, which shows the files and folders of the operation picked in the list.",
@@ -934,6 +1054,14 @@
   "@commands.fileView.label": {
     "description": "Command name that opens the built-in viewer for the selected file. Appears in the command palette. A terse control label.",
     "screenshot": "settings-keyboard-shortcuts-page-2.png"
+  },
+  "commands.fileCompareByContent.label": "Compare by content…",
+  "@commands.fileCompareByContent.label": {
+    "description": "Command name in the command palette and File menu. Opens a window that shows two files side by side and highlights what differs, like Total Commander's Compare by content (Shift+F3). The trailing ellipsis marks that it opens a window."
+  },
+  "commands.fileCompareByContent.description": "Compares the two selected files, or the file under the cursor in each pane, in a new window",
+  "@commands.fileCompareByContent.description": {
+    "description": "Longer help text for the Compare by content command, shown as a secondary line in the command palette. \"Pane\" is one of the two side-by-side file lists."
   },
   "commands.fileEdit.label": "Edit in default editor",
   "@commands.fileEdit.label": {
@@ -1679,5 +1807,29 @@
   "commands.handler.viewDebugLog.unavailable": "Couldn’t open the debug log. Try again.",
   "@commands.handler.viewDebugLog.unavailable": {
     "description": "Toast after the View debug log action cannot get the log path or open the internal viewer window. No diagnostic details or placeholders. Suggest retrying."
+  },
+  "commands.compareNextChange.label": "Go to the next change",
+  "@commands.compareNextChange.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It scrolls down to the next block of lines that differ. A \"change\" is the same word as the Next change button (compare.text.toolbar.nextChange). The user can rebind or remove this key."
+  },
+  "commands.comparePrevChange.label": "Go to the previous change",
+  "@commands.comparePrevChange.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It scrolls up to the previous block of lines that differ. A \"change\" is the same word as the Previous change button (compare.text.toolbar.prevChange). The user can rebind or remove this key."
+  },
+  "commands.compareToggleIgnoreWhitespace.label": "Turn ignoring whitespace on or off",
+  "@commands.compareToggleIgnoreWhitespace.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It flips the \"Ignore whitespace\" option (compare.text.toolbar.ignoreWhitespace): when on, lines that differ only in spaces and tabs count as equal. The user can rebind or remove this key."
+  },
+  "commands.compareToggleIgnoreLineEndings.label": "Turn ignoring line endings on or off",
+  "@commands.compareToggleIgnoreLineEndings.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It flips the \"Ignore line endings\" option (compare.text.toolbar.ignoreLineEndings): when on, Windows (CRLF) and Unix (LF) line breaks count as equal. The user can rebind or remove this key."
+  },
+  "commands.compareToggleShowAll.label": "Turn showing all lines on or off",
+  "@commands.compareToggleShowAll.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It flips the \"Show all lines\" option (compare.text.toolbar.showAll): when off, long runs of identical lines fold into one row. The user can rebind or remove this key."
+  },
+  "commands.compareToggleAlignChanges.label": "Turn aligning changes on or off",
+  "@commands.compareToggleAlignChanges.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It flips the \"Align changes\" option (compare.text.toolbar.alignChanges): when on, the lines of each change face each other across the two files. The user can rebind or remove this key."
   }
 }

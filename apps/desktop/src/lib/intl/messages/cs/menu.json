@@ -99,6 +99,10 @@
   "@menu.file.open": {
     "sourceHash": "ed077f3"
   },
+  "menu.file.compareByContent": "Porovnat podle obsahu…",
+  "@menu.file.compareByContent": {
+    "sourceHash": "92aac12"
+  },
   "menu.file.view": "Zobrazit",
   "@menu.file.view": {
     "sourceHash": "dcc839a"
@@ -764,6 +768,10 @@
   "menu.file.multiRename": "Hromadné přejmenování…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.synchronizeFolders": "Synchronizovat složky…",
+  "@menu.file.synchronizeFolders": {
+    "sourceHash": "6afcd31"
   },
   "menu.queue.moveUp": "Posunout nahoru",
   "@menu.queue.moveUp": {

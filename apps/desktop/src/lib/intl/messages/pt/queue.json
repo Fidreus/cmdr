@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Copiando} move {Movendo} delete {Apagando} trash {Movendo para a Lixeira} rename {Renomeando} create_folder {Criando pasta} create_file {Criando arquivo} archive_edit {Editando arquivo compactado} compress {Comprimindo} tag {Mudando etiquetas} other {Em andamento}}} other {{type, select, copy {Copiando} move {Movendo} delete {Apagando} trash {Movendo para o Lixo} rename {Renomeando} create_folder {Criando pasta} create_file {Criando arquivo} archive_edit {Editando arquivo compactado} compress {Comprimindo} tag {Mudando etiquetas} other {Em andamento}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Copiando} move {Movendo} delete {Apagando} trash {Movendo para a Lixeira} rename {Renomeando} create_folder {Criando pasta} create_file {Criando arquivo} archive_edit {Editando arquivo compactado} compress {Comprimindo} sync {Sincronizando} tag {Mudando etiquetas} other {Em andamento}}} other {{type, select, copy {Copiando} move {Movendo} delete {Apagando} trash {Movendo para o Lixo} rename {Renomeando} create_folder {Criando pasta} create_file {Criando arquivo} archive_edit {Editando arquivo compactado} compress {Comprimindo} sync {Sincronizando} tag {Mudando etiquetas} other {Em andamento}}}}",
   "@queue.row.label": {
-    "sourceHash": "6210892"
+    "sourceHash": "341c9d3"
   },
   "queue.row.reversalMovingBack": "Levando os arquivos de volta",
   "@queue.row.reversalMovingBack": {
@@ -159,9 +159,9 @@
   "@queue.toolbar.selectedCount": {
     "sourceHash": "5f13640"
   },
-  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Não foi possível concluir a cópia} move {Não foi possível concluir a movimentação} delete {Não foi possível concluir o apagamento} trash {Não foi possível concluir a movimentação para a Lixeira} rename {Não foi possível concluir a renomeação} create_folder {Não foi possível concluir a criação da pasta} create_file {Não foi possível concluir a criação do arquivo} archive_edit {Não foi possível concluir a edição do arquivo compactado} other {Não foi possível concluir}}} other {{type, select, copy {Não foi possível concluir a cópia} move {Não foi possível concluir a movimentação} delete {Não foi possível concluir o apagamento} trash {Não foi possível concluir a movimentação para o Lixo} rename {Não foi possível concluir a renomeação} create_folder {Não foi possível concluir a criação da pasta} create_file {Não foi possível concluir a criação do arquivo} archive_edit {Não foi possível concluir a edição do arquivo compactado} other {Não foi possível concluir}}}}",
+  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Não foi possível concluir a cópia} move {Não foi possível concluir a movimentação} delete {Não foi possível concluir o apagamento} trash {Não foi possível concluir a movimentação para a Lixeira} rename {Não foi possível concluir a renomeação} create_folder {Não foi possível concluir a criação da pasta} create_file {Não foi possível concluir a criação do arquivo} archive_edit {Não foi possível concluir a edição do arquivo compactado} sync {Não foi possível concluir a sincronização} other {Não foi possível concluir}}} other {{type, select, copy {Não foi possível concluir a cópia} move {Não foi possível concluir a movimentação} delete {Não foi possível concluir o apagamento} trash {Não foi possível concluir a movimentação para o Lixo} rename {Não foi possível concluir a renomeação} create_folder {Não foi possível concluir a criação da pasta} create_file {Não foi possível concluir a criação do arquivo} archive_edit {Não foi possível concluir a edição do arquivo compactado} sync {Não foi possível concluir a sincronização} other {Não foi possível concluir}}}}",
   "@queue.failureToast.title": {
-    "sourceHash": "6055ffa"
+    "sourceHash": "4f14c9f"
   },
   "queue.failureToast.action": "Mostrar na fila de operações",
   "@queue.failureToast.action": {

@@ -1,0 +1,538 @@
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use cmdr_fs::volume::{Volume, VolumeError};
+use tokio_util::sync::CancellationToken;
+
+use super::*;
+use crate::model::{ChildState, CompareOptions, NodeId, NodeKind, SyncSide, SyncTree};
+use crate::test_volume::{ScriptedVolume, path};
+
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a test runs on tokio's runtime; the host hands the real walk its own"
+)]
+fn runtime() -> Runtime {
+    tokio::runtime::Handle::current()
+}
+
+struct Walked {
+    trees: Result<(SyncTree, SyncTree), WalkError>,
+    progress: Vec<WalkProgress>,
+}
+
+async fn walk_with(
+    left: (Arc<ScriptedVolume>, &str),
+    right: (Arc<ScriptedVolume>, &str),
+    options: &CompareOptions,
+    cancel: &CancellationToken,
+) -> Walked {
+    let progress = Mutex::new(Vec::new());
+    let on_progress = |p: WalkProgress| progress.lock().expect("progress").push(p);
+    let left_volume: Arc<dyn Volume> = left.0;
+    let right_volume: Arc<dyn Volume> = right.0;
+    let trees = walk_pair(
+        (left_volume, path(left.1)),
+        (right_volume, path(right.1)),
+        options,
+        &runtime(),
+        cancel,
+        &on_progress,
+    )
+    .await;
+    Walked {
+        trees,
+        progress: progress.into_inner().expect("progress"),
+    }
+}
+
+async fn walk(left: (Arc<ScriptedVolume>, &str), right: (Arc<ScriptedVolume>, &str)) -> Walked {
+    walk_with(left, right, &CompareOptions::default(), &CancellationToken::new()).await
+}
+
+/// `id`'s children's names, sorted (a listing's order is the volume's).
+fn names(tree: &SyncTree, id: NodeId) -> Vec<String> {
+    let mut names: Vec<String> = tree.children(id).map(|child| tree.node(child).name.clone()).collect();
+    names.sort();
+    names
+}
+
+/// The node at `/`-separated `rel` below the root.
+fn at(tree: &SyncTree, rel: &str) -> NodeId {
+    rel.split('/').fold(tree.root(), |dir, name| {
+        tree.children(dir)
+            .find(|child| tree.node(*child).name == name)
+            .unwrap_or_else(|| panic!("no {name} in {rel}"))
+    })
+}
+
+async fn empty_side() -> (Arc<ScriptedVolume>, &'static str) {
+    (ScriptedVolume::new().folder("/E").await.shared(), "/E")
+}
+
+#[tokio::test]
+async fn both_trees_come_back_whole_with_sizes_and_times() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .file("/L/a.txt", b"hello")
+        .await
+        .folder("/L/sub")
+        .await
+        .file("/L/sub/b.txt", b"bb")
+        .await
+        .folder("/L/sub/deep")
+        .await
+        .file("/L/sub/deep/c.txt", b"ccc")
+        .await
+        .shared();
+    let right = ScriptedVolume::new()
+        .folder("/R")
+        .await
+        .file("/R/a.txt", b"hey")
+        .await
+        .folder("/R/sub")
+        .await
+        .shared();
+
+    let (left, right) = walk((left, "/L"), (right, "/R")).await.trees.unwrap();
+
+    assert_eq!(names(&left, left.root()), ["a.txt", "sub"]);
+    assert_eq!(names(&left, at(&left, "sub")), ["b.txt", "deep"]);
+    assert_eq!(names(&left, at(&left, "sub/deep")), ["c.txt"]);
+    assert_eq!(left.child_state(at(&left, "sub/deep")), ChildState::Read);
+    let file = left.node(at(&left, "sub/deep/c.txt"));
+    assert_eq!(
+        (file.kind, file.size, file.mtime),
+        (NodeKind::File, Some(3), Some(2_000))
+    );
+    let folder = left.node(at(&left, "sub"));
+    assert_eq!((folder.kind, folder.size), (NodeKind::Dir, None));
+    assert_eq!(left.node_count(), 6, "the root and five entries");
+
+    assert_eq!(names(&right, right.root()), ["a.txt", "sub"]);
+    assert_eq!(
+        right.child_state(at(&right, "sub")),
+        ChildState::Read,
+        "read, and empty"
+    );
+    assert_eq!(right.node(at(&right, "a.txt")).size, Some(3));
+}
+
+#[tokio::test]
+async fn hidden_entries_are_read_only_when_asked_for() {
+    let volume = || async {
+        ScriptedVolume::new()
+            .folder("/L")
+            .await
+            .file("/L/.env", b"x")
+            .await
+            .folder("/L/.config")
+            .await
+            .file("/L/.config/inside", b"x")
+            .await
+            .file("/L/seen", b"x")
+            .await
+            .shared()
+    };
+
+    let walked = walk((volume().await, "/L"), empty_side().await).await;
+    let (left, _) = walked.trees.unwrap();
+    assert_eq!(names(&left, left.root()), ["seen"]);
+
+    let options = CompareOptions {
+        include_hidden: true,
+        ..CompareOptions::default()
+    };
+    let walked = walk_with(
+        (volume().await, "/L"),
+        empty_side().await,
+        &options,
+        &CancellationToken::new(),
+    )
+    .await;
+    let (left, _) = walked.trees.unwrap();
+    assert_eq!(names(&left, left.root()), [".config", ".env", "seen"]);
+    assert_eq!(names(&left, at(&left, ".config")), ["inside"]);
+}
+
+/// OS junk stays out even with hidden entries in, and a FOLDER with a junk-shaped
+/// name is the person's own.
+#[tokio::test]
+async fn os_junk_and_apple_double_sidecars_stay_out() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .file("/L/photo.jpg", b"x")
+        .await
+        .file("/L/._photo.jpg", b"sidecar")
+        .await
+        .file("/L/.DS_Store", b"x")
+        .await
+        .file("/L/Thumbs.db", b"x")
+        .await
+        .folder("/L/._kept")
+        .await
+        .shared();
+    let options = CompareOptions {
+        include_hidden: true,
+        ..CompareOptions::default()
+    };
+
+    let walked = walk_with((left, "/L"), empty_side().await, &options, &CancellationToken::new()).await;
+
+    let (left, _) = walked.trees.unwrap();
+    assert_eq!(names(&left, left.root()), ["._kept", "photo.jpg"]);
+}
+
+#[tokio::test]
+async fn a_symlink_is_a_leaf_never_followed() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .folder("/L/real")
+        .await
+        .file("/L/real/inside", b"x")
+        .await
+        .symlink("/L/to_real", "/L/real")
+        .symlink("/L/to_root", "/L")
+        .shared();
+
+    let (left, _) = walk((left, "/L"), empty_side().await).await.trees.unwrap();
+
+    assert_eq!(names(&left, left.root()), ["real", "to_real", "to_root"]);
+    for link in ["to_real", "to_root"] {
+        let id = at(&left, link);
+        assert_eq!(left.node(id).kind, NodeKind::Symlink, "{link}");
+        assert_eq!(left.children(id).count(), 0, "{link}");
+    }
+}
+
+/// Samba lists `loop -> ..` as a plain folder; its node, the one the walk is
+/// already inside, stops it on the first lap, and the folder reads as unknown.
+#[tokio::test]
+async fn a_folder_that_loops_back_up_the_path_is_unreadable_not_endless() {
+    let left = ScriptedVolume::new()
+        .like_samba()
+        .folder("/L")
+        .await
+        .folder("/L/a")
+        .await
+        .file("/L/a/f", b"x")
+        .await
+        .folder("/L/a/loop")
+        .await
+        .alias("/L/a/loop", "/L")
+        .shared();
+
+    let walked = walk((left, "/L"), empty_side().await).await;
+
+    let (left, _) = walked.trees.unwrap();
+    assert_eq!(names(&left, at(&left, "a")), ["f", "loop"]);
+    assert_eq!(left.child_state(at(&left, "a/loop")), ChildState::Unreadable);
+    let last_left = walked.progress.iter().rev().find(|p| p.side == SyncSide::Left).unwrap();
+    assert_eq!(last_left.unreadable, 1);
+}
+
+/// Samba lists a link to a folder elsewhere as a plain folder. Where a stat calls
+/// it a link (Samba 4.23+), the walk never goes in: the folder reads as unknown,
+/// so no delete of a mirror reaches the files it points at.
+#[tokio::test]
+async fn a_folder_row_a_stat_calls_a_link_is_never_entered_where_listings_hide_links() {
+    let left = ScriptedVolume::new()
+        .like_samba()
+        .folder("/L")
+        .await
+        .folder("/L/real")
+        .await
+        .file("/L/real/r", b"x")
+        .await
+        .folder("/L/linked")
+        .await
+        .folder("/Elsewhere")
+        .await
+        .file("/Elsewhere/precious", b"x")
+        .await
+        .alias("/L/linked", "/Elsewhere")
+        .stat_says_link("/L/linked")
+        .shared();
+
+    let walked = walk((left, "/L"), empty_side().await).await;
+
+    let (left, _) = walked.trees.unwrap();
+    assert_eq!(left.child_state(at(&left, "linked")), ChildState::Unreadable);
+    assert_eq!(left.children(at(&left, "linked")).count(), 0);
+    assert_eq!(names(&left, at(&left, "real")), ["r"], "a real folder is entered");
+}
+
+/// Where listings mark every link, a folder row is a folder: no stat per folder.
+#[tokio::test]
+async fn a_walk_asks_no_stat_where_listings_mark_links() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .folder("/L/real")
+        .await
+        .file("/L/real/r", b"x")
+        .await
+        .shared();
+    let seen = Arc::clone(&left.seen);
+
+    let (left, _) = walk((left, "/L"), empty_side().await).await.trees.unwrap();
+
+    assert_eq!(names(&left, at(&left, "real")), ["r"]);
+    assert_eq!(seen.kind_asks.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
+async fn hidden_and_junk_entries_mark_their_folder_as_holding_more() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .folder("/L/proj")
+        .await
+        .file("/L/proj/.env", b"x")
+        .await
+        .folder("/L/proj/.git")
+        .await
+        .folder("/L/plain")
+        .await
+        .file("/L/plain/a", b"x")
+        .await
+        .folder("/L/junky")
+        .await
+        .file("/L/junky/.DS_Store", b"x")
+        .await
+        .shared();
+
+    let (left, _) = walk((left, "/L"), empty_side().await).await.trees.unwrap();
+
+    assert!(left.left_out(at(&left, "proj")));
+    assert!(left.left_out(at(&left, "junky")));
+    assert!(!left.left_out(at(&left, "plain")));
+    assert!(!left.left_out(left.root()));
+}
+
+#[tokio::test]
+async fn an_unreadable_subfolder_is_unknown_and_the_walk_goes_on() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .folder("/L/locked")
+        .await
+        .file("/L/locked/secret", b"x")
+        .await
+        .folder("/L/open")
+        .await
+        .file("/L/open/f", b"x")
+        .await
+        .failing_list("/L/locked")
+        .shared();
+
+    let walked = walk((left, "/L"), empty_side().await).await;
+
+    let (left, _) = walked.trees.unwrap();
+    assert_eq!(left.child_state(at(&left, "locked")), ChildState::Unreadable);
+    assert_eq!(left.children(at(&left, "locked")).count(), 0);
+    assert_eq!(names(&left, at(&left, "open")), ["f"]);
+    let last_left = walked.progress.iter().rev().find(|p| p.side == SyncSide::Left).unwrap();
+    assert_eq!(last_left.unreadable, 1);
+}
+
+#[tokio::test]
+async fn a_missing_root_is_a_typed_error_naming_its_side() {
+    let right = ScriptedVolume::new().shared();
+
+    let walked = walk(empty_side().await, (right, "/gone")).await;
+
+    assert!(
+        matches!(
+            walked.trees,
+            Err(WalkError::RootUnreadable {
+                side: SyncSide::Right,
+                error: VolumeError::NotFound(_)
+            })
+        ),
+        "{:?}",
+        walked.trees.err()
+    );
+}
+
+#[tokio::test]
+async fn a_root_that_is_a_file_is_a_typed_error() {
+    let left = ScriptedVolume::new().file("/f", b"x").await.shared();
+
+    let walked = walk((left, "/f"), empty_side().await).await;
+
+    assert!(matches!(
+        walked.trees,
+        Err(WalkError::RootUnreadable {
+            side: SyncSide::Left,
+            error: VolumeError::NotADirectory(_)
+        })
+    ));
+}
+
+#[tokio::test]
+async fn an_unreadable_root_is_a_typed_error_too() {
+    let left = ScriptedVolume::new().folder("/L").await.failing_list("/L").shared();
+
+    let walked = walk((left, "/L"), empty_side().await).await;
+
+    assert!(matches!(
+        walked.trees,
+        Err(WalkError::RootUnreadable {
+            side: SyncSide::Left,
+            error: VolumeError::PermissionDenied { .. }
+        })
+    ));
+}
+
+#[tokio::test]
+async fn subfolders_off_reads_only_the_roots() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .file("/L/a", b"x")
+        .await
+        .folder("/L/sub")
+        .await
+        .file("/L/sub/b", b"x")
+        .await
+        .shared();
+    let options = CompareOptions {
+        subfolders: false,
+        ..CompareOptions::default()
+    };
+
+    let walked = walk_with((left, "/L"), empty_side().await, &options, &CancellationToken::new()).await;
+
+    let (left, _) = walked.trees.unwrap();
+    assert_eq!(names(&left, left.root()), ["a", "sub"]);
+    assert_eq!(left.child_state(at(&left, "sub")), ChildState::NotRead);
+}
+
+/// A listing that never answers is given up on once it has been silent for the
+/// stall limit (tokio's paused clock waits it out at once), and the read itself is
+/// told to stop, never dropped.
+#[tokio::test(start_paused = true)]
+async fn a_listing_that_goes_silent_is_unreadable_after_the_stall_limit() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .folder("/L/dead")
+        .await
+        .folder("/L/fine")
+        .await
+        .silent_list("/L/dead")
+        .shared();
+
+    let walked = walk((Arc::clone(&left), "/L"), empty_side().await).await;
+
+    let (tree, _) = walked.trees.unwrap();
+    assert_eq!(tree.child_state(at(&tree, "dead")), ChildState::Unreadable);
+    assert_eq!(tree.child_state(at(&tree, "fine")), ChildState::Read);
+    // allowed-test-sleep: virtual time (`start_paused`): one tick lets the dropped listing's task observe its drop, no wall-clock wait
+    cmdr_fs::rt::time::sleep(Duration::from_millis(10)).await;
+    assert_eq!(
+        left.seen.listings_in_flight.load(Ordering::SeqCst),
+        0,
+        "the detached listing stopped"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn cancel_ends_the_walk_and_stops_the_listings_in_flight() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .folder("/L/slow")
+        .await
+        .silent_list("/L/slow")
+        .shared();
+    let cancel = CancellationToken::new();
+    let canceller = cancel.clone();
+    drop(runtime().spawn(async move {
+        // allowed-test-sleep: the canceller's head start is the subject: the cancel must land while a silent listing is in flight (virtual time, `start_paused`)
+        cmdr_fs::rt::time::sleep(Duration::from_secs(5)).await;
+        canceller.cancel();
+    }));
+
+    let walked = walk_with(
+        (Arc::clone(&left), "/L"),
+        empty_side().await,
+        &CompareOptions::default(),
+        &cancel,
+    )
+    .await;
+
+    assert!(matches!(walked.trees, Err(WalkError::Cancelled)));
+    // allowed-test-sleep: virtual time (`start_paused`): one tick lets the cancelled listing's task observe its drop, no wall-clock wait
+    cmdr_fs::rt::time::sleep(Duration::from_millis(10)).await;
+    assert_eq!(left.seen.listings_in_flight.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_single_pipe_volume_lists_one_folder_at_a_time() {
+    let mut phone = ScriptedVolume::new().ops(1).list_delay(Duration::from_millis(50));
+    let mut wide = ScriptedVolume::new().list_delay(Duration::from_millis(50));
+    phone = phone.folder("/P").await;
+    wide = wide.folder("/W").await;
+    for i in 0..20 {
+        phone = phone.folder(&format!("/P/d{i}")).await;
+        wide = wide.folder(&format!("/W/d{i}")).await;
+    }
+    let (phone, wide) = (phone.shared(), wide.shared());
+
+    let walked = walk((Arc::clone(&phone), "/P"), (Arc::clone(&wide), "/W")).await;
+
+    assert!(walked.trees.is_ok());
+    assert_eq!(phone.seen.most_listings_in_flight.load(Ordering::SeqCst), 1);
+    let wide_most = wide.seen.most_listings_in_flight.load(Ordering::SeqCst);
+    assert!((2..=LISTINGS_PER_SIDE).contains(&wide_most), "{wide_most}");
+}
+
+#[tokio::test]
+async fn progress_reports_each_sides_final_totals() {
+    let left = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .file("/L/a", b"12345")
+        .await
+        .folder("/L/sub")
+        .await
+        .file("/L/sub/b", b"123")
+        .await
+        .shared();
+    let right = ScriptedVolume::new()
+        .folder("/R")
+        .await
+        .file("/R/c", b"1")
+        .await
+        .shared();
+
+    let walked = walk((left, "/L"), (right, "/R")).await;
+
+    let last = |side| *walked.progress.iter().rev().find(|p| p.side == side).unwrap();
+    assert_eq!(
+        last(SyncSide::Left),
+        WalkProgress {
+            side: SyncSide::Left,
+            folders: 1,
+            files: 2,
+            bytes: 8,
+            unreadable: 0
+        }
+    );
+    assert_eq!(
+        last(SyncSide::Right),
+        WalkProgress {
+            side: SyncSide::Right,
+            folders: 0,
+            files: 1,
+            bytes: 1,
+            unreadable: 0
+        }
+    );
+}

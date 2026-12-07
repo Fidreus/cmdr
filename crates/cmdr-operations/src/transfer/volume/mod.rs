@@ -122,6 +122,9 @@ pub use r#move::move_volumes_with_progress;
 #[cfg(any(test, feature = "testing"))]
 #[allow(unused_imports, reason = "used by integration suites outside the crate")]
 pub use move_same::move_within_same_volume_with_progress;
+// A synchronize run's set-asides move through it (`synchronize/run.rs`).
+#[cfg(not(any(test, feature = "testing")))]
+pub(crate) use move_same::move_within_same_volume_with_progress;
 
 /// The one statement of what a finished operation must have left behind, shared
 /// by the copy matrix, the move matrix, and the coverage grid.

@@ -212,9 +212,13 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "У цій папці зʼявилося щось нове, тож Cmdr її залишив.",
+  "operationLog.skipReason.dirNotEmpty": "У цій папці ще є елементи, тож Cmdr її залишив.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
+  },
+  "operationLog.skipReason.targetChanged": "Цей елемент змінився після перевірки синхронізації, тож Cmdr залишив його як є.",
+  "@operationLog.skipReason.targetChanged": {
+    "sourceHash": "33b427d"
   },
   "operationLog.skipReason.alreadyGone": "Цей елемент уже був таким, як до операції.",
   "@operationLog.skipReason.alreadyGone": {

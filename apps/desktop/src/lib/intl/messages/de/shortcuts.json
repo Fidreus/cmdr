@@ -40,6 +40,10 @@
   "@shortcuts.scope.multiRename": {
     "sourceHash": "5ceb1a2"
   },
+  "shortcuts.scope.synchronizeFolders": "Ordner synchronisieren",
+  "@shortcuts.scope.synchronizeFolders": {
+    "sourceHash": "1ff942e"
+  },
   "shortcuts.scope.operationLog": "Vorgangsprotokoll",
   "@shortcuts.scope.operationLog": {
     "sourceHash": "2c97965"
@@ -332,5 +336,9 @@
   "shortcuts.window.editInSettings": "{platform, select, windows {Kurzbefehle in den Einstellungen bearbeiten} linuxGnome {Kurzbefehle in den Einstellungen bearbeiten} linuxKde {Kurzbefehle unter „Cmdr einrichten“ bearbeiten} other {Kurzbefehle in den Einstellungen bearbeiten}}",
   "@shortcuts.window.editInSettings": {
     "sourceHash": "12661fd"
+  },
+  "shortcuts.scope.compareWindow": "Nach Inhalt vergleichen",
+  "@shortcuts.scope.compareWindow": {
+    "sourceHash": "91f9b27"
   }
 }

@@ -1,5 +1,5 @@
 /**
- * The pane divider's invisible hit areas (`PaneResizer.svelte`) and the path segments' floor (`LocationBar.svelte`). Their
+ * The pane divider's invisible hit areas (`PaneResizer.svelte`) and the path segments' floor (`BreadcrumbPath.svelte`). Their
  * geometry lives in CSS and the test DOM does no layout, so this pins the declared offsets: the strip along the file
  * list must never cover the LEFT pane's scrollbar or the RIGHT pane's file icons, and the foot pad must hold a 24-by-24
  * square (WCAG 2.5.8, #817) inside the status footers' blank inset.
@@ -8,7 +8,7 @@ import { flushSync, mount, unmount } from 'svelte'
 import { describe, expect, it, vi } from 'vitest'
 import PaneResizer from './PaneResizer.svelte'
 import source from './PaneResizer.svelte?raw'
-import locationBarSource from '../chrome/LocationBar.svelte?raw'
+import breadcrumbPathSource from '../../navigation/BreadcrumbPath.svelte?raw'
 import { SEGMENT_MIN_HIT_WIDTH_PX } from '../../navigation/breadcrumb-fit'
 
 /** `--spacing-md`: the blank inset of `.selection-info`, and the left pad's overhang. */
@@ -164,7 +164,7 @@ describe('a wheel over the divider', () => {
 
 describe('path segment hit area', () => {
   it('declares the floor the fit reserves room for', () => {
-    const rule = /\.path :global\(\.path-segment\)\s*\{([^}]*)\}/.exec(locationBarSource)?.[1] ?? ''
+    const rule = /\.path-segment\s*\{([^}]*)\}/.exec(breadcrumbPathSource)?.[1] ?? ''
     expect(rule).toContain(`min-width: ${String(SEGMENT_MIN_HIT_WIDTH_PX)}px;`)
     expect(SEGMENT_MIN_HIT_WIDTH_PX).toBeGreaterThanOrEqual(24)
   })
@@ -172,13 +172,12 @@ describe('path segment hit area', () => {
   // A flush-left first segment can't center its text in the floor: a short one (`C:`, `~`) sat
   // indented with a gap before its separator. Its floor is an overlay, so it takes no layout room.
   it('gives the first segment its floor as an overlay, so a short one leaves no gap', () => {
-    const first = /\.path :global\(\.path-segment:first-child\)\s*\{([^}]*)\}/.exec(locationBarSource)?.[1] ?? ''
+    const first = /\.path-segment:first-child\s*\{([^}]*)\}/.exec(breadcrumbPathSource)?.[1] ?? ''
     expect(first).toContain('min-width: 0;')
     // Every segment is positioned, so a later one paints over the overlay and keeps its own clicks.
-    const every = /\.path :global\(\.path-segment\)\s*\{([^}]*)\}/.exec(locationBarSource)?.[1] ?? ''
+    const every = /\.path-segment\s*\{([^}]*)\}/.exec(breadcrumbPathSource)?.[1] ?? ''
     expect(every).toContain('position: relative;')
-    const overlay =
-      /\.path :global\(\.path-segment:first-child::after\)\s*\{([^}]*)\}/.exec(locationBarSource)?.[1] ?? ''
+    const overlay = /\.path-segment:first-child::after\s*\{([^}]*)\}/.exec(breadcrumbPathSource)?.[1] ?? ''
     expect(overlay).toContain('position: absolute;')
     expect(overlay).toContain(`width: max(100%, ${String(SEGMENT_MIN_HIT_WIDTH_PX)}px);`)
   })

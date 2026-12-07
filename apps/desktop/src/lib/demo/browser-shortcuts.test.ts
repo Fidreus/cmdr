@@ -207,10 +207,16 @@ describe.each(['windows', 'linux'] as const)('the %s arm', (platform) => {
 describe('the macOS arm', () => {
   beforeAll(() => withPlatform('macos'))
 
-  it("moves the search dialog's ⌘N and ⌘1–⌘3 to Control, as the rest of the arm does", () => {
+  it("moves the search dialog's ⌘N and ⌘1–⌘3, and the sync dialog's ⌘1–⌘6, to Control, as the rest of the arm does", () => {
     expect(browserHostDefaults('macos')).toEqual({
       'search.newQuery': ['⌃N'],
       'search.modeByNumber': ['⌃1', '⌃2', '⌃3'],
+      'synchronizeFolders.showLeftToRight': ['⌃1'],
+      'synchronizeFolders.showEqual': ['⌃2'],
+      'synchronizeFolders.showDiffers': ['⌃3'],
+      'synchronizeFolders.showRightToLeft': ['⌃4'],
+      'synchronizeFolders.showDuplicates': ['⌃5'],
+      'synchronizeFolders.showSingles': ['⌃6'],
     })
   })
 })

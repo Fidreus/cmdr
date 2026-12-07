@@ -67,6 +67,14 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "sourceHash": "7b31c57"
   },
+  "stateRecovery.syncPresets.title": "Cmdr не вдалося прочитати ваші збережені набори параметрів синхронізації, тож список порожній",
+  "@stateRecovery.syncPresets.title": {
+    "sourceHash": "49c1cdc"
+  },
+  "stateRecovery.syncLastSettings.title": "Cmdr не вдалося прочитати ваші останні параметри синхронізації, тож інструмент відкриється з типовими параметрами",
+  "@stateRecovery.syncLastSettings.title": {
+    "sourceHash": "c0b0f2c"
+  },
   "stateRecovery.launchDays.title": "Cmdr не вдалося прочитати свій список днів, коли ви його відкривали, тож підрахунок почнеться спочатку",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

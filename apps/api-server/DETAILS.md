@@ -767,8 +767,10 @@ comment with a line, and `applyCardRatings` (`report-ratings.ts`) copies that on
 
 - **The grammar** (the module comment is canonical): the comment's last non-blank line, and its only rating-like one, is
   exactly `Rating: Severity=<Critical|High|Medium|Low|none> Impact=<High|Medium|Low> Size=<XS|S|M|L|XL>`. Fixed order,
-  single spaces, case-sensitive. `Severity=none` clears the field. Anything else is rejected, never guessed at; a
-  mangled attempt (`**Rating**:`, `rating:`) counts as rejected, not as absent.
+  single spaces, case-sensitive. `Severity=none` clears the field. `Size=done` or `Size=none` (typed `NO_SIZE_WORDS`)
+  sets Severity and Impact and leaves Size unset, with no alert: a comment on already-fixed work once wrote `Size=done`
+  and alerted daily; the triage prompt now demands a real size, this is the safety net. Anything else is rejected, never
+  guessed at; a mangled attempt (`**Rating**:`, `rating:`) counts as rejected, not as absent.
 - **Which comments count**: authored by `GITHUB_TRIAGE_AUTHOR` (a var, `vdavid`) AND starting with `board.sh`'s
   `<!-- cmdr:triage -->` marker. The agent's fine-grained token is David's, so it posts as him, and so does the Worker's
   issues token, whose personal-data comments carry a stranger's note: the marker is what keeps a `Rating:` line typed

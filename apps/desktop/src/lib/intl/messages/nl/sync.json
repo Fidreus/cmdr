@@ -1,0 +1,670 @@
+{
+  "sync.title": "Synchroniseer mappen",
+  "@sync.title": {
+    "sourceHash": "1ff942e"
+  },
+  "sync.leftFolder": "Links:",
+  "@sync.leftFolder": {
+    "sourceHash": "73f9935"
+  },
+  "sync.rightFolder": "Rechts:",
+  "@sync.rightFolder": {
+    "sourceHash": "28dcc06"
+  },
+  "sync.swapSides": "Verwissel kanten",
+  "@sync.swapSides": {
+    "sourceHash": "f2059d5"
+  },
+  "sync.swapSides.tooltip": "Verwisselt de twee mappen, zodat de linker rechts komt en de rechter links, en vergelijkt ze daarna opnieuw.",
+  "@sync.swapSides.tooltip": {
+    "sourceHash": "dc51738"
+  },
+  "sync.mode.label": "Modus",
+  "@sync.mode.label": {
+    "sourceHash": "5e23ec6"
+  },
+  "sync.mode.compareOnly": "Alleen vergelijken",
+  "@sync.mode.compareOnly": {
+    "sourceHash": "4216074"
+  },
+  "sync.mode.bothWays": "Beide kanten op",
+  "@sync.mode.bothWays": {
+    "sourceHash": "843f1d3"
+  },
+  "sync.mode.updateRight": "Bijwerken →",
+  "@sync.mode.updateRight": {
+    "sourceHash": "3388794"
+  },
+  "sync.mode.mirrorRight": "Spiegelen →",
+  "@sync.mode.mirrorRight": {
+    "sourceHash": "69024e1"
+  },
+  "sync.mode.compareOnly.tooltip": "Toont de verschillen en verandert niets.",
+  "@sync.mode.compareOnly.tooltip": {
+    "sourceHash": "cf86fef"
+  },
+  "sync.mode.bothWays.tooltip": "Kopieert nieuwere en ontbrekende bestanden beide kanten op. Verwijdert nooit iets.",
+  "@sync.mode.bothWays.tooltip": {
+    "sourceHash": "195c6e6"
+  },
+  "sync.mode.updateRight.tooltip": "Kopieert nieuwere en ontbrekende bestanden van links naar rechts. Verwijdert nooit iets en verandert links nooit iets.",
+  "@sync.mode.updateRight.tooltip": {
+    "sourceHash": "3c83c1e"
+  },
+  "sync.mode.mirrorRight.tooltip": "Maakt van de rechtermap een exacte kopie van de linker, en verwijdert wat links ontbreekt.",
+  "@sync.mode.mirrorRight.tooltip": {
+    "sourceHash": "02f320d"
+  },
+  "sync.compareBy.label": "Vergelijk op",
+  "@sync.compareBy.label": {
+    "sourceHash": "f551d7e"
+  },
+  "sync.compareBy.dateAndSize": "Vergelijk datum+grootte",
+  "@sync.compareBy.dateAndSize": {
+    "sourceHash": "57aa635"
+  },
+  "sync.compareBy.sizeOnly": "Vergelijk grootte",
+  "@sync.compareBy.sizeOnly": {
+    "sourceHash": "b8f1b93"
+  },
+  "sync.compareBy.content": "Vergelijk inhoud",
+  "@sync.compareBy.content": {
+    "sourceHash": "9250f16"
+  },
+  "sync.compareBy.tooltip": "Wanneer twee bestanden met dezelfde naam als gelijk gelden. Datum en grootte gaat snel; inhoud leest beide bestanden byte voor byte, en dat duurt langer.",
+  "@sync.compareBy.tooltip": {
+    "sourceHash": "911cd85"
+  },
+  "sync.subfolders": "Submappen",
+  "@sync.subfolders": {
+    "sourceHash": "0e4012d"
+  },
+  "sync.subfolders.tooltip": "Vergelijkt ook de mappen in de twee mappen, helemaal tot onderaan. Staat dit uit, dan vergelijkt het alleen de bestanden die er direct in staan.",
+  "@sync.subfolders.tooltip": {
+    "sourceHash": "234fe03"
+  },
+  "sync.hiddenFiles": "Verborgen bestanden",
+  "@sync.hiddenFiles": {
+    "sourceHash": "866ad54"
+  },
+  "sync.hiddenFiles.tooltip": "Vergelijkt ook verborgen bestanden en mappen. Staat dit uit, dan laten de lijst en de synchronisatie ze ongemoeid.",
+  "@sync.hiddenFiles.tooltip": {
+    "sourceHash": "ca2e2a3"
+  },
+  "sync.filter.label": "Filter",
+  "@sync.filter.label": {
+    "sourceHash": "638e249",
+    "sameAsSourceJustification": "Dutch uses the loanword Filter as the noun and label; the nl catalog already says Filter (settings.fileExplorer.typeToJump.mode.opt.filter, fileExplorer.quickFilter.prefix), per the filter term ruling."
+  },
+  "sync.filter.tooltip": "Welke namen je vergelijkt. Scheid patronen met komma''s, en begin er een met ! om die namen weg te laten. * staat voor elke reeks tekens, ? voor precies één teken. Voorbeeld: *.jpg, *.png, !*.tmp",
+  "@sync.filter.tooltip": {
+    "sourceHash": "b016d66"
+  },
+  "sync.ignoreHourShift": "Verschuivingen van 1 uur negeren",
+  "@sync.ignoreHourShift": {
+    "sourceHash": "4f8ace1"
+  },
+  "sync.ignoreHourShift.tooltip": "Voor schijven die de lokale tijd opslaan (zoals FAT-geheugenkaarten), waar de overgang naar zomer- of wintertijd elk bestand een uur verschuift.",
+  "@sync.ignoreHourShift.tooltip": {
+    "sourceHash": "346a649"
+  },
+  "sync.timeOffset": "Klokverschil rechts",
+  "@sync.timeOffset": {
+    "sourceHash": "2a30b08"
+  },
+  "sync.timeOffset.unit": "u",
+  "@sync.timeOffset.unit": {
+    "sourceHash": "aaa9402"
+  },
+  "sync.refresh": "Ververs",
+  "@sync.refresh": {
+    "sourceHash": "0e91610"
+  },
+  "sync.refresh.tooltip": "Leest beide mappen opnieuw in en vergelijkt ze nog eens, zodat je ziet wat er sindsdien is gewijzigd.",
+  "@sync.refresh.tooltip": {
+    "sourceHash": "6d34d45"
+  },
+  "sync.stop": "Stop",
+  "@sync.stop": {
+    "sourceHash": "cae7d57",
+    "sameAsSourceJustification": "Dutch imperative of stoppen is Stop, the stop term ruling; the nl catalog uses Stop for every such button (search.walkHandoff.stop, askCmdr.composer.stop)."
+  },
+  "sync.walk.side": "{count, plural, one {{countText} onderdeel} other {{countText} onderdelen}}",
+  "@sync.walk.side": {
+    "sourceHash": "5fbad7e"
+  },
+  "sync.walk.progress": "Beide mappen lezen: {leftCount} links, {rightCount} rechts",
+  "@sync.walk.progress": {
+    "sourceHash": "f0addee"
+  },
+  "sync.content.progress": "Inhoud vergelijken: {settledText} van {totalText} paren",
+  "@sync.content.progress": {
+    "sourceHash": "7bb1626"
+  },
+  "sync.content.compare": "{count, plural, one {Vergelijk {countText} bestand op inhoud} other {Vergelijk {countText} bestanden op inhoud}}",
+  "@sync.content.compare": {
+    "sourceHash": "5df7092"
+  },
+  "sync.empty.match": "Beide mappen zijn gelijk. Er valt niets te synchroniseren.",
+  "@sync.empty.match": {
+    "sourceHash": "1a96280"
+  },
+  "sync.empty.filtered": "Geen enkele rij past bij de knoppen ‘Toon’ hierboven.",
+  "@sync.empty.filtered": {
+    "sourceHash": "2676ea7"
+  },
+  "sync.empty.bothEmpty": "Beide mappen zijn leeg.",
+  "@sync.empty.bothEmpty": {
+    "sourceHash": "3c4ad06"
+  },
+  "sync.show.label": "Toon",
+  "@sync.show.label": {
+    "sourceHash": "0df6f1c"
+  },
+  "sync.show.leftToRight": "Links nieuwer, of alleen daar",
+  "@sync.show.leftToRight": {
+    "sourceHash": "47b6d21"
+  },
+  "sync.show.equal": "Aan beide kanten hetzelfde",
+  "@sync.show.equal": {
+    "sourceHash": "b85aa11"
+  },
+  "sync.show.differs": "Verschillend, zonder nieuwere kant",
+  "@sync.show.differs": {
+    "sourceHash": "db46ae6"
+  },
+  "sync.show.rightToLeft": "Rechts nieuwer, of alleen daar",
+  "@sync.show.rightToLeft": {
+    "sourceHash": "a869c72"
+  },
+  "sync.show.leftToRight.tooltip": "Toont of verbergt de bestanden die links nieuwer zijn, of alleen links staan.",
+  "@sync.show.leftToRight.tooltip": {
+    "sourceHash": "2fa4e4c"
+  },
+  "sync.show.equal.tooltip": "Toont of verbergt de bestanden die aan beide kanten hetzelfde zijn.",
+  "@sync.show.equal.tooltip": {
+    "sourceHash": "785cfdd"
+  },
+  "sync.show.differs.tooltip": "Toont of verbergt de bestanden die verschillen zonder dat een van beide kanten nieuwer is, en de bestanden die niet vergeleken konden worden.",
+  "@sync.show.differs.tooltip": {
+    "sourceHash": "64e326a"
+  },
+  "sync.show.rightToLeft.tooltip": "Toont of verbergt de bestanden die rechts nieuwer zijn, of alleen rechts staan.",
+  "@sync.show.rightToLeft.tooltip": {
+    "sourceHash": "454d2d8"
+  },
+  "sync.show.duplicates": "Aan beide kanten",
+  "@sync.show.duplicates": {
+    "sourceHash": "4f6a5ad"
+  },
+  "sync.show.singles": "Aan één kant",
+  "@sync.show.singles": {
+    "sourceHash": "b65c16f"
+  },
+  "sync.show.count": "({countText})",
+  "@sync.show.count": {
+    "sourceHash": "9ba48ef",
+    "sameAsSourceJustification": "Placeholder-only: a formatted count in parentheses, which Dutch marks as an aside the same way."
+  },
+  "sync.show.duplicates.tooltip": "Toont of verbergt de bestanden die in beide mappen staan, of ze nu gelijk zijn of niet. Zet dit uit om alleen te zien wat in een van de mappen ontbreekt.",
+  "@sync.show.duplicates.tooltip": {
+    "sourceHash": "59d7cd9"
+  },
+  "sync.show.singles.tooltip": "Toont of verbergt de bestanden die maar in een van de twee mappen staan. Zet dit uit om alleen de bestanden te vergelijken die in beide mappen staan.",
+  "@sync.show.singles.tooltip": {
+    "sourceHash": "b65a703"
+  },
+  "sync.column.name": "Naam",
+  "@sync.column.name": {
+    "sourceHash": "dcd1d52"
+  },
+  "sync.column.size": "Grootte",
+  "@sync.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "sync.column.modified": "Bewerkingsdatum",
+  "@sync.column.modified": {
+    "sourceHash": "e8ce5dc"
+  },
+  "sync.column.side": "{side, select, left {{column} links} other {{column} rechts}}",
+  "@sync.column.side": {
+    "sourceHash": "dc51abe"
+  },
+  "sync.column.action": "Bewerking",
+  "@sync.column.action": {
+    "sourceHash": "64cff13"
+  },
+  "sync.list.label": "Bestanden in beide mappen",
+  "@sync.list.label": {
+    "sourceHash": "67b70d0"
+  },
+  "sync.action.nothing": "Niets te doen",
+  "@sync.action.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.action.copyToRight": "Kopieer naar rechts",
+  "@sync.action.copyToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.action.copyToLeft": "Kopieer naar links",
+  "@sync.action.copyToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.action.deleteLeft": "Verwijder links",
+  "@sync.action.deleteLeft": {
+    "sourceHash": "a20cfc6"
+  },
+  "sync.action.deleteRight": "Verwijder rechts",
+  "@sync.action.deleteRight": {
+    "sourceHash": "305015c"
+  },
+  "sync.action.skip": "Sla over",
+  "@sync.action.skip": {
+    "sourceHash": "28d0359"
+  },
+  "sync.action.undecided": "Niet beslist",
+  "@sync.action.undecided": {
+    "sourceHash": "4fb8e6b"
+  },
+  "sync.verdict.leftOnly": "Alleen links",
+  "@sync.verdict.leftOnly": {
+    "sourceHash": "a31c61c"
+  },
+  "sync.verdict.rightOnly": "Alleen rechts",
+  "@sync.verdict.rightOnly": {
+    "sourceHash": "a1c7e1f"
+  },
+  "sync.verdict.equal": "Hetzelfde",
+  "@sync.verdict.equal": {
+    "sourceHash": "411a502"
+  },
+  "sync.verdict.leftNewer": "Links nieuwer",
+  "@sync.verdict.leftNewer": {
+    "sourceHash": "7d13a54"
+  },
+  "sync.verdict.rightNewer": "Rechts nieuwer",
+  "@sync.verdict.rightNewer": {
+    "sourceHash": "eea50f2"
+  },
+  "sync.verdict.differs": "Verschillend",
+  "@sync.verdict.differs": {
+    "sourceHash": "e9cdbd4"
+  },
+  "sync.verdict.typeConflict": "Aan de ene kant een bestand, aan de andere een map",
+  "@sync.verdict.typeConflict": {
+    "sourceHash": "9d5669e"
+  },
+  "sync.verdict.unknown": "Kon niet worden vergeleken",
+  "@sync.verdict.unknown": {
+    "sourceHash": "e7809e6"
+  },
+  "sync.verdict.contentPending": "Inhoud nog niet vergeleken",
+  "@sync.verdict.contentPending": {
+    "sourceHash": "6546835"
+  },
+  "sync.row.changed": "Door jou gewijzigd",
+  "@sync.row.changed": {
+    "sourceHash": "cb33d35"
+  },
+  "sync.row.selected": "Geselecteerd",
+  "@sync.row.selected": {
+    "sourceHash": "57fd7a0"
+  },
+  "sync.row.holdsUnlisted": "In deze map staan onderdelen die de lijst niet toont, dus een synchronisatie behoudt de map",
+  "@sync.row.holdsUnlisted": {
+    "sourceHash": "8fac453"
+  },
+  "sync.refusal.compareOnly": "‘Alleen vergelijken’ verandert niets. Kies een andere modus om te kopiëren of te verwijderen.",
+  "@sync.refusal.compareOnly": {
+    "sourceHash": "ed9ef4e"
+  },
+  "sync.refusal.noEntry": "{side, select, left {Links} other {Rechts}} is er niets om iets mee te doen.",
+  "@sync.refusal.noEntry": {
+    "sourceHash": "8859a7a"
+  },
+  "sync.refusal.unknownEntry": "Deze rij kon niet worden vergeleken, dus die kan niet worden verwijderd.",
+  "@sync.refusal.unknownEntry": {
+    "sourceHash": "16369b6"
+  },
+  "sync.refusal.notAChoice": "Kies een richting, sla over of verwijder.",
+  "@sync.refusal.notAChoice": {
+    "sourceHash": "2c0f885"
+  },
+  "sync.row.changeAction": "Verander de actie, nu: {action}",
+  "@sync.row.changeAction": {
+    "sourceHash": "afb2489"
+  },
+  "sync.row.clickToChange": "Klik om de actie te veranderen",
+  "@sync.row.clickToChange": {
+    "sourceHash": "6301439"
+  },
+  "sync.row.clickToChoose": "Klik om een richting te kiezen",
+  "@sync.row.clickToChoose": {
+    "sourceHash": "c83e078"
+  },
+  "sync.undecided.noClearWinner": "De bestanden verschillen, en geen van beide is duidelijk het bestand om te behouden",
+  "@sync.undecided.noClearWinner": {
+    "sourceHash": "6920819"
+  },
+  "sync.undecided.rightIsNewer": "Het rechterbestand is nieuwer, dus kopiëren zou het vervangen door een ouder bestand",
+  "@sync.undecided.rightIsNewer": {
+    "sourceHash": "792322d"
+  },
+  "sync.undecided.notComparedYet": "Hun inhoud is nog niet vergeleken",
+  "@sync.undecided.notComparedYet": {
+    "sourceHash": "3da3e93"
+  },
+  "sync.undecided.detailsMissing": "Er ontbreekt een datum of grootte, dus Cmdr kan niet zien welk bestand nieuwer is",
+  "@sync.undecided.detailsMissing": {
+    "sourceHash": "8ee456e"
+  },
+  "sync.undecided.kindsDiffer": "Aan de ene kant staat een bestand en aan de andere een map, dus Cmdr kan niet zien welke te behouden",
+  "@sync.undecided.kindsDiffer": {
+    "sourceHash": "a9d7f86"
+  },
+  "sync.undecided.insideKindsDiffer": "De map hierboven is aan de andere kant een bestand, dus beslis eerst over die rij",
+  "@sync.undecided.insideKindsDiffer": {
+    "sourceHash": "1c0beab"
+  },
+  "sync.undecided.folderNotRead": "Een map hier kon niet worden gelezen, dus Cmdr kan niet zien wat erin staat",
+  "@sync.undecided.folderNotRead": {
+    "sourceHash": "465c622"
+  },
+  "sync.undecided.contentUnreadable": "Een van de bestanden kon niet worden gelezen om te vergelijken",
+  "@sync.undecided.contentUnreadable": {
+    "sourceHash": "ac25292"
+  },
+  "sync.problem.volumeNotFound": "De schijf van de {side, select, left {linkermap} other {rechtermap}} is niet meer verbonden.",
+  "@sync.problem.volumeNotFound": {
+    "sourceHash": "f86ad44"
+  },
+  "sync.problem.rootUnreadable": "Cmdr kan de {side, select, left {linkermap} other {rechtermap}} niet lezen. Controleer of die nog bestaat en of je er toegang toe hebt.",
+  "@sync.problem.rootUnreadable": {
+    "sourceHash": "c84c089"
+  },
+  "sync.problem.invalidPath": "De {side, select, left {linkermap} other {rechtermap}} is geen map die Cmdr kan lezen.",
+  "@sync.problem.invalidPath": {
+    "sourceHash": "3c28a24"
+  },
+  "sync.problem.tooLarge": "De {side, select, left {linkermap} other {rechtermap}} bevat meer dan één vergelijking aankan. Kies een kleinere map.",
+  "@sync.problem.tooLarge": {
+    "sourceHash": "4a0ada9"
+  },
+  "sync.problem.ended": "Deze vergelijking is afgelopen. Vergelijk opnieuw om van voren af aan te beginnen.",
+  "@sync.problem.ended": {
+    "sourceHash": "83b5cc7"
+  },
+  "sync.problem.busy": "Nog bezig met vergelijken. Wacht even, of druk eerst op ‘Stop’.",
+  "@sync.problem.busy": {
+    "sourceHash": "7ec27e4"
+  },
+  "sync.problem.cancelled": "Gestopt. Vergelijk opnieuw om de vergelijking af te maken.",
+  "@sync.problem.cancelled": {
+    "sourceHash": "1bfec35"
+  },
+  "sync.problem.setAsideFolder": "Cmdr bewaart opzijgezette bestanden in deze map, dus een synchronisatie raakt hem nooit aan.",
+  "@sync.problem.setAsideFolder": {
+    "sourceHash": "0e2f315"
+  },
+  "sync.problem.nothingToDo": "Niets te synchroniseren: elke rij is gelijk of overgeslagen.",
+  "@sync.problem.nothingToDo": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.problem.couldntStart": "De synchronisatie kon niet starten. Probeer het zo meteen opnieuw.",
+  "@sync.problem.couldntStart": {
+    "sourceHash": "43d905b"
+  },
+  "sync.problem.internal": "Er ging iets mis bij het vergelijken. Vergelijk het nog eens.",
+  "@sync.problem.internal": {
+    "sourceHash": "2de0bc9"
+  },
+  "sync.problem.staleRows": "De lijst veranderde terwijl dat werd toegepast, dus Cmdr is daar gestopt. Controleer de rijen en probeer het opnieuw.",
+  "@sync.problem.staleRows": {
+    "sourceHash": "5f71950"
+  },
+  "sync.problem.rootsOverlap": "De ene map staat in de andere, dus er valt niets te vergelijken. Kies twee aparte mappen.",
+  "@sync.problem.rootsOverlap": {
+    "sourceHash": "1bb172a"
+  },
+  "sync.problem.reviewChanged": "Er is iets gewijzigd sinds je deze beoordeling opende. Zo ziet het er nu uit: controleer het en start dan opnieuw.",
+  "@sync.problem.reviewChanged": {
+    "sourceHash": "acaa231"
+  },
+  "sync.summary.copies": "{count, plural, one {{countText} te kopiëren} other {{countText} te kopiëren}}",
+  "@sync.summary.copies": {
+    "sourceHash": "2e72c6d"
+  },
+  "sync.summary.deletes": "{count, plural, one {{countText} te verwijderen} other {{countText} te verwijderen}}",
+  "@sync.summary.deletes": {
+    "sourceHash": "e2ae18f"
+  },
+  "sync.summary.undecided": "{count, plural, one {{countText} niet beslist} other {{countText} niet beslist}}",
+  "@sync.summary.undecided": {
+    "sourceHash": "04e11f3"
+  },
+  "sync.summary.nothing": "Niets te doen",
+  "@sync.summary.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.cancel": "Annuleer",
+  "@sync.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "sync.review": "Synchroniseer…",
+  "@sync.review": {
+    "sourceHash": "39a4e73"
+  },
+  "sync.review.compareOnlyTip": "‘Alleen vergelijken’ verandert niets. Kies een modus die kopieert om te synchroniseren.",
+  "@sync.review.compareOnlyTip": {
+    "sourceHash": "3409f98"
+  },
+  "sync.back": "Vorige",
+  "@sync.back": {
+    "sourceHash": "76900f1"
+  },
+  "sync.start": "Start",
+  "@sync.start": {
+    "sourceHash": "e4bb9f1",
+    "sameAsSourceJustification": "Dutch imperative of starten is Start (start term ruling), the bare-stem button form the nl style guide prescribes."
+  },
+  "sync.start.blockedTip": "Los eerst op wat hierboven staat.",
+  "@sync.start.blockedTip": {
+    "sourceHash": "448f4fb"
+  },
+  "sync.review.intro": "Er verandert niets tot je op ‘Start’ drukt.",
+  "@sync.review.intro": {
+    "sourceHash": "625e4e7"
+  },
+  "sync.review.olderOverwritesNewer": "Oudere bestanden vervangen nieuwere",
+  "@sync.review.olderOverwritesNewer": {
+    "sourceHash": "cd5bf76"
+  },
+  "sync.review.overwrites": "Vervang bestanden aan de andere kant",
+  "@sync.review.overwrites": {
+    "sourceHash": "3c03587"
+  },
+  "sync.review.copiesToRight": "Kopieer naar rechts",
+  "@sync.review.copiesToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.review.copiesToLeft": "Kopieer naar links",
+  "@sync.review.copiesToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.review.trash": "{platform, select, windows {Verplaats {side, select, left {links} other {rechts}} naar de prullenbak} other {Verplaats {side, select, left {links} other {rechts}} naar de prullenmand}}",
+  "@sync.review.trash": {
+    "sourceHash": "a8e7a44"
+  },
+  "sync.review.setAside": "Zet {side, select, left {links} other {rechts}} opzij",
+  "@sync.review.setAside": {
+    "sourceHash": "c267357"
+  },
+  "sync.review.setAsideNote": "Ze komen daar in een map .cmdr-sync te staan, zodat je ze nog terug kunt halen.",
+  "@sync.review.setAsideNote": {
+    "sourceHash": "3af3081"
+  },
+  "sync.review.permanent": "Verwijder {side, select, left {links} other {rechts}} definitief",
+  "@sync.review.permanent": {
+    "sourceHash": "266404d"
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} onderdeel wordt verwijderd. Die map heeft geen prullenbak, dus het kan niet worden teruggehaald.} other {{countText} onderdelen worden verwijderd. Die map heeft geen prullenbak, dus ze kunnen niet worden teruggehaald.}}} other {{count, plural, one {{countText} onderdeel wordt verwijderd. Die map heeft geen prullenmand, dus het kan niet worden teruggehaald.} other {{countText} onderdelen worden verwijderd. Die map heeft geen prullenmand, dus ze kunnen niet worden teruggehaald.}}}}",
+  "@sync.review.permanentNote": {
+    "sourceHash": "cbfebf9"
+  },
+  "sync.review.undecided": "{count, plural, one {{countText} rij heeft geen richting en blijft zoals die is.} other {{countText} rijen hebben geen richting en blijven zoals ze zijn.}}",
+  "@sync.review.undecided": {
+    "sourceHash": "05e0364"
+  },
+  "sync.review.files": "{count, plural, one {{countText} bestand} other {{countText} bestanden}}",
+  "@sync.review.files": {
+    "sourceHash": "3c08428"
+  },
+  "sync.review.folders": "{count, plural, one {{countText} map} other {{countText} mappen}}",
+  "@sync.review.folders": {
+    "sourceHash": "3c46f04"
+  },
+  "sync.review.nothing": "Niets te synchroniseren: elke rij is gelijk of overgeslagen.",
+  "@sync.review.nothing": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.guard.tooManyRemovals": "Hiermee zou {side, select, left {links} other {rechts}} {removingText} van de {totalText} vergeleken onderdelen worden verwijderd, meer dan de limiet van {limitText}%. Pas het plan aan, of verhoog de limiet in Instellingen.",
+  "@sync.guard.tooManyRemovals": {
+    "sourceHash": "ec873bd"
+  },
+  "sync.guard.emptySideWouldMirror": "De {side, select, left {linkermap} other {rechtermap}} is leeg, dus spiegelen zou alles aan de andere kant verwijderen. Controleer of de juiste schijf is aangesloten.",
+  "@sync.guard.emptySideWouldMirror": {
+    "sourceHash": "2021e78"
+  },
+  "sync.guard.readOnlyTarget": "Er kan niet naar de {side, select, left {linkermap} other {rechtermap}} worden geschreven, en dit plan wijzigt die.",
+  "@sync.guard.readOnlyTarget": {
+    "sourceHash": "eba9753"
+  },
+  "sync.guard.rootInsideRoute": "De {side, select, left {linkermap} other {rechtermap}} staat in {route, select, archive {een archief} git {de geschiedenis van een git-repo} other {een back-up die met restic is gemaakt}}, waar een synchronisatie nooit naar schrijft.",
+  "@sync.guard.rootInsideRoute": {
+    "sourceHash": "26c27a0"
+  },
+  "sync.guard.rootsOverlap": "De ene map staat in de andere, dus een synchronisatie zou aan zijn eigen wijzigingen werken.",
+  "@sync.guard.rootsOverlap": {
+    "sourceHash": "f4cece1"
+  },
+  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} rij vraagt om iets wat deze modus nooit doet. Vergelijk opnieuw om van voren af aan te beginnen.} other {{countText} rijen vragen om iets wat deze modus nooit doet. Vergelijk opnieuw om van voren af aan te beginnen.}}",
+  "@sync.guard.actionOutsideMode": {
+    "sourceHash": "a2d45be"
+  },
+  "sync.warning.s3DatesAreUploadTimes": "De datums {side, select, left {links} other {rechts}} zijn uploadtijden, dus vergelijken op datum kan misleiden. Alleen op grootte vergelijken is daar veiliger.",
+  "@sync.warning.s3DatesAreUploadTimes": {
+    "sourceHash": "1126cc8"
+  },
+  "sync.warning.unreadableFolders": "{count, plural, one {{countText} map kon niet worden gelezen, dus de bestanden erin blijven ongemoeid.} other {{countText} mappen konden niet worden gelezen, dus de bestanden erin blijven ongemoeid.}}",
+  "@sync.warning.unreadableFolders": {
+    "sourceHash": "346fc2f"
+  },
+  "sync.deviation.removes": "{count, plural, one {Je wijzigingen verwijderen {countText} onderdeel, terwijl ‘{mode}’ uit zichzelf nooit iets verwijdert.} other {Je wijzigingen verwijderen {countText} onderdelen, terwijl ‘{mode}’ uit zichzelf nooit iets verwijdert.}}",
+  "@sync.deviation.removes": {
+    "sourceHash": "a2bf6b8"
+  },
+  "sync.deviation.copiesToLeft": "{count, plural, one {Je wijzigingen kopiëren {countText} onderdeel naar links, dus ook links verandert er iets.} other {Je wijzigingen kopiëren {countText} onderdelen naar links, dus ook links verandert er iets.}}",
+  "@sync.deviation.copiesToLeft": {
+    "sourceHash": "de3fafb"
+  },
+  "sync.deviation.unmirrored": "{count, plural, one {Door je wijziging aan {countText} onderdeel wordt rechts geen exacte kopie van links.} other {Door je wijzigingen aan {countText} onderdelen wordt rechts geen exacte kopie van links.}}",
+  "@sync.deviation.unmirrored": {
+    "sourceHash": "f61fe6f"
+  },
+  "sync.started.leftOut": "{count, plural, one {{countText} bestand is sinds de vergelijking gewijzigd, dus het blijft buiten de synchronisatie.} other {{countText} bestanden zijn sinds de vergelijking gewijzigd, dus ze blijven buiten de synchronisatie.}}",
+  "@sync.started.leftOut": {
+    "sourceHash": "1901787"
+  },
+  "sync.started.heldBack": "{count, plural, one {{countText} bestand kan er niet heen, want een map die je hebt behouden staat in de weg. Het blijft erbuiten.} other {{countText} bestanden kunnen er niet heen, want een map die je hebt behouden staat in de weg. Ze blijven erbuiten.}}",
+  "@sync.started.heldBack": {
+    "sourceHash": "02303ae"
+  },
+  "sync.noFolderInPane": "Het {side, select, left {linkerpaneel} other {rechterpaneel}} toont geen map, dus er valt niets te synchroniseren.",
+  "@sync.noFolderInPane": {
+    "sourceHash": "70faa0f"
+  },
+  "sync.view.noFile": "{side, select, left {Links} other {Rechts}} staat geen bestand om te tonen.",
+  "@sync.view.noFile": {
+    "sourceHash": "b2ecd28"
+  },
+  "sync.compareByContent.needsTwoFiles": "‘Vergelijk op inhoud’ heeft aan beide kanten van de rij een bestand nodig.",
+  "@sync.compareByContent.needsTwoFiles": {
+    "sourceHash": "43121bc"
+  },
+  "sync.announce.actionSet": "{count, plural, one {Rij ingesteld op: {action}} other {{countText} rijen ingesteld op: {action}}}",
+  "@sync.announce.actionSet": {
+    "sourceHash": "fac7e4b"
+  },
+  "sync.presets.title": "Voorinstellingen",
+  "@sync.presets.title": {
+    "sourceHash": "954f93f"
+  },
+  "sync.presets.edited": "{preset} (gewijzigd)",
+  "@sync.presets.edited": {
+    "sourceHash": "6247d29"
+  },
+  "sync.presets.tooltip": "Laad, bewaar en beheer voorinstellingen",
+  "@sync.presets.tooltip": {
+    "sourceHash": "e63a28f"
+  },
+  "sync.presets.saved": "Je voorinstellingen",
+  "@sync.presets.saved": {
+    "sourceHash": "e83f142"
+  },
+  "sync.presets.saveAs": "Bewaar als voorinstelling…",
+  "@sync.presets.saveAs": {
+    "sourceHash": "da93e96"
+  },
+  "sync.presets.rename": "Wijzig naam…",
+  "@sync.presets.rename": {
+    "sourceHash": "6fa62b3"
+  },
+  "sync.presets.update": "Werk bij met huidige instellingen",
+  "@sync.presets.update": {
+    "sourceHash": "7440a35"
+  },
+  "sync.presets.moveUp": "Schuif omhoog",
+  "@sync.presets.moveUp": {
+    "sourceHash": "c66feb5"
+  },
+  "sync.presets.moveDown": "Schuif omlaag",
+  "@sync.presets.moveDown": {
+    "sourceHash": "40bb50d"
+  },
+  "sync.presets.delete": "Verwijder",
+  "@sync.presets.delete": {
+    "sourceHash": "e2d0a54"
+  },
+  "sync.presets.name": "Naam van voorinstelling",
+  "@sync.presets.name": {
+    "sourceHash": "e534a66"
+  },
+  "sync.presets.saveTitle": "Voorinstelling bewaren",
+  "@sync.presets.saveTitle": {
+    "sourceHash": "362a137"
+  },
+  "sync.presets.renameTitle": "Naam van voorinstelling wijzigen",
+  "@sync.presets.renameTitle": {
+    "sourceHash": "0e7392e"
+  },
+  "sync.presets.save": "Bewaar",
+  "@sync.presets.save": {
+    "sourceHash": "1509f56"
+  },
+  "sync.presets.renameConfirm": "Wijzig naam",
+  "@sync.presets.renameConfirm": {
+    "sourceHash": "3064d79"
+  },
+  "sync.presets.replace": "Vervang",
+  "@sync.presets.replace": {
+    "sourceHash": "95e1543"
+  },
+  "sync.presets.clash": "Er is al een voorinstelling met de naam ‘{preset}’. Vervangen?",
+  "@sync.presets.clash": {
+    "sourceHash": "7b084a2"
+  },
+  "sync.presets.listFull": "Je hebt {max, plural, one {# voorinstelling} other {# voorinstellingen}}, meer bewaart Cmdr niet. Verwijder er een om deze te bewaren.",
+  "@sync.presets.listFull": {
+    "sourceHash": "83e7c8c"
+  }
+}

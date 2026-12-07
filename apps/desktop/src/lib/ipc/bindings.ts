@@ -2632,6 +2632,125 @@ export const commands = {
    */
   saveMultiRenameLastSettings: (spec: MultiRenameSpec, presetId: string | null) =>
     __TAURI_INVOKE<void>('save_multi_rename_last_settings', { spec, presetId }),
+  /**
+   *  Opens a session comparing `left` and `right` and starts walking both trees.
+   *  Answers its id at once; `SyncWalkProgress` reports each side's totals, and
+   *  `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
+   *  when a side can't be resolved, `rootsOverlap` when one root is or holds the other.
+   */
+  syncOpen: (left: SyncLocation, right: SyncLocation, mode: SyncMode, options: CompareOptions) =>
+    typedError<SyncOpened, SyncError>(__TAURI_INVOKE('sync_open', { left, right, mode, options })),
+  /**
+   *  Waits for the session's running walk or pass, then answers the grid's size and
+   *  counts and the plan's review. Without a comparison, why: `rootUnreadable`,
+   *  `tooLarge`, `cancelled`.
+   */
+  syncWaitReady: (sessionId: string) =>
+    typedError<SyncReady, SyncError>(__TAURI_INVOKE('sync_wait_ready', { sessionId })),
+  /**
+   *  Cancels the session's running walk, content pass, or source check. Answers
+   *  whether one was running.
+   */
+  syncCancel: (sessionId: string) => typedError<boolean, SyncError>(__TAURI_INVOKE('sync_cancel', { sessionId })),
+  /**
+   *  Ends the session (the dialog closed), cancelling its work. Answers whether it was
+   *  open.
+   */
+  syncClose: (sessionId: string) => __TAURI_INVOKE<boolean>('sync_close', { sessionId }),
+  // Visible rows `fromRow..fromRow + count` of the grid (at most 500).
+  syncGetRows: (sessionId: string, fromRow: number, count: number) =>
+    typedError<SyncRowsPage, SyncError>(__TAURI_INVOKE('sync_get_rows', { sessionId, fromRow, count })),
+  /**
+   *  Opens or closes a folder row of comparison `generation`. Answers the grid's new
+   *  size, or `staleRows` when the rows were rebuilt since.
+   */
+  syncSetExpanded: (sessionId: string, generation: number, itemId: number, expanded: boolean) =>
+    typedError<SyncViewChanged, SyncError>(
+      __TAURI_INVOKE('sync_set_expanded', { sessionId, generation, itemId, expanded }),
+    ),
+  /**
+   *  The show filters (`→ = ≠ ←`, duplicates, singles). Answers the grid's new size and
+   *  the counts.
+   */
+  syncSetFilters: (sessionId: string, filters: SyncShowFilters) =>
+    typedError<SyncViewChanged, SyncError>(__TAURI_INVOKE('sync_set_filters', { sessionId, filters })),
+  /**
+   *  The person's action for a row of comparison `generation`, cascading to a
+   *  folder's subtree, whatever the mode's promise (the review's `modeDeviation`
+   *  warns when it's broken). Answers the visible rows to
+   *  draw again, `actionRefused` with the plan's typed reason, or `staleRows` when
+   *  the rows were rebuilt since.
+   */
+  syncSetAction: (sessionId: string, generation: number, itemId: number, action: PlanAction) =>
+    typedError<SyncActionChanged, SyncError>(
+      __TAURI_INVOKE('sync_set_action', { sessionId, generation, itemId, action }),
+    ),
+  // Puts a row of comparison `generation` (and its subtree) back to the plan's action.
+  syncResetAction: (sessionId: string, generation: number, itemId: number) =>
+    typedError<SyncActionChanged, SyncError>(__TAURI_INVOKE('sync_reset_action', { sessionId, generation, itemId })),
+  /**
+   *  New mode and options: re-walks when Subfolders or hidden files changed, else
+   *  re-classifies (or only re-plans for a mode change). Waits for it, then answers
+   *  as `sync_wait_ready`. `busy` while a walk or pass runs.
+   */
+  syncSetOptions: (sessionId: string, mode: SyncMode, options: CompareOptions) =>
+    typedError<SyncReady, SyncError>(__TAURI_INVOKE('sync_set_options', { sessionId, mode, options })),
+  /**
+   *  Compares the content of every pair whose sizes match (Compare by content),
+   *  reporting `SyncContentProgress`. Cancel keeps what it settled. Answers as
+   *  `sync_wait_ready`.
+   */
+  syncCompareContents: (sessionId: string) =>
+    typedError<SyncReady, SyncError>(__TAURI_INVOKE('sync_compare_contents', { sessionId })),
+  /**
+   *  The confirmation: what a run would do in groups, the guards' refusals and
+   *  warnings, and how each side's deletes go, with each side's facts read now.
+   */
+  syncSummary: (sessionId: string) => typedError<SyncReview, SyncError>(__TAURI_INVOKE('sync_summary', { sessionId })),
+  /**
+   *  Runs the reviewed plan as one Sync operation (queue row, progress, pause,
+   *  cancel), reporting progress every `progressIntervalMs` (the transfer dialogs'
+   *  setting). `reviewChanged` (with the new review) when anything it depends on
+   *  changed since the last `sync_summary`; `guardRefused` while the guards refuse it.
+   *  Copies whose source changed since the comparison are left out, and counted.
+   */
+  syncStart: (sessionId: string, initiator: Initiator, progressIntervalMs: number) =>
+    typedError<SyncStartedAnswer, SyncError>(
+      __TAURI_INVOKE('sync_start', { sessionId, initiator, progressIntervalMs }),
+    ),
+  // The saved presets, top to bottom.
+  getSyncPresets: () => __TAURI_INVOKE<SyncPreset[]>('get_sync_presets'),
+  /**
+   *  Saves a preset at the end of the list; one with the same name is replaced where
+   *  it stands. Answers the list after, or `listFull` past `MAX_PRESETS`.
+   */
+  saveSyncPreset: (preset: SyncPreset) =>
+    typedError<SyncPreset[], SyncPresetSaveRefusal>(__TAURI_INVOKE('save_sync_preset', { preset })),
+  // Deletes a preset by id. No-op when it isn't there. Answers the list after.
+  deleteSyncPreset: (id: string) => __TAURI_INVOKE<SyncPreset[]>('delete_sync_preset', { id }),
+  /**
+   *  Renames a preset in place; another preset with that name is replaced (the
+   *  dialog asks first). No-op for an unknown id or an empty name. Answers the list after.
+   */
+  renameSyncPreset: (id: string, name: string) => __TAURI_INVOKE<SyncPreset[]>('rename_sync_preset', { id, name }),
+  /**
+   *  Move up / Move down: swaps a preset with its neighbor. No-op at that end of the
+   *  list or for an unknown id. Answers the list after.
+   */
+  moveSyncPreset: (id: string, direction: SyncPresetMove) =>
+    __TAURI_INVOKE<SyncPreset[]>('move_sync_preset', { id, direction }),
+  // The settings the dialog last had, if any: the next ⌥⇧F5 opens with them.
+  getSyncLastSettings: () =>
+    __TAURI_INVOKE<{
+      // Which way it syncs.
+      mode: SyncMode
+      // How it compares: Compare by, Subfolders, Hidden files, the Filter, and the clock options.
+      options?: CompareOptions
+      // Which rows show (the → = ≠ ← and both/one-side toggles).
+      filters?: SyncShowFilters
+    } | null>('get_sync_last_settings'),
+  // Remembers the settings the dialog closes with, for the next ⌥⇧F5.
+  saveSyncLastSettings: (settings: SyncLastSettings) => __TAURI_INVOKE<void>('save_sync_last_settings', { settings }),
   // Moves a file or directory to the macOS Trash via NSFileManager.
   moveToTrash: (path: string, initiator: Initiator) =>
     typedError<null, MutationError>(__TAURI_INVOKE('move_to_trash', { path, initiator })),
@@ -2786,6 +2905,72 @@ export const commands = {
     typedError<null, string>(__TAURI_INVOKE('viewer_search_cancel', { sessionId })),
   // Closes a viewer session and frees resources.
   viewerClose: (sessionId: string) => typedError<null, string>(__TAURI_INVOKE('viewer_close', { sessionId })),
+  /**
+   *  Opens both files for a compare window and diffs them (or scans them byte for
+   *  byte). Progress arrives as `compare-open-progress` events to that window.
+   */
+  compareOpen: (
+    windowLabel: string,
+    leftPath: string,
+    leftVolumeId: string,
+    rightPath: string,
+    rightVolumeId: string,
+    mode: CompareMode,
+    view: CompareView,
+  ) =>
+    typedError<CompareOpenResult, CompareError>(
+      __TAURI_INVOKE('compare_open', { windowLabel, leftPath, leftVolumeId, rightPath, rightVolumeId, mode, view }),
+    ),
+  // A window of one side's display rows.
+  compareGetLines: (sessionId: string, side: CompareSide, fromRow: number, count: number) =>
+    typedError<CompareLinesChunk, CompareError>(
+      __TAURI_INVOKE('compare_get_lines', { sessionId, side, fromRow, count }),
+    ),
+  // The segments overlapping a window of rows on `axis`.
+  compareGetSegments: (sessionId: string, axis: CompareAxis, fromRow: number, toRow: number) =>
+    typedError<CompareSegmentsChunk, CompareError>(
+      __TAURI_INVOKE('compare_get_segments', { sessionId, axis, fromRow, toRow }),
+    ),
+  // Re-lays out (and re-diffs when the `ignore_*` options change) with `view`.
+  compareSetView: (sessionId: string, view: CompareView) =>
+    typedError<CompareLayout, CompareError>(__TAURI_INVOKE('compare_set_view', { sessionId, view })),
+  /**
+   *  Both sides' bytes from `offset` (up to 64 KiB each) plus a bitmask of the bytes that differ,
+   *  for the binary view: one call per scroll step serves both panes.
+   */
+  compareGetBytePair: (sessionId: string, offset: number, count: number) =>
+    typedError<CompareBytePair, CompareError>(__TAURI_INVOKE('compare_get_byte_pair', { sessionId, offset, count })),
+  /**
+   *  The next (or previous) change block whose start on `axis` is after (or before) `fromRow`;
+   *  `inclusive` also takes a block starting AT `fromRow` (so the first block can be found from row 0).
+   */
+  compareFindChange: (sessionId: string, axis: CompareAxis, fromRow: number, forward: boolean, inclusive: boolean) =>
+    typedError<
+      {
+        // 1-based change number.
+        change: number
+        leftRow: number
+        rightRow: number
+        alignedRow: number
+      } | null,
+      CompareError
+    >(__TAURI_INVOKE('compare_find_change', { sessionId, axis, fromRow, forward, inclusive })),
+  /**
+   *  The row of `side` showing 1-based `line` (the row starting it, or the fold row hiding it),
+   *  for keeping the reading position across a re-layout in one call. `None` past the last line.
+   */
+  compareRowOfLine: (sessionId: string, side: CompareSide, line: number) =>
+    typedError<
+      {
+        row: number
+        // The first line that row shows: the asked line, or a fold's first hidden line.
+        firstLine: number
+        // The last line that row shows: the asked line, or a fold's last hidden line.
+        lastLine: number
+      } | null,
+      CompareError
+    >(__TAURI_INVOKE('compare_row_of_line', { sessionId, side, line })),
+  compareClose: (sessionId: string) => typedError<null, CompareError>(__TAURI_INVOKE('compare_close', { sessionId })),
   /**
    *  Reads a logical range of the file (`anchor` to `focus`) and returns the bytes as a
    *  UTF-8 string. Endpoints are normalised internally; either may be `Eof` (used by ⌘A
@@ -6911,6 +7096,7 @@ export const events = {
   closeConfirmation: makeEvent<CloseConfirmation>('close-confirmation'),
   closeFileViewer: makeEvent<CloseFileViewer>('close-file-viewer'),
   cloudAiConsentChanged: makeEvent<CloudAiConsentChanged>('cloud-ai-consent-changed'),
+  compareOpenProgress: makeEvent<CompareProgress>('compare-open-progress'),
   dateSortMenuPick: makeEvent<DateSortMenuPick>('date-sort-menu-pick'),
   directoryDeleted: makeEvent<DirectoryDeletedEvent>('directory-deleted'),
   directoryDiff: makeEvent<DirectoryDiff>('directory-diff'),
@@ -7030,6 +7216,8 @@ export const events = {
   smbOsMountNoticeWithdrawn: makeEvent<SmbOsMountNoticeWithdrawn>('smb-os-mount-notice-withdrawn'),
   stateRecoveryQueued: makeEvent<StateRecoveryQueued>('state-recovery-queued'),
   suggestionsChanged: makeEvent<SuggestionsChanged>('suggestions-changed'),
+  syncContentProgress: makeEvent<SyncContentProgress>('sync-content-progress'),
+  syncWalkProgress: makeEvent<SyncWalkProgress>('sync-walk-progress'),
   systemTextSizeChanged: makeEvent<SystemTextSizeChanged>('system-text-size-changed'),
   tabContextAction: makeEvent<TabContextAction>('tab-context-action'),
   tagsSkipped: makeEvent<TagsSkipped>('tags-skipped'),
@@ -7444,6 +7632,24 @@ export type AccessNotice =
   | { kind: 'smbDirectSignatureRefused'; volumeId: string }
   // An offered update didn't carry Cmdr's signature, so nothing was installed.
   | { kind: 'updateNotGenuine'; version: string; check: SignatureCheck }
+
+// Why `set_action` left a row as it was. Typed, so the dialog words it.
+export type ActionRefusal =
+  // The mode only compares: nothing runs, so there's nothing to pick.
+  | { type: 'compareOnly' }
+  // The side the action reads or deletes has no entry here.
+  | {
+      type: 'noEntry'
+      // The side without one.
+      side: SyncSide
+    }
+  // A delete of a pair the comparison couldn't see into.
+  | { type: 'unknownEntry' }
+  /**
+   *  `Nothing` and `Undecided` are the plan's words, not choices; setting a row
+   *  back to its `default_action` is always taken.
+   */
+  | { type: 'notAChoice' }
 
 /**
  *  The footer's actions: the ones that show, and the rest behind "More", each
@@ -8884,6 +9090,18 @@ export type ByteShare = {
   atLeast: boolean
 }
 
+// A byte compare's answer.
+export type ByteVerdict = {
+  leftSize: number
+  rightSize: number
+  /**
+   *  The first offset where the bytes differ, within the shorter file. `None`
+   *  when the common prefix is identical (the files are identical if the sizes
+   *  match too).
+   */
+  firstDifference: number | null
+}
+
 // The keys that cancel a dialog.
 export type CancelKeys =
   // Esc.
@@ -9419,6 +9637,49 @@ export type CommitCountPass =
   // Nothing to count: the listing is gone, or every row already has its count.
   | { type: 'nothingToCount' }
 
+// Which row space a position is in: one side's rows, or the aligned view's.
+export type CompareAxis = 'left' | 'right' | 'aligned'
+
+// What makes two files with the same name count as equal.
+export type CompareBy =
+  /**
+   *  Same size and modification times within the tolerance; otherwise the newer
+   *  copy wins.
+   */
+  | 'dateAndSize'
+  // Same size. Dates are ignored, so no side is ever newer.
+  | 'sizeOnly'
+  /**
+   *  Same bytes, read in full. Pairs whose sizes match stay
+   *  [`Verdict::ContentPending`] until the content pass reaches them.
+   */
+  | 'content'
+
+/**
+ *  Both sides' bytes at one offset, and which of them differ (`compare_get_byte_pair`), so
+ *  the binary view reads once per scroll step and marks differences without diffing in JS.
+ */
+export type CompareBytePair = {
+  offset: number
+  // Up to the asked count (64 KiB at most); shorter past the file's end, empty past it.
+  left: number[]
+  right: number[]
+  /**
+   *  A bitmask over `max(left.len, right.len)` bytes: bit `i % 8` (least significant first)
+   *  of `differs[i / 8]` is set when byte `offset + i` differs, or only one side has it.
+   */
+  differs: number[]
+}
+
+// Where a change-navigation step landed.
+export type CompareChangeTarget = {
+  // 1-based change number.
+  change: number
+  leftRow: number
+  rightRow: number
+  alignedRow: number
+}
+
 // Why a comparison didn't answer. Typed, so the frontend never reads a message.
 export type CompareDirectoriesError =
   // A pane's listing is no longer cached (its pane moved on).
@@ -9480,6 +9741,161 @@ export type CompareDirectoriesResult = {
   settled: boolean
 }
 
+/**
+ *  Why a compare couldn't open or answer. The frontend branches on `kind`, ❌ never
+ *  on a message.
+ */
+export type CompareError =
+  /**
+   *  One side couldn't be opened or read, for the viewer's own typed reason
+   *  (`NeedsPassword`, `TooLargeToPreview`, `NotFound`, …).
+   */
+  | { kind: 'side'; side: CompareSide; error: ViewerError }
+  // A side is too big for the text diff. The window offers the byte compare.
+  | {
+      kind: 'tooLargeForText'
+      side: CompareSide
+      size: number
+      lines: number | null
+      maxBytes: number
+      maxLines: number
+    }
+  | { kind: 'sessionNotFound'; sessionId: string }
+  | { kind: 'cancelled' }
+  | { kind: 'timedOut' }
+  // A pull got no bytes for the stall limit.
+  | { kind: 'stoppedResponding' }
+  /**
+   *  The compare's own work failed (a panic in a blocking task): a bug in Cmdr, not
+   *  anything about either file. `message` is for the log only, ❌ never branched on.
+   */
+  | { kind: 'internal'; message: string }
+
+// One side's facts, for the toolbar.
+export type CompareFileInfo = {
+  fileName: string
+  totalBytes: number
+  // The encoding the text was decoded with (`None` for a byte compare).
+  encoding: FileEncoding | null
+}
+
+// A folded run of unchanged lines.
+export type CompareFold = {
+  foldId: number
+  hiddenLines: number
+}
+
+// Which comparison ran.
+export type CompareKind = 'text' | 'bytes'
+
+// A text compare's shape after layout.
+export type CompareLayout = {
+  leftRows: number
+  rightRows: number
+  alignedRows: number
+  identical: boolean
+  /**
+   *  The line diff ran out of time (very different files) and settled for a coarser
+   *  answer: some changed stretches may show as whole removed and added blocks where a
+   *  finer diff exists. Still a correct diff, so the window shows a calm note only.
+   */
+  coarse: boolean
+  // Number of change blocks.
+  changes: number
+  insertedLines: number
+  deletedLines: number
+  modifiedLines: number
+  // 512-bucket overview of each side's rows: the strongest kind in each bucket (Modified > Inserted/Deleted), `None` = no change.
+  rulerLeft: (CompareSegmentKind | null)[]
+  rulerRight: (CompareSegmentKind | null)[]
+  // The same overview over the aligned rows.
+  rulerAligned: (CompareSegmentKind | null)[]
+}
+
+// One display row of one side.
+export type CompareLine = {
+  kind: CompareSegmentKind
+  // The file's 1-based line number; `None` on a fold row and on a continuation row after the first.
+  lineNumber: number | null
+  text: string
+  // Changed spans within `text`, UTF-16 units, only on `Modified` rows (character/word level, whitespace-insensitive).
+  inline: InlineRange[]
+  // More rows of the same line follow.
+  continues: boolean
+  // The line's ending, on its last row (`none` when the file ends without one); `None` on a fold row.
+  eol: LineEnding | null
+  // Set on a fold row.
+  fold: CompareFold | null
+}
+
+export type CompareLinesChunk = {
+  side: CompareSide
+  firstRow: number
+  // May be shorter than asked (row and byte budgets); empty past the end.
+  rows: CompareLine[]
+}
+
+/**
+ *  What the person asked for. `Auto` diffs text and falls back to bytes when either
+ *  side is binary; `Bytes` skips the text diff (offered when text is over the cap).
+ */
+export type CompareMode = 'auto' | 'bytes'
+
+// What `compare_open` answers.
+export type CompareOpenResult = {
+  sessionId: string
+  kind: CompareKind
+  left: CompareFileInfo
+  right: CompareFileInfo
+  // Set for `CompareKind::Text`.
+  layout: CompareLayout | null
+  // Set for `CompareKind::Bytes`.
+  bytes: ByteVerdict | null
+}
+
+/**
+ *  How a comparison runs. `subfolders` and `include_hidden` decide what the walk
+ *  reads, so changing either re-walks; the rest only re-classify the trees in hand.
+ */
+export type CompareOptions = {
+  // What makes two files equal.
+  by?: CompareBy
+  // How far apart two times may be and still count as the same, in seconds.
+  toleranceSecs?: number
+  /**
+   *  Two times exactly one hour apart (within the tolerance) count as the same: a
+   *  FAT drive stores local time, so a daylight-saving change shifts every file.
+   */
+  ignoreHourShift?: boolean
+  /**
+   *  Seconds added to every right-side time before comparing, for a side whose
+   *  clock runs off (a camera card, an MTP phone in another time zone).
+   */
+  timeOffsetSecs?: number
+  // Compare the whole trees; off, only the two roots' own entries.
+  subfolders?: boolean
+  /**
+   *  Include hidden entries (dot-names and the platform's hidden flag). OS junk
+   *  (`.DS_Store`, `._` sidecars) stays out either way.
+   */
+  includeHidden?: boolean
+  // Which names take part.
+  filter?: NameFilter
+}
+
+/**
+ *  How far an open has got, for the window's progress panel. The app wraps it in
+ *  its own event (`CompareOpenProgress`), so no type here shares that name.
+ */
+export type CompareProgress =
+  // Opening (or pulling) one side.
+  | { stage: 'opening'; side: CompareSide; bytesDone: number; bytesTotal: number | null }
+  // Reading one side's text.
+  | { stage: 'reading'; side: CompareSide; bytesDone: number; bytesTotal: number }
+  | { stage: 'diffing' }
+  // Scanning both sides byte for byte.
+  | { stage: 'scanning'; bytesDone: number; bytesTotal: number }
+
 // Why `Operations::compare_conflict` started nothing. Nothing is read.
 export type CompareRefusal =
   // Nothing is registered under this operation id.
@@ -9500,6 +9916,43 @@ export type CompareRefusal =
   | 'already_running'
 
 /**
+ *  The row a line shows on (`compare_row_of_line`): the row that starts it, or the fold
+ *  row hiding it. Lines are 1-based, like `CompareLine::line_number`.
+ */
+export type CompareRowOfLine = {
+  row: number
+  // The first line that row shows: the asked line, or a fold's first hidden line.
+  firstLine: number
+  // The last line that row shows: the asked line, or a fold's last hidden line.
+  lastLine: number
+}
+
+// A run of rows tying the two sides together (see the module docs).
+export type CompareSegment = {
+  kind: CompareSegmentKind
+  left: RowRange
+  right: RowRange
+  aligned: RowRange
+  // The change's 1-based number for `Inserted` / `Deleted` / `Modified`, else `None`.
+  change: number | null
+  // Set for `Fold`.
+  fold: CompareFold | null
+}
+
+// What a segment, or a row inside it, is.
+export type CompareSegmentKind = 'equal' | 'fold' | 'inserted' | 'deleted' | 'modified'
+
+// The segments overlapping a window of one axis's rows, in file order.
+export type CompareSegmentsChunk = {
+  axis: CompareAxis
+  // Segments overlapping `[from_row, to_row)` on `axis`, plus the one just before and the one just after (when they exist), so the frontend can draw a ribbon that enters or leaves the window.
+  segments: CompareSegment[]
+}
+
+// Which side of the compare a value belongs to.
+export type CompareSide = 'left' | 'right'
+
+/**
  *  A comparison of a clash's two files has started
  *  (`Operations::compare_conflict`). Its progress and its verdict arrive as
  *  `write-conflict-compare-progress` and `write-conflict-compared`.
@@ -9507,6 +9960,24 @@ export type CompareRefusal =
 export type CompareStarted = {
   // The size both files share, when known: the progress events' total.
   totalBytes: number | null
+}
+
+/**
+ *  How the text diff is computed and laid out. Changing these re-lays out (and,
+ *  for the two `ignore_*` flags, re-diffs) in Rust.
+ */
+export type CompareView = {
+  /**
+   *  Lines that differ only in whitespace (Unicode `White_Space`: spaces, tabs, no-break
+   *  and wide spaces) count as equal.
+   */
+  ignoreWhitespace: boolean
+  // A CRLF line and an LF line with the same text count as equal.
+  ignoreLineEndings: boolean
+  // Show every unchanged line instead of folding long unchanged runs.
+  showAll: boolean
+  // Folds the person expanded, by `CompareFold::fold_id`.
+  expandedFolds: number[]
 }
 
 // How a fresh archive is encrypted. Absent means not encrypted.
@@ -12612,6 +13083,70 @@ export type GoToPathResolution =
       reason: string
     }
 
+// What the guards found: the plan runs only with no refusals.
+export type GuardOutcome = {
+  // What stops the run.
+  refusals: GuardRefusal[]
+  // What the confirmation shows alongside.
+  warnings: SyncWarning[]
+}
+
+// Why a plan can't run. Typed, so the frontend words it.
+export type GuardRefusal =
+  // The run would delete more of one side than the limit allows.
+  | {
+      type: 'tooManyRemovals'
+      // The side losing entries.
+      side: SyncSide
+      // How many entries the run deletes there.
+      removing: number
+      // How many entries that side has in the comparison (after the filter).
+      total: number
+      // The limit it passed, in percent.
+      limitPercent: number
+    }
+  /**
+   *  A mirror from an empty root would delete everything on the other side,
+   *  the classic unplugged-drive accident.
+   */
+  | {
+      type: 'emptySideWouldMirror'
+      // The empty side.
+      side: SyncSide
+    }
+  // The run writes to a side that takes no writes.
+  | {
+      type: 'readOnlyTarget'
+      // The side it would write to.
+      side: SyncSide
+    }
+  /**
+   *  One root is the other, or holds it, on the same storage. Refused whatever
+   *  the plan: the two sides aren't two trees.
+   */
+  | { type: 'rootsOverlap' }
+  /**
+   *  The plan holds actions no plan or pick makes: a row its own rules refuse (a
+   *  copy from a side with no entry, a delete of an unknown entry), a write in
+   *  compare-only, or a DEFAULT action outside the mode's promise (a planner
+   *  bug). A person's change past the promise isn't one: that's
+   *  [`SyncWarning::ModeDeviation`]. `set_action` never makes one; this is the
+   *  plan's last check.
+   */
+  | {
+      type: 'actionOutsideMode'
+      // How many rows carry one.
+      count: number
+    }
+  // The run writes into an archive or a snapshot.
+  | {
+      type: 'rootInsideRoute'
+      // The side it would write to.
+      side: SyncSide
+      // What serves that root.
+      route: SyncRoute
+    }
+
 // The ids the add form fills "User ID", "Group ID", and "Other group IDs" with.
 export type GuessedNfsIdentity = {
   // The user id.
@@ -13668,6 +14203,12 @@ export type IndexingAction = 'enable' | 'disable' | 'rescan' | 'forget'
  */
 export type Initiator = 'user' | 'aiClient' | 'agent' | 'agentEdited'
 
+// A changed stretch within a cell's text, in UTF-16 code units.
+export type InlineRange = {
+  start: number
+  len: number
+}
+
 // Whether the app a bundle id names is installed.
 export type InstalledApp =
   // It is.
@@ -14295,6 +14836,13 @@ export type LineChunk = {
   totalRows: TotalRows
   totalBytes: number
 }
+
+// How a source line ended, so a difference in line endings alone stays visible.
+export type LineEnding =
+  | 'lf'
+  | 'crLf'
+  // The file's last line, with no line break after it.
+  | 'none'
 
 // A pane a call names.
 export type LinePane = 'left' | 'right'
@@ -16167,6 +16715,28 @@ export type MissToken =
   | 'cancelled'
 
 /**
+ *  How the person's changes break `mode`'s promise, counted. `None` while they
+ *  keep it (the mode's own plan always does). Typed, so the frontend words it.
+ */
+export type ModeDeviation = {
+  // The mode whose promise no longer holds.
+  mode: SyncMode
+  /**
+   *  In both ways and update, the entries the person's changes remove: deletes,
+   *  and copies that replace an entry of another kind.
+   */
+  removes: number
+  // In update, the person's copies to the left (the left changes too).
+  copiesToLeft: number
+  /**
+   *  In a mirror, the rows the person changed so that the right won't be an
+   *  exact copy of the left: a skip of a copy or a delete, any write to the left,
+   *  a delete of an entry the left has.
+   */
+  unmirrored: number
+}
+
+/**
  *  How far the card can trust the model that writes its AI take, decided once from the
  *  provider and model id (`verdict::gate::model_trust`). Every model writes; the card
  *  warns on the two tiers below `Trusted`.
@@ -17033,6 +17603,17 @@ export type NameClassTally = {
 }
 
 /**
+ *  Which names a comparison looks at: whole-name patterns with `*` and `?` (the Filter
+ *  field's `*.jpg, !*.tmp`). An empty `include` takes every name; `exclude` wins over it.
+ */
+export type NameFilter = {
+  // Patterns a name must match one of; empty takes every name.
+  include?: string[]
+  // Patterns that leave a name out.
+  exclude?: string[]
+}
+
+/**
  *  Where the pane's cursor and selection land after a quick-filter change, in
  *  the new row space.
  */
@@ -17341,6 +17922,18 @@ export type NfsMountSource = {
   // The export's path on the server, `/share/Public`.
   export: string
 }
+
+/**
+ *  What an entry is. A symlink is a leaf: a sync never follows one, it compares and
+ *  copies the link itself.
+ */
+export type NodeKind =
+  // A regular file.
+  | 'file'
+  // A folder.
+  | 'dir'
+  // A symbolic link, whatever it points at.
+  | 'symlink'
 
 // What answered instead of an AI API. The UI words each in its own translated copy.
 export type NonApiAnswer =
@@ -18709,6 +19302,30 @@ export type PhaseRecord = {
    */
   stats: [string, string][]
 }
+
+/**
+ *  What a run does with one pair. A copy onto an existing target is an overwrite
+ *  (it replaces the target, like F5's Overwrite); a copy over a
+ *  [`Verdict::TypeConflict`] deletes the target first, then copies.
+ */
+export type PlanAction =
+  // Nothing to do: equal, or the mode leaves this pair alone.
+  | 'nothing'
+  // Copy the left entry to the right.
+  | 'copyToRight'
+  // Copy the right entry to the left.
+  | 'copyToLeft'
+  // Delete the left entry.
+  | 'deleteLeft'
+  // Delete the right entry.
+  | 'deleteRight'
+  // The user chose to leave a pair the plan would have acted on.
+  | 'skip'
+  /**
+   *  The plan can't choose (an unknown or conflicting pair in a two-way mode);
+   *  the run leaves it until the user picks.
+   */
+  | 'undecided'
 
 // One section with its rows, in display order.
 export type PlannedSection = {
@@ -20211,10 +20828,12 @@ export type RestrictedPathsChangedPayload = {
  *  `src/lib/settings/restricted-persistable-settings.ts`, whose test parses
  *  [`Self::setting_id`] below, so keep its arms one `Self::X => "id"` each.
  *
- *  ❌ A setting belongs here ONLY when the viewer itself has a control that
- *  writes it: `W` for word wrap, the search bar's `Aa` toggle for case
- *  sensitivity, the banner's "Never show this warning again"
- *  button for the binary warning. A setting the viewer only READS goes in
+ *  ❌ A setting belongs here ONLY when a restricted window itself has a control
+ *  that writes it: `W` for word wrap, the search bar's `Aa` toggle for case
+ *  sensitivity, the banner's "Never show this warning again" button for the
+ *  binary warning, the compare window's four title-bar toggles (Ignore whitespace,
+ *  Ignore line endings, Show all lines, Align changes). A setting the
+ *  viewer only READS goes in
  *  [`crate::settings::RestrictedWindowSettings`] and stops there, the way
  *  `viewer.showTextCursor` and every `appearance.*` one do — adding it here to
  *  "complete the pattern" hands the app's highest-risk webview a write it has no
@@ -20224,10 +20843,14 @@ export type RestrictedWindowPersistableSetting =
   | 'viewerWordWrap'
   | 'viewerSearchCaseSensitive'
   | 'fileViewerSuppressBinaryWarning'
+  | 'compareAlignChanges'
+  | 'compareIgnoreWhitespace'
+  | 'compareIgnoreLineEndings'
+  | 'compareShowAllLines'
 
 /**
- *  The settings a restricted-capability window (the viewer) reads at startup via
- *  `get_restricted_window_settings`. The viewer has no `tauri-plugin-store`
+ *  The settings a restricted-capability window (the viewer, the compare window) reads
+ *  at startup via `get_restricted_window_settings`. The viewer has no `tauri-plugin-store`
  *  capability by security design (see `capabilities/CLAUDE.md` § viewer), so it
  *  can't load `settings.json` itself; this typed allowlist is its read surface.
  *  Field names spell out the full setting id so the FE mapping is mechanical.
@@ -20261,6 +20884,14 @@ export type RestrictedWindowSettings = {
    *  `desktopDefault`, `shown`, or `hidden`.
    */
   appearanceMenuBar: string | null
+  // Whether the compare window opens in the aligned layout ("Align changes").
+  compareAlignChanges: boolean | null
+  // The compare window's remembered "Ignore whitespace" toggle.
+  compareIgnoreWhitespace: boolean | null
+  // The compare window's remembered "Ignore line endings" toggle.
+  compareIgnoreLineEndings: boolean | null
+  // The compare window's remembered "Show all lines" toggle.
+  compareShowAllLines: boolean | null
 }
 
 // Why `retry_open_with` launched nothing.
@@ -20574,6 +21205,13 @@ export type RollbackSupport =
    *  machine is left to reverse it.
    */
   | 'settled'
+  /**
+   *  A synchronize run: a cancel stops before the next item and keeps what
+   *  it did, because its deletes and overwrites can't be put back mid-run.
+   *  History undoes the parts that can be undone (its trashes, its new
+   *  copies, what it set aside), each as the ordinary operation it journaled.
+   */
+  | 'synchronize'
 
 // Why a volume's root moved, which decides where a path inside the old root goes.
 export type RootChangeKind =
@@ -20690,6 +21328,12 @@ export type RowLabel =
 
 // Which way ⇧↑ / ⇧↓ moves a row in the rename order.
 export type RowMove = 'up' | 'down'
+
+// A half-open range of one side's display rows.
+export type RowRange = {
+  start: number
+  end: number
+}
 
 /**
  *  An item row's role. `RollbackUnit` rows are the reversal
@@ -23420,6 +24064,13 @@ export type SkipReason =
    *  it. No operation Cmdr journals writes one; it guards a damaged or hand-edited log.
    */
   | 'unreadablePath'
+  /**
+   *  A synchronize run left the item alone because its DESTINATION isn't what the
+   *  person reviewed: something appeared where nothing was, or the file there changed
+   *  or became a folder (`cmdr_operations`' target binding). Only a sync's
+   *  `write-source-item-done` carries it; no rollback stores it.
+   */
+  | 'targetChanged'
 
 // The slot as the rail sees it before a send.
 export type SlotStatus = {
@@ -23453,6 +24104,8 @@ export type SlowOperation =
   | 'archive_edit'
   | 'compress'
   | 'tag'
+  // A Synchronize folders run.
+  | 'sync'
 
 // Which side a stalled transfer is waiting on, from the backend's own classification.
 export type SlowWaitingOn = 'destination' | 'source' | 'unknown'
@@ -23987,6 +24640,10 @@ export type StateFile =
   | 'multi_rename_last_settings'
   // The multi-rename dialog's per-field history.
   | 'multi_rename_field_history'
+  // `sync-presets.json`: Synchronize folders' saved presets.
+  | 'sync_presets'
+  // `sync-last.json`: the Synchronize folders dialog's last settings.
+  | 'sync_last_settings'
   // `usage.json`, the days Cmdr was opened on.
   | 'launch_days'
   // `s3_known_places.json`: saved S3 accounts and bucket places.
@@ -24306,6 +24963,442 @@ export type SuggestionsChanged = {
   reason: SuggestionChange
 }
 
+/**
+ *  One group of the confirmation: how many files (and symlinks), folders, and
+ *  bytes it moves or removes.
+ */
+export type SummaryGroup = {
+  // Files and symlinks.
+  files: number
+  // Folders.
+  folders: number
+  // The files' bytes, where known.
+  bytes: number
+}
+
+/**
+ *  What an action change touched: the visible rows to draw again (the row, its
+ *  subtree, and any folder above it a copy pulled along).
+ */
+export type SyncActionChanged = {
+  // The rows to draw again.
+  changed: SyncRowRange
+  // How many rows the grid shows (unchanged by an action; for the window's bounds).
+  totalRows: number
+}
+
+// The content pass moved on. At most every 250 ms, and once when it ends.
+export type SyncContentProgress = {
+  // The session comparing.
+  sessionId: string
+  // Pairs settled so far.
+  settled: number
+  // Pairs the pass compares in all.
+  total: number
+  // Bytes compared so far, per side.
+  bytes: number
+  // The pass ended (done or cancelled).
+  done: boolean
+}
+
+/**
+ *  How many items each show button covers, whatever the filters are. Folders both
+ *  sides have aren't counted.
+ */
+export type SyncCounts = {
+  // `→` items.
+  leftToRight: number
+  // `=` items.
+  equal: number
+  // `≠` items.
+  differs: number
+  // `←` items.
+  rightToLeft: number
+  // Items on both sides.
+  duplicates: number
+  // Items on one side.
+  singles: number
+  // Items whose content the content pass hasn't settled yet (part of `differs`).
+  contentPending: number
+}
+
+// How each side's deletes go.
+export type SyncDeleteRoutes = {
+  // The left side's.
+  left: SyncDeleteVia
+  // The right side's.
+  right: SyncDeleteVia
+}
+
+// How a run takes an item away on one side.
+export type SyncDeleteVia =
+  // To the OS trash: the side has one.
+  | 'trash'
+  // Gone for good: no trash, and the setting says so (`sync.noTrashTarget`).
+  | 'permanent'
+  /**
+   *  Moved into `.cmdr-sync/deleted/<date time>/` under that side's folder: no
+   *  trash, and the setting keeps them.
+   */
+  | 'keepInDatedFolder'
+
+// One side's entry in a grid row.
+export type SyncEntry = {
+  // Its name as that side lists it (a folded pair can differ in case or form).
+  name: string
+  // Its size in bytes, when known. Folders carry none.
+  size: number | null
+  // Its modification time in seconds since the Unix epoch, when known.
+  mtime: number | null
+  // What it is.
+  kind: NodeKind
+  /**
+   *  A folder holding entries the comparison doesn't show (hidden ones, OS
+   *  junk): a run never removes it, since it holds what nobody reviewed.
+   */
+  holdsUnlisted: boolean
+}
+
+// Why a sync session command didn't answer.
+export type SyncError =
+  /**
+   *  No session has that id: the dialog closed it, the main window closed, or
+   *  newer sessions pushed it out.
+   */
+  | { type: 'sessionNotFound' }
+  /**
+   *  The first comparison hasn't finished, or ended without trees (cancelled or
+   *  refused): wait for it, or open again.
+   */
+  | { type: 'notReady' }
+  // A walk or content pass is running; cancel it or wait for it first.
+  | { type: 'busy' }
+  /**
+   *  The person cancelled the walk or the content pass. A content pass keeps the
+   *  pairs it settled; a cancelled re-walk keeps the comparison that was there.
+   */
+  | { type: 'cancelled' }
+  // No volume answers for that side's id (unplugged, disconnected).
+  | {
+      type: 'volumeNotFound'
+      // Which side.
+      side: SyncSide
+    }
+  // That side's folder can't be listed: missing, a file, refused, or silent.
+  | {
+      type: 'rootUnreadable'
+      // Which side.
+      side: SyncSide
+      // What the volume answered.
+      error: VolumeError
+    }
+  // That side's path isn't a folder path Cmdr can read.
+  | {
+      type: 'invalidPath'
+      // Which side.
+      side: SyncSide
+    }
+  // That side holds more entries than one comparison can (over four billion).
+  | {
+      type: 'tooLarge'
+      // Which side.
+      side: SyncSide
+    }
+  // The row id names no row of this comparison.
+  | { type: 'unknownItem' }
+  /**
+   *  The row ids came from an earlier comparison (a re-compare, a re-classify,
+   *  or a mode change rebuilt the rows since): fetch the rows again.
+   */
+  | { type: 'staleRows' }
+  /**
+   *  One root is the other, or holds it, on the same storage: they aren't two
+   *  trees to compare.
+   */
+  | { type: 'rootsOverlap' }
+  /**
+   *  Something a run depends on changed since the review the person saw (a
+   *  side's trash, writability, or route, a setting, or the plan): here's the
+   *  new review, to show before starting.
+   */
+  | {
+      type: 'reviewChanged'
+      // The review as it stands now.
+      review: SyncReview
+    }
+  // The plan's rules refuse that action for the row.
+  | {
+      type: 'actionRefused'
+      // Why.
+      refusal: ActionRefusal
+    }
+  /**
+   *  The row is inside `.cmdr-sync`, the folder a run keeps set-aside files in,
+   *  which a sync never acts on.
+   */
+  | { type: 'setAsideFolder' }
+  /**
+   *  The plan can't run: the guards refuse it. The person changes the plan or
+   *  the options.
+   */
+  | {
+      type: 'guardRefused'
+      // Every refusal, in the guards' order.
+      refusals: GuardRefusal[]
+    }
+  // Nothing in the plan copies or deletes anything.
+  | { type: 'nothingToDo' }
+  // The write engine refused the run before anything was queued.
+  | {
+      type: 'couldntStart'
+      // The engine's typed refusal.
+      error: WriteOperationError
+    }
+  // The worker failed; `detail` is log text only.
+  | {
+      type: 'internal'
+      // For the log.
+      detail: string
+    }
+
+// What the dialog last had. A field an older file lacks reads as its default.
+export type SyncLastSettings = {
+  // Which way it syncs.
+  mode: SyncMode
+  // How it compares: Compare by, Subfolders, Hidden files, the Filter, and the clock options.
+  options?: CompareOptions
+  // Which rows show (the → = ≠ ← and both/one-side toggles).
+  filters?: SyncShowFilters
+}
+
+/**
+ *  A folder a preset names: the volume and the path on it, as the frontend's
+ *  pane location spells them.
+ */
+export type SyncLocation = {
+  // The volume's id.
+  volumeId: string
+  // The folder's path on that volume.
+  path: string
+}
+
+// Which way a run moves files.
+export type SyncMode =
+  // Show the differences; plan nothing.
+  | 'compareOnly'
+  // Newer and missing files both ways. Never deletes.
+  | 'bothWays'
+  // Newer and missing files left to right. Never deletes, never touches the left.
+  | 'updateRight'
+  /**
+   *  Make the right an exact copy of the left: copies, overwrites, and deletes
+   *  what the left lacks. Never touches the left.
+   */
+  | 'mirrorRight'
+
+/**
+ *  A session `sync_open` started: its walk runs on, and `sync_wait_ready` hears how
+ *  it ended.
+ */
+export type SyncOpened = {
+  // The session's id, for every other sync command.
+  sessionId: string
+}
+
+/**
+ *  One saved preset. Each folder is optional: a preset without one keeps the
+ *  pane's current folder on that side.
+ */
+export type SyncPreset = {
+  // Stable across renames and moves.
+  id: string
+  // What the user called it.
+  name: string
+  // The left folder, if the preset fixes one.
+  left?: SyncLocation | null
+  // The right folder, if the preset fixes one.
+  right?: SyncLocation | null
+  // Which way it syncs.
+  mode: SyncMode
+  // How it compares, the time offset included.
+  options?: CompareOptions
+}
+
+// Which way Move up / Move down takes a preset in the list.
+export type SyncPresetMove =
+  // Toward the top.
+  | 'up'
+  // Toward the bottom.
+  | 'down'
+
+// Why a save didn't change the list. Typed, so the dialog words it.
+export type SyncPresetSaveRefusal =
+  // The list holds `max` presets already, and this name is a new one.
+  {
+    type: 'listFull'
+    // The cap ([`MAX_PRESETS`]).
+    max: number
+  }
+
+// A comparison ready to show: the grid's size and counts, and the plan's review.
+export type SyncReady = {
+  /**
+   *  The comparison's generation: every row-taking command names it, and one
+   *  from before a re-compare is refused as stale.
+   */
+  generation: number
+  // How many rows the grid shows under the current filters and open folders.
+  totalRows: number
+  // How many items each show button covers.
+  counts: SyncCounts
+  // What a run would do, and what the guards say about it.
+  review: SyncReview
+}
+
+/**
+ *  The confirmation's numbers: what a run would do in groups, what the guards
+ *  refuse and warn about, and how each side's deletes go.
+ *
+ *  A delete set aside into the dated folder counts in the summary's `trash_*`
+ *  group (it can be taken back), and the guards give it no permanent-delete
+ *  warning; `deletes` tells the two apart.
+ */
+export type SyncReview = {
+  // The plan in the confirmation's groups.
+  summary: SyncSummary
+  // Refusals stop the run; warnings show as groups.
+  guards: GuardOutcome
+  // How each side's deletes go.
+  deletes: SyncDeleteRoutes
+}
+
+/**
+ *  A route that serves a root instead of the drive under it. A sync refuses to
+ *  write into any of them; the host maps `cmdr_fs`'s `RoutedKind` here (an
+ *  archive inside a snapshot is an `Archive`).
+ */
+export type SyncRoute =
+  // Inside a `.zip` or other archive.
+  | 'archive'
+  // Inside a repo's virtual `.git` trees.
+  | 'git'
+  // Inside a restic repo's snapshots.
+  | 'restic'
+
+// One row of the grid, everything the dialog draws for it.
+export type SyncRow = {
+  // The pair's id for the session's commands (`sync_set_action`, `sync_set_expanded`).
+  itemId: number
+  // How many folders up to the roots; the roots' own entries are 0.
+  depth: number
+  // Either side is a folder, so the row opens and closes.
+  isFolder: boolean
+  // The folder's rows show under it.
+  expanded: boolean
+  // Opening it shows something: a row under it passes the filters.
+  hasChildren: boolean
+  // The name to show: the left side's, else the right's.
+  name: string
+  // The left entry, when the left has one.
+  left: SyncEntry | null
+  // The right entry, when the right has one.
+  right: SyncEntry | null
+  // What the pair is.
+  verdict: Verdict
+  // What the run will do.
+  action: PlanAction
+  // What the plan chose before the person changed anything.
+  defaultAction: PlanAction
+  // The person changed this row (`action` isn't `default_action`).
+  userChanged: boolean
+  // The plan couldn't choose, and the run leaves it until the person does.
+  isUndecided: boolean
+  /**
+   *  What a click on the row's arrow cycles through, starting with `action`
+   *  (`plan::choices`): the next one is what the click picks. One entry means
+   *  there's nothing to pick.
+   */
+  choices: PlanAction[]
+  /**
+   *  Why the plan left it undecided (`?`), or why an unknown row couldn't be
+   *  compared; `None` for any other row.
+   */
+  undecidedReason: UndecidedReason | null
+}
+
+/**
+ *  A run of visible rows, `from` up to but not including `to`: what changed and
+ *  needs drawing again.
+ */
+export type SyncRowRange = {
+  // The first visible row.
+  from: number
+  // One past the last.
+  to: number
+}
+
+// One window of the grid.
+export type SyncRowsPage = {
+  // The comparison these rows' ids belong to.
+  generation: number
+  // How many rows the grid shows in all.
+  totalRows: number
+  // The window's rows, in order.
+  rows: SyncRow[]
+}
+
+/**
+ *  Which rows the grid shows: Total Commander's show buttons. A row shows when its
+ *  direction's button AND its presence's button are on.
+ */
+export type SyncShowFilters = {
+  // `→`: only the left has it, or the left copy is newer.
+  leftToRight: boolean
+  // `=`: equal by the comparison asked for.
+  equal: boolean
+  /**
+   *  `≠`: different with no newer side, a type conflict, unknown, or content not
+   *  compared yet.
+   */
+  differs: boolean
+  // `←`: only the right has it, or the right copy is newer.
+  rightToLeft: boolean
+  // Present on both sides.
+  duplicates: boolean
+  // Present on one side only.
+  singles: boolean
+}
+
+// The two panes, as a sync names them.
+export type SyncSide =
+  // The left pane's root.
+  | 'left'
+  // The right pane's root.
+  | 'right'
+
+// A run the write engine took.
+export type SyncStartedAnswer = {
+  // The run's operation: its queue row, progress, pause, and cancel.
+  operationId: string
+  /**
+   *  The operations its parts journal as, in apply order, for an undo of the
+   *  whole run.
+   */
+  partOperationIds: string[]
+  /**
+   *  Copies left out because their source changed (or went) since the
+   *  comparison: the run copies only what the person reviewed.
+   */
+  changedSinceComparison: number
+  /**
+   *  Copies that can't land, left out with the removal that would make room: a
+   *  file onto a folder that can't be emptied whole (a row the person kept, or
+   *  entries the comparison doesn't show), or a copy under an entry of another
+   *  kind that stays.
+   */
+  heldBack: number
+}
+
 // Sync status for a file in a cloud-synced folder (Dropbox, iCloud, etc.).
 export type SyncStatus =
   | 'synced'
@@ -24315,6 +25408,106 @@ export type SyncStatus =
   | 'downloading'
   // Not a cloud file or status cannot be determined.
   | 'unknown'
+
+/**
+ *  What a plan does, grouped for the confirmation step. Each row with a copy or a
+ *  delete counts in exactly one group.
+ */
+export type SyncSummary = {
+  /**
+   *  Copies that replace a NEWER target (the verdict or, for a pair that
+   *  differs by size or content, the times said the target was newer). Shown
+   *  first.
+   */
+  olderOverwritesNewer: SummaryGroup
+  // Copies that replace a target that isn't newer, or one of another kind.
+  overwrites: SummaryGroup
+  // Copies to the right where it has nothing.
+  copiesToRight: SummaryGroup
+  // Copies to the left where it has nothing.
+  copiesToLeft: SummaryGroup
+  // Deletes on the left that go to its trash.
+  trashLeft: SummaryGroup
+  // Deletes on the right that go to its trash.
+  trashRight: SummaryGroup
+  // Deletes on the left with no trash to go to.
+  permanentLeft: SummaryGroup
+  // Deletes on the right with no trash to go to.
+  permanentRight: SummaryGroup
+  // Rows the plan couldn't choose for, which the run leaves alone.
+  undecided: number
+}
+
+// The grid after a filter or folder change.
+export type SyncViewChanged = {
+  // How many rows the grid shows now.
+  totalRows: number
+  // How many items each show button covers.
+  counts: SyncCounts
+}
+
+/**
+ *  A side's walk moved on: its running totals. At most every 100 ms per side, and
+ *  once when the side ends.
+ */
+export type SyncWalkProgress = {
+  // The session walking.
+  sessionId: string
+  // Which side.
+  side: SyncSide
+  // Folders found.
+  folders: number
+  // Files and symlinks found.
+  files: number
+  // Their listed sizes, summed.
+  bytes: number
+  // Folders that couldn't be read.
+  unreadable: number
+}
+
+// Something the confirmation shows before a run, which doesn't stop it.
+export type SyncWarning =
+  /**
+   *  The person's changes break the mode's promise (deletes in a mode that never
+   *  deletes, copies to the left in update, a mirror that won't be exact). Shown
+   *  first, and on the mode's segment in the Mode control.
+   */
+  | ({ type: 'modeDeviation' } & ModeDeviation)
+  /**
+   *  That side's dates are upload times (S3): date comparisons there mean
+   *  little, and Size only is the safer choice.
+   */
+  | {
+      type: 's3DatesAreUploadTimes'
+      // The side whose dates are upload times.
+      side: SyncSide
+    }
+  /**
+   *  Copies that replace a NEWER target with an older source (a user's override,
+   *  or a mirror). Shown first.
+   */
+  | {
+      type: 'olderOverwritesNewer'
+      // How many copies do.
+      count: number
+    }
+  // Deletes on a side with no trash, which can't be taken back.
+  | {
+      type: 'permanentDeletes'
+      // The side without a trash.
+      side: SyncSide
+      // How many entries go.
+      count: number
+    }
+  /**
+   *  Folders the walk couldn't read: their pairs are unknown, and the run
+   *  leaves them alone.
+   */
+  | {
+      type: 'unreadableFolders'
+      // How many folders, both sides together.
+      count: number
+    }
 
 // The OS accent color, as `get_accent_color` answers it and `accent-color-changed` carries it.
 export type SystemAccent = {
@@ -25526,6 +26719,39 @@ export type UnbuiltReason =
   | 'rollingBack'
 
 /**
+ *  Why a row's arrow shows `?` (the plan left it to the person), or why the
+ *  comparison couldn't see into an unknown row whatever its action. The dialog
+ *  words it in the arrow's tooltip and the row's screen-reader words.
+ */
+export type UndecidedReason =
+  /**
+   *  The files differ and neither is clearly the one to keep: the same time
+   *  with another size or content, a comparison that doesn't read times, or
+   *  both ways, which never picks by content alone.
+   */
+  | 'noClearWinner'
+  // Update: the right file is newer, so a copy would replace a newer file.
+  | 'rightIsNewer'
+  // Comparing by content, and these bytes haven't been read yet.
+  | 'notComparedYet'
+  // A side lacks the date or size the comparison needs.
+  | 'detailsMissing'
+  /**
+   *  A file on one side, a folder (or symlink) on the other, or a folder there
+   *  holding items the list doesn't show.
+   */
+  | 'kindsDiffer'
+  /**
+   *  Inside a folder whose other side is a file (or another kind): nothing can
+   *  land here until that's settled.
+   */
+  | 'insideKindsDiffer'
+  // A folder here or above couldn't be read on one side.
+  | 'folderNotRead'
+  // Comparing by content, and one of the files couldn't be read.
+  | 'contentUnreadable'
+
+/**
  *  The whole job's undo result: a per-operation breakdown plus the totals the UI
  *  leads with.
  */
@@ -26039,6 +27265,40 @@ export type ValidationError =
    *  driver refuses or strips one.
    */
   | { kind: 'endsWithSpaceOrPeriod' }
+
+/**
+ *  What a pair of same-named entries is, per [`CompareOptions`]. A row's arrow and
+ *  its view filter (`→ = ≠ ←`) come from this.
+ */
+export type Verdict =
+  // Only the left side has it.
+  | 'leftOnly'
+  // Only the right side has it.
+  | 'rightOnly'
+  /**
+   *  Equal by the comparison asked for. Two folders present on both sides are
+   *  `Equal` too: folders aren't compared by date (most remote backends can't
+   *  set one), their rows sum their children.
+   */
+  | 'equal'
+  // Different, and the left copy is newer.
+  | 'leftNewer'
+  // Different, and the right copy is newer.
+  | 'rightNewer'
+  /**
+   *  Different, with no newer side: sizes or bytes differ while the times
+   *  match, or dates aren't compared.
+   */
+  | 'differs'
+  // A file on one side, a folder (or symlink) on the other.
+  | 'typeConflict'
+  /**
+   *  Can't tell: a size or time the comparison needs is missing, a content read
+   *  failed, or the pair sits under a folder one side couldn't read.
+   */
+  | 'unknown'
+  // Compared by content, sizes match, and the bytes haven't been read yet.
+  | 'contentPending'
 
 // What of the item's contents rides with the facts to the model.
 export type VerdictContents =
@@ -28630,6 +29890,11 @@ export type WriteOperationStartResult = {
  *  archive built from selected sources. Both are O(archive) temp+rename rewrites
  *  that flow through `spawn_managed` with a real progress bar and the parent
  *  drive's lane, NOT the instant path (a rewrite is not a metadata syscall).
+ *
+ *  `Sync` is a synchronize run between two folders (`synchronize/`): one managed op over
+ *  both volumes' lanes whose items are copies, deletes, trashes, and set-asides.
+ *  It journals no row of its own; each kind of work it does journals as the
+ *  ordinary operation it is (DETAILS § "Synchronize").
  */
 export type WriteOperationType =
   | 'copy'
@@ -28642,6 +29907,7 @@ export type WriteOperationType =
   | 'archive_edit'
   | 'compress'
   | 'tag'
+  | 'sync'
 
 /**
  *  Progress event payload for write operations.
@@ -28788,6 +30054,13 @@ export type WriteSourceItemDoneEvent = {
   sourceRemoved: boolean
   // How the item ended. See [`SourceItemOutcome`].
   outcome: SourceItemOutcome
+  /**
+   *  Why a `Skipped` item was left alone, when the engine knows a typed reason:
+   *  a reviewed batch's re-check right before acting (a source that drifted, a
+   *  destination that changed). `None` for every other outcome, and for a skip
+   *  whose reason isn't recorded (a conflict policy's Skip).
+   */
+  skipReason: SkipReason | null
 }
 
 /**

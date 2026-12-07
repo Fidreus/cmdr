@@ -92,7 +92,9 @@ nav.lastInFull	→
 file.rename	F2, Shift+F6
 pane.quickFilter	Ctrl+S
 file.multiRename	Ctrl+M
+file.synchronizeFolders	Alt+Shift+F5
 file.view	F3
+file.compareByContent	Shift+F3
 file.edit	F4
 file.copy	F5
 file.move	F6
@@ -147,6 +149,34 @@ multiRename.fieldHistory	↓
 multiRename.moveRowUp	Shift+↑, Alt+↑
 multiRename.moveRowDown	Shift+↓, Alt+↓
 multiRename.rename	Ctrl+Enter
+synchronizeFolders.copyToRight	Ctrl+→
+synchronizeFolders.copyToLeft	Ctrl+←
+synchronizeFolders.delete	F8, Delete
+synchronizeFolders.skip	Space
+synchronizeFolders.resetAction	Backspace
+synchronizeFolders.reverse	R
+synchronizeFolders.cycleAction	C
+synchronizeFolders.viewLeft	F3
+synchronizeFolders.viewRight	Shift+F3
+synchronizeFolders.compareByContent	=
+synchronizeFolders.extendUp	Shift+↑
+synchronizeFolders.extendDown	Shift+↓
+synchronizeFolders.selectAll	Ctrl+A
+synchronizeFolders.showLeftToRight	Ctrl+1
+synchronizeFolders.showEqual	Ctrl+2
+synchronizeFolders.showDiffers	Ctrl+3
+synchronizeFolders.showRightToLeft	Ctrl+4
+synchronizeFolders.showDuplicates	Ctrl+5
+synchronizeFolders.showSingles	Ctrl+6
+synchronizeFolders.refresh	Ctrl+R
+synchronizeFolders.swapSides	Ctrl+U
+synchronizeFolders.cycleCompareBy	Ctrl+B
+synchronizeFolders.toggleSubfolders	Ctrl+Shift+F
+synchronizeFolders.toggleHiddenFiles	Ctrl+Shift+.
+synchronizeFolders.openPresets	F2
+synchronizeFolders.savePreset	Ctrl+S
+synchronizeFolders.review	Ctrl+Enter
+synchronizeFolders.start	Enter
 operationLog.goToItems	→, Enter
 operationLog.toggleItem	Space
 operationLog.toggleItemAndDown	Insert
@@ -210,6 +240,12 @@ viewer.goForward	Alt+→
 viewer.search	Ctrl+F
 viewer.toggleSearchRegex	Alt+R
 viewer.toggleSearchCase	Alt+C
+compare.nextChange	Alt+↓
+compare.prevChange	Alt+↑
+compare.toggleIgnoreWhitespace	Alt+W
+compare.toggleIgnoreLineEndings	Alt+E
+compare.toggleShowAll	Alt+S
+compare.toggleAlignChanges	Alt+G
 palette.up	↑
 palette.down	↓
 palette.execute	Enter

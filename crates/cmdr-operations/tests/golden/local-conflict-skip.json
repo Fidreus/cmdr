@@ -44,24 +44,28 @@
         {
           "operationId": "<volatile>",
           "outcome": "done",
+          "skipReason": null,
           "sourcePath": "<tmp>/a.txt",
           "sourceRemoved": false
         },
         {
           "operationId": "<volatile>",
           "outcome": "done",
+          "skipReason": null,
           "sourcePath": "<tmp>/c.txt",
           "sourceRemoved": false
         },
         {
           "operationId": "<volatile>",
           "outcome": "done",
+          "skipReason": null,
           "sourcePath": "<tmp>/docs",
           "sourceRemoved": false
         },
         {
           "operationId": "<volatile>",
           "outcome": "skipped",
+          "skipReason": null,
           "sourcePath": "<tmp>/b.txt",
           "sourceRemoved": false
         }

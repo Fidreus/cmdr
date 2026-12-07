@@ -67,6 +67,14 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "sourceHash": "7b31c57"
   },
+  "stateRecovery.syncPresets.title": "Cmdr nemohl přečíst vaše uložené předvolby synchronizace, takže seznam začíná prázdný",
+  "@stateRecovery.syncPresets.title": {
+    "sourceHash": "49c1cdc"
+  },
+  "stateRecovery.syncLastSettings.title": "Cmdr nemohl přečíst vaše poslední nastavení synchronizace, takže se nástroj otevře s výchozím",
+  "@stateRecovery.syncLastSettings.title": {
+    "sourceHash": "c0b0f2c"
+  },
   "stateRecovery.launchDays.title": "Cmdr nemohl přečíst svůj záznam dnů, kdy byl otevřený, takže počítá znovu od začátku",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

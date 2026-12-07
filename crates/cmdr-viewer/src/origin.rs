@@ -107,6 +107,34 @@ pub(super) fn open_for_viewer(
     }
 }
 
+/// Opens `file_path` (the requested path, or the temp a pull made of it) through `std::fs`,
+/// the last step of a text session's open and a compare side's alike. `path` is what the
+/// person asked for, for the `NotFound` answer. A host with no local files (the browser,
+/// where `exists()` is always false) answers `NotSupported`, never a false `NotFound`.
+pub(super) fn open_local_for_viewer(
+    host: &ViewerHost,
+    requested: &Path,
+    file_path: &Path,
+    path: &str,
+) -> Result<(SourceOrigin, OpenedFile), ViewerError> {
+    if !host.local_files {
+        return Err(map_volume_error(
+            VolumeError::NotSupported,
+            None,
+            &app_path_of(requested),
+        ));
+    }
+    if !file_path.exists() {
+        return Err(ViewerError::NotFound { path: path.to_string() });
+    }
+    if file_path.is_dir() {
+        return Err(ViewerError::IsDirectory);
+    }
+    let origin = SourceOrigin::Local(file_path.to_path_buf());
+    let opened = origin.open()?;
+    Ok((origin, opened))
+}
+
 /// Opens `requested` through `read_range`, for a volume the OS can't open and that holds
 /// no random reader: long enough to sniff it and, when it's media, to serve it with no
 /// pull (`media_session.rs`). Text keeps its temp copy, so a caller that finds no media

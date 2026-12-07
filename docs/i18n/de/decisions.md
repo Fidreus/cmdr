@@ -626,3 +626,18 @@ Apple's `Dock.app` `DockMenus.strings` supplies almost every phrase.
   claim, never `registriert`.
 - Standard folders by their Finder names after `Ordner` (live `SystemFolderLocalizations` de.lproj); `mechanics.json`
   exempts the quoted folder name. Ticket → `Notarisierungsnachweis` (tentative, no Apple term in the pile).
+
+## Nach Inhalt vergleichen (`compare.*`, `commands.compare*`, `menu.file.compareByContent`, `settings.compare.*`)
+
+- `Nach Inhalt vergleichen` names command, window, and shortcut group (infinitive like `Mehrfach umbenennen`) over TC's
+  noun `Vergleich nach Inhalt`. Whitespace → `Leerzeichen` (macOS TextFinder, DC); line ending → `Zeilenende`, since
+  `Zeilenumbruch` is the line break; change → `Änderung`, difference → `Unterschied` (DC). Toggles →
+  `Option „X“ ein-/ausschalten`.
+
+## Ordner synchronisieren (`sync.*`, `settings.sync.*`, `commands.synchronizeFolders*`, `menu.file.synchronizeFolders`)
+
+- `Ordner synchronisieren` over DC's `Verzeichnisse synchronisieren` (catalog says `Ordner`); one run →
+  `Synchronisierung` (macOS `Letzte Synchronisierung`). Mirror → `Spiegeln` (GNOME, git). Stop → `Stopp` like every
+  other stop button. Filter field → `Filtern` (term-consistency with the quick filter).
+- Sides are adverbs (`links`/`rechts`, `Links löschen`) so `{side}` needs no declension; `{column}` sits after a colon
+  (`Links: {column}`).

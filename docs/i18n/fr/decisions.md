@@ -319,3 +319,10 @@ pointers match them by prefix); values write the catalog's `’`. Voice and the 
 - `{app}` takes a type noun (`données de l’app {app}`): `de` would elide. Startup-disk root → `dossier racine` (so
   `créé` agrees). Ticket → `ticket de notarisation` (tentative). Reasons list after a colon, since `En raison de` would
   elide.
+
+### Synchroniser les dossiers (`sync.*`, `commands.synchronizeFolders*`, `commands.fileSynchronizeFolders.*`, `settings.sync.*`)
+
+- Name `Synchroniser les dossiers` (Double Commander's `Syn&chroniser les dossiers`). Sides → `à gauche` / `à droite`,
+  `{side}` selects `de gauche` / `de droite` after `le dossier`. A row's copy direction → `direction` (`sens` reads as
+  meaning in `n’a pas de sens`). Modes `Comparer seulement`, `Dans les deux sens`, `Mettre à jour →`, `Miroir →`.
+- S3 upload times → `celles du chargement` (Finder's badge). Glob `!*.tmp` keeps its bare `!` (mechanics exempts `!*`).

@@ -212,9 +212,13 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "Esta carpeta tiene algo nuevo dentro, así que Cmdr la conservó.",
+  "operationLog.skipReason.dirNotEmpty": "Esta carpeta aún contiene elementos, así que Cmdr la conservó.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
+  },
+  "operationLog.skipReason.targetChanged": "Esto cambió después de revisar la sincronización, así que Cmdr lo dejó como estaba.",
+  "@operationLog.skipReason.targetChanged": {
+    "sourceHash": "33b427d"
   },
   "operationLog.skipReason.alreadyGone": "Esto ya estaba como antes.",
   "@operationLog.skipReason.alreadyGone": {

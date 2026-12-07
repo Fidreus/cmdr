@@ -17,7 +17,8 @@
  *     Rating: Severity=<Critical|High|Medium|Low|none> Impact=<High|Medium|Low> Size=<XS|S|M|L|XL>
  *
  * Fixed order, single spaces, case-sensitive, nothing before or after. `Severity=none` clears the
- * field (cards that aren't bugs). Anything else is rejected, never guessed at.
+ * field (cards that aren't bugs). `Size=done` (or `none`) sets Severity and Impact and leaves Size
+ * unset: the work was already finished when triaged. The triage prompt asks for a real size anyway. Anything else is rejected, never guessed at.
  *
  * ## Which comments count
  *
@@ -54,6 +55,8 @@ export const TRIAGE_COMMENT_MARKER = '<!-- cmdr:triage -->'
 export const SEVERITY_OPTIONS = ['Critical', 'High', 'Medium', 'Low'] as const
 export const IMPACT_OPTIONS = ['High', 'Medium', 'Low'] as const
 export const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL'] as const
+/** Size words meaning "nothing to estimate" (the work was already done), so a closed card still gets its Severity and Impact. */
+export const NO_SIZE_WORDS = ['done', 'none'] as const
 
 export type Severity = (typeof SEVERITY_OPTIONS)[number]
 export type Impact = (typeof IMPACT_OPTIONS)[number]
@@ -63,7 +66,8 @@ export interface CardRating {
   /** Null clears the field: Severity is for bugs and security issues only. */
   severity: Severity | null
   impact: Impact
-  size: Size
+  /** Null leaves the field unset: the triaged work was already done, so there's no size to estimate. */
+  size: Size | null
 }
 
 export type RatingParse =
@@ -81,6 +85,13 @@ const LOOKS_LIKE_RATING = /^[\W_]*rating\b/i
 
 function isOneOf<T extends string>(options: readonly T[], value: string): value is T {
   return (options as readonly string[]).includes(value)
+}
+
+/** A real size, no size (null), or neither. */
+function parseSize(word: string): { size: Size | null } | 'invalid' {
+  if (isOneOf(SIZE_OPTIONS, word)) return { size: word }
+  if (isOneOf(NO_SIZE_WORDS, word)) return { size: null }
+  return 'invalid'
 }
 
 /** Read the `Rating:` line off a triage comment. Strict: see the module comment for the grammar. */
@@ -110,10 +121,18 @@ export function parseRatingLine(body: string): RatingParse {
   if (!isOneOf(IMPACT_OPTIONS, impact)) {
     return { kind: 'invalid', reason: `Impact "${impact}" isn't one of ${IMPACT_OPTIONS.join(', ')}` }
   }
-  if (!isOneOf(SIZE_OPTIONS, size)) {
-    return { kind: 'invalid', reason: `Size "${size}" isn't one of ${SIZE_OPTIONS.join(', ')}` }
+  const parsedSize = parseSize(size)
+  if (parsedSize === 'invalid') {
+    return {
+      kind: 'invalid',
+      reason: `Size "${size}" isn't one of ${SIZE_OPTIONS.join(', ')}, ${NO_SIZE_WORDS.join(', ')}`,
+    }
   }
-  return { kind: 'valid', rating: { severity: severity === 'none' ? null : severity, impact, size }, line }
+  return {
+    kind: 'valid',
+    rating: { severity: severity === 'none' ? null : severity, impact, size: parsedSize.size },
+    line,
+  }
 }
 
 /**
@@ -245,7 +264,8 @@ function fieldValues(layout: BoardLayout, rating: CardRating): ItemFieldValue[] 
     const field = layout.fields.get(name)
     if (!field) return `the board has no single-select ${name} field`
     if (option === null) {
-      values.push({ fieldId: field.id, optionId: null })
+      // Severity=none clears; no size leaves whatever is there alone.
+      if (name !== 'Size') values.push({ fieldId: field.id, optionId: null })
       continue
     }
     const optionId = field.options.get(option)

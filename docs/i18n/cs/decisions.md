@@ -186,3 +186,9 @@ The unnamed {drive} may be a drive or a server; every {drive} frame keeps it bar
 Confirmed as shipped: záložka, Poděkování, Seznam změn, Co je nového, Úvodní průvodce, Rozumím, Krok {step} z {total}
 (ze before a literal 4), Přemýšlí…, streamování, Sledovat, přepínač svazků, Vadnutí. Rejected: modul runtime → běhové
 prostředí, upgradu → s nákupem licence.
+
+## Synchronize folders is Synchronizovat složky (`sync.*`, `commands.synchronizeFolders*`, `menu.file.synchronizeFolders`)
+
+Double Commander cs names the tool Synchronizovat složky (its mode verbs Zrcadlit, filters stejné/samostatné); Cmdr
+takes the name and writes Na obou stranách / Na jedné straně for the filters, plainer than DC. Running label
+Synchronizace, sides vlevo/vpravo (no gendered adjective before an unknown noun).

@@ -97,7 +97,8 @@ impl MissingSource {
             | WriteOperationType::CreateFile
             | WriteOperationType::Tag
             | WriteOperationType::ArchiveEdit
-            | WriteOperationType::Compress => Self::Fails,
+            | WriteOperationType::Compress
+            | WriteOperationType::Sync => Self::Fails,
         }
     }
 }

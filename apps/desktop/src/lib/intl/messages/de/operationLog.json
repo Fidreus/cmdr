@@ -215,9 +215,13 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "In diesem Ordner liegt etwas Neues, deshalb hat Cmdr ihn behalten.",
+  "operationLog.skipReason.dirNotEmpty": "In diesem Ordner liegen noch Objekte, deshalb hat Cmdr ihn behalten.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
+  },
+  "operationLog.skipReason.targetChanged": "Das Objekt hat sich geändert, seit du die Synchronisierung geprüft hast, deshalb hat Cmdr es unverändert gelassen.",
+  "@operationLog.skipReason.targetChanged": {
+    "sourceHash": "33b427d"
   },
   "operationLog.skipReason.alreadyGone": "Das war schon wieder so wie vorher.",
   "@operationLog.skipReason.alreadyGone": {

@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Копіювання} move {Переміщення} delete {Видалення} trash {Переміщення в Кошик} rename {Перейменування} create_folder {Створення папки} create_file {Створення файлу} archive_edit {Редагування архіву} compress {Архівування} tag {Зміна тегів} other {Виконання операції}}} other {{type, select, copy {Копіювання} move {Переміщення} delete {Видалення} trash {Переміщення в Смітник} rename {Перейменування} create_folder {Створення папки} create_file {Створення файлу} archive_edit {Редагування архіву} compress {Архівування} tag {Зміна тегів} other {Виконання операції}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Копіювання} move {Переміщення} delete {Видалення} trash {Переміщення в Кошик} rename {Перейменування} create_folder {Створення папки} create_file {Створення файлу} archive_edit {Редагування архіву} compress {Архівування} sync {Синхронізація} tag {Зміна тегів} other {Виконання операції}}} other {{type, select, copy {Копіювання} move {Переміщення} delete {Видалення} trash {Переміщення в Смітник} rename {Перейменування} create_folder {Створення папки} create_file {Створення файлу} archive_edit {Редагування архіву} compress {Архівування} sync {Синхронізація} tag {Зміна тегів} other {Виконання операції}}}}",
   "@queue.row.label": {
-    "sourceHash": "6210892"
+    "sourceHash": "341c9d3"
   },
   "queue.row.reversalMovingBack": "Повернення файлів на місце",
   "@queue.row.reversalMovingBack": {
@@ -159,9 +159,9 @@
   "@queue.toolbar.selectedCount": {
     "sourceHash": "5f13640"
   },
-  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Не вдалося завершити копіювання} move {Не вдалося завершити переміщення} delete {Не вдалося завершити видалення} trash {Не вдалося завершити переміщення в Кошик} rename {Не вдалося завершити перейменування} create_folder {Не вдалося завершити створення папки} create_file {Не вдалося завершити створення файлу} archive_edit {Не вдалося завершити редагування архіву} other {Не вдалося завершити операцію}}} other {{type, select, copy {Не вдалося завершити копіювання} move {Не вдалося завершити переміщення} delete {Не вдалося завершити видалення} trash {Не вдалося завершити переміщення в Смітник} rename {Не вдалося завершити перейменування} create_folder {Не вдалося завершити створення папки} create_file {Не вдалося завершити створення файлу} archive_edit {Не вдалося завершити редагування архіву} other {Не вдалося завершити операцію}}}}",
+  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Не вдалося завершити копіювання} move {Не вдалося завершити переміщення} delete {Не вдалося завершити видалення} trash {Не вдалося завершити переміщення в Кошик} rename {Не вдалося завершити перейменування} create_folder {Не вдалося завершити створення папки} create_file {Не вдалося завершити створення файлу} archive_edit {Не вдалося завершити редагування архіву} sync {Не вдалося завершити синхронізацію} other {Не вдалося завершити операцію}}} other {{type, select, copy {Не вдалося завершити копіювання} move {Не вдалося завершити переміщення} delete {Не вдалося завершити видалення} trash {Не вдалося завершити переміщення в Смітник} rename {Не вдалося завершити перейменування} create_folder {Не вдалося завершити створення папки} create_file {Не вдалося завершити створення файлу} archive_edit {Не вдалося завершити редагування архіву} sync {Не вдалося завершити синхронізацію} other {Не вдалося завершити операцію}}}}",
   "@queue.failureToast.title": {
-    "sourceHash": "6055ffa"
+    "sourceHash": "4f14c9f"
   },
   "queue.failureToast.action": "Показати у вікні «Черга операцій»",
   "@queue.failureToast.action": {

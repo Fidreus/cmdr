@@ -93,6 +93,7 @@ impl SourceCountdown {
             // folder can have stayed.
             source_removed: !self.kept.contains(&source),
             outcome: SourceItemOutcome::Done,
+            skip_reason: None,
         });
     }
 }
@@ -202,9 +203,10 @@ fn emit_cancelled_if_aborted(
 }
 
 /// [`delete_volume_files_with_progress_probed`] with no pre-check answers: the
-/// entry tests drive the walk through. Production always comes through
-/// `volume_start.rs`, which runs the already-gone pre-check first.
-#[cfg(any(test, feature = "testing"))]
+/// entry tests drive the walk through, and a synchronize run deletes each item
+/// through, having re-checked it itself (`synchronize/run.rs`). The volume
+/// delete's own start comes through `volume_start.rs`, which runs the
+/// already-gone pre-check first.
 #[allow(
     clippy::too_many_arguments,
     reason = "Matches the parameter pattern of other write operation functions"

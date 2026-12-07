@@ -427,6 +427,7 @@ pub(crate) fn move_files_with_progress_inner(
             // Nothing moved, so the source is exactly where it always was.
             source_removed: false,
             outcome: SourceItemOutcome::Done,
+            skip_reason: None,
         });
     }
     let already_in_place = already_in_place.len();

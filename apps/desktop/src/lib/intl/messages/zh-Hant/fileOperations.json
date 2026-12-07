@@ -563,6 +563,10 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
+  "fileOperations.transferProgress.scanTitleSync": "同步前正在核對⋯",
+  "@fileOperations.transferProgress.scanTitleSync": {
+    "sourceHash": "8003247"
+  },
   "fileOperations.transferProgress.scanTitleCompress": "壓縮前正在核對⋯",
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
@@ -590,6 +594,10 @@
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "這裡沒有可以復原的東西。Cmdr 要等這些項目全部解壓縮出來，才會把它們從壓縮檔中移除，所以「取消」會讓壓縮檔保持原樣。已經解壓縮出來的項目會以副本的形式留在目標位置。",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
+  },
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "同步期間無法復原，因為刪除或覆寫在進行到一半時無法放回原處。「取消」會在下一個項目之前停止，已經完成的部分會保留下來。可以還原的部分，之後可以從「操作記錄」還原。",
+  "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
+    "sourceHash": "e627620"
   },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "這項操作無法復原。",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
@@ -627,13 +635,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {已取消複製} move {已取消移動} compress {已取消壓縮} delete {已取消刪除} trash {已取消移到資源回收筒} other {已取消}}} other {{type, select, copy {已取消複製} move {已取消移動} compress {已取消壓縮} delete {已取消刪除} trash {已取消移至垃圾桶} other {已取消}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {已取消複製} move {已取消移動} compress {已取消壓縮} delete {已取消刪除} sync {已取消同步} trash {已取消移到資源回收筒} other {已取消}}} other {{type, select, copy {已取消複製} move {已取消移動} compress {已取消壓縮} delete {已取消刪除} sync {已取消同步} trash {已取消移至垃圾桶} other {已取消}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "b041c89"
+    "sourceHash": "cc23f62"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {你已取消這次複製。目前為止複製好的檔案會留在原處。} move {你已取消這次移動。目前為止移動過的檔案會留在新位置。} compress {你已取消這次壓縮。} delete {你已取消這次刪除。目前為止刪除的檔案已經不在了，其餘檔案仍在原處。} trash {你已取消這次移到資源回收筒的操作。目前為止移過去的檔案會留在資源回收筒中，其餘檔案仍在原處。} other {你已取消這項操作。}}} other {{type, select, copy {你已取消這次複製。目前為止複製好的檔案會留在原處。} move {你已取消這次移動。目前為止移動過的檔案會留在新位置。} compress {你已取消這次壓縮。} delete {你已取消這次刪除。目前為止刪除的檔案已經不在了，其餘檔案仍在原處。} trash {你已取消這次移至垃圾桶的操作。目前為止移過去的檔案會留在垃圾桶中，其餘檔案仍在原處。} other {你已取消這項操作。}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {你已取消這次複製。目前為止複製好的檔案會留在原處。} move {你已取消這次移動。目前為止移動過的檔案會留在新位置。} compress {你已取消這次壓縮。} delete {你已取消這次刪除。目前為止刪除的檔案已經不在了，其餘檔案仍在原處。} sync {你已取消這次同步。目前為止做出的變更會維持原樣。} trash {你已取消這次移到資源回收筒的操作。目前為止移過去的檔案會留在資源回收筒中，其餘檔案仍在原處。} other {你已取消這項操作。}}} other {{type, select, copy {你已取消這次複製。目前為止複製好的檔案會留在原處。} move {你已取消這次移動。目前為止移動過的檔案會留在新位置。} compress {你已取消這次壓縮。} delete {你已取消這次刪除。目前為止刪除的檔案已經不在了，其餘檔案仍在原處。} sync {你已取消這次同步。目前為止做出的變更會維持原樣。} trash {你已取消這次移至垃圾桶的操作。目前為止移過去的檔案會留在垃圾桶中，其餘檔案仍在原處。} other {你已取消這項操作。}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "c2ed004"
+    "sourceHash": "5931cf4"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "正在取消⋯（正在清理）",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -731,9 +739,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {沒有複製任何檔案} other {已複製 {countText} 個檔案}}} move {{count, plural, =0 {沒有移動任何檔案} other {已移動 {countText} 個檔案}}} delete {{count, plural, =0 {沒有刪除任何檔案} other {已刪除 {countText} 個檔案}}} trash {{count, plural, =0 {沒有檔案移到資源回收筒} other {已將 {countText} 個檔案移到資源回收筒}}} compress {{count, plural, =0 {沒有壓縮任何檔案} other {已壓縮 {countText} 個檔案}}} other {完成}}} other {{type, select, copy {{count, plural, =0 {沒有複製任何檔案} other {已複製 {countText} 個檔案}}} move {{count, plural, =0 {沒有移動任何檔案} other {已移動 {countText} 個檔案}}} delete {{count, plural, =0 {沒有刪除任何檔案} other {已刪除 {countText} 個檔案}}} trash {{count, plural, =0 {沒有檔案移至垃圾桶} other {已將 {countText} 個檔案移至垃圾桶}}} compress {{count, plural, =0 {沒有壓縮任何檔案} other {已壓縮 {countText} 個檔案}}} other {完成}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {沒有複製任何檔案} other {已複製 {countText} 個檔案}}} move {{count, plural, =0 {沒有移動任何檔案} other {已移動 {countText} 個檔案}}} delete {{count, plural, =0 {沒有刪除任何檔案} other {已刪除 {countText} 個檔案}}} trash {{count, plural, =0 {沒有檔案移到資源回收筒} other {已將 {countText} 個檔案移到資源回收筒}}} compress {{count, plural, =0 {沒有壓縮任何檔案} other {已壓縮 {countText} 個檔案}}} sync {{count, plural, =0 {沒有同步任何檔案} other {已同步 {countText} 個檔案}}} other {完成}}} other {{type, select, copy {{count, plural, =0 {沒有複製任何檔案} other {已複製 {countText} 個檔案}}} move {{count, plural, =0 {沒有移動任何檔案} other {已移動 {countText} 個檔案}}} delete {{count, plural, =0 {沒有刪除任何檔案} other {已刪除 {countText} 個檔案}}} trash {{count, plural, =0 {沒有檔案移至垃圾桶} other {已將 {countText} 個檔案移至垃圾桶}}} compress {{count, plural, =0 {沒有壓縮任何檔案} other {已壓縮 {countText} 個檔案}}} sync {{count, plural, =0 {沒有同步任何檔案} other {已同步 {countText} 個檔案}}} other {完成}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "74225e6"
+    "sourceHash": "747bef2"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size>，花了 {duration}，平均 <rate></rate>/秒",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -771,9 +779,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {正在複製} move {正在移動} compress {正在壓縮} delete {正在刪除} other {正在移到資源回收筒}}⋯} other {{gerund, select, copy {正在複製} move {正在移動} compress {正在壓縮} delete {正在刪除} other {正在移至垃圾桶}}⋯}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {正在複製} move {正在移動} compress {正在壓縮} delete {正在刪除} sync {正在同步} other {正在移到資源回收筒}}⋯} other {{gerund, select, copy {正在複製} move {正在移動} compress {正在壓縮} delete {正在刪除} sync {正在同步} other {正在移至垃圾桶}}⋯}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "f40304c"
+    "sourceHash": "d89b4a9"
   },
   "fileOperations.transferProgress.stageScanning": "掃描",
   "@fileOperations.transferProgress.stageScanning": {

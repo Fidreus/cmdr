@@ -67,6 +67,14 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "sourceHash": "7b31c57"
   },
+  "stateRecovery.syncPresets.title": "A Cmdr nem tudta beolvasni a szinkronizálás mentett előbeállításait, ezért a lista üresen indul",
+  "@stateRecovery.syncPresets.title": {
+    "sourceHash": "49c1cdc"
+  },
+  "stateRecovery.syncLastSettings.title": "A Cmdr nem tudta beolvasni a szinkronizálás legutóbbi beállításait, ezért az eszköz az alapértelmezett beállításokkal nyílik meg",
+  "@stateRecovery.syncLastSettings.title": {
+    "sourceHash": "c0b0f2c"
+  },
   "stateRecovery.launchDays.title": "A Cmdr nem tudta beolvasni, mely napokon nyitottad meg, ezért a számolás elölről kezdődik",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

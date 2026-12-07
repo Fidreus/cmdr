@@ -12,6 +12,7 @@
 import type { CommandId, CommandArgs } from '#lib/commands/index.js'
 import { APP_MENU_ONLY_COMMAND_IDS, FIXED_KEY_COMMAND_IDS } from '#lib/commands/command-registry.js'
 import { VIEWER_KEY_COMMAND_IDS } from '#lib/commands/sources/viewer-window.js'
+import { COMPARE_KEY_COMMAND_IDS } from '#lib/commands/sources/compare-window.js'
 import type { CommandDispatchContext } from '../command-dispatch-context'
 import type { ExplorerAPI } from '../explorer-api'
 
@@ -74,6 +75,35 @@ export type DispatchExemptId =
   | 'multiRename.moveRowUp'
   | 'multiRename.moveRowDown'
   | 'multiRename.rename'
+  // The Synchronize folders dialog's own keys, answered by its keydown through `eventMatchesCommand`.
+  | 'synchronizeFolders.copyToRight'
+  | 'synchronizeFolders.copyToLeft'
+  | 'synchronizeFolders.delete'
+  | 'synchronizeFolders.skip'
+  | 'synchronizeFolders.resetAction'
+  | 'synchronizeFolders.reverse'
+  | 'synchronizeFolders.cycleAction'
+  | 'synchronizeFolders.viewLeft'
+  | 'synchronizeFolders.viewRight'
+  | 'synchronizeFolders.compareByContent'
+  | 'synchronizeFolders.extendUp'
+  | 'synchronizeFolders.extendDown'
+  | 'synchronizeFolders.selectAll'
+  | 'synchronizeFolders.showLeftToRight'
+  | 'synchronizeFolders.showEqual'
+  | 'synchronizeFolders.showDiffers'
+  | 'synchronizeFolders.showRightToLeft'
+  | 'synchronizeFolders.showDuplicates'
+  | 'synchronizeFolders.showSingles'
+  | 'synchronizeFolders.refresh'
+  | 'synchronizeFolders.swapSides'
+  | 'synchronizeFolders.cycleCompareBy'
+  | 'synchronizeFolders.toggleSubfolders'
+  | 'synchronizeFolders.toggleHiddenFiles'
+  | 'synchronizeFolders.openPresets'
+  | 'synchronizeFolders.savePreset'
+  | 'synchronizeFolders.review'
+  | 'synchronizeFolders.start'
   // The Operation log dialog's own keys, answered by its panes through `eventMatchesCommand`.
   | 'operationLog.goToItems'
   | 'operationLog.toggleItem'
@@ -121,6 +151,8 @@ export type DispatchExemptId =
   // Family 4 — Another window's remappable keys. The file viewer answers them in its own
   // keydown through `eventMatchesCommand`; the main window's spine never sees them.
   | (typeof VIEWER_KEY_COMMAND_IDS)[number]
+  // The compare window's change-navigation keys, answered by its own keydown.
+  | (typeof COMPARE_KEY_COMMAND_IDS)[number]
 
 /**
  * Runtime mirror of `DispatchExemptId` (an `as const` tuple). Backs the
@@ -140,6 +172,7 @@ export const DISPATCH_EXEMPT_IDS = [
   ...FIXED_KEY_COMMAND_IDS,
   // Family 4 — the viewer window's keys, from the one list its registry entries use.
   ...VIEWER_KEY_COMMAND_IDS,
+  ...COMPARE_KEY_COMMAND_IDS,
 ] as const satisfies readonly DispatchExemptId[]
 
 /** The id set a handler record must cover: every `CommandId` minus the exempt families. */

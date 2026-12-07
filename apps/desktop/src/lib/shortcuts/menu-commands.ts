@@ -51,6 +51,7 @@ export const menuCommands = [
   'edit.pasteAsMove',
   // File operations
   'file.view',
+  'file.compareByContent',
   'file.edit',
   'file.copy',
   'file.move',
@@ -62,6 +63,7 @@ export const menuCommands = [
   'file.deletePermanently',
   'file.rename',
   'file.multiRename',
+  'file.synchronizeFolders',
   'file.showInFinder',
   'file.openTerminalHere',
   'file.getInfo',

@@ -99,6 +99,10 @@
   "@menu.file.open": {
     "sourceHash": "ed077f3"
   },
+  "menu.file.compareByContent": "Összehasonlítás tartalom alapján…",
+  "@menu.file.compareByContent": {
+    "sourceHash": "92aac12"
+  },
   "menu.file.view": "Megtekintés",
   "@menu.file.view": {
     "sourceHash": "dcc839a"
@@ -768,6 +772,10 @@
   "menu.file.multiRename": "Csoportos átnevezés…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.synchronizeFolders": "Mappák szinkronizálása…",
+  "@menu.file.synchronizeFolders": {
+    "sourceHash": "6afcd31"
   },
   "menu.queue.moveUp": "Előrébb helyezés",
   "@menu.queue.moveUp": {

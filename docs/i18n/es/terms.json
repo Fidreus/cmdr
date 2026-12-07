@@ -574,7 +574,10 @@
     "chosen": "borrar",
     "accept": ["borr"],
     "confidence": "high",
-    "sources": "macOS (Borrar búsquedas recientes)"
+    "sources": "macOS (Borrar búsquedas recientes)",
+    "exceptions": {
+      "compare.entry.tooMany": "Clearing the file selection: borrar la selección reads as deleting the selected files, so vaciar la selección, as the catalog already says (commands.selectionSelectSameKind.description)."
+    }
   },
   "click": {
     "chosen": "hacer clic",
@@ -2145,7 +2148,8 @@
     "confidence": "high",
     "sources": "macOS (recurso compartido), NetAuthAgent (EINFO_NO_SHARES), MS",
     "exceptions": {
-      "settings.section.smbNetworkShares": "Settings sidebar title, shortened to SMB/Recursos de red."
+      "settings.section.smbNetworkShares": "Settings sidebar title, shortened to SMB/Recursos de red.",
+      "settings.sync.maxRemovalPercent.description": "English “share” here is a proportion (this share of the items) → proporción, not a network share."
     },
     "decision": "Por qué no se monta un recurso compartido"
   },
@@ -2714,7 +2718,9 @@
     "accept": ["quit", "quít"],
     "forms": "Quitar atajo, Quitar adjunto, Quitar “{color}”, Quitar de la lista; removing FILES or data is eliminar",
     "exceptions": {
-      "main.cliCommand.takenByOther": "remove it = delete another program’s file from /usr/local/bin by hand (elimínalo), not a list edit"
+      "main.cliCommand.takenByOther": "remove it = delete another program’s file from /usr/local/bin by hand (elimínalo), not a list edit",
+      "compare.text.row.removed": "A diff status word: the line is gone from the right file's text, not taken out of a list, so eliminado (as git es and the sibling operationLog.tree.statusRemoved Eliminado); Quitado reads as a list edit.",
+      "compare.text.notice.coarse": "Same diff sense as compare.text.row.removed: a block of deleted lines, un bloque eliminado."
     },
     "avoid": [
       {
@@ -3323,10 +3329,13 @@
   "sync": {
     "chosen": "sincronizar",
     "accept": ["sincroniz"],
-    "forms": "the Synced file-icon badge → Sincronizado (masculine, like Finder's own status badges Descargado, Ignorado); noun → la sincronización",
+    "forms": "the Synced file-icon badge → Sincronizado (masculine, like Finder's own status badges Descargado, Ignorado); noun → la sincronización; Synchronize folders (the ⌥⇧F5 tool) → Sincronizar carpetas, quoted mid-sentence as a feature name; a sync run → la sincronización; its modes Solo comparar, En ambos sentidos, Actualizar →, Espejo → (a mirror in prose → un espejo, el modo Espejo); side → lado; set aside → apartar",
     "confidence": "high",
-    "sources": "macOS Finder es (IC1 Sincronización con iCloud, IC9 ^0 se está sincronizando, AXBADGE11 No sincronizar); MS terminology (synced → sincronizado); catalog (commands.helpOpenShortcuts.description sincronizada en vivo)",
-    "note": "The sibling cloud badges follow Finder es and es-419 word for word: Uploading → Cargando, Downloading → Descargando (AXBADGE7/8, NE88.6/7), over Subiendo / Bajando, even though Cargando also means loading."
+    "sources": "macOS Finder es (IC1 Sincronización con iCloud, IC9 ^0 se está sincronizando, AXBADGE11 No sincronizar); MS terminology (synced → sincronizado); catalog (commands.helpOpenShortcuts.description sincronizada en vivo); DC Sincronizar carpetas… (Syn&chronize dirs), FreeFileSync-style Espejo for the mirror mode",
+    "note": "The sibling cloud badges follow Finder es and es-419 word for word: Uploading → Cargando, Downloading → Descargando (AXBADGE7/8, NE88.6/7), over Subiendo / Bajando, even though Cargando also means loading.",
+    "exceptions": {
+      "sync.review.setAsideNote": "English matches only the literal folder name .cmdr-sync, which stays verbatim; the sentence says nothing about syncing."
+    }
   },
   "system-integrity-protection": {
     "chosen": "protección de la integridad del sistema",
@@ -4471,5 +4480,22 @@
     ],
     "confidence": "high",
     "sources": "Microsoft terminology (es/microsoft-terminology/SPANISH.tbx: HTTP header → encabezado HTTP, ESP and 419 alike)"
+  },
+  "compare-by-content": {
+    "chosen": "Comparar por contenido",
+    "accept": ["compar"],
+    "forms": "the command and window name Comparar por contenido (quoted mid-sentence, “Comparar por contenido” necesita …); the sync dialog's dropdown choice Comparar contenido",
+    "confidence": "high",
+    "sources": "catalog (commands.fileCompareByContent.label, compare.window.heading); DC Comparar por contenidos; decisions.md § Comparar por contenido",
+    "decision": "Comparar por contenido"
+  },
+  "upload": {
+    "chosen": "cargar",
+    "accept": ["carg"],
+    "proseAccept": ["subid", "subir"],
+    "forms": "the cloud badge Uploading → Cargando (Finder); upload times in prose → horas de subida, where cargar would read as loading",
+    "confidence": "tentative",
+    "sources": "macOS Finder es AXBADGE4 / NE88.4 Esperando para cargar; MS terminology upload → cargar / subir (ESP)",
+    "note": "Finder's badge wins for a label. In running prose about a cloud object's dates, subir is the everyday Spain word and doesn't collide with loading."
   }
 }

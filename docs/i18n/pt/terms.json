@@ -2051,7 +2051,8 @@
     "sources": "macOS Finder pt-BR; MS terminology pt-BR; NetAuthAgent",
     "exceptions": {
       "errors.listing.noPermissionErrno.suggestion": "A shared folder here is pasta compartilhada, as the macOS branch already says; compartilhamento would name the SMB share itself.",
-      "errors.listing.permissionDenied.suggestion": "A shared folder here is pasta compartilhada, as the macOS branch already says; compartilhamento would name the SMB share itself."
+      "errors.listing.permissionDenied.suggestion": "A shared folder here is pasta compartilhada, as the macOS branch already says; compartilhamento would name the SMB share itself.",
+      "settings.sync.maxRemovalPercent.description": "English “this share of the items” is a proportion (parcela), not a network share."
     }
   },
   "new-file": {
@@ -2767,7 +2768,10 @@
       }
     ],
     "confidence": "confirmed",
-    "sources": "macOS Finder pt-BR (AL2, BN38)"
+    "sources": "macOS Finder pt-BR (AL2, BN38)",
+    "exceptions": {
+      "sync.ignoreHourShift.tooltip": "English “daylight saving” is the clock change (horário de verão), not saving a file."
+    }
   },
   "scan": {
     "chosen": "varredura",
@@ -3178,7 +3182,10 @@
     "accept": ["sincroniz"],
     "forms": "the cloud badge → Sincronizado (masculine, like Finder's Baixado badge); its siblings Enviando / Baixando are Finder's own accessibility badges",
     "confidence": "high",
-    "sources": "macOS Finder pt-BR (IC1 Sincronizado com o iCloud; AXBADGE7 Enviando, AXBADGE8 Baixando, AXBADGE0 Baixado); MS terminology pt-BR (synced → sincronizado, 2821355)"
+    "sources": "macOS Finder pt-BR (IC1 Sincronizado com o iCloud; AXBADGE7 Enviando, AXBADGE8 Baixando, AXBADGE0 Baixado); MS terminology pt-BR (synced → sincronizado, 2821355)",
+    "exceptions": {
+      "sync.review.setAsideNote": "The only “sync” here is the literal folder name .cmdr-sync, kept verbatim."
+    }
   },
   "system-integrity-protection": {
     "chosen": "Proteção de Integridade do Sistema",
@@ -4266,5 +4273,20 @@
     "forms": "m.: cabeçalhos personalizados; nome do cabeçalho",
     "confidence": "high",
     "sources": "Microsoft terminology (pt-BR/microsoft-terminology/PORTUGUESE (BRAZIL).tbx: HTTP header → cabeçalho HTTP); git pt-BR (git.po: header → cabeçalho)"
+  },
+  "compare-by-content": {
+    "chosen": "Comparar por conteúdo",
+    "confidence": "high",
+    "sources": "Catalog: commands.fileCompareByContent.label, menu.file.compareByContent, compare.window.heading (Comparar por conteúdo); no hits in macOS, Microsoft, or the Linux piles",
+    "note": "Quoted as “Comparar por conteúdo” when running text names the command (settings.compare.alignChanges.label, sync.compareByContent.needsTwoFiles).",
+    "accept": ["comparação por conteúdo"],
+    "forms": "the feature named in prose → a comparação por conteúdo (compare.entry.*)"
+  },
+  "upload": {
+    "chosen": "enviar",
+    "accept": ["envi"],
+    "confidence": "high",
+    "sources": "macOS pt-BR Finder AXBADGE7 / NE88.6 Uploading → Enviando",
+    "note": "upload times → horários de envio (sync.warning.s3DatesAreUploadTimes)."
   }
 }

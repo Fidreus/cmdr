@@ -1694,6 +1694,26 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
+  "askCmdr.tool.compareFolders.doing": "Порівняння двох дерев папок",
+  "@askCmdr.tool.compareFolders.doing": {
+    "sourceHash": "f8f196a"
+  },
+  "askCmdr.tool.compareFolders.done": "Порівняно два дерева папок",
+  "@askCmdr.tool.compareFolders.done": {
+    "sourceHash": "45d5aee"
+  },
+  "askCmdr.tool.proposeSync.doing": "Відкриття діалогового вікна синхронізації папок",
+  "@askCmdr.tool.proposeSync.doing": {
+    "sourceHash": "24dcf7a"
+  },
+  "askCmdr.tool.proposeSync.done": "Відкрито діалогове вікно синхронізації папок",
+  "@askCmdr.tool.proposeSync.done": {
+    "sourceHash": "2c58841"
+  },
+  "askCmdr.tool.proposeSync.tried": "Спроба відкрити діалогове вікно синхронізації папок",
+  "@askCmdr.tool.proposeSync.tried": {
+    "sourceHash": "7615a0d"
+  },
   "askCmdr.tool.delete.doing": "Відкриття діалогового вікна видалення",
   "@askCmdr.tool.delete.doing": {
     "sourceHash": "d32692c"

@@ -311,6 +311,7 @@ pub(super) fn move_with_staging(
                     // again with `source_removed: true` for the ones it deletes.
                     source_removed: false,
                     outcome: finished.outcome,
+                    skip_reason: None,
                 });
             }
         }

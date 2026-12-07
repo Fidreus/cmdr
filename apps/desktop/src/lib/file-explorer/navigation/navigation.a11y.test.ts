@@ -131,6 +131,7 @@ import FavoriteRowLabel from './FavoriteRowLabel.svelte'
 import RowShortcutField from './RowShortcutField.svelte'
 import type { RowLetters } from './row-letters.svelte'
 import VolumeSpaceLine from './VolumeSpaceLine.svelte'
+import BreadcrumbPath from './BreadcrumbPath.svelte'
 import { SvelteMap, SvelteSet } from 'svelte/reactivity'
 import type { SpaceInfo } from '#lib/tauri-commands/index.js'
 import type { VolumeInfo } from '../types'
@@ -624,6 +625,40 @@ describe('favorite and volume row pieces a11y', () => {
     mount(VolumeSpaceLine, { target, props: { volume, spaceManager: stubSpaceManager(state) } })
     await tick()
     expect(target.querySelector('.volume-space-info')).not.toBeNull()
+    await expectNoA11yViolations(target)
+  })
+})
+
+/**
+ * The path as the location bar draws it, shared with the Synchronize folders dialog: clickable
+ * ancestors (the location bar) and a read-only path (the dialog, no `onSegmentClick`).
+ */
+describe('BreadcrumbPath a11y', () => {
+  const segments = [
+    { text: 'Users', gitPortal: false, target: '/Users' },
+    { text: 'test_user_1', gitPortal: false, target: '/Users/test_user_1' },
+    { text: 'Pictures', gitPortal: false, target: null },
+  ]
+
+  function hostElement(): HTMLDivElement {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    return target
+  }
+
+  it('a path with clickable ancestors has no violations', async () => {
+    const target = hostElement()
+    mount(BreadcrumbPath, { target, props: { segments, separator: '/', onSegmentClick: () => {} } })
+    await tick()
+    expect(target.querySelectorAll('button').length).toBeGreaterThan(0)
+    await expectNoA11yViolations(target)
+  })
+
+  it('a read-only path has no violations', async () => {
+    const target = hostElement()
+    mount(BreadcrumbPath, { target, props: { segments, separator: '/' } })
+    await tick()
+    expect(target.querySelector('button')).toBeNull()
     await expectNoA11yViolations(target)
   })
 })

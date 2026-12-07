@@ -314,6 +314,10 @@
     ],
     "pt": [
       {
+        "source": "Added",
+        "reason": "Agreement, not drift: the compare window's screen-reader word (`compare.text.row.added`) labels a LINE (`linha`, feminine), so it reads `Adicionada`, beside its siblings `Removida` and `Alterada`; the file-list column, git status, and shortcut tooltip (`fileExplorer.columns.added`, `fileExplorer.git.status.added`, `shortcuts.list.addedTooltip`) describe a file or shortcut and keep `Adicionado`."
+      },
+      {
         "source": "Drive indexing",
         "reason": "Per-OS drive word, not drift: the Settings label and section (`settings.indexing.enabled.label`, `settings.section.driveIndexing`) have a `windows` branch, which takes Windows' `unidade` (ruling `drive`, its windows form: `Indexação de unidades`), while the onboarding step title (`onboarding.stepOptional.indexing.title`) is a plain value every OS reads, so it keeps the Finder base `disco` (`Indexação de disco`). The Windows pointers that quote the label (`fileExplorer.navigation.driveIndex.*IndexingOff*`, `search.coverage.toast.indexingOff`) quote `Indexação de unidades` byte for byte."
       },

@@ -1,0 +1,666 @@
+{
+  "sync.title": "同步資料夾",
+  "@sync.title": {
+    "sourceHash": "1ff942e"
+  },
+  "sync.leftFolder": "左側：",
+  "@sync.leftFolder": {
+    "sourceHash": "73f9935"
+  },
+  "sync.rightFolder": "右側：",
+  "@sync.rightFolder": {
+    "sourceHash": "28dcc06"
+  },
+  "sync.swapSides": "交換兩側",
+  "@sync.swapSides": {
+    "sourceHash": "f2059d5"
+  },
+  "sync.swapSides.tooltip": "交換兩個資料夾，讓左側的換到右側、右側的換到左側，然後重新比對。",
+  "@sync.swapSides.tooltip": {
+    "sourceHash": "dc51738"
+  },
+  "sync.mode.label": "模式",
+  "@sync.mode.label": {
+    "sourceHash": "5e23ec6"
+  },
+  "sync.mode.compareOnly": "只比對",
+  "@sync.mode.compareOnly": {
+    "sourceHash": "4216074"
+  },
+  "sync.mode.bothWays": "雙向",
+  "@sync.mode.bothWays": {
+    "sourceHash": "843f1d3"
+  },
+  "sync.mode.updateRight": "更新 →",
+  "@sync.mode.updateRight": {
+    "sourceHash": "3388794"
+  },
+  "sync.mode.mirrorRight": "鏡像 →",
+  "@sync.mode.mirrorRight": {
+    "sourceHash": "69024e1"
+  },
+  "sync.mode.compareOnly.tooltip": "顯示差異，不做任何更動。",
+  "@sync.mode.compareOnly.tooltip": {
+    "sourceHash": "cf86fef"
+  },
+  "sync.mode.bothWays.tooltip": "雙向複製較新和缺少的檔案。絕不刪除。",
+  "@sync.mode.bothWays.tooltip": {
+    "sourceHash": "195c6e6"
+  },
+  "sync.mode.updateRight.tooltip": "把較新和缺少的檔案從左側複製到右側。絕不刪除，也絕不更動左側。",
+  "@sync.mode.updateRight.tooltip": {
+    "sourceHash": "3c83c1e"
+  },
+  "sync.mode.mirrorRight.tooltip": "讓右側資料夾變成和左側完全相同的副本，刪除左側沒有的項目。",
+  "@sync.mode.mirrorRight.tooltip": {
+    "sourceHash": "02f320d"
+  },
+  "sync.compareBy.label": "比對方式",
+  "@sync.compareBy.label": {
+    "sourceHash": "f551d7e"
+  },
+  "sync.compareBy.dateAndSize": "比對日期+大小",
+  "@sync.compareBy.dateAndSize": {
+    "sourceHash": "57aa635"
+  },
+  "sync.compareBy.sizeOnly": "比對大小",
+  "@sync.compareBy.sizeOnly": {
+    "sourceHash": "b8f1b93"
+  },
+  "sync.compareBy.content": "比對內容",
+  "@sync.compareBy.content": {
+    "sourceHash": "9250f16"
+  },
+  "sync.compareBy.tooltip": "決定兩個同名檔案怎樣才算相同。比對日期和大小很快，比對內容會逐位元組讀取兩個檔案，比較花時間。",
+  "@sync.compareBy.tooltip": {
+    "sourceHash": "911cd85"
+  },
+  "sync.subfolders": "子資料夾",
+  "@sync.subfolders": {
+    "sourceHash": "0e4012d"
+  },
+  "sync.subfolders.tooltip": "連兩個資料夾裡面的資料夾也一路往下比對。關閉時，只比對直接放在它們裡面的檔案。",
+  "@sync.subfolders.tooltip": {
+    "sourceHash": "234fe03"
+  },
+  "sync.hiddenFiles": "隱藏檔案",
+  "@sync.hiddenFiles": {
+    "sourceHash": "866ad54"
+  },
+  "sync.hiddenFiles.tooltip": "連隱藏的檔案和資料夾也一起比對。關閉時，列表和同步都不會動到它們。",
+  "@sync.hiddenFiles.tooltip": {
+    "sourceHash": "ca2e2a3"
+  },
+  "sync.filter.label": "篩選",
+  "@sync.filter.label": {
+    "sourceHash": "638e249"
+  },
+  "sync.filter.tooltip": "要比對哪些名稱。用逗號分隔樣式，在樣式前面加 ! 就能排除那些名稱。* 代表任意數量的字元，? 代表任意一個字元。例如：*.jpg, *.png, !*.tmp",
+  "@sync.filter.tooltip": {
+    "sourceHash": "b016d66"
+  },
+  "sync.ignoreHourShift": "忽略剛好 1 小時的時差",
+  "@sync.ignoreHourShift": {
+    "sourceHash": "4f8ace1"
+  },
+  "sync.ignoreHourShift.tooltip": "適用於儲存本機時間的磁碟機（例如 FAT 記憶卡），日光節約時間一切換，每個檔案的時間就會差一個小時。",
+  "@sync.ignoreHourShift.tooltip": {
+    "sourceHash": "346a649"
+  },
+  "sync.timeOffset": "右側時間偏移",
+  "@sync.timeOffset": {
+    "sourceHash": "2a30b08"
+  },
+  "sync.timeOffset.unit": "小時",
+  "@sync.timeOffset.unit": {
+    "sourceHash": "aaa9402"
+  },
+  "sync.refresh": "重新整理",
+  "@sync.refresh": {
+    "sourceHash": "0e91610"
+  },
+  "sync.refresh.tooltip": "重新讀取兩個資料夾並重新比對，找出這段時間發生的變更。",
+  "@sync.refresh.tooltip": {
+    "sourceHash": "6d34d45"
+  },
+  "sync.stop": "停止",
+  "@sync.stop": {
+    "sourceHash": "cae7d57"
+  },
+  "sync.walk.side": "{count, plural, other {{countText} 個項目}}",
+  "@sync.walk.side": {
+    "sourceHash": "5fbad7e"
+  },
+  "sync.walk.progress": "正在讀取兩個資料夾：左側 {leftCount}，右側 {rightCount}",
+  "@sync.walk.progress": {
+    "sourceHash": "f0addee"
+  },
+  "sync.content.progress": "正在比對內容：{settledText} 對，共 {totalText} 對",
+  "@sync.content.progress": {
+    "sourceHash": "7bb1626"
+  },
+  "sync.content.compare": "{count, plural, other {比對 {countText} 個檔案的內容}}",
+  "@sync.content.compare": {
+    "sourceHash": "5df7092"
+  },
+  "sync.empty.match": "兩個資料夾一致。沒有需要同步的東西。",
+  "@sync.empty.match": {
+    "sourceHash": "1a96280"
+  },
+  "sync.empty.filtered": "沒有符合上方「顯示」按鈕的列。",
+  "@sync.empty.filtered": {
+    "sourceHash": "2676ea7"
+  },
+  "sync.empty.bothEmpty": "兩個資料夾都是空的。",
+  "@sync.empty.bothEmpty": {
+    "sourceHash": "3c4ad06"
+  },
+  "sync.show.label": "顯示",
+  "@sync.show.label": {
+    "sourceHash": "0df6f1c"
+  },
+  "sync.show.leftToRight": "左側較新，或只有左側有",
+  "@sync.show.leftToRight": {
+    "sourceHash": "47b6d21"
+  },
+  "sync.show.equal": "兩側相同",
+  "@sync.show.equal": {
+    "sourceHash": "b85aa11"
+  },
+  "sync.show.differs": "不同，而且沒有哪一側比較新",
+  "@sync.show.differs": {
+    "sourceHash": "db46ae6"
+  },
+  "sync.show.rightToLeft": "右側較新，或只有右側有",
+  "@sync.show.rightToLeft": {
+    "sourceHash": "a869c72"
+  },
+  "sync.show.leftToRight.tooltip": "顯示或隱藏左側較新、或只有左側有的檔案。",
+  "@sync.show.leftToRight.tooltip": {
+    "sourceHash": "2fa4e4c"
+  },
+  "sync.show.equal.tooltip": "顯示或隱藏兩側相同的檔案。",
+  "@sync.show.equal.tooltip": {
+    "sourceHash": "785cfdd"
+  },
+  "sync.show.differs.tooltip": "顯示或隱藏內容不同、但沒有哪一側比較新的檔案，以及無法比對的檔案。",
+  "@sync.show.differs.tooltip": {
+    "sourceHash": "64e326a"
+  },
+  "sync.show.rightToLeft.tooltip": "顯示或隱藏右側較新、或只有右側有的檔案。",
+  "@sync.show.rightToLeft.tooltip": {
+    "sourceHash": "454d2d8"
+  },
+  "sync.show.duplicates": "兩側都有",
+  "@sync.show.duplicates": {
+    "sourceHash": "4f6a5ad"
+  },
+  "sync.show.singles": "只在一側",
+  "@sync.show.singles": {
+    "sourceHash": "b65c16f"
+  },
+  "sync.show.count": "（{countText}）",
+  "@sync.show.count": {
+    "sourceHash": "9ba48ef"
+  },
+  "sync.show.duplicates.tooltip": "顯示或隱藏兩個資料夾裡都有的檔案，不論內容是否相同。關掉它，就只會看到其中一個資料夾缺少的檔案。",
+  "@sync.show.duplicates.tooltip": {
+    "sourceHash": "59d7cd9"
+  },
+  "sync.show.singles.tooltip": "顯示或隱藏只在其中一個資料夾裡的檔案。關掉它，就只比對兩個資料夾都有的檔案。",
+  "@sync.show.singles.tooltip": {
+    "sourceHash": "b65a703"
+  },
+  "sync.column.name": "名稱",
+  "@sync.column.name": {
+    "sourceHash": "dcd1d52"
+  },
+  "sync.column.size": "大小",
+  "@sync.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "sync.column.modified": "修改日期",
+  "@sync.column.modified": {
+    "sourceHash": "e8ce5dc"
+  },
+  "sync.column.side": "{side, select, left {左側{column}} other {右側{column}}}",
+  "@sync.column.side": {
+    "sourceHash": "dc51abe"
+  },
+  "sync.column.action": "動作",
+  "@sync.column.action": {
+    "sourceHash": "64cff13"
+  },
+  "sync.list.label": "兩個資料夾中的檔案",
+  "@sync.list.label": {
+    "sourceHash": "67b70d0"
+  },
+  "sync.action.nothing": "沒有要做的事",
+  "@sync.action.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.action.copyToRight": "複製到右側",
+  "@sync.action.copyToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.action.copyToLeft": "複製到左側",
+  "@sync.action.copyToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.action.deleteLeft": "在左側刪除",
+  "@sync.action.deleteLeft": {
+    "sourceHash": "a20cfc6"
+  },
+  "sync.action.deleteRight": "在右側刪除",
+  "@sync.action.deleteRight": {
+    "sourceHash": "305015c"
+  },
+  "sync.action.skip": "略過",
+  "@sync.action.skip": {
+    "sourceHash": "28d0359"
+  },
+  "sync.action.undecided": "未決定",
+  "@sync.action.undecided": {
+    "sourceHash": "4fb8e6b"
+  },
+  "sync.verdict.leftOnly": "只在左側",
+  "@sync.verdict.leftOnly": {
+    "sourceHash": "a31c61c"
+  },
+  "sync.verdict.rightOnly": "只在右側",
+  "@sync.verdict.rightOnly": {
+    "sourceHash": "a1c7e1f"
+  },
+  "sync.verdict.equal": "相同",
+  "@sync.verdict.equal": {
+    "sourceHash": "411a502"
+  },
+  "sync.verdict.leftNewer": "左側較新",
+  "@sync.verdict.leftNewer": {
+    "sourceHash": "7d13a54"
+  },
+  "sync.verdict.rightNewer": "右側較新",
+  "@sync.verdict.rightNewer": {
+    "sourceHash": "eea50f2"
+  },
+  "sync.verdict.differs": "不同",
+  "@sync.verdict.differs": {
+    "sourceHash": "e9cdbd4"
+  },
+  "sync.verdict.typeConflict": "一側是檔案，另一側是資料夾",
+  "@sync.verdict.typeConflict": {
+    "sourceHash": "9d5669e"
+  },
+  "sync.verdict.unknown": "無法比對",
+  "@sync.verdict.unknown": {
+    "sourceHash": "e7809e6"
+  },
+  "sync.verdict.contentPending": "內容還沒比對",
+  "@sync.verdict.contentPending": {
+    "sourceHash": "6546835"
+  },
+  "sync.row.changed": "你更改過這一列",
+  "@sync.row.changed": {
+    "sourceHash": "cb33d35"
+  },
+  "sync.row.selected": "已選取",
+  "@sync.row.selected": {
+    "sourceHash": "57fd7a0"
+  },
+  "sync.row.holdsUnlisted": "這個資料夾裡有列表沒顯示的項目，所以同步會保留它",
+  "@sync.row.holdsUnlisted": {
+    "sourceHash": "8fac453"
+  },
+  "sync.refusal.compareOnly": "「只比對」不會做任何更動。要複製或刪除，請選擇其他模式。",
+  "@sync.refusal.compareOnly": {
+    "sourceHash": "ed9ef4e"
+  },
+  "sync.refusal.noEntry": "{side, select, left {左側} other {右側}}沒有可以處理的東西。",
+  "@sync.refusal.noEntry": {
+    "sourceHash": "8859a7a"
+  },
+  "sync.refusal.unknownEntry": "這一列無法比對，所以無法刪除。",
+  "@sync.refusal.unknownEntry": {
+    "sourceHash": "16369b6"
+  },
+  "sync.refusal.notAChoice": "請選擇一個方向、略過或刪除。",
+  "@sync.refusal.notAChoice": {
+    "sourceHash": "2c0f885"
+  },
+  "sync.row.changeAction": "更改動作，目前是：{action}",
+  "@sync.row.changeAction": {
+    "sourceHash": "afb2489"
+  },
+  "sync.row.clickToChange": "按一下就能更改",
+  "@sync.row.clickToChange": {
+    "sourceHash": "6301439"
+  },
+  "sync.row.clickToChoose": "按一下就能選擇方向",
+  "@sync.row.clickToChoose": {
+    "sourceHash": "c83e078"
+  },
+  "sync.undecided.noClearWinner": "這兩個檔案不同，也看不出該保留哪一個",
+  "@sync.undecided.noClearWinner": {
+    "sourceHash": "6920819"
+  },
+  "sync.undecided.rightIsNewer": "右側的檔案比較新，複製過去會用比較舊的檔案取代它",
+  "@sync.undecided.rightIsNewer": {
+    "sourceHash": "792322d"
+  },
+  "sync.undecided.notComparedYet": "它們的內容還沒比對",
+  "@sync.undecided.notComparedYet": {
+    "sourceHash": "3da3e93"
+  },
+  "sync.undecided.detailsMissing": "缺少日期或大小，所以 Cmdr 無法判斷哪一個比較新",
+  "@sync.undecided.detailsMissing": {
+    "sourceHash": "8ee456e"
+  },
+  "sync.undecided.kindsDiffer": "一側是檔案，另一側是資料夾，所以 Cmdr 無法判斷該保留哪一個",
+  "@sync.undecided.kindsDiffer": {
+    "sourceHash": "a9d7f86"
+  },
+  "sync.undecided.insideKindsDiffer": "上層的資料夾在另一側是檔案，請先決定那一列",
+  "@sync.undecided.insideKindsDiffer": {
+    "sourceHash": "1c0beab"
+  },
+  "sync.undecided.folderNotRead": "這裡有個資料夾無法讀取，所以 Cmdr 看不到裡面有什麼",
+  "@sync.undecided.folderNotRead": {
+    "sourceHash": "465c622"
+  },
+  "sync.undecided.contentUnreadable": "其中一個檔案無法讀取，所以無法比對",
+  "@sync.undecided.contentUnreadable": {
+    "sourceHash": "ac25292"
+  },
+  "sync.problem.volumeNotFound": "{side, select, left {左側} other {右側}}資料夾所在的磁碟機已經沒有連接了。",
+  "@sync.problem.volumeNotFound": {
+    "sourceHash": "f86ad44"
+  },
+  "sync.problem.rootUnreadable": "Cmdr 無法讀取{side, select, left {左側} other {右側}}資料夾。請確認它還存在，而且你有權限存取。",
+  "@sync.problem.rootUnreadable": {
+    "sourceHash": "c84c089"
+  },
+  "sync.problem.invalidPath": "{side, select, left {左側} other {右側}}資料夾不是 Cmdr 能讀取的資料夾。",
+  "@sync.problem.invalidPath": {
+    "sourceHash": "3c28a24"
+  },
+  "sync.problem.tooLarge": "{side, select, left {左側} other {右側}}資料夾裡的項目太多，超過一次比對能處理的量。請選擇比較小的資料夾。",
+  "@sync.problem.tooLarge": {
+    "sourceHash": "4a0ada9"
+  },
+  "sync.problem.ended": "這次比對已經結束。重新比對就能從頭開始。",
+  "@sync.problem.ended": {
+    "sourceHash": "83b5cc7"
+  },
+  "sync.problem.busy": "還在比對。請稍等一下，或先按「停止」。",
+  "@sync.problem.busy": {
+    "sourceHash": "7ec27e4"
+  },
+  "sync.problem.cancelled": "已停止。重新比對就能完成比對。",
+  "@sync.problem.cancelled": {
+    "sourceHash": "1bfec35"
+  },
+  "sync.problem.setAsideFolder": "Cmdr 會把另外保留的檔案放在這個資料夾裡，所以同步絕不會動到它。",
+  "@sync.problem.setAsideFolder": {
+    "sourceHash": "0e2f315"
+  },
+  "sync.problem.nothingToDo": "沒有需要同步的東西：每一列都相同或已略過。",
+  "@sync.problem.nothingToDo": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.problem.couldntStart": "這次同步無法開始。請稍後再試一次。",
+  "@sync.problem.couldntStart": {
+    "sourceHash": "43d905b"
+  },
+  "sync.problem.internal": "比對時出了點狀況。請再比對一次。",
+  "@sync.problem.internal": {
+    "sourceHash": "2de0bc9"
+  },
+  "sync.problem.staleRows": "套用期間列表有了變化，所以 Cmdr 停在那裡。請檢查這些列，然後再試一次。",
+  "@sync.problem.staleRows": {
+    "sourceHash": "5f71950"
+  },
+  "sync.problem.rootsOverlap": "其中一個資料夾在另一個裡面，所以沒有東西可以比對。請選擇兩個各自獨立的資料夾。",
+  "@sync.problem.rootsOverlap": {
+    "sourceHash": "1bb172a"
+  },
+  "sync.problem.reviewChanged": "你開啟這個檢視畫面之後，有些地方變了。這是目前的樣子，請確認後再開始一次。",
+  "@sync.problem.reviewChanged": {
+    "sourceHash": "acaa231"
+  },
+  "sync.summary.copies": "{count, plural, other {要複製 {countText} 個}}",
+  "@sync.summary.copies": {
+    "sourceHash": "2e72c6d"
+  },
+  "sync.summary.deletes": "{count, plural, other {要刪除 {countText} 個}}",
+  "@sync.summary.deletes": {
+    "sourceHash": "e2ae18f"
+  },
+  "sync.summary.undecided": "{count, plural, other {{countText} 個未決定}}",
+  "@sync.summary.undecided": {
+    "sourceHash": "04e11f3"
+  },
+  "sync.summary.nothing": "沒有要做的事",
+  "@sync.summary.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.cancel": "取消",
+  "@sync.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "sync.review": "同步⋯",
+  "@sync.review": {
+    "sourceHash": "39a4e73"
+  },
+  "sync.review.compareOnlyTip": "「只比對」不會做任何更動。要同步，請選擇會複製的模式。",
+  "@sync.review.compareOnlyTip": {
+    "sourceHash": "3409f98"
+  },
+  "sync.back": "返回",
+  "@sync.back": {
+    "sourceHash": "76900f1"
+  },
+  "sync.start": "開始",
+  "@sync.start": {
+    "sourceHash": "e4bb9f1"
+  },
+  "sync.start.blockedTip": "請先處理上方列出的問題。",
+  "@sync.start.blockedTip": {
+    "sourceHash": "448f4fb"
+  },
+  "sync.review.intro": "在你按下「開始」之前，什麼都不會改變。",
+  "@sync.review.intro": {
+    "sourceHash": "625e4e7"
+  },
+  "sync.review.olderOverwritesNewer": "較舊的檔案會取代較新的檔案",
+  "@sync.review.olderOverwritesNewer": {
+    "sourceHash": "cd5bf76"
+  },
+  "sync.review.overwrites": "取代另一側的檔案",
+  "@sync.review.overwrites": {
+    "sourceHash": "3c03587"
+  },
+  "sync.review.copiesToRight": "複製到右側",
+  "@sync.review.copiesToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.review.copiesToLeft": "複製到左側",
+  "@sync.review.copiesToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.review.trash": "{platform, select, windows {移到{side, select, left {左側} other {右側}}的資源回收筒} other {移至{side, select, left {左側} other {右側}}的垃圾桶}}",
+  "@sync.review.trash": {
+    "sourceHash": "a8e7a44"
+  },
+  "sync.review.setAside": "另外保留在{side, select, left {左側} other {右側}}",
+  "@sync.review.setAside": {
+    "sourceHash": "c267357"
+  },
+  "sync.review.setAsideNote": "它們會放進那一側的 .cmdr-sync 資料夾，之後仍然可以找回來。",
+  "@sync.review.setAsideNote": {
+    "sourceHash": "3af3081"
+  },
+  "sync.review.permanent": "在{side, select, left {左側} other {右側}}永久刪除",
+  "@sync.review.permanent": {
+    "sourceHash": "266404d"
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, other {將刪除 {countText} 個項目。那個資料夾沒有資源回收筒，所以刪除後就無法找回。}}} other {{count, plural, other {將刪除 {countText} 個項目。那個資料夾沒有垃圾桶，所以刪除後就無法找回。}}}}",
+  "@sync.review.permanentNote": {
+    "sourceHash": "cbfebf9"
+  },
+  "sync.review.undecided": "{count, plural, other {有 {countText} 列沒有方向，會維持原樣。}}",
+  "@sync.review.undecided": {
+    "sourceHash": "05e0364"
+  },
+  "sync.review.files": "{count, plural, other {{countText} 個檔案}}",
+  "@sync.review.files": {
+    "sourceHash": "3c08428"
+  },
+  "sync.review.folders": "{count, plural, other {{countText} 個資料夾}}",
+  "@sync.review.folders": {
+    "sourceHash": "3c46f04"
+  },
+  "sync.review.nothing": "沒有需要同步的東西：每一列都相同或已略過。",
+  "@sync.review.nothing": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.guard.tooManyRemovals": "這會刪除{side, select, left {左側} other {右側}}比對過的 {totalText} 個項目中的 {removingText} 個，超過 {limitText}% 的上限。請更改規劃，或到「設定」調高上限。",
+  "@sync.guard.tooManyRemovals": {
+    "sourceHash": "ec873bd"
+  },
+  "sync.guard.emptySideWouldMirror": "{side, select, left {左側} other {右側}}資料夾是空的，用它做鏡像會刪除另一側的所有項目。請確認連接的是正確的磁碟機。",
+  "@sync.guard.emptySideWouldMirror": {
+    "sourceHash": "2021e78"
+  },
+  "sync.guard.readOnlyTarget": "{side, select, left {左側} other {右側}}資料夾無法寫入，但這個規劃會更動它。",
+  "@sync.guard.readOnlyTarget": {
+    "sourceHash": "eba9753"
+  },
+  "sync.guard.rootInsideRoute": "{side, select, left {左側} other {右側}}資料夾位在{route, select, archive {一個封存檔} git {一個 Git 存放庫的歷史記錄} other {一個 restic 備份}}裡，同步絕不會寫入那裡。",
+  "@sync.guard.rootInsideRoute": {
+    "sourceHash": "26c27a0"
+  },
+  "sync.guard.rootsOverlap": "其中一個資料夾在另一個裡面，所以同步會處理到它自己做出的變更。",
+  "@sync.guard.rootsOverlap": {
+    "sourceHash": "f4cece1"
+  },
+  "sync.guard.actionOutsideMode": "{count, plural, other {有 {countText} 列要求做這個模式絕不會做的事。請重新比對，從頭開始。}}",
+  "@sync.guard.actionOutsideMode": {
+    "sourceHash": "a2d45be"
+  },
+  "sync.warning.s3DatesAreUploadTimes": "{side, select, left {左側} other {右側}}的日期是上傳時間，所以依日期比對可能會誤判。在那裡用「比對大小」比較安全。",
+  "@sync.warning.s3DatesAreUploadTimes": {
+    "sourceHash": "1126cc8"
+  },
+  "sync.warning.unreadableFolders": "{count, plural, other {有 {countText} 個資料夾無法讀取，所以裡面的檔案會維持原樣。}}",
+  "@sync.warning.unreadableFolders": {
+    "sourceHash": "346fc2f"
+  },
+  "sync.deviation.removes": "{count, plural, other {你的更動會刪除 {countText} 個項目，而「{mode}」本身絕不會刪除。}}",
+  "@sync.deviation.removes": {
+    "sourceHash": "a2bf6b8"
+  },
+  "sync.deviation.copiesToLeft": "{count, plural, other {你的更動會把 {countText} 個項目複製到左側，所以左側也會改變。}}",
+  "@sync.deviation.copiesToLeft": {
+    "sourceHash": "de3fafb"
+  },
+  "sync.deviation.unmirrored": "{count, plural, other {因為你更動了 {countText} 個項目，右側不會是左側完全相同的副本。}}",
+  "@sync.deviation.unmirrored": {
+    "sourceHash": "f61fe6f"
+  },
+  "sync.started.leftOut": "{count, plural, other {有 {countText} 個檔案在比對之後有過更動，所以不會納入這次同步。}}",
+  "@sync.started.leftOut": {
+    "sourceHash": "1901787"
+  },
+  "sync.started.heldBack": "{count, plural, other {有 {countText} 個檔案要放的位置被你保留的資料夾擋住了，所以不會納入這次同步。}}",
+  "@sync.started.heldBack": {
+    "sourceHash": "02303ae"
+  },
+  "sync.noFolderInPane": "{side, select, left {左窗格} other {右窗格}}目前沒有顯示資料夾，所以沒有東西可以同步。",
+  "@sync.noFolderInPane": {
+    "sourceHash": "70faa0f"
+  },
+  "sync.view.noFile": "{side, select, left {左側} other {右側}}沒有可以檢視的檔案。",
+  "@sync.view.noFile": {
+    "sourceHash": "b2ecd28"
+  },
+  "sync.compareByContent.needsTwoFiles": "「比對檔案內容」需要這一列的兩側都有檔案。",
+  "@sync.compareByContent.needsTwoFiles": {
+    "sourceHash": "43121bc"
+  },
+  "sync.announce.actionSet": "{count, plural, other {{countText} 列已設為：{action}}}",
+  "@sync.announce.actionSet": {
+    "sourceHash": "fac7e4b"
+  },
+  "sync.presets.title": "預設組",
+  "@sync.presets.title": {
+    "sourceHash": "954f93f"
+  },
+  "sync.presets.edited": "{preset}（已編輯）",
+  "@sync.presets.edited": {
+    "sourceHash": "6247d29"
+  },
+  "sync.presets.tooltip": "載入、儲存和管理預設組",
+  "@sync.presets.tooltip": {
+    "sourceHash": "e63a28f"
+  },
+  "sync.presets.saved": "你的預設組",
+  "@sync.presets.saved": {
+    "sourceHash": "e83f142"
+  },
+  "sync.presets.saveAs": "儲存為預設組⋯",
+  "@sync.presets.saveAs": {
+    "sourceHash": "da93e96"
+  },
+  "sync.presets.rename": "重新命名⋯",
+  "@sync.presets.rename": {
+    "sourceHash": "6fa62b3"
+  },
+  "sync.presets.update": "以目前設定更新",
+  "@sync.presets.update": {
+    "sourceHash": "7440a35"
+  },
+  "sync.presets.moveUp": "往前移",
+  "@sync.presets.moveUp": {
+    "sourceHash": "c66feb5"
+  },
+  "sync.presets.moveDown": "往後移",
+  "@sync.presets.moveDown": {
+    "sourceHash": "40bb50d"
+  },
+  "sync.presets.delete": "刪除",
+  "@sync.presets.delete": {
+    "sourceHash": "e2d0a54"
+  },
+  "sync.presets.name": "預設組名稱",
+  "@sync.presets.name": {
+    "sourceHash": "e534a66"
+  },
+  "sync.presets.saveTitle": "儲存預設組",
+  "@sync.presets.saveTitle": {
+    "sourceHash": "362a137"
+  },
+  "sync.presets.renameTitle": "重新命名預設組",
+  "@sync.presets.renameTitle": {
+    "sourceHash": "0e7392e"
+  },
+  "sync.presets.save": "儲存",
+  "@sync.presets.save": {
+    "sourceHash": "1509f56"
+  },
+  "sync.presets.renameConfirm": "重新命名",
+  "@sync.presets.renameConfirm": {
+    "sourceHash": "3064d79"
+  },
+  "sync.presets.replace": "取代",
+  "@sync.presets.replace": {
+    "sourceHash": "95e1543"
+  },
+  "sync.presets.clash": "已經有名為「{preset}」的預設組了。要取代它嗎？",
+  "@sync.presets.clash": {
+    "sourceHash": "7b084a2"
+  },
+  "sync.presets.listFull": "你已經有 {max, plural, other {# 個預設組}}，這是 Cmdr 的上限。刪除一個，就能儲存這個預設組。",
+  "@sync.presets.listFull": {
+    "sourceHash": "83e7c8c"
+  }
+}

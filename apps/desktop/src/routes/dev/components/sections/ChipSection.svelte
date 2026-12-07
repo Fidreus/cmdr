@@ -49,6 +49,14 @@
         </div>
 
         <div class="cell">
+            <p class="caption type-fine-print">Toggle variant &mdash; words with their key printed (`keyHint`)</p>
+            <div class="row">
+                <Chip variant="toggle" label="Ignore whitespace" keyHint={{ commandId: 'compare.toggleIgnoreWhitespace' }} pressed={matchCase} onActivate={() => { matchCase = !matchCase }} />
+                <Chip variant="toggle" label="Show all lines" keyHint={{ commandId: 'compare.toggleShowAll' }} pressed={regex} onActivate={() => { regex = !regex }} />
+            </div>
+        </div>
+
+        <div class="cell">
             <p class="caption type-fine-print">Insert variant &mdash; momentary, never "on"</p>
             <div class="row">
                 <Chip variant="insert" mono label="[N]" onActivate={() => {}} />

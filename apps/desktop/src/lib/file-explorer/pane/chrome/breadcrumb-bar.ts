@@ -62,6 +62,26 @@ export function breadcrumbDisplayPath(input: BreadcrumbDisplayPathInput): string
 }
 
 /**
+ * A whole path the way the location bar spells it, for a surface with no volume chip in front
+ * (the Synchronize folders dialog): from its root, the home folder as `~`, a Windows drive or
+ * share as Explorer writes it, a phone's path in its own form.
+ */
+export function wholeDisplayPath(currentPath: string, volumeId: string, userHomePath: string): string {
+  const drive = driveOrShareDisplayPath(currentPath, currentPath)
+  if (drive !== null) return drive
+  return displayPath(
+    volumeDisplayPath({
+      currentPath,
+      volumeId,
+      volumePath: '/',
+      userHomePath,
+      isSearchResultsView: false,
+      searchLabel: undefined,
+    }),
+  )
+}
+
+/**
  * A Windows drive or share volume reads the way Explorer's address bar does: the whole
  * path from its root (`C:\Windows`, `\\server\share\x`), the root alone at the root (`C:\`).
  * The names stay `/`-joined for the segment split, with the root as the first segment

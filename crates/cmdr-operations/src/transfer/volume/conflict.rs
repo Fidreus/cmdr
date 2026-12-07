@@ -204,6 +204,13 @@ pub(super) async fn resolve_volume_conflict(
     } else {
         resolution
     };
+    // A reviewed batch holds the clash to what the landing held when it was
+    // confirmed, right before anything writes: a changed file, or anything where
+    // nothing was, is skipped whatever the policy (`target_binding.rs`).
+    let resolution = match state.expected_targets.as_deref() {
+        Some(targets) => targets.gate_on(&**dest_volume, dest_app, resolution).await,
+        None => resolution,
+    };
     // The same bytes skip unasked under skip identical (`conflict_identical.rs`).
     let skips_identical = skip_identical_on(
         config.skip_identical,

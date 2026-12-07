@@ -1,0 +1,215 @@
+//! Each kind of work a run does, journaled as the operation it is.
+//!
+//! **Decision: a run journals no row of its own; its parts do, one ordinary
+//! operation per kind of work.** The rollback planner picks each row's inverse
+//! from its operation's KIND (`cmdr-operation-log`'s `action_table.rs`), so a
+//! single `Sync` row holding copies beside trashes would need a per-row kind and
+//! a planner that reads it. Journaling each part as a plain `Copy`, `Delete`,
+//! `Trash`, or `Move` keeps today's eligibility rules exactly: new copies and
+//! trashes are undoable, a permanent delete isn't, and an overwrite makes its
+//! own part un-undoable without taking the run's new copies with it (overwriting
+//! copies are a part of their own). The run hands back every part's id, in apply
+//! order, for `undo_operations`. DETAILS § "Synchronize".
+//!
+//! A part's id is minted at the start, so the caller holds it before the run is
+//! admitted; its row opens when the part first acts, so a part whose every item
+//! was skipped journals nothing.
+
+use std::sync::Arc;
+
+use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId};
+
+use super::super::journal;
+use super::super::state::WriteOperationState;
+use super::super::types::ConflictResolution;
+use super::SyncSide;
+
+/// One kind of work, on one side.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum PartKind {
+    /// Permanent deletes on a side.
+    Delete(SyncSide),
+    /// Trashes on a side.
+    Trash(SyncSide),
+    /// Set-asides on a side: a same-volume move into the run's folder.
+    Aside(SyncSide),
+    /// Copies from a side, overwriting or into empty places.
+    Copy { from: SyncSide, overwrite: bool },
+}
+
+impl PartKind {
+    fn op_kind(self) -> OpKind {
+        match self {
+            Self::Delete(_) => OpKind::Delete,
+            Self::Trash(_) => OpKind::Trash,
+            Self::Aside(_) => OpKind::Move,
+            Self::Copy { .. } => OpKind::Copy,
+        }
+    }
+}
+
+/// Where a part journals: the volume ids its rows name.
+pub(super) struct PartVolumes<'a> {
+    /// The left folder's volume id.
+    pub left: &'a str,
+    /// The right folder's volume id.
+    pub right: &'a str,
+}
+
+impl PartVolumes<'_> {
+    fn of(&self, side: SyncSide) -> &str {
+        match side {
+            SyncSide::Left => self.left,
+            SyncSide::Right => self.right,
+        }
+    }
+}
+
+struct Part {
+    kind: PartKind,
+    id: OperationId,
+    planned: u64,
+    state: Option<Arc<WriteOperationState>>,
+    done: usize,
+}
+
+/// The run's parts, each minted up front and opened when it first acts.
+pub(super) struct Parts {
+    parts: Vec<Part>,
+}
+
+impl Parts {
+    /// A fresh id per part kind, in the order given (the run's apply order), with
+    /// how many items each plans.
+    pub(super) fn minted(order: Vec<(PartKind, u64)>) -> Self {
+        Self {
+            parts: order
+                .into_iter()
+                .map(|(kind, planned)| Part {
+                    kind,
+                    id: OperationId::from(cmdr_operation_log::new_operation_id()),
+                    planned,
+                    state: None,
+                    done: 0,
+                })
+                .collect(),
+        }
+    }
+
+    /// Every part's id, in apply order.
+    pub(super) fn ids(&self) -> Vec<String> {
+        self.parts.iter().map(|p| p.id.to_string()).collect()
+    }
+
+    /// The state `kind` runs on, made and journaled the first time it's asked
+    /// for. `trash_side` names the local volume a trash part's rows file under
+    /// (`local_start::one_local_side`), asked only for a trash.
+    pub(super) fn open(
+        &mut self,
+        kind: PartKind,
+        parent: &WriteOperationState,
+        volumes: &PartVolumes<'_>,
+        initiator: Initiator,
+        trash_side: impl FnOnce() -> Option<(String, std::path::PathBuf)>,
+    ) -> Arc<WriteOperationState> {
+        let part = self.part_mut(kind);
+        if let Some(state) = &part.state {
+            return Arc::clone(state);
+        }
+        let child = WriteOperationState::child_of(parent);
+        let state = Arc::new(match kind {
+            PartKind::Copy { from, overwrite } => child
+                .with_journal_volumes(volumes.of(from).to_string(), volumes.of(from.other()).to_string())
+                .with_conflict_policy(policy(overwrite)),
+            PartKind::Aside(side) => {
+                child.with_journal_volumes(volumes.of(side).to_string(), volumes.of(side).to_string())
+            }
+            PartKind::Delete(_) | PartKind::Trash(_) => child,
+        });
+        let scope = state.scope();
+        let id = part.id.as_str();
+        match kind {
+            PartKind::Copy { from, .. } => journal::open_volume_op(
+                scope,
+                id,
+                OpKind::Copy,
+                initiator,
+                volumes.of(from),
+                Some(volumes.of(from.other())),
+                part.planned,
+            ),
+            PartKind::Delete(side) => {
+                journal::open_volume_op(
+                    scope,
+                    id,
+                    OpKind::Delete,
+                    initiator,
+                    volumes.of(side),
+                    None,
+                    part.planned,
+                );
+            }
+            PartKind::Aside(side) => journal::open_volume_op(
+                scope,
+                id,
+                OpKind::Move,
+                initiator,
+                volumes.of(side),
+                Some(volumes.of(side)),
+                part.planned,
+            ),
+            PartKind::Trash(_) => {
+                // Filed under the drive holding it, as the batch trash files its rows.
+                if let Some((volume_id, root)) = trash_side() {
+                    scope.journal_local_sides((&volume_id, &root), (&volume_id, &root));
+                }
+                journal::open_local_op(scope, id, OpKind::Trash, initiator, part.planned, None);
+            }
+        }
+        part.state = Some(Arc::clone(&state));
+        state
+    }
+
+    /// Counts `n` more of `kind`'s items as carried out, for its journal header.
+    pub(super) fn note_done(&mut self, kind: PartKind, n: usize) {
+        self.part_mut(kind).done += n;
+    }
+
+    /// Finalizes every part that opened, with the run's own ending.
+    pub(super) fn finalize(self, status: ExecutionStatus) {
+        for part in self.parts {
+            if let Some(state) = part.state {
+                journal::finalize_op_reporting(state.scope(), part.kind.op_kind(), status, part.done);
+            }
+        }
+    }
+
+    fn part_mut(&mut self, kind: PartKind) -> &mut Part {
+        // Every kind the run reaches was minted from the same plan.
+        let index = self.parts.iter().position(|p| p.kind == kind);
+        match index {
+            Some(index) => &mut self.parts[index],
+            None => {
+                self.parts.push(Part {
+                    kind,
+                    id: OperationId::from(cmdr_operation_log::new_operation_id()),
+                    planned: 0,
+                    state: None,
+                    done: 0,
+                });
+                let last = self.parts.len() - 1;
+                &mut self.parts[last]
+            }
+        }
+    }
+}
+
+/// The conflict policy a copy part runs under: a clash is replaced only by an
+/// overwriting copy, and the target binding holds that to what was reviewed.
+pub(super) fn policy(overwrite: bool) -> ConflictResolution {
+    if overwrite {
+        ConflictResolution::Overwrite
+    } else {
+        ConflictResolution::Skip
+    }
+}

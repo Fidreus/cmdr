@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Kopírování} move {Přesouvání} delete {Mazání} trash {Přesouvání do koše} rename {Přejmenovávání} create_folder {Vytváření složky} create_file {Vytváření souboru} archive_edit {Úprava archivu} compress {Komprimování} tag {Změna značek} other {Probíhá operace}}} other {{type, select, copy {Kopírování} move {Přesouvání} delete {Mazání} trash {Přesouvání do koše} rename {Přejmenovávání} create_folder {Vytváření složky} create_file {Vytváření souboru} archive_edit {Úprava archivu} compress {Komprimování} tag {Změna značek} other {Probíhá operace}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Kopírování} move {Přesouvání} delete {Mazání} trash {Přesouvání do koše} rename {Přejmenovávání} create_folder {Vytváření složky} create_file {Vytváření souboru} archive_edit {Úprava archivu} compress {Komprimování} sync {Synchronizace} tag {Změna značek} other {Probíhá operace}}} other {{type, select, copy {Kopírování} move {Přesouvání} delete {Mazání} trash {Přesouvání do koše} rename {Přejmenovávání} create_folder {Vytváření složky} create_file {Vytváření souboru} archive_edit {Úprava archivu} compress {Komprimování} sync {Synchronizace} tag {Změna značek} other {Probíhá operace}}}}",
   "@queue.row.label": {
-    "sourceHash": "6210892"
+    "sourceHash": "341c9d3"
   },
   "queue.row.reversalMovingBack": "Vracení souborů zpět",
   "@queue.row.reversalMovingBack": {
@@ -159,9 +159,9 @@
   "@queue.toolbar.selectedCount": {
     "sourceHash": "5f13640"
   },
-  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Kopírování se nepodařilo dokončit} move {Přesouvání se nepodařilo dokončit} delete {Mazání se nepodařilo dokončit} trash {Přesouvání do koše se nepodařilo dokončit} rename {Přejmenovávání se nepodařilo dokončit} create_folder {Vytvoření složky se nepodařilo dokončit} create_file {Vytvoření souboru se nepodařilo dokončit} archive_edit {Úpravu archivu se nepodařilo dokončit} other {Operaci se nepodařilo dokončit}}} other {{type, select, copy {Kopírování se nepodařilo dokončit} move {Přesouvání se nepodařilo dokončit} delete {Mazání se nepodařilo dokončit} trash {Přesouvání do koše se nepodařilo dokončit} rename {Přejmenovávání se nepodařilo dokončit} create_folder {Vytvoření složky se nepodařilo dokončit} create_file {Vytvoření souboru se nepodařilo dokončit} archive_edit {Úpravu archivu se nepodařilo dokončit} other {Operaci se nepodařilo dokončit}}}}",
+  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Kopírování se nepodařilo dokončit} move {Přesouvání se nepodařilo dokončit} delete {Mazání se nepodařilo dokončit} trash {Přesouvání do koše se nepodařilo dokončit} rename {Přejmenovávání se nepodařilo dokončit} create_folder {Vytvoření složky se nepodařilo dokončit} create_file {Vytvoření souboru se nepodařilo dokončit} archive_edit {Úpravu archivu se nepodařilo dokončit} sync {Synchronizaci se nepodařilo dokončit} other {Operaci se nepodařilo dokončit}}} other {{type, select, copy {Kopírování se nepodařilo dokončit} move {Přesouvání se nepodařilo dokončit} delete {Mazání se nepodařilo dokončit} trash {Přesouvání do koše se nepodařilo dokončit} rename {Přejmenovávání se nepodařilo dokončit} create_folder {Vytvoření složky se nepodařilo dokončit} create_file {Vytvoření souboru se nepodařilo dokončit} archive_edit {Úpravu archivu se nepodařilo dokončit} sync {Synchronizaci se nepodařilo dokončit} other {Operaci se nepodařilo dokončit}}}}",
   "@queue.failureToast.title": {
-    "sourceHash": "6055ffa"
+    "sourceHash": "4f14c9f"
   },
   "queue.failureToast.action": "Zobrazit ve frontě operací",
   "@queue.failureToast.action": {

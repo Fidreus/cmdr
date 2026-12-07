@@ -1,0 +1,668 @@
+{
+  "sync.title": "Synkronisera mappar",
+  "@sync.title": {
+    "sourceHash": "1ff942e"
+  },
+  "sync.leftFolder": "Vänster:",
+  "@sync.leftFolder": {
+    "sourceHash": "73f9935"
+  },
+  "sync.rightFolder": "Höger:",
+  "@sync.rightFolder": {
+    "sourceHash": "28dcc06"
+  },
+  "sync.swapSides": "Byt plats på sidorna",
+  "@sync.swapSides": {
+    "sourceHash": "f2059d5"
+  },
+  "sync.swapSides.tooltip": "Byter plats på de två mapparna, så att den vänstra hamnar till höger och den högra till vänster, och jämför sedan igen.",
+  "@sync.swapSides.tooltip": {
+    "sourceHash": "dc51738"
+  },
+  "sync.mode.label": "Läge",
+  "@sync.mode.label": {
+    "sourceHash": "5e23ec6"
+  },
+  "sync.mode.compareOnly": "Jämför bara",
+  "@sync.mode.compareOnly": {
+    "sourceHash": "4216074"
+  },
+  "sync.mode.bothWays": "Åt båda hållen",
+  "@sync.mode.bothWays": {
+    "sourceHash": "843f1d3"
+  },
+  "sync.mode.updateRight": "Uppdatera →",
+  "@sync.mode.updateRight": {
+    "sourceHash": "3388794"
+  },
+  "sync.mode.mirrorRight": "Spegla →",
+  "@sync.mode.mirrorRight": {
+    "sourceHash": "69024e1"
+  },
+  "sync.mode.compareOnly.tooltip": "Visar skillnaderna och ändrar ingenting.",
+  "@sync.mode.compareOnly.tooltip": {
+    "sourceHash": "cf86fef"
+  },
+  "sync.mode.bothWays.tooltip": "Kopierar nyare och saknade filer åt båda hållen. Raderar aldrig.",
+  "@sync.mode.bothWays.tooltip": {
+    "sourceHash": "195c6e6"
+  },
+  "sync.mode.updateRight.tooltip": "Kopierar nyare och saknade filer från vänster till höger. Raderar aldrig och ändrar aldrig vänster sida.",
+  "@sync.mode.updateRight.tooltip": {
+    "sourceHash": "3c83c1e"
+  },
+  "sync.mode.mirrorRight.tooltip": "Gör den högra mappen till en exakt kopia av den vänstra och raderar det som den vänstra inte har.",
+  "@sync.mode.mirrorRight.tooltip": {
+    "sourceHash": "02f320d"
+  },
+  "sync.compareBy.label": "Jämför efter",
+  "@sync.compareBy.label": {
+    "sourceHash": "f551d7e"
+  },
+  "sync.compareBy.dateAndSize": "Jämför datum+storlek",
+  "@sync.compareBy.dateAndSize": {
+    "sourceHash": "57aa635"
+  },
+  "sync.compareBy.sizeOnly": "Jämför storlek",
+  "@sync.compareBy.sizeOnly": {
+    "sourceHash": "b8f1b93"
+  },
+  "sync.compareBy.content": "Jämför innehåll",
+  "@sync.compareBy.content": {
+    "sourceHash": "9250f16"
+  },
+  "sync.compareBy.tooltip": "Vad som gör att två filer med samma namn räknas som lika. Datum och storlek går snabbt; innehåll läser båda filerna byte för byte, vilket tar längre tid.",
+  "@sync.compareBy.tooltip": {
+    "sourceHash": "911cd85"
+  },
+  "sync.subfolders": "Undermappar",
+  "@sync.subfolders": {
+    "sourceHash": "0e4012d"
+  },
+  "sync.subfolders.tooltip": "Jämför också mapparna inuti de två mapparna, hela vägen ner. Avstängt jämförs bara filerna som ligger direkt i dem.",
+  "@sync.subfolders.tooltip": {
+    "sourceHash": "234fe03"
+  },
+  "sync.hiddenFiles": "Dolda filer",
+  "@sync.hiddenFiles": {
+    "sourceHash": "866ad54"
+  },
+  "sync.hiddenFiles.tooltip": "Jämför också dolda filer och mappar. Avstängt låter listan och synkroniseringen dem vara.",
+  "@sync.hiddenFiles.tooltip": {
+    "sourceHash": "ca2e2a3"
+  },
+  "sync.filter.label": "Filtrera",
+  "@sync.filter.label": {
+    "sourceHash": "638e249"
+  },
+  "sync.filter.tooltip": "Vilka namn som ska jämföras. Skilj mönster åt med kommatecken, och inled ett mönster med ! för att utesluta de namnen. * matchar valfritt antal tecken, ? exakt ett tecken. Exempel: *.jpg, *.png, !*.tmp",
+  "@sync.filter.tooltip": {
+    "sourceHash": "b016d66"
+  },
+  "sync.ignoreHourShift": "Ignorera förskjutningar på en timme",
+  "@sync.ignoreHourShift": {
+    "sourceHash": "4f8ace1"
+  },
+  "sync.ignoreHourShift.tooltip": "För enheter som lagrar lokal tid (till exempel FAT-minneskort), där omställningen till eller från sommartid flyttar varje fil en timme.",
+  "@sync.ignoreHourShift.tooltip": {
+    "sourceHash": "346a649"
+  },
+  "sync.timeOffset": "Tidsförskjutning till höger",
+  "@sync.timeOffset": {
+    "sourceHash": "2a30b08"
+  },
+  "sync.timeOffset.unit": "h",
+  "@sync.timeOffset.unit": {
+    "sourceHash": "aaa9402",
+    "sameAsSourceJustification": "Swedish uses the SI symbol h for hours (Språkrådet, Svenska skrivregler), identical to English."
+  },
+  "sync.refresh": "Uppdatera",
+  "@sync.refresh": {
+    "sourceHash": "0e91610"
+  },
+  "sync.refresh.tooltip": "Läser båda mapparna igen och jämför dem på nytt, så att ändringar som gjorts sedan dess kommer med.",
+  "@sync.refresh.tooltip": {
+    "sourceHash": "6d34d45"
+  },
+  "sync.stop": "Stoppa",
+  "@sync.stop": {
+    "sourceHash": "cae7d57"
+  },
+  "sync.walk.side": "{count, plural, one {{countText} objekt} other {{countText} objekt}}",
+  "@sync.walk.side": {
+    "sourceHash": "5fbad7e"
+  },
+  "sync.walk.progress": "Läser båda mapparna: {leftCount} till vänster, {rightCount} till höger",
+  "@sync.walk.progress": {
+    "sourceHash": "f0addee"
+  },
+  "sync.content.progress": "Jämför innehåll: {settledText} av {totalText} par",
+  "@sync.content.progress": {
+    "sourceHash": "7bb1626"
+  },
+  "sync.content.compare": "{count, plural, one {Jämför innehållet i {countText} fil} other {Jämför innehållet i {countText} filer}}",
+  "@sync.content.compare": {
+    "sourceHash": "5df7092"
+  },
+  "sync.empty.match": "Båda mapparna är likadana. Det finns inget att synkronisera.",
+  "@sync.empty.match": {
+    "sourceHash": "1a96280"
+  },
+  "sync.empty.filtered": "Inga rader passar Visa-knapparna ovan.",
+  "@sync.empty.filtered": {
+    "sourceHash": "2676ea7"
+  },
+  "sync.empty.bothEmpty": "Båda mapparna är tomma.",
+  "@sync.empty.bothEmpty": {
+    "sourceHash": "3c4ad06"
+  },
+  "sync.show.label": "Visa",
+  "@sync.show.label": {
+    "sourceHash": "0df6f1c"
+  },
+  "sync.show.leftToRight": "Nyare till vänster, eller bara där",
+  "@sync.show.leftToRight": {
+    "sourceHash": "47b6d21"
+  },
+  "sync.show.equal": "Likadana på båda sidorna",
+  "@sync.show.equal": {
+    "sourceHash": "b85aa11"
+  },
+  "sync.show.differs": "Olika, utan någon nyare sida",
+  "@sync.show.differs": {
+    "sourceHash": "db46ae6"
+  },
+  "sync.show.rightToLeft": "Nyare till höger, eller bara där",
+  "@sync.show.rightToLeft": {
+    "sourceHash": "a869c72"
+  },
+  "sync.show.leftToRight.tooltip": "Visar eller gömmer filerna som är nyare till vänster, eller som bara finns till vänster.",
+  "@sync.show.leftToRight.tooltip": {
+    "sourceHash": "2fa4e4c"
+  },
+  "sync.show.equal.tooltip": "Visar eller gömmer filerna som är likadana på båda sidorna.",
+  "@sync.show.equal.tooltip": {
+    "sourceHash": "785cfdd"
+  },
+  "sync.show.differs.tooltip": "Visar eller gömmer filerna som skiljer sig åt utan att någon sida är nyare, och de som inte kunde jämföras.",
+  "@sync.show.differs.tooltip": {
+    "sourceHash": "64e326a"
+  },
+  "sync.show.rightToLeft.tooltip": "Visar eller gömmer filerna som är nyare till höger, eller som bara finns till höger.",
+  "@sync.show.rightToLeft.tooltip": {
+    "sourceHash": "454d2d8"
+  },
+  "sync.show.duplicates": "På båda sidorna",
+  "@sync.show.duplicates": {
+    "sourceHash": "4f6a5ad"
+  },
+  "sync.show.singles": "På ena sidan",
+  "@sync.show.singles": {
+    "sourceHash": "b65c16f"
+  },
+  "sync.show.count": "({countText})",
+  "@sync.show.count": {
+    "sourceHash": "9ba48ef",
+    "sameAsSourceJustification": "Placeholder-only: a formatted count in parentheses, which Swedish marks as an aside the same way."
+  },
+  "sync.show.duplicates.tooltip": "Visar eller gömmer filerna som finns i båda mapparna, oavsett om de är likadana eller inte. Stäng av den för att bara se det som saknas i en mapp.",
+  "@sync.show.duplicates.tooltip": {
+    "sourceHash": "59d7cd9"
+  },
+  "sync.show.singles.tooltip": "Visar eller gömmer filerna som bara finns i en av de två mapparna. Stäng av den för att bara jämföra filerna som finns i båda mapparna.",
+  "@sync.show.singles.tooltip": {
+    "sourceHash": "b65a703"
+  },
+  "sync.column.name": "Namn",
+  "@sync.column.name": {
+    "sourceHash": "dcd1d52"
+  },
+  "sync.column.size": "Storlek",
+  "@sync.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "sync.column.modified": "Ändrad",
+  "@sync.column.modified": {
+    "sourceHash": "e8ce5dc"
+  },
+  "sync.column.side": "{side, select, left {Vänster: {column}} other {Höger: {column}}}",
+  "@sync.column.side": {
+    "sourceHash": "dc51abe"
+  },
+  "sync.column.action": "Åtgärd",
+  "@sync.column.action": {
+    "sourceHash": "64cff13"
+  },
+  "sync.list.label": "Filer i båda mapparna",
+  "@sync.list.label": {
+    "sourceHash": "67b70d0"
+  },
+  "sync.action.nothing": "Inget att göra",
+  "@sync.action.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.action.copyToRight": "Kopiera till höger",
+  "@sync.action.copyToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.action.copyToLeft": "Kopiera till vänster",
+  "@sync.action.copyToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.action.deleteLeft": "Radera till vänster",
+  "@sync.action.deleteLeft": {
+    "sourceHash": "a20cfc6"
+  },
+  "sync.action.deleteRight": "Radera till höger",
+  "@sync.action.deleteRight": {
+    "sourceHash": "305015c"
+  },
+  "sync.action.skip": "Hoppa över",
+  "@sync.action.skip": {
+    "sourceHash": "28d0359"
+  },
+  "sync.action.undecided": "Inte bestämt",
+  "@sync.action.undecided": {
+    "sourceHash": "4fb8e6b"
+  },
+  "sync.verdict.leftOnly": "Bara till vänster",
+  "@sync.verdict.leftOnly": {
+    "sourceHash": "a31c61c"
+  },
+  "sync.verdict.rightOnly": "Bara till höger",
+  "@sync.verdict.rightOnly": {
+    "sourceHash": "a1c7e1f"
+  },
+  "sync.verdict.equal": "Likadana",
+  "@sync.verdict.equal": {
+    "sourceHash": "411a502"
+  },
+  "sync.verdict.leftNewer": "Nyare till vänster",
+  "@sync.verdict.leftNewer": {
+    "sourceHash": "7d13a54"
+  },
+  "sync.verdict.rightNewer": "Nyare till höger",
+  "@sync.verdict.rightNewer": {
+    "sourceHash": "eea50f2"
+  },
+  "sync.verdict.differs": "Olika",
+  "@sync.verdict.differs": {
+    "sourceHash": "e9cdbd4"
+  },
+  "sync.verdict.typeConflict": "En fil på ena sidan, en mapp på den andra",
+  "@sync.verdict.typeConflict": {
+    "sourceHash": "9d5669e"
+  },
+  "sync.verdict.unknown": "Kunde inte jämföras",
+  "@sync.verdict.unknown": {
+    "sourceHash": "e7809e6"
+  },
+  "sync.verdict.contentPending": "Innehållet är inte jämfört än",
+  "@sync.verdict.contentPending": {
+    "sourceHash": "6546835"
+  },
+  "sync.row.changed": "Du ändrade det här",
+  "@sync.row.changed": {
+    "sourceHash": "cb33d35"
+  },
+  "sync.row.selected": "Markerad",
+  "@sync.row.selected": {
+    "sourceHash": "57fd7a0"
+  },
+  "sync.row.holdsUnlisted": "Den här mappen innehåller objekt som listan inte visar, så en synkronisering behåller den",
+  "@sync.row.holdsUnlisted": {
+    "sourceHash": "8fac453"
+  },
+  "sync.refusal.compareOnly": "”Jämför bara” ändrar ingenting. Välj ett annat läge för att kopiera eller radera.",
+  "@sync.refusal.compareOnly": {
+    "sourceHash": "ed9ef4e"
+  },
+  "sync.refusal.noEntry": "Det finns inget {side, select, left {till vänster} other {till höger}} att göra något med.",
+  "@sync.refusal.noEntry": {
+    "sourceHash": "8859a7a"
+  },
+  "sync.refusal.unknownEntry": "Den här raden kunde inte jämföras, så den kan inte raderas.",
+  "@sync.refusal.unknownEntry": {
+    "sourceHash": "16369b6"
+  },
+  "sync.refusal.notAChoice": "Välj en riktning, hoppa över eller radera.",
+  "@sync.refusal.notAChoice": {
+    "sourceHash": "2c0f885"
+  },
+  "sync.row.changeAction": "Byt åtgärd, nu: {action}",
+  "@sync.row.changeAction": {
+    "sourceHash": "afb2489"
+  },
+  "sync.row.clickToChange": "Klicka för att byta",
+  "@sync.row.clickToChange": {
+    "sourceHash": "6301439"
+  },
+  "sync.row.clickToChoose": "Klicka för att välja riktning",
+  "@sync.row.clickToChoose": {
+    "sourceHash": "c83e078"
+  },
+  "sync.undecided.noClearWinner": "Filerna skiljer sig åt, och ingen av dem är tydligt den som ska behållas",
+  "@sync.undecided.noClearWinner": {
+    "sourceHash": "6920819"
+  },
+  "sync.undecided.rightIsNewer": "Den högra filen är nyare, så en kopiering skulle ersätta den med en äldre",
+  "@sync.undecided.rightIsNewer": {
+    "sourceHash": "792322d"
+  },
+  "sync.undecided.notComparedYet": "Innehållet i filerna är inte jämfört än",
+  "@sync.undecided.notComparedYet": {
+    "sourceHash": "3da3e93"
+  },
+  "sync.undecided.detailsMissing": "Ett datum eller en storlek saknas, så Cmdr kan inte avgöra vilken som är nyare",
+  "@sync.undecided.detailsMissing": {
+    "sourceHash": "8ee456e"
+  },
+  "sync.undecided.kindsDiffer": "Ena sidan är en fil och den andra en mapp, så Cmdr kan inte avgöra vilken som ska behållas",
+  "@sync.undecided.kindsDiffer": {
+    "sourceHash": "a9d7f86"
+  },
+  "sync.undecided.insideKindsDiffer": "Mappen ovanför är en fil på den andra sidan, så bestäm den raden först",
+  "@sync.undecided.insideKindsDiffer": {
+    "sourceHash": "1c0beab"
+  },
+  "sync.undecided.folderNotRead": "En mapp här kunde inte läsas, så Cmdr kan inte se vad som finns i den",
+  "@sync.undecided.folderNotRead": {
+    "sourceHash": "465c622"
+  },
+  "sync.undecided.contentUnreadable": "En av filerna kunde inte läsas för jämförelsen",
+  "@sync.undecided.contentUnreadable": {
+    "sourceHash": "ac25292"
+  },
+  "sync.problem.volumeNotFound": "Enheten för den {side, select, left {vänstra} other {högra}} mappen är inte ansluten längre.",
+  "@sync.problem.volumeNotFound": {
+    "sourceHash": "f86ad44"
+  },
+  "sync.problem.rootUnreadable": "Cmdr kan inte läsa den {side, select, left {vänstra} other {högra}} mappen. Kontrollera att den fortfarande finns och att du har åtkomst.",
+  "@sync.problem.rootUnreadable": {
+    "sourceHash": "c84c089"
+  },
+  "sync.problem.invalidPath": "Den {side, select, left {vänstra} other {högra}} mappen är inte en som Cmdr kan läsa.",
+  "@sync.problem.invalidPath": {
+    "sourceHash": "3c28a24"
+  },
+  "sync.problem.tooLarge": "Den {side, select, left {vänstra} other {högra}} mappen innehåller mer än en jämförelse klarar. Välj en mindre mapp.",
+  "@sync.problem.tooLarge": {
+    "sourceHash": "4a0ada9"
+  },
+  "sync.problem.ended": "Den här jämförelsen är avslutad. Jämför igen för att börja om.",
+  "@sync.problem.ended": {
+    "sourceHash": "83b5cc7"
+  },
+  "sync.problem.busy": "Jämför fortfarande. Vänta en stund, eller tryck på ”Stoppa” först.",
+  "@sync.problem.busy": {
+    "sourceHash": "7ec27e4"
+  },
+  "sync.problem.cancelled": "Stoppad. Jämför igen för att slutföra jämförelsen.",
+  "@sync.problem.cancelled": {
+    "sourceHash": "1bfec35"
+  },
+  "sync.problem.setAsideFolder": "Cmdr lägger undanlagda filer i den här mappen, så en synkronisering rör den aldrig.",
+  "@sync.problem.setAsideFolder": {
+    "sourceHash": "0e2f315"
+  },
+  "sync.problem.nothingToDo": "Inget att synkronisera: varje rad är likadan eller överhoppad.",
+  "@sync.problem.nothingToDo": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.problem.couldntStart": "Körningen kunde inte starta. Försök igen om en stund.",
+  "@sync.problem.couldntStart": {
+    "sourceHash": "43d905b"
+  },
+  "sync.problem.internal": "Något gick fel under jämförelsen. Försök jämföra igen.",
+  "@sync.problem.internal": {
+    "sourceHash": "2de0bc9"
+  },
+  "sync.problem.staleRows": "Listan ändrades medan det tillämpades, så Cmdr stannade där. Kontrollera raderna och försök igen.",
+  "@sync.problem.staleRows": {
+    "sourceHash": "5f71950"
+  },
+  "sync.problem.rootsOverlap": "Den ena mappen ligger i den andra, så det finns inget att jämföra. Välj två separata mappar.",
+  "@sync.problem.rootsOverlap": {
+    "sourceHash": "1bb172a"
+  },
+  "sync.problem.reviewChanged": "Något har ändrats sedan du öppnade den här granskningen. Så här ser det ut nu; kontrollera det och starta sedan igen.",
+  "@sync.problem.reviewChanged": {
+    "sourceHash": "acaa231"
+  },
+  "sync.summary.copies": "{count, plural, one {{countText} att kopiera} other {{countText} att kopiera}}",
+  "@sync.summary.copies": {
+    "sourceHash": "2e72c6d"
+  },
+  "sync.summary.deletes": "{count, plural, one {{countText} att radera} other {{countText} att radera}}",
+  "@sync.summary.deletes": {
+    "sourceHash": "e2ae18f"
+  },
+  "sync.summary.undecided": "{count, plural, one {{countText} inte bestämd} other {{countText} inte bestämda}}",
+  "@sync.summary.undecided": {
+    "sourceHash": "04e11f3"
+  },
+  "sync.summary.nothing": "Inget att göra",
+  "@sync.summary.nothing": {
+    "sourceHash": "a288a34"
+  },
+  "sync.cancel": "Avbryt",
+  "@sync.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "sync.review": "Synkronisera…",
+  "@sync.review": {
+    "sourceHash": "39a4e73"
+  },
+  "sync.review.compareOnlyTip": "”Jämför bara” ändrar ingenting. Välj ett läge som kopierar för att synkronisera.",
+  "@sync.review.compareOnlyTip": {
+    "sourceHash": "3409f98"
+  },
+  "sync.back": "Tillbaka",
+  "@sync.back": {
+    "sourceHash": "76900f1"
+  },
+  "sync.start": "Starta",
+  "@sync.start": {
+    "sourceHash": "e4bb9f1"
+  },
+  "sync.start.blockedTip": "Ordna det som står ovan först.",
+  "@sync.start.blockedTip": {
+    "sourceHash": "448f4fb"
+  },
+  "sync.review.intro": "Ingenting ändras förrän du trycker på Starta.",
+  "@sync.review.intro": {
+    "sourceHash": "625e4e7"
+  },
+  "sync.review.olderOverwritesNewer": "Äldre filer ersätter nyare",
+  "@sync.review.olderOverwritesNewer": {
+    "sourceHash": "cd5bf76"
+  },
+  "sync.review.overwrites": "Ersätt filer på andra sidan",
+  "@sync.review.overwrites": {
+    "sourceHash": "3c03587"
+  },
+  "sync.review.copiesToRight": "Kopiera till höger",
+  "@sync.review.copiesToRight": {
+    "sourceHash": "2f8fc99"
+  },
+  "sync.review.copiesToLeft": "Kopiera till vänster",
+  "@sync.review.copiesToLeft": {
+    "sourceHash": "a79b13e"
+  },
+  "sync.review.trash": "{platform, select, windows {Flytta till Papperskorgen {side, select, left {till vänster} other {till höger}}} other {Flytta till papperskorgen {side, select, left {till vänster} other {till höger}}}}",
+  "@sync.review.trash": {
+    "sourceHash": "a8e7a44"
+  },
+  "sync.review.setAside": "Lägg undan {side, select, left {till vänster} other {till höger}}",
+  "@sync.review.setAside": {
+    "sourceHash": "c267357"
+  },
+  "sync.review.setAsideNote": "De hamnar i en .cmdr-sync-mapp där, så att du fortfarande kan få tillbaka dem.",
+  "@sync.review.setAsideNote": {
+    "sourceHash": "3af3081"
+  },
+  "sync.review.permanent": "Radera permanent {side, select, left {till vänster} other {till höger}}",
+  "@sync.review.permanent": {
+    "sourceHash": "266404d"
+  },
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} objekt raderas. Den mappen kan inte använda Papperskorgen, så det går inte att få tillbaka det.} other {{countText} objekt raderas. Den mappen kan inte använda Papperskorgen, så det går inte att få tillbaka dem.}}} other {{count, plural, one {{countText} objekt raderas. Den mappen har ingen papperskorg, så det går inte att få tillbaka det.} other {{countText} objekt raderas. Den mappen har ingen papperskorg, så det går inte att få tillbaka dem.}}}}",
+  "@sync.review.permanentNote": {
+    "sourceHash": "cbfebf9"
+  },
+  "sync.review.undecided": "{count, plural, one {{countText} rad har ingen riktning och förblir som den är.} other {{countText} rader har ingen riktning och förblir som de är.}}",
+  "@sync.review.undecided": {
+    "sourceHash": "05e0364"
+  },
+  "sync.review.files": "{count, plural, one {{countText} fil} other {{countText} filer}}",
+  "@sync.review.files": {
+    "sourceHash": "3c08428"
+  },
+  "sync.review.folders": "{count, plural, one {{countText} mapp} other {{countText} mappar}}",
+  "@sync.review.folders": {
+    "sourceHash": "3c46f04"
+  },
+  "sync.review.nothing": "Inget att synkronisera: varje rad är likadan eller överhoppad.",
+  "@sync.review.nothing": {
+    "sourceHash": "3a8485e"
+  },
+  "sync.guard.tooManyRemovals": "Det här skulle radera {removingText} av {totalText} jämförda objekt {side, select, left {till vänster} other {till höger}}, mer än gränsen på {limitText} %. Ändra planen, eller höj gränsen i Inställningar.",
+  "@sync.guard.tooManyRemovals": {
+    "sourceHash": "ec873bd"
+  },
+  "sync.guard.emptySideWouldMirror": "Den {side, select, left {vänstra} other {högra}} mappen är tom, så en spegling av den skulle radera allt på den andra sidan. Kontrollera att rätt enhet är ansluten.",
+  "@sync.guard.emptySideWouldMirror": {
+    "sourceHash": "2021e78"
+  },
+  "sync.guard.readOnlyTarget": "Det går inte att skriva till den {side, select, left {vänstra} other {högra}} mappen, och den här planen ändrar den.",
+  "@sync.guard.readOnlyTarget": {
+    "sourceHash": "eba9753"
+  },
+  "sync.guard.rootInsideRoute": "Den {side, select, left {vänstra} other {högra}} mappen ligger i {route, select, archive {ett arkiv} git {historiken för ett Git-repo} other {en restic-säkerhetskopia}}, och dit skriver en synkronisering aldrig.",
+  "@sync.guard.rootInsideRoute": {
+    "sourceHash": "26c27a0"
+  },
+  "sync.guard.rootsOverlap": "Den ena mappen ligger i den andra, så en synkronisering skulle arbeta på sina egna ändringar.",
+  "@sync.guard.rootsOverlap": {
+    "sourceHash": "f4cece1"
+  },
+  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} rad begär något som det här läget aldrig gör. Jämför igen för att börja om.} other {{countText} rader begär något som det här läget aldrig gör. Jämför igen för att börja om.}}",
+  "@sync.guard.actionOutsideMode": {
+    "sourceHash": "a2d45be"
+  },
+  "sync.warning.s3DatesAreUploadTimes": "Datumen {side, select, left {till vänster} other {till höger}} visar när filerna laddades upp, så en jämförelse efter datum kan bli missvisande. Bara storlek är säkrare där.",
+  "@sync.warning.s3DatesAreUploadTimes": {
+    "sourceHash": "1126cc8"
+  },
+  "sync.warning.unreadableFolders": "{count, plural, one {{countText} mapp kunde inte läsas, så filerna i den lämnas som de är.} other {{countText} mappar kunde inte läsas, så filerna i dem lämnas som de är.}}",
+  "@sync.warning.unreadableFolders": {
+    "sourceHash": "346fc2f"
+  },
+  "sync.deviation.removes": "{count, plural, one {Dina ändringar raderar {countText} objekt, och {mode} raderar aldrig något på egen hand.} other {Dina ändringar raderar {countText} objekt, och {mode} raderar aldrig något på egen hand.}}",
+  "@sync.deviation.removes": {
+    "sourceHash": "a2bf6b8"
+  },
+  "sync.deviation.copiesToLeft": "{count, plural, one {Dina ändringar kopierar {countText} objekt till vänster, så vänster sida ändras också.} other {Dina ändringar kopierar {countText} objekt till vänster, så vänster sida ändras också.}}",
+  "@sync.deviation.copiesToLeft": {
+    "sourceHash": "de3fafb"
+  },
+  "sync.deviation.unmirrored": "{count, plural, one {På grund av din ändring av {countText} objekt blir höger sida inte en exakt kopia av vänster.} other {På grund av dina ändringar av {countText} objekt blir höger sida inte en exakt kopia av vänster.}}",
+  "@sync.deviation.unmirrored": {
+    "sourceHash": "f61fe6f"
+  },
+  "sync.started.leftOut": "{count, plural, one {{countText} fil har ändrats sedan jämförelsen, så den är inte med i körningen.} other {{countText} filer har ändrats sedan jämförelsen, så de är inte med i körningen.}}",
+  "@sync.started.leftOut": {
+    "sourceHash": "1901787"
+  },
+  "sync.started.heldBack": "{count, plural, one {{countText} fil kan inte hamna där en mapp som du behöll står i vägen, så den är inte med.} other {{countText} filer kan inte hamna där en mapp som du behöll står i vägen, så de är inte med.}}",
+  "@sync.started.heldBack": {
+    "sourceHash": "02303ae"
+  },
+  "sync.noFolderInPane": "Den {side, select, left {vänstra} other {högra}} panelen visar ingen mapp, så det finns inget att synkronisera.",
+  "@sync.noFolderInPane": {
+    "sourceHash": "70faa0f"
+  },
+  "sync.view.noFile": "Det finns ingen fil {side, select, left {till vänster} other {till höger}} att visa.",
+  "@sync.view.noFile": {
+    "sourceHash": "b2ecd28"
+  },
+  "sync.compareByContent.needsTwoFiles": "”Jämför innehåll” behöver en fil på båda sidorna av raden.",
+  "@sync.compareByContent.needsTwoFiles": {
+    "sourceHash": "43121bc"
+  },
+  "sync.announce.actionSet": "{count, plural, one {Raden ändrad till: {action}} other {{countText} rader ändrade till: {action}}}",
+  "@sync.announce.actionSet": {
+    "sourceHash": "fac7e4b"
+  },
+  "sync.presets.title": "Förinställningar",
+  "@sync.presets.title": {
+    "sourceHash": "954f93f"
+  },
+  "sync.presets.edited": "{preset} (redigerad)",
+  "@sync.presets.edited": {
+    "sourceHash": "6247d29"
+  },
+  "sync.presets.tooltip": "Läs in, spara och hantera förinställningar",
+  "@sync.presets.tooltip": {
+    "sourceHash": "e63a28f"
+  },
+  "sync.presets.saved": "Dina förinställningar",
+  "@sync.presets.saved": {
+    "sourceHash": "e83f142"
+  },
+  "sync.presets.saveAs": "Spara som förinställning…",
+  "@sync.presets.saveAs": {
+    "sourceHash": "da93e96"
+  },
+  "sync.presets.rename": "Byt namn…",
+  "@sync.presets.rename": {
+    "sourceHash": "6fa62b3"
+  },
+  "sync.presets.update": "Uppdatera med aktuella inställningar",
+  "@sync.presets.update": {
+    "sourceHash": "7440a35"
+  },
+  "sync.presets.moveUp": "Flytta upp",
+  "@sync.presets.moveUp": {
+    "sourceHash": "c66feb5"
+  },
+  "sync.presets.moveDown": "Flytta ner",
+  "@sync.presets.moveDown": {
+    "sourceHash": "40bb50d"
+  },
+  "sync.presets.delete": "Radera",
+  "@sync.presets.delete": {
+    "sourceHash": "e2d0a54"
+  },
+  "sync.presets.name": "Förinställningens namn",
+  "@sync.presets.name": {
+    "sourceHash": "e534a66"
+  },
+  "sync.presets.saveTitle": "Spara förinställning",
+  "@sync.presets.saveTitle": {
+    "sourceHash": "362a137"
+  },
+  "sync.presets.renameTitle": "Byt namn på förinställning",
+  "@sync.presets.renameTitle": {
+    "sourceHash": "0e7392e"
+  },
+  "sync.presets.save": "Spara",
+  "@sync.presets.save": {
+    "sourceHash": "1509f56"
+  },
+  "sync.presets.renameConfirm": "Byt namn",
+  "@sync.presets.renameConfirm": {
+    "sourceHash": "3064d79"
+  },
+  "sync.presets.replace": "Ersätt",
+  "@sync.presets.replace": {
+    "sourceHash": "95e1543"
+  },
+  "sync.presets.clash": "Det finns redan en förinställning som heter ”{preset}”. Ersätta den?",
+  "@sync.presets.clash": {
+    "sourceHash": "7b084a2"
+  },
+  "sync.presets.listFull": "Du har {max, plural, one {# förinställning} other {# förinställningar}}, och fler än så sparar Cmdr inte. Radera en för att spara den här.",
+  "@sync.presets.listFull": {
+    "sourceHash": "83e7c8c"
+  }
+}

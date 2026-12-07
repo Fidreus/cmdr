@@ -67,6 +67,14 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "sourceHash": "7b31c57"
   },
+  "stateRecovery.syncPresets.title": "Cmdr 無法讀取你儲存的同步預設組，所以列表現在是空的",
+  "@stateRecovery.syncPresets.title": {
+    "sourceHash": "49c1cdc"
+  },
+  "stateRecovery.syncLastSettings.title": "Cmdr 無法讀取你上次的同步設定，所以這個工具會用預設設定開啟",
+  "@stateRecovery.syncLastSettings.title": {
+    "sourceHash": "c0b0f2c"
+  },
   "stateRecovery.launchDays.title": "Cmdr 無法讀取你開啟 Cmdr 的日期記錄，所以重新開始計算",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"
