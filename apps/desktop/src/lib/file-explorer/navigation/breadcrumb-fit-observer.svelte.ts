@@ -62,6 +62,7 @@ export function createBreadcrumbFit(getTexts: () => string[]): BreadcrumbFit {
   function observe(node: HTMLElement): ActionReturn {
     context ??= document.createElement('canvas').getContext('2d')
     container = node
+    // eslint-disable-next-line no-restricted-syntax -- the fit rewrites only the segments; the container's width doesn't follow them
     const observer = new ResizeObserver((entries) => {
       font = getComputedStyle(node).font
       width = entries[entries.length - 1].contentRect.width

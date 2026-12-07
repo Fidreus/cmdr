@@ -17,6 +17,7 @@
      */
     import { onMount, untrack, type Snippet } from 'svelte'
     import { dependOn } from '#lib/utils/reactivity.js'
+    import { observeResizeDeferred } from '#lib/utils/resize-observer-deferred.js'
     import {
         clampRawTopRow,
         firstRawRow,
@@ -106,15 +107,13 @@
         })
     })
 
+    // Deferred: the height re-windows the rows, and doing that mid-round made WebKit log
+    // "ResizeObserver loop completed with undelivered notifications".
     onMount(() => {
-        const resize = new ResizeObserver(() => {
+        viewportHeight = container.clientHeight
+        return observeResizeDeferred(container, () => {
             viewportHeight = container.clientHeight
         })
-        resize.observe(container)
-        viewportHeight = container.clientHeight
-        return () => {
-            resize.disconnect()
-        }
     })
 
     function writeScrollTop(target: number): void {

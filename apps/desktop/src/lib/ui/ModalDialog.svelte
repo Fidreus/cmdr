@@ -711,6 +711,7 @@
         // can strand a dragged panel's title bar, and both report after layout, so this
         // also runs after `anchorToCurrentCenter` has re-pinned a `growDownward` panel.
         if (overlayElement && dialogElement) {
+            // eslint-disable-next-line no-restricted-syntax -- moves the panel, never resizes it
             reachObserver = new ResizeObserver(keepTitleBarReachable)
             reachObserver.observe(overlayElement)
             reachObserver.observe(dialogElement)
@@ -720,6 +721,7 @@
         anchorToCurrentCenter()
         // Height changes come from the body (a mode switch, an expanding section),
         // not from anything this component drives, so observe rather than react.
+        // eslint-disable-next-line no-restricted-syntax -- moves the panel, never resizes it
         heightObserver = new ResizeObserver(clampAnchorIntoView)
         heightObserver.observe(dialogElement)
         window.addEventListener('resize', anchorToCurrentCenter)

@@ -124,6 +124,7 @@ export function useShortenMiddle(node: HTMLElement, params: ShortenMiddleParams)
   // `auto`, when a sibling also shrinks): this callback rewrites the text, and a width that
   // follows it resizes the node again in the same round, which WebKit reports as a
   // "ResizeObserver loop" error event (cmdr-reports#86, `QueueRowSummary`'s `.path.dest`).
+  // eslint-disable-next-line no-restricted-syntax -- safe in-round under the width rule above
   const observer = new ResizeObserver(() => {
     truncate()
   })

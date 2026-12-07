@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte'
+    import { observeResizeDeferred } from '#lib/utils/resize-observer-deferred.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import {
         bytesPerRawRow,
@@ -93,13 +94,13 @@
     })
 
     onMount(() => {
-        const resize = new ResizeObserver(() => { viewportHeight = container.clientHeight })
-        resize.observe(container)
+        // Deferred: the height re-windows the rows (`lib/utils/resize-observer-deferred.ts`).
+        const disconnectResize = observeResizeDeferred(container, () => { viewportHeight = container.clientHeight })
         viewportHeight = container.clientHeight
         topRow = clampRawTopRow(Math.floor(initialOffset / bytesPerRow), viewportRows, totalRows)
         syncScrollbar()
         focusQuietly(container)
-        return () => { resize.disconnect(); }
+        return disconnectResize
     })
 
     /**

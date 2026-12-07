@@ -163,6 +163,7 @@ export function observeFooterRow(panel: HTMLElement, actions: HTMLElement, onWid
     onWidth(footerRowWidth(panel, actions))
   }
   measure()
+  // eslint-disable-next-line no-restricted-syntax -- the row's width is its buttons', which the panel's min-width doesn't move
   const observer = new ResizeObserver(measure)
   observer.observe(actions)
   return () => {
