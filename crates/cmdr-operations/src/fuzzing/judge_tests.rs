@@ -547,3 +547,37 @@ fn a_move_into_a_zip_whose_session_goes_mid_swap_keeps_its_dest_only_entries_at_
         failed.error
     );
 }
+
+/// The sweep's clause-8 finding (#881), shrunk: a Local file `/a` copied onto
+/// SMB's folder `/a` under Overwrite, with a full disk answering the tree
+/// sweep's `entry_kind` of the folder's aside (call 17). The sweep read that as
+/// "already gone", so the discard retired the aside's record and the user's old
+/// folder stayed under its scratch name with nothing that knew it. The sweep
+/// now fails on it, the aside keeps its record for the share's next sweep, and
+/// clause 8 counts the probe as the removal the volume turned down.
+#[test]
+fn a_cross_type_overwrite_whose_aside_cant_be_classified_keeps_it_for_the_next_sweep() {
+    let program = Program::decode(&[
+        0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0xaa, 0x00, 0x00, 0x00, 0x01, 0x21, 0x11,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(!transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.sources, ["/a"], "{transfer:?}");
+    assert!(
+        matches!(
+            &ran.steps[0].interrupt,
+            super::super::run::InterruptFate::Fired(fired)
+                if fired.method == "entry_kind"
+                    && fired.side == Side::B
+                    && fired.paths.iter().all(|path| path.as_str().starts_with("/a.cmdr-temp-"))
+        ),
+        "the fault hit the tree sweep's probe of the aside: {:?}",
+        ran.steps[0].interrupt
+    );
+    assert!(
+        matches!(&ran.steps[0].terminal, Some(super::Terminal::Complete(_))),
+        "the file landed: {:?}",
+        ran.steps[0].terminal
+    );
+}

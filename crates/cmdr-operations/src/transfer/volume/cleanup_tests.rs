@@ -456,6 +456,38 @@ async fn remove_tree_missing_path_is_ok() {
     assert!(r.is_ok(), "expected Ok, got {r:?}");
 }
 
+/// The volume can't say what sits at the root (an I/O error, a full disk): the
+/// tree is still there, so the sweep fails with that answer, ❌ never reads it
+/// as already gone. Read as gone, a cross-type Overwrite's discard retired the
+/// aside's record while the user's old folder stayed under its scratch name
+/// (the generated-sequences sweep's finding, getcmdr/cmdr#881).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remove_tree_fails_when_the_volume_cant_say_what_the_root_is() {
+    use super::super::faulty_volume::{FaultyOp, FaultyVolume};
+
+    let inner = Arc::new(InMemoryVolume::new("V"));
+    inner.create_directory(app_path!("/tree")).await.unwrap();
+    inner.create_file(app_path!("/tree/kept.txt"), b"kept").await.unwrap();
+    let faulty = FaultyVolume::wrapping(Arc::clone(&inner))
+        .failing_call(
+            FaultyOp::GetMetadata,
+            1,
+            VolumeError::StorageFull {
+                message: "the volume is full".into(),
+            },
+        )
+        .arc();
+    let volume: Arc<dyn Volume> = Arc::clone(&faulty) as Arc<dyn Volume>;
+
+    let failure = remove_tree(&volume, app_path!("/tree"), TreeRemoval::UserChoseOverwriteAcrossTypes)
+        .await
+        .expect_err("a root nobody could classify wasn't removed");
+
+    assert!(faulty.fault_fired(FaultyOp::GetMetadata));
+    assert!(matches!(failure.error, VolumeError::StorageFull { .. }), "{failure:?}");
+    assert!(inner.exists(app_path!("/tree/kept.txt")).await);
+}
+
 /// A staged partial the destination refuses to remove **comes back from the
 /// sweep**, typed as refused, so the summary the user reads can account for it.
 ///

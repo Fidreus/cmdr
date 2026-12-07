@@ -345,6 +345,46 @@ async fn a_refused_rename_aside_fails_at_once_and_retires_its_record() {
     assert!(share.ledger.live_paths().is_empty(), "nothing claimed that isn't there");
 }
 
+/// A file replaced a folder, and the folder's aside can't come down because the
+/// share can't say what the aside is (a full disk answering the probe): the
+/// aside keeps its record for the share's next sweep, which gives the folder a
+/// real name. ❌ Never retired as if the tree went: that left the user's old
+/// folder under a scratch name nothing knew (getcmdr/cmdr#881).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_aside_the_share_cant_classify_keeps_its_record() {
+    let share = share("displaced-unclassifiable", Meanwhile::ComesBack).await;
+    share.inner.create_directory(app_path!("/photos/album")).await.unwrap();
+    share
+        .inner
+        .create_file(app_path!("/photos/album/notes.txt"), b"the user's notes")
+        .await
+        .unwrap();
+    let displaced = displace_destination(&share.state, &share.volume(), app_path!("/photos/album"), true)
+        .await
+        .expect("the rename aside works")
+        .expect("a folder was there");
+    let aside = displaced.aside_path().to_path_buf();
+    let aside_app = displaced.aside_app().to_owned();
+    let probing = FaultyVolume::wrapping(Arc::clone(&share.nas))
+        .failing_call(
+            FaultyOp::GetMetadata,
+            1,
+            VolumeError::StorageFull {
+                message: "the volume is full".into(),
+            },
+        )
+        .arc();
+
+    displaced.discard(&(Arc::clone(&probing) as Arc<dyn Volume>)).await;
+
+    assert!(probing.fault_fired(FaultyOp::GetMetadata));
+    assert!(share.inner.exists(&aside_app).await, "the folder is still at its aside");
+    assert!(
+        share.records(&aside),
+        "❗ and its record waits for the share's next sweep"
+    );
+}
+
 /// An aside is minted BESIDE its original by the app path's own split, on every host: a
 /// POSIX server's `a\b`, `foo\..`, and `..\bar` each stay one name, so the aside is their
 /// sibling in the same folder (on Windows `Path` minted `a\b`'s inside a folder `a`, under

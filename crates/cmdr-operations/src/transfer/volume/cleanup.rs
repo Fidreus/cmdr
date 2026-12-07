@@ -658,8 +658,12 @@ impl TreeSweep<'_> {
     async fn open(&self, path: AppPathBuf) -> Opened {
         let kind = match self.volume.entry_kind(&path).await {
             Ok(kind) => kind,
-            // Path may not exist (already deleted or never fully created). Nothing to do.
-            Err(_) => return Opened::Ended(Ok(false)),
+            // Already gone (deleted, or never fully created): nothing to do.
+            Err(VolumeError::NotFound(_)) => return Opened::Ended(Ok(false)),
+            // ❌ Any other answer is unknown, never gone: read as gone, a
+            // cross-type Overwrite's discard retired the aside's record while
+            // the user's old folder stayed under its scratch name (#881).
+            Err(e) => return Opened::Ended(Err(self.refused(&path, e))),
         };
         if kind != EntryKind::Directory {
             let deleted = self.volume.delete(&path).await;

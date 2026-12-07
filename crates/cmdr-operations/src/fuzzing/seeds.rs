@@ -4,9 +4,9 @@
 //! kind, one per phase of a remote zip edit with a fault or a pause in it,
 //! the inputs two of the target's mutant records need, and the fixed
 //! findings (#1695, #1696, the oracle's archive held in an archive, the S3
-//! move out that left its original at an aside, and the move in whose
-//! dest-only entries rode that aside), as
-//! `judge_tests.rs` pins them.
+//! move out that left its original at an aside, the move in whose dest-only
+//! entries rode that aside, and the cross-type Overwrite whose folder aside
+//! the share couldn't classify), as `judge_tests.rs` pins them.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
@@ -539,6 +539,15 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::SwapThroughAside, Route::Reconnect],
+    },
+    Seed {
+        name: "a cross-type overwrite whose aside the share cant classify keeps it for the next sweep",
+        program: || {
+            Program::decode(&[
+                0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0xaa, 0x00, 0x00, 0x00, 0x01, 0x21, 0x11,
+            ])
+        },
+        routes: &[Route::StagedWrite, Route::SwapThroughAside],
     },
 ];
 
