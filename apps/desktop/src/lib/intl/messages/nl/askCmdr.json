@@ -1700,23 +1700,23 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
-  "askCmdr.tool.compareFolders.doing": "Comparing two folder trees",
+  "askCmdr.tool.compareFolders.doing": "Vergelijkt twee mappen met hun submappen",
   "@askCmdr.tool.compareFolders.doing": {
     "sourceHash": "f8f196a"
   },
-  "askCmdr.tool.compareFolders.done": "Compared two folder trees",
+  "askCmdr.tool.compareFolders.done": "Twee mappen met hun submappen vergeleken",
   "@askCmdr.tool.compareFolders.done": {
     "sourceHash": "45d5aee"
   },
-  "askCmdr.tool.proposeSync.doing": "Opening the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.doing": "Opent het venster ‘Synchroniseer mappen’",
   "@askCmdr.tool.proposeSync.doing": {
     "sourceHash": "24dcf7a"
   },
-  "askCmdr.tool.proposeSync.done": "Opened the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.done": "Venster ‘Synchroniseer mappen’ geopend",
   "@askCmdr.tool.proposeSync.done": {
     "sourceHash": "2c58841"
   },
-  "askCmdr.tool.proposeSync.tried": "Tried to open the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.tried": "Probeerde het venster ‘Synchroniseer mappen’ te openen",
   "@askCmdr.tool.proposeSync.tried": {
     "sourceHash": "7615a0d"
   },

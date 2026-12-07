@@ -565,7 +565,7 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
-  "fileOperations.transferProgress.scanTitleSync": "Verifying before synchronizing…",
+  "fileOperations.transferProgress.scanTitleSync": "Controleren voor het synchroniseren…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
@@ -597,7 +597,7 @@
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
   },
-  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Rollback isn’t available while synchronizing, because a delete or an overwrite can’t be put back mid-run. Cancel stops before the next item and keeps what’s done. You can undo the parts that can be undone from the operation history.",
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Terugdraaien kan niet tijdens het synchroniseren, omdat een verwijdering of overschrijving niet halverwege terug te zetten is. Met Annuleer stopt Cmdr voor het volgende onderdeel, en wat al klaar is, blijft. Wat ongedaan te maken is, maak je daarna ongedaan vanuit de bewerkingsgeschiedenis.",
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
@@ -637,13 +637,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopiëren geannuleerd} move {Verplaatsen geannuleerd} compress {Comprimeren geannuleerd} delete {Verwijderen geannuleerd} trash {Verplaatsen naar prullenbak geannuleerd} other {Geannuleerd}}} other {{type, select, copy {Kopiëren geannuleerd} move {Verplaatsen geannuleerd} compress {Comprimeren geannuleerd} delete {Verwijderen geannuleerd} trash {Verplaatsen naar prullenmand geannuleerd} other {Geannuleerd}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopiëren geannuleerd} move {Verplaatsen geannuleerd} compress {Comprimeren geannuleerd} delete {Verwijderen geannuleerd} sync {Synchroniseren geannuleerd} trash {Verplaatsen naar prullenbak geannuleerd} other {Geannuleerd}}} other {{type, select, copy {Kopiëren geannuleerd} move {Verplaatsen geannuleerd} compress {Comprimeren geannuleerd} delete {Verwijderen geannuleerd} sync {Synchroniseren geannuleerd} trash {Verplaatsen naar prullenmand geannuleerd} other {Geannuleerd}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "b041c89"
+    "sourceHash": "cc23f62"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Je hebt het kopiëren geannuleerd. De bestanden die tot nu toe zijn gekopieerd, blijven waar ze zijn.} move {Je hebt het verplaatsen geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven waar ze terechtgekomen zijn.} compress {Je hebt het comprimeren geannuleerd.} delete {Je hebt het verwijderen geannuleerd. De bestanden die tot nu toe zijn verwijderd, zijn weg en de rest staat er nog.} trash {Je hebt het verplaatsen naar de prullenbak geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven in de prullenbak en de rest staat er nog.} other {Je hebt deze bewerking geannuleerd.}}} other {{type, select, copy {Je hebt het kopiëren geannuleerd. De bestanden die tot nu toe zijn gekopieerd, blijven waar ze zijn.} move {Je hebt het verplaatsen geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven waar ze terechtgekomen zijn.} compress {Je hebt het comprimeren geannuleerd.} delete {Je hebt het verwijderen geannuleerd. De bestanden die tot nu toe zijn verwijderd, zijn weg en de rest staat er nog.} trash {Je hebt het verplaatsen naar de prullenmand geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven in de prullenmand en de rest staat er nog.} other {Je hebt deze bewerking geannuleerd.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Je hebt het kopiëren geannuleerd. De bestanden die tot nu toe zijn gekopieerd, blijven waar ze zijn.} move {Je hebt het verplaatsen geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven waar ze terechtgekomen zijn.} compress {Je hebt het comprimeren geannuleerd.} delete {Je hebt het verwijderen geannuleerd. De bestanden die tot nu toe zijn verwijderd, zijn weg en de rest staat er nog.} sync {Je hebt het synchroniseren geannuleerd. De wijzigingen die tot nu toe zijn gemaakt, blijven zoals ze zijn.} trash {Je hebt het verplaatsen naar de prullenbak geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven in de prullenbak en de rest staat er nog.} other {Je hebt deze bewerking geannuleerd.}}} other {{type, select, copy {Je hebt het kopiëren geannuleerd. De bestanden die tot nu toe zijn gekopieerd, blijven waar ze zijn.} move {Je hebt het verplaatsen geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven waar ze terechtgekomen zijn.} compress {Je hebt het comprimeren geannuleerd.} delete {Je hebt het verwijderen geannuleerd. De bestanden die tot nu toe zijn verwijderd, zijn weg en de rest staat er nog.} sync {Je hebt het synchroniseren geannuleerd. De wijzigingen die tot nu toe zijn gemaakt, blijven zoals ze zijn.} trash {Je hebt het verplaatsen naar de prullenmand geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven in de prullenmand en de rest staat er nog.} other {Je hebt deze bewerking geannuleerd.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "c2ed004"
+    "sourceHash": "5931cf4"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Bezig met annuleren… (opschonen)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -741,9 +741,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Niets gekopieerd} one {{countText} bestand gekopieerd} other {{countText} bestanden gekopieerd}}} move {{count, plural, =0 {Niets verplaatst} one {{countText} bestand verplaatst} other {{countText} bestanden verplaatst}}} delete {{count, plural, =0 {Niets verwijderd} one {{countText} bestand verwijderd} other {{countText} bestanden verwijderd}}} trash {{count, plural, =0 {Niets naar de prullenbak verplaatst} one {{countText} bestand naar de prullenbak verplaatst} other {{countText} bestanden naar de prullenbak verplaatst}}} compress {{count, plural, =0 {Niets gecomprimeerd} one {{countText} bestand gecomprimeerd} other {{countText} bestanden gecomprimeerd}}} other {Gereed}}} other {{type, select, copy {{count, plural, =0 {Niets gekopieerd} one {{countText} bestand gekopieerd} other {{countText} bestanden gekopieerd}}} move {{count, plural, =0 {Niets verplaatst} one {{countText} bestand verplaatst} other {{countText} bestanden verplaatst}}} delete {{count, plural, =0 {Niets verwijderd} one {{countText} bestand verwijderd} other {{countText} bestanden verwijderd}}} trash {{count, plural, =0 {Niets naar de prullenmand verplaatst} one {{countText} bestand naar de prullenmand verplaatst} other {{countText} bestanden naar de prullenmand verplaatst}}} compress {{count, plural, =0 {Niets gecomprimeerd} one {{countText} bestand gecomprimeerd} other {{countText} bestanden gecomprimeerd}}} other {Gereed}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Niets gekopieerd} one {{countText} bestand gekopieerd} other {{countText} bestanden gekopieerd}}} move {{count, plural, =0 {Niets verplaatst} one {{countText} bestand verplaatst} other {{countText} bestanden verplaatst}}} delete {{count, plural, =0 {Niets verwijderd} one {{countText} bestand verwijderd} other {{countText} bestanden verwijderd}}} trash {{count, plural, =0 {Niets naar de prullenbak verplaatst} one {{countText} bestand naar de prullenbak verplaatst} other {{countText} bestanden naar de prullenbak verplaatst}}} compress {{count, plural, =0 {Niets gecomprimeerd} one {{countText} bestand gecomprimeerd} other {{countText} bestanden gecomprimeerd}}} sync {{count, plural, =0 {Niets gesynchroniseerd} one {{countText} bestand gesynchroniseerd} other {{countText} bestanden gesynchroniseerd}}} other {Gereed}}} other {{type, select, copy {{count, plural, =0 {Niets gekopieerd} one {{countText} bestand gekopieerd} other {{countText} bestanden gekopieerd}}} move {{count, plural, =0 {Niets verplaatst} one {{countText} bestand verplaatst} other {{countText} bestanden verplaatst}}} delete {{count, plural, =0 {Niets verwijderd} one {{countText} bestand verwijderd} other {{countText} bestanden verwijderd}}} trash {{count, plural, =0 {Niets naar de prullenmand verplaatst} one {{countText} bestand naar de prullenmand verplaatst} other {{countText} bestanden naar de prullenmand verplaatst}}} compress {{count, plural, =0 {Niets gecomprimeerd} one {{countText} bestand gecomprimeerd} other {{countText} bestanden gecomprimeerd}}} sync {{count, plural, =0 {Niets gesynchroniseerd} one {{countText} bestand gesynchroniseerd} other {{countText} bestanden gesynchroniseerd}}} other {Gereed}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "74225e6"
+    "sourceHash": "747bef2"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> in {duration}, gemiddeld <rate></rate>/s",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -781,9 +781,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} compress {Bezig met comprimeren} delete {Bezig met verwijderen} other {Naar prullenbak verplaatsen}}…} other {{gerund, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} compress {Bezig met comprimeren} delete {Bezig met verwijderen} other {Naar prullenmand verplaatsen}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} compress {Bezig met comprimeren} delete {Bezig met verwijderen} sync {Bezig met synchroniseren} other {Naar prullenbak verplaatsen}}…} other {{gerund, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} compress {Bezig met comprimeren} delete {Bezig met verwijderen} sync {Bezig met synchroniseren} other {Naar prullenmand verplaatsen}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "f40304c"
+    "sourceHash": "d89b4a9"
   },
   "fileOperations.transferProgress.stageScanning": "Doorzoeken",
   "@fileOperations.transferProgress.stageScanning": {
