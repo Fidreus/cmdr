@@ -283,6 +283,40 @@ fn known_under(names: &[String]) -> Option<SmbCredentials> {
         .find_map(|name| crate::network::keychain::session_credentials(name))
 }
 
+/// Where a share-list listing dials `host`: its hostname (else its `.local` name) and IP.
+/// ❗ A saved server with no IP whose hostname is a bare single-label name (its Bonjour
+/// name, `NUC8`) dials the address discovery has for that name
+/// (`smb_server_address::single_label_dial_address`): `getaddrinfo` can't resolve it,
+/// and the Bonjour name needn't be the machine's hostname (`NUC8` at `fileserver.local`,
+/// ERR-VPGWJ). Who the server IS (its session names, its typed account) stays its own
+/// name; only the dial moves.
+async fn dial_address(host: &crate::network::NetworkHost) -> (String, Option<String>) {
+    let hostname = host
+        .hostname
+        .clone()
+        .unwrap_or_else(|| crate::network::service_name_to_hostname(&host.name));
+    share_list_dial_address(hostname, host.ip_address.clone()).await
+}
+
+/// [`dial_address`] for a dial named by its `hostname` and `ip` (the sign-in sheet's).
+pub(crate) async fn share_list_dial_address(hostname: String, ip: Option<String>) -> (String, Option<String>) {
+    let found = match ip {
+        Some(_) => None,
+        None => crate::network::smb_server_address::single_label_dial_address(&hostname).await,
+    };
+    dial_target(hostname, ip, found)
+}
+
+/// [`dial_address`]'s answer from what discovery `found`: an IP rides as the IP beside
+/// the name, a hostname replaces the name.
+fn dial_target(hostname: String, ip: Option<String>, found: Option<String>) -> (String, Option<String>) {
+    match found {
+        Some(address) if address.parse::<std::net::IpAddr>().is_ok() => (hostname, Some(address)),
+        Some(address) => (address, ip),
+        None => (hostname, ip),
+    }
+}
+
 /// A pane's listing of `host`'s share list: [`sign_in_and_list`] over the app's account
 /// store, the session memo, and `smb_client::list_shares` (its cache, and the person's
 /// `network.timeout` and `network.shareCacheDuration`), with a refused account logged for the
@@ -304,15 +338,25 @@ pub(crate) async fn list_for_pane(app: &tauri::AppHandle, host: &crate::network:
         known: || known_under(&names),
         stored_once: || stored_once(host.name.clone()),
     };
+    let (dial_host, dial_ip) = dial_address(host).await;
     sign_in_and_list(ladder, |credentials, guest| {
-        let hostname = hostname.clone();
+        let dial_host = dial_host.clone();
+        let dial_ip = dial_ip.clone();
         async move {
             let offered = credentials.as_ref().map(|c| (c.username.as_str(), c.password.as_str()));
-            let result =
-                crate::network::smb_client::list_shares(&host.id, &hostname, ip, host.port, offered, guest, None, None)
-                    .await;
+            let result = crate::network::smb_client::list_shares(
+                &host.id,
+                &dial_host,
+                dial_ip.as_deref(),
+                host.port,
+                offered,
+                guest,
+                None,
+                None,
+            )
+            .await;
             // The password is this session's copy of a saved entry or a sheet's answer.
-            log_sign_in_refusal(&hostname, host.port, offered, CredentialSource::Saved, &result);
+            log_sign_in_refusal(&dial_host, host.port, offered, CredentialSource::Saved, &result);
             result
         }
     })
@@ -352,14 +396,16 @@ pub(crate) async fn list_with_system_saved_password(
         ip,
         host.port,
     );
+    let (dial_host, dial_ip) = dial_address(host).await;
     let dial = |credentials: SmbCredentials| {
-        let hostname = hostname.clone();
+        let dial_host = dial_host.clone();
+        let dial_ip = dial_ip.clone();
         async move {
             let offered = Some((credentials.username.as_str(), credentials.password.as_str()));
             let result = crate::network::smb_client::list_shares(
                 &host.id,
-                &hostname,
-                ip,
+                &dial_host,
+                dial_ip.as_deref(),
                 host.port,
                 offered,
                 GuestAttempt::Skip,
@@ -367,7 +413,7 @@ pub(crate) async fn list_with_system_saved_password(
                 None,
             )
             .await;
-            log_sign_in_refusal(&hostname, host.port, offered, CredentialSource::Saved, &result);
+            log_sign_in_refusal(&dial_host, host.port, offered, CredentialSource::Saved, &result);
             match &result {
                 Ok(_) => {
                     for name in &names {

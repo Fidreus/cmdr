@@ -499,3 +499,21 @@ async fn a_sheet_answer_the_server_never_judged_is_the_session_credential() {
     );
     assert!(crate::network::keychain::session_credentials(&refused[0]).is_none());
 }
+
+/// ❗ What discovery found for a saved Bonjour name moves the dial, ❌ never who the
+/// server is: an IP rides beside the saved name (which still keys the account and the
+/// session credential), a `.local` hostname replaces the name (ERR-VPGWJ).
+#[test]
+fn a_found_address_moves_only_the_dial() {
+    use super::dial_target;
+    let saved = || "NUC8".to_string();
+    assert_eq!(
+        dial_target(saved(), None, Some("192.168.50.30".to_string())),
+        (saved(), Some("192.168.50.30".to_string()))
+    );
+    assert_eq!(
+        dial_target(saved(), None, Some("fileserver.local.".to_string())),
+        ("fileserver.local.".to_string(), None)
+    );
+    assert_eq!(dial_target(saved(), None, None), (saved(), None));
+}

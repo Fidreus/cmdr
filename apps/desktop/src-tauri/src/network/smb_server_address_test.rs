@@ -217,7 +217,7 @@ fn discovered_nas(name: &str, hostname: Option<&str>, ip: Option<&str>) -> Netwo
         hostname: hostname.map(Into::into),
         ip_address: ip.map(Into::into),
         port: 445,
-        source: crate::network::HostSource::Discovered,
+        source: HostSource::Discovered,
     }
 }
 
@@ -261,6 +261,185 @@ fn a_single_label_name_matches_a_discovered_hostname_too() {
         Some("192.168.50.21".to_string())
     );
     assert_eq!(single_label_address_in("othernas", &hosts), None);
+}
+
+// ── A saved server named by its Bonjour name (ERR-VPGWJ) ──────────────────────
+
+/// The saved server as the discovery cache pins it: always fresh, its address as both
+/// its name and its hostname, with no IP.
+fn saved_nas(address: &str) -> NetworkHost {
+    NetworkHost {
+        id: format!("manual-{}", address.to_lowercase()),
+        name: address.into(),
+        hostname: Some(address.into()),
+        ip_address: None,
+        port: 445,
+        source: HostSource::Manual,
+    }
+}
+
+/// ❗ **A saved server is no evidence of where its own name leads.** The manual store's
+/// hosts sit in the discovery cache as always-fresh, so a server saved as `NUC8` matched
+/// itself and "resolved" to `NUC8`, which `getaddrinfo` can't resolve, while Bonjour had
+/// `NUC8` at `fileserver.local` (a container whose hostname isn't its service name).
+#[test]
+fn a_single_label_name_never_resolves_to_a_saved_server_of_that_name() {
+    let hosts = [
+        saved_nas("NUC8"),
+        discovered_nas("NUC8", Some("fileserver.local."), Some("192.168.50.30")),
+    ];
+    assert_eq!(
+        single_label_address_in("NUC8", &hosts),
+        Some("192.168.50.30".to_string())
+    );
+    assert_eq!(single_label_address_in("NUC8", &[saved_nas("NUC8")]), None);
+}
+
+/// The same for a mount Finder made by the service name: it dials what Bonjour
+/// resolved, ❌ never the saved server's own unresolvable name.
+#[test]
+fn a_service_name_never_resolves_to_a_saved_server_of_that_name() {
+    let hosts = [
+        saved_nas("NUC8"),
+        discovered_nas("NUC8", Some("fileserver.local."), Some("192.168.50.30")),
+    ];
+    assert_eq!(
+        service_address_in("NUC8._smb._tcp.local.", &hosts),
+        Some("192.168.50.30".to_string())
+    );
+    assert_eq!(service_address_in("NUC8._smb._tcp.local.", &[saved_nas("NUC8")]), None);
+}
+
+/// What `single_label_dial_address_with` saw: how many times it asked discovery, and
+/// whether it held the browse.
+#[derive(Default)]
+struct DialProbe {
+    asked: std::sync::atomic::AtomicUsize,
+    held: std::sync::atomic::AtomicBool,
+}
+
+impl DialProbe {
+    /// Discovery that finds `found` from its `from`th question on (1-based), else nothing.
+    fn discovery(&self, from: usize, found: &'static str) -> impl Fn() -> Option<String> + '_ {
+        move || {
+            let asked = self.asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            (asked >= from).then(|| found.to_string())
+        }
+    }
+
+    fn hold(&self, browse: bool) -> impl FnOnce() -> Option<()> + '_ {
+        move || {
+            self.held.store(true, std::sync::atomic::Ordering::SeqCst);
+            browse.then_some(())
+        }
+    }
+
+    fn held(&self) -> bool {
+        self.held.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+const DIAL_WAIT: Duration = Duration::from_millis(400);
+
+/// A name a running browse already resolved dials its address at once: no lookup, no wait.
+#[tokio::test]
+async fn a_saved_single_label_name_dials_what_a_running_browse_found() {
+    let probe = DialProbe::default();
+    let address = single_label_dial_address_with(
+        "NUC8",
+        probe.discovery(1, "192.168.50.30"),
+        lookup_by(&[]),
+        probe.hold(true),
+        DIAL_WAIT,
+    )
+    .await;
+    assert_eq!(address, Some("192.168.50.30".to_string()));
+    assert!(!probe.held(), "a fresh answer needs no browse");
+}
+
+/// ❗ With no browse running, the share list starts one and waits for it rather than
+/// dialing a name nothing resolves (the reporter's every reopen after the browse ended).
+#[tokio::test]
+async fn a_saved_single_label_name_nothing_resolves_waits_for_the_browse() {
+    let probe = DialProbe::default();
+    let address = single_label_dial_address_with(
+        "NUC8",
+        probe.discovery(3, "192.168.50.30"),
+        lookup_by(&[]),
+        probe.hold(true),
+        DIAL_WAIT,
+    )
+    .await;
+    assert_eq!(address, Some("192.168.50.30".to_string()));
+    assert!(probe.held());
+}
+
+/// A name the resolver knows (a DNS search domain, `/etc/hosts`) dials as it is, with
+/// no wait on a browse.
+#[tokio::test]
+async fn a_single_label_name_the_resolver_knows_dials_as_it_is() {
+    let probe = DialProbe::default();
+    let start = std::time::Instant::now();
+    let address = single_label_dial_address_with(
+        "fileserver",
+        probe.discovery(usize::MAX, "unused"),
+        lookup_by(&[("fileserver", NameLookup::Resolves)]),
+        probe.hold(true),
+        DIAL_WAIT,
+    )
+    .await;
+    assert_eq!(address, None);
+    assert!(!probe.held());
+    assert!(start.elapsed() < DIAL_WAIT);
+}
+
+/// A name nothing finds waits out the bound once, then dials as it is (and fails as it
+/// would have); with the network off there's no browse to wait for.
+#[tokio::test]
+async fn a_single_label_name_nothing_finds_gives_up_after_the_wait() {
+    let probe = DialProbe::default();
+    let start = std::time::Instant::now();
+    let found = single_label_dial_address_with(
+        "NUC8",
+        probe.discovery(usize::MAX, "unused"),
+        lookup_by(&[]),
+        probe.hold(true),
+        DIAL_WAIT,
+    )
+    .await;
+    assert_eq!(found, None);
+    assert!(start.elapsed() >= DIAL_WAIT);
+
+    let off = DialProbe::default();
+    let start = std::time::Instant::now();
+    let found = single_label_dial_address_with(
+        "NUC8",
+        off.discovery(usize::MAX, "unused"),
+        lookup_by(&[]),
+        off.hold(false),
+        DIAL_WAIT,
+    )
+    .await;
+    assert_eq!(found, None);
+    assert!(start.elapsed() < DIAL_WAIT, "no browse, no wait");
+}
+
+/// Only a bare single-label name is looked up this way: an IP, a DNS or `.local` name,
+/// and a service name dial as they are.
+#[tokio::test]
+async fn only_a_single_label_name_takes_the_discovery_route() {
+    for server in ["192.168.50.30", "fileserver.local", "nas.example.com"] {
+        let probe = DialProbe::default();
+        let found = single_label_dial_address_with(
+            server,
+            probe.discovery(1, "192.168.50.99"),
+            lookup_by(&[]),
+            probe.hold(true),
+            DIAL_WAIT,
+        )
+        .await;
+        assert_eq!(found, None, "{server}");
+    }
 }
 
 /// A lookup answer per name, for `dialable_name_with`.

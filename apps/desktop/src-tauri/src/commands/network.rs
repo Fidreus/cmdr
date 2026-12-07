@@ -230,10 +230,14 @@ pub async fn list_shares_with_credentials(
     };
     let credentials = credentials.as_ref().map(|(u, p)| (u.as_str(), p.as_str()));
 
+    // A saved server named by its Bonjour name dials what discovery found for it; the
+    // names below (the account, the session credential) stay the ones the sheet sent.
+    let (dial_host, dial_ip) =
+        crate::network::share_list_sign_in::share_list_dial_address(hostname.clone(), ip_address.clone()).await;
     let result = smb_client::list_shares(
         &host_id,
-        &hostname,
-        ip_address.as_deref(),
+        &dial_host,
+        dial_ip.as_deref(),
         port,
         credentials,
         smb_account_ladder::guest_attempt_for(&app_handle, &hostname, ip_address.as_deref(), port),
