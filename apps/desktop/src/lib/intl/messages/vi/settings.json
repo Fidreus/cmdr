@@ -2001,35 +2001,35 @@
   "@settings.fileOperations.progressUpdateInterval.keywords": {
     "sourceHash": "49c3811"
   },
-  "settings.sync.noTrashTarget.label": "{platform, select, windows {When a synced folder has no Recycle Bin} other {When a synced folder has no trash}}",
+  "settings.sync.noTrashTarget.label": "{platform, select, windows {Khi thư mục được đồng bộ hóa không có Thùng rác} other {Khi thư mục được đồng bộ hóa không có thùng rác}}",
   "@settings.sync.noTrashTarget.label": {
     "sourceHash": "2abeea3"
   },
-  "settings.sync.noTrashTarget.description": "{platform, select, windows {When Synchronize folders removes files on a drive, share, or phone that has no Recycle Bin, delete them for good, or keep them in a dated folder on that side so you can still get them back.} other {When Synchronize folders removes files on a drive, share, or phone that has no trash, delete them for good, or keep them in a dated folder on that side so you can still get them back.}}",
+  "settings.sync.noTrashTarget.description": "{platform, select, windows {Khi “Đồng bộ hóa thư mục” gỡ bỏ tệp trên một ổ đĩa, mục chia sẻ hoặc điện thoại không có Thùng rác: xóa vĩnh viễn, hoặc giữ chúng trong một thư mục ghi ngày giờ ở bên đó để bạn vẫn lấy lại được.} other {Khi “Đồng bộ hóa thư mục” gỡ bỏ tệp trên một ổ đĩa, mục chia sẻ hoặc điện thoại không có thùng rác: xóa vĩnh viễn, hoặc giữ chúng trong một thư mục ghi ngày giờ ở bên đó để bạn vẫn lấy lại được.}}",
   "@settings.sync.noTrashTarget.description": {
     "sourceHash": "08669bd"
   },
-  "settings.sync.noTrashTarget.opt.deletePermanently": "Delete them for good",
+  "settings.sync.noTrashTarget.opt.deletePermanently": "Xóa vĩnh viễn",
   "@settings.sync.noTrashTarget.opt.deletePermanently": {
     "sourceHash": "5d4f6a6"
   },
-  "settings.sync.noTrashTarget.opt.keepInDatedFolder": "Keep them in a dated folder",
+  "settings.sync.noTrashTarget.opt.keepInDatedFolder": "Giữ trong một thư mục ghi ngày giờ",
   "@settings.sync.noTrashTarget.opt.keepInDatedFolder": {
     "sourceHash": "e1649c4"
   },
-  "settings.sync.noTrashTarget.keywords": "sync, synchronize, mirror, delete, remove, bin, recycle, permanent, backup, keep",
+  "settings.sync.noTrashTarget.keywords": "đồng bộ, phản chiếu, gỡ, loại bỏ, thùng rác, vĩnh viễn, sao lưu, giữ lại, khôi phục, lấy lại",
   "@settings.sync.noTrashTarget.keywords": {
     "sourceHash": "4108d15"
   },
-  "settings.sync.maxRemovalPercent.label": "Most a sync may delete (%)",
+  "settings.sync.maxRemovalPercent.label": "Tối đa một lần đồng bộ hóa được xóa (%)",
   "@settings.sync.maxRemovalPercent.label": {
     "sourceHash": "e4af404"
   },
-  "settings.sync.maxRemovalPercent.description": "Synchronize folders won't run when it would delete more than this share of the items on one side. It catches a mirror from an empty or wrong folder before it empties the other one. 100 turns the check off.",
+  "settings.sync.maxRemovalPercent.description": "“Đồng bộ hóa thư mục” sẽ không chạy nếu phải xóa nhiều hơn tỷ lệ này trong số các mục ở một bên. Nhờ vậy, việc phản chiếu từ một thư mục trống hoặc chọn nhầm sẽ bị chặn trước khi làm trống thư mục kia. Giá trị 100 sẽ tắt kiểm tra này.",
   "@settings.sync.maxRemovalPercent.description": {
     "sourceHash": "cc20cb3"
   },
-  "settings.sync.maxRemovalPercent.keywords": "sync, synchronize, mirror, delete, remove, limit, safety, guard, percent, protect",
+  "settings.sync.maxRemovalPercent.keywords": "đồng bộ, phản chiếu, xóa, gỡ, giới hạn, an toàn, bảo vệ, phần trăm, tỷ lệ, chặn",
   "@settings.sync.maxRemovalPercent.keywords": {
     "sourceHash": "6ecde65"
   },

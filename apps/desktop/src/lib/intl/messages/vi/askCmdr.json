@@ -1695,23 +1695,23 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
-  "askCmdr.tool.compareFolders.doing": "Comparing two folder trees",
+  "askCmdr.tool.compareFolders.doing": "Đang so sánh hai cây thư mục",
   "@askCmdr.tool.compareFolders.doing": {
     "sourceHash": "f8f196a"
   },
-  "askCmdr.tool.compareFolders.done": "Compared two folder trees",
+  "askCmdr.tool.compareFolders.done": "Đã so sánh hai cây thư mục",
   "@askCmdr.tool.compareFolders.done": {
     "sourceHash": "45d5aee"
   },
-  "askCmdr.tool.proposeSync.doing": "Opening the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.doing": "Đang mở hộp thoại Đồng bộ hóa thư mục",
   "@askCmdr.tool.proposeSync.doing": {
     "sourceHash": "24dcf7a"
   },
-  "askCmdr.tool.proposeSync.done": "Opened the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.done": "Đã mở hộp thoại Đồng bộ hóa thư mục",
   "@askCmdr.tool.proposeSync.done": {
     "sourceHash": "2c58841"
   },
-  "askCmdr.tool.proposeSync.tried": "Tried to open the Synchronize folders dialog",
+  "askCmdr.tool.proposeSync.tried": "Đã thử mở hộp thoại Đồng bộ hóa thư mục",
   "@askCmdr.tool.proposeSync.tried": {
     "sourceHash": "7615a0d"
   },

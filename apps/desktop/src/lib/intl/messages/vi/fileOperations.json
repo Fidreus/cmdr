@@ -564,7 +564,7 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
-  "fileOperations.transferProgress.scanTitleSync": "Verifying before synchronizing…",
+  "fileOperations.transferProgress.scanTitleSync": "Đang xác minh trước khi đồng bộ hóa…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
@@ -596,7 +596,7 @@
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
   },
-  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Rollback isn’t available while synchronizing, because a delete or an overwrite can’t be put back mid-run. Cancel stops before the next item and keeps what’s done. You can undo the parts that can be undone from the operation history.",
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Không thể hoàn tác khi đang đồng bộ hóa, vì một lần xóa hay ghi đè không thể đưa trở lại giữa chừng. Hủy sẽ dừng trước mục tiếp theo và giữ lại những gì đã xong. Bạn có thể hoàn tác những phần hoàn tác được từ lịch sử thao tác.",
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
@@ -636,13 +636,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Đã hủy sao chép} move {Đã hủy di chuyển} compress {Đã hủy nén} delete {Đã hủy xóa} trash {Đã hủy chuyển vào Thùng rác} other {Đã hủy}}} other {{type, select, copy {Đã hủy sao chép} move {Đã hủy di chuyển} compress {Đã hủy nén} delete {Đã hủy xóa} trash {Đã hủy chuyển vào thùng rác} other {Đã hủy}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Đã hủy sao chép} move {Đã hủy di chuyển} compress {Đã hủy nén} delete {Đã hủy xóa} sync {Đã hủy đồng bộ hóa} trash {Đã hủy chuyển vào Thùng rác} other {Đã hủy}}} other {{type, select, copy {Đã hủy sao chép} move {Đã hủy di chuyển} compress {Đã hủy nén} delete {Đã hủy xóa} sync {Đã hủy đồng bộ hóa} trash {Đã hủy chuyển vào thùng rác} other {Đã hủy}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "b041c89"
+    "sourceHash": "cc23f62"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Bạn đã hủy thao tác sao chép này. Các tệp đã sao chép đến giờ vẫn nằm nguyên tại chỗ.} move {Bạn đã hủy thao tác di chuyển này. Các tệp đã di chuyển đến giờ vẫn nằm ở nơi đã chuyển tới.} compress {Bạn đã hủy thao tác nén này.} delete {Bạn đã hủy thao tác xóa này. Các tệp đã xóa đến giờ không còn nữa và các tệp còn lại vẫn còn nguyên.} trash {Bạn đã hủy thao tác chuyển vào Thùng rác này. Các tệp đã chuyển đến giờ vẫn nằm trong Thùng rác và các tệp còn lại vẫn ở chỗ cũ.} other {Bạn đã hủy thao tác này.}}} other {{type, select, copy {Bạn đã hủy thao tác sao chép này. Các tệp đã sao chép đến giờ vẫn nằm nguyên tại chỗ.} move {Bạn đã hủy thao tác di chuyển này. Các tệp đã di chuyển đến giờ vẫn nằm ở nơi đã chuyển tới.} compress {Bạn đã hủy thao tác nén này.} delete {Bạn đã hủy thao tác xóa này. Các tệp đã xóa đến giờ không còn nữa và các tệp còn lại vẫn còn nguyên.} trash {Bạn đã hủy thao tác chuyển vào thùng rác này. Các tệp đã chuyển đến giờ vẫn nằm trong thùng rác và các tệp còn lại vẫn ở chỗ cũ.} other {Bạn đã hủy thao tác này.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Bạn đã hủy thao tác sao chép này. Các tệp đã sao chép đến giờ vẫn nằm nguyên tại chỗ.} move {Bạn đã hủy thao tác di chuyển này. Các tệp đã di chuyển đến giờ vẫn nằm ở nơi đã chuyển tới.} compress {Bạn đã hủy thao tác nén này.} delete {Bạn đã hủy thao tác xóa này. Các tệp đã xóa đến giờ không còn nữa và các tệp còn lại vẫn còn nguyên.} sync {Bạn đã hủy thao tác đồng bộ hóa này. Những thay đổi đã thực hiện đến giờ vẫn giữ nguyên.} trash {Bạn đã hủy thao tác chuyển vào Thùng rác này. Các tệp đã chuyển đến giờ vẫn nằm trong Thùng rác và các tệp còn lại vẫn ở chỗ cũ.} other {Bạn đã hủy thao tác này.}}} other {{type, select, copy {Bạn đã hủy thao tác sao chép này. Các tệp đã sao chép đến giờ vẫn nằm nguyên tại chỗ.} move {Bạn đã hủy thao tác di chuyển này. Các tệp đã di chuyển đến giờ vẫn nằm ở nơi đã chuyển tới.} compress {Bạn đã hủy thao tác nén này.} delete {Bạn đã hủy thao tác xóa này. Các tệp đã xóa đến giờ không còn nữa và các tệp còn lại vẫn còn nguyên.} sync {Bạn đã hủy thao tác đồng bộ hóa này. Những thay đổi đã thực hiện đến giờ vẫn giữ nguyên.} trash {Bạn đã hủy thao tác chuyển vào thùng rác này. Các tệp đã chuyển đến giờ vẫn nằm trong thùng rác và các tệp còn lại vẫn ở chỗ cũ.} other {Bạn đã hủy thao tác này.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "c2ed004"
+    "sourceHash": "5931cf4"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Đang hủy… (đang dọn dẹp)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -740,9 +740,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Không sao chép tệp nào} other {Đã sao chép {countText} tệp}}} move {{count, plural, =0 {Không di chuyển tệp nào} other {Đã di chuyển {countText} tệp}}} delete {{count, plural, =0 {Không xóa tệp nào} other {Đã xóa {countText} tệp}}} trash {{count, plural, =0 {Không chuyển tệp nào vào Thùng rác} other {Đã chuyển {countText} tệp vào Thùng rác}}} compress {{count, plural, =0 {Không nén tệp nào} other {Đã nén {countText} tệp}}} other {Xong}}} other {{type, select, copy {{count, plural, =0 {Không sao chép tệp nào} other {Đã sao chép {countText} tệp}}} move {{count, plural, =0 {Không di chuyển tệp nào} other {Đã di chuyển {countText} tệp}}} delete {{count, plural, =0 {Không xóa tệp nào} other {Đã xóa {countText} tệp}}} trash {{count, plural, =0 {Không chuyển tệp nào vào thùng rác} other {Đã chuyển {countText} tệp vào thùng rác}}} compress {{count, plural, =0 {Không nén tệp nào} other {Đã nén {countText} tệp}}} other {Xong}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Không sao chép tệp nào} other {Đã sao chép {countText} tệp}}} move {{count, plural, =0 {Không di chuyển tệp nào} other {Đã di chuyển {countText} tệp}}} delete {{count, plural, =0 {Không xóa tệp nào} other {Đã xóa {countText} tệp}}} trash {{count, plural, =0 {Không chuyển tệp nào vào Thùng rác} other {Đã chuyển {countText} tệp vào Thùng rác}}} compress {{count, plural, =0 {Không nén tệp nào} other {Đã nén {countText} tệp}}} sync {{count, plural, =0 {Không đồng bộ hóa tệp nào} other {Đã đồng bộ hóa {countText} tệp}}} other {Xong}}} other {{type, select, copy {{count, plural, =0 {Không sao chép tệp nào} other {Đã sao chép {countText} tệp}}} move {{count, plural, =0 {Không di chuyển tệp nào} other {Đã di chuyển {countText} tệp}}} delete {{count, plural, =0 {Không xóa tệp nào} other {Đã xóa {countText} tệp}}} trash {{count, plural, =0 {Không chuyển tệp nào vào thùng rác} other {Đã chuyển {countText} tệp vào thùng rác}}} compress {{count, plural, =0 {Không nén tệp nào} other {Đã nén {countText} tệp}}} sync {{count, plural, =0 {Không đồng bộ hóa tệp nào} other {Đã đồng bộ hóa {countText} tệp}}} other {Xong}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "74225e6"
+    "sourceHash": "747bef2"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> trong {duration}, trung bình <rate></rate>/giây",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -780,9 +780,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Đang sao chép} move {Đang di chuyển} compress {Đang nén} delete {Đang xóa} other {Đang chuyển vào Thùng rác}}…} other {{gerund, select, copy {Đang sao chép} move {Đang di chuyển} compress {Đang nén} delete {Đang xóa} other {Đang chuyển vào thùng rác}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Đang sao chép} move {Đang di chuyển} compress {Đang nén} delete {Đang xóa} sync {Đang đồng bộ hóa} other {Đang chuyển vào Thùng rác}}…} other {{gerund, select, copy {Đang sao chép} move {Đang di chuyển} compress {Đang nén} delete {Đang xóa} sync {Đang đồng bộ hóa} other {Đang chuyển vào thùng rác}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "f40304c"
+    "sourceHash": "d89b4a9"
   },
   "fileOperations.transferProgress.stageScanning": "Đang quét",
   "@fileOperations.transferProgress.stageScanning": {

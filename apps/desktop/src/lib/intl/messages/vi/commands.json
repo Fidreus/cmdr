@@ -524,11 +524,11 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
-  "commands.fileSynchronizeFolders.label": "Synchronize folders…",
+  "commands.fileSynchronizeFolders.label": "Đồng bộ hóa thư mục…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"
   },
-  "commands.fileSynchronizeFolders.description": "Compares the folders in the two panes and copies or deletes files so they match, after you review every change",
+  "commands.fileSynchronizeFolders.description": "So sánh thư mục trong hai khung rồi sao chép hoặc xóa tệp cho hai bên khớp nhau, sau khi bạn xem lại từng thay đổi",
   "@commands.fileSynchronizeFolders.description": {
     "sourceHash": "a9b47e9"
   },
@@ -744,115 +744,115 @@
   "@commands.multiRenameRename.label": {
     "sourceHash": "da881fb"
   },
-  "commands.synchronizeFoldersCopyToRight.label": "Copy from left to right",
+  "commands.synchronizeFoldersCopyToRight.label": "Sao chép từ trái sang phải",
   "@commands.synchronizeFoldersCopyToRight.label": {
     "sourceHash": "c25a6e4"
   },
-  "commands.synchronizeFoldersCopyToLeft.label": "Copy from right to left",
+  "commands.synchronizeFoldersCopyToLeft.label": "Sao chép từ phải sang trái",
   "@commands.synchronizeFoldersCopyToLeft.label": {
     "sourceHash": "2d28ad3"
   },
-  "commands.synchronizeFoldersDelete.label": "Delete the file",
+  "commands.synchronizeFoldersDelete.label": "Xóa tệp",
   "@commands.synchronizeFoldersDelete.label": {
     "sourceHash": "46dabc3"
   },
-  "commands.synchronizeFoldersSkip.label": "Skip or plan again",
+  "commands.synchronizeFoldersSkip.label": "Bỏ qua hoặc dùng lại tác vụ dự kiến",
   "@commands.synchronizeFoldersSkip.label": {
     "sourceHash": "0e0567a"
   },
-  "commands.synchronizeFoldersResetAction.label": "Go back to the planned action",
+  "commands.synchronizeFoldersResetAction.label": "Quay lại tác vụ dự kiến",
   "@commands.synchronizeFoldersResetAction.label": {
     "sourceHash": "b3c8674"
   },
-  "commands.synchronizeFoldersReverse.label": "Reverse the direction",
+  "commands.synchronizeFoldersReverse.label": "Đảo chiều",
   "@commands.synchronizeFoldersReverse.label": {
     "sourceHash": "daf7b3e"
   },
-  "commands.synchronizeFoldersCycleAction.label": "Change the action",
+  "commands.synchronizeFoldersCycleAction.label": "Đổi tác vụ",
   "@commands.synchronizeFoldersCycleAction.label": {
     "sourceHash": "f479068"
   },
-  "commands.synchronizeFoldersViewLeft.label": "View the left file",
+  "commands.synchronizeFoldersViewLeft.label": "Xem tệp bên trái",
   "@commands.synchronizeFoldersViewLeft.label": {
     "sourceHash": "870196b"
   },
-  "commands.synchronizeFoldersViewRight.label": "View the right file",
+  "commands.synchronizeFoldersViewRight.label": "Xem tệp bên phải",
   "@commands.synchronizeFoldersViewRight.label": {
     "sourceHash": "453b660"
   },
-  "commands.synchronizeFoldersCompareByContent.label": "Compare by content…",
+  "commands.synchronizeFoldersCompareByContent.label": "So sánh theo nội dung…",
   "@commands.synchronizeFoldersCompareByContent.label": {
     "sourceHash": "92aac12"
   },
-  "commands.synchronizeFoldersExtendUp.label": "Select up",
+  "commands.synchronizeFoldersExtendUp.label": "Chọn lên trên",
   "@commands.synchronizeFoldersExtendUp.label": {
     "sourceHash": "8df9dcf"
   },
-  "commands.synchronizeFoldersExtendDown.label": "Select down",
+  "commands.synchronizeFoldersExtendDown.label": "Chọn xuống dưới",
   "@commands.synchronizeFoldersExtendDown.label": {
     "sourceHash": "e5cd9c4"
   },
-  "commands.synchronizeFoldersSelectAll.label": "Select all rows",
+  "commands.synchronizeFoldersSelectAll.label": "Chọn tất cả các hàng",
   "@commands.synchronizeFoldersSelectAll.label": {
     "sourceHash": "9cf6c2b"
   },
-  "commands.synchronizeFoldersShowLeftToRight.label": "Show files newer on the left",
+  "commands.synchronizeFoldersShowLeftToRight.label": "Hiển thị tệp mới hơn ở bên trái",
   "@commands.synchronizeFoldersShowLeftToRight.label": {
     "sourceHash": "de13c40"
   },
-  "commands.synchronizeFoldersShowEqual.label": "Show equal files",
+  "commands.synchronizeFoldersShowEqual.label": "Hiển thị tệp giống nhau",
   "@commands.synchronizeFoldersShowEqual.label": {
     "sourceHash": "41fb5a5"
   },
-  "commands.synchronizeFoldersShowDiffers.label": "Show files that differ",
+  "commands.synchronizeFoldersShowDiffers.label": "Hiển thị tệp khác nhau",
   "@commands.synchronizeFoldersShowDiffers.label": {
     "sourceHash": "99f0ecf"
   },
-  "commands.synchronizeFoldersShowRightToLeft.label": "Show files newer on the right",
+  "commands.synchronizeFoldersShowRightToLeft.label": "Hiển thị tệp mới hơn ở bên phải",
   "@commands.synchronizeFoldersShowRightToLeft.label": {
     "sourceHash": "7e7c78c"
   },
-  "commands.synchronizeFoldersShowDuplicates.label": "Show files on both sides",
+  "commands.synchronizeFoldersShowDuplicates.label": "Hiển thị tệp có ở cả hai bên",
   "@commands.synchronizeFoldersShowDuplicates.label": {
     "sourceHash": "673d143"
   },
-  "commands.synchronizeFoldersShowSingles.label": "Show files on one side",
+  "commands.synchronizeFoldersShowSingles.label": "Hiển thị tệp chỉ có ở một bên",
   "@commands.synchronizeFoldersShowSingles.label": {
     "sourceHash": "2ce86aa"
   },
-  "commands.synchronizeFoldersRefresh.label": "Refresh the comparison",
+  "commands.synchronizeFoldersRefresh.label": "Làm mới kết quả so sánh",
   "@commands.synchronizeFoldersRefresh.label": {
     "sourceHash": "3b11e2b"
   },
-  "commands.synchronizeFoldersSwapSides.label": "Swap the two sides",
+  "commands.synchronizeFoldersSwapSides.label": "Hoán đổi hai bên",
   "@commands.synchronizeFoldersSwapSides.label": {
     "sourceHash": "45f23b0"
   },
-  "commands.synchronizeFoldersCycleCompareBy.label": "Change what makes two files equal",
+  "commands.synchronizeFoldersCycleCompareBy.label": "Đổi cách xác định hai tệp giống nhau",
   "@commands.synchronizeFoldersCycleCompareBy.label": {
     "sourceHash": "5db4df5"
   },
-  "commands.synchronizeFoldersToggleSubfolders.label": "Turn Subfolders on or off",
+  "commands.synchronizeFoldersToggleSubfolders.label": "Bật/tắt “Thư mục con”",
   "@commands.synchronizeFoldersToggleSubfolders.label": {
     "sourceHash": "f2129f5"
   },
-  "commands.synchronizeFoldersToggleHiddenFiles.label": "Turn Hidden files on or off",
+  "commands.synchronizeFoldersToggleHiddenFiles.label": "Bật/tắt “Tệp ẩn”",
   "@commands.synchronizeFoldersToggleHiddenFiles.label": {
     "sourceHash": "8ffb1ac"
   },
-  "commands.synchronizeFoldersOpenPresets.label": "Open the presets menu",
+  "commands.synchronizeFoldersOpenPresets.label": "Mở menu giá trị đặt trước",
   "@commands.synchronizeFoldersOpenPresets.label": {
     "sourceHash": "ca9ede6"
   },
-  "commands.synchronizeFoldersSavePreset.label": "Save the current settings as a preset",
+  "commands.synchronizeFoldersSavePreset.label": "Lưu cài đặt hiện tại làm giá trị đặt trước",
   "@commands.synchronizeFoldersSavePreset.label": {
     "sourceHash": "f8101a3"
   },
-  "commands.synchronizeFoldersReview.label": "Review the changes",
+  "commands.synchronizeFoldersReview.label": "Xem lại các thay đổi",
   "@commands.synchronizeFoldersReview.label": {
     "sourceHash": "797fac9"
   },
-  "commands.synchronizeFoldersStart.label": "Start synchronizing",
+  "commands.synchronizeFoldersStart.label": "Bắt đầu đồng bộ hóa",
   "@commands.synchronizeFoldersStart.label": {
     "sourceHash": "683e3b6"
   },

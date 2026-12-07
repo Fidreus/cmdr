@@ -67,11 +67,11 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "sourceHash": "7b31c57"
   },
-  "stateRecovery.syncPresets.title": "Cmdr couldn’t read your saved sync presets, so the list starts empty",
+  "stateRecovery.syncPresets.title": "Cmdr không đọc được các giá trị đặt trước đã lưu cho đồng bộ hóa thư mục, nên danh sách đang trống",
   "@stateRecovery.syncPresets.title": {
     "sourceHash": "49c1cdc"
   },
-  "stateRecovery.syncLastSettings.title": "Cmdr couldn’t read your last sync settings, so the tool opens with the defaults",
+  "stateRecovery.syncLastSettings.title": "Cmdr không đọc được cài đặt đồng bộ hóa thư mục lần gần nhất của bạn, nên công cụ sẽ mở với cài đặt mặc định",
   "@stateRecovery.syncLastSettings.title": {
     "sourceHash": "c0b0f2c"
   },
