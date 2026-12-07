@@ -298,6 +298,10 @@ export interface FilePaneAPI {
    * Async: it re-reads the cursor row first.
    */
   openContextMenuAtCursor(): Promise<void>
+  /** Browse inside the cursor's entry (⌘↓), else open it like Enter. No-op with nothing under the cursor. */
+  browseInsideCursorItem(): Promise<void>
+  /** Open the cursor's entry in its default app (⇧⏎). No-op with nothing under the cursor. */
+  openCursorItemInDefaultApp(): Promise<void>
   toggleSelectionAtCursor(): void
   toggleSelectionAndMoveDownAtCursor(): void
   selectRange(startIndex: number, endIndex: number): void

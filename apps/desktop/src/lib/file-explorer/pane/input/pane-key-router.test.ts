@@ -3,8 +3,9 @@
  * order and the bails that used to need a mounted pane to exercise:
  * - an active rename swallows everything (the inline editor owns the keyboard),
  * - the network and search-results views take over before any file-list handling,
- * - Enter / ⌘↓ opens the entry under the cursor, ⌘↓ over nothing is swallowed
- *   rather than falling through to a cursor move or the document dispatcher,
+ * - Enter opens the entry under the cursor, ⌘↓ browses inside it, ⇧⏎ opens it in
+ *   its default app; a modified one over nothing is swallowed rather than falling
+ *   through to a cursor move or the document dispatcher,
  * - Backspace / ⌘↑ goes to the parent, but only when there is a `..` row,
  * - a handled open or parent key stops propagation so the document dispatcher
  *   can't run the same command a second time (⌘↑ → grandparent, Enter / ⌘↓ →
@@ -112,6 +113,8 @@ describe('createPaneKeyRouter', () => {
       handleBriefModeKeys: vi.fn(),
       handleFullModeKeys: vi.fn(),
       openEntry: vi.fn(),
+      browseInside: vi.fn(),
+      openInDefaultApp: vi.fn(),
       navigateToParent: vi.fn(),
       onCommand: vi.fn(),
       toggleSelectionAtCursor: vi.fn(),
@@ -192,21 +195,50 @@ describe('createPaneKeyRouter', () => {
       expect(deps.openEntry).toHaveBeenCalledWith(entry)
     })
 
-    it('stops propagation for ⌘↓ so the document dispatcher cannot double-open', () => {
-      onlyCommand('nav.open')
+    it('browses inside on ⌘↓, and stops there so the document dispatcher cannot run it twice', () => {
+      onlyCommand('nav.browseInside')
       const e = keyEvent({ metaKey: true })
       router().handleKeyDown(e)
-      expect(deps.openEntry).toHaveBeenCalledWith(entry)
+      expect(deps.browseInside).toHaveBeenCalledWith(entry)
+      expect(deps.openEntry).not.toHaveBeenCalled()
+      expect(e.stopPropagation).toHaveBeenCalled()
+    })
+
+    it("runs a kind's trailing action row on ⌘↓ too", () => {
+      state.cursorEntry = undefined
+      deps.activateTrailingRow = vi.fn(() => true)
+      onlyCommand('nav.browseInside')
+      router().handleKeyDown(keyEvent({ metaKey: true }))
+      expect(deps.activateTrailingRow).toHaveBeenCalledOnce()
+      expect(deps.browseInside).not.toHaveBeenCalled()
+    })
+
+    it('opens in the default app on ⇧⏎, and stops there', () => {
+      onlyCommand('nav.openInDefaultApp')
+      const e = keyEvent({ key: 'Enter', shiftKey: true })
+      router().handleKeyDown(e)
+      expect(deps.openInDefaultApp).toHaveBeenCalledWith(entry)
+      expect(deps.openEntry).not.toHaveBeenCalled()
+      expect(e.stopPropagation).toHaveBeenCalled()
+    })
+
+    it('never runs a trailing action row on ⇧⏎, which has no file to hand an app', () => {
+      state.cursorEntry = undefined
+      deps.activateTrailingRow = vi.fn(() => true)
+      onlyCommand('nav.openInDefaultApp')
+      const e = keyEvent({ key: 'Enter', shiftKey: true })
+      router().handleKeyDown(e)
+      expect(deps.activateTrailingRow).not.toHaveBeenCalled()
       expect(e.stopPropagation).toHaveBeenCalled()
     })
 
     it('swallows ⌘↓ with nothing under the cursor (macOS)', () => {
       onTestFinished(withPlatform('macos'))
       state.cursorEntry = undefined
-      onlyCommand('nav.open')
+      onlyCommand('nav.browseInside')
       const e = keyEvent({ metaKey: true })
       router().handleKeyDown(e)
-      expect(deps.openEntry).not.toHaveBeenCalled()
+      expect(deps.browseInside).not.toHaveBeenCalled()
       expect(e.preventDefault).toHaveBeenCalled()
       expect(e.stopPropagation).toHaveBeenCalled()
       expect(deps.handleFullModeKeys).not.toHaveBeenCalled()
@@ -214,7 +246,7 @@ describe('createPaneKeyRouter', () => {
 
     it('swallows a modified open key off macOS too (Ctrl+PageDown) with nothing under the cursor', () => {
       state.cursorEntry = undefined
-      onlyCommand('nav.open')
+      onlyCommand('nav.browseInside')
       const e = keyEvent({ key: 'PageDown', ctrlKey: true })
       router().handleKeyDown(e)
       expect(e.preventDefault).toHaveBeenCalled()

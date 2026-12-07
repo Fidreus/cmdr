@@ -170,7 +170,7 @@ describe('resolveGlobalKeyAction', () => {
       ['Tab', { key: 'Tab' }, { kind: 'dispatch', commandId: 'pane.switch' }],
       ['⇧Tab', { key: 'Tab', shiftKey: true }, IGNORE],
       ['⌘R', { key: 'r', metaKey: true }, { kind: 'dispatch', commandId: 'pane.refresh' }],
-      ['⌘↓', { key: 'ArrowDown', metaKey: true }, { kind: 'dispatch', commandId: 'nav.open' }],
+      ['⌘↓', { key: 'ArrowDown', metaKey: true }, { kind: 'dispatch', commandId: 'nav.browseInside' }],
     ]
 
     it.each(CHROME_KEYS)('%s resolves for the control with a pane chrome button focused', (_name, init, expected) => {

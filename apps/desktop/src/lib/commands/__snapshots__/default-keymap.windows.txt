@@ -74,7 +74,9 @@ askCmdr.findPrevious	Ctrl+Shift+G, Shift+Enter
 aboutThis.stopVerdict	Alt+S
 nav.up	↑
 nav.down	↓
-nav.open	Enter, Ctrl+PageDown
+nav.open	Enter
+nav.browseInside	Ctrl+PageDown
+nav.openInDefaultApp	Shift+Enter
 nav.parent	Backspace, Alt+↑, Ctrl+PageUp
 nav.home	Home
 nav.end	End

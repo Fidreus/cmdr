@@ -1061,6 +1061,16 @@
         await paneCommands.openContextMenuAtCursor()
     }
 
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by the `nav.browseInside` handler
+    export async function browseInsideItemUnderCursor(): Promise<void> {
+        await paneCommands.browseInsideItemUnderCursor()
+    }
+
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by the `nav.openInDefaultApp` handler
+    export async function openItemUnderCursorInDefaultApp(): Promise<void> {
+        await paneCommands.openItemUnderCursorInDefaultApp()
+    }
+
     /**
      * Set sort column for a specific pane (or focused pane if not specified).
      * Used by command palette.

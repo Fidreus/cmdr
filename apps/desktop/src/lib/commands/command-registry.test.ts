@@ -94,6 +94,8 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'tab.moveToOtherPane',
   'askCmdr.newChat',
   'nav.open',
+  'nav.browseInside',
+  'nav.openInDefaultApp',
   'nav.parent',
   'nav.home',
   'nav.end',

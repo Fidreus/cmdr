@@ -99,6 +99,7 @@ fn facts<'a>(filename: &'a str, is_directory: bool, pane: PaneFacts) -> FileMenu
     FileMenuFacts {
         filename,
         is_directory,
+        is_archive: false,
         pane,
         image_index: ImageIndexMenuState::default(),
         target: TargetFacts {
@@ -169,6 +170,40 @@ fn a_mac_file_row_reads_top_to_bottom() {
         ..facts("photo.jpg", false, EVERY_PANE_FACT)
     };
     assert_eq!(render(&file_menu(&facts, Platform::MacOs)), MAC_FILE_ROW);
+}
+
+/// On an archive, Open follows the Enter setting, so the two explicit ones sit right under it with
+/// their own keys; on a plain file they'd only repeat Open.
+#[test]
+fn an_archive_row_offers_browse_inside_and_open_in_default_app_under_open() {
+    let archive = FileMenuFacts {
+        is_archive: true,
+        ..facts("comic.cbz", false, EVERY_PANE_FACT)
+    };
+    let rendered = render(&file_menu(&archive, Platform::MacOs));
+    assert!(
+        rendered.contains(
+            "item open menu.file.open\n\
+             item browse_inside menu.context.browseInside [own]\n\
+             item open_in_default_app menu.context.openInDefaultApp [own]\n\
+             slot OpenWith\n"
+        ),
+        "{rendered}"
+    );
+    assert_eq!(
+        menu_id_to_command("browse_inside").map(|(id, _)| id),
+        Some("nav.browseInside")
+    );
+    assert_eq!(
+        menu_id_to_command("open_in_default_app").map(|(id, _)| id),
+        Some("nav.openInDefaultApp")
+    );
+
+    let plain = render(&file_menu(&facts("notes.txt", false, EVERY_PANE_FACT), Platform::MacOs));
+    assert!(
+        !plain.contains("browse_inside") && !plain.contains("open_in_default_app"),
+        "{plain}"
+    );
 }
 
 const WINDOWS_AND_LINUX_FOLDER_ROW: &str = "\

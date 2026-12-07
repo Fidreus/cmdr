@@ -527,6 +527,22 @@
     "description": "Command name that opens the file or folder under the cursor. Appears in the command palette.",
     "screenshot": "settings-keyboard-shortcuts-page-8.png"
   },
+  "commands.navBrowseInside.label": "Browse inside",
+  "@commands.navBrowseInside.label": {
+    "description": "Command name (an action, imperative) that steps inside the archive (like a .zip), document package, or macOS app bundle under the cursor, showing its contents like a folder, instead of opening it in another app. Appears in the command palette, the keyboard-shortcuts list, and the right-click menu. Keep it short."
+  },
+  "commands.navBrowseInside.description": "Steps inside the archive, document, or app bundle under the cursor, whatever Enter is set to do. Opens anything else like Enter.",
+  "@commands.navBrowseInside.description": {
+    "description": "Help text for the “Browse inside” command (commands.navBrowseInside.label) in the command palette and keyboard-shortcuts list. “Enter” is the Return/Enter key; “whatever Enter is set to do” refers to the Settings > Archives choice of what Enter does on an archive."
+  },
+  "commands.navOpenInDefaultApp.label": "Open in default app",
+  "@commands.navOpenInDefaultApp.label": {
+    "description": "Command name (an action, imperative) that opens the item under the cursor in the app the operating system uses for that file type, even for an archive that Enter would step into. Appears in the command palette, the keyboard-shortcuts list, and the right-click menu. Keep it short."
+  },
+  "commands.navOpenInDefaultApp.description": "Opens the item under the cursor in its default app, whatever Enter is set to do.",
+  "@commands.navOpenInDefaultApp.description": {
+    "description": "Help text for the “Open in default app” command (commands.navOpenInDefaultApp.label) in the command palette and keyboard-shortcuts list. “Enter” is the Return/Enter key; “whatever Enter is set to do” refers to the Settings > Archives choice of what Enter does on an archive."
+  },
   "commands.navParent.label": "Go to parent folder",
   "@commands.navParent.label": {
     "description": "Command name that navigates up to the parent folder. Appears in the command palette.",

@@ -196,6 +196,8 @@ export const COMMAND_IDS = [
   'nav.up',
   'nav.down',
   'nav.open',
+  'nav.browseInside',
+  'nav.openInDefaultApp',
   'nav.parent',
   'nav.home',
   'nav.end',

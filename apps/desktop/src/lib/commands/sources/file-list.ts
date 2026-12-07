@@ -37,9 +37,29 @@ export const fileListCommands: CommandSource[] = [
     nameKey: 'commands.navOpen.label',
     scope: 'Main window/File list',
     showInPalette: true,
-    // `Enter` and `⌘↓` are display entries; FilePane handles both keys directly in
-    // `handleKeyDown` (mirroring `⌘↑` = parent), the palette/MCP path uses the handler.
-    shortcuts: { macos: ['Enter', '⌘↓'], windows: ['Enter', 'Ctrl+PageDown'], linux: ['Enter', 'Ctrl+PageDown'] },
+    // FilePane handles the key directly (`pane-key-router.ts`); the palette/MCP path uses the
+    // handler. Finder's ⌘↓ is Browse inside's, which opens a plain file the same way.
+    shortcuts: sameOnAll('Enter'),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
+    id: 'nav.browseInside',
+    nameKey: 'commands.navBrowseInside.label',
+    descriptionKey: 'commands.navBrowseInside.description',
+    scope: 'Main window/File list',
+    showInPalette: true,
+    // Finder's ⌘↓ (mirror of ⌘↑ = parent) and Total Commander's Ctrl+PageDown. FilePane handles
+    // them directly (`pane-key-router.ts`); the palette/MCP path uses the handler.
+    shortcuts: { macos: ['⌘↓', '⌃PageDown'], windows: ['Ctrl+PageDown'], linux: ['Ctrl+PageDown'] },
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
+    id: 'nav.openInDefaultApp',
+    nameKey: 'commands.navOpenInDefaultApp.label',
+    descriptionKey: 'commands.navOpenInDefaultApp.description',
+    scope: 'Main window/File list',
+    showInPalette: true,
+    shortcuts: sameOnAll('⇧Enter'),
     whileDialogOpen: BLOCKED_BY_DIALOGS,
   },
   {

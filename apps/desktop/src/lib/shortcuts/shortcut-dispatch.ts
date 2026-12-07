@@ -84,7 +84,7 @@ export function lookupCommand(shortcutString: string): CommandId | undefined {
  *
  * `allowShift` accepts the same combo with Shift held, for ANY combo (`⌘⇧A` matches
  * `⌘A`, not just `⇧↓` matching `↓`). The file list uses Shift to extend the selection
- * while the cursor moves, so `⇧↓` still has to mean "move down" — while `⌘↓` (open) and
+ * while the cursor moves, so `⇧↓` still has to mean "move down" — while `⌘↓` (browse inside) and
  * `⌥↓` (go to end) stay different commands. Only pass it where Shift genuinely carries
  * that extra meaning.
  */

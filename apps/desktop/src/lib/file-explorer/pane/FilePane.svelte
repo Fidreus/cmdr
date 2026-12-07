@@ -1638,7 +1638,7 @@
         return entry.name === '..' && topParent.leadsOutHere ? Promise.resolve() : pointer.handleContextMenu(entry, anchor)
     }
 
-    // Opening an entry (Enter, ⌘↓, double-click, or a popup choice): the redirect
+    // Opening an entry (Enter, double-click, or a popup choice; ⌘↓ and ⇧⏎ are `browseInside` / `openInDefaultApp`): the redirect
     // arm, the archive/bundle Enter policy, the browse-in-place arm, the viewer
     // interim for files inside an archive, and the search-results "leave the
     // snapshot volume first" rule all live in `entry-activation.ts`.
@@ -1663,6 +1663,10 @@
     const handleNavigate = (entry: FileEntry): Promise<void> =>
         (entry.name === '..' && topParent.leave()) || shareList.openShare(entry)
             ? Promise.resolve() : activation.handleNavigate(entry)
+    // Browse inside (⌘↓): the same two pane-level doors first, then `entry-activation.ts`.
+    const browseInsideEntry = (entry: FileEntry): Promise<void> =>
+        (entry.name === '..' && topParent.leave()) || shareList.openShare(entry)
+            ? Promise.resolve() : activation.browseInside(entry)
 
     // The breadcrumb's three interactions (ancestor click, right-click menu with
     // its eject item, volume switch).
@@ -1736,6 +1740,22 @@
         return isSearchResultsView ? searchResultsViewRef?.getCursorEntry() : getEntryUnderCursor()
     }
 
+    /** Browse inside the cursor's entry (the palette's Browse inside; the keys go through `keyRouter`). */
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by DualPaneExplorer
+    export async function browseInsideCursorItem(): Promise<void> {
+        if (!isSearchResultsView && trailing.activateUnderCursor()) return
+        const entry = entryForTool()
+        if (entry) await browseInsideEntry(entry)
+    }
+
+    /** Open the cursor's entry in its default app (the palette's Open in default app). */
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by DualPaneExplorer
+    export async function openCursorItemInDefaultApp(): Promise<void> {
+        if (!isSearchResultsView && trailing.isUnderCursor()) return
+        const entry = entryForTool()
+        if (entry) await activation.openInDefaultApp(entry)
+    }
+
     /** What opening the cursor's entry would do. */
     export function describeCursorItem(): CursorItemDescription | null {
         const entry = entryForTool()
@@ -1792,6 +1812,8 @@
         handleBriefModeKeys: (e) => { cursorNav.handleBriefModeKeys(e); },
         handleFullModeKeys: (e) => { cursorNav.handleFullModeKeys(e); },
         openEntry: (entry) => void handleNavigate(entry),
+        browseInside: (entry) => void browseInsideEntry(entry),
+        openInDefaultApp: (entry) => void activation.openInDefaultApp(entry),
         navigateToParent: () => void navigateToParent(),
         onCommand: (commandId) => onCommand?.(commandId),
         toggleSelectionAtCursor: () => { countFolderOnSpace(selection.toggleAt(cursorIndex, hasParent)); },

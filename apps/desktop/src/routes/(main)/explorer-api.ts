@@ -191,6 +191,10 @@ export interface ExplorerAPI {
    * shares a code path with.
    */
   openContextMenuAtCursor: () => Promise<void>
+  /** Browse inside the focused pane's cursor entry (⌘↓'s command), else open it like Enter. */
+  browseInsideItemUnderCursor: () => Promise<void>
+  /** Open the focused pane's cursor entry in its default app (⇧⏎'s command). */
+  openItemUnderCursorInDefaultApp: () => Promise<void>
   setSortColumn: (
     column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added',
     pane?: 'left' | 'right',

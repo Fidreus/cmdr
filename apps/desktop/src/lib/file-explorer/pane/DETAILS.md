@@ -493,11 +493,14 @@ widening — landmine L9, keep them identical. These two class-of-key matchers a
 rule (`cmdr/no-raw-key-match`, parent `src/CLAUDE.md`): they classify a key, they don't test a combo.
 
 **Open / parent keys are FilePane-local, not registry-dispatched.** `handleOpenOrParentKey` (in `FilePane`, above the
-view-mode split so every view inherits it) handles Enter/`⌘↓` → open and Backspace/`⌘↑` → parent. The `⌘`-variants are
-ALSO bound in the registry (`nav.open` / `nav.parent`) for Settings display and palette/MCP, so the local handler
-`stopPropagation`s them — without that, the document-level dispatcher runs the command a SECOND time (`⌘↑` →
-grandparent, `⌘↓` → double-open). `⌘Backspace` is deliberately excluded from the parent branch so it falls through to
-`file.delete` (`⌘⌫` = move to trash, alongside `F8`).
+view-mode split so every view inherits it) handles Enter → open (`nav.open`), `⌘↓`/`⌃PgDown` → Browse inside
+(`nav.browseInside`), `⇧⏎` → Open in default app (`nav.openInDefaultApp`), and Backspace/`⌘↑` → parent. Every one is
+ALSO bound in the registry for Settings display and palette/MCP, so the local handler `stopPropagation`s them — without
+that, the document-level dispatcher runs the command a SECOND time (`⌘↑` → grandparent, `⌘↓` → double-open). The
+search-results pane hands `⌘↓` and `⇧⏎` to the dispatcher (`search-results-keys.ts`), whose handlers act on its cursor
+row. Browse inside and Open in default app ignore the archive Enter setting (§ "Enter-behavior policy"). `⌘Backspace` is
+deliberately excluded from the parent branch so it falls through to `file.delete` (`⌘⌫` = move to trash, alongside
+`F8`).
 
 **Selection moves the cursor on SELECT only.** `FilePane.applyIndices` reveals the first freshly selected row on an
 `add` and leaves the cursor put on a `remove`: there's nothing new to reveal on a deselect, and yanking the cursor onto
@@ -1071,8 +1074,9 @@ or doubles a real shortcut. Every handler here therefore resolves through `event
   AND the rows a listing overlay adds beside real files (a repo's `Browse snapshots`, `.git`'s category rows):
   `overlay-rows.ts` finds them by name, then confirms each by its reserved view icon id, one IPC lookup per press.
 - `selection-dialog-keys.ts` — `+` / `-` → `selection.selectFiles` / `deselectFiles`, the same registry match.
-- `handleOpenOrParentKey` — `nav.open` (`Enter` / `⌘↓`) and `nav.parent` (`Backspace` / `⌘↑`). `⌘Backspace` needs no
-  hand-written guard: it's `file.delete`'s combo, not `nav.parent`'s, so it falls through to the dispatcher and deletes.
+- `handleOpenOrParentKey` — `nav.open` (`Enter`), `nav.browseInside` (`⌘↓` / `⌃PgDown`), `nav.openInDefaultApp` (`⇧⏎`),
+  and `nav.parent` (`Backspace` / `⌘↑`). `⌘Backspace` needs no hand-written guard: it's `file.delete`'s combo, not
+  `nav.parent`'s, so it falls through to the dispatcher and deletes.
 - `cursor-nav-keys.ts` — one `isCursorKey` gate in front of the per-view math, covering all ten cursor commands (the
   fixed six plus Home/End/PageUp/PageDown), with `allowShift` for the extend-selection gesture, so no modifier superset
   moves the cursor.
@@ -2279,6 +2283,13 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   (`default-app-open.ts`, i.e. LaunchServices — a `.zip` opens in the OS archive tool, a `.app` launches); `browse` →
   falls through to `browseIntoEntry`. On the search-results snapshot pane the popup is skipped (opening any real entry
   switches volume first via `goToRealEntry`).
+- **Two commands skip the policy, so a person is never stuck with one answer**: Browse inside (`nav.browseInside`, `⌘↓`
+  / `⌃PgDown`, `Ctrl+PageDown` off macOS) steps into anything `canBrowseInside` (folder, bundle, `isArchive`, redirect),
+  a later RAR part through its first part, and opens anything else as Enter does, so Finder's `⌘↓` keeps opening a plain
+  file. Open in default app (`nav.openInDefaultApp`, `⇧⏎`) always launches (never the `..` row). Both live in
+  `entry-activation.ts` (`browseInside` / `openInDefaultApp`), reach the pane from its key router and from the palette
+  (`browseInsideCursorItem` / `openCursorItemInDefaultApp`), and sit under Open in an archive's right-click menu
+  (`cmdr-menu`'s `FileMenuFacts.is_archive`).
 - **`enter-menu.svelte.ts` (`createEnterMenu`) holds the popup state**; `enter-menu.ts` builds the items and computes
   the cursor-row anchor. The menu (`lib/ui/Menu`) is **portaled to `document.body`** so the explorer's `onfocusin` focus
   guard (`key-dispatch.ts`, which only exempts `[role="dialog"]`) doesn't yank focus off the `role="menu"`; on close the

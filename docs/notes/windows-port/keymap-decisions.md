@@ -92,7 +92,10 @@ Registry order, primary key first. W = Windows, L = Linux. Only commands that ex
 - `tab.moveLeft` (Move tab left): macOS `⌘⌃⇧←`; W `Ctrl+Shift+PageUp`; L `Ctrl+Shift+PageUp`. Mechanical `Ctrl+Shift+←`
   is "select word" in text fields. Nautilus, Nemo, and Krusader use these.
 - `tab.moveRight` (Move tab right): macOS `⌘⌃⇧→`; W `Ctrl+Shift+PageDown`; L `Ctrl+Shift+PageDown`. Same.
-- `nav.open` (Open file or folder): macOS `Enter`, `⌘↓`; W `Enter`, `Ctrl+PageDown`; L same. TC's key; drops `Ctrl+↓`.
+- `nav.open` (Open file or folder): `Enter` on all three; it follows the archive Enter setting.
+- `nav.browseInside` (Browse inside): macOS `⌘↓`, `⌃PageDown`; W `Ctrl+PageDown`; L same. TC's open key; drops `Ctrl+↓`.
+  Opens a non-browsable entry as Enter does, so Finder and TC users keep their open key.
+- `nav.openInDefaultApp` (Open in default app): `⇧Enter` on all three.
 - `nav.parent` (Go to parent folder): macOS `Backspace`, `⌘↑`; W `Backspace`, `Alt+↑`, `Ctrl+PageUp`; L same. `Alt+↑` is
   Explorer's and all four Linux file managers' key (TC has none); `Ctrl+PageUp` is TC's. `Ctrl+↑` stays unbound (TC:
   open folder in a new tab).

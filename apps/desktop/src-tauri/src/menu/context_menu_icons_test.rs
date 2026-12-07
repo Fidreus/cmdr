@@ -27,6 +27,7 @@ fn every_icon_names_an_item_the_context_menu_builds() {
         let facts = FileMenuFacts {
             filename: "f",
             is_directory,
+            is_archive: false,
             pane: PaneFacts::default(),
             image_index: Default::default(),
             target: Default::default(),

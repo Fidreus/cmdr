@@ -13,6 +13,14 @@ export const navHandlers = {
     explorerRef?.sendKeyToFocusedPane('Enter')
   },
 
+  'nav.browseInside': ({ explorerRef }) => {
+    detached(explorerRef?.browseInsideItemUnderCursor())
+  },
+
+  'nav.openInDefaultApp': ({ explorerRef }) => {
+    detached(explorerRef?.openItemUnderCursorInDefaultApp())
+  },
+
   'nav.parent': ({ explorerRef }) => {
     explorerRef?.navigate({ pane: explorerRef.getFocusedPane(), to: { history: 'parent' }, source: 'user' })
   },

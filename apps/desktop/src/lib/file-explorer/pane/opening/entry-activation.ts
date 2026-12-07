@@ -1,6 +1,8 @@
 /**
- * What a pane does when the user opens an entry: Enter, ⌘↓, a double-click, or
- * a choice from the Enter-behavior popup. One decision chain, in order:
+ * What a pane does when the user opens an entry: Enter, a double-click, or a
+ * choice from the Enter-behavior popup. (Browse inside, ⌘↓, and Open in default
+ * app, ⇧⏎, are the two explicit overrides: `browseInside` / `openInDefaultApp`.)
+ * One decision chain, in order:
  *
  * 1. `redirectToPath` (a backend-marked virtual entry: git worktree / submodule
  *    working dirs) browses to the target instead of the entry's own path;
@@ -114,6 +116,14 @@ export interface EntryActivation {
   browseIntoEntry: (entry: FileEntry) => Promise<void>
   /** Hand an entry to its default app, or say why not. Also the popup's Open choice and the context menu's Open. */
   openEntryExternally: (entry: FileEntry) => Promise<void>
+  /**
+   * Browse inside (⌘↓ / ⌃PgDown): step into anything browsable (a folder, an archive, a document
+   * package, a bundle, a redirect), whatever its Enter setting says; anything else opens as Enter
+   * would, so the key still opens a plain file for someone used to Finder's ⌘↓.
+   */
+  browseInside: (entry: FileEntry) => Promise<void>
+  /** Open in default app (⇧⏎): launch the entry whatever its Enter setting says. Not the `..` row. */
+  openInDefaultApp: (entry: FileEntry) => Promise<void>
   /** What opening an entry would do, for a tool's question. */
   describe: (entry: FileEntry) => CursorItemDescription
   /** Open an entry for a tool, unless the gate says it isn't what was agreed to. */
@@ -207,15 +217,39 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
         void openFileViewer(entry.path, deps.getVolumeId())
         return
       case 'browse':
-        if (deps.getIsSearchResultsView()) {
-          await goToRealEntry(entry.redirectToPath ?? entry.path)
-        } else if (entry.redirectToPath) {
-          deps.setCurrentPath(entry.redirectToPath)
-          await deps.loadDirectory({ path: entry.redirectToPath })
-        } else {
-          await browseIntoEntry(entry)
-        }
+        await browse(entry)
     }
+  }
+
+  /** The browse arm: leave a search-results pane, follow a redirect, or step in place. */
+  async function browse(entry: FileEntry): Promise<void> {
+    if (deps.getIsSearchResultsView()) {
+      await goToRealEntry(entry.redirectToPath ?? entry.path)
+    } else if (entry.redirectToPath) {
+      deps.setCurrentPath(entry.redirectToPath)
+      await deps.loadDirectory({ path: entry.redirectToPath })
+    } else {
+      await browseIntoEntry(entry)
+    }
+  }
+
+  async function browseInside(entry: FileEntry): Promise<void> {
+    if (canBrowseInside(entry)) {
+      await browse(entry)
+      return
+    }
+    // A later RAR part steps into its set's first part, like Enter opens the set from there.
+    const firstPart = await archiveSetFirstPartOf(entry)
+    if (firstPart) {
+      await browseInside(firstPart)
+      return
+    }
+    await handleNavigate(entry)
+  }
+
+  async function openInDefaultApp(entry: FileEntry): Promise<void> {
+    if (entry.name === '..') return
+    await openEntryExternally(entry)
   }
 
   function describe(entry: FileEntry): CursorItemDescription {
@@ -241,5 +275,22 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     return 'opened'
   }
 
-  return { handleNavigate, browseIntoEntry, openEntryExternally, describe, openForTool }
+  return {
+    handleNavigate,
+    browseIntoEntry,
+    openEntryExternally,
+    browseInside,
+    openInDefaultApp,
+    describe,
+    openForTool,
+  }
+}
+
+/**
+ * Whether Browse inside steps into `entry` rather than opening it: a folder (bundles included), an
+ * archive or document package the backend flags, or a redirect entry. The same facts the browse arm
+ * of `resolveActivation` reads, minus the Enter setting.
+ */
+export function canBrowseInside(entry: FileEntry): boolean {
+  return Boolean(entry.redirectToPath) || entry.isDirectory || entry.isArchive === true
 }

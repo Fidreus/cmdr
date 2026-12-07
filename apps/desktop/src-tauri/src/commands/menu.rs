@@ -246,6 +246,7 @@ pub fn show_file_context_menu<R: Runtime>(
     let facts = FileMenuFacts {
         filename: &filename,
         is_directory,
+        is_archive: !is_directory && cmdr_fs::archive_format::has_supported_archive_extension(&filename),
         pane: pane_facts(&pane),
         image_index,
         target: TargetFacts {

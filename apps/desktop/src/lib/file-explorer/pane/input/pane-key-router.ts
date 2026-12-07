@@ -7,8 +7,8 @@
  * 1. an active inline rename swallows everything (the editor owns the keyboard),
  * 2. a share's mount on a server's share list, and the network and search-results
  *    views, take the whole event,
- * 3. open / parent (Enter, ⌘↓, Backspace, ⌘↑) run above the view-mode split, so
- *    every view gets them,
+ * 3. open / browse inside / open in default app / parent (Enter, ⌘↓, ⇧⏎,
+ *    Backspace, ⌘↑) run above the view-mode split, so every view gets them,
  * 4. the Selection dialog's bare `+` / `-`,
  * 5. the six selection commands,
  * 6. whatever is left goes to the Brief or Full cursor handler.
@@ -25,7 +25,6 @@ import { classifySelectionDialogKey } from './selection-dialog-keys'
 import { classifySelectionKey } from './selection-keys'
 import { eventMatchesCommand } from '#lib/shortcuts/index.js'
 import { claimKey } from '#lib/shortcuts/claim-key.js'
-import { holdsPrimaryModifier } from '#lib/shortcuts/primary-modifier.js'
 import { maybeShowQuickLookHint } from '../../quick-look/quick-look-hint'
 import { cancelClickToRename } from '../../rename/rename-activation'
 
@@ -54,6 +53,10 @@ export interface PaneKeyRouterDeps {
   handleFullModeKeys: (event: KeyboardEvent) => void
   /** Open an entry exactly like Enter does (navigate in, or hand to the OS). */
   openEntry: (entry: FileEntry) => void
+  /** Browse inside (⌘↓): step into anything browsable, else open it like Enter. */
+  browseInside: (entry: FileEntry) => void
+  /** Open in default app (⇧⏎), whatever the Enter setting says. */
+  openInDefaultApp: (entry: FileEntry) => void
   navigateToParent: () => void
   /** Bubble a high-level command id out of the pane (the Selection dialog). */
   onCommand?: (commandId: CommandId) => void
@@ -66,6 +69,11 @@ export interface PaneKeyRouterDeps {
   selectSameKind: () => void
   /** End the mouse Shift+click anchor gesture. */
   clearRangeState: () => void
+}
+
+/** Whether a key event carries any modifier, so it's never a bare key another handler owns. */
+function holdsAnyModifier(e: KeyboardEvent): boolean {
+  return e.metaKey || e.ctrlKey || e.altKey || e.shiftKey
 }
 
 export interface PaneKeyRouter {
@@ -133,44 +141,31 @@ export function createPaneKeyRouter(deps: PaneKeyRouterDeps): PaneKeyRouter {
    * Open / parent keys, view-independent (handled before the Brief/Full split).
    * Returns true if the key was consumed.
    *
-   * - Enter / ⌘↓ → open the entry under the cursor (Finder parity, mirror of ⌘↑).
+   * - Enter → open the entry under the cursor (its Enter setting decides an archive).
+   * - ⌘↓ / ⌃PgDown → Browse inside (Finder's ⌘↓, mirror of ⌘↑): step into an archive
+   *   whatever its Enter setting says, else open like Enter.
+   * - ⇧⏎ → Open in default app, whatever the Enter setting says.
    * - Backspace / ⌘↑ → go to the parent directory.
    *
-   * Both keys resolve against the registry (`eventMatchesCommand`), so they follow a
+   * Every key resolves against the registry (`eventMatchesCommand`), so they follow a
    * rebind and match the whole combo. ⌘Backspace therefore falls out naturally: it's
    * `file.delete`'s combo, not `nav.parent`'s, so it passes through to the document
    * dispatcher and deletes.
    *
-   * `claimKey` is load-bearing on EVERY handled combo, bare keys included: `nav.open`
-   * and `nav.parent` are both Tier 1, so all four combos sit in the document dispatch
-   * map and a key that keeps bubbling runs the command a second time (⌘↑ →
-   * grandparent, Enter / ⌘↓ → double-open). Bare Enter is the one that bites hardest:
-   * it WINS the combo globally, and `nav.open`'s handler re-sends Enter into this
-   * pane, so one Enter on a Google Drive file opened two browser tabs. A second OS
-   * open is invisible for a file whose app reuses its window, which is why this hid
-   * for so long. See `#lib/shortcuts/claim-key.ts`.
+   * `claimKey` is load-bearing on EVERY handled combo, bare keys included: all four
+   * commands are Tier 1, so their combos sit in the document dispatch map and a key that
+   * keeps bubbling runs the command a second time (⌘↑ → grandparent, Enter / ⌘↓ →
+   * double-open). Bare Enter is the one that bites hardest: it WINS the combo globally,
+   * and `nav.open`'s handler re-sends Enter into this pane, so one Enter on a Google
+   * Drive file opened two browser tabs. A second OS open is invisible for a file whose
+   * app reuses its window, which is why this hid for so long. See
+   * `#lib/shortcuts/claim-key.ts`.
    */
   function handleOpenOrParentKey(e: KeyboardEvent): boolean {
-    if (eventMatchesCommand(e, 'nav.open')) {
-      if (deps.activateTrailingRow?.()) {
-        claimKey(e)
-        return true
-      }
-      const entry = deps.getEntryUnderCursor()
-      if (entry) {
-        claimKey(e)
-        deps.openEntry(entry)
-        return true
-      }
-      // The open key on the primary modifier (⌘↓, `Ctrl+PageDown` off macOS) with nothing
-      // under the cursor: swallow it so it can't fall through to cursor-move or the document
-      // dispatcher. Bare Enter falls through.
-      if (holdsPrimaryModifier(e)) {
-        claimKey(e)
-        return true
-      }
-      return false
-    }
+    if (eventMatchesCommand(e, 'nav.open')) return runOpenKey(e, deps.openEntry, true)
+    if (eventMatchesCommand(e, 'nav.browseInside')) return runOpenKey(e, deps.browseInside, true)
+    // A trailing action row ("Load more") has no file to hand an app, so the key does nothing there.
+    if (eventMatchesCommand(e, 'nav.openInDefaultApp')) return runOpenKey(e, deps.openInDefaultApp, false)
 
     if (eventMatchesCommand(e, 'nav.parent') && deps.getHasParent()) {
       claimKey(e)
@@ -178,6 +173,30 @@ export function createPaneKeyRouter(deps: PaneKeyRouterDeps): PaneKeyRouter {
       return true
     }
 
+    return false
+  }
+
+  /**
+   * One open-family key: the trailing action row when `runsTrailingRow` and the cursor is on it,
+   * else `act` on the cursor's entry. With nothing to act on, a MODIFIED key (⌘↓, ⇧⏎,
+   * `Ctrl+PageDown`) is swallowed so it can't fall through to a cursor move or the document
+   * dispatcher; bare Enter falls through.
+   */
+  function runOpenKey(e: KeyboardEvent, act: (entry: FileEntry) => void, runsTrailingRow: boolean): boolean {
+    if (runsTrailingRow && deps.activateTrailingRow?.()) {
+      claimKey(e)
+      return true
+    }
+    const entry = deps.getEntryUnderCursor()
+    if (entry) {
+      claimKey(e)
+      act(entry)
+      return true
+    }
+    if (holdsAnyModifier(e)) {
+      claimKey(e)
+      return true
+    }
     return false
   }
 

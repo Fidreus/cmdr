@@ -8,15 +8,16 @@ use super::image_index::{ImageIndexMenuState, image_index_menu_items};
 use super::{ContextItem, ContextLabel, ContextRow, Shortcut, Slot, command, plain, truncate_for_menu_label};
 use crate::bar::SHOW_IN_FILE_MANAGER_KEY;
 use crate::ids::{
-    CLOUD_MAKE_OFFLINE_ID, CLOUD_REMOVE_DOWNLOAD_ID, DRIVE_ASK_GEMINI_ID, DRIVE_COPY_LINK_ID, DRIVE_OPEN_ID,
+    BROWSE_INSIDE_ID, COPY_FILENAME_ID, COPY_PATH_ID, DESELECT_ALL_ID, DESELECT_FILES_ID, EDIT_ID,
+    FAVORITES_ADD_CONTEXT_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID, FILE_DUPLICATE_ID, FILE_MOVE_ID,
+    FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID, FILE_VIEW_ID, GET_INFO_ID, GO_PARENT_ID, INVERT_SELECTION_ID, OPEN_ID,
+    OPEN_IN_DEFAULT_APP_ID, OPEN_TERMINAL_HERE_ID, QUICK_LOOK_ID, RENAME_ID, SELECT_ALL_ID, SELECT_FILES_ID,
+    SELECT_SAME_KIND_ID, SHARE_LINK_ONE_DAY_ID, SHARE_LINK_ONE_HOUR_ID, SHARE_LINK_SEVEN_DAYS_ID,
+    SHARE_LINK_SUBMENU_ID, SHOW_IN_FINDER_ID, SHOW_SEARCH_RESULT_IN_FOLDER_ID, TELL_ME_ABOUT_CONTEXT_ID,
+    TELL_ME_ABOUT_ID, TOGGLE_SELECTION_ID,
 };
 use crate::ids::{
-    COPY_FILENAME_ID, COPY_PATH_ID, DESELECT_ALL_ID, DESELECT_FILES_ID, EDIT_ID, FAVORITES_ADD_CONTEXT_ID,
-    FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID, FILE_DUPLICATE_ID, FILE_MOVE_ID, FILE_NEW_FILE_ID,
-    FILE_NEW_FOLDER_ID, FILE_VIEW_ID, GET_INFO_ID, GO_PARENT_ID, INVERT_SELECTION_ID, OPEN_ID, OPEN_TERMINAL_HERE_ID,
-    QUICK_LOOK_ID, RENAME_ID, SELECT_ALL_ID, SELECT_FILES_ID, SELECT_SAME_KIND_ID, SHARE_LINK_ONE_DAY_ID,
-    SHARE_LINK_ONE_HOUR_ID, SHARE_LINK_SEVEN_DAYS_ID, SHARE_LINK_SUBMENU_ID, SHOW_IN_FINDER_ID,
-    SHOW_SEARCH_RESULT_IN_FOLDER_ID, TELL_ME_ABOUT_CONTEXT_ID, TELL_ME_ABOUT_ID, TOGGLE_SELECTION_ID,
+    CLOUD_MAKE_OFFLINE_ID, CLOUD_REMOVE_DOWNLOAD_ID, DRIVE_ASK_GEMINI_ID, DRIVE_COPY_LINK_ID, DRIVE_OPEN_ID,
 };
 use crate::labels::{LabelText, SameKindTarget, same_kind_label};
 use crate::spec::Platform;
@@ -80,6 +81,10 @@ pub struct FileMenuFacts<'a> {
     /// The primary right-clicked row's name.
     pub filename: &'a str,
     pub is_directory: bool,
+    /// Whether the row is a file Cmdr can step inside (an archive or a document package): the
+    /// backend's `is_archive`, read off the name. Adds Browse inside and Open in default app beside
+    /// Open, which there follows the Enter setting and so can mean either.
+    pub is_archive: bool,
     pub pane: PaneFacts,
     /// The image-search group's facts about the folder; all `false` hides the group.
     pub image_index: ImageIndexMenuState,
@@ -136,6 +141,7 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
     let FileMenuFacts {
         filename,
         is_directory,
+        is_archive,
         pane,
         image_index,
         target,
@@ -153,6 +159,12 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
     // Open / View / Edit (files only), with Open with after Open, the Finder convention.
     if !is_directory {
         rows.push(plain(OPEN_ID, ContextLabel::key("menu.file.open"), true));
+        // On an archive Open follows its Enter setting, so the two explicit ones sit right under it,
+        // each with its key.
+        if is_archive {
+            rows.push(command(BROWSE_INSIDE_ID, "menu.context.browseInside"));
+            rows.push(command(OPEN_IN_DEFAULT_APP_ID, "menu.context.openInDefaultApp"));
+        }
         // Windows draws it in the page, from the Shell's handlers (`page_rows_with`).
         if mac || platform == Platform::Windows {
             rows.push(ContextRow::Slot(Slot::OpenWith));
