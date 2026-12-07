@@ -1341,7 +1341,8 @@ volume's own `indexStatus` beside it, `authoritative: true` unless the cap cut i
 index: folder rows and the folder's own `size` are ABSENT, never the inode's 4 KB or a `0 B`.
 
 - **Gate first, on the target links resolve to.** For a volume whose paths are `std::fs` paths, `gate_local` (`read/listing/gate.rs`) resolves
-  the target one component at a time and checks each place against the Full Disk Access gate BEFORE `lstat` touches it
+  the target one component at a time from the path's own root (`/`, or a drive's or a share's on Windows, #1411),
+  answering app text the roots compare in, and checks each place against the Full Disk Access gate BEFORE `lstat` touches it
   (`fda_gate::is_fda_pending_runtime` + `tcc_paths::is_potentially_tcc_restricted`). ❌ Never `std::fs::canonicalize`
   first: it stats a link's target to resolve it, which for a link into `~/Documents` (or the first touch of a network
   mount) is the very TCC prompt the gate exists to prevent. Then the resolved target must sit under the volume's

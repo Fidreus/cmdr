@@ -1,10 +1,6 @@
 //! `list_dir`'s live read inside an archive: the pane's archive-aware resolve
 //! serves it, the privacy gate still guards the archive's own path first, and an
 //! archive inside an archive answers `notAFolder`.
-//!
-//! Unix only: `gate_local`'s link walk starts at `/`, so on Windows it places no
-//! `C:/…` folder (#1411).
-#![cfg(unix)]
 
 use std::io::Write;
 use std::path::Path;
