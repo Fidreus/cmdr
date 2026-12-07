@@ -26,6 +26,7 @@ How the GitHub workflows fit together, and the invariants that keep them honest.
 | `renovate-finisher.yml`       | Renovate's push to `renovate/**`        | Finishes the head Renovate just pushed (push only, so the run stays in that branch's cache).         |
 | `renovate-finisher-sweep.yml` | Daily (6:41 AM UTC), manual             | Ticks rebase/retry on red Renovate PRs, so the fresh push gets finished. Runs no repo code.          |
 | `renovate-finisher-run.yml`   | Called by `renovate-finisher.yml`       | Regenerates the notices, fuzz lock, and formatting; commits them signed. `update-dependencies.md`    |
+| `renovate-merge.yml`          | CI finished on a `renovate/**` PR       | Merges a green Renovate PR at once, as the finisher App. Runs no repo code. `update-dependencies.md` |
 
 `deny.toml`'s `[graph] targets` includes `x86_64-pc-windows-msvc` (since the Store channel's prep, task 53a of the
 Windows port), so `cargo deny` in `advisories.yml`, the nightly `slow-checks.yml`, and a local `pnpm check cargo-deny`

@@ -42,6 +42,22 @@ What's left for a human:
   `updateNotScheduled: true`). Each run of the Mend-hosted app (roughly hourly) merges every open automerge PR whose
   checks are green, through the API, as the `renovate` app (2740), which is a bypass actor on `main`'s "PR with
   approval" ruleset (`scripts/land/DETAILS.md` § The rulesets). `CI OK` is still required: that ruleset has no bypass.
+- **The fast path merges within seconds of `CI OK`**: `.github/workflows/renovate-merge.yml` runs when CI finishes on a
+  `renovate/**` PR and merges it as the finisher App (squash, like Renovate, pinned to the tested head with `sha`). Why:
+  an hourly look loses the race on a busy day. `main` moves in between, the PR conflicts on `pnpm-lock.yaml`, Renovate
+  rebases, a fresh 30–60 min CI starts, and it repeats (#1599 rebased 22 times on 2026-12-07 and never merged).
+  Renovate's own automerge stays the fallback for anything it refuses, and every refusal only logs.
+- **Its guards**, each read from the API: the PR is open, Renovate's (user 29139614), from this repo, into `main`, and
+  not a draft; its head is the SHA CI just tested; no `needs-human` label; every commit authored by `renovate[bot]` or
+  `cmdr-renovate-finisher[bot]` (364988125) AND made and signed by GitHub (`web-flow`, 19864447), so a person's commit
+  or a git push under a borrowed email fails it; the newest `CI OK` from GitHub Actions (15368) is green; GitHub says
+  `mergeable`. Ids, never names.
+- ❗ **Why `workflow_run` on CI**: it fires once the whole run is done (`CI OK` is its last job), and again when
+  `sensitive-path-approval.yml` reruns `CI OK`. `check_suite` never fires for a suite Actions made, and `check_run` from
+  Actions jobs is too unreliable to bet the merge on. It runs from `main` with the repo's secrets, so it checks out no
+  code and runs nothing of the PR's; `workflows-hardening` lets a code-free `workflow_run` job through on the same-repo
+  guard alone, and demands a push to `main` the moment it gains a checkout, a local action, or a cache. The App's key
+  reaches only the token step, after the guards.
 - ❗ **Why not GitHub's native auto-merge**: it waits for the one required approval even when the PR's author is a
   bypass actor, so `platformAutomerge: true` never merged anything. And with `updateNotScheduled: false`, Renovate
   skipped every branch outside the Monday window, so a PR could only merge if CI went green inside the job that created
@@ -123,8 +139,10 @@ The App, **`cmdr-renovate-finisher`** (created 2026-12-04):
   asks for `contents: write` alone, and it never touches `.github/workflows/` (that would need Workflows).
 - **Why its own App, not the "Cmdr M1 agents" one**: the sensitive-path gate holds every change the M1 agents App makes
   to a lockfile or manifest for David's approval (`scripts/slow-checks-fixer/DETAILS.md` § The sensitive-path gate), so
-  every finished dependency PR would wait on him. This App bypasses no ruleset, so it can't reach `main` on its own;
-  Renovate's bypass does the merge.
+  every finished dependency PR would wait on him.
+- **Its one bypass**: "PR with approval", so `renovate-merge.yml` can merge a green Renovate PR (§ How a Renovate PR
+  merges). `CI OK required` and `signed commits` hold it like everyone else, so it can't land a red or unsigned head.
+  The trade: its key can now merge any PR with a green head, so it stays in jobs that run no repo code.
 
 ❗ **History worth keeping**: before the finisher, every desktop-group PR was red by construction on the stale notices
 (PR #41 closed unmerged, PR #97 red for five days), so the desktop and major lanes were dashboard-only. If the finisher

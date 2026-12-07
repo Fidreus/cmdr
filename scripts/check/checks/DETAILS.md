@@ -2756,13 +2756,14 @@ doubles as production code.
   `go.mod` floors disagree with each other, or when a floor exceeds the pinned toolchain)
 - **Other / Security**: workflows-hardening (SHA-pinning, no `pull_request_target`, job-scoped `id-token: write`,
   read-only workflow-level `permissions:`, CodeQL also on `pull_request`, every `workflow_run` job guarded to `main`
-  pushes), osv-scanner (every tracked lockfile against OSV, the sweep Scorecard's Vulnerabilities check makes; fix-age
-  grace like govulncheck and cargo-deny), scorecard-local (Scorecard's file-based checks on the tracked tree, against
-  `scorecard-local-baseline.json`), changelog-security (every `### Security` line from 0.57.0 on, plus `[Unreleased]`,
-  names an upstream advisory ID with its severity or our own `CVSS v4.0 <score> (<rating>)` with the rating matching the
-  score's band, plus the affected `Cmdr X.Y.Z–X.Y.Z` versions, en-dashed, not reaching the fixing release. The contract
-  is `SECURITY.md` § How fixed vulnerabilities are published, the forms are in `docs/guides/releasing.md` § Writing the
-  CHANGELOG, and `release.sh` runs it before tagging. Older releases stay as shipped)
+  pushes, or code-free and same-repo), osv-scanner (every tracked lockfile against OSV, the sweep Scorecard's
+  Vulnerabilities check makes; fix-age grace like govulncheck and cargo-deny), scorecard-local (Scorecard's file-based
+  checks on the tracked tree, against `scorecard-local-baseline.json`), changelog-security (every `### Security` line
+  from 0.57.0 on, plus `[Unreleased]`, names an upstream advisory ID with its severity or our own
+  `CVSS v4.0 <score> (<rating>)` with the rating matching the score's band, plus the affected `Cmdr X.Y.Z–X.Y.Z`
+  versions, en-dashed, not reaching the fixing release. The contract is `SECURITY.md` § How fixed vulnerabilities are
+  published, the forms are in `docs/guides/releasing.md` § Writing the CHANGELOG, and `release.sh` runs it before
+  tagging. Older releases stay as shipped)
 - **Desktop / Security**: security-advisories (the committed `apps/desktop/src-tauri/resources/security-advisories.json`
   against the app's own contract: the exact schema, semver `fixedIn` no newer than the `tauri.conf.json` version, a
   known severity, an allowlisted `https` link (a changelog one exactly `https://getcmdr.com/changelog#v<fixedIn>`), and
@@ -2986,7 +2987,9 @@ each merged PR by whether CodeQL checked its head commit, and Renovate's PRs lan
 quietly took SAST from 10 to 7. The sixth: every job of a `workflow_run` workflow has an `if:` requiring the run it
 follows to be a push to `main` in this repo (`workflowRunGuard`). Such a workflow runs from the default branch with the
 repo's secrets, while CI also completes for fork PRs; `ci-upkeep.yml` adds a cache-write opt-in on top
-(`docs/tooling/ci.md` § CI upkeep). Per job, since a job on `always()` runs even when the jobs it needs skipped.
+(`docs/tooling/ci.md` § CI upkeep). Per job, since a job on `always()` runs even when the jobs it needs skipped. A
+code-free job (no checkout, local action, called workflow, cache opt-in, or git fetch) needs only the same-repo part: it
+runs nothing of the PR's, so it may act on PR runs (`renovate-merge.yml`, which merges green Renovate PRs).
 
 **Decision**: `govulncheck` runs against every Go module. **Why**: it's static-analysis-based, so it only flags vulns
 actually reachable from the code (low false positive rate), where `osv-scanner` flags whatever `go.mod` names. Most of

@@ -314,6 +314,8 @@ func TestCheckWorkflowRunGuard(t *testing.T) {
 	const on = "name: x\non:\n  workflow_run:\n    workflows: [CI]\n    types: [completed]\n"
 	const guard = "github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && " +
 		"github.event.workflow_run.head_repository.full_name == github.repository"
+	const sameRepo = "github.event.workflow_run.head_repository.full_name == github.repository && " +
+		"startsWith(github.event.workflow_run.head_branch, 'renovate/')"
 	cases := []struct {
 		name    string
 		content string
@@ -332,6 +334,44 @@ func TestCheckWorkflowRunGuard(t *testing.T) {
 		{
 			name:    "a guard without the event check is flagged",
 			content: on + "jobs:\n  a:\n    if: github.event.workflow_run.head_branch == 'main'\n",
+			want:    []string{"job `a`"},
+		},
+		{
+			name: "a code-free job needs only the same-repo guard",
+			content: on + "jobs:\n  a:\n    if: " + sameRepo + "\n    steps:\n" +
+				"      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0\n" +
+				"      - run: gh api repos/x/y\n",
+			want: nil,
+		},
+		{
+			name:    "a code-free job without the same-repo guard is flagged",
+			content: on + "jobs:\n  a:\n    if: github.event.workflow_run.event == 'pull_request'\n    steps:\n      - run: echo hi\n",
+			want:    []string{"job `a`"},
+		},
+		{
+			name: "a checkout makes a job need the full guard",
+			content: on + "jobs:\n  a:\n    if: " + sameRepo + "\n    steps:\n" +
+				"      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\n",
+			want: []string{"job `a`"},
+		},
+		{
+			name:    "a local action makes a job need the full guard",
+			content: on + "jobs:\n  a:\n    if: " + sameRepo + "\n    steps:\n      - uses: ./.github/actions/install-mise\n",
+			want:    []string{"job `a`"},
+		},
+		{
+			name:    "a called workflow makes a job need the full guard",
+			content: on + "jobs:\n  a:\n    if: " + sameRepo + "\n    uses: ./.github/workflows/other.yml\n",
+			want:    []string{"job `a`"},
+		},
+		{
+			name:    "a cache opt-in makes a job need the full guard",
+			content: on + "jobs:\n  a:\n    if: " + sameRepo + "\n    cache-mode: write\n    steps:\n      - run: echo hi\n",
+			want:    []string{"job `a`"},
+		},
+		{
+			name:    "a git fetch in a script makes a job need the full guard",
+			content: on + "jobs:\n  a:\n    if: " + sameRepo + "\n    steps:\n      - run: |\n          git fetch origin \"$SHA\"\n",
 			want:    []string{"job `a`"},
 		},
 		{

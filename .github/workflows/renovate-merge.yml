@@ -1,0 +1,142 @@
+name: Renovate merge
+
+# Merges a green Renovate PR seconds after its CI finishes, as the `cmdr-renovate-finisher` App.
+# Renovate's Mend-hosted app looks only about hourly, and on a busy day `main` moves in between: the
+# PR conflicts on `pnpm-lock.yaml`, Renovate rebases, a new 30–60 min CI starts, and it repeats
+# (#1599 was rebased 22 times on 2026-12-07 and never merged). Renovate's own automerge stays the
+# fallback: anything this refuses, it merges on its next run if it can.
+# `docs/guides/update-dependencies.md` § How a Renovate PR merges.
+#
+# - `workflow_run` on CI, because it fires once the whole run is done, so `CI OK` (the last job)
+#   has its verdict, and a rerun of just `CI OK` (`sensitive-path-approval.yml`) fires it again.
+#   `check_suite` never fires for a suite GitHub Actions made, and `check_run` from Actions jobs
+#   isn't reliable enough to bet the merge on.
+# - It runs from the default branch with the repo's secrets, so it checks out NO code and runs
+#   nothing of the PR's: it reads the API and merges. `workflows-hardening` holds a code-free
+#   `workflow_run` job to the same-repo guard; ❌ adding a checkout, a local action, or a cache here
+#   makes it demand a push to `main`, which would never match.
+# - It merges only when every guard below holds, each read fresh from the API, never from the
+#   event alone. The App bypasses only "PR with approval"; `CI OK required` and `signed commits`
+#   still apply, so GitHub itself refuses a red or unsigned merge.
+# - The App's key reaches one step: minting the token, and only after the guards passed.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['renovate/**']
+
+permissions:
+  contents: read
+
+# A newer CI finish on the same branch makes this run's head stale anyway.
+concurrency:
+  group: renovate-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    name: Merge the green Renovate head
+    # A PR run in this repo, on a Renovate branch. Every other guard needs the API.
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event ==
+      'pull_request' && startsWith(github.event.workflow_run.head_branch, 'renovate/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # the PR's commits
+      pull-requests: read # find the PR, its labels, and whether it's mergeable
+      checks: read # `CI OK` on the head
+    steps:
+      # Each refusal says why and ends the run green: Renovate's hourly automerge is the fallback,
+      # and most refusals (a red head, a conflict, a human's commit) are the system working.
+      # Ids, never names: `renovate[bot]` is user 29139614, `cmdr-renovate-finisher[bot]` user
+      # 364988125, and `web-flow` (19864447) commits and signs what both make through the API.
+      - name: Check every guard
+        id: guards
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          refuse() {
+            echo "Not merging $BRANCH at $SHA: $1"
+            exit 0
+          }
+
+          prs=$(gh api -X GET "repos/$REPO/pulls" -f head="$OWNER:$BRANCH" -f state=open \
+            --jq '[.[] | {number, sha: .head.sha, author: .user.id, head_repo: .head.repo.full_name, base: .base.ref, draft}]')
+          [[ $(jq length <<<"$prs") == 1 ]] || refuse "it has $(jq length <<<"$prs") open PRs, not one."
+          read -r number head author head_repo base draft < <(jq -r '.[0] | [.number, .sha, .author, .head_repo, .base, .draft] | @tsv' <<<"$prs")
+          [[ "$author" == 29139614 ]] || refuse "#$number isn't Renovate's PR (author $author)."
+          [[ "$head_repo" == "$REPO" ]] || refuse "#$number's head lives in $head_repo."
+          [[ "$base" == "$DEFAULT_BRANCH" ]] || refuse "#$number targets $base."
+          [[ "$draft" == false ]] || refuse "#$number is a draft."
+          [[ "$head" == "$SHA" ]] || refuse "#$number moved to $head since CI tested $SHA; that head's CI decides."
+
+          labels=$(gh api "repos/$REPO/issues/$number/labels" --jq '.[].name')
+          ! grep -qx needs-human <<<"$labels" || refuse "#$number is labeled needs-human."
+
+          # Every commit Renovate's or the finisher's, made and signed by GitHub through the API.
+          # A person's commit (or one pushed by git under a borrowed email) fails the committer or
+          # signature test, and Renovate itself never merges a branch someone else committed to.
+          commits=$(gh api --paginate "repos/$REPO/pulls/$number/commits?per_page=100" \
+            --jq '.[] | [.sha, (.author.id // "none"), (.committer.id // "none"), .commit.verification.verified] | @tsv')
+          listed=0
+          while IFS=$'\t' read -r sha author_id committer_id verified; do
+            listed=$((listed + 1))
+            [[ "$author_id" == 29139614 || "$author_id" == 364988125 ]] ||
+              refuse "#$number has commit $sha by user $author_id, not Renovate or the finisher."
+            [[ "$committer_id" == 19864447 && "$verified" == true ]] ||
+              refuse "#$number has commit $sha that GitHub didn't make and sign (committer $committer_id, verified $verified)."
+          done <<<"$commits"
+          total=$(gh api "repos/$REPO/pulls/$number" --jq .commits)
+          # The commits endpoint lists at most 250.
+          [[ "$listed" == "$total" && "$listed" -gt 0 ]] || refuse "#$number has $total commits, and only $listed were listed."
+
+          # The newest `CI OK` from GitHub Actions (15368), the one the ruleset reads, must be green.
+          ci=$(gh api "repos/$REPO/commits/$SHA/check-runs?check_name=CI%20OK&filter=latest&app_id=15368" \
+            --jq '[.check_runs[] | select(.app.id == 15368) | .conclusion // .status]')
+          jq -e 'length > 0 and all(.[]; . == "success")' <<<"$ci" >/dev/null || refuse "CI OK on $SHA is $ci."
+
+          # GitHub works out `mergeable` in the background, so a fresh read can say null for a while.
+          mergeable=null
+          for _ in 1 2 3 4 5 6; do
+            read -r mergeable head < <(gh api "repos/$REPO/pulls/$number" --jq '[(.mergeable | tostring), .head.sha] | @tsv')
+            [[ "$head" == "$SHA" ]] || refuse "#$number moved to $head meanwhile."
+            [[ "$mergeable" == null ]] || break
+            sleep 5
+          done
+          [[ "$mergeable" == true ]] || refuse "GitHub reports #$number mergeable=$mergeable (a conflict, or still computing)."
+
+          echo "Every guard holds for #$number at $SHA."
+          echo "number=$number" >>"$GITHUB_OUTPUT"
+
+      - name: Mint the finisher App's token
+        if: steps.guards.outputs.number != ''
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RENOVATE_FINISHER_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_FINISHER_PRIVATE_KEY }}
+          permission-contents: write
+
+      # Squash, as Renovate merges here, so GitHub signs the commit and the title gets `(#N)`.
+      # `sha` pins the merge to the head CI tested: a push since makes GitHub refuse it (409).
+      # Any refusal (Renovate merged it first, a ruleset said no) logs and ends green.
+      - name: Merge, pinned to the tested head
+        if: steps.guards.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.guards.outputs.number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if gh api -X PUT "repos/$REPO/pulls/$NUMBER/merge" -f merge_method=squash -f sha="$SHA" \
+            --jq '"Merged #'"$NUMBER"' as \(.sha)."'; then
+            exit 0
+          fi
+          echo "::warning::GitHub didn't merge #$NUMBER at $SHA (its answer is above); Renovate's own automerge is the fallback."
