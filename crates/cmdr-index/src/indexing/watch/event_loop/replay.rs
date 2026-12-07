@@ -62,7 +62,7 @@ const REPLAY_PRESSURE_CHECK_EVERY: u64 = 1_000;
 /// in chunks ([`ReplayCommits`]): every few thousand paths, and at each drain
 /// together with `UpdateLastEventId` and the rescans deferred so far, so the WAL
 /// stays bounded and a crash resumes from the last drain (`replay_chunks.rs`). A
-/// [`ReplayBudget`] caps the events delivered and paths processed; past it, a
+/// [`ReplayBudget`](super::replay_cost::ReplayBudget) caps the events delivered and paths processed; past it, a
 /// full reconcile is cheaper and the loop falls back.
 ///
 /// **Phase 2 (after HistoryDone):** Commit the final `UpdateLastEventId`, flush
