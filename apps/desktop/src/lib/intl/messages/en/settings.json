@@ -3843,9 +3843,9 @@
     "description": "One-line summary shown under the \"Navigation & file ops\" subsection heading. \"extension\" = a filename's dotted suffix; \"parent\" = the folder one level up.",
     "screenshot": "settings-summary-behavior.png"
   },
-  "settings.summary.archives": "How Cmdr makes zip and 7z archives: the format and how hard to compress.",
+  "settings.summary.archives": "Making zip and 7z archives: the format, and how hard to compress.",
   "@settings.summary.archives": {
-    "description": "One-line summary shown under the \"Archives\" subsection heading. \"zip\" and \"7z\" are file formats; do not translate them. \"Cmdr\" is the product name; keep it.",
+    "description": "One-line summary shown under the \"Archives\" subsection heading: the settings for archives Cmdr makes (the Compress command). \"zip\" and \"7z\" are file formats; do not translate them.",
     "screenshot": "settings-summary-behavior.png"
   },
   "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",

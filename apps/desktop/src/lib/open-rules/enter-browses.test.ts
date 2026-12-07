@@ -4,10 +4,10 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const m = vi.hoisted(() => ({
-  settings: {} as Record<string, unknown>,
-  firstKey: vi.fn<() => string | undefined>(),
-}))
+const m = vi.hoisted(() => {
+  const settings: Record<string, unknown> = {}
+  return { settings, firstKey: vi.fn<() => string | undefined>() }
+})
 vi.mock('#lib/settings/index.js', () => ({ getSetting: (id: string) => m.settings[id] }))
 vi.mock('#lib/shortcuts/reactive-shortcuts.svelte.js', () => ({ shortcutAsText: m.firstKey }))
 

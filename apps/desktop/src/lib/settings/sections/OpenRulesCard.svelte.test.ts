@@ -29,7 +29,10 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   ...ipc,
 }))
 
-const enter = vi.hoisted(() => ({ behavior: {} as Record<string, string> }))
+const enter = vi.hoisted(() => {
+  const behavior: Record<string, string> = {}
+  return { behavior }
+})
 vi.mock('#lib/open-rules/enter-browses.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   liveEnterBehavior: () => enter.behavior,
