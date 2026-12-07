@@ -235,6 +235,21 @@
       "description": "The SMB benchmark harness pins sspi and smb-rpc in lockstep with smb 0.11's internal pins; independent bumps can never resolve, so leave the whole harness alone.",
       "matchFileNames": ["benchmarks/smb/**"],
       "enabled": false
+    },
+    {
+      "description": "`sqlite-wasm-rs` is the browser SQLite that `rusqlite` resolves, and both declare `links = \"wsqlite3\"`, so it can only move when a `rusqlite` release accepts the new version. Its own group, so a lone bump that can't resolve doesn't red the whole desktop group (`sqlite-wasm-rs` 0.7.0 vs `rusqlite` 0.43.0's `<0.7`, #1727, 2026-12-07).",
+      "matchPackageNames": ["rusqlite", "sqlite-wasm-rs"],
+      "groupName": "rusqlite"
+    },
+    {
+      "description": "windows-rs moves as one, apart from the desktop group: `windows` and `windows-core` stay on the version wry links, because the WebView2 controller Tauri hands over must be our `windows-core` type (`webview2-com`'s comment in `apps/desktop/src-tauri/Cargo.toml`), and `windows-sys` shares their release train. A windows-rs release that waits on wry then holds back only this PR (0.101.0 while wry 0.58.2 links 0.62, #1727, 2026-12-07).",
+      "matchPackageNames": ["windows", "windows-core", "windows-sys", "webview2-com"],
+      "groupName": "windows-rs"
+    },
+    {
+      "description": "`notify-debouncer-full` re-exports the `notify` it's built on, so the two move together: 0.8.0 pulls `notify` 9 next to our vendored 8.2.2 (`vendor/notify/CMDR-PATCH.md`), which leaves two `notify`s and the debouncer's events typed by the wrong one. The `notify` 9 move is also where the vendored patch can drop (#1727, 2026-12-07).",
+      "matchPackageNames": ["notify", "notify-debouncer-full", "notify-types"],
+      "groupName": "notify"
     }
   ],
   "cargo": {
