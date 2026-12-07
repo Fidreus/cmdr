@@ -556,7 +556,7 @@ async fn deletes_take_each_side_s_route_and_remote_sources_bind_to_the_walked_no
 #[tokio::test]
 async fn a_cancel_before_the_source_check_binds_nothing() {
     let dir = crate::test_support::TestDir::new("sync-steps-cancel");
-    let volume = cmdr_local::LocalPosixVolume::local_folder(
+    let volume = cmdr_local::LocalVolume::local_folder(
         "Disk",
         dir.to_str().expect("utf-8"),
         cmdr_fs::volume::host::VolumeHost::detached(),
