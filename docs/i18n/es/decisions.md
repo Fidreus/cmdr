@@ -444,3 +444,10 @@ Nothing agrees with the reader; `*Off` agrees with its row, as System Settings d
   toggle command quotes its chip (`Activar o desactivar “Alinear cambios”`).
 - Row status words are masculine like the catalog's git statuses (`Eliminado`, `Añadido`, `Modificado`); a removed diff
   line is `eliminado` (termbase exception); the selection is `vaciar` (❌ `borrar`, reads as deleting files).
+
+## Sincronizar carpetas (`sync.*`, `commands.synchronizeFolders*`, `settings.sync.*`, `menu.file.synchronizeFolders`)
+
+- Name `Sincronizar carpetas` (DC `Sincronizar carpetas…`), quoted mid-sentence; side → `lado`; set aside → `apartar`;
+  modes `Solo comparar` / `En ambos sentidos` / `Actualizar →` / `Espejo →` (a mirror in prose: `el modo Espejo`).
+- Verdicts dodge gender (`Iguales`, `Diferentes`, `Más reciente`): a row can hold files or folders. `Izquierdo:` /
+  `Derecho:` match `compare.text.side.*`.

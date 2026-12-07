@@ -47,6 +47,14 @@
   "@commands.paneQuickFilter.description": {
     "sourceHash": "a9d3b51"
   },
+  "commands.synchronizeFoldersOpenPresets.label": "Abrir el menú de preconfiguraciones",
+  "@commands.synchronizeFoldersOpenPresets.label": {
+    "sourceHash": "ea87a6a"
+  },
+  "commands.synchronizeFoldersSavePreset.label": "Guardar la configuración actual como preconfiguración",
+  "@commands.synchronizeFoldersSavePreset.label": {
+    "sourceHash": "cf5e463"
+  },
   "commands.fileEdit.label": "Editar en el editor predeterminado",
   "@commands.fileEdit.label": {
     "sourceHash": "012941c"

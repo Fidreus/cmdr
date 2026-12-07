@@ -643,6 +643,18 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "642bed7"
   },
+  "askCmdr.tool.compareFolders.done": "Se compararon dos árboles de carpetas",
+  "@askCmdr.tool.compareFolders.done": {
+    "sourceHash": "180377a"
+  },
+  "askCmdr.tool.proposeSync.done": "Se abrió el diálogo Sincronizar carpetas",
+  "@askCmdr.tool.proposeSync.done": {
+    "sourceHash": "caf4727"
+  },
+  "askCmdr.tool.proposeSync.tried": "Se intentó abrir el diálogo Sincronizar carpetas",
+  "@askCmdr.tool.proposeSync.tried": {
+    "sourceHash": "57e3930"
+  },
   "askCmdr.tool.delete.done": "Se abrió el diálogo Eliminar",
   "@askCmdr.tool.delete.done": {
     "sourceHash": "4613ed3"

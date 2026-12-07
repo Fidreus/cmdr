@@ -223,6 +223,14 @@
   "@settings.fileExplorer.typeToJump.resetDelay.description": {
     "sourceHash": "d33fa4a"
   },
+  "settings.sync.noTrashTarget.label": "{platform, select, windows {Cuando una carpeta sincronizada no tiene Papelera de reciclaje} other {Cuando una carpeta sincronizada no tiene basurero}}",
+  "@settings.sync.noTrashTarget.label": {
+    "sourceHash": "b3d6ac4"
+  },
+  "settings.sync.noTrashTarget.description": "{platform, select, windows {Cuando “Sincronizar carpetas” quita archivos de una unidad, un recurso compartido o un teléfono sin Papelera de reciclaje, los elimina para siempre o los conserva en una carpeta con fecha en ese lado, para que aún puedas recuperarlos.} other {Cuando “Sincronizar carpetas” quita archivos de una unidad, un recurso compartido o un teléfono sin basurero, los elimina para siempre o los conserva en una carpeta con fecha en ese lado, para que aún puedas recuperarlos.}}",
+  "@settings.sync.noTrashTarget.description": {
+    "sourceHash": "e669b4d"
+  },
   "settings.advanced.maxLogStorageMb.description": "Ponlo en 0 para no guardar registros, aunque entonces no se pueden enviar reportes de error.",
   "@settings.advanced.maxLogStorageMb.description": {
     "sourceHash": "fadbab0"
