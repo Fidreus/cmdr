@@ -105,7 +105,7 @@
   },
   "sync.ignoreHourShift.tooltip": "For drives that store local time (such as FAT memory cards), where a daylight saving change shifts every file by an hour.",
   "@sync.ignoreHourShift.tooltip": {
-    "description": "Tooltip explaining the “Ignore an exact one-hour difference” checkbox in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match."
+    "description": "Tooltip explaining the “Ignore 1-hour shifts” checkbox in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match."
   },
   "sync.timeOffset": "Right clock offset",
   "@sync.timeOffset": {
@@ -258,7 +258,7 @@
   },
   "sync.action.nothing": "Nothing to do",
   "@sync.action.nothing": {
-    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the run the two sides are equal, or the mode leaves the row alone. Read by screen readers and shown as the arrow’s tooltip."
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the two sides are equal, or the mode leaves the row alone. Read by screen readers and shown as the arrow’s tooltip."
   },
   "sync.action.copyToRight": "Copy to the right",
   "@sync.action.copyToRight": {
@@ -282,7 +282,7 @@
   },
   "sync.action.undecided": "Not decided",
   "@sync.action.undecided": {
-    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the run the comparison can’t tell which way to copy; the person picks a direction or it stays as it is. Read by screen readers and shown as the arrow’s tooltip."
+    "description": "What a row’s arrow means in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match: the comparison can’t tell which way to copy; the person picks a direction or it stays as it is. Read by screen readers and shown as the arrow’s tooltip."
   },
   "sync.verdict.leftOnly": "Only on the left",
   "@sync.verdict.leftOnly": {
@@ -701,7 +701,7 @@
   },
   "sync.compareByContent.needsTwoFiles": "Compare by content needs a file on both sides of the row.",
   "@sync.compareByContent.needsTwoFiles": {
-    "description": "Shown in the Synchronize folders dialog (Cmd+S), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person presses Compare by content (=) on a row that doesn’t have a file on each side (a folder, a link, or a file on one side only)."
+    "description": "Shown in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person presses Compare by content (=) on a row that doesn’t have a file on each side (a folder, a link, or a file on one side only)."
   },
   "sync.announce.actionSet": "{count, plural, one {Row set to: {action}} other {{countText} rows set to: {action}}}",
   "@sync.announce.actionSet": {

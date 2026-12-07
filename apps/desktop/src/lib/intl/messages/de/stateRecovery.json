@@ -67,11 +67,11 @@
   "@stateRecovery.multiRenameFieldHistory.title": {
     "sourceHash": "7b31c57"
   },
-  "stateRecovery.syncPresets.title": "Cmdr couldn’t read your saved sync presets, so the list starts empty",
+  "stateRecovery.syncPresets.title": "Cmdr konnte deine gesicherten Voreinstellungen für „Ordner synchronisieren“ nicht lesen, deshalb startet die Liste leer",
   "@stateRecovery.syncPresets.title": {
     "sourceHash": "49c1cdc"
   },
-  "stateRecovery.syncLastSettings.title": "Cmdr couldn’t read your last sync settings, so the tool opens with the defaults",
+  "stateRecovery.syncLastSettings.title": "Cmdr konnte deine letzten Einstellungen für „Ordner synchronisieren“ nicht lesen, deshalb öffnet sich das Werkzeug mit den Standardeinstellungen",
   "@stateRecovery.syncLastSettings.title": {
     "sourceHash": "c0b0f2c"
   },

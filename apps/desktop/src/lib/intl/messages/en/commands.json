@@ -946,7 +946,7 @@
   },
   "commands.synchronizeFoldersCompareByContent.label": "Compare by content…",
   "@commands.synchronizeFoldersCompareByContent.label": {
-    "description": "Row in the Keyboard shortcuts list and item in a row’s right-click menu: what = does while the Synchronize folders dialog (Cmd+S) is open, which compares two folders in a list with one row per file. On a row with a file on both sides, it opens a window that shows the two files side by side and highlights what differs. Same wording as the File menu’s Compare by content; the trailing ellipsis marks that it opens a window. Read-only (the key can't be rebound)."
+    "description": "Row in the Keyboard shortcuts list and item in a row’s right-click menu: what = does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. On a row with a file on both sides, it opens a window that shows the two files side by side and highlights what differs. Same wording as the File menu’s Compare by content; the trailing ellipsis marks that it opens a window. Read-only (the key can't be rebound)."
   },
   "commands.synchronizeFoldersExtendUp.label": "Select up",
   "@commands.synchronizeFoldersExtendUp.label": {
@@ -1006,7 +1006,7 @@
   },
   "commands.synchronizeFoldersOpenPresets.label": "Open the presets menu",
   "@commands.synchronizeFoldersOpenPresets.label": {
-    "description": "Row in the Keyboard shortcuts list: what F2 does while the Synchronize folders dialog (Cmd+S) is open, which compares two folders in a list with one row per file. It opens the menu of saved presets (a saved pair of folders with their options). Read-only (the key can't be rebound)."
+    "description": "Row in the Keyboard shortcuts list: what F2 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It opens the menu of saved presets (a saved pair of folders with their options). Read-only (the key can't be rebound)."
   },
   "commands.synchronizeFoldersSavePreset.label": "Save the current settings as a preset",
   "@commands.synchronizeFoldersSavePreset.label": {
