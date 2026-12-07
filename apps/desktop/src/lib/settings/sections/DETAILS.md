@@ -29,19 +29,25 @@ sections compose).
   `listing.spaceCalculatesFolderSize` switch), File operations (the extension-change confirmation row
   `allowFileExtensionChanges` + the `pasteClipboardAsFile` toggle group + the `skipConfirmation` switch + the
   `defaultConflictPolicy` select, the copy dialog's starting "files already exist" choice, which the dialog's "Remember
-  this choice" box also sets: `lib/file-operations/transfer/DETAILS.md` § "The remembered conflict policy"), Opening
-  files (`OpenRulesCard`, the open-with rules, below), Text editor (the `behavior.textEditorApp` row) and Terminal (the
-  `behavior.openTerminalHereApp` row), both macOS-only and described below, then Show in Finder (`RevealHandlerCard`)
-  and Operation log (the retention limits `operationLog.maxAge` / `operationLog.maxSize`, plus the
-  `settings.operationLog.intro` blurb). The conflict/progress settings live ONLY in Advanced (`maxConflictsToShow`,
-  `progressUpdateInterval` → `section: ['Advanced']`), never mirrored here. The one-time-hint flags for this page's
-  features (`behavior.doubleClickOnPaneNotificationSeen`, `behavior.textEditorHintSeen`,
-  `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and warnings" card, not here. Each card
-  frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
-- **`OpenRulesCard.svelte`** + **`OpenRuleEditor.svelte`**: the "Opening files" card on that page, Cmdr's own open-with
-  rules, above Text editor. Not registry settings; see § "Open-with rules" below. **`OpenRuleEnterNote.svelte`**: the
-  line under a rule whose types Enter browses inside, naming Open in app's key (`open-rules/DETAILS.md` § "Rules on a
-  type Enter browses").
+  this choice" box also sets: `lib/file-operations/transfer/DETAILS.md` § "The remembered conflict policy"), Text editor
+  (the `behavior.textEditorApp` row) and Terminal (the `behavior.openTerminalHereApp` row), both macOS-only and
+  described below, then Show in Finder (`RevealHandlerCard`) and Operation log (the retention limits
+  `operationLog.maxAge` / `operationLog.maxSize`, plus the `settings.operationLog.intro` blurb). The conflict/progress
+  settings live ONLY in Advanced (`maxConflictsToShow`, `progressUpdateInterval` → `section: ['Advanced']`), never
+  mirrored here. The one-time-hint flags for this page's features (`behavior.doubleClickOnPaneNotificationSeen`,
+  `behavior.textEditorHintSeen`, `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and
+  warnings" card, not here. Each card frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
+- **`OpeningFilesSection.svelte`**: `Behavior > Opening files`, everything that decides what opening a file does. Two
+  cards: "What Enter does" (`behavior.archiveEnter.zip` / `.ooxml` / `.bundle`, each a `SettingRow` +
+  `SettingToggleGroup`, with `ArchiveEnterHint.svelte` (+ the pure `archive-enter-hint.ts`) under the zip and documents
+  rows naming the live keys that override the row, `file-explorer/pane/DETAILS.md` § "Enter-behavior policy"), then
+  `OpenRulesCard`. The format list, the matcher behind each id, and the defaults live in
+  `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these registry entries and to this file by the parity
+  tests there. Why one page: § "Open-with rules" below.
+- **`OpenRulesCard.svelte`** + **`OpenRuleEditor.svelte`**: the "Apps for file types" card on Opening files, Cmdr's own
+  open-with rules. Not registry settings; see § "Open-with rules" below. **`OpenRuleEnterNote.svelte`**: the line under
+  a rule whose types Enter browses inside, naming Open in app's key (`open-rules/DETAILS.md` § "Rules on a type Enter
+  browses").
 - **`AppChoiceSelect.svelte`** + **`app-choice-options.ts`**: the shell behind both rows that pick an app off this Mac.
   **`TextEditorSelect.svelte`** + **`text-editor-options.ts`**: the "Edit files in" control.
   **`TerminalAppSelect.svelte`** + **`terminal-app-options.ts`**: the "Open terminal here uses" control. See § "Rows
@@ -53,22 +59,13 @@ sections compose).
   search metadata is `RevealHandlerCard.rows.ts`, which the card gates itself on. When to reach for that pattern, and
   the bound-not-derived switch guardrail: `../DETAILS.md` § OS-backed rows. Mechanism:
   `src-tauri/src/reveal/DETAILS.md`.
-- **`ArchivesSection.svelte`**: `Behavior > Archives`: what pressing Enter does per format (Browse | Open | Ask). Fully
-  registry-driven — one setting per format (`behavior.archiveEnter.zip` / `.ooxml` / `.bundle`), each a `SettingRow` +
-  `SettingToggleGroup`, so this file reads, writes, defaults, and validates nothing of its own. Two labeled
-  `SectionCard`s: Archives holds zip AND the zip-based documents and app packages (`.docx`/`.jar`/…), since both are
-  things Cmdr browses into; App bundles holds `.app`/`.bundle`/`.framework`, which are folders rather than files. Under
-  the zip and documents rows, `ArchiveEnterHint.svelte` (+ the pure `archive-enter-hint.ts`) names the live keys that
-  override the row's setting (`file-explorer/pane/DETAILS.md` § "Enter-behavior policy"). The format list, the matcher
-  behind each id, and the defaults live in `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these
-  registry entries by the parity test there. Cards gated via `anyVisible(shouldShow, ...)` over their own member ids.
-  The Archives card ALSO holds an "Archive format" row (`behavior.archiveCompressFormat`, a zip / 7z toggle, default
-  zip: the format the Compress dialog starts on, which its own format toggle writes back,
-  `file-operations/transfer/DETAILS.md`), then a "Compression level" row: a registry-backed
-  `behavior.archiveCompressionLevel` slider (1–9, default 6) with "Faster"/"Smaller" `endLabels`, hand-rendered here
-  like the rest. It's the SAME setting the Compress dialog's `CompressLevelControl.svelte` binds by id, and it governs
-  every user-driven zip write; the effect on the archive is single-sourced in the backend mutation `DETAILS.md` (via
-  `crates/cmdr-operations/DETAILS.md` § "Archive edits").
+- **`ArchivesSection.svelte`**: `Behavior > Archives`: how Cmdr makes archives. One `SectionCard` ("Archives"): an
+  "Archive format" row (`behavior.archiveCompressFormat`, a zip / 7z toggle, default zip: the format the Compress dialog
+  starts on, which its own format toggle writes back, `file-operations/transfer/DETAILS.md`), then a "Compression level"
+  row: a registry-backed `behavior.archiveCompressionLevel` slider (1–9, default 6) with "Faster"/"Smaller" `endLabels`.
+  It's the SAME setting the Compress dialog's `CompressLevelControl.svelte` binds by id, and it governs every
+  user-driven zip write; the effect on the archive is single-sourced in the backend mutation `DETAILS.md` (via
+  `crates/cmdr-operations/DETAILS.md` § "Archive edits"). What Enter does on an archive lives on Opening files.
 - **`DriveIndexingSection.svelte`**: `Indexing > Drive indexing`: one unlabeled `SectionCard` (the section title already
   reads "Drive indexing") — the `indexing.enabled` toggle + clear-index action, the per-drive first-connect prompt
   toggle (`askForEachDrive`) with its "re-enable notifications" button, and the stale-drive notification toggle
@@ -669,15 +666,17 @@ search elsewhere can't land on them (`../DETAILS.md` § Searchable rows).
 
 ### Open-with rules (`OpenRulesCard.svelte`)
 
-The "Opening files" card lists Cmdr's own rules ("these extensions open with this app"), which Enter, double-click, and
-Open follow over the OS's pick. Mechanism and helpers: `apps/desktop/src/lib/open-rules/CLAUDE.md`.
+The "Apps for file types" card lists Cmdr's own rules ("these extensions open with this app"), which Enter,
+double-click, Open, and Open in app follow over the OS's pick. Mechanism and helpers:
+`apps/desktop/src/lib/open-rules/CLAUDE.md`.
 
-**Decision / why a card on Navigation & file ops, not a page of its own.** A page exists only through a registry setting
-(`../DETAILS.md` § Searchable rows), and the rules aren't one: the backend keeps them in their own file, which the
-context menu writes too. A placeholder setting to conjure a page is forbidden there, and moving "Edit files in" over to
-seed one would churn that row's deep links and translations. The page already holds the other "which app" rows (Text
-editor, Terminal), so the rules sit right above them. If a page is wanted later, it moves with "Edit files in", which is
-the one setting that belongs on it.
+**Decision / why one "Opening files" page with the archive Enter rows.** What Enter does with a file type was split
+across Archives (browse or open) and Navigation & file ops (which app), and neither mentioned the other (#1778). Two
+axes decide it: browse or launch, and which app launches. The page puts both where a type reads as one decision, while
+the stores stay apart: the Enter choices are registry settings (`section: ['Behavior', 'Opening files']`, which is what
+gives the page its sidebar node), the rules stay in `open-with-rules.json`. A rule row whose types Enter browses says so
+(`OpenRuleEnterNote.svelte`). Deep links follow the page: `openSettingsToOpenRules` lands on the rules card's anchor,
+and the Enter popup's Configure on the page. Archives keeps only how Cmdr makes archives (format, level).
 
 **It's shaped like an OS-backed row without being one.** No registry entry, no `SettingRow`, its own `SectionCard` and
 anchor (`OPEN_RULES_ANCHOR_ID`), gated on its own `SearchableRow` (`OpenRulesCard.rows.ts`) and on

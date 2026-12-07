@@ -594,9 +594,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "App-Pakete",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "What Enter does",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Zip-Archive",
   "@settings.archives.zip.label": {
@@ -2580,6 +2580,10 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
+  "settings.section.openingFiles": "Opening files",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
+  },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Doppelklicke auf den Bereichshintergrund, um in den übergeordneten Ordner zu wechseln",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
     "sourceHash": "57563c9"
@@ -3043,6 +3047,10 @@
   "settings.summary.archives": "Was die Eingabetaste bei Archiven und App-Paketen bewirkt: durchsehen, öffnen oder fragen.",
   "@settings.summary.archives": {
     "sourceHash": "340a411"
+  },
+  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Download-Benachrichtigungen, den globalen Kurzbefehl, um zum neuesten Download zu springen, und Warnungen bei wenig Speicherplatz.",
   "@settings.summary.notifications": {

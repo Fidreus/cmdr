@@ -594,9 +594,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "Appaket",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "What Enter does",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Zip-arkiv",
   "@settings.archives.zip.label": {
@@ -2579,6 +2579,10 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
+  "settings.section.openingFiles": "Opening files",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
+  },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Dubbelklicka på panelens bakgrund för att gå upp till den överordnade mappen",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
     "sourceHash": "57563c9"
@@ -3043,6 +3047,10 @@
   "settings.summary.archives": "Vad Retur gör med arkiv och appaket: bläddra i dem, öppna eller fråga.",
   "@settings.summary.archives": {
     "sourceHash": "340a411"
+  },
+  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Aviseringar om hämtningar, den globala genvägen för att hoppa till den senaste hämtningen och varningar om lågt diskutrymme.",
   "@settings.summary.notifications": {

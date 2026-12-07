@@ -30,7 +30,7 @@ describe('openSettingsToOpenRules', () => {
 
     expect(mocks.openSettingsWindow).toHaveBeenCalledWith(
       'open-rules-toast',
-      ['Behavior', 'Navigation & file ops'],
+      ['Behavior', 'Opening files'],
       OPEN_RULES_ANCHOR_ID,
     )
   })

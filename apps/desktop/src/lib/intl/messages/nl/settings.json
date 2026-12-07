@@ -594,9 +594,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "App-pakketten",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "What Enter does",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Zip-archieven",
   "@settings.archives.zip.label": {
@@ -2581,6 +2581,10 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
+  "settings.section.openingFiles": "Opening files",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
+  },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Dubbelklik op de paneelachtergrond om naar de bovenliggende map te gaan",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
     "sourceHash": "57563c9"
@@ -3046,6 +3050,10 @@
   "settings.summary.archives": "Wat Enter doet bij archieven en app-pakketten: erin bladeren, openen, of vragen.",
   "@settings.summary.archives": {
     "sourceHash": "340a411"
+  },
+  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Downloadmeldingen, de globale sneltoets om naar de nieuwste download te gaan, en waarschuwingen bij weinig schijfruimte.",
   "@settings.summary.notifications": {

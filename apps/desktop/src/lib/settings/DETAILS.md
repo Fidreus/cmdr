@@ -395,7 +395,8 @@ Top-level sidebar order (declared in `SettingsSidebar.svelte`'s `TOP_LEVEL_ORDER
 `settings.spec.ts`):
 
 1. **Appearance** — `Colors and formats`, `Zoom and density`, `File and folder sizes`, `Listing`
-2. **Behavior** — `Navigation & file ops` (holds the Operation log card), `Archives`, `Notifications`, `Search`
+2. **Behavior** — `Navigation & file ops` (holds the Operation log card), `Opening files`, `Archives`, `Notifications`,
+   `Search`
 3. **Indexing** — `Drive indexing` (`DriveIndexingSection`), `Image indexing` (`ImageIndexingSection`)
 4. **AI** — `Provider` (`AiSection`), `Ask Cmdr` (`AskCmdrSection`), `MCP server` (`McpServerSection`)
 5. **File systems** — `SMB/Network shares`, `MTP (Android/Kindle/cameras)`, `Git`

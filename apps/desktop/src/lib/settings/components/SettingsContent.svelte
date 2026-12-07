@@ -4,6 +4,7 @@
     import AppearanceSizesSection from '#lib/settings/sections/AppearanceSizesSection.svelte'
     import ListingSection from '#lib/settings/sections/ListingSection.svelte'
     import NavigationAndFileOpsSection from '#lib/settings/sections/NavigationAndFileOpsSection.svelte'
+    import OpeningFilesSection from '#lib/settings/sections/OpeningFilesSection.svelte'
     import ArchivesSection from '#lib/settings/sections/ArchivesSection.svelte'
     import NotificationsSection from '#lib/settings/sections/NotificationsSection.svelte'
     import SearchSection from '#lib/settings/sections/SearchSection.svelte'
@@ -110,6 +111,11 @@
         {#if shouldShowSection(['Behavior', 'Navigation & file ops'])}
             <section data-section-id={sectionDomId(['Behavior', 'Navigation & file ops'])}>
                 <NavigationAndFileOpsSection {searchQuery} />
+            </section>
+        {/if}
+        {#if shouldShowSection(['Behavior', 'Opening files'])}
+            <section data-section-id={sectionDomId(['Behavior', 'Opening files'])}>
+                <OpeningFilesSection {searchQuery} />
             </section>
         {/if}
         {#if shouldShowSection(['Behavior', 'Archives'])}

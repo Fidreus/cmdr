@@ -2304,7 +2304,7 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   the cursor-row anchor. The menu (`lib/ui/Menu`) is **portaled to `document.body`** so the explorer's `onfocusin` focus
   guard (`key-dispatch.ts`, which only exempts `[role="dialog"]`) doesn't yank focus off the `role="menu"`; on close the
   controller calls `restoreFocus` (`onRequestFocus`), which re-focuses the explorer container so keyboard routing
-  resumes. `Configure…` deep-links to `openSettingsWindow('enter-menu', ['Behavior', 'Archives'])`.
+  resumes. `Configure…` deep-links to `openSettingsWindow('enter-menu', ['Behavior', 'Opening files'])`.
 - **Settings** live in `settings/sections/ArchivesSection.svelte`: three registry-driven `SettingRow` +
   `SettingToggleGroup` rows over the three ids, so the section itself reads, writes, defaults, and validates nothing.
   Each row's description and search `terms` list its format's extensions from `enterFormatExtensions` (the classifier's

@@ -728,90 +728,89 @@
   },
   "settings.archives.card.archives": "Archives",
   "@settings.archives.card.archives": {
-    "description": "Card title in Settings > Behavior > Archives, grouping the archive formats Cmdr can browse into (zip today). \"Cmdr\" is the product name; do not translate it.",
+    "description": "Card title in Settings > Behavior > Archives, grouping how Cmdr makes archives: the format and the compression level. \"Cmdr\" is the product name; do not translate it.",
     "screenshot": "settings-behavior-archives.png"
   },
-  "settings.archives.card.bundles": "App bundles",
-  "@settings.archives.card.bundles": {
-    "description": "Card title in Settings > Behavior > Archives, grouping macOS app bundles (.app, .bundle, .framework) — folders macOS presents as a single item.",
-    "screenshot": "settings-behavior-archives.png"
+  "settings.openingFiles.card.enter": "What Enter does",
+  "@settings.openingFiles.card.enter": {
+    "description": "Card title in Settings > Behavior > Opening files, above the rows that pick what pressing Enter does on each kind of archive (zip archives, documents and packages, app bundles): browse inside, open, or ask. \"Enter\" is the Return/Enter key; keep it as your locale's keyboards label it."
   },
   "settings.archives.zip.label": "Zip archives",
   "@settings.archives.zip.label": {
-    "description": "Row label in Settings > Behavior > Archives for the .zip format. \".zip\" is a file extension; do not translate it.",
+    "description": "Row label in Settings > Behavior > Opening files for the .zip format. \".zip\" is a file extension; do not translate it.",
     "screenshot": "settings-behavior-archives.png"
   },
   "settings.behavior.archiveEnter.zip.keywords": "archive, browse, open, extract, enter, compressed",
   "@settings.behavior.archiveEnter.zip.keywords": {
-    "description": "Search keywords for the “Zip archives” setting (settings.archives.zip.label) in Settings > Behavior > Archives. What it does: decides whether Enter on a zip file browses inside it like a folder, opens it in another app, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “Zip archives” setting (settings.archives.zip.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on a zip file browses inside it like a folder, opens it in another app, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
   "settings.archives.zip.enterDescription": "What pressing Enter does on an archive: {extensions}.",
   "@settings.archives.zip.enterDescription": {
-    "description": "Help text under the “Zip archives” row (settings.archives.zip.label) in Settings > Behavior > Archives. \"Enter\" is the Return/Enter key. The list after the colon is generated, so keep {extensions} last or wherever your grammar puts a closing list.",
+    "description": "Help text under the “Zip archives” row (settings.archives.zip.label) in Settings > Behavior > Opening files. \"Enter\" is the Return/Enter key. The list after the colon is generated, so keep {extensions} last or wherever your grammar puts a closing list.",
     "placeholders": {
       "extensions": "the archive file extensions this row covers, comma-separated, never translated (for example “.zip, .7z, .rar, .tar, .tar.gz, …”, about 30 of them)"
     }
   },
   "settings.archives.ooxml.label": "Documents and packages",
   "@settings.archives.ooxml.label": {
-    "description": "Row label in Settings > Behavior > Archives for archive-based documents and app packages (.docx, .xlsx, .pptx, .jar, .apk, and comic books: .cbz, .cbr, .cb7, .cbt): files that are archives underneath, but that people think of as one document or one app.",
+    "description": "Row label in Settings > Behavior > Opening files for archive-based documents and app packages (.docx, .xlsx, .pptx, .jar, .apk, and comic books: .cbz, .cbr, .cb7, .cbt): files that are archives underneath, but that people think of as one document or one app.",
     "screenshot": "settings-behavior-archives.png"
   },
   "settings.behavior.archiveEnter.ooxml.keywords": "document, package",
   "@settings.behavior.archiveEnter.ooxml.keywords": {
-    "description": "Search keywords for the “Documents and packages” setting (settings.archives.ooxml.label) in Settings > Behavior > Archives. What it does: decides whether Enter on an Office document, app package, or comic book (.docx, .jar, .apk, .cbz: archives inside) browses inside it, opens it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “Documents and packages” setting (settings.archives.ooxml.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on an Office document, app package, or comic book (.docx, .jar, .apk, .cbz: archives inside) browses inside it, opens it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
   "settings.archives.ooxml.enterDescription": "What pressing Enter does on a document or app package: {extensions}.",
   "@settings.archives.ooxml.enterDescription": {
-    "description": "Help text under the “Documents and packages” row (settings.archives.ooxml.label) in Settings > Behavior > Archives: files that are archives underneath but that people think of as one document or app (Office files, e-books, comic books, phone apps, browser and editor extensions). \"Enter\" is the Return/Enter key. The list after the colon is generated.",
+    "description": "Help text under the “Documents and packages” row (settings.archives.ooxml.label) in Settings > Behavior > Opening files: files that are archives underneath but that people think of as one document or app (Office files, e-books, comic books, phone apps, browser and editor extensions). \"Enter\" is the Return/Enter key. The list after the colon is generated.",
     "placeholders": {
       "extensions": "the file extensions this row covers, comma-separated, never translated (for example “.docx, .xlsx, .pptx, .epub, .cbz, …”)"
     }
   },
   "settings.archives.bundle.label": "App bundles",
   "@settings.archives.bundle.label": {
-    "description": "Row label in Settings > Behavior > Archives for macOS app bundles (.app, .bundle, .framework).",
+    "description": "Row label in Settings > Behavior > Opening files for macOS app bundles (.app, .bundle, .framework).",
     "screenshot": "settings-behavior-archives.png"
   },
   "settings.behavior.archiveEnter.bundle.keywords": "bundle, app, application, framework, browse, open, enter, launch",
   "@settings.behavior.archiveEnter.bundle.keywords": {
-    "description": "Search keywords for the “App bundles” setting (settings.archives.bundle.label) in Settings > Behavior > Archives. What it does: decides whether Enter on a macOS app bundle (.app) browses its contents, launches it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “App bundles” setting (settings.archives.bundle.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on a macOS app bundle (.app) browses its contents, launches it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
   "settings.archives.bundle.enterDescription": "What pressing Enter does on an app bundle: {extensions}.",
   "@settings.archives.bundle.enterDescription": {
-    "description": "Help text under the “App bundles” row (settings.archives.bundle.label) in Settings > Behavior > Archives. An app bundle is a macOS folder shown as one app. \"Enter\" is the Return/Enter key. The list after the colon is generated.",
+    "description": "Help text under the “App bundles” row (settings.archives.bundle.label) in Settings > Behavior > Opening files. An app bundle is a macOS folder shown as one app. \"Enter\" is the Return/Enter key. The list after the colon is generated.",
     "placeholders": {
       "extensions": "the bundle extensions this row covers, comma-separated, never translated (“.app, .bundle, .framework”)"
     }
   },
   "settings.archives.hint.openInstead": "Press <openKey></openKey> to open one in its app instead.",
   "@settings.archives.hint.openInstead": {
-    "description": "Small hint under an archive Enter row in Settings > Behavior > Archives while that row is set to Browse (or Ask, when only this key is bound): names the key that opens the file under the cursor in its app regardless of the setting: the app the user's own Cmdr rule names for that type, else the one the operating system picks. The <openKey></openKey> tag is replaced by a key chip (⇧⏎ by default); keep the empty tag where the key belongs. “one” means one such file.",
+    "description": "Small hint under an archive Enter row in Settings > Behavior > Opening files while that row is set to Browse (or Ask, when only this key is bound): names the key that opens the file under the cursor in its app regardless of the setting: the app the user's own Cmdr rule names for that type, else the one the operating system picks. The <openKey></openKey> tag is replaced by a key chip (⇧⏎ by default); keep the empty tag where the key belongs. “one” means one such file.",
     "placeholders": {}
   },
   "settings.archives.hint.browseInstead": "Press <browseKey></browseKey> to browse inside one instead.",
   "@settings.archives.hint.browseInstead": {
-    "description": "Small hint under an archive Enter row in Settings > Behavior > Archives while that row is set to Open (or Ask, when only this key is bound): names the key that steps inside the file under the cursor like a folder regardless of the setting. The <browseKey></browseKey> tag is replaced by a key chip (⌘↓ by default); keep the empty tag where the key belongs. “one” means one such file.",
+    "description": "Small hint under an archive Enter row in Settings > Behavior > Opening files while that row is set to Open (or Ask, when only this key is bound): names the key that steps inside the file under the cursor like a folder regardless of the setting. The <browseKey></browseKey> tag is replaced by a key chip (⌘↓ by default); keep the empty tag where the key belongs. “one” means one such file.",
     "placeholders": {}
   },
   "settings.archives.hint.both": "Press <openKey></openKey> to always open, or <browseKey></browseKey> to always browse inside.",
   "@settings.archives.hint.both": {
-    "description": "Small hint under an archive Enter row in Settings > Behavior > Archives while that row is set to Ask: names the two keys that skip the question, one opening the file in its usual app, one stepping inside it like a folder. Each empty tag is replaced by a key chip (⇧⏎ and ⌘↓ by default); keep both, in whatever order reads best.",
+    "description": "Small hint under an archive Enter row in Settings > Behavior > Opening files while that row is set to Ask: names the two keys that skip the question, one opening the file in its usual app, one stepping inside it like a folder. Each empty tag is replaced by a key chip (⇧⏎ and ⌘↓ by default); keep both, in whatever order reads best.",
     "placeholders": {}
   },
   "settings.archives.opt.browse": "Browse",
   "@settings.archives.opt.browse": {
-    "description": "Toggle option in Settings > Behavior > Archives: pressing Enter steps inside the archive or bundle like a folder. Keep it short (one segmented-control cell).",
+    "description": "Toggle option in Settings > Behavior > Opening files: pressing Enter steps inside the archive or bundle like a folder. Keep it short (one segmented-control cell).",
     "screenshot": "settings-behavior-archives.png"
   },
   "settings.archives.opt.open": "Open",
   "@settings.archives.opt.open": {
-    "description": "Toggle option in Settings > Behavior > Archives: pressing Enter opens the archive or bundle in its default app instead of browsing it. Keep it short (one segmented-control cell).",
+    "description": "Toggle option in Settings > Behavior > Opening files: pressing Enter opens the archive or bundle in its default app instead of browsing it. Keep it short (one segmented-control cell).",
     "screenshot": "settings-behavior-archives.png"
   },
   "settings.archives.opt.ask": "Ask",
   "@settings.archives.opt.ask": {
-    "description": "Toggle option in Settings > Behavior > Archives: pressing Enter shows a small popup asking whether to browse or open. Keep it short (one segmented-control cell).",
+    "description": "Toggle option in Settings > Behavior > Opening files: pressing Enter shows a small popup asking whether to browse or open. Keep it short (one segmented-control cell).",
     "screenshot": "settings-behavior-archives.png"
   },
   "settings.archives.compressionLevel.label": "Compression level",
@@ -2921,9 +2920,9 @@
   "@settings.behavior.revealHandler.keywords": {
     "description": "Search keywords for the “Let other apps show files in Cmdr” row (settings.revealHandler.label) in Settings > Behavior > Navigation & file ops. What it does: makes Cmdr open, instead of Finder, when another app (like a browser’s downloads list) asks to show a file. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.openRules.card.title": "Opening files",
+  "settings.openRules.card.title": "Apps for file types",
   "@settings.openRules.card.title": {
-    "description": "Heading of the card in Settings > Behavior > Navigation & file ops that lists Cmdr's own \"open with\" rules: for files with these extensions, Enter and double-click open this app. A noun phrase about opening files, not a command. macOS only for now, so the card is absent on other platforms."
+    "description": "Heading of the card in Settings > Behavior > Opening files that lists Cmdr's own \"open with\" rules: files with these extensions open in this app. A noun phrase, not a command. Sits under the \"What Enter does\" card (settings.openingFiles.card.enter). macOS only for now, so the card is absent on other platforms."
   },
   "settings.openRules.intro": "{platform, select, macos {Pick the app some kinds of files open in. Your rules win over the app macOS picks.} windows {Pick the app some kinds of files open in. Your rules win over the app Windows picks.} other {Pick the app some kinds of files open in. Your rules win over the app your system picks.}}",
   "@settings.openRules.intro": {
@@ -2931,23 +2930,23 @@
   },
   "settings.openRules.empty": "No rules yet, so every file opens in its usual app.",
   "@settings.openRules.empty": {
-    "description": "Shown in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title) instead of the list when the user has no rules. \"Its usual app\" means the app the operating system opens that kind of file with."
+    "description": "Shown in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title) instead of the list when the user has no rules. \"Its usual app\" means the app the operating system opens that kind of file with."
   },
   "settings.openRules.add": "Add a rule…",
   "@settings.openRules.add": {
-    "description": "Button under the rule list in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Opens a small form right below to type extensions and pick an app. The ellipsis says more input follows."
+    "description": "Button under the rule list in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Opens a small form right below to type extensions and pick an app. The ellipsis says more input follows."
   },
   "settings.openRules.edit": "Edit",
   "@settings.openRules.edit": {
-    "description": "Button on each rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Opens the rule's extensions and app for editing, in place. A verb."
+    "description": "Button on each rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Opens the rule's extensions and app for editing, in place. A verb."
   },
   "settings.openRules.remove": "Remove",
   "@settings.openRules.remove": {
-    "description": "Button on each rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Deletes that rule at once; files with those extensions go back to opening in the operating system's usual app. A verb."
+    "description": "Button on each rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Deletes that rule at once; files with those extensions go back to opening in the operating system's usual app. A verb."
   },
   "settings.openRules.appMissing": "{appName} isn’t installed",
   "@settings.openRules.appMissing": {
-    "description": "Warning line under a rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), when the app that rule names can't be found anymore (uninstalled or moved). Files the rule covers don't open until the user picks another app or removes the rule. No final period: it sits under the rule's app name and extensions like a status line.",
+    "description": "Warning line under a rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), when the app that rule names can't be found anymore (uninstalled or moved). Files the rule covers don't open until the user picks another app or removes the rule. No final period: it sits under the rule's app name and extensions like a status line.",
     "placeholders": {
       "appName": "the app's name as the rule saved it, for example foobar2000 (do not translate)"
     }
@@ -2970,12 +2969,12 @@
   },
   "settings.openRules.editor.newRuleLabel": "New rule",
   "@settings.openRules.editor.newRuleLabel": {
-    "description": "Accessible name of the form for adding a rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Screen readers announce it when focus enters the form.",
+    "description": "Accessible name of the form for adding a rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Screen readers announce it when focus enters the form.",
     "visibility": "screenReader"
   },
   "settings.openRules.editor.editRuleLabel": "Rule for {extensions}",
   "@settings.openRules.editor.editRuleLabel": {
-    "description": "Accessible name of the form for editing an existing rule in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). Screen readers announce it when focus enters the form.",
+    "description": "Accessible name of the form for editing an existing rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Screen readers announce it when focus enters the form.",
     "placeholders": {
       "extensions": "the rule's extensions as a list, for example .flac, .mp3 (do not translate)"
     },
@@ -2983,54 +2982,54 @@
   },
   "settings.openRules.editor.extensionsLabel": "Extensions",
   "@settings.openRules.editor.extensionsLabel": {
-    "description": "Label of the text field in the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)) where the user types file extensions, like flac or mp3. A noun, plural."
+    "description": "Label of the text field in the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)) where the user types file extensions, like flac or mp3. A noun, plural."
   },
   "settings.openRules.editor.extensionsHint": "Like flac, mp3. Separate them with commas or spaces.",
   "@settings.openRules.editor.extensionsHint": {
-    "description": "Help line under the Extensions field in the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)). \"flac\" and \"mp3\" are example file extensions; keep them as they are. Both commas and spaces work as separators, with or without a leading dot."
+    "description": "Help line under the Extensions field in the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)). \"flac\" and \"mp3\" are example file extensions; keep them as they are. Both commas and spaces work as separators, with or without a leading dot."
   },
   "settings.openRules.editor.appLabel": "Open with",
   "@settings.openRules.editor.appLabel": {
-    "description": "Label of the dropdown in the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)) that picks the app for the typed extensions. Use the wording your locale's macOS uses for its own \"Open With\" command."
+    "description": "Label of the dropdown in the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)) that picks the app for the typed extensions. Use the wording your locale's macOS uses for its own \"Open With\" command."
   },
   "settings.openRules.editor.appPlaceholder": "Choose an app",
   "@settings.openRules.editor.appPlaceholder": {
-    "description": "Placeholder in the \"Open with\" dropdown of the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)), shown until the user picks an app."
+    "description": "Placeholder in the \"Open with\" dropdown of the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)), shown until the user picks an app."
   },
   "settings.openRules.editor.chooseApp": "Choose an app…",
   "@settings.openRules.editor.chooseApp": {
-    "description": "Last row of the \"Open with\" dropdown in the rule form (Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title)). Opens the system's app picker, for an app the list doesn't show. Translate it identically to settings.behavior.textEditorApp.chooseApp."
+    "description": "Last row of the \"Open with\" dropdown in the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)). Opens the system's app picker, for an app the list doesn't show. Translate it identically to settings.behavior.textEditorApp.chooseApp."
   },
   "settings.openRules.editor.save": "Save",
   "@settings.openRules.editor.save": {
-    "description": "Button that saves the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title). A verb."
+    "description": "Button that saves the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). A verb."
   },
   "settings.openRules.editor.cancel": "Cancel",
   "@settings.openRules.editor.cancel": {
-    "description": "Button that closes the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title) without saving. A verb."
+    "description": "Button that closes the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title) without saving. A verb."
   },
   "settings.openRules.editor.noApp": "Choose the app these files open with.",
   "@settings.openRules.editor.noApp": {
-    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when the user pressed Save without picking an app in the \"Open with\" dropdown. Never use the words 'error' or 'failed'."
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when the user pressed Save without picking an app in the \"Open with\" dropdown. Never use the words 'error' or 'failed'."
   },
   "settings.openRules.editor.notSaved": "Cmdr couldn’t save this rule. Try again in a moment.",
   "@settings.openRules.editor.notSaved": {
-    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when saving didn't go through for a reason Cmdr can't name. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'."
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when saving didn't go through for a reason Cmdr can't name. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'."
   },
   "settings.openRules.refusal.noExtensions": "Type at least one extension, like flac.",
   "@settings.openRules.refusal.noExtensions": {
-    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when the user saved with an empty Extensions field. \"flac\" is an example file extension; keep it. Never use the words 'error' or 'failed'."
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when the user saved with an empty Extensions field. \"flac\" is an example file extension; keep it. Never use the words 'error' or 'failed'."
   },
   "settings.openRules.refusal.badExtension": "“{extension}” doesn’t look like a file extension.",
   "@settings.openRules.refusal.badExtension": {
-    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when one typed word can't be a file extension: it has a slash or a dot inside (like tar.gz, where only the part after the last dot counts), or it's far too long. Never use the words 'error' or 'failed'.",
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when one typed word can't be a file extension: it has a slash or a dot inside (like tar.gz, where only the part after the last dot counts), or it's far too long. Never use the words 'error' or 'failed'.",
     "placeholders": {
       "extension": "the word the user typed, for example mp3/flac (do not translate)"
     }
   },
   "settings.openRules.refusal.extensionTaken": ".{extension} already opens with {appName} in another rule. Take it out of that rule first.",
   "@settings.openRules.refusal.extensionTaken": {
-    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when a typed extension already belongs to another rule. Each extension can be in one rule only. Never use the words 'error' or 'failed'.",
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when a typed extension already belongs to another rule. Each extension can be in one rule only. Never use the words 'error' or 'failed'.",
     "placeholders": {
       "extension": "the extension without its dot, for example mp3 (do not translate)",
       "appName": "the other rule's app, for example Music (do not translate)"
@@ -3045,11 +3044,11 @@
   },
   "settings.openRules.refusal.listChanged": "The rules changed while you were editing. Check the list, then save again.",
   "@settings.openRules.refusal.listChanged": {
-    "description": "Note under the rule form in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), shown when the rule being edited was changed or removed somewhere else (another Settings window, or the file context menu) before Save. Never use the words 'error' or 'failed'."
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when the rule being edited was changed or removed somewhere else (another Settings window, or the file context menu) before Save. Never use the words 'error' or 'failed'."
   },
   "settings.openRules.announce.saved": "Saved. Files ending in {extensions} now open with {appName}.",
   "@settings.openRules.announce.saved": {
-    "description": "Spoken by screen readers after a rule is saved in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), since the form closes and the row changes in place.",
+    "description": "Spoken by screen readers after a rule is saved in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), since the form closes and the row changes in place.",
     "placeholders": {
       "extensions": "the rule's extensions as a list, for example .flac, .mp3 (do not translate)",
       "appName": "the rule's app, for example foobar2000 (do not translate)"
@@ -3058,15 +3057,15 @@
   },
   "settings.openRules.announce.removed": "Removed the rule for {extensions}.",
   "@settings.openRules.announce.removed": {
-    "description": "Spoken by screen readers after a rule is removed in Settings > Behavior > Navigation & file ops, in the \"Opening files\" card (settings.openRules.card.title), since its row disappears.",
+    "description": "Spoken by screen readers after a rule is removed in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), since its row disappears.",
     "placeholders": {
       "extensions": "the removed rule's extensions as a list, for example .flac, .mp3 (do not translate)"
     },
     "visibility": "screenReader"
   },
-  "settings.behavior.openRules.keywords": "open with, always open with, default app, file type, file association, extension, rules",
+  "settings.behavior.openRules.keywords": "open with, always open with, default app, file type, file association, extension, rules, opening files",
   "@settings.behavior.openRules.keywords": {
-    "description": "Search keywords for the \"Opening files\" card (settings.openRules.card.title) in Settings > Behavior > Navigation & file ops. What it does: picks which app opens files with given extensions when the user presses Enter or double-clicks, over the system's default app. Never shown. Search already matches its title, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the \"Apps for file types\" card (settings.openRules.card.title) in Settings > Behavior > Opening files. What it does: picks which app opens files with given extensions when the user presses Enter or double-clicks, over the system's default app. Never shown. Search already matches its title, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
   "settings.revealHandler.description": "When another app runs “Show in Finder”, Cmdr opens that folder with the file under the cursor. Finder stays your default file manager everywhere else.",
   "@settings.revealHandler.description": {
@@ -3228,8 +3227,12 @@
   },
   "settings.section.archives": "Archives",
   "@settings.section.archives": {
-    "description": "Settings subsection title under Behavior: Archives. Covers what pressing Enter does on archive files and macOS app bundles. Sidebar and page heading.",
+    "description": "Settings subsection title under Behavior: Archives. Covers how Cmdr makes zip and 7z archives (format and compression level). Sidebar and page heading.",
     "screenshot": "settings-appearance.png"
+  },
+  "settings.section.openingFiles": "Opening files",
+  "@settings.section.openingFiles": {
+    "description": "Settings subsection title under Behavior: Opening files. Covers what pressing Enter does on archives and app bundles, and Cmdr's own rules for which app opens each file type. Sidebar and page heading. A noun phrase about opening files, not a command."
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Double-click the pane background to go up a folder",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -3840,10 +3843,14 @@
     "description": "One-line summary shown under the \"Navigation & file ops\" subsection heading. \"extension\" = a filename's dotted suffix; \"parent\" = the folder one level up.",
     "screenshot": "settings-summary-behavior.png"
   },
-  "settings.summary.archives": "What pressing Enter does on archives and app bundles: browse inside, open, or ask.",
+  "settings.summary.archives": "How Cmdr makes zip and 7z archives: the format and how hard to compress.",
   "@settings.summary.archives": {
-    "description": "One-line summary shown under the \"Archives\" subsection heading. \"Enter\" is the Return/Enter key; \"app bundles\" are macOS .app/.bundle/.framework folders.",
+    "description": "One-line summary shown under the \"Archives\" subsection heading. \"zip\" and \"7z\" are file formats; do not translate them. \"Cmdr\" is the product name; keep it.",
     "screenshot": "settings-summary-behavior.png"
+  },
+  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "@settings.summary.openingFiles": {
+    "description": "One-line summary shown under the \"Opening files\" subsection heading (settings.section.openingFiles). \"Enter\" is the Return/Enter key; \"app bundles\" are macOS .app/.bundle/.framework folders."
   },
   "settings.summary.notifications": "Downloads notifications, the global go-to-latest-download shortcut, and low-disk-space warnings.",
   "@settings.summary.notifications": {

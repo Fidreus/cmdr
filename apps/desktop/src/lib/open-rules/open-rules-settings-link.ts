@@ -15,8 +15,8 @@ const log = getAppLogger('settings')
 /** The rules card's DOM id, which the deep link scrolls to. */
 export const OPEN_RULES_ANCHOR_ID = 'settings-open-rules'
 
-/** Where the card lives: Settings > Behavior > Navigation & file ops. */
-const OPEN_RULES_SECTION = ['Behavior', 'Navigation & file ops']
+/** Where the card lives: Settings > Behavior > Opening files. */
+const OPEN_RULES_SECTION = ['Behavior', 'Opening files']
 
 /**
  * Opens Settings at the rules card. Swallows a failure into a log line: a window that

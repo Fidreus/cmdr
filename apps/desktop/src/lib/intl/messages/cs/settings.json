@@ -590,9 +590,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "Balíky aplikací",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "What Enter does",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Archivy ZIP",
   "@settings.archives.zip.label": {
@@ -2570,6 +2570,10 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
+  "settings.section.openingFiles": "Opening files",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
+  },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Přejít o složku výš dvojitým kliknutím na pozadí panelu",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
     "sourceHash": "57563c9"
@@ -3034,6 +3038,10 @@
   "settings.summary.archives": "Co udělá klávesa Enter na archivech a balících aplikací: procházet obsah, otevřít nebo se zeptat.",
   "@settings.summary.archives": {
     "sourceHash": "340a411"
+  },
+  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Oznámení o stažených souborech, globální zkratka pro přechod na poslední stažený soubor a varování při nedostatku volného místa na disku.",
   "@settings.summary.notifications": {

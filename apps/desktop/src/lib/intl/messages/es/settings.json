@@ -593,9 +593,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "Paquetes de apps",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "What Enter does",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Archivos comprimidos zip",
   "@settings.archives.zip.label": {
@@ -2574,6 +2574,10 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
+  "settings.section.openingFiles": "Opening files",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
+  },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Haz doble clic en el fondo del panel para subir a la carpeta superior",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
     "sourceHash": "57563c9"
@@ -3037,6 +3041,10 @@
   "settings.summary.archives": "Qué hace pulsar Intro en archivos comprimidos y paquetes de apps: explorar, abrir o preguntar.",
   "@settings.summary.archives": {
     "sourceHash": "340a411"
+  },
+  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Notificaciones de descargas, el atajo global para ir a la última descarga y advertencias de poco espacio en disco.",
   "@settings.summary.notifications": {

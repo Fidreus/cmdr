@@ -81,7 +81,7 @@ describe('createEnterMenu', () => {
     const { controller } = build()
     controller.openFor(makeEntry('a.zip'), 'ask')
     controller.menu.surface.activate('configure')
-    expect(openSettingsWindowMock).toHaveBeenCalledWith('enter-menu', ['Behavior', 'Archives'])
+    expect(openSettingsWindowMock).toHaveBeenCalledWith('enter-menu', ['Behavior', 'Opening files'])
   })
 
   it('restores focus once, on a real close', () => {

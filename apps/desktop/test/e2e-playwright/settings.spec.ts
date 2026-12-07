@@ -62,6 +62,7 @@ test.describe('Settings page', () => {
       'Listing',
       'Behavior',
       'Navigation & file ops',
+      'Opening files',
       'Archives',
       'Notifications',
       'Search',

@@ -1,6 +1,6 @@
 <script lang="ts">
     /**
-     * The "Opening files" card in `Behavior > Navigation & file ops`: Cmdr's own
+     * The "Apps for file types" card in `Behavior > Opening files`: Cmdr's own
      * open-with rules. Each rule says "these extensions open with this app", and Enter,
      * double-click, Open, and Open in app follow it whatever the OS would pick. Where Enter
      * browses inside a rule's type instead, the row says so and names Open in app's key

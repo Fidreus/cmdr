@@ -1,6 +1,6 @@
 /**
  * Tier-3 tests for `OpenRulesCard.svelte` and its inline `OpenRuleEditor.svelte`, the
- * "Opening files" card in Behavior › Navigation & file ops.
+ * "Apps for file types" card in Behavior › Opening files.
  *
  * The rules live in the backend, so what's pinned here is the list → rendering map
  * (rows, the empty state, a missing app), that every write renders what the backend

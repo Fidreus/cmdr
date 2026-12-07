@@ -6,7 +6,7 @@
  * Three outcomes: `browse` (step inside like a folder), `open` (hand the file to
  * its external app via LaunchServices), or `ask` (show the Browse | Open popup so
  * the user picks per-Enter). Each format carries its own registry setting
- * (`behavior.archiveEnter.<format>`), rendered in Settings › Behavior › Archives.
+ * (`behavior.archiveEnter.<format>`), rendered in Settings › Behavior › Opening files.
  *
  * This module is a pure leaf (no I/O, no store, no Svelte): the caller reads the live
  * settings and passes the actions in, so the decision is unit-testable in isolation. The

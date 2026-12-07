@@ -594,9 +594,9 @@
     "sourceHash": "e404aa8",
     "sameAsSourceJustification": "'Archives' is identical in French (feminine plural 'archives'); macOS Finder uses 'Archive'/'archives' verbatim."
   },
-  "settings.archives.card.bundles": "Paquets d’application",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "What Enter does",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Archives zip",
   "@settings.archives.zip.label": {
@@ -2584,6 +2584,10 @@
     "sourceHash": "e404aa8",
     "sameAsSourceJustification": "'Archives' is identical in French (feminine plural 'archives'); macOS Finder uses 'Archive'/'archives' verbatim."
   },
+  "settings.section.openingFiles": "Opening files",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
+  },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Double-cliquez sur l’arrière-plan du panneau pour remonter au dossier parent",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
     "sourceHash": "57563c9"
@@ -3048,6 +3052,10 @@
   "settings.summary.archives": "Ce que fait la touche Entrée sur les archives et les paquets d’application : parcourir le contenu, ouvrir ou demander.",
   "@settings.summary.archives": {
     "sourceHash": "340a411"
+  },
+  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Notifications de téléchargement, le raccourci global pour aller au dernier téléchargement et les avertissements d’espace disque faible.",
   "@settings.summary.notifications": {

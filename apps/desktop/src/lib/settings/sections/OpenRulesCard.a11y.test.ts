@@ -1,5 +1,5 @@
 /**
- * Tier-3 a11y audit for the "Opening files" card (`OpenRulesCard.svelte`) and its inline
+ * Tier-3 a11y audit for the "Apps for file types" card (`OpenRulesCard.svelte`) and its inline
  * editor (`OpenRuleEditor.svelte`), one case per state a person can reach: rules
  * (one with its app gone), no rules, the editor adding, and the editor showing a refusal.
  */

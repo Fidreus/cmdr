@@ -337,7 +337,7 @@ test.describe('Archive Enter-behavior menu', () => {
     await dismissAllToasts(tauriPage)
   })
 
-  test('Configure deep-links to the Archives settings section', async ({ tauriPage }) => {
+  test('Configure deep-links to the Opening files settings page', async ({ tauriPage }) => {
     const main = tauriPage as TauriPage
 
     await enterEntry(tauriPage, 'sample.zip')
@@ -347,12 +347,12 @@ test.describe('Archive Enter-behavior menu', () => {
     await tauriPage.keyboard.press('ArrowDown')
     await tauriPage.keyboard.press('Enter')
 
-    // The settings window (label `settings`) opens, deep-linked to Behavior > Archives.
+    // The settings window (label `settings`) opens, deep-linked to Behavior > Opening files.
     const settings = await main.waitForWindow((w) => w.label === 'settings', { timeout: waitBudget(10000) })
     const settingsLabel = settings.targetWindow
     if (!settingsLabel) throw new Error('Scoped settings page has no targetWindow label')
     try {
-      await settings.waitForSelector('[data-section-id="behavior-archives"]', 10000)
+      await settings.waitForSelector('[data-section-id="behavior-opening-files"]', 10000)
     } finally {
       await closeScopedWindow(main, settings, settingsLabel)
     }

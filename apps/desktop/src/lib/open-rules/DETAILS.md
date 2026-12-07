@@ -5,8 +5,8 @@ Must-knows live in `CLAUDE.md`. The rule model, the store, and the open path are
 
 ## Where each piece shows
 
-- **Settings**: the "Opening files" card in Behavior › Navigation & file ops. Why a card there and not a page of its
-  own: `apps/desktop/src/lib/settings/sections/DETAILS.md` § "Open-with rules".
+- **Settings**: the "Apps for file types" card on Behavior › Opening files, under the archive Enter choices. Why one
+  page: `apps/desktop/src/lib/settings/sections/DETAILS.md` § "Open-with rules".
 - **The open**: Enter, double-click, and Open go through `openWithDefaultAppOrExplain`, and Rust applies the rules
   inside `open_path`. The toasts' side: `apps/desktop/src/lib/file-explorer/pane/DETAILS.md` § "Opening a file in its
   default app".
