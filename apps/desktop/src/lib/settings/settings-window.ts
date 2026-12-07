@@ -108,6 +108,8 @@ export type SettingsSurface =
   | 'open-terminal-toast'
   /** Any text-editor toast (F4), deep-linking to the text editor row. */
   | 'text-editor-toast'
+  /** The "this rule's app isn't on this Mac" toast's "Edit rules", deep-linking to the open-with rules card. */
+  | 'open-rules-toast'
   /** A clickable `ShortcutChip`, deep-linking to that command's row. */
   | 'shortcut-chip'
   /** The Quick Look hint toast, deep-linking to the Quick Look shortcut row. */

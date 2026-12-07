@@ -111,6 +111,9 @@ All under `apps/desktop/src/lib/`.
 - `notifications/`: Shared macOS notification permission flow, used by `downloads/` and `low-disk-space/`
 - `open-terminal/`: "Open terminal here" frontend: which folder "here" means, where the command is offered, the
   first-use app picker and its two toasts. See `apps/desktop/src/lib/open-terminal/CLAUDE.md`
+- `open-rules/`: Cmdr's own open-with rules, frontend half: the Settings card's helpers and the toast for a rule whose
+  app is gone. The card is `apps/desktop/src/lib/settings/sections/OpenRulesCard.svelte`. See
+  `apps/desktop/src/lib/open-rules/CLAUDE.md`
 - `text-editor/`: which app F4 opens files in: reads the stored choice, launches through `openInEditor`, falls back to
   the system default with a toast when that app is gone, and points at the setting once with a hint. The Settings row is
   `apps/desktop/src/lib/settings/sections/TextEditorSelect.svelte`. See `apps/desktop/src/lib/text-editor/CLAUDE.md`
@@ -211,6 +214,9 @@ All under `apps/desktop/src-tauri/src/`.
 - `file_system/text_editor/`: which app F4 opens a file in: the text editors LaunchServices lists, the stored choice
   (the system default, a bundle id, or a picked `.app`), and the fallback when that app is gone. Rationale: the module's
   own docs
+- `file_system/open_rules/`: Cmdr's own per-extension "open with this app" rules (macOS): the list rules, the
+  `open-with-rules.json` store, where a rule's app is now, and the Enter path that follows them. Rationale:
+  `apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Open rules"
 - `about/`: the host behind "Tell me about this": routes a card by volume, runs one budgeted job per planned row on its
   own pool, streams the plan, each fact, and the AI take over one channel, and serves the agent's `about_item` through
   the one model projection. `verdict/` is the AI take (gate, peek, fence, limits). See

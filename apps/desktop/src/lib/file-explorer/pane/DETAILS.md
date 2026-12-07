@@ -677,6 +677,13 @@ volume-id string. The record has two halves, and which half answers is the whole
   app may still open). Every refusal toast reuses the "Opening…" toast's id and waits for it to land, so the reason
   replaces it rather than the other way round. "Open with" is decided in Rust (`menu/open_with/mod.rs::launch_with` asks
   the listing's volume) and announced through `open-with-copy-bridge.ts`.
+- **Cmdr's own open-with rules apply inside that same `openFile`** (macOS; `#lib/open-rules/CLAUDE.md`). A ruled file
+  opens with the rule's app, and the "Opening…" toast names it, because `default_app_name` answers the rule's app first.
+  When that app is gone, Rust opens NOTHING and answers `ruleAppMissing { extension, appName }`: a silent fallback would
+  open the file where the person said not to. The toast (`RuleAppMissingToastContent`) offers "Open with the default
+  app", which re-enters `openWithDefaultAppOrExplain(…, { ignoreRules: true })` (the ignore-rules command, and a
+  nameless "Opening…" toast, since the name lookup would answer the skipped app), and "Edit rules", the Settings deep
+  link.
 - **❗ Nothing switches exhaustively over `VolumeKind`.** Every consumer is a positive-list comparison, so a new member
   compiles clean everywhere and silently falls out of each list. The five to walk when you add one:
   `pane/file-operations/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme

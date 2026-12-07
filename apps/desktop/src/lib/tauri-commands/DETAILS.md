@@ -36,9 +36,14 @@ commands, and notable non-obvious placements.
   pickers (`viewerSetEncoding` / `viewerGetEncodingOptions`), tail mode (`viewerSetTailMode`), `viewerReload`,
   `viewerForwardEditActionToPage` (hands Edit > Copy or Select all to the native responder chain while a PDF is showing,
   since only that chain reaches the embed's selection), and `showViewerContextMenu` (the native right-click menu).
+- **`open-rules.ts`**: Cmdr's own "open with this app" rules (macOS, behind `hasCapability('openWithRules')`). Reads
+  (`openRulesList`, `openRulesAppsForExtensions`, `openRulesPickApp`) fall back to `[]` / `null` elsewhere; changes
+  (`openRulesSave`, `openRulesRemove`) answer the list after or throw `OpenRuleRefused` (`asOpenRuleRefusal`);
+  `onOpenRulesChanged` hands over the whole new list.
 - **`file-actions.ts`**: open file/URL (`openFile(path, volumeId)` throws an `OpenPathFailure`, read back with
-  `asOpenPathError`, when the row's volume or the OS opener refuses), Finder reveal, Quick Look, Get Info, context menu
-  (file / breadcrumb / volume-selector-row / parent-row), clipboard, the text editor pair, cloud actions
+  `asOpenPathError`, when the row's volume, an open rule whose app is gone, or the OS opener refuses;
+  `openFileIgnoringRules` is the same open past the rules), Finder reveal, Quick Look, Get Info, context menu (file /
+  breadcrumb / volume-selector-row / parent-row), clipboard, the text editor pair, cloud actions
   (`cloudMakeAvailableOffline` / `cloudRemoveDownload`, iCloud Drive only), `googleDriveLinks` (a Drive item's `viewUrl`
   plus its `geminiUrl`, or `null` when the path isn't one we can identify, backing the three Drive context-menu actions
   from one resolution), and the "Open terminal here" trio. That trio: `listTerminalApps` (which terminal apps are

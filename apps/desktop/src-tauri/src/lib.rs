@@ -601,6 +601,9 @@ pub fn run() {
             // Synchronize folders' saved presets (`sync-presets.json`).
             sync::preset_store::PRESETS.load(app.handle());
             sync::last_settings::LAST_SETTINGS.load(app.handle());
+            // Cmdr's own open rules (`open-with-rules.json`): pointed at their file, read on
+            // first use.
+            file_system::open_rules::OPEN_RULES.attach(app.handle());
 
             // Same for recent paths (Go to path dialog history).
             go_to_path::history::RECENT_PATHS.load(app.handle());

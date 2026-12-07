@@ -18,6 +18,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         get_info: true,
         open_terminal_here: true,
         text_editor_choice: true,
+        open_with_rules: true,
         cloud_file_actions: true,
         color_tags: true,
         app_menu: true,

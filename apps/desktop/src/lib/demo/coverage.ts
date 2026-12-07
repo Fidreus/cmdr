@@ -96,6 +96,13 @@ export const notInDemo = {
   terminalAppDisplayName: OS_SHELL,
   retryOpenWith: OS_SHELL,
   listTextEditors: OS_SHELL,
+  // Cmdr's own open rules: they name apps on the visitor's Mac, which a page can't see or launch.
+  openPathIgnoringRules: OS_SHELL,
+  openRulesList: OS_SHELL,
+  openRulesSave: OS_SHELL,
+  openRulesRemove: OS_SHELL,
+  openRulesAppsForExtensions: OS_SHELL,
+  openRulesPickApp: OS_SHELL,
   addCmdrToDock: OS_SHELL,
   openPrivacySettings: OS_SHELL,
   openAppearanceSettings: OS_SHELL,

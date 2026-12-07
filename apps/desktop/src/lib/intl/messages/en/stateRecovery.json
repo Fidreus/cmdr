@@ -87,6 +87,10 @@
   "@stateRecovery.syncLastSettings.title": {
     "description": "Headline of a notice shown once: Synchronize folders (the tool that makes two folders match) remembers the settings it last had (its mode, how it compares, which rows it shows), and that file was damaged, so it opens with its default settings next time. \"Cmdr\" is the product name. Sentence case, no full stop. Avoid the words \"error\" and \"failed\". Pop-up notice (toast) in the corner of Cmdr's main window."
   },
+  "stateRecovery.openWithRules.title": "Cmdr couldn’t read your rules for which app opens which files, so the list starts empty",
+  "@stateRecovery.openWithRules.title": {
+    "description": "Headline of a notice shown once: the file holding the person's own rules for opening files (each rule says which app opens files with certain extensions, like .flac files always opening in a chosen music player, set in Settings) was damaged, so no rules are saved now and files open in the system's default apps. \"Cmdr\" is the product name. Sentence case, no full stop. Avoid the words \"error\" and \"failed\". Pop-up notice (toast) in the corner of Cmdr's main window."
+  },
   "stateRecovery.launchDays.title": "Cmdr couldn’t read its record of the days you opened it, so the count starts over",
   "@stateRecovery.launchDays.title": {
     "description": "Headline of a notice shown once: Cmdr keeps a local, never-shared list of the days it was opened (it decides when to show a few tips), and that file was damaged, so the count starts from today. \"Cmdr\" is the product name. Sentence case, no full stop. Avoid the words \"error\" and \"failed\". Pop-up notice (toast) in the corner of Cmdr's main window."

@@ -339,10 +339,12 @@ export default tseslint.config(
   {
     // Keyboard filters are transient UI state. The beta email controller is a
     // shared Settings/onboarding workflow that persists on input and separately
-    // submits to the mailing list on commit.
+    // submits to the mailing list on commit. The open-with rule editor's
+    // extensions field is a draft the backend's rules file takes on Save, never a setting.
     files: [
       'src/lib/settings/sections/KeyboardShortcutsSection.svelte',
       'src/lib/settings/sections/UpdatesSection.svelte',
+      'src/lib/settings/sections/OpenRuleEditor.svelte',
     ],
     rules: {
       'no-restricted-imports': 'off',
