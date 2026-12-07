@@ -769,7 +769,10 @@
     "accept": ["zpět", "vpřed", "předchozí"],
     "forms": "menu items (menu.go.back, menu.go.forward) → Zpět, Vpřed; in prose → přejít zpět",
     "confidence": "high",
-    "sources": "macOS Finder Go menu (Back → Zpět, Forward → Vpřed), Finder accessibility (zpět, vpřed); Nautilus and Dolphin (Přejít zpět)"
+    "sources": "macOS Finder Go menu (Back → Zpět, Forward → Vpřed), Finder accessibility (zpět, vpřed); Nautilus and Dolphin (Přejít zpět)",
+    "exceptions": {
+      "commands.synchronizeFoldersResetAction.label": "Not pane navigation: Backspace in Synchronize folders resets the row to the planned action, so Vrátit se k naplánované akci, never Zpět."
+    }
   },
   "go-to-path": {
     "chosen": "Otevřít složku",
@@ -1143,7 +1146,10 @@
     "forms": "f.: shares on {server} → sdílené složky na serveru {server}; SMB share → sdílená složka SMB; Connect to share → Připojit se ke sdílené složce",
     "confidence": "high",
     "sources": "macOS Finder (Get Info Sdílená složka; Určitě chcete tyto sdílené složky smazat?); MS terminology (shared folder → sdílená složka); TC (Sdílet složku)",
-    "note": "English-sense exclusion: share as a verb meaning pass along; consider a notMatch on the concept"
+    "note": "English-sense exclusion: share as a verb meaning pass along; consider a notMatch on the concept",
+    "exceptions": {
+      "settings.sync.maxRemovalPercent.description": "English share here is a portion (this share of the items), rendered podíl; no SMB share is named."
+    }
   },
   "new-file": {
     "chosen": "nový soubor",
@@ -2062,7 +2068,8 @@
     "exceptions": {
       "askCmdr.tool.outcome.inBackground": "the person asks the assistant to do something (požádat), not a question (zeptat se)",
       "askCmdr.tool.upgradeSmbToDirect.tried": "asking Cmdr for a connection is a request (vyžádat), not a question (zeptat se)",
-      "errors.write.trashRefused.suggestion.notPermitted": "Finder asking FOR your password is a request (požádat o heslo), not a question (zeptat se)"
+      "errors.write.trashRefused.suggestion.notPermitted": "Finder asking FOR your password is a request (požádat o heslo), not a question (zeptat se)",
+      "sync.guard.actionOutsideMode": "asks for something means a row requests an action (žádá něco), not Cmdr asking the person a question."
     }
   },
   "byte": {
@@ -2438,7 +2445,10 @@
     "accept": ["synchroniz"],
     "forms": "live-synced → průběžně synchronizované",
     "confidence": "high",
-    "sources": "Finder Sync Desktop & Documents folders → Synchronizovat složky Plocha a Dokumenty; MS sync → synchronizovat"
+    "sources": "Finder Sync Desktop & Documents folders → Synchronizovat složky Plocha a Dokumenty; MS sync → synchronizovat",
+    "exceptions": {
+      "sync.review.setAsideNote": "sync appears only inside the folder name .cmdr-sync, kept verbatim; the sentence has no synchronize verb."
+    }
   },
   "technical-details": {
     "chosen": "technické podrobnosti",
@@ -4955,5 +4965,13 @@
     "accept": ["konce řádků", "konců řádků", "konci řádku"],
     "confidence": "tentative",
     "sources": "MS terminology (line break → konec řádku); macOS TextFinder Line Break → Zalomení řádku is the break itself"
+  },
+  "upload": {
+    "chosen": "odeslat",
+    "accept": ["odesl", "odesíl", "nahr"],
+    "forms": "upload times → časy odeslání; uploading status → Odesílání",
+    "confidence": "tentative",
+    "sources": "macOS Finder LocalizableMerged AXBADGE4 / NE88.4 Waiting to upload → Čekání na odeslání; Microsoft TBX upload → odeslání / nahrání",
+    "note": "macOS outranks Microsoft's nahrání; nahrání stays accepted for prose."
   }
 }

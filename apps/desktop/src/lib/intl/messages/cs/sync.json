@@ -1,665 +1,667 @@
 {
-  "sync.title": "Synchronize folders",
+  "sync.title": "Synchronizovat složky",
   "@sync.title": {
     "sourceHash": "1ff942e"
   },
-  "sync.leftFolder": "Left:",
+  "sync.leftFolder": "Vlevo:",
   "@sync.leftFolder": {
     "sourceHash": "73f9935"
   },
-  "sync.rightFolder": "Right:",
+  "sync.rightFolder": "Vpravo:",
   "@sync.rightFolder": {
     "sourceHash": "28dcc06"
   },
-  "sync.swapSides": "Swap sides",
+  "sync.swapSides": "Prohodit strany",
   "@sync.swapSides": {
     "sourceHash": "f2059d5"
   },
-  "sync.swapSides.tooltip": "Swaps the two folders, so the left one goes right and the right one left, then compares again.",
+  "sync.swapSides.tooltip": "Prohodí obě složky, takže levá půjde doprava a pravá doleva, a pak je znovu porovná.",
   "@sync.swapSides.tooltip": {
     "sourceHash": "dc51738"
   },
-  "sync.mode.label": "Mode",
+  "sync.mode.label": "Režim",
   "@sync.mode.label": {
     "sourceHash": "5e23ec6"
   },
-  "sync.mode.compareOnly": "Compare only",
+  "sync.mode.compareOnly": "Jen porovnat",
   "@sync.mode.compareOnly": {
     "sourceHash": "4216074"
   },
-  "sync.mode.bothWays": "Both ways",
+  "sync.mode.bothWays": "Oběma směry",
   "@sync.mode.bothWays": {
     "sourceHash": "843f1d3"
   },
-  "sync.mode.updateRight": "Update →",
+  "sync.mode.updateRight": "Aktualizovat →",
   "@sync.mode.updateRight": {
     "sourceHash": "3388794"
   },
-  "sync.mode.mirrorRight": "Mirror →",
+  "sync.mode.mirrorRight": "Zrcadlit →",
   "@sync.mode.mirrorRight": {
     "sourceHash": "69024e1"
   },
-  "sync.mode.compareOnly.tooltip": "Shows the differences and changes nothing.",
+  "sync.mode.compareOnly.tooltip": "Zobrazí rozdíly a nic nezmění.",
   "@sync.mode.compareOnly.tooltip": {
     "sourceHash": "cf86fef"
   },
-  "sync.mode.bothWays.tooltip": "Copies newer and missing files both ways. Never deletes.",
+  "sync.mode.bothWays.tooltip": "Zkopíruje novější a chybějící soubory oběma směry. Nikdy nemaže.",
   "@sync.mode.bothWays.tooltip": {
     "sourceHash": "195c6e6"
   },
-  "sync.mode.updateRight.tooltip": "Copies newer and missing files from left to right. Never deletes, never changes the left.",
+  "sync.mode.updateRight.tooltip": "Zkopíruje novější a chybějící soubory zleva doprava. Nikdy nemaže a nikdy nemění levou stranu.",
   "@sync.mode.updateRight.tooltip": {
     "sourceHash": "3c83c1e"
   },
-  "sync.mode.mirrorRight.tooltip": "Makes the right folder an exact copy of the left, deleting what the left doesn’t have.",
+  "sync.mode.mirrorRight.tooltip": "Udělá z pravé složky přesnou kopii levé a smaže, co levá nemá.",
   "@sync.mode.mirrorRight.tooltip": {
     "sourceHash": "02f320d"
   },
-  "sync.compareBy.label": "Compare by",
+  "sync.compareBy.label": "Porovnat podle",
   "@sync.compareBy.label": {
     "sourceHash": "f551d7e"
   },
-  "sync.compareBy.dateAndSize": "Compare date+size",
+  "sync.compareBy.dateAndSize": "Porovnat datum+velikost",
   "@sync.compareBy.dateAndSize": {
     "sourceHash": "57aa635"
   },
-  "sync.compareBy.sizeOnly": "Compare size",
+  "sync.compareBy.sizeOnly": "Porovnat velikost",
   "@sync.compareBy.sizeOnly": {
     "sourceHash": "b8f1b93"
   },
-  "sync.compareBy.content": "Compare content",
+  "sync.compareBy.content": "Porovnat obsah",
   "@sync.compareBy.content": {
     "sourceHash": "9250f16"
   },
-  "sync.compareBy.tooltip": "What makes two files with the same name count as equal. Date and size is quick; content reads both files byte by byte, which takes longer.",
+  "sync.compareBy.tooltip": "Podle čeho se dva soubory se stejným názvem počítají jako stejné. Datum a velikost jsou rychlé; obsah čte oba soubory bajt po bajtu, což trvá déle.",
   "@sync.compareBy.tooltip": {
     "sourceHash": "911cd85"
   },
-  "sync.subfolders": "Subfolders",
+  "sync.subfolders": "Podsložky",
   "@sync.subfolders": {
     "sourceHash": "0e4012d"
   },
-  "sync.subfolders.tooltip": "Compares the folders inside the two folders too, all the way down. Off, it compares only the files directly in them.",
+  "sync.subfolders.tooltip": "Porovná i složky uvnitř obou složek, až úplně dolů. Když je vypnuto, porovná jen soubory přímo v nich.",
   "@sync.subfolders.tooltip": {
     "sourceHash": "234fe03"
   },
-  "sync.hiddenFiles": "Hidden files",
+  "sync.hiddenFiles": "Skryté soubory",
   "@sync.hiddenFiles": {
     "sourceHash": "866ad54"
   },
-  "sync.hiddenFiles.tooltip": "Compares hidden files and folders too. Off, the list and the sync leave them alone.",
+  "sync.hiddenFiles.tooltip": "Porovná i skryté soubory a složky. Když je vypnuto, seznam i synchronizace je vynechají.",
   "@sync.hiddenFiles.tooltip": {
     "sourceHash": "ca2e2a3"
   },
-  "sync.filter.label": "Filter",
+  "sync.filter.label": "Filtr",
   "@sync.filter.label": {
     "sourceHash": "638e249"
   },
-  "sync.filter.tooltip": "Which names to compare. Separate patterns with commas, and start one with ! to leave those names out. * matches any run of characters, ? any one character. Example: *.jpg, *.png, !*.tmp",
+  "sync.filter.tooltip": "Které názvy porovnat. Vzory oddělte čárkami a vzor začněte znakem !, když chcete takové názvy vynechat. * odpovídá libovolnému řetězci znaků, ? jednomu libovolnému znaku. Příklad: *.jpg, *.png, !*.tmp",
   "@sync.filter.tooltip": {
     "sourceHash": "b016d66"
   },
-  "sync.ignoreHourShift": "Ignore 1-hour shifts",
+  "sync.ignoreHourShift": "Ignorovat posuny o 1 hodinu",
   "@sync.ignoreHourShift": {
     "sourceHash": "4f8ace1"
   },
-  "sync.ignoreHourShift.tooltip": "For drives that store local time (such as FAT memory cards), where a daylight saving change shifts every file by an hour.",
+  "sync.ignoreHourShift.tooltip": "Pro disky, které ukládají místní čas (třeba paměťové karty FAT), kde změna letního času posune každý soubor o hodinu.",
   "@sync.ignoreHourShift.tooltip": {
     "sourceHash": "346a649"
   },
-  "sync.timeOffset": "Right clock offset",
+  "sync.timeOffset": "Posun hodin vpravo",
   "@sync.timeOffset": {
     "sourceHash": "2a30b08"
   },
   "sync.timeOffset.unit": "h",
   "@sync.timeOffset.unit": {
-    "sourceHash": "aaa9402"
+    "sourceHash": "aaa9402",
+    "sameAsSourceJustification": "Czech writes the hour symbol as h (SI symbol; Czech macOS and ČSN 01 6910 use h for hodina)."
   },
-  "sync.refresh": "Refresh",
+  "sync.refresh": "Znovu načíst",
   "@sync.refresh": {
     "sourceHash": "0e91610"
   },
-  "sync.refresh.tooltip": "Reads both folders again and compares them anew, to catch changes made since.",
+  "sync.refresh.tooltip": "Znovu načte obě složky a porovná je nanovo, takže zachytí i změny provedené mezitím.",
   "@sync.refresh.tooltip": {
     "sourceHash": "6d34d45"
   },
-  "sync.stop": "Stop",
+  "sync.stop": "Zastavit",
   "@sync.stop": {
     "sourceHash": "cae7d57"
   },
-  "sync.walk.side": "{count, plural, one {{countText} item} other {{countText} items}}",
+  "sync.walk.side": "{count, plural, one {{countText} položka} few {{countText} položky} many {{countText} položky} other {{countText} položek}}",
   "@sync.walk.side": {
     "sourceHash": "5fbad7e"
   },
-  "sync.walk.progress": "Reading both folders: {leftCount} on the left, {rightCount} on the right",
+  "sync.walk.progress": "Čtou se obě složky: {leftCount} vlevo, {rightCount} vpravo",
   "@sync.walk.progress": {
     "sourceHash": "f0addee"
   },
-  "sync.content.progress": "Comparing contents: {settledText} of {totalText} pairs",
+  "sync.content.progress": "Porovnává se obsah: {settledText} z {totalText} dvojic",
   "@sync.content.progress": {
     "sourceHash": "7bb1626"
   },
-  "sync.content.compare": "{count, plural, one {Compare {countText} file by content} other {Compare {countText} files by content}}",
+  "sync.content.compare": "{count, plural, one {Porovnat {countText} soubor podle obsahu} few {Porovnat {countText} soubory podle obsahu} many {Porovnat {countText} souboru podle obsahu} other {Porovnat {countText} souborů podle obsahu}}",
   "@sync.content.compare": {
     "sourceHash": "5df7092"
   },
-  "sync.empty.match": "Both folders match. There’s nothing to synchronize.",
+  "sync.empty.match": "Obě složky se shodují. Není co synchronizovat.",
   "@sync.empty.match": {
     "sourceHash": "1a96280"
   },
-  "sync.empty.filtered": "No rows match the Show buttons above.",
+  "sync.empty.filtered": "Tlačítkům Zobrazit výše neodpovídají žádné řádky.",
   "@sync.empty.filtered": {
     "sourceHash": "2676ea7"
   },
-  "sync.empty.bothEmpty": "Both folders are empty.",
+  "sync.empty.bothEmpty": "Obě složky jsou prázdné.",
   "@sync.empty.bothEmpty": {
     "sourceHash": "3c4ad06"
   },
-  "sync.show.label": "Show",
+  "sync.show.label": "Zobrazit",
   "@sync.show.label": {
     "sourceHash": "0df6f1c"
   },
-  "sync.show.leftToRight": "Newer on the left, or only there",
+  "sync.show.leftToRight": "Novější vlevo, nebo jen tam",
   "@sync.show.leftToRight": {
     "sourceHash": "47b6d21"
   },
-  "sync.show.equal": "The same on both sides",
+  "sync.show.equal": "Stejné na obou stranách",
   "@sync.show.equal": {
     "sourceHash": "b85aa11"
   },
-  "sync.show.differs": "Different, with no newer side",
+  "sync.show.differs": "Rozdílné, žádná strana není novější",
   "@sync.show.differs": {
     "sourceHash": "db46ae6"
   },
-  "sync.show.rightToLeft": "Newer on the right, or only there",
+  "sync.show.rightToLeft": "Novější vpravo, nebo jen tam",
   "@sync.show.rightToLeft": {
     "sourceHash": "a869c72"
   },
-  "sync.show.leftToRight.tooltip": "Shows or hides the files that are newer on the left, or only on the left.",
+  "sync.show.leftToRight.tooltip": "Zobrazí nebo skryje soubory, které jsou novější vlevo nebo jsou jen vlevo.",
   "@sync.show.leftToRight.tooltip": {
     "sourceHash": "2fa4e4c"
   },
-  "sync.show.equal.tooltip": "Shows or hides the files that are the same on both sides.",
+  "sync.show.equal.tooltip": "Zobrazí nebo skryje soubory, které jsou na obou stranách stejné.",
   "@sync.show.equal.tooltip": {
     "sourceHash": "785cfdd"
   },
-  "sync.show.differs.tooltip": "Shows or hides the files that differ with neither side newer, and the ones that couldn’t be compared.",
+  "sync.show.differs.tooltip": "Zobrazí nebo skryje soubory, které se liší a žádná strana není novější, a ty, které se nepodařilo porovnat.",
   "@sync.show.differs.tooltip": {
     "sourceHash": "64e326a"
   },
-  "sync.show.rightToLeft.tooltip": "Shows or hides the files that are newer on the right, or only on the right.",
+  "sync.show.rightToLeft.tooltip": "Zobrazí nebo skryje soubory, které jsou novější vpravo nebo jsou jen vpravo.",
   "@sync.show.rightToLeft.tooltip": {
     "sourceHash": "454d2d8"
   },
-  "sync.show.duplicates": "On both sides",
+  "sync.show.duplicates": "Na obou stranách",
   "@sync.show.duplicates": {
     "sourceHash": "4f6a5ad"
   },
-  "sync.show.singles": "On one side",
+  "sync.show.singles": "Na jedné straně",
   "@sync.show.singles": {
     "sourceHash": "b65c16f"
   },
   "sync.show.count": "({countText})",
   "@sync.show.count": {
-    "sourceHash": "9ba48ef"
+    "sourceHash": "9ba48ef",
+    "sameAsSourceJustification": "Placeholder-only value: Czech marks the count aside with the same parentheses."
   },
-  "sync.show.duplicates.tooltip": "Shows or hides the files found in both folders, whether they match or not. Turn it off to see only what one folder lacks.",
+  "sync.show.duplicates.tooltip": "Zobrazí nebo skryje soubory, které jsou v obou složkách, ať se shodují, nebo ne. Když to vypnete, uvidíte jen to, co jedné ze složek chybí.",
   "@sync.show.duplicates.tooltip": {
     "sourceHash": "59d7cd9"
   },
-  "sync.show.singles.tooltip": "Shows or hides the files found in only one of the two folders. Turn it off to compare only the files both folders have.",
+  "sync.show.singles.tooltip": "Zobrazí nebo skryje soubory, které jsou jen v jedné ze dvou složek. Když to vypnete, porovnáte jen soubory, které mají obě složky.",
   "@sync.show.singles.tooltip": {
     "sourceHash": "b65a703"
   },
-  "sync.column.name": "Name",
+  "sync.column.name": "Název",
   "@sync.column.name": {
     "sourceHash": "dcd1d52"
   },
-  "sync.column.size": "Size",
+  "sync.column.size": "Velikost",
   "@sync.column.size": {
     "sourceHash": "1af8519"
   },
-  "sync.column.modified": "Modified",
+  "sync.column.modified": "Datum změny",
   "@sync.column.modified": {
     "sourceHash": "e8ce5dc"
   },
-  "sync.column.side": "{side, select, left {Left {column}} other {Right {column}}}",
+  "sync.column.side": "{side, select, left {Vlevo: {column}} other {Vpravo: {column}}}",
   "@sync.column.side": {
     "sourceHash": "dc51abe"
   },
-  "sync.column.action": "Action",
+  "sync.column.action": "Akce",
   "@sync.column.action": {
     "sourceHash": "64cff13"
   },
-  "sync.list.label": "Files in both folders",
+  "sync.list.label": "Soubory v obou složkách",
   "@sync.list.label": {
     "sourceHash": "67b70d0"
   },
-  "sync.action.nothing": "Nothing to do",
+  "sync.action.nothing": "Není co dělat",
   "@sync.action.nothing": {
     "sourceHash": "a288a34"
   },
-  "sync.action.copyToRight": "Copy to the right",
+  "sync.action.copyToRight": "Kopírovat doprava",
   "@sync.action.copyToRight": {
     "sourceHash": "2f8fc99"
   },
-  "sync.action.copyToLeft": "Copy to the left",
+  "sync.action.copyToLeft": "Kopírovat doleva",
   "@sync.action.copyToLeft": {
     "sourceHash": "a79b13e"
   },
-  "sync.action.deleteLeft": "Delete on the left",
+  "sync.action.deleteLeft": "Smazat vlevo",
   "@sync.action.deleteLeft": {
     "sourceHash": "a20cfc6"
   },
-  "sync.action.deleteRight": "Delete on the right",
+  "sync.action.deleteRight": "Smazat vpravo",
   "@sync.action.deleteRight": {
     "sourceHash": "305015c"
   },
-  "sync.action.skip": "Skip",
+  "sync.action.skip": "Přeskočit",
   "@sync.action.skip": {
     "sourceHash": "28d0359"
   },
-  "sync.action.undecided": "Not decided",
+  "sync.action.undecided": "Nerozhodnuto",
   "@sync.action.undecided": {
     "sourceHash": "4fb8e6b"
   },
-  "sync.verdict.leftOnly": "Only on the left",
+  "sync.verdict.leftOnly": "Jen vlevo",
   "@sync.verdict.leftOnly": {
     "sourceHash": "a31c61c"
   },
-  "sync.verdict.rightOnly": "Only on the right",
+  "sync.verdict.rightOnly": "Jen vpravo",
   "@sync.verdict.rightOnly": {
     "sourceHash": "a1c7e1f"
   },
-  "sync.verdict.equal": "The same",
+  "sync.verdict.equal": "Stejné",
   "@sync.verdict.equal": {
     "sourceHash": "411a502"
   },
-  "sync.verdict.leftNewer": "Newer on the left",
+  "sync.verdict.leftNewer": "Novější vlevo",
   "@sync.verdict.leftNewer": {
     "sourceHash": "7d13a54"
   },
-  "sync.verdict.rightNewer": "Newer on the right",
+  "sync.verdict.rightNewer": "Novější vpravo",
   "@sync.verdict.rightNewer": {
     "sourceHash": "eea50f2"
   },
-  "sync.verdict.differs": "Different",
+  "sync.verdict.differs": "Rozdílné",
   "@sync.verdict.differs": {
     "sourceHash": "e9cdbd4"
   },
-  "sync.verdict.typeConflict": "A file on one side, a folder on the other",
+  "sync.verdict.typeConflict": "Na jedné straně soubor, na druhé složka",
   "@sync.verdict.typeConflict": {
     "sourceHash": "9d5669e"
   },
-  "sync.verdict.unknown": "Couldn’t be compared",
+  "sync.verdict.unknown": "Nepodařilo se porovnat",
   "@sync.verdict.unknown": {
     "sourceHash": "e7809e6"
   },
-  "sync.verdict.contentPending": "Content not compared yet",
+  "sync.verdict.contentPending": "Obsah zatím neporovnán",
   "@sync.verdict.contentPending": {
     "sourceHash": "6546835"
   },
-  "sync.row.changed": "You changed this",
+  "sync.row.changed": "Tohle jste změnili",
   "@sync.row.changed": {
     "sourceHash": "cb33d35"
   },
-  "sync.row.selected": "Selected",
+  "sync.row.selected": "Vybráno",
   "@sync.row.selected": {
     "sourceHash": "57fd7a0"
   },
-  "sync.row.holdsUnlisted": "This folder holds items the list doesn’t show, so a sync keeps it",
+  "sync.row.holdsUnlisted": "Tato složka obsahuje položky, které seznam nezobrazuje, takže ji synchronizace ponechá",
   "@sync.row.holdsUnlisted": {
     "sourceHash": "8fac453"
   },
-  "sync.refusal.compareOnly": "“Compare only” changes nothing. Pick another mode to copy or delete.",
+  "sync.refusal.compareOnly": "„Jen porovnat“ nic nemění. Pokud chcete kopírovat nebo mazat, zvolte jiný režim.",
   "@sync.refusal.compareOnly": {
     "sourceHash": "ed9ef4e"
   },
-  "sync.refusal.noEntry": "There’s nothing on the {side, select, left {left} other {right}} to act on.",
+  "sync.refusal.noEntry": "{side, select, left {Vlevo} other {Vpravo}} není nic, s čím by se dalo něco udělat.",
   "@sync.refusal.noEntry": {
     "sourceHash": "8859a7a"
   },
-  "sync.refusal.unknownEntry": "This row couldn’t be compared, so it can’t be deleted.",
+  "sync.refusal.unknownEntry": "Tento řádek se nepodařilo porovnat, takže ho nejde smazat.",
   "@sync.refusal.unknownEntry": {
     "sourceHash": "16369b6"
   },
-  "sync.refusal.notAChoice": "Pick a direction, skip, or delete.",
+  "sync.refusal.notAChoice": "Zvolte směr, nebo řádek přeskočte či smažte.",
   "@sync.refusal.notAChoice": {
     "sourceHash": "2c0f885"
   },
-  "sync.row.changeAction": "Change the action, now: {action}",
+  "sync.row.changeAction": "Změnit akci, teď: {action}",
   "@sync.row.changeAction": {
     "sourceHash": "afb2489"
   },
-  "sync.row.clickToChange": "Click to change it",
+  "sync.row.clickToChange": "Kliknutím ji změníte",
   "@sync.row.clickToChange": {
     "sourceHash": "6301439"
   },
-  "sync.row.clickToChoose": "Click to choose a direction",
+  "sync.row.clickToChoose": "Kliknutím zvolíte směr",
   "@sync.row.clickToChoose": {
     "sourceHash": "c83e078"
   },
-  "sync.undecided.noClearWinner": "The files differ, and neither is clearly the one to keep",
+  "sync.undecided.noClearWinner": "Soubory se liší a ani jeden není jasně ten, který ponechat",
   "@sync.undecided.noClearWinner": {
     "sourceHash": "6920819"
   },
-  "sync.undecided.rightIsNewer": "The right file is newer, so copying would replace it with an older one",
+  "sync.undecided.rightIsNewer": "Pravý soubor je novější, takže kopírování by ho nahradilo starším",
   "@sync.undecided.rightIsNewer": {
     "sourceHash": "792322d"
   },
-  "sync.undecided.notComparedYet": "Their contents haven’t been compared yet",
+  "sync.undecided.notComparedYet": "Jejich obsah se zatím neporovnal",
   "@sync.undecided.notComparedYet": {
     "sourceHash": "3da3e93"
   },
-  "sync.undecided.detailsMissing": "A date or size is missing, so Cmdr can’t tell which is newer",
+  "sync.undecided.detailsMissing": "Chybí datum nebo velikost, takže Cmdr nepozná, který je novější",
   "@sync.undecided.detailsMissing": {
     "sourceHash": "8ee456e"
   },
-  "sync.undecided.kindsDiffer": "One side is a file and the other a folder, so Cmdr can’t tell which to keep",
+  "sync.undecided.kindsDiffer": "Na jedné straně je soubor a na druhé složka, takže Cmdr nepozná, co ponechat",
   "@sync.undecided.kindsDiffer": {
     "sourceHash": "a9d7f86"
   },
-  "sync.undecided.insideKindsDiffer": "The folder above is a file on the other side, so decide that row first",
+  "sync.undecided.insideKindsDiffer": "Složka výše je na druhé straně soubor, takže nejdřív rozhodněte o tom řádku",
   "@sync.undecided.insideKindsDiffer": {
     "sourceHash": "1c0beab"
   },
-  "sync.undecided.folderNotRead": "A folder here couldn’t be read, so Cmdr can’t see what’s in it",
+  "sync.undecided.folderNotRead": "Jednu složku tady se nepodařilo přečíst, takže Cmdr nevidí, co v ní je",
   "@sync.undecided.folderNotRead": {
     "sourceHash": "465c622"
   },
-  "sync.undecided.contentUnreadable": "One of the files couldn’t be read to compare",
+  "sync.undecided.contentUnreadable": "Jeden ze souborů se nepodařilo přečíst, takže ho nejde porovnat",
   "@sync.undecided.contentUnreadable": {
     "sourceHash": "ac25292"
   },
-  "sync.problem.volumeNotFound": "The {side, select, left {left} other {right}} folder’s drive isn’t connected anymore.",
+  "sync.problem.volumeNotFound": "Disk {side, select, left {levé} other {pravé}} složky už není připojený.",
   "@sync.problem.volumeNotFound": {
     "sourceHash": "f86ad44"
   },
-  "sync.problem.rootUnreadable": "Cmdr can’t read the {side, select, left {left} other {right}} folder. Check that it still exists and that you have access.",
+  "sync.problem.rootUnreadable": "Cmdr nemůže přečíst {side, select, left {levou} other {pravou}} složku. Zkontrolujte, že pořád existuje a že k ní máte přístup.",
   "@sync.problem.rootUnreadable": {
     "sourceHash": "c84c089"
   },
-  "sync.problem.invalidPath": "The {side, select, left {left} other {right}} folder isn’t one Cmdr can read.",
+  "sync.problem.invalidPath": "{side, select, left {Levá} other {Pravá}} složka není místo, které Cmdr umí číst.",
   "@sync.problem.invalidPath": {
     "sourceHash": "3c28a24"
   },
-  "sync.problem.tooLarge": "The {side, select, left {left} other {right}} folder holds more than one comparison can take. Pick a smaller folder.",
+  "sync.problem.tooLarge": "{side, select, left {Levá} other {Pravá}} složka obsahuje víc, než jedno porovnání zvládne. Zvolte menší složku.",
   "@sync.problem.tooLarge": {
     "sourceHash": "4a0ada9"
   },
-  "sync.problem.ended": "This comparison has ended. Compare again to start fresh.",
+  "sync.problem.ended": "Toto porovnání skončilo. Porovnejte znovu a začněte nanovo.",
   "@sync.problem.ended": {
     "sourceHash": "83b5cc7"
   },
-  "sync.problem.busy": "Still comparing. Wait a moment, or press “Stop” first.",
+  "sync.problem.busy": "Porovnávání ještě běží. Chvíli počkejte, nebo nejdřív stiskněte „Zastavit“.",
   "@sync.problem.busy": {
     "sourceHash": "7ec27e4"
   },
-  "sync.problem.cancelled": "Stopped. Compare again to finish the comparison.",
+  "sync.problem.cancelled": "Zastaveno. Porovnejte znovu, aby se porovnání dokončilo.",
   "@sync.problem.cancelled": {
     "sourceHash": "1bfec35"
   },
-  "sync.problem.setAsideFolder": "Cmdr keeps set-aside files in this folder, so a sync never touches it.",
+  "sync.problem.setAsideFolder": "Cmdr v této složce uchovává odložené soubory, takže na ni synchronizace nikdy nesahá.",
   "@sync.problem.setAsideFolder": {
     "sourceHash": "0e2f315"
   },
-  "sync.problem.nothingToDo": "Nothing to synchronize: every row is the same or skipped.",
+  "sync.problem.nothingToDo": "Není co synchronizovat: každý řádek je stejný nebo přeskočený.",
   "@sync.problem.nothingToDo": {
     "sourceHash": "3a8485e"
   },
-  "sync.problem.couldntStart": "The run couldn’t start. Try again in a moment.",
+  "sync.problem.couldntStart": "Synchronizaci se nepodařilo spustit. Zkuste to za chvíli znovu.",
   "@sync.problem.couldntStart": {
     "sourceHash": "43d905b"
   },
-  "sync.problem.internal": "Something went wrong while comparing. Try comparing again.",
+  "sync.problem.internal": "Při porovnávání se něco nečekaně pokazilo. Zkuste porovnat znovu.",
   "@sync.problem.internal": {
     "sourceHash": "2de0bc9"
   },
-  "sync.problem.staleRows": "The list changed while that was being applied, so Cmdr stopped there. Check the rows and try again.",
+  "sync.problem.staleRows": "Seznam se změnil, zatímco se změna prováděla, takže se tam Cmdr zastavil. Zkontrolujte řádky a zkuste to znovu.",
   "@sync.problem.staleRows": {
     "sourceHash": "5f71950"
   },
-  "sync.problem.rootsOverlap": "One folder is inside the other, so there’s nothing to compare. Pick two separate folders.",
+  "sync.problem.rootsOverlap": "Jedna složka je uvnitř druhé, takže není co porovnávat. Zvolte dvě samostatné složky.",
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
-  "sync.problem.reviewChanged": "Something changed since you opened this review. Here’s how it looks now; check it, then start again.",
+  "sync.problem.reviewChanged": "Od chvíle, kdy jste otevřeli změny k posouzení, se něco změnilo. Takhle to vypadá teď; zkontrolujte to a pak začněte znovu.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"
   },
-  "sync.summary.copies": "{count, plural, one {{countText} to copy} other {{countText} to copy}}",
+  "sync.summary.copies": "{count, plural, one {{countText} ke zkopírování} few {{countText} ke zkopírování} many {{countText} ke zkopírování} other {{countText} ke zkopírování}}",
   "@sync.summary.copies": {
     "sourceHash": "2e72c6d"
   },
-  "sync.summary.deletes": "{count, plural, one {{countText} to delete} other {{countText} to delete}}",
+  "sync.summary.deletes": "{count, plural, one {{countText} ke smazání} few {{countText} ke smazání} many {{countText} ke smazání} other {{countText} ke smazání}}",
   "@sync.summary.deletes": {
     "sourceHash": "e2ae18f"
   },
-  "sync.summary.undecided": "{count, plural, one {{countText} not decided} other {{countText} not decided}}",
+  "sync.summary.undecided": "{count, plural, one {{countText} nerozhodnuto} few {{countText} nerozhodnuto} many {{countText} nerozhodnuto} other {{countText} nerozhodnuto}}",
   "@sync.summary.undecided": {
     "sourceHash": "04e11f3"
   },
-  "sync.summary.nothing": "Nothing to do",
+  "sync.summary.nothing": "Není co dělat",
   "@sync.summary.nothing": {
     "sourceHash": "a288a34"
   },
-  "sync.cancel": "Cancel",
+  "sync.cancel": "Zrušit",
   "@sync.cancel": {
     "sourceHash": "19766ed"
   },
-  "sync.review": "Synchronize…",
+  "sync.review": "Synchronizovat…",
   "@sync.review": {
     "sourceHash": "39a4e73"
   },
-  "sync.review.compareOnlyTip": "“Compare only” changes nothing. Pick a mode that copies to synchronize.",
+  "sync.review.compareOnlyTip": "„Jen porovnat“ nic nemění. Pokud chcete synchronizovat, zvolte režim, který kopíruje.",
   "@sync.review.compareOnlyTip": {
     "sourceHash": "3409f98"
   },
-  "sync.back": "Back",
+  "sync.back": "Zpět",
   "@sync.back": {
     "sourceHash": "76900f1"
   },
-  "sync.start": "Start",
+  "sync.start": "Spustit",
   "@sync.start": {
     "sourceHash": "e4bb9f1"
   },
-  "sync.start.blockedTip": "Sort out what’s listed above first.",
+  "sync.start.blockedTip": "Nejdřív vyřešte, co je uvedeno výše.",
   "@sync.start.blockedTip": {
     "sourceHash": "448f4fb"
   },
-  "sync.review.intro": "Nothing changes until you press Start.",
+  "sync.review.intro": "Nic se nezmění, dokud nestisknete Spustit.",
   "@sync.review.intro": {
     "sourceHash": "625e4e7"
   },
-  "sync.review.olderOverwritesNewer": "Older files replace newer ones",
+  "sync.review.olderOverwritesNewer": "Starší soubory nahradí novější",
   "@sync.review.olderOverwritesNewer": {
     "sourceHash": "cd5bf76"
   },
-  "sync.review.overwrites": "Replace files on the other side",
+  "sync.review.overwrites": "Nahradit soubory na druhé straně",
   "@sync.review.overwrites": {
     "sourceHash": "3c03587"
   },
-  "sync.review.copiesToRight": "Copy to the right",
+  "sync.review.copiesToRight": "Kopírovat doprava",
   "@sync.review.copiesToRight": {
     "sourceHash": "2f8fc99"
   },
-  "sync.review.copiesToLeft": "Copy to the left",
+  "sync.review.copiesToLeft": "Kopírovat doleva",
   "@sync.review.copiesToLeft": {
     "sourceHash": "a79b13e"
   },
-  "sync.review.trash": "{platform, select, windows {Move to the Recycle Bin on the {side, select, left {left} other {right}}} other {Move to the Trash on the {side, select, left {left} other {right}}}}",
+  "sync.review.trash": "{platform, select, windows {Přesunout do koše {side, select, left {vlevo} other {vpravo}}} other {Přesunout do koše {side, select, left {vlevo} other {vpravo}}}}",
   "@sync.review.trash": {
     "sourceHash": "a8e7a44"
   },
-  "sync.review.setAside": "Set aside on the {side, select, left {left} other {right}}",
+  "sync.review.setAside": "Odložit {side, select, left {vlevo} other {vpravo}}",
   "@sync.review.setAside": {
     "sourceHash": "c267357"
   },
-  "sync.review.setAsideNote": "They go into a .cmdr-sync folder there, so you can still get them back.",
+  "sync.review.setAsideNote": "Přesunou se tam do složky .cmdr-sync, takže je ještě můžete získat zpět.",
   "@sync.review.setAsideNote": {
     "sourceHash": "3af3081"
   },
-  "sync.review.permanent": "Delete for good on the {side, select, left {left} other {right}}",
+  "sync.review.permanent": "Smazat trvale {side, select, left {vlevo} other {vpravo}}",
   "@sync.review.permanent": {
     "sourceHash": "266404d"
   },
-  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} item will be deleted. That folder has no Recycle Bin, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Recycle Bin, so they can’t be brought back.}}} other {{count, plural, one {{countText} item will be deleted. That folder has no Trash, so it can’t be brought back.} other {{countText} items will be deleted. That folder has no Trash, so they can’t be brought back.}}}}",
+  "sync.review.permanentNote": "{platform, select, windows {{count, plural, one {{countText} položka bude smazána. Ta složka nemá koš, takže ji nepůjde vrátit.} few {{countText} položky budou smazány. Ta složka nemá koš, takže je nepůjde vrátit.} many {{countText} položky bude smazáno. Ta složka nemá koš, takže je nepůjde vrátit.} other {{countText} položek bude smazáno. Ta složka nemá koš, takže je nepůjde vrátit.}}} other {{count, plural, one {{countText} položka bude smazána. Ta složka nemá koš, takže ji nepůjde vrátit.} few {{countText} položky budou smazány. Ta složka nemá koš, takže je nepůjde vrátit.} many {{countText} položky bude smazáno. Ta složka nemá koš, takže je nepůjde vrátit.} other {{countText} položek bude smazáno. Ta složka nemá koš, takže je nepůjde vrátit.}}}}",
   "@sync.review.permanentNote": {
     "sourceHash": "cbfebf9"
   },
-  "sync.review.undecided": "{count, plural, one {{countText} row has no direction and stays as it is.} other {{countText} rows have no direction and stay as they are.}}",
+  "sync.review.undecided": "{count, plural, one {{countText} řádek nemá směr a zůstane beze změny.} few {{countText} řádky nemají směr a zůstanou beze změny.} many {{countText} řádku nemá směr a zůstane beze změny.} other {{countText} řádků nemá směr a zůstane beze změny.}}",
   "@sync.review.undecided": {
     "sourceHash": "05e0364"
   },
-  "sync.review.files": "{count, plural, one {{countText} file} other {{countText} files}}",
+  "sync.review.files": "{count, plural, one {{countText} soubor} few {{countText} soubory} many {{countText} souboru} other {{countText} souborů}}",
   "@sync.review.files": {
     "sourceHash": "3c08428"
   },
-  "sync.review.folders": "{count, plural, one {{countText} folder} other {{countText} folders}}",
+  "sync.review.folders": "{count, plural, one {{countText} složka} few {{countText} složky} many {{countText} složky} other {{countText} složek}}",
   "@sync.review.folders": {
     "sourceHash": "3c46f04"
   },
-  "sync.review.nothing": "Nothing to synchronize: every row is the same or skipped.",
+  "sync.review.nothing": "Není co synchronizovat: každý řádek je stejný nebo přeskočený.",
   "@sync.review.nothing": {
     "sourceHash": "3a8485e"
   },
-  "sync.guard.tooManyRemovals": "This would delete {removingText} of the {totalText} compared items on the {side, select, left {left} other {right}}, more than the {limitText} % limit. Change the plan, or raise the limit in Settings.",
+  "sync.guard.tooManyRemovals": "Tímto by se {side, select, left {vlevo} other {vpravo}} smazalo {removingText} z {totalText} porovnaných položek, víc než limit {limitText} %. Změňte plán, nebo zvyšte limit v Nastavení.",
   "@sync.guard.tooManyRemovals": {
     "sourceHash": "ec873bd"
   },
-  "sync.guard.emptySideWouldMirror": "The {side, select, left {left} other {right}} folder is empty, so mirroring it would delete everything on the other side. Check that the right drive is connected.",
+  "sync.guard.emptySideWouldMirror": "{side, select, left {Levá} other {Pravá}} složka je prázdná, takže zrcadlení z ní by smazalo všechno na druhé straně. Zkontrolujte, že je připojený správný disk.",
   "@sync.guard.emptySideWouldMirror": {
     "sourceHash": "2021e78"
   },
-  "sync.guard.readOnlyTarget": "The {side, select, left {left} other {right}} folder can’t be written to, and this plan changes it.",
+  "sync.guard.readOnlyTarget": "Do {side, select, left {levé} other {pravé}} složky nejde zapisovat a tento plán ji mění.",
   "@sync.guard.readOnlyTarget": {
     "sourceHash": "eba9753"
   },
-  "sync.guard.rootInsideRoute": "The {side, select, left {left} other {right}} folder is inside {route, select, archive {an archive} git {a Git repository’s history} other {a restic backup}}, which a sync never writes to.",
+  "sync.guard.rootInsideRoute": "{side, select, left {Levá} other {Pravá}} složka je uvnitř {route, select, archive {archivu} git {historie repozitáře gitu} other {zálohy restic}}, kam synchronizace nikdy nezapisuje.",
   "@sync.guard.rootInsideRoute": {
     "sourceHash": "26c27a0"
   },
-  "sync.guard.rootsOverlap": "One folder is inside the other, so a sync would work on its own changes.",
+  "sync.guard.rootsOverlap": "Jedna složka je uvnitř druhé, takže by synchronizace pracovala se svými vlastními změnami.",
   "@sync.guard.rootsOverlap": {
     "sourceHash": "f4cece1"
   },
-  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} row asks for something this mode never does. Compare again to start over.} other {{countText} rows ask for something this mode never does. Compare again to start over.}}",
+  "sync.guard.actionOutsideMode": "{count, plural, one {{countText} řádek žádá něco, co tento režim nikdy nedělá. Porovnejte znovu a začněte od začátku.} few {{countText} řádky žádají něco, co tento režim nikdy nedělá. Porovnejte znovu a začněte od začátku.} many {{countText} řádku žádá něco, co tento režim nikdy nedělá. Porovnejte znovu a začněte od začátku.} other {{countText} řádků žádá něco, co tento režim nikdy nedělá. Porovnejte znovu a začněte od začátku.}}",
   "@sync.guard.actionOutsideMode": {
     "sourceHash": "a2d45be"
   },
-  "sync.warning.s3DatesAreUploadTimes": "The {side, select, left {left} other {right}} side’s dates are upload times, so comparing by date can mislead. Size only is safer there.",
+  "sync.warning.s3DatesAreUploadTimes": "Časové údaje na {side, select, left {levé} other {pravé}} straně jsou časy odeslání, takže porovnání podle data může klamat. Bezpečnější je tam „Porovnat velikost“.",
   "@sync.warning.s3DatesAreUploadTimes": {
     "sourceHash": "1126cc8"
   },
-  "sync.warning.unreadableFolders": "{count, plural, one {{countText} folder couldn’t be read, so its files are left alone.} other {{countText} folders couldn’t be read, so their files are left alone.}}",
+  "sync.warning.unreadableFolders": "{count, plural, one {{countText} složku se nepodařilo přečíst, takže její soubory zůstanou beze změny.} few {{countText} složky se nepodařilo přečíst, takže jejich soubory zůstanou beze změny.} many {{countText} složky se nepodařilo přečíst, takže jejich soubory zůstanou beze změny.} other {{countText} složek se nepodařilo přečíst, takže jejich soubory zůstanou beze změny.}}",
   "@sync.warning.unreadableFolders": {
     "sourceHash": "346fc2f"
   },
-  "sync.deviation.removes": "{count, plural, one {Your changes delete {countText} item, and {mode} on its own never deletes.} other {Your changes delete {countText} items, and {mode} on its own never deletes.}}",
+  "sync.deviation.removes": "{count, plural, one {Vaše změny smažou {countText} položku, a přitom režim {mode} sám nikdy nemaže.} few {Vaše změny smažou {countText} položky, a přitom režim {mode} sám nikdy nemaže.} many {Vaše změny smažou {countText} položky, a přitom režim {mode} sám nikdy nemaže.} other {Vaše změny smažou {countText} položek, a přitom režim {mode} sám nikdy nemaže.}}",
   "@sync.deviation.removes": {
     "sourceHash": "a2bf6b8"
   },
-  "sync.deviation.copiesToLeft": "{count, plural, one {Your changes copy {countText} item to the left, so the left side changes too.} other {Your changes copy {countText} items to the left, so the left side changes too.}}",
+  "sync.deviation.copiesToLeft": "{count, plural, one {Vaše změny zkopírují {countText} položku doleva, takže se změní i levá strana.} few {Vaše změny zkopírují {countText} položky doleva, takže se změní i levá strana.} many {Vaše změny zkopírují {countText} položky doleva, takže se změní i levá strana.} other {Vaše změny zkopírují {countText} položek doleva, takže se změní i levá strana.}}",
   "@sync.deviation.copiesToLeft": {
     "sourceHash": "de3fafb"
   },
-  "sync.deviation.unmirrored": "{count, plural, one {Because of your change to {countText} item, the right side won’t be an exact copy of the left.} other {Because of your changes to {countText} items, the right side won’t be an exact copy of the left.}}",
+  "sync.deviation.unmirrored": "{count, plural, one {Kvůli vaší změně u {countText} položky nebude pravá strana přesnou kopií levé.} few {Kvůli vašim změnám u {countText} položek nebude pravá strana přesnou kopií levé.} many {Kvůli vašim změnám u {countText} položky nebude pravá strana přesnou kopií levé.} other {Kvůli vašim změnám u {countText} položek nebude pravá strana přesnou kopií levé.}}",
   "@sync.deviation.unmirrored": {
     "sourceHash": "f61fe6f"
   },
-  "sync.started.leftOut": "{count, plural, one {{countText} file changed since the comparison, so it’s left out of the run.} other {{countText} files changed since the comparison, so they’re left out of the run.}}",
+  "sync.started.leftOut": "{count, plural, one {{countText} soubor se od porovnání změnil, takže zůstává mimo synchronizaci.} few {{countText} soubory se od porovnání změnily, takže zůstávají mimo synchronizaci.} many {{countText} souboru se od porovnání změnilo, takže zůstává mimo synchronizaci.} other {{countText} souborů se od porovnání změnilo, takže zůstává mimo synchronizaci.}}",
   "@sync.started.leftOut": {
     "sourceHash": "1901787"
   },
-  "sync.started.heldBack": "{count, plural, one {{countText} file can’t go where a folder you kept is in the way, so it’s left out.} other {{countText} files can’t go where a folder you kept is in the way, so they’re left out.}}",
+  "sync.started.heldBack": "{count, plural, one {{countText} soubor nemůže tam, kde překáží složka, kterou jste ponechali, takže zůstává mimo.} few {{countText} soubory nemůžou tam, kde překáží složka, kterou jste ponechali, takže zůstávají mimo.} many {{countText} souboru nemůže tam, kde překáží složka, kterou jste ponechali, takže zůstává mimo.} other {{countText} souborů nemůže tam, kde překáží složka, kterou jste ponechali, takže zůstává mimo.}}",
   "@sync.started.heldBack": {
     "sourceHash": "02303ae"
   },
-  "sync.noFolderInPane": "The {side, select, left {left} other {right}} pane isn’t showing a folder, so there’s nothing to synchronize.",
+  "sync.noFolderInPane": "{side, select, left {Levý} other {Pravý}} panel nezobrazuje složku, takže není co synchronizovat.",
   "@sync.noFolderInPane": {
     "sourceHash": "70faa0f"
   },
-  "sync.view.noFile": "There’s no file on the {side, select, left {left} other {right}} to view.",
+  "sync.view.noFile": "{side, select, left {Vlevo} other {Vpravo}} není žádný soubor k zobrazení.",
   "@sync.view.noFile": {
     "sourceHash": "b2ecd28"
   },
-  "sync.compareByContent.needsTwoFiles": "Compare by content needs a file on both sides of the row.",
+  "sync.compareByContent.needsTwoFiles": "„Porovnat podle obsahu“ potřebuje na řádku soubor na obou stranách.",
   "@sync.compareByContent.needsTwoFiles": {
     "sourceHash": "43121bc"
   },
-  "sync.announce.actionSet": "{count, plural, one {Row set to: {action}} other {{countText} rows set to: {action}}}",
+  "sync.announce.actionSet": "{count, plural, one {Řádek nastaven na: {action}} few {{countText} řádky nastaveny na: {action}} many {{countText} řádku nastaveno na: {action}} other {{countText} řádků nastaveno na: {action}}}",
   "@sync.announce.actionSet": {
     "sourceHash": "fac7e4b"
   },
-  "sync.presets.title": "Presets",
+  "sync.presets.title": "Předvolby",
   "@sync.presets.title": {
     "sourceHash": "954f93f"
   },
-  "sync.presets.edited": "{preset} (edited)",
+  "sync.presets.edited": "{preset} (upraveno)",
   "@sync.presets.edited": {
     "sourceHash": "6247d29"
   },
-  "sync.presets.tooltip": "Load, save, and manage presets",
+  "sync.presets.tooltip": "Načíst, uložit a spravovat předvolby",
   "@sync.presets.tooltip": {
     "sourceHash": "e63a28f"
   },
-  "sync.presets.saved": "Your presets",
+  "sync.presets.saved": "Vaše předvolby",
   "@sync.presets.saved": {
     "sourceHash": "e83f142"
   },
-  "sync.presets.saveAs": "Save as preset…",
+  "sync.presets.saveAs": "Uložit jako předvolbu…",
   "@sync.presets.saveAs": {
     "sourceHash": "da93e96"
   },
-  "sync.presets.rename": "Rename…",
+  "sync.presets.rename": "Přejmenovat…",
   "@sync.presets.rename": {
     "sourceHash": "6fa62b3"
   },
-  "sync.presets.update": "Update with current settings",
+  "sync.presets.update": "Aktualizovat podle aktuálního nastavení",
   "@sync.presets.update": {
     "sourceHash": "7440a35"
   },
-  "sync.presets.moveUp": "Move up",
+  "sync.presets.moveUp": "Posunout nahoru",
   "@sync.presets.moveUp": {
     "sourceHash": "c66feb5"
   },
-  "sync.presets.moveDown": "Move down",
+  "sync.presets.moveDown": "Posunout dolů",
   "@sync.presets.moveDown": {
     "sourceHash": "40bb50d"
   },
-  "sync.presets.delete": "Delete",
+  "sync.presets.delete": "Smazat",
   "@sync.presets.delete": {
     "sourceHash": "e2d0a54"
   },
-  "sync.presets.name": "Preset name",
+  "sync.presets.name": "Název předvolby",
   "@sync.presets.name": {
     "sourceHash": "e534a66"
   },
-  "sync.presets.saveTitle": "Save preset",
+  "sync.presets.saveTitle": "Uložit předvolbu",
   "@sync.presets.saveTitle": {
     "sourceHash": "362a137"
   },
-  "sync.presets.renameTitle": "Rename preset",
+  "sync.presets.renameTitle": "Přejmenovat předvolbu",
   "@sync.presets.renameTitle": {
     "sourceHash": "0e7392e"
   },
-  "sync.presets.save": "Save",
+  "sync.presets.save": "Uložit",
   "@sync.presets.save": {
     "sourceHash": "1509f56"
   },
-  "sync.presets.renameConfirm": "Rename",
+  "sync.presets.renameConfirm": "Přejmenovat",
   "@sync.presets.renameConfirm": {
     "sourceHash": "3064d79"
   },
-  "sync.presets.replace": "Replace",
+  "sync.presets.replace": "Nahradit",
   "@sync.presets.replace": {
     "sourceHash": "95e1543"
   },
-  "sync.presets.clash": "There’s already a preset called “{preset}”. Replace it?",
+  "sync.presets.clash": "Předvolba „{preset}“ už existuje. Nahradit ji?",
   "@sync.presets.clash": {
     "sourceHash": "7b084a2"
   },
-  "sync.presets.listFull": "You have {max, plural, one {# preset} other {# presets}}, the most Cmdr keeps. Delete one to save this.",
+  "sync.presets.listFull": "Máte {max, plural, one {# předvolbu} few {# předvolby} many {# předvolby} other {# předvoleb}}, což je nejvíc, kolik jich Cmdr uchová. Pokud chcete uložit tuto, jednu smažte.",
   "@sync.presets.listFull": {
     "sourceHash": "83e7c8c"
   }

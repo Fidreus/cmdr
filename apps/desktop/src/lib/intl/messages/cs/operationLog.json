@@ -212,11 +212,11 @@
   "@operationLog.skipReason.restoreTargetOccupied": {
     "sourceHash": "1b1d375"
   },
-  "operationLog.skipReason.dirNotEmpty": "V této složce je něco nového, takže ji Cmdr ponechal.",
+  "operationLog.skipReason.dirNotEmpty": "V této složce ještě jsou položky, takže ji Cmdr ponechal.",
   "@operationLog.skipReason.dirNotEmpty": {
-    "sourceHash": "8fc1b3e"
+    "sourceHash": "1bddb52"
   },
-  "operationLog.skipReason.targetChanged": "This changed since the synchronization was reviewed, so Cmdr left it alone.",
+  "operationLog.skipReason.targetChanged": "Položka se změnila od chvíle, kdy jste synchronizaci posoudili, takže ji Cmdr nechal beze změny.",
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },

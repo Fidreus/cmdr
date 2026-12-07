@@ -565,7 +565,7 @@
   "@fileOperations.transferProgress.scanTitleMove": {
     "sourceHash": "2d904be"
   },
-  "fileOperations.transferProgress.scanTitleSync": "Verifying before synchronizing…",
+  "fileOperations.transferProgress.scanTitleSync": "Kontrola před synchronizací…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
@@ -597,7 +597,7 @@
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
     "sourceHash": "ad17dc7"
   },
-  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Rollback isn’t available while synchronizing, because a delete or an overwrite can’t be put back mid-run. Cancel stops before the next item and keeps what’s done. You can undo the parts that can be undone from the operation history.",
+  "fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": "Během synchronizace nejde vrátit změny, protože smazání ani přepsání nejde uprostřed běhu vrátit zpět. Zrušit zastaví před další položkou a ponechá, co je hotové. Části, které se dají odvolat, můžete odvolat z historie operací.",
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
@@ -637,13 +637,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopírování zrušeno} move {Přesun zrušen} compress {Komprimování zrušeno} delete {Mazání zrušeno} trash {Přesun do koše zrušen} other {Zrušeno}}} other {{type, select, copy {Kopírování zrušeno} move {Přesun zrušen} compress {Komprimování zrušeno} delete {Mazání zrušeno} trash {Přesun do koše zrušen} other {Zrušeno}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopírování zrušeno} move {Přesun zrušen} compress {Komprimování zrušeno} delete {Mazání zrušeno} sync {Synchronizace zrušena} trash {Přesun do koše zrušen} other {Zrušeno}}} other {{type, select, copy {Kopírování zrušeno} move {Přesun zrušen} compress {Komprimování zrušeno} delete {Mazání zrušeno} sync {Synchronizace zrušena} trash {Přesun do koše zrušen} other {Zrušeno}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "b041c89"
+    "sourceHash": "cc23f62"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Kopírování je zrušené. Soubory, které se už zkopírovaly, zůstávají, kde jsou.} move {Přesun je zrušený. Soubory, které se už přesunuly, zůstávají tam, kam se dostaly.} compress {Komprimování je zrušené.} delete {Mazání je zrušené. Soubory, které se už smazaly, jsou pryč, a zbytek je pořád na místě.} trash {Přesun do koše je zrušený. Soubory, které se už přesunuly, zůstávají v koši, a zbytek je tam, kde byl.} other {Operace je zrušená.}}} other {{type, select, copy {Kopírování je zrušené. Soubory, které se už zkopírovaly, zůstávají, kde jsou.} move {Přesun je zrušený. Soubory, které se už přesunuly, zůstávají tam, kam se dostaly.} compress {Komprimování je zrušené.} delete {Mazání je zrušené. Soubory, které se už smazaly, jsou pryč, a zbytek je pořád na místě.} trash {Přesun do koše je zrušený. Soubory, které se už přesunuly, zůstávají v koši, a zbytek je tam, kde byl.} other {Operace je zrušená.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Kopírování je zrušené. Soubory, které se už zkopírovaly, zůstávají, kde jsou.} move {Přesun je zrušený. Soubory, které se už přesunuly, zůstávají tam, kam se dostaly.} compress {Komprimování je zrušené.} delete {Mazání je zrušené. Soubory, které se už smazaly, jsou pryč, a zbytek je pořád na místě.} sync {Synchronizace je zrušená. Změny, které už proběhly, zůstávají, jak jsou.} trash {Přesun do koše je zrušený. Soubory, které se už přesunuly, zůstávají v koši, a zbytek je tam, kde byl.} other {Operace je zrušená.}}} other {{type, select, copy {Kopírování je zrušené. Soubory, které se už zkopírovaly, zůstávají, kde jsou.} move {Přesun je zrušený. Soubory, které se už přesunuly, zůstávají tam, kam se dostaly.} compress {Komprimování je zrušené.} delete {Mazání je zrušené. Soubory, které se už smazaly, jsou pryč, a zbytek je pořád na místě.} sync {Synchronizace je zrušená. Změny, které už proběhly, zůstávají, jak jsou.} trash {Přesun do koše je zrušený. Soubory, které se už přesunuly, zůstávají v koši, a zbytek je tam, kde byl.} other {Operace je zrušená.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "c2ed004"
+    "sourceHash": "5931cf4"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Rušení… (uklidí se rozpracované soubory)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -741,9 +741,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nic se nezkopírovalo} one {Zkopírován {countText} soubor} few {Zkopírovány {countText} soubory} many {Zkopírováno {countText} souboru} other {Zkopírováno {countText} souborů}}} move {{count, plural, =0 {Nic se nepřesunulo} one {Přesunut {countText} soubor} few {Přesunuty {countText} soubory} many {Přesunuto {countText} souboru} other {Přesunuto {countText} souborů}}} delete {{count, plural, =0 {Nic se nesmazalo} one {Smazán {countText} soubor} few {Smazány {countText} soubory} many {Smazáno {countText} souboru} other {Smazáno {countText} souborů}}} trash {{count, plural, =0 {Nic se nepřesunulo do koše} one {Do koše přesunut {countText} soubor} few {Do koše přesunuty {countText} soubory} many {Do koše přesunuto {countText} souboru} other {Do koše přesunuto {countText} souborů}}} compress {{count, plural, =0 {Nic se nezkomprimovalo} one {Zkomprimován {countText} soubor} few {Zkomprimovány {countText} soubory} many {Zkomprimováno {countText} souboru} other {Zkomprimováno {countText} souborů}}} other {Hotovo}}} other {{type, select, copy {{count, plural, =0 {Nic se nezkopírovalo} one {Zkopírován {countText} soubor} few {Zkopírovány {countText} soubory} many {Zkopírováno {countText} souboru} other {Zkopírováno {countText} souborů}}} move {{count, plural, =0 {Nic se nepřesunulo} one {Přesunut {countText} soubor} few {Přesunuty {countText} soubory} many {Přesunuto {countText} souboru} other {Přesunuto {countText} souborů}}} delete {{count, plural, =0 {Nic se nesmazalo} one {Smazán {countText} soubor} few {Smazány {countText} soubory} many {Smazáno {countText} souboru} other {Smazáno {countText} souborů}}} trash {{count, plural, =0 {Nic se nepřesunulo do koše} one {Do koše přesunut {countText} soubor} few {Do koše přesunuty {countText} soubory} many {Do koše přesunuto {countText} souboru} other {Do koše přesunuto {countText} souborů}}} compress {{count, plural, =0 {Nic se nezkomprimovalo} one {Zkomprimován {countText} soubor} few {Zkomprimovány {countText} soubory} many {Zkomprimováno {countText} souboru} other {Zkomprimováno {countText} souborů}}} other {Hotovo}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nic se nezkopírovalo} one {Zkopírován {countText} soubor} few {Zkopírovány {countText} soubory} many {Zkopírováno {countText} souboru} other {Zkopírováno {countText} souborů}}} move {{count, plural, =0 {Nic se nepřesunulo} one {Přesunut {countText} soubor} few {Přesunuty {countText} soubory} many {Přesunuto {countText} souboru} other {Přesunuto {countText} souborů}}} delete {{count, plural, =0 {Nic se nesmazalo} one {Smazán {countText} soubor} few {Smazány {countText} soubory} many {Smazáno {countText} souboru} other {Smazáno {countText} souborů}}} trash {{count, plural, =0 {Nic se nepřesunulo do koše} one {Do koše přesunut {countText} soubor} few {Do koše přesunuty {countText} soubory} many {Do koše přesunuto {countText} souboru} other {Do koše přesunuto {countText} souborů}}} compress {{count, plural, =0 {Nic se nezkomprimovalo} one {Zkomprimován {countText} soubor} few {Zkomprimovány {countText} soubory} many {Zkomprimováno {countText} souboru} other {Zkomprimováno {countText} souborů}}} sync {{count, plural, =0 {Nic se nesynchronizovalo} one {Synchronizován {countText} soubor} few {Synchronizovány {countText} soubory} many {Synchronizováno {countText} souboru} other {Synchronizováno {countText} souborů}}} other {Hotovo}}} other {{type, select, copy {{count, plural, =0 {Nic se nezkopírovalo} one {Zkopírován {countText} soubor} few {Zkopírovány {countText} soubory} many {Zkopírováno {countText} souboru} other {Zkopírováno {countText} souborů}}} move {{count, plural, =0 {Nic se nepřesunulo} one {Přesunut {countText} soubor} few {Přesunuty {countText} soubory} many {Přesunuto {countText} souboru} other {Přesunuto {countText} souborů}}} delete {{count, plural, =0 {Nic se nesmazalo} one {Smazán {countText} soubor} few {Smazány {countText} soubory} many {Smazáno {countText} souboru} other {Smazáno {countText} souborů}}} trash {{count, plural, =0 {Nic se nepřesunulo do koše} one {Do koše přesunut {countText} soubor} few {Do koše přesunuty {countText} soubory} many {Do koše přesunuto {countText} souboru} other {Do koše přesunuto {countText} souborů}}} compress {{count, plural, =0 {Nic se nezkomprimovalo} one {Zkomprimován {countText} soubor} few {Zkomprimovány {countText} soubory} many {Zkomprimováno {countText} souboru} other {Zkomprimováno {countText} souborů}}} sync {{count, plural, =0 {Nic se nesynchronizovalo} one {Synchronizován {countText} soubor} few {Synchronizovány {countText} soubory} many {Synchronizováno {countText} souboru} other {Synchronizováno {countText} souborů}}} other {Hotovo}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "74225e6"
+    "sourceHash": "747bef2"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> za {duration}, průměrně <rate></rate>/s",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -781,9 +781,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Kopírování} move {Přesouvání} compress {Komprimování} delete {Mazání} other {Přesouvání do koše}}…} other {{gerund, select, copy {Kopírování} move {Přesouvání} compress {Komprimování} delete {Mazání} other {Přesouvání do koše}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Kopírování} move {Přesouvání} compress {Komprimování} delete {Mazání} sync {Synchronizace} other {Přesouvání do koše}}…} other {{gerund, select, copy {Kopírování} move {Přesouvání} compress {Komprimování} delete {Mazání} sync {Synchronizace} other {Přesouvání do koše}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "f40304c"
+    "sourceHash": "d89b4a9"
   },
   "fileOperations.transferProgress.stageScanning": "Prohledávání",
   "@fileOperations.transferProgress.stageScanning": {
