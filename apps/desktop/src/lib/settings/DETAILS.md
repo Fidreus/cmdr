@@ -86,6 +86,10 @@ was the cleanest shape because it leaves the entire `getSettingDefinition(...).l
 right reactivity semantics for free: a `t()` read in markup re-renders on a locale change, and a read in plain `.ts` is
 a snapshot (the same semantics the transfer pilot uses). An empty description (no `descriptionKey`) resolves to `''`.
 
+**A description generated from code** declares `descriptionParams: () => ({ … })`, read each time the description
+resolves (the archive Enter rows list their format's extensions from `archive-enter-policy.ts`, so the copy can't drift
+from the classifier).
+
 **A description that names a key** declares `descriptionWithKey: { key, commandId }`: the getter renders `key` with
 `{combo}` filled from the command's first LIVE key (`shortcutAsText(…, 'settingDescription')`, this OS's display form,
 reactive; why a description is a text sink: `../shortcuts/DETAILS.md` § Shortcuts as text), and falls back to

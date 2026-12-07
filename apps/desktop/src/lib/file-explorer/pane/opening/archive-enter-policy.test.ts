@@ -6,13 +6,14 @@ import {
   ARCHIVE_ENTER_FORMATS,
   enterBehaviorFromSettings,
   enterFormatOf,
+  enterFormatExtensions,
   resolveEnterPolicy,
   type ArchiveEnterSettingId,
   type EnterAction,
   type EnterBehaviorByFormat,
   type EnterCandidate,
 } from './archive-enter-policy'
-import { hasSupportedArchiveExtension } from '../volume/archive-paths'
+import { hasSupportedArchiveExtension, SUPPORTED_ARCHIVE_SUFFIXES } from '../volume/archive-paths'
 import { getSettingDefinition, settingsRegistry } from '#lib/settings/settings-registry.js'
 
 /** A plain file entry with the fields the resolver reads. */
@@ -57,9 +58,16 @@ describe('resolveEnterPolicy classification', () => {
 
   it('puts only extensions the backend browses in the documents group, so Browse never launches', () => {
     // Every documents-group name must be one the backend flags `isArchive`, or its Browse is a lie.
-    for (const extension of ARCHIVE_ENTER_FORMATS.find((f) => f.key === 'ooxml')?.extensions ?? []) {
+    for (const extension of enterFormatExtensions('ooxml')) {
       expect(hasSupportedArchiveExtension(`x.${extension}`), extension).toBe(true)
     }
+  })
+
+  it('names every browsable suffix in exactly one of the archive and documents lists', () => {
+    const named = [...enterFormatExtensions('zip'), ...enterFormatExtensions('ooxml')].map((e) => `.${e}`)
+    expect(new Set(named).size).toBe(named.length)
+    expect([...named].sort()).toEqual([...SUPPORTED_ARCHIVE_SUFFIXES].sort())
+    expect(enterFormatExtensions('zip').slice(0, 2)).toEqual(['zip', '7z'])
   })
 
   it('classifies macOS bundle directories (default ask)', () => {

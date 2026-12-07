@@ -24,6 +24,8 @@
     import SettingRow from '../components/SettingRow.svelte'
     import SettingSlider from '../components/SettingSlider.svelte'
     import SettingToggleGroup from '../components/SettingToggleGroup.svelte'
+    import ArchiveEnterHint from './ArchiveEnterHint.svelte'
+    import type { ArchiveEnterSettingId } from '#lib/file-explorer/pane/opening/archive-enter-policy.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getSettingDefinition } from '#lib/settings/index.js'
     import { createShouldShow, anyVisible } from '#lib/settings/settings-search.js'
@@ -36,8 +38,8 @@
 
     const shouldShow = $derived(createShouldShow(searchQuery))
 
-    const ZIP_ID = 'behavior.archiveEnter.zip'
-    const OOXML_ID = 'behavior.archiveEnter.ooxml'
+    const ZIP_ID: ArchiveEnterSettingId = 'behavior.archiveEnter.zip'
+    const OOXML_ID: ArchiveEnterSettingId = 'behavior.archiveEnter.ooxml'
     const BUNDLE_ID = 'behavior.archiveEnter.bundle'
     const COMPRESSION_LEVEL_ID = 'behavior.archiveCompressionLevel'
     const COMPRESS_FORMAT_ID = 'behavior.archiveCompressFormat'
@@ -55,12 +57,14 @@
         <SectionCard label={tString('settings.archives.card.archives')}>
             {#if shouldShow(ZIP_ID)}
                 <SettingRow id={ZIP_ID} label={zipDef.label} description={zipDef.description} {searchQuery}>
+                    {#snippet descriptionNote()}<ArchiveEnterHint id={ZIP_ID} />{/snippet}
                     <SettingToggleGroup id={ZIP_ID} />
                 </SettingRow>
             {/if}
 
             {#if shouldShow(OOXML_ID)}
                 <SettingRow id={OOXML_ID} label={ooxmlDef.label} description={ooxmlDef.description} {searchQuery}>
+                    {#snippet descriptionNote()}<ArchiveEnterHint id={OOXML_ID} />{/snippet}
                     <SettingToggleGroup id={OOXML_ID} />
                 </SettingRow>
             {/if}

@@ -93,6 +93,40 @@ async function mountSection(searchQuery = ''): Promise<HTMLDivElement> {
   return target
 }
 
+/** The escape-key hint under the row labelled `rowLabel`: which message it shows, and its text. */
+function hintIn(target: HTMLElement, rowLabel: string): { kind: string | undefined; text: string } | null {
+  const row = Array.from(target.querySelectorAll('.setting-row')).find(
+    (el) => el.querySelector('.setting-label')?.textContent.trim() === rowLabel,
+  )
+  if (!row) throw new Error(`No row labelled "${rowLabel}"`)
+  const hint = row.querySelector<HTMLElement>('[data-archive-enter-hint]')
+  return hint ? { kind: hint.dataset.archiveEnterHint, text: hint.textContent.trim() } : null
+}
+
+describe('ArchivesSection escape-key hints', () => {
+  it('names the key that does what each row’s setting doesn’t', async () => {
+    setDefaultSettings(6, { zip: 'browse', ooxml: 'open' })
+    const target = await mountSection()
+
+    expect(hintIn(target, 'Zip archives')?.kind).toBe('openInstead')
+    expect(hintIn(target, 'Zip archives')?.text).toMatch(/^Press .+ to open one in its default app instead\.$/)
+    expect(hintIn(target, 'Documents and packages')?.kind).toBe('browseInstead')
+    // The bundle row has no hint.
+    expect(hintIn(target, 'App bundles')).toBeNull()
+
+    target.remove()
+  })
+
+  it('names both keys on a row set to Ask', async () => {
+    setDefaultSettings(6, { zip: 'ask' })
+    const target = await mountSection()
+
+    expect(hintIn(target, 'Zip archives')?.kind).toBe('both')
+
+    target.remove()
+  })
+})
+
 describe('ArchivesSection Enter behavior rows', () => {
   it('gives each format its own row, in the card it belongs to', async () => {
     const target = await mountSection()

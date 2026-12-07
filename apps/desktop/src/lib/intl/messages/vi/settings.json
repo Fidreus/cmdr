@@ -602,10 +602,6 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Nhấn Enter sẽ làm gì với một tệp zip.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
-  },
   "settings.archives.ooxml.label": "Tài liệu và gói",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -614,10 +610,6 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Nhấn Enter sẽ làm gì với tệp .docx, .xlsx, .pptx, .jar hoặc .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
-  },
   "settings.archives.bundle.label": "Gói ứng dụng",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -625,10 +617,6 @@
   "settings.behavior.archiveEnter.bundle.keywords": "gói, gói ứng dụng, ứng dụng, duyệt, mở, vào trong, khởi chạy",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
-  },
-  "settings.archives.bundle.description": "Nhấn Enter sẽ làm gì với tệp .app, .bundle hoặc .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
   },
   "settings.archives.opt.browse": "Duyệt",
   "@settings.archives.opt.browse": {

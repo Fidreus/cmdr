@@ -605,10 +605,6 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Qué hace pulsar Intro en un archivo zip.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
-  },
   "settings.archives.ooxml.label": "Documentos y paquetes",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -617,10 +613,6 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Qué hace pulsar Intro en un .docx, .xlsx, .pptx, .jar o .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
-  },
   "settings.archives.bundle.label": "Paquetes de apps",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -628,10 +620,6 @@
   "settings.behavior.archiveEnter.bundle.keywords": "paquete, contenido del paquete, app, aplicación, framework, explorar, abrir, entrar, ejecutar, iniciar",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
-  },
-  "settings.archives.bundle.description": "Qué hace pulsar Intro en un .app, .bundle o .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
   },
   "settings.archives.opt.browse": "Explorar",
   "@settings.archives.opt.browse": {

@@ -346,3 +346,34 @@ describe('index-size searchable row', () => {
     expect(sectionHasMatches(['Indexing', 'Drive indexing'], sections)).toBe(true)
   })
 })
+
+/**
+ * Each archive Enter row names the extensions it covers, from the same list the Enter policy
+ * classifies by, so a search for one extension finds the row that decides it.
+ */
+describe('the archive Enter rows', () => {
+  beforeEach(() => {
+    clearSearchIndex()
+  })
+
+  const hitIds = (query: string) => searchSettings(query).map((r) => r.entry.id)
+
+  it('finds the documents row for a comic book extension, and not the archives row', () => {
+    expect(hitIds('cbz')).toContain('behavior.archiveEnter.ooxml')
+    expect(hitIds('cbz')).not.toContain('behavior.archiveEnter.zip')
+  })
+
+  it('finds the archives row for an archive extension, and the documents row for an e-book', () => {
+    expect(hitIds('7z')).toContain('behavior.archiveEnter.zip')
+    expect(hitIds('epub')).toContain('behavior.archiveEnter.ooxml')
+  })
+
+  it('lists every extension of its format in the description', () => {
+    const ooxml = getSettingDefinition('behavior.archiveEnter.ooxml')?.description
+    const zip = getSettingDefinition('behavior.archiveEnter.zip')?.description
+    expect(ooxml).toContain('.cbz')
+    expect(ooxml).toContain('.whl')
+    expect(zip).toContain('.7z')
+    expect(zip).not.toContain('.docx')
+  })
+})

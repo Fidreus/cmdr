@@ -101,10 +101,18 @@ const OOXML_EXTENSIONS: readonly string[] = [
 ]
 /** macOS bundle directory extensions (a folder macOS presents as one item). */
 const BUNDLE_EXTENSIONS: readonly string[] = ['app', 'bundle', 'framework']
-/** Every browsable archive suffix the documents group doesn't claim, dot dropped (`tar.gz` stays whole). */
-const ZIP_EXTENSIONS: readonly string[] = SUPPORTED_ARCHIVE_SUFFIXES.map((suffix) => suffix.slice(1)).filter(
-  (extension) => !OOXML_EXTENSIONS.includes(extension),
-)
+/** The archive formats people know best, named first wherever the list is shown. */
+const ZIP_EXTENSIONS_FIRST: readonly string[] = ['zip', '7z', 'rar', 'tar', 'tar.gz']
+/**
+ * Every browsable archive suffix the documents group doesn't claim, dot dropped (`tar.gz` stays
+ * whole): the best-known first, then the rest in the suffix table's order.
+ */
+const ZIP_EXTENSIONS: readonly string[] = [
+  ...ZIP_EXTENSIONS_FIRST,
+  ...SUPPORTED_ARCHIVE_SUFFIXES.map((suffix) => suffix.slice(1)).filter(
+    (extension) => !OOXML_EXTENSIONS.includes(extension) && !ZIP_EXTENSIONS_FIRST.includes(extension),
+  ),
+]
 
 /**
  * The format registry, ordered by MATCH SPECIFICITY: `classify` is first-match-wins,
@@ -192,6 +200,14 @@ export function resolveEnterPolicy(entry: EnterCandidate, behavior: EnterBehavio
   const format = classify(entry)
   if (!format) return null
   return behavior[format.key] ?? format.defaultAction
+}
+
+/**
+ * The extensions (no dot, lowercase) one format's Enter setting covers, for Settings to name in
+ * the row's description and search terms. The classifier's own list, so the two can't drift.
+ */
+export function enterFormatExtensions(key: ArchiveFormatKey): readonly string[] {
+  return ARCHIVE_ENTER_FORMATS.find((format) => format.key === key)?.extensions ?? []
 }
 
 /** Whether `value` is one of the three actions the resolver can return. */

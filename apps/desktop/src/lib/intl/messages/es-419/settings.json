@@ -39,18 +39,6 @@
   "@settings.listing.directorySortMode.disabledReason": {
     "sourceHash": "2d38158"
   },
-  "settings.archives.zip.description": "Qué hace presionar Intro en un archivo zip.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "e33a325"
-  },
-  "settings.archives.ooxml.description": "Qué hace presionar Intro en un .docx, .xlsx, .pptx, .jar o .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "f14c5f8"
-  },
-  "settings.archives.bundle.description": "Qué hace presionar Intro en un .app, .bundle o .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "c69721a"
-  },
   "settings.archives.compressFormat.description": "Lo que crea el comando Comprimir. Un zip se abre casi en cualquier lugar; un 7z suele ser más pequeño. Elegir un formato en el diálogo Comprimir también lo cambia.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "538191a"

@@ -606,10 +606,6 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Wat Enter doet bij een zip-bestand.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
-  },
   "settings.archives.ooxml.label": "Documenten en pakketten",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -618,10 +614,6 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Wat Enter doet bij een .docx, .xlsx, .pptx, .jar of .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
-  },
   "settings.archives.bundle.label": "App-pakketten",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -629,10 +621,6 @@
   "settings.behavior.archiveEnter.bundle.keywords": "bundel, pakketinhoud, app, apps, programma, toepassing, framework, bladeren, openen, binnengaan, starten",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
-  },
-  "settings.archives.bundle.description": "Wat Enter doet bij een .app, .bundle of .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
   },
   "settings.archives.opt.browse": "Blader",
   "@settings.archives.opt.browse": {

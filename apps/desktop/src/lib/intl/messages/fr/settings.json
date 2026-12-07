@@ -606,10 +606,6 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Ce que fait la touche Entrée sur un fichier zip.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
-  },
   "settings.archives.ooxml.label": "Documents et paquets",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -618,10 +614,6 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Ce que fait la touche Entrée sur un fichier .docx, .xlsx, .pptx, .jar ou .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
-  },
   "settings.archives.bundle.label": "Paquets d’application",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -629,10 +621,6 @@
   "settings.behavior.archiveEnter.bundle.keywords": "paquet, paquet d’application, app, application, framework, parcourir, ouvrir, entrer, lancer, contenu du paquet",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
-  },
-  "settings.archives.bundle.description": "Ce que fait la touche Entrée sur un .app, un .bundle ou un .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
   },
   "settings.archives.opt.browse": "Parcourir",
   "@settings.archives.opt.browse": {

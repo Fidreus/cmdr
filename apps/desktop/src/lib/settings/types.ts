@@ -79,6 +79,12 @@ export interface SettingDefinitionSource extends Omit<
   /** Omitted for settings with no description (rendered as an empty string). */
   descriptionKey?: MessageKey
   /**
+   * The `descriptionKey` message's params, read each time the description resolves: for a
+   * description generated from code (the archive Enter rows list their format's extensions from
+   * `archive-enter-policy.ts`), so it can't drift from what it describes.
+   */
+  descriptionParams?: () => Record<string, string>
+  /**
    * A description that names a command's key: `key` with its `{combo}` filled from the command's
    * first LIVE key, in this OS's display form, read reactively. While no key runs the command (the
    * user removed it), `descriptionKey` renders instead, so it holds the same sentence without one.

@@ -6,6 +6,16 @@
 import type { EnumOption, SettingDefinitionSource } from '../types'
 import { platformDefault } from '../platform-default'
 import { formatRoundSize } from '#lib/units/byte-size.js'
+import { formatUnitList } from '#lib/intl/list-format.js'
+import { enterFormatExtensions, type ArchiveFormatKey } from '#lib/file-explorer/pane/opening/archive-enter-policy.js'
+
+/**
+ * An archive Enter row's `{extensions}`: its format's extensions from the Enter policy's own
+ * list (`.zip, .7z, .rar, …`), joined the UI language's way. Read at render time.
+ */
+function extensionsParam(key: ArchiveFormatKey): { extensions: string } {
+  return { extensions: formatUnitList(enterFormatExtensions(key).map((extension) => `.${extension}`)) }
+}
 
 /**
  * A preset size option built in base 1024, labelled with its IEC symbol in the UI
@@ -424,9 +434,10 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     section: ['Behavior', 'Archives'],
     cardKey: 'settings.archives.card.archives',
     labelKey: 'settings.archives.zip.label',
-    descriptionKey: 'settings.archives.zip.description',
+    descriptionKey: 'settings.archives.zip.enterDescription',
+    descriptionParams: () => extensionsParam('zip'),
     keywordsKey: 'settings.behavior.archiveEnter.zip.keywords',
-    terms: ['zip'],
+    terms: [...enterFormatExtensions('zip')],
     type: 'enum',
     default: 'ask',
     component: 'toggle-group',
@@ -443,9 +454,10 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     section: ['Behavior', 'Archives'],
     cardKey: 'settings.archives.card.archives',
     labelKey: 'settings.archives.ooxml.label',
-    descriptionKey: 'settings.archives.ooxml.description',
+    descriptionKey: 'settings.archives.ooxml.enterDescription',
+    descriptionParams: () => extensionsParam('ooxml'),
     keywordsKey: 'settings.behavior.archiveEnter.ooxml.keywords',
-    terms: ['docx', 'xlsx', 'pptx', 'jar', 'apk', 'cbz', 'cbr', 'cb7', 'cbt', 'office', 'word', 'excel', 'powerpoint'],
+    terms: [...enterFormatExtensions('ooxml'), 'office', 'word', 'excel', 'powerpoint'],
     type: 'enum',
     default: 'open',
     component: 'toggle-group',
@@ -462,8 +474,10 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     section: ['Behavior', 'Archives'],
     cardKey: 'settings.archives.card.bundles',
     labelKey: 'settings.archives.bundle.label',
-    descriptionKey: 'settings.archives.bundle.description',
+    descriptionKey: 'settings.archives.bundle.enterDescription',
+    descriptionParams: () => extensionsParam('bundle'),
     keywordsKey: 'settings.behavior.archiveEnter.bundle.keywords',
+    terms: [...enterFormatExtensions('bundle')],
     needsCapability: 'appBundles',
     type: 'enum',
     default: 'ask',

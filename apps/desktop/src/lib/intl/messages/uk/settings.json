@@ -602,10 +602,6 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Що робить натискання Enter на zip-файлі.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
-  },
   "settings.archives.ooxml.label": "Документи й пакети",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -614,10 +610,6 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Що робить натискання Enter на файлі .docx, .xlsx, .pptx, .jar або .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
-  },
   "settings.archives.bundle.label": "Пакети програм",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -625,10 +617,6 @@
   "settings.behavior.archiveEnter.bundle.keywords": "пакет, програма, застосунок, фреймворк, переглянути, відкрити, запустити, вміст",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
-  },
-  "settings.archives.bundle.description": "Що робить натискання Enter на пакеті .app, .bundle або .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
   },
   "settings.archives.opt.browse": "Переглянути",
   "@settings.archives.opt.browse": {

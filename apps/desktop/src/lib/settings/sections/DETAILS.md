@@ -52,16 +52,18 @@ sections compose).
   registry-driven — one setting per format (`behavior.archiveEnter.zip` / `.ooxml` / `.bundle`), each a `SettingRow` +
   `SettingToggleGroup`, so this file reads, writes, defaults, and validates nothing of its own. Two labeled
   `SectionCard`s: Archives holds zip AND the zip-based documents and app packages (`.docx`/`.jar`/…), since both are
-  things Cmdr browses into; App bundles holds `.app`/`.bundle`/`.framework`, which are folders rather than files. The
-  format list, the matcher behind each id, and the defaults live in
-  `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these registry entries by the parity test there. Cards
-  gated via `anyVisible(shouldShow, ...)` over their own member ids. The Archives card ALSO holds an "Archive format"
-  row (`behavior.archiveCompressFormat`, a zip / 7z toggle, default zip: the format the Compress dialog starts on, which
-  its own format toggle writes back, `file-operations/transfer/DETAILS.md`), then a "Compression level" row: a
-  registry-backed `behavior.archiveCompressionLevel` slider (1–9, default 6) with "Faster"/"Smaller" `endLabels`,
-  hand-rendered here like the rest. It's the SAME setting the Compress dialog's `CompressLevelControl.svelte` binds by
-  id, and it governs every user-driven zip write; the effect on the archive is single-sourced in the backend mutation
-  `DETAILS.md` (via `crates/cmdr-operations/DETAILS.md` § "Archive edits").
+  things Cmdr browses into; App bundles holds `.app`/`.bundle`/`.framework`, which are folders rather than files. Under
+  the zip and documents rows, `ArchiveEnterHint.svelte` (+ the pure `archive-enter-hint.ts`) names the live keys that
+  override the row's setting (`file-explorer/pane/DETAILS.md` § "Enter-behavior policy"). The format list, the matcher
+  behind each id, and the defaults live in `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these
+  registry entries by the parity test there. Cards gated via `anyVisible(shouldShow, ...)` over their own member ids.
+  The Archives card ALSO holds an "Archive format" row (`behavior.archiveCompressFormat`, a zip / 7z toggle, default
+  zip: the format the Compress dialog starts on, which its own format toggle writes back,
+  `file-operations/transfer/DETAILS.md`), then a "Compression level" row: a registry-backed
+  `behavior.archiveCompressionLevel` slider (1–9, default 6) with "Faster"/"Smaller" `endLabels`, hand-rendered here
+  like the rest. It's the SAME setting the Compress dialog's `CompressLevelControl.svelte` binds by id, and it governs
+  every user-driven zip write; the effect on the archive is single-sourced in the backend mutation `DETAILS.md` (via
+  `crates/cmdr-operations/DETAILS.md` § "Archive edits").
 - **`DriveIndexingSection.svelte`**: `Indexing > Drive indexing`: one unlabeled `SectionCard` (the section title already
   reads "Drive indexing") — the `indexing.enabled` toggle + clear-index action, the per-drive first-connect prompt
   toggle (`askForEachDrive`) with its "re-enable notifications" button, and the stale-drive notification toggle

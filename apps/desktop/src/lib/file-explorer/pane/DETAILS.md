@@ -2297,8 +2297,12 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   resumes. `Configure…` deep-links to `openSettingsWindow('enter-menu', ['Behavior', 'Archives'])`.
 - **Settings** live in `settings/sections/ArchivesSection.svelte`: three registry-driven `SettingRow` +
   `SettingToggleGroup` rows over the three ids, so the section itself reads, writes, defaults, and validates nothing.
-  Installs from before the split are carried over by settings migration 5 (`settings/settings-store.ts`), which unpacks
-  the old `behavior.archiveEnterBehavior` JSON blob into the three keys and deletes it.
+  Each row's description and search `terms` list its format's extensions from `enterFormatExtensions` (the classifier's
+  own list, through the registry's `descriptionParams`), so a search for `cbz` lands on the documents row. Under the zip
+  and documents rows, `ArchiveEnterHint.svelte` names the live escape key(s) for the row's current setting (Open in
+  default app under Browse, Browse inside under Open, both under Ask; `archive-enter-hint.ts`), and drops a key nobody
+  bound. Installs from before the split are carried over by settings migration 5 (`settings/settings-store.ts`), which
+  unpacks the old `behavior.archiveEnterBehavior` JSON blob into the three keys and deletes it.
 
 ## Compare directories (⇧F2)
 

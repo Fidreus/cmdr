@@ -45,6 +45,12 @@
          */
         descriptionContent?: Snippet
         /**
+         * A live line under the description (a key hint, say), kept apart so the description
+         * itself still renders from the registry with its search highlight. Renders inline
+         * under the label whatever the registry's placement.
+         */
+        descriptionNote?: Snippet
+        /**
          * Rendered right after the label, inside the label wrapper, ahead of the reset pip
          * and the badges. For a small adornment that belongs to the label rather than the
          * control: an `<InfoTip>` carrying the long version of the description, say.
@@ -63,6 +69,7 @@
         searchQuery = '',
         children,
         descriptionContent,
+        descriptionNote,
         labelTrailing,
     }: Props = $props()
 
@@ -152,6 +159,10 @@
             {#if descriptionContent}
                 <p class="setting-description type-caption">{@render descriptionContent()}</p>
             {/if}
+            {#if descriptionNote}
+                <!-- `:empty` hides it while the note renders nothing (a hint with no key to name). -->
+                <p class="setting-description setting-description-note type-caption">{@render descriptionNote()}</p>
+            {/if}
         </div>
         <div class="setting-control">
             {@render children()}
@@ -216,6 +227,10 @@
 
     .setting-description {
         margin: var(--spacing-xxs) 0 0;
+    }
+
+    .setting-description-note:empty {
+        display: none;
     }
 
     .setting-label-wrapper {

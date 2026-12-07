@@ -604,10 +604,6 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "在 zip 檔案上按 Enter 鍵時的行為。",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
-  },
   "settings.archives.ooxml.label": "文件和套件",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -616,10 +612,6 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "在 .docx、.xlsx、.pptx、.jar 或 .apk 上按 Enter 鍵時的行為。",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
-  },
   "settings.archives.bundle.label": "App 套件",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -627,10 +619,6 @@
   "settings.behavior.archiveEnter.bundle.keywords": "套件, 應用程式, 框架, 瀏覽, 開啟, 進入, 啟動, 顯示套件內容",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
-  },
-  "settings.archives.bundle.description": "在 .app、.bundle 或 .framework 上按 Enter 鍵時的行為。",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
   },
   "settings.archives.opt.browse": "瀏覽",
   "@settings.archives.opt.browse": {

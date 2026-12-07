@@ -604,10 +604,6 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Mit tesz az Enter egy zip fájlon.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
-  },
   "settings.archives.ooxml.label": "Dokumentumok és csomagok",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -616,10 +612,6 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Mit tesz az Enter egy .docx, .xlsx, .pptx, .jar vagy .apk fájlon.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
-  },
   "settings.archives.bundle.label": "Alkalmazáscsomagok",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -627,10 +619,6 @@
   "settings.behavior.archiveEnter.bundle.keywords": "csomag, appcsomag, app, alkalmazás, keretrendszer, böngészés, megnyitás, belépés, indítás",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
-  },
-  "settings.archives.bundle.description": "Mit tesz az Enter egy .app, .bundle vagy .framework fájlon.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
   },
   "settings.archives.opt.browse": "Böngészés",
   "@settings.archives.opt.browse": {
