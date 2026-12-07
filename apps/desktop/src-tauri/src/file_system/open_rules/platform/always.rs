@@ -14,6 +14,10 @@ pub const ALWAYS_ID_PREFIX: &str = "open-with-always:";
 /// Menu item ID for "Cmdr rule for .ext files → Other…" (the open panel).
 pub const ALWAYS_OTHER_ID: &str = "open-with-always-other";
 
+/// Menu item ID for the rule's own app when "Open with" doesn't list it (LaunchServices doesn't
+/// count it as a handler of the type, like Zed for `.ini`): opens the files with it.
+pub const ALWAYS_CURRENT_ID: &str = "open-with-always-current";
+
 /// Menu item ID for "Remove the rule".
 pub const ALWAYS_STOP_ID: &str = "open-with-always-stop";
 
@@ -87,6 +91,11 @@ pub enum AlwaysRow<'a> {
         name: &'a str,
         checked: bool,
     },
+    /// The rule's app when no candidate is it, always checked: a rule may name an app
+    /// LaunchServices doesn't list for the type, and the submenu must still show which one it is.
+    Current {
+        name: &'a str,
+    },
     Separator,
     /// "Other…": the open panel.
     Other,
@@ -94,20 +103,29 @@ pub enum AlwaysRow<'a> {
     Stop,
 }
 
-/// The submenu's rows: the candidates, a separator when there are any, "Other…", and, when a rule
-/// has this extension, a separator and its "Stop".
+/// The submenu's rows: the rule's app first when no candidate is it, the candidates, a separator
+/// when there are any, "Other…", and, when a rule has this extension, a separator and its "Stop".
 pub fn rows<'a>(offer: &'a AlwaysOpenOffer, candidates: &[ListedApp<'a>]) -> Vec<AlwaysRow<'a>> {
-    let mut rows: Vec<AlwaysRow<'a>> = candidates
-        .iter()
-        .map(|candidate| AlwaysRow::App {
+    let unlisted_current = offer
+        .current
+        .as_ref()
+        .filter(|current| !candidates.iter().any(|candidate| is_rule_app(current, candidate)));
+    let mut rows: Vec<AlwaysRow<'a>> = unlisted_current
+        .map(|current| AlwaysRow::Current {
+            name: &current.display_name,
+        })
+        .into_iter()
+        .collect();
+    rows.extend(candidates.iter().map(|candidate| {
+        AlwaysRow::App {
             bundle_id: candidate.bundle_id,
             name: candidate.name,
             checked: offer
                 .current
                 .as_ref()
                 .is_some_and(|current| is_rule_app(current, candidate)),
-        })
-        .collect();
+        }
+    }));
     if !rows.is_empty() {
         rows.push(AlwaysRow::Separator);
     }
@@ -133,6 +151,8 @@ fn is_rule_app(current: &RuleApp, candidate: &ListedApp<'_>) -> bool {
 pub enum AlwaysPick<'a> {
     /// A listed app, by bundle id.
     App(&'a str),
+    /// The rule's own app, unlisted ([`ALWAYS_CURRENT_ID`]).
+    Current,
     Other,
     Stop,
 }
@@ -144,6 +164,9 @@ pub fn parse_pick(id: &str) -> Option<AlwaysPick<'_>> {
     }
     if id == ALWAYS_STOP_ID {
         return Some(AlwaysPick::Stop);
+    }
+    if id == ALWAYS_CURRENT_ID {
+        return Some(AlwaysPick::Current);
     }
     id.strip_prefix(ALWAYS_ID_PREFIX).map(AlwaysPick::App)
 }
