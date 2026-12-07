@@ -309,11 +309,12 @@ Only the layout facts that none of those carry live here:
   `playwright.config.ts` sets `fullyParallel: false` and `workers: 1`, so every file in a shard runs sequentially
   against ONE app instance, and a setting one spec writes is still written for every spec that follows. A family of
   specs therefore shares its primitives through a `<topic>-helpers.ts` (`archive-browsing` + `archive-editing` over
-  `archive-helpers.ts`, `conflict-*` over `conflict-helpers.ts`, `search-*` over `search-helpers.ts`, the four
-  `mtp*.spec.ts` that share a device over `mtp-helpers.ts`) while each file sets the settings it depends on in its own
-  `beforeEach`, rather than inheriting whatever ran before it. `mtp-helpers.ts` hands that hook out as
-  `installMtpSpecSetup()`, which each spec calls at module scope: still per-file registration, stated once. Splitting
-  for the sake of the `file-length` threshold alone is not worth it; split when the halves answer different questions.
+  `archive-helpers.ts`, `conflict-*` over `conflict-helpers.ts`, `search-*` over `search-helpers.ts`, `sync-*` over
+  `sync-helpers.ts`, the four `mtp*.spec.ts` that share a device over `mtp-helpers.ts`) while each file sets the
+  settings it depends on in its own `beforeEach`, rather than inheriting whatever ran before it. `mtp-helpers.ts` hands
+  that hook out as `installMtpSpecSetup()`, which each spec calls at module scope: still per-file registration, stated
+  once. Splitting for the sake of the `file-length` threshold alone is not worth it; split when the halves answer
+  different questions.
 - **The frame anchor reaches the master through `magick`, and splits so CI still asserts something.**
   `marketing-shots-frame.test.ts` checks the window-plus-outline geometry against a REAL capture, but the committed
   master is lossless WebP and nothing here decodes those pixels in JavaScript (`i18n-capture-png.ts` is PNG-only, and a
@@ -1564,6 +1565,15 @@ commands, both feature-gated). Both commands funnel into one `open_mock` store, 
 open regardless of which command made it. A new user-visible "open externally" flow MUST route through a backend command
 gated the same way, never the frontend opener plugin (which really launches), or it re-introduces the leak. See
 `apps/desktop/src-tauri/src/commands/file_actions.rs`.
+
+**Gotcha**: a spec can't look inside the real Trash on macOS, so "it went to the Trash" is proven by the journal.
+**Why**: TCC refuses `~/.Trash` to any process without Full Disk Access, the terminal running the suite included
+(`readdir` answers `EPERM`; verified on macOS 27, `ls ~/.Trash`, 2026-12-07), and a trash keeps the files there, outside
+the fixture root. So a spec that trashes reads the operation's journaled `trash` row (kind and item count, the row
+History reverses) instead of the Trash folder, and cleans up by undoing that row (`undo_operations`), which brings the
+files back into the fixture before it's removed. `sync-helpers.ts`'s `runParts` and `cleanUpSyncSpec` are the worked
+example. `mcp-agent-tools.spec.ts`'s inode lookup in `~/.Trash` finds nothing on such a machine and leaves its file
+there.
 
 ## `ensureAppReady` focus contract
 
