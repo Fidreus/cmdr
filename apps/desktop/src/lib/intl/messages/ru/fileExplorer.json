@@ -345,6 +345,30 @@
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
   },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this Mac.} windows {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this PC.} other {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this computer.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Open with the default app",
+  "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
+    "sourceHash": "1273b1c"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Edit rules",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "From now on, Cmdr opens .{extension} files with {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr opens .{extension} files in their usual app again.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "Settings",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "74a883a"
+  },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder не удалось показать этот объект. Возможно, его переместили, либо его диск или сервер сейчас офлайн.} windows {Проводнику не удалось показать этот объект. Возможно, его переместили, либо его диск или общая папка сейчас офлайн.} other {Вашему файловому менеджеру не удалось показать этот объект. Возможно, его переместили, либо его диск или сервер сейчас офлайн.}}",
   "@fileExplorer.reveal.notShown": {
     "sourceHash": "d44a645"
