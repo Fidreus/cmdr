@@ -31,6 +31,11 @@ use serde::{Deserialize, Serialize};
 
 pub use store::OPEN_RULES;
 
+// The macOS context menu's "Always open .ext with" is the only caller outside tests, so off macOS
+// nothing else names it.
+type SetForExtension = fn(&mut Vec<OpenRule>, &str, Option<RuleApp>) -> Result<(), OpenRuleRefusal>;
+const _: SetForExtension = rules::set_for_extension;
+
 /// One rule: these extensions open with this app.
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -100,6 +105,17 @@ pub enum OpenRuleRefusal {
 pub struct OpenRulesChanged {
     /// Every rule, in list order, as `open_rules_list` answers it.
     pub rules: Vec<OpenRuleView>,
+}
+
+/// `open-rule-set-by-menu`: the context menu's "Always open .ext with" (or its "Stop") just
+/// changed a rule, so the main window says so in a toast with a way to Settings.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenRuleSetByMenu {
+    /// Lowercase, no dot.
+    pub extension: String,
+    /// The app now always opening it, or `None` when the rule was stopped.
+    pub app_name: Option<String>,
 }
 
 /// What a rule says about opening one file.

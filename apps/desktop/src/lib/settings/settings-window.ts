@@ -110,6 +110,8 @@ export type SettingsSurface =
   | 'text-editor-toast'
   /** The "this rule's app isn't on this Mac" toast's "Edit rules", deep-linking to the open-with rules card. */
   | 'open-rules-toast'
+  /** The "From now on, Cmdr opens .flac files with …" toast after the menu's "Always open with", deep-linking to the open-with rules card. */
+  | 'open-rules-menu-toast'
   /** A clickable `ShortcutChip`, deep-linking to that command's row. */
   | 'shortcut-chip'
   /** The Quick Look hint toast, deep-linking to the Quick Look shortcut row. */

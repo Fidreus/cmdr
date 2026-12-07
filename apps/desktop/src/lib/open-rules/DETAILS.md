@@ -11,7 +11,9 @@ Must-knows live in `CLAUDE.md`. The rule model, the store, and the open path are
   inside `open_path`. The toasts' side: `apps/desktop/src/lib/file-explorer/pane/DETAILS.md` § "Opening a file in its
   default app".
 - **The context menu**: "Always open .flac with" lives in Rust (`menu/`); it writes through the same rules code and
-  broadcasts `open-rules-changed`, which the card follows.
+  broadcasts `open-rules-changed`, which the card follows. The click opens the files in Rust, so the only word the
+  frontend gets is `open-rule-set-by-menu`: `rule-set-bridge.ts` turns it into one replaceable toast
+  (`OpenRuleSetToastContent`, surface `open-rules-menu-toast`) that says what was saved, or that the usual app is back.
 
 ## The extensions field
 

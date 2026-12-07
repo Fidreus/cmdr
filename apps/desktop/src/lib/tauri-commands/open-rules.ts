@@ -83,3 +83,6 @@ export async function onOpenRulesChanged(handler: (rules: OpenRuleView[]) => voi
     handler(payload.rules)
   })
 }
+
+/** The context menu's "Always open .ext with" (or "Stop") just changed a rule: say so. */
+export const onOpenRuleSetByMenu = listenEvent(() => events.openRuleSetByMenu)

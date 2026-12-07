@@ -7184,6 +7184,7 @@ export const events = {
   openErrorReport: makeEvent<OpenErrorReport>('open-error-report'),
   openFavorite: makeEvent<OpenFavorite>('open-favorite'),
   openFileViewer: makeEvent<OpenFileViewer>('open-file-viewer'),
+  openRuleSetByMenu: makeEvent<OpenRuleSetByMenu>('open-rule-set-by-menu'),
   openRulesChanged: makeEvent<OpenRulesChanged>('open-rules-changed'),
   openSettings: makeEvent<OpenSettings>('open-settings'),
   openWithCopyLaunched: makeEvent<OpenWithCopyLaunched>('open-with-copy-launched'),
@@ -18220,6 +18221,17 @@ export type OpenRuleView = {
   resolvedPath: string | null
   // The app's icon as a WebP data URL, when it's found and has one.
   icon: string | null
+}
+
+/**
+ *  `open-rule-set-by-menu`: the context menu's "Always open .ext with" (or its "Stop") just
+ *  changed a rule, so the main window says so in a toast with a way to Settings.
+ */
+export type OpenRuleSetByMenu = {
+  // Lowercase, no dot.
+  extension: string
+  // The app now always opening it, or `None` when the rule was stopped.
+  appName: string | null
 }
 
 /**

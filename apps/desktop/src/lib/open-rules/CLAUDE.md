@@ -12,7 +12,7 @@ every check. The card itself is `apps/desktop/src/lib/settings/sections/OpenRule
 - **`rule-editor-model.ts`**: pure. Reads the extensions field, shows a rule's extensions, builds the app chooser.
   **`refusal-message.ts`**: words a typed `OpenRuleRefusal`.
 - **`open-rules-settings-link.ts`**: the card's anchor and the Settings deep link. **`RuleAppMissingToastContent`**: the
-  app-is-gone toast's body.
+  app-is-gone toast's body. **`rule-set-bridge.ts`**: the menu's "Always open .ext with" toast.
 
 ## Must-knows
 

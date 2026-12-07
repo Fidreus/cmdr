@@ -429,6 +429,10 @@ every OS; the Linux and Windows arms find and list no apps.
   editor"). An extension no app declares gets a dynamic type with no handlers, so only "Choose an app…" is offered.
 - **Settings views time out whole** (`VIEWS_TIMEOUT`, 5 s): past it, every rule reads as "app not found", since the
   lookup that hangs is an app saved on a mount that stopped answering, which couldn't launch either.
+- **The menu's "Always open .ext with"** (macOS): `open_rules/platform/always.rs` holds the submenu as data (one shared extension, the
+  candidates with the rule's app checked, "Other…", "Stop") and what an item ID means; the pick
+  (`apps/desktop/src-tauri/src/menu/open_with/platform/macos_always.rs`) opens the files with the app like any "Open with" pick, saves through `host::change` with `set_for_extension`, and
+  emits `open-rule-set-by-menu` for the toast. The offer is asked with the candidates, off the main thread.
 
 ## The Share submenu (`share.rs`)
 

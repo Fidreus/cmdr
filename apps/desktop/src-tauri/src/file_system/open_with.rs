@@ -82,6 +82,9 @@ pub struct OpenWithChoices {
     /// Apps that can open every file in the selection. First entry is the OS default
     /// (the default of the first selected file).
     pub candidates: Vec<AppCandidate>,
+    /// "Always open .ext with": set when every file shares one extension (macOS only). Asked with
+    /// the candidates, off the main thread, since it reads the rules file.
+    pub always: Option<super::open_rules::platform::always::AlwaysOpenOffer>,
 }
 
 /// Picks the apps that appear in *every* per-file candidate list, preserving the order
@@ -453,7 +456,10 @@ mod imp {
         if let Some(first) = candidates.first_mut() {
             first.is_default = true;
         }
-        OpenWithChoices { candidates }
+        OpenWithChoices {
+            candidates,
+            ..OpenWithChoices::default()
+        }
     }
 
     /// Launches the given paths with the chosen application via

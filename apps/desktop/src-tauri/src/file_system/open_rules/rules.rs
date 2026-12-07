@@ -108,10 +108,6 @@ pub fn remove_rule(rules: &mut Vec<OpenRule>, index: u32) -> Result<(), OpenRule
 /// ([`same_app`]), whose app takes the fresher `app` (a moved bundle's new path), or a new
 /// one-extension rule at the end. `None`: the extension leaves its rule. Either way a rule left
 /// with no extensions goes.
-#[allow(
-    dead_code,
-    reason = "the native menu's \"Always open .ext with\" (#729's O2) is its caller; it has no IPC command"
-)]
 pub fn set_for_extension(
     rules: &mut Vec<OpenRule>,
     extension: &str,
