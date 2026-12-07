@@ -9,7 +9,7 @@ import PresetsControl from './PresetsControl.svelte'
 import type { KeyRoad } from './preset-keys'
 import type { PresetLike } from './preset-menu'
 import type { PresetsHost } from './presets-host'
-import { testHost } from './presets-test-host'
+import { testHost } from './test-presets-host'
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 4; i++) {

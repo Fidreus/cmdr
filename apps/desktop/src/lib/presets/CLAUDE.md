@@ -8,7 +8,7 @@ behave the same everywhere and a fix lands once.
 - `presets-host.ts` the contract a host fills: its list, `loadedId`, `edited`, `matches`, `presetNamed`, the async
   calls, extra rows, its two commands, its message keys, its logger feature.
 - Pure: `preset-menu.ts` (rows, `presetNameClash`), `preset-keys.ts` (`presetKeyOf`, `createKeyRoadEcho`,
-  `PresetsControlApi`). `presets-test-host.ts` a plain host for this dir's tests.
+  `PresetsControlApi`). `test-presets-host.ts` a plain host for this dir's tests.
 - Hosts: `#lib/multi-rename/presets-host.ts`, `#lib/sync/presets-host.ts`. Each keeps an a11y test of its wiring.
 
 ## Must-knows
