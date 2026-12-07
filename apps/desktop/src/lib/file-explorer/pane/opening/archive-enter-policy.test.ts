@@ -12,6 +12,7 @@ import {
   type EnterBehaviorByFormat,
   type EnterCandidate,
 } from './archive-enter-policy'
+import { hasSupportedArchiveExtension } from '../volume/archive-paths'
 import { getSettingDefinition, settingsRegistry } from '#lib/settings/settings-registry.js'
 
 /** A plain file entry with the fields the resolver reads. */
@@ -44,6 +45,20 @@ describe('resolveEnterPolicy classification', () => {
       expect(resolveEnterPolicy(file(name, true), {})).toBe('open')
       expect(enterFormatOf(file(name, true))).toBe('ooxml')
       expect(resolveEnterPolicy(file(name, true), { zip: 'ask', ooxml: 'browse' })).toBe('browse')
+    }
+  })
+
+  it('classifies e-books, add-ons, and app or code packages as documents (default open)', () => {
+    for (const name of ['book.epub', 'app.ipa', 'addon.xpi', 'ext.vsix', 'pkg-1.0-py3-none-any.whl']) {
+      expect(resolveEnterPolicy(file(name, true), {})).toBe('open')
+      expect(enterFormatOf(file(name, true))).toBe('ooxml')
+    }
+  })
+
+  it('puts only extensions the backend browses in the documents group, so Browse never launches', () => {
+    // Every documents-group name must be one the backend flags `isArchive`, or its Browse is a lie.
+    for (const extension of ARCHIVE_ENTER_FORMATS.find((f) => f.key === 'ooxml')?.extensions ?? []) {
+      expect(hasSupportedArchiveExtension(`x.${extension}`), extension).toBe(true)
     }
   })
 

@@ -17,6 +17,7 @@
  */
 
 import { hasCapability, type Capability } from '#lib/platform/index.js'
+import { SUPPORTED_ARCHIVE_SUFFIXES } from '../volume/archive-paths'
 
 /** What pressing Enter does on an archive/bundle/document entry. */
 export type EnterAction = 'browse' | 'open' | 'ask'
@@ -58,6 +59,12 @@ interface FormatDescriptor {
    * than by a flag that could disagree with it.
    */
   settingId: ArchiveEnterSettingId
+  /**
+   * The extensions (no dot, lowercase) this format covers, as Settings names them in the row's
+   * description and search terms. The ONE list: `ooxml` and `bundle` match against it, and `zip`'s
+   * is the browsable suffixes the documents group leaves over.
+   */
+  extensions: readonly string[]
   /** True when an entry belongs to this format. */
   matches: (entry: EnterCandidate) => boolean
   /** The action when the user hasn't chosen one. Must equal the setting's registry default. */
@@ -70,22 +77,41 @@ interface FormatDescriptor {
 }
 
 /**
- * Archive-based documents and app packages users mean as documents, not folders: Office files,
- * Java/Android packages, and comic books (a renamed zip, RAR, 7z, or tar read in a comic reader).
- * Each one is in the backend's archive suffix table, so Browse really steps inside. ❌ Don't add an
- * extension the backend doesn't flag `isArchive` (`.epub`, `.whl`): there Browse and Ask's Browse
- * would quietly launch the app instead.
+ * Archive-based documents and app packages users mean as one thing, not a folder: Office files,
+ * e-books, comic books (a renamed zip, RAR, 7z, or tar), Java/Android/iOS apps, browser and editor
+ * extensions, and Python wheels. ❗ Each must be in the backend's archive suffix table (a test holds
+ * this), so Browse really steps inside; one the backend doesn't flag `isArchive` would make Browse
+ * quietly launch the app instead.
  */
-const OOXML_EXTENSIONS: readonly string[] = ['docx', 'xlsx', 'pptx', 'jar', 'apk', 'cbz', 'cbr', 'cb7', 'cbt']
+const OOXML_EXTENSIONS: readonly string[] = [
+  'docx',
+  'xlsx',
+  'pptx',
+  'epub',
+  'cbz',
+  'cbr',
+  'cb7',
+  'cbt',
+  'jar',
+  'apk',
+  'ipa',
+  'xpi',
+  'vsix',
+  'whl',
+]
 /** macOS bundle directory extensions (a folder macOS presents as one item). */
 const BUNDLE_EXTENSIONS: readonly string[] = ['app', 'bundle', 'framework']
+/** Every browsable archive suffix the documents group doesn't claim, dot dropped (`tar.gz` stays whole). */
+const ZIP_EXTENSIONS: readonly string[] = SUPPORTED_ARCHIVE_SUFFIXES.map((suffix) => suffix.slice(1)).filter(
+  (extension) => !OOXML_EXTENSIONS.includes(extension),
+)
 
 /**
  * The format registry, ordered by MATCH SPECIFICITY: `classify` is first-match-wins,
  * so a narrow format must sit above every broader one it would otherwise fall into.
  * (Display order is the section's own business; it hand-renders each row.)
  *
- * - `ooxml`: Office and Java/Android packages and comic books — archives under the hood, but a
+ * - `ooxml`: documents and app packages (`OOXML_EXTENSIONS`) — archives under the hood, but a
  *   document or an app, so Open by default. FIRST because it's a strict subset of `zip`:
  *   these files are real zips, and the moment the backend flags one `isArchive`
  *   the broader zip matcher would swallow it. `archive-enter-policy.test.ts` pins it.
@@ -101,18 +127,21 @@ export const ARCHIVE_ENTER_FORMATS: readonly FormatDescriptor[] = [
   {
     key: 'ooxml',
     settingId: 'behavior.archiveEnter.ooxml',
+    extensions: OOXML_EXTENSIONS,
     matches: (entry) => !entry.isDirectory && hasExtensionIn(entry.name, OOXML_EXTENSIONS),
     defaultAction: 'open',
   },
   {
     key: 'zip',
     settingId: 'behavior.archiveEnter.zip',
+    extensions: ZIP_EXTENSIONS,
     matches: (entry) => entry.isArchive === true,
     defaultAction: 'ask',
   },
   {
     key: 'bundle',
     settingId: 'behavior.archiveEnter.bundle',
+    extensions: BUNDLE_EXTENSIONS,
     matches: (entry) => entry.isDirectory && hasExtensionIn(entry.name, BUNDLE_EXTENSIONS),
     defaultAction: 'ask',
     needsCapability: 'appBundles',

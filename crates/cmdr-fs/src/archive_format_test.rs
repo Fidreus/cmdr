@@ -40,7 +40,7 @@ fn the_typed_split_takes_the_first_archive_name_and_keeps_a_remote_root_spelled_
 
 #[test]
 fn every_label_round_trips_through_format_for_name() {
-    // `Ooxml` is deliberately absent: it covers five suffixes, so no single
+    // `Ooxml` is deliberately absent: it covers 10 suffixes, so no single
     // label can round-trip to it, and it answers `zip` (the container it is).
     // Every format that NAMES itself is here — that's what this pins.
     for format in [
@@ -222,7 +222,18 @@ fn non_archives_and_dotfiles_are_none() {
 
 #[test]
 fn ooxml_documents_and_app_packages_are_browsable_containers() {
-    for name in ["report.docx", "sheet.xlsx", "deck.pptx", "lib.jar", "app.apk"] {
+    for name in [
+        "report.docx",
+        "sheet.xlsx",
+        "deck.pptx",
+        "lib.jar",
+        "app.apk",
+        "book.epub",
+        "app.ipa",
+        "addon.xpi",
+        "ext.vsix",
+        "pkg-1.0-py3-none-any.whl",
+    ] {
         assert_eq!(format_for_name(name), Some(ArchiveFormat::Ooxml), "{name}");
         assert!(has_supported_archive_extension(name), "{name} should be browsable");
     }

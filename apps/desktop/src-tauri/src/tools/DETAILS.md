@@ -904,7 +904,7 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   false; once its mount disappears, the same volume streams through SMB. The 256 MiB cap refuses from the source stat
   before pulling, and the runner's cancel flag stops a pull between chunks and removes its partial temp. A materialized
   row carries no `modified`: the temp's fresh mtime would be a lie about the source.
-- **An OOXML document inspects as an ARCHIVE, deliberately.** `.docx` / `.xlsx` / `.pptx` / `.jar` / `.apk` are
+- **An OOXML document inspects as an ARCHIVE, deliberately.** `.docx` / `.xlsx` / `.pptx` / `.jar` / `.apk` (and `.epub` and friends) are
   browsable archive suffixes, so `inspect_file` on a Word document returns its PARTS (`[Content_Types].xml`, `word/`,
   `docProps/`) rather than treating it as one opaque file. **Decision/Why**: there is no Office-document reader
   anywhere in the agent or viewer, so the alternative answer is "binary, unreadable" — the part listing is strictly more

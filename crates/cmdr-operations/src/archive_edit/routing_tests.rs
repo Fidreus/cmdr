@@ -94,7 +94,18 @@ fn ensure_zip_writable_allows_zip_and_refuses_read_only_formats() {
 #[test]
 fn ensure_zip_writable_refuses_every_document_container() {
     use std::path::Path;
-    for name in ["report.docx", "sheet.xlsx", "deck.pptx", "lib.jar", "app.apk"] {
+    for name in [
+        "report.docx",
+        "sheet.xlsx",
+        "deck.pptx",
+        "lib.jar",
+        "app.apk",
+        "book.epub",
+        "app.ipa",
+        "addon.xpi",
+        "ext.vsix",
+        "pkg-1.0-py3-none-any.whl",
+    ] {
         let path = format!("/x/{name}");
         for side in [ReadOnlySide::Destination, ReadOnlySide::Source] {
             let err = ensure_zip_writable(Path::new(&path), side).expect_err(name);

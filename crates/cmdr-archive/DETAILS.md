@@ -474,9 +474,9 @@ declaration against the refusals.
 The enum and its suffix table live one crate down, in `crates/cmdr-fs/src/archive_format.rs`; the reason this variant
 exists is here, because it's the app's write guard that the variant serves.
 
-`.docx`, `.xlsx`, `.pptx`, `.jar`, and `.apk` map to `ArchiveFormat::Ooxml` rather than to `Zip`, even though they are
-zips down to the last byte and read through the identical code path (one shared match arm in the index parser, the same
-`PK\x03\x04` magic confirm).
+`.docx`, `.xlsx`, `.pptx`, `.jar`, `.apk`, `.epub`, `.ipa`, `.xpi`, `.vsix`, and `.whl` map to `ArchiveFormat::Ooxml`
+rather than to `Zip`, even though they are zips down to the last byte and read through the identical code path (one
+shared match arm in the index parser, the same `PK\x03\x04` magic confirm).
 
 **Decision/Why**: the app's write chokepoint is `ensure_zip_writable`, which admits `Some(ArchiveFormat::Zip)` and
 refuses everything else. Every archive-edit route — create, rename, delete, copy-in, move-out — funnels through it. So
@@ -487,8 +487,8 @@ unrepresentable rather than stated, the preference `AGENTS.md` asks for. ❌ Nev
 it to the guard.
 
 `label()` answers `"zip"` for it (the container it genuinely is) and it is deliberately excluded from
-`every_label_round_trips_through_format_for_name`: one variant covers five suffixes, so no single label can round-trip
-to it. It is not a Compress target.
+`every_label_round_trips_through_format_for_name`: one variant covers 10 suffixes, so no single label can round-trip to
+it. It is not a Compress target.
 
 The frontend mirrors the same split with two suffix lists in `pane/volume/volume-capabilities.ts` (browsable vs
 writable), and a test there parses this crate's `SUFFIXES` table and asserts set equality, since drift between the two

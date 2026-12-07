@@ -48,6 +48,11 @@ export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
   '.pptx',
   '.jar',
   '.apk',
+  '.epub',
+  '.ipa',
+  '.xpi',
+  '.vsix',
+  '.whl',
   // A single compressed file: a read-only folder holding the one decompressed
   // file. After every tar alias, so `.tar.gz` stays a tar. `.z` is `.Z`, since
   // the match is case-insensitive.

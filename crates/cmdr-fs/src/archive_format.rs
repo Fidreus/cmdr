@@ -292,6 +292,13 @@ fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
         (".pptx", ArchiveFormat::Ooxml),
         (".jar", ArchiveFormat::Ooxml),
         (".apk", ArchiveFormat::Ooxml),
+        // E-books (EPUB), iOS apps, Firefox add-ons, VS Code extensions, and
+        // Python wheels: each one a plain zip by its format's spec.
+        (".epub", ArchiveFormat::Ooxml),
+        (".ipa", ArchiveFormat::Ooxml),
+        (".xpi", ArchiveFormat::Ooxml),
+        (".vsix", ArchiveFormat::Ooxml),
+        (".whl", ArchiveFormat::Ooxml),
         // A single compressed file: a one-file folder. After every tar alias, so
         // `.tar.gz` stays a tar. `.z` is `.Z` lowercased (Unix `compress`).
         (".bz2", ArchiveFormat::Compressed(Compression::Bzip2)),
