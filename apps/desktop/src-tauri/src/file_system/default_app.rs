@@ -24,7 +24,8 @@
 //! macOS: Cmdr's own open rules come first (`open_rules/`). A file whose extension a rule
 //! names opens with that rule's app (`open -a`), and when that app is gone nothing opens and
 //! the answer says so (`RuleAppMissing`), never the default app in its place. The toast's "Open
-//! with the default app" comes back through [`open_with_default_app_ignoring_rules`].
+//! with default app" comes back through
+//! [`open_with_default_app_ignoring_rules`](crate::file_system::default_app::open_with_default_app_ignoring_rules).
 //!
 //! The `playwright-e2e` build asks the same volume question (and the same rule question), then
 //! records the path in `crate::open_mock` instead of launching, so a suite run piles up no
