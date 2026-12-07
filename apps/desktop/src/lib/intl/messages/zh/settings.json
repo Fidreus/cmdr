@@ -604,6 +604,10 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
+  "settings.archives.zip.enterDescription": "在压缩文件上按 Enter 键时的行为：{extensions}。",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
+  },
   "settings.archives.ooxml.label": "文稿和软件包",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -612,6 +616,10 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
+  "settings.archives.ooxml.enterDescription": "在文稿或软件包上按 Enter 键时的行为：{extensions}。",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
+  },
   "settings.archives.bundle.label": "应用程序包",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -619,6 +627,22 @@
   "settings.behavior.archiveEnter.bundle.keywords": "应用包、捆绑包、应用、应用程序、框架、浏览、打开、进入、启动、显示包内容",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
+  },
+  "settings.archives.bundle.enterDescription": "在应用程序包上按 Enter 键时的行为：{extensions}。",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "按 <openKey></openKey> 可改用默认应用打开。",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "fda8042"
+  },
+  "settings.archives.hint.browseInstead": "按 <browseKey></browseKey> 可改为进入浏览。",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "按 <openKey></openKey> 始终打开，按 <browseKey></browseKey> 始终进入浏览。",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "浏览",
   "@settings.archives.opt.browse": {

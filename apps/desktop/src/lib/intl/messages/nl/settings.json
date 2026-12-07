@@ -606,6 +606,10 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
+  "settings.archives.zip.enterDescription": "Wat Enter doet bij een archief: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
+  },
   "settings.archives.ooxml.label": "Documenten en pakketten",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -614,6 +618,10 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
+  "settings.archives.ooxml.enterDescription": "Wat Enter doet bij een document of pakket: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
+  },
   "settings.archives.bundle.label": "App-pakketten",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -621,6 +629,22 @@
   "settings.behavior.archiveEnter.bundle.keywords": "bundel, pakketinhoud, app, apps, programma, toepassing, framework, bladeren, openen, binnengaan, starten",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
+  },
+  "settings.archives.bundle.enterDescription": "Wat Enter doet bij een app-pakket: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Druk op <openKey></openKey> om het bestand toch in de standaardapp te openen.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "fda8042"
+  },
+  "settings.archives.hint.browseInstead": "Druk op <browseKey></browseKey> om toch in het bestand te bladeren.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Druk op <openKey></openKey> om altijd te openen, of op <browseKey></browseKey> om er altijd in te bladeren.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Blader",
   "@settings.archives.opt.browse": {

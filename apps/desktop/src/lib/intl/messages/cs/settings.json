@@ -602,6 +602,10 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
+  "settings.archives.zip.enterDescription": "Co udělá klávesa Enter na archivu: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
+  },
   "settings.archives.ooxml.label": "Dokumenty a balíčky",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -610,6 +614,10 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
+  "settings.archives.ooxml.enterDescription": "Co udělá klávesa Enter na dokumentu nebo balíčku: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
+  },
   "settings.archives.bundle.label": "Balíky aplikací",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -617,6 +625,22 @@
   "settings.behavior.archiveEnter.bundle.keywords": "balík, aplikace, framework, procházet, otevřít, vstoupit, spustit",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
+  },
+  "settings.archives.bundle.enterDescription": "Co udělá klávesa Enter na balíku aplikace: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Stiskněte <openKey></openKey>, chcete-li soubor místo toho otevřít ve výchozí aplikaci.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "fda8042"
+  },
+  "settings.archives.hint.browseInstead": "Stiskněte <browseKey></browseKey>, chcete-li místo toho procházet obsah souboru.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Stiskněte <openKey></openKey>, chcete-li vždy otevřít, nebo <browseKey></browseKey>, chcete-li vždy procházet obsah.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Procházet",
   "@settings.archives.opt.browse": {

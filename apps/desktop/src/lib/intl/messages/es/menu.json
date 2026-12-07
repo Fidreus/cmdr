@@ -506,6 +506,14 @@
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
   },
+  "menu.context.browseInside": "Explorar por dentro",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "Abrir en la app por omisión",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
   "menu.context.selection": "Selección",
   "@menu.context.selection": {
     "sourceHash": "ca40670"

@@ -602,6 +602,10 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
+  "settings.archives.zip.enterDescription": "Nhấn Enter sẽ làm gì với tệp nén: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
+  },
   "settings.archives.ooxml.label": "Tài liệu và gói",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -610,6 +614,10 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
+  "settings.archives.ooxml.enterDescription": "Nhấn Enter sẽ làm gì với tài liệu hoặc gói: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
+  },
   "settings.archives.bundle.label": "Gói ứng dụng",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -617,6 +625,22 @@
   "settings.behavior.archiveEnter.bundle.keywords": "gói, gói ứng dụng, ứng dụng, duyệt, mở, vào trong, khởi chạy",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
+  },
+  "settings.archives.bundle.enterDescription": "Nhấn Enter sẽ làm gì với gói ứng dụng: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Thay vào đó, nhấn <openKey></openKey> để mở tệp bằng ứng dụng mặc định.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "fda8042"
+  },
+  "settings.archives.hint.browseInstead": "Thay vào đó, nhấn <browseKey></browseKey> để duyệt bên trong tệp.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Nhấn <openKey></openKey> để luôn mở hoặc <browseKey></browseKey> để luôn duyệt bên trong.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Duyệt",
   "@settings.archives.opt.browse": {

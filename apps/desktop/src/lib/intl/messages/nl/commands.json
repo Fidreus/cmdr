@@ -438,6 +438,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "Blader erin",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Bladert in het archief, document of app-pakket onder de cursor, hoe Enter ook is ingesteld. Opent al het andere net als Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Open in standaardapp",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "Opent het onderdeel onder de cursor in de standaardapp, hoe Enter ook is ingesteld.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "Ga naar bovenliggende map",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

@@ -436,6 +436,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "進去瀏覽",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "進入游標所在的封存檔、文件或 App 套件瀏覽，不論 Enter 鍵設成什麼。其他項目則像按下 Enter 鍵一樣開啟。",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "用預設 App 開啟",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "用預設 App 開啟游標所在的項目，不論 Enter 鍵設成什麼。",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "前往上層資料夾",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

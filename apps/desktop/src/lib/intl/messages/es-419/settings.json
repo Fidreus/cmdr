@@ -39,6 +39,30 @@
   "@settings.listing.directorySortMode.disabledReason": {
     "sourceHash": "2d38158"
   },
+  "settings.archives.zip.enterDescription": "Qué hace presionar Intro en un archivo comprimido: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "a89089e"
+  },
+  "settings.archives.ooxml.enterDescription": "Qué hace presionar Intro en un documento o paquete de app: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "8794e97"
+  },
+  "settings.archives.bundle.enterDescription": "Qué hace presionar Intro en un paquete de app: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "7fc32ad"
+  },
+  "settings.archives.hint.openInstead": "Presiona <openKey></openKey> si prefieres abrir uno en su app predeterminada.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "227cdd5"
+  },
+  "settings.archives.hint.browseInstead": "Presiona <browseKey></browseKey> si prefieres explorar uno por dentro.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "d16b66a"
+  },
+  "settings.archives.hint.both": "Presiona <openKey></openKey> para abrir siempre o <browseKey></browseKey> para explorar siempre por dentro.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "e8bf7fb"
+  },
   "settings.archives.compressFormat.description": "Lo que crea el comando Comprimir. Un zip se abre casi en cualquier lugar; un 7z suele ser más pequeño. Elegir un formato en el diálogo Comprimir también lo cambia.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "538191a"

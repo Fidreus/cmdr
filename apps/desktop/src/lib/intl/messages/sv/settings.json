@@ -606,6 +606,10 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
+  "settings.archives.zip.enterDescription": "Vad Retur gör med ett arkiv: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
+  },
   "settings.archives.ooxml.label": "Dokument och paket",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -614,6 +618,10 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
+  "settings.archives.ooxml.enterDescription": "Vad Retur gör med ett dokument eller paket: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
+  },
   "settings.archives.bundle.label": "Appaket",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -621,6 +629,22 @@
   "settings.behavior.archiveEnter.bundle.keywords": "paket, apppaket, paketinnehåll, app, program, ramverk, bläddra, öppna, gå in, starta",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
+  },
+  "settings.archives.bundle.enterDescription": "Vad Retur gör med ett appaket: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Tryck på <openKey></openKey> för att öppna filen i standardappen i stället.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "fda8042"
+  },
+  "settings.archives.hint.browseInstead": "Tryck på <browseKey></browseKey> för att bläddra i filen i stället.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Tryck på <openKey></openKey> för att alltid öppna eller <browseKey></browseKey> för att alltid bläddra i innehållet.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Bläddra",
   "@settings.archives.opt.browse": {

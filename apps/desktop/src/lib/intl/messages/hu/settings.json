@@ -604,6 +604,10 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
+  "settings.archives.zip.enterDescription": "Mit tesz az Enter egy archívumon: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
+  },
   "settings.archives.ooxml.label": "Dokumentumok és csomagok",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -612,6 +616,10 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
+  "settings.archives.ooxml.enterDescription": "Mit tesz az Enter egy dokumentumon vagy csomagon: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
+  },
   "settings.archives.bundle.label": "Alkalmazáscsomagok",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -619,6 +627,22 @@
   "settings.behavior.archiveEnter.bundle.keywords": "csomag, appcsomag, app, alkalmazás, keretrendszer, böngészés, megnyitás, belépés, indítás",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
+  },
+  "settings.archives.bundle.enterDescription": "Mit tesz az Enter egy alkalmazáscsomagon: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Ha inkább az alapértelmezett appban nyitnád meg, nyomd meg ezt: <openKey></openKey>.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "fda8042"
+  },
+  "settings.archives.hint.browseInstead": "Ha inkább böngésznél benne, nyomd meg ezt: <browseKey></browseKey>.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Mindig megnyitás: <openKey></openKey>, mindig böngészés: <browseKey></browseKey>.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Böngészés",
   "@settings.archives.opt.browse": {

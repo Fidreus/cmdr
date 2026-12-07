@@ -504,6 +504,14 @@
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
   },
+  "menu.context.browseInside": "Tartalom böngészése",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "Megnyitás az alapértelmezett appban",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
   "menu.context.selection": "Kijelölés",
   "@menu.context.selection": {
     "sourceHash": "ca40670"

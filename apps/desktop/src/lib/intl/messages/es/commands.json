@@ -436,6 +436,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "Explorar por dentro",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Entra en el archivo comprimido, el documento o el paquete de app bajo el cursor, sin importar lo que haga Intro. Todo lo demás lo abre como Intro.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Abrir en la app por omisión",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "Abre el elemento bajo el cursor en su app por omisión, sin importar lo que haga Intro.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "Ir a la carpeta superior",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

@@ -501,6 +501,14 @@
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
   },
+  "menu.context.browseInside": "Bläddra i innehållet",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "Öppna i standardappen",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
   "menu.context.selection": "Markering",
   "@menu.context.selection": {
     "sourceHash": "ca40670"

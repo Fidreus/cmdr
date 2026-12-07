@@ -436,6 +436,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "Bläddra i innehållet",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Bläddrar i arkivet, dokumentet eller appaketet under markören, oavsett vad Retur är inställd på. Öppnar allt annat som Retur.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Öppna i standardappen",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "Öppnar objektet under markören i standardappen, oavsett vad Retur är inställd på.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "Gå till överordnad mapp",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

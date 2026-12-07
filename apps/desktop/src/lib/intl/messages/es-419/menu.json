@@ -31,6 +31,10 @@
   "@menu.help.sendErrorReport": {
     "sourceHash": "1fb27bf"
   },
+  "menu.context.openInDefaultApp": "Abrir en la app predeterminada",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "2d2cc5d"
+  },
   "menu.context.addToFavorites": "Agregar a favoritos",
   "@menu.context.addToFavorites": {
     "sourceHash": "cd2319d"

@@ -602,6 +602,10 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
+  "settings.archives.zip.enterDescription": "Действие Enter для архива: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
+  },
   "settings.archives.ooxml.label": "Документы и пакеты",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -610,6 +614,10 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
+  "settings.archives.ooxml.enterDescription": "Действие Enter для документа или пакета: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
+  },
   "settings.archives.bundle.label": "Пакеты приложений",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -617,6 +625,22 @@
   "settings.behavior.archiveEnter.bundle.keywords": "пакет, бандл, приложение, программа, фреймворк, просмотр, открыть, войти, запустить, содержимое пакета",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
+  },
+  "settings.archives.bundle.enterDescription": "Действие Enter для пакета приложения: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Нажмите <openKey></openKey>, чтобы вместо этого открыть файл в приложении по умолчанию.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "fda8042"
+  },
+  "settings.archives.hint.browseInstead": "Нажмите <browseKey></browseKey>, чтобы вместо этого просмотреть содержимое файла.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Нажмите <openKey></openKey>, чтобы всегда открывать, или <browseKey></browseKey>, чтобы всегда просматривать содержимое.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Просматривать",
   "@settings.archives.opt.browse": {

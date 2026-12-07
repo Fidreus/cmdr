@@ -499,7 +499,7 @@
     "sources": "no direct source; Kompakt matches macOS density wording"
   },
   "browse": {
-    "accept": ["durchsieht", "durchgesehen", "durchsieh"],
+    "accept": ["durchsieht", "durchgesehen", "durchsieh", "durchzuseh"],
     "avoid": [
       {
         "form": "durchsuchen",

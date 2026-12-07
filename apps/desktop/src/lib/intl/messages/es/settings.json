@@ -605,6 +605,10 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
+  "settings.archives.zip.enterDescription": "Qué hace pulsar Intro en un archivo comprimido: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
+  },
   "settings.archives.ooxml.label": "Documentos y paquetes",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -613,6 +617,10 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
+  "settings.archives.ooxml.enterDescription": "Qué hace pulsar Intro en un documento o paquete de app: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
+  },
   "settings.archives.bundle.label": "Paquetes de apps",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -620,6 +628,22 @@
   "settings.behavior.archiveEnter.bundle.keywords": "paquete, contenido del paquete, app, aplicación, framework, explorar, abrir, entrar, ejecutar, iniciar",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
+  },
+  "settings.archives.bundle.enterDescription": "Qué hace pulsar Intro en un paquete de app: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Pulsa <openKey></openKey> si prefieres abrir uno en su app por omisión.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "fda8042"
+  },
+  "settings.archives.hint.browseInstead": "Pulsa <browseKey></browseKey> si prefieres explorar uno por dentro.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Pulsa <openKey></openKey> para abrir siempre o <browseKey></browseKey> para explorar siempre por dentro.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Explorar",
   "@settings.archives.opt.browse": {

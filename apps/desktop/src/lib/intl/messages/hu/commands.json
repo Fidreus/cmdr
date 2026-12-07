@@ -436,6 +436,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "Tartalom böngészése",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Belép a kurzor alatti archívumba, dokumentumba vagy alkalmazáscsomagba, bármire is van állítva az Enter. Minden mást úgy nyit meg, mint az Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Megnyitás az alapértelmezett appban",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "Megnyitja a kurzor alatti elemet az alapértelmezett appban, bármire is van állítva az Enter.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "Ugrás a szülőmappára",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

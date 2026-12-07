@@ -436,6 +436,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "Procházet obsah",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Vstoupí do archivu, dokumentu nebo balíku aplikace pod kurzorem bez ohledu na nastavení klávesy Enter. Cokoli jiného otevře stejně jako Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Otevřít ve výchozí aplikaci",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "Otevře položku pod kurzorem ve výchozí aplikaci bez ohledu na nastavení klávesy Enter.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "Přejít do nadřazené složky",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

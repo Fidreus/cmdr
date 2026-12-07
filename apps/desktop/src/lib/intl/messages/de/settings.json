@@ -606,6 +606,10 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
+  "settings.archives.zip.enterDescription": "Was die Eingabetaste bei einem Archiv bewirkt: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
+  },
   "settings.archives.ooxml.label": "Dokumente und Pakete",
   "@settings.archives.ooxml.label": {
     "sourceHash": "76c4431"
@@ -614,6 +618,10 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
+  "settings.archives.ooxml.enterDescription": "Was die Eingabetaste bei einem Dokument oder Paket bewirkt: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
+  },
   "settings.archives.bundle.label": "App-Pakete",
   "@settings.archives.bundle.label": {
     "sourceHash": "4a5e902"
@@ -621,6 +629,22 @@
   "settings.behavior.archiveEnter.bundle.keywords": "Paket, Bundle, App, Programm, Anwendung, Framework, durchsehen, öffnen, hineingehen, starten, Paketinhalt",
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
+  },
+  "settings.archives.bundle.enterDescription": "Was die Eingabetaste bei einem App-Paket bewirkt: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Drücke <openKey></openKey>, um so eine Datei stattdessen in der Standard-App zu öffnen.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "fda8042"
+  },
+  "settings.archives.hint.browseInstead": "Drücke <browseKey></browseKey>, um so eine Datei stattdessen durchzusehen.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Drücke <openKey></openKey>, um immer zu öffnen, oder <browseKey></browseKey>, um immer durchzusehen.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Durchsehen",
   "@settings.archives.opt.browse": {

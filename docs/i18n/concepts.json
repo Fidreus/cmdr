@@ -241,7 +241,7 @@
     "distinct": ["applications-folder", "app-bundle"],
     "en": "app",
     "match": ["app", "apps"],
-    "notMatch": ["app bundle", "app bundles", "app switcher", "app store", ".app"],
+    "notMatch": ["app bundle", "app bundles", "app switcher", "app store", ".app", "app package", "app packages"],
     "sense": "An application in general: Cmdr itself as \"the app\", another app on the Mac, the app that opens a file, a cloud provider's sync app."
   },
   "app-bundle": {
@@ -3962,7 +3962,7 @@
     "en": "step",
     "match": ["step", "steps"],
     "note": "A bare Step label is the Multi-Rename counter's increment, not a stage.",
-    "notMatch": ["=step", "step per file", "minus step", "step back", "step forward"],
+    "notMatch": ["=step", "step per file", "minus step", "step back", "step forward", "steps inside", "step inside"],
     "sense": "One numbered stage of a multi-step flow: the onboarding wizard, a setup guide, an install, or an operation that runs in stages (Step 1 of 2: Compressing)."
   },
   "stop": {

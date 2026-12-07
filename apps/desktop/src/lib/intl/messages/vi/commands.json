@@ -436,6 +436,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "Duyệt bên trong",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Vào bên trong tệp nén, tài liệu hoặc gói ứng dụng dưới con trỏ, bất kể phím Enter đang được đặt thế nào. Mở mọi thứ khác giống như Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Mở bằng ứng dụng mặc định",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "Mở mục dưới con trỏ bằng ứng dụng mặc định, bất kể phím Enter đang được đặt thế nào.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "Đi tới thư mục cha",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

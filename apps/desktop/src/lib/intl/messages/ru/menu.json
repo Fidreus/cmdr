@@ -504,6 +504,14 @@
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
   },
+  "menu.context.browseInside": "Просмотреть содержимое",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "Открыть в приложении по умолчанию",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
   "menu.context.selection": "Выделение",
   "@menu.context.selection": {
     "sourceHash": "ca40670"

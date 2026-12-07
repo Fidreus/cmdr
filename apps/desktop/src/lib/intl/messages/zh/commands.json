@@ -436,6 +436,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "进入浏览",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "进入光标所在的压缩文件、文稿或应用程序包进行浏览，不管 Enter 键设成了什么。其他项目则像按 Enter 键一样打开。",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "用默认应用打开",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "用默认应用打开光标所在的项目，不管 Enter 键设成了什么。",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "前往上层文件夹",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

@@ -436,6 +436,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "Inhalt durchsehen",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Wechselt in das Archiv, Dokument oder App-Paket unter dem Cursor, egal, worauf die Eingabetaste eingestellt ist. Öffnet alles andere wie die Eingabetaste.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "In Standard-App öffnen",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "Öffnet das Objekt unter dem Cursor in der Standard-App, egal, worauf die Eingabetaste eingestellt ist.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "Zum übergeordneten Ordner gehen",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

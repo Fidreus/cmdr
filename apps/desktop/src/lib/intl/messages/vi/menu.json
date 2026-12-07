@@ -505,6 +505,14 @@
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
   },
+  "menu.context.browseInside": "Duyệt bên trong",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "Mở bằng ứng dụng mặc định",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
   "menu.context.selection": "Lựa chọn",
   "@menu.context.selection": {
     "sourceHash": "ca40670"

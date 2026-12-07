@@ -436,6 +436,22 @@
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
   },
+  "commands.navBrowseInside.label": "Parcourir le contenu",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Entre dans l’archive, le document ou le paquet d’application sous le curseur, quel que soit le réglage de la touche Entrée. Ouvre tout le reste comme la touche Entrée.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Ouvrir avec l’application par défaut",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "9e0b4d6"
+  },
+  "commands.navOpenInDefaultApp.description": "Ouvre l’élément sous le curseur avec l’application par défaut, quel que soit le réglage de la touche Entrée.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "4b82fc1"
+  },
   "commands.navParent.label": "Aller au dossier parent",
   "@commands.navParent.label": {
     "sourceHash": "7d4c500"

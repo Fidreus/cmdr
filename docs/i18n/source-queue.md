@@ -97,6 +97,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - New concepts merged from this batch: `compare-by-content`, `whitespace`, `line-ending`, `diff-change`; only cs, de,
   fr, and zh-Hant have rulings so far. The other locales' choices are in their `decisions.md` § Compare by content:
   write their rulings. (all)
+- `settings.archives.ooxml.enterDescription` says "app package" (.apk, .ipa) right beside the "App bundles" row; in de,
+  fr, hu, nl, pt, ru, sv, uk it collides with the app-bundle word, so they wrote the row's bare package word. Say
+  "document or package", matching the row label. (all; `app` concept now has a `notMatch` for "app package")
 
 ## For the next translator pass
 
@@ -110,6 +113,11 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   this batch removed from `trashRefused`. Sweep them. (cs, fr)
 
 ## Process feedback
+
+- Archive Enter batch (`--lang all`): `i18n:check-locale` stays red on the sync batch's known `term-consistency` splits,
+  so no locale outside that run can finish green; a `--keys-file` scope for `term-consistency` would fix it. The
+  87k-token brief took four ranged reads plus a heading grep; the es-419 forks need their own values file, which the run
+  directory has no slot for (it went beside the es one). (all)
 
 - Sync batch (#1721): no locale can clear a `term-consistency` split from a parallel run, since the allowlist is shared;
   a per-locale allowlist under `docs/i18n/<tag>/` would let each translator finish green (fr, es, cs, pt, ru, uk, vi).
