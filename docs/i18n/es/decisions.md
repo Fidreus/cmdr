@@ -451,9 +451,3 @@ Nothing agrees with the reader; `*Off` agrees with its row, as System Settings d
   modes `Solo comparar` / `En ambos sentidos` / `Actualizar →` / `Espejo →` (a mirror in prose: `el modo Espejo`).
 - Verdicts dodge gender (`Iguales`, `Diferentes`, `Más reciente`): a row can hold files or folders. `Izquierdo:` /
   `Derecho:` match `compare.text.side.*`.
-
-## Reglas para abrir archivos (`settings.openRules.*`, `fileExplorer.open.rule*`, `menu.context.openWithAlways*`)
-
-- Card `Apertura de archivos`: a noun heading, since an infinitive `Abrir archivos` reads as a command. The rule's app
-  is `abrir con {app}` (Finder's `Abrir con`); a missing app says the noun (`La app {appName} no está instalada`), so
-  nothing agrees with the name. The dropdown placeholder shares `Seleccionar app` with the `…chooseApp` rows.

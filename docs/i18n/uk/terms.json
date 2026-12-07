@@ -5235,5 +5235,12 @@
     "accept": ["режим розробника"],
     "confidence": "high",
     "sources": "Microsoft terminology UKRAINIAN.tbx: developer mode → режим розробника"
+  },
+  "open-rule": {
+    "chosen": "правило",
+    "accept": ["правил"],
+    "confidence": "high",
+    "sources": "MS TBX rule (condition-action pair) → правило; Double Commander &More rules → Додати правила; uk catalog (правила udev, правила NFS)",
+    "forms": "Cmdr rule for .ext files → «Правило Cmdr для файлів .{ext}»; Add a rule… → «Додати правило…»; Remove the rule → «Вилучити правило»"
   }
 }

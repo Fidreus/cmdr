@@ -102,6 +102,22 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   "document or package", matching the row label. (all; `app` concept now has a `notMatch` for "app package")
 - `errors.write.cantTellIfArchiveIsASource.message` ends "Cmdr didn’t start the compress": "compress" as a noun reads
   odd; "didn’t start compressing" is plainer. Translations used each locale's compress noun or verb. (all)
+- Open-with rules batch (#1764), English side: `settings.openRules.editor.appPlaceholder` ("Choose an app") and
+  `.chooseApp` ("Choose an app…") are one term to `term-consistency`, forcing the picker verb onto a dropdown
+  placeholder; give the placeholder its own English ("No app chosen") or say in its description they share words. (zh,
+  ru, es, nl, hu, sv)
+- `{extensions}` in `settings.openRules.editor.editRuleLabel` and `.announce.removed` is a list of one or more with no
+  count, so nothing can agree with it; say so in the descriptions and point at `announce.saved`'s "Files ending in"
+  wording. `refusal.extensionTaken` / `extensionTakenNoApp` start on a bare `.{extension}`, which some locales need a
+  noun before. (cs, ru, vi, nl, uk)
+- `settings.openRules.card.title` "Opening files" reads as a command in most languages; its description could allow "How
+  files open". `fileExplorer.open.ruleAppMissing.message` could say Cmdr CHOSE not to open the file ("didn't", never
+  "couldn't"). `stateRecovery.openWithRules.title` would translate more cleanly as "your rules for opening files". (vi,
+  nl, pt, sv, zh)
+- `menu.context.openWithAlwaysOther` pins the ellipsis to U+2026; say "keep a trailing ellipsis" and leave the glyph to
+  each locale's mechanics (zh-Hant uses ⋯). (zh-Hant)
+- Unrelated, found in passing: es-419 `settings.ai.provider.localUnavailable` (windows) says "esta PC" against 25 uses
+  of "este PC"; zh-Hant `menu.context.openWithChooseAnother` reads 應用程式 against the `App` ruling. (es, zh-Hant)
 
 ## For the next translator pass
 
@@ -120,6 +136,13 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   so no locale outside that run can finish green; a `--keys-file` scope for `term-consistency` would fix it. The
   87k-token brief took four ranged reads plus a heading grep; the es-419 forks need their own values file, which the run
   directory has no slot for (it went beside the es one). (all)
+- Open-with rules batch (#1764): in a parallel wave, `i18n:apply-terms` and `i18n:term` don't see a concept another
+  locale just proposed, so all 13 translators re-proposed the same `open-rule` (fr, zh-Hant, sv, vi); uk held its ruling
+  back for fear the check would call it an orphan. Seed a wave's shared concepts before the fan-out, or let both tools
+  read sibling `concepts-proposed.json` files. `term-consistency` and `termbase` run only after a real apply, so a
+  `--dry-run` that ran them would save a round (hu). The scoped check couldn't go green on a plain-English key whose
+  same-English siblings are per-OS (`fileExplorer.open.ruleSet.settings`, fixed at the source); a brief warning for that
+  shape would help (fr, pt). A ruling's `accept` can't express a form split around a placeholder (zh `用 * 打开`).
 
 - Sync batch (#1721): no locale can clear a `term-consistency` split from a parallel run, since the allowlist is shared;
   a per-locale allowlist under `docs/i18n/<tag>/` would let each translator finish green (fr, es, cs, pt, ru, uk, vi).
