@@ -5,8 +5,9 @@
 //! the inputs two of the target's mutant records need, and the fixed
 //! findings (#1695, #1696, the oracle's archive held in an archive, the S3
 //! move out that left its original at an aside, the move in whose dest-only
-//! entries rode that aside, and the cross-type Overwrite whose folder aside
-//! the share couldn't classify), as `judge_tests.rs` pins them.
+//! entries rode that aside, the cross-type Overwrite whose folder aside the
+//! share couldn't classify, and the move out whose skipped entries rode an
+//! archive's aside), as `judge_tests.rs` pins them.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
@@ -548,6 +549,15 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::StagedWrite, Route::SwapThroughAside],
+    },
+    Seed {
+        name: "a move out of a zip whose session goes mid-swap keeps its skipped entries at the named aside",
+        program: || {
+            Program::decode(&[
+                0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0x35, 0x31, 0x04, 0x03, 0x07, 0x1e,
+            ])
+        },
+        routes: &[Route::ArchiveMoveOut, Route::Reconnect],
     },
 ];
 

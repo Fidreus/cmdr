@@ -222,6 +222,46 @@ fn clause_2_a_dest_only_entry_whole_only_at_its_archives_aside_needs_the_failure
     });
 }
 
+/// Clause 5 over that aside (the nightly lane's move-out finding): a moved
+/// entry that didn't land (a conditional skip) counts as still in place inside
+/// an aside the failure names for its archive, and only there. An unnamed
+/// aside, one named for another file, or one missing the entry still trips it.
+#[test]
+fn clause_5_an_unlanded_source_entry_whole_only_at_its_archives_aside_needs_the_failure_to_name_it() {
+    let before = snapshot(&zipped(b"PK|old"));
+    let aside = "/box.zip.cmdr-temp-00000000-0000-0000-0000-000000000003";
+    let whole = moved_into_an_archive_left_at_its_aside(aside, &["!", "!/a.txt", "!/b.txt"]);
+    let gone = Leniency {
+        sessions_gone: vec![A.to_owned()],
+        ..Leniency::default()
+    };
+    let naming = |path: &str| WriteErrorEvent {
+        error: WriteOperationError::OriginalsKeptAside {
+            cause: Box::new(failed().error),
+            recovered: vec![RecoveredOriginal {
+                path: path.to_owned(),
+                kept_at: aside.to_owned(),
+                reason: crate::types::KeptAsideReason::ReplaceInterrupted,
+            }],
+        },
+        ..failed()
+    };
+    let act = archive_move(true);
+    assert_step_was_safe(&before, &whole, &act, Outcome::Failed(&naming("/box.zip")), &gone);
+    trips(MOVE_REMOVED_UNLANDED, || {
+        assert_step_was_safe(&before, &whole, &act, Outcome::Failed(&failed()), &gone);
+    });
+    // The aside is named, but for another file.
+    trips(MOVE_REMOVED_UNLANDED, || {
+        assert_step_was_safe(&before, &whole, &act, Outcome::Failed(&naming("/other.zip")), &gone);
+    });
+    // A real loss: the named aside is missing the moved entry.
+    let torn = moved_into_an_archive_left_at_its_aside(aside, &["!", "!/b.txt"]);
+    trips(MOVE_REMOVED_UNLANDED, || {
+        assert_step_was_safe(&before, &torn, &act, Outcome::Failed(&naming("/box.zip")), &gone);
+    });
+}
+
 /// A move of A's `/box.zip!/a.txt` (out) onto B's `/dest`, or of A's
 /// `/src/one.txt` into `/box.zip!`.
 fn archive_move(out: bool) -> StepAct {
