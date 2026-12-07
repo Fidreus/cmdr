@@ -68,6 +68,7 @@ Full scan (start_scan), now only a RESCAN of a completed index or a forced rebui
   |-- DeleteMeta(scan_completed_at) + Truncate entries/dir_stats
   |-- start the watcher (buffers events), guarded parallel walk -> InsertEntriesV2 -> writer -> SQLite
   |-- partial-agg passes every ~5 s (growing sizes) + progress events every 500 ms
+  |     + one INFO "scan pulse" line a minute (lifecycle/DETAILS.md § "The scan pulse")
   |-- on UNcancelled complete: persist meta, replay buffered events, compute all aggregates, go live
   |     (a cancelled scan writes NO meta -> heals on restart)
   |

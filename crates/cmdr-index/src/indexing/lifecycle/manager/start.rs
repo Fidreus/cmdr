@@ -20,6 +20,7 @@ use crate::indexing::hold::HoldKind;
 use crate::indexing::lifecycle::cover;
 use crate::indexing::lifecycle::progress_reporter::ScanProgressReporter;
 use crate::indexing::lifecycle::rescan_request::ScanStartError;
+use crate::indexing::lifecycle::scan_pulse::PulseWalk;
 use crate::indexing::lifecycle::signals::apply_freshness_event_on;
 use crate::indexing::lifecycle::steps_ahead::{RunShape, StepsAhead};
 use crate::indexing::reconcile::local_reconcile;
@@ -583,6 +584,11 @@ impl IndexManager {
             self.volume_id.clone(),
             partial_agg_source,
         )
+        .logging_pulse(if reconcile {
+            PulseWalk::Reconcile
+        } else {
+            PulseWalk::FreshScan
+        })
         .spawn(Arc::clone(&scan_done));
 
         // Step 3: Spawn completion handler that also does reconciliation.

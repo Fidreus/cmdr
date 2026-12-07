@@ -11,7 +11,8 @@ single `should_exclude` gate for scanner, reconcile, watch verification, and the
 
 - **A COVER walk carries a `WalkHeartbeat`**, stamped as each read STARTS, since batches only fill at 2 000 entries.
   Partial batches go out after 100 ms, from the push path AND the watchdog tick — the only thing still moving when a
-  walk parks. ❌ Don't drop the tick, shrink the batch, or add a third cadence.
+  walk parks. ❌ Don't drop the tick, shrink the batch, or add a third cadence. A whole-volume walk stamps
+  `ScanProgress::walk` instead, for the scan pulse (`../lifecycle/DETAILS.md` § "The scan pulse").
 - **Honest-stale, never false-complete.** An abandoned or give-up-pruned dir is NEVER marked listed, so it stays
   `listed_epoch = 0`.
 - **Every failed read gets an `unreadable_cause`**: a permission-denied read is `Denied` (TCC, Full Disk Access opens

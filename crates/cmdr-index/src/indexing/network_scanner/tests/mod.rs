@@ -31,12 +31,7 @@ mod walk_depth;
 mod walk_loops;
 
 pub(super) fn progress() -> Arc<ScanProgress> {
-    // `ScanProgress::new` is private; build the public-fielded struct directly.
-    Arc::new(ScanProgress {
-        entries_scanned: Arc::new(AtomicU64::new(0)),
-        dirs_found: Arc::new(AtomicU64::new(0)),
-        bytes_scanned: Arc::new(AtomicU64::new(0)),
-    })
+    Arc::new(ScanProgress::new())
 }
 
 pub(super) fn entry(name: &str, path: &str, is_dir: bool, size: Option<u64>) -> FileEntry {
