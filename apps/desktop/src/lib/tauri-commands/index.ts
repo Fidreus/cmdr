@@ -1359,8 +1359,6 @@ export type {
   NameFilter,
   NodeKind,
   PlanAction,
-  SyncPresetMove,
-  SyncPresetSaveRefusal,
   SummaryGroup,
   SyncActionChanged,
   SyncContentProgress,

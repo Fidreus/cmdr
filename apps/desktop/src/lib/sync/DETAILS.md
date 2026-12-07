@@ -208,9 +208,8 @@ fresh session on them.
   "(edited)" (`loadedPresetEdited`) and greys a preset's Update when it already holds the dialog's settings, as
   Multi-rename's `specsEqual` does. Saving or updating makes that preset the loaded one; deleting it leaves nothing
   loaded.
-- The Rust types are `SyncPreset`, `SyncPresetMove`, and `SyncPresetSaveRefusal`: `bindings.ts` is one namespace, and
-  multi-rename owns `PresetMove` / `PresetSaveRefusal`. Sharing those would need `cmdr-sync` to depend on
-  `cmdr-multi-rename`, which depends on `cmdr-listing`, which depends on `cmdr-sync` (a cycle).
+- The Rust types are `SyncPreset` plus the shared `PresetMove` and `PresetSaveRefusal`, which Multi-rename's presets use
+  too: both crates take the list rules from `cmdr-presets` (`crates/cmdr-presets/CLAUDE.md`).
 
 ## What the backend doesn't answer yet
 

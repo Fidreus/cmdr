@@ -268,7 +268,9 @@ and answers the sheet.
 
 One list in the user's order, top to bottom (`PresetList`; the host keeps it: the desktop in a file, the demo in
 memory), keyed by the trimmed, lowercased name: saving under a taken name replaces that preset (the sheet asks first).
-"Reset all fields" lives in the frontend (`spec.ts`).
+"Reset all fields" lives in the frontend (`spec.ts`). The list rules (`save_in`, `move_in`, `rename_in`, `delete_in`,
+the cap, and the wire types `PresetSaveRefusal` / `PresetMove`) are `cmdr-presets`', shared with Synchronize folders and
+re-exported here; the seeds, Update, and last settings are this crate's own.
 
 - **Decision/Why: an ordered store, not a recents list.** The sheet's Presets menu numbers presets 1–9 by position, so a
   number may move only when the user moves or deletes something. A recents list puts every add on top, which renumbered

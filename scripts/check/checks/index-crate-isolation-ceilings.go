@@ -847,6 +847,23 @@ var surfaceGuardedCrates = []struct {
 		},
 	},
 	{
+		// Measured 2026-12-07, at the extraction, and set to exactly what the crate
+		// exposes, with no headroom.
+		//
+		// Nine root promises, the rules of a named presets list: the `Preset` trait an
+		// entry implements, `name_key`, the cap (`MAX_PRESETS`), the two wire types
+		// (`PresetSaveRefusal`, `PresetMove`), and the four list verbs (`save_in`,
+		// `move_in`, `rename_in`, `delete_in`). No public module. A preset's payload
+		// and file are each feature's, so anything more here is argued in
+		// `crates/cmdr-presets/DETAILS.md` first.
+		Name: "cmdr-presets",
+		Ceilings: surfaceCeilings{
+			RootPromises:   9,
+			PublicModules:  0,
+			SubsystemItems: 0,
+		},
+	},
+	{
 		// Measured 2026-11-05, when the sessions, media reads, and apply joined the
 		// pure engine, and set to exactly what the crate exposes, with no headroom.
 		// Argued in `crates/cmdr-multi-rename/DETAILS.md` § "The public surface".

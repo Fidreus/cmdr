@@ -1856,6 +1856,7 @@ dependencies = [
  "cmdr-media-meta",
  "cmdr-operation-log",
  "cmdr-operations",
+ "cmdr-presets",
  "cmdr-recents",
  "futures-util",
  "jiff 1.0.3",
@@ -1950,6 +1951,16 @@ dependencies = [
 [[package]]
 name = "cmdr-platform-cfg"
 version = "0.0.0"
+
+[[package]]
+name = "cmdr-presets"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "specta",
+ "uuid",
+]
 
 [[package]]
 name = "cmdr-recents"
@@ -2077,6 +2088,7 @@ version = "0.0.0"
 dependencies = [
  "cmdr-fs",
  "cmdr-platform-cfg",
+ "cmdr-presets",
  "futures-util",
  "log",
  "proptest",
@@ -2085,7 +2097,6 @@ dependencies = [
  "specta",
  "tokio",
  "tokio-util",
- "uuid",
 ]
 
 [[package]]

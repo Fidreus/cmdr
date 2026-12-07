@@ -21,6 +21,7 @@ members = [
   "crates/cmdr-operation-log",
   "crates/cmdr-operations",
   "crates/cmdr-platform-cfg",
+  "crates/cmdr-presets",
   "crates/cmdr-recents",
   "crates/cmdr-restic",
   "crates/cmdr-s3",

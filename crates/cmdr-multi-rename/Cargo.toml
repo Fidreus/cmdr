@@ -27,6 +27,8 @@ cmdr-operation-log = { path = "../cmdr-operation-log" }
 # The write engine apply starts renames on (`start_renames`, `SourceFingerprint`), and
 # `RenameStartError`, which `MultiRenameError::CouldntStart` carries to the sheet.
 cmdr-operations = { path = "../cmdr-operations" }
+# The presets list rules (save, move, rename, delete) Synchronize folders keeps too.
+cmdr-presets = { path = "../cmdr-presets" }
 # The list rules presets' last settings and the field history follow (`RecentItem`).
 cmdr-recents = { path = "../cmdr-recents" }
 # The mask's dates (`civil::DateTime`, a wall clock) and the zone that makes a

@@ -2652,7 +2652,7 @@ export const commands = {
    *  it stands. Answers the list after, or `listFull` past `MAX_PRESETS`.
    */
   saveSyncPreset: (preset: SyncPreset) =>
-    typedError<SyncPreset[], SyncPresetSaveRefusal>(__TAURI_INVOKE('save_sync_preset', { preset })),
+    typedError<SyncPreset[], PresetSaveRefusal>(__TAURI_INVOKE('save_sync_preset', { preset })),
   // Deletes a preset by id. No-op when it isn't there. Answers the list after.
   deleteSyncPreset: (id: string) => __TAURI_INVOKE<SyncPreset[]>('delete_sync_preset', { id }),
   /**
@@ -2664,7 +2664,7 @@ export const commands = {
    *  Move up / Move down: swaps a preset with its neighbor. No-op at that end of the
    *  list or for an unknown id. Answers the list after.
    */
-  moveSyncPreset: (id: string, direction: SyncPresetMove) =>
+  moveSyncPreset: (id: string, direction: PresetMove) =>
     __TAURI_INVOKE<SyncPreset[]>('move_sync_preset', { id, direction }),
   // The settings the dialog last had, if any: the next ⌥⇧F5 opens with them.
   getSyncLastSettings: () =>
@@ -19374,12 +19374,20 @@ export type PrepareResult = {
 }
 
 // Which way Move up / Move down takes a preset in the list.
-export type PresetMove = 'up' | 'down'
+export type PresetMove =
+  // Toward the top.
+  | 'up'
+  // Toward the bottom.
+  | 'down'
 
-// Why a save didn't change the list. Typed, so the sheet words it.
+// Why a save didn't change the list. Typed, so the UI words it.
 export type PresetSaveRefusal =
   // The list holds `max` presets already, and this name is a new one.
-  { type: 'listFull'; max: number }
+  {
+    type: 'listFull'
+    // The cap the save ran with.
+    max: number
+  }
 
 /**
  *  A preset Cmdr starts the list with ("Date and time", "Remove diacritics", …),
@@ -25089,22 +25097,6 @@ export type SyncPreset = {
   // How it compares, the time offset included.
   options?: CompareOptions
 }
-
-// Which way Move up / Move down takes a preset in the list.
-export type SyncPresetMove =
-  // Toward the top.
-  | 'up'
-  // Toward the bottom.
-  | 'down'
-
-// Why a save didn't change the list. Typed, so the dialog words it.
-export type SyncPresetSaveRefusal =
-  // The list holds `max` presets already, and this name is a new one.
-  {
-    type: 'listFull'
-    // The cap ([`MAX_PRESETS`]).
-    max: number
-  }
 
 // A comparison ready to show: the grid's size and counts, and the plan's review.
 export type SyncReady = {

@@ -23,9 +23,8 @@ specta = { version = "=2.0.0-rc.24", features = ["derive"] }
 # through its `Volume` trait, read streams, loop guard (`Descent`), OS junk names, and
 # runtime seam.
 cmdr-fs = { path = "../cmdr-fs" }
-# Preset ids (`presets::save_in` gives a clashing id a fresh one). In the browser,
-# `cmdr-fs` turns on uuid's `js` feature.
-uuid = { version = "1.29.3", features = ["v4"] }
+# The presets list rules (save, move, rename, delete) Multi-rename keeps too.
+cmdr-presets = { path = "../cmdr-presets" }
 
 [build-dependencies]
 # The named platform cfgs (`cmdr_host`), one definition the whole workspace shares:

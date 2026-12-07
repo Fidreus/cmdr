@@ -292,8 +292,8 @@ a new item beyond those is argued here first.
 - **The pure half adds seventeen**: `classify`'s `pair_names` and `compare_files` (public because ⇧F2 shares them),
   `classify`, and `apply_content`; `plan`'s `default_action`, `plan`, `set_action`, `acts_whole` (the run's copies and
   the grid both ask it), and `summarize`, with their wire types `ActionRefusal`, `SyncSummary`, and `SummaryGroup`;
-  `guards::check`; and the four preset list ops. Subtree walking, the filter's patterns, and the guard tallies stay
-  private.
+  `guards::check`; and the four preset list ops, re-exported from `cmdr-presets` (Multi-rename keeps the same rules, so
+  neither crate owns them). Subtree walking, the filter's patterns, and the guard tallies stay private.
 - **The view adds a module and sixteen** (2026-12-05): the grid is a concern of its own, and pure, so the browser could
   draw one. Its five wire types (`SyncShowFilters`, `SyncCounts`, `SyncEntry`, `SyncRow`, `SyncRowRange`), `SyncView`,
   and the ten methods the app's session calls (`new`, `refresh`, `set_filters`, `set_expanded`, `filters`, `counts`,
