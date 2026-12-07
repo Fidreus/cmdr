@@ -2027,7 +2027,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "«Синхронизировать папки» не запустится, если придется удалить больше этой доли объектов на одной из сторон. Так зеркало из пустой или не той папки не опустошит другую. Значение 100 отключает эту проверку.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "синхронизация, зеркало, удаление, стереть, лимит, ограничение, порог, безопасность, защита, процент",
   "@settings.sync.maxRemovalPercent.keywords": {

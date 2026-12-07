@@ -88,6 +88,10 @@
       {
         "source": "View",
         "reason": "The menu bar's View menu is Apple's own Spanish title `Visualización` (Finder); F3 and the File-menu item are the action `Ver`."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Empezar` is the verb on Synchronize folders' run button (`sync.start`); `Inicio` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
       }
     ],
     "fr": [
@@ -146,6 +150,10 @@
       {
         "source": "Zoom",
         "reason": "The window's green-button action is Finder's `Réduire/agrandir` (Window > Zoom); the text-size submenu keeps `Zoom`."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Démarrer` is the verb on Synchronize folders' run button (`sync.start`); `Début` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
       }
     ],
     "hu": [
@@ -360,6 +368,18 @@
       {
         "source": "Unknown",
         "reason": "Gender agreement, not drift: `Desconhecido` agrees with a model (`ai.local.modelUnknown`); `suggestedOps.factUnknown` stands for both a size (masculine) and a date (feminine), so it takes the neutral `Sem informação`."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Iniciar` is the verb on Synchronize folders' run button (`sync.start`); `Início` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
+      },
+      {
+        "source": "Filter",
+        "reason": "Two senses: `Filtro` is the noun labeling Synchronize folders' filter field (`sync.filter.label`); `Filtrar` is the verb for the quick filter's prefix and the type-to-jump mode (`fileExplorer.quickFilter.prefix`, `settings.fileExplorer.typeToJump.mode.opt.filter`), which name the action."
+      },
+      {
+        "source": "Selected",
+        "reason": "The participle agrees with what it describes: `Selecionada` for a Synchronize folders row (`sync.row.selected`, a linha), `Selecionado` for the selection-size line in the size tooltip (`fileExplorer.selectionTooltip.selected`, paired with “Of total”: the selected amount, not a row)."
       }
     ],
     "sv": [
@@ -418,6 +438,10 @@
       {
         "source": "Unknown",
         "reason": "Gender agreement, not drift: `Okänd` agrees with a model (`ai.local.modelUnknown`, en modell); `suggestedOps.factUnknownSize` agrees with a size (en storlek, `Okänd`) and `suggestedOps.factUnknownDate` with a date (ett datum), so it takes the neuter `Okänt`. The `unknown` ruling in `docs/i18n/sv/terms.json`."
+      },
+      {
+        "source": "Selected",
+        "reason": "The participle agrees with what it describes: `Markerad` for a Synchronize folders row (`sync.row.selected`, en rad, common gender), `Markerat` for the selection-size line in the size tooltip (`fileExplorer.selectionTooltip.selected`, paired with “Of total”: the selected amount, neuter, not a row)."
       }
     ],
     "vi": [
@@ -436,6 +460,10 @@
       {
         "source": "Modified",
         "reason": "`Đã sửa đổi` is the date column (Finder Get Info \"Modified:\"); `shortcuts.section.filterModified` filters commands whose shortcut the user CHANGED, so `Đã thay đổi`. One word would make the shortcut filter read like a date filter. See `docs/i18n/vi/terms.json` `modified`."
+      },
+      {
+        "source": "Action",
+        "reason": "Two senses: `Tác vụ` heads Synchronize folders' column of planned actions per row (`sync.column.action`, copy, delete, skip); `Thao tác` names the transfer dialog's Copy / Move / Compress choice (`fileOperations.transferDialog.operationAria`, screen-reader only). A planned per-row step and the kind of operation to run are different things."
       }
     ],
     "zh": [
@@ -678,6 +706,18 @@
       {
         "source": "Why",
         "reason": "Two questions. `onboarding.stepFda.why` asks what Cmdr needs Full Disk Access FOR, a purpose (`Зачем?`); `suggestedOps.agentReason` leads the AI's reason for a suggestion, a cause (`Почему:`, which its spoken form `Почему, по словам ИИ:` starts with)."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Начать` is the verb on Synchronize folders' run button (`sync.start`); `Начало` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
+      },
+      {
+        "source": "Left",
+        "reason": "Two grammatical roles: `Слева` is the adverb on Synchronize folders' side label (`sync.leftFolder`, the folder on the left); `Левый` is the adjective agreeing with a side in Compare by content (`compare.text.side.left`). Neither reads right in the other's slot."
+      },
+      {
+        "source": "Right",
+        "reason": "Two grammatical roles: `Справа` is the adverb on Synchronize folders' side label (`sync.rightFolder`, the folder on the right); `Правый` is the adjective agreeing with a side in Compare by content (`compare.text.side.right`). Neither reads right in the other's slot."
       }
     ],
     "uk": [
@@ -764,6 +804,18 @@
       {
         "source": "Zoom",
         "reason": "Two features: the View menu’s text zoom («Масштаб»), and the Window menu’s Zoom, which Ukrainian macOS calls «Оптимізувати»."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Почати` is the verb on Synchronize folders' run button (`sync.start`); `Початок` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
+      },
+      {
+        "source": "Left",
+        "reason": "Two grammatical roles: `Зліва` is the adverb on Synchronize folders' side label (`sync.leftFolder`, the folder on the left); `Лівий` is the adjective agreeing with a side in Compare by content (`compare.text.side.left`). Neither reads right in the other's slot."
+      },
+      {
+        "source": "Right",
+        "reason": "Two grammatical roles: `Справа` is the adverb on Synchronize folders' side label (`sync.rightFolder`, the folder on the right); `Правий` is the adjective agreeing with a side in Compare by content (`compare.text.side.right`). Neither reads right in the other's slot."
       }
     ],
     "cs": [
@@ -858,6 +910,10 @@
       {
         "source": "Created",
         "reason": "The file list's column header and date tooltip (`fileExplorer.columns.created`, `fileExplorer.dateTooltip.created`) name the date (`Datum vytvoření`, Finder's column); the Tell me about this card's row label (`aboutThis.label.created`) sits beside `Změněno` as a Get Info–style label (`Vytvořeno`), the two forms the `create` ruling lists."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Spustit` is the verb on Synchronize folders' run button (`sync.start`); `Začátek` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
       }
     ]
   },

@@ -2034,7 +2034,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "‘Synchroniseer mappen’ start niet als het meer dan dit deel van de onderdelen aan één kant zou verwijderen. Zo vang je het spiegelen vanuit een lege of verkeerde map op voordat de andere map leeg raakt. Met 100 zet je deze controle uit.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "synchronisatie, sync, spiegelen, wissen, weggooien, limiet, maximum, veiligheid, bescherming, procent, percentage",
   "@settings.sync.maxRemovalPercent.keywords": {

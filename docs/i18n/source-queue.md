@@ -19,15 +19,11 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   value, so Windows and Linux read the macOS word; make it per-OS. (de, es, fr, pt, ru, uk)
 - `sync.column.side`: `{column}` arrives lowercased, wrong for German nouns and odd sentence-initially; pass the header
   as displayed, or say in the description whether case matters. (de, es, vi)
-- `sync.filter.label` asks for a noun ("Filter"), but `term-consistency` pulls it to the quick filter's verb (de, sv),
-  or splits it (pt). `sync.refresh` and `sync.mode.updateRight` both come out "Atualizar" in pt; the arrow tells them
-  apart.
-- `term-consistency` splits that are two real senses, each needing a `reviewed` entry in
-  `apps/desktop/scripts/i18n-term-consistency-allowlist.json` (David's OK): "Start" (`sync.start`, a verb, vs
-  Multi-rename's range and counter start, a noun: fr, es, cs, pt, ru, uk), "Left"/"Right" (`sync.leftFolder` /
-  `sync.rightFolder` labels vs compare's adjectives: ru, uk), "Selected" (agreement with a row vs an item: pt, sv),
-  "Filter" (pt), "Action" (`sync.column.action` vs the transfer dialog's operation: vi). Reasons are worded in each
-  translator's feedback; a key-scoped sense split for `sync.start` would cover every locale at once.
+- `sync.filter.label` asks for a noun ("Filter"), but `term-consistency` pulls it to the quick filter's verb (de, sv).
+  `sync.refresh` and `sync.mode.updateRight` both come out "Atualizar" in pt; the arrow tells them apart.
+- A key-scoped sense split for `sync.start` (the verb, vs Multi-rename's range and counter start, the noun) would
+  replace the six per-locale "Start" entries in `apps/desktop/scripts/i18n-term-consistency-allowlist.json`. (cs, es,
+  fr, pt, ru, uk)
 - `notMatch` proposals from the sync batch, each carried as a locale exception meanwhile: `network-share` on "this share
   of the items" (`settings.sync.maxRemovalPercent.description`, a proportion); `ask` on `sync.guard.actionOutsideMode`;
   `sync` on the folder name `.cmdr-sync` (`sync.review.setAsideNote`); `swap-panes` on `sync.swapSides` (it swaps the
