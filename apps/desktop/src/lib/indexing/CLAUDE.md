@@ -36,7 +36,7 @@ disk space (the folder-size warning; `DETAILS.md` § Honest size rendering). The
   sample. ❌ Don't mix them; swapping counter and denominator ships wrong ETAs.
 - **The indicator is a focusable, hoverable icon** (`role="img"`, `tabindex="0"`), ❌ not `role="status"` and not
   `pointer-events: none`: a live region is wrong for a focusable hover target. Detail rides in its tooltip via
-  `aria-describedby`.
+  `aria-describedby`. When it unmounts while focused, `#lib/stranded-focus.ts` puts focus back on the pane.
 - **Directory sizes are HONEST: unknown (`<dir>`) ≠ empty (`0 bytes`) ≠ lower-bound (`≥`)**, decided by
   `getDirSizeDisplayState` (`views/full-list-utils.ts`). The hourglass on top keys on GROUND BEING WALKED
   (`getWalkedGround` + `isPathAffectedByWalk`), ❌ never "the volume is scanning", tested BOTH ways since the roll-up

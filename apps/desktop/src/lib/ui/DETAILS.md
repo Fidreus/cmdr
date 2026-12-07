@@ -625,6 +625,15 @@ onboarding wizard, a toast, and the `Menu` consumers' `restoreFocus`) goes throu
 - **`isFocusAdrift()`** (focus on `<body>` or on the home's root) is what the file lists check to re-home focus when
   they mount, unmount, or land a new folder's cursor row (`file-explorer/views/list-focus.svelte.ts`). False in a window
   with no home.
+- **Stranded focus comes home** (`#lib/stranded-focus.ts`, main window): when ANY focused element leaves the page and
+  focus falls to `<body>`, `focusHome()` runs. Gotcha/Why: the corner hourglass is a tab stop inside `{#if visible}`;
+  clicked, then unmounted when indexing ended, it left arrows reaching no pane until `Tab`. It triggers on `focusout`
+  (checked in a task, so a closing overlay's own `restoreFocus` in the same flush wins and the guard finds focus off
+  `<body>`), with a `keydown` fallback for an engine that fires nothing on removal (happy-dom fires nothing; the WebKit
+  behavior is unverified, so the fallback is load-bearing until someone checks). It stays out while a dialog, menu, or
+  command menu is mounted (`[role=dialog]`, `[role=alertdialog]`, `[data-menu]`, `[data-command-menu]`), while the
+  window isn't focused, during Quick Look, and in a window with no home. `focus-watchdog.ts` still warns for what it
+  can't fix.
 
 ## Dialog registry
 
