@@ -607,6 +607,25 @@
   "@menu.context.openWithOther": {
     "description": "Last entry of the \"Open with\" submenu: opens a file picker so the user can choose an app that isn't listed. \"Other\" means another application. Use the exact word your macOS Finder uses in the same position. The trailing … is U+2026 and must stay."
   },
+  "menu.context.openWithAlways": "Always open .{ext} with",
+  "@menu.context.openWithAlways": {
+    "description": "VERB phrase, title of a submenu at the bottom of the \"Open with\" submenu. It reads as the opening of a sentence its children finish: \"Always open .flac with\" → \"Preview\". Picking an app there opens the files with it now AND makes it Cmdr's own rule for every file with this extension from then on. Keep the {ext} token exactly as written, braces included, and keep the dot before it: the file extension goes there without its own dot (e.g. \"flac\").",
+    "placeholders": {
+      "ext": "the file extension the selected files share, lowercase, without a dot (e.g. \"flac\", \"pdf\"); never translated"
+    }
+  },
+  "menu.context.openWithAlwaysOther": "Other…",
+  "@menu.context.openWithAlwaysOther": {
+    "description": "Last app entry of the \"Always open .{ext} with\" submenu: opens a file picker so the user can choose an app that isn't listed, which then becomes the app for this file type. \"Other\" means another application. Same word as menu.context.openWithOther. The trailing … is U+2026 and must stay."
+  },
+  "menu.context.openWithAlwaysStop": "Stop always opening .{ext} with {app}",
+  "@menu.context.openWithAlwaysStop": {
+    "description": "Last entry of the \"Always open .{ext} with\" submenu, shown only when a rule of Cmdr's already opens this file type with an app. Clicking it removes that rule, so the system's default app opens these files again. VERB phrase (imperative). Keep the {ext} and {app} tokens exactly as written, braces included, and keep the dot before {ext}.",
+    "placeholders": {
+      "ext": "the file extension, lowercase, without a dot (e.g. \"flac\"); never translated",
+      "app": "the display name of the app the rule names, supplied by the system and never translated (e.g. \"foobar2000\")"
+    }
+  },
   "menu.tag.red": "Red",
   "@menu.tag.red": {
     "description": "COLOR NAME. One of the seven macOS Finder tag colors in a file's right-click menu, drawn as a colored circle in the tag row; clicking it tags or untags the selection. The name appears in three places: it's what a screen reader announces for the circle, it's the label of the plain menu item shown where the row can't be, and it's quoted inside menu.tag.addNamed and menu.tag.removeNamed (\"Add “Red”\"). Use the exact name macOS uses for this tag color in this language, so it matches what Finder shows, in its bare form so it also reads well between quotation marks."

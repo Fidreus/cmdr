@@ -1401,5 +1401,6 @@ export {
   openRulesAppsForExtensions,
   openRulesPickApp,
   onOpenRulesChanged,
+  onOpenRuleSetByMenu,
 } from './open-rules'
 export type { OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, RuleApp } from './open-rules'

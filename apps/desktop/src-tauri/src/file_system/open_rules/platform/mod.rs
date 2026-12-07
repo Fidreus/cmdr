@@ -21,6 +21,16 @@ pub(crate) mod resolve;
 #[cfg(test)]
 mod resolve_test;
 
+/// The context menu's "Always open .ext with" as data (the rows, the pick an ID names). Pure and
+/// tested everywhere; only the macOS menu draws it.
+#[cfg_attr(
+    any(target_os = "linux", target_os = "windows"),
+    allow(dead_code, reason = "only the macOS context menu offers \"Always open .ext with\"")
+)]
+pub(crate) mod always;
+#[cfg(test)]
+mod always_test;
+
 const _: fn(&RuleApp) -> Option<PathBuf> = find_app;
 const _: fn(&Path) -> Option<String> = app_icon;
 const _: fn(&[String]) -> Vec<OpenRuleAppChoice> = app_choices;
@@ -36,6 +46,11 @@ pub(crate) use imp::app_icon;
 /// The apps that open every one of `extensions` (forgiving dots and case; entries that aren't
 /// plain extensions are skipped), installed copies only, sorted by name. Blocking.
 pub(crate) use imp::app_choices;
+
+/// The app at a `.app` path as a rule app (bundle id, path, Finder's name). Blocking: reads the
+/// bundle's `Info.plist`. macOS only: the one "Always open .ext with" menu is its caller.
+#[cfg(target_os = "macos")]
+pub(crate) use imp::rule_app_at;
 
 /// Shows the "Choose an app" open panel and answers the pick, or `None` for a cancel. Blocking
 /// until the person chooses: call it off the main thread, since the panel runs on it.
