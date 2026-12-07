@@ -1,5 +1,5 @@
 /**
- * The toast after the menu's "Always open .ext with": what it says for a saved rule and for a
+ * The toast after the menu's "Cmdr rule for .ext files": what it says for a saved rule and for a
  * stopped one, and that it reaches the rules in Settings.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'

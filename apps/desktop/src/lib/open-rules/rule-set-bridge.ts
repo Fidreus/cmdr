@@ -1,5 +1,5 @@
 /**
- * The toast for the context menu's "Always open .ext with". The click lands on the native
+ * The toast for the context menu's "Cmdr rule for .ext files". The click lands on the native
  * menu, which Rust handles end to end (`menu/open_with/platform/macos_always.rs`), so the frontend only
  * hears `open-rule-set-by-menu`: the extension, and the app now opening it (`null`: the rule
  * was stopped). One toast id, so a second pick replaces the first. Mounted from

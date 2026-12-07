@@ -1,4 +1,4 @@
-//! macOS: a click in "Always open .ext with" (macOS): the files open in the picked app like a plain
+//! macOS: a click in "Cmdr rule for .ext files" (macOS): the files open in the picked app like a plain
 //! "Open with" pick, and Cmdr's own rule for the extension is saved (or, for "Stop", removed),
 //! after which the main window says so in a toast (`OpenRuleSetByMenu`). The submenu itself is
 //! `file_system/open_rules/platform/always.rs`'s rows, drawn in `platform/macos.rs`.
@@ -15,7 +15,7 @@ use crate::file_system::open_rules::{OpenRuleSetByMenu, host, platform as rules_
 
 const LOG_TARGET: &str = "open_rules";
 
-/// Runs a pick in "Always open .ext with" on the rows the menu went up over, and answers whether
+/// Runs a pick in "Cmdr rule for .ext files" on the rows the menu went up over, and answers whether
 /// `id` was one. Runs on the main thread, where muda delivers the click (and where "Other…"'s
 /// open panel must run).
 pub(crate) fn handle_always_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool {

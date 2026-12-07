@@ -1,4 +1,4 @@
-//! The "Always open .ext with" submenu as data: who gets one, its rows in order, which app is
+//! The "Cmdr rule for .ext files" submenu as data: who gets one, its rows in order, which app is
 //! checked, and the pick an item ID names. And the rule changes its picks make.
 
 use std::path::PathBuf;
@@ -127,7 +127,7 @@ fn the_rules_app_is_checked_and_a_stop_row_names_it() {
             AlwaysRow::Separator,
             AlwaysRow::Other,
             AlwaysRow::Separator,
-            AlwaysRow::Stop { app_name: "editor" },
+            AlwaysRow::Stop,
         ]
     );
 }
@@ -144,7 +144,7 @@ fn a_rule_app_outside_the_candidates_checks_nothing_but_can_still_stop() {
         rows.iter()
             .all(|row| !matches!(row, AlwaysRow::App { checked: true, .. }))
     );
-    assert_eq!(rows.last(), Some(&AlwaysRow::Stop { app_name: "gone" }));
+    assert_eq!(rows.last(), Some(&AlwaysRow::Stop));
 }
 
 #[test]

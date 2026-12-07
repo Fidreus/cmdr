@@ -1,4 +1,4 @@
-//! The context menu's "Always open .ext with" submenu as data: whether a selection gets one, the
+//! The context menu's "Cmdr rule for .ext files" submenu as data: whether a selection gets one, the
 //! rows it holds, and what a click on one of them means. Pure, so every OS tests it; the native
 //! submenu is drawn from it in `menu/open_with/platform/macos.rs`, and a pick is handled in
 //! `menu/open_with/platform/macos_always.rs`.
@@ -8,13 +8,13 @@ use std::path::{Path, PathBuf};
 use super::super::rules::{extension_key, normalize_extension};
 use super::super::{OPEN_RULES, RuleApp};
 
-/// Menu item ID prefix for an app in "Always open .ext with". Followed by the app's bundle ID.
+/// Menu item ID prefix for an app in "Cmdr rule for .ext files". Followed by the app's bundle ID.
 pub const ALWAYS_ID_PREFIX: &str = "open-with-always:";
 
-/// Menu item ID for "Always open .ext with → Other…" (the open panel).
+/// Menu item ID for "Cmdr rule for .ext files → Other…" (the open panel).
 pub const ALWAYS_OTHER_ID: &str = "open-with-always-other";
 
-/// Menu item ID for "Stop always opening .ext with {app}".
+/// Menu item ID for "Remove the rule".
 pub const ALWAYS_STOP_ID: &str = "open-with-always-stop";
 
 /// The submenu's own ID.
@@ -90,10 +90,8 @@ pub enum AlwaysRow<'a> {
     Separator,
     /// "Other…": the open panel.
     Other,
-    /// "Stop always opening .ext with {app}".
-    Stop {
-        app_name: &'a str,
-    },
+    /// "Remove the rule".
+    Stop,
 }
 
 /// The submenu's rows: the candidates, a separator when there are any, "Other…", and, when a rule
@@ -114,11 +112,9 @@ pub fn rows<'a>(offer: &'a AlwaysOpenOffer, candidates: &[ListedApp<'a>]) -> Vec
         rows.push(AlwaysRow::Separator);
     }
     rows.push(AlwaysRow::Other);
-    if let Some(current) = &offer.current {
+    if offer.current.is_some() {
         rows.push(AlwaysRow::Separator);
-        rows.push(AlwaysRow::Stop {
-            app_name: &current.display_name,
-        });
+        rows.push(AlwaysRow::Stop);
     }
     rows
 }

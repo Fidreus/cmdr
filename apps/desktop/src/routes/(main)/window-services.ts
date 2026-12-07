@@ -337,7 +337,7 @@ export async function startWindowServices(scope: MountScope, ctx: WindowServices
     async (s) => {
       s.add(await startOpenWithCopyBridge(ctx.getExplorer))
     },
-    // The context menu's "Always open .ext with" (Rust handles the click) says what it saved in a
+    // The context menu's "Cmdr rule for .ext files" (Rust handles the click) says what it saved in a
     // toast with a way to Settings.
     async (s) => {
       s.add(await startOpenRuleSetBridge())

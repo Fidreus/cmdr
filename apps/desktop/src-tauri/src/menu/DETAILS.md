@@ -93,9 +93,9 @@ display-only keys, swaps) are the native bar's, so macOS's; the rows themselves 
   `MenuState.context.open_with_apps`, so a pick resolves its `open-with:<id>` target without a path in the id.
   `retry.rs` parks a launch a locked archive held back, and its `retry_open_with` command re-runs it once the main
   window's password prompt has the password (`../file_viewer/DETAILS.md` § "Open with on a routed file").
-  macOS also draws "Always open .ext with" at the end of the submenu (Cmdr's own open rule, #729) when every row shares
+  macOS also draws "Cmdr rule for .ext files" at the end of the submenu (Cmdr's own open rule, #729) when every row shares
   one extension: `append_always_submenu` over the rows `apps/desktop/src-tauri/src/file_system/open_rules/platform/always.rs` models (the rule's app a check
-  item, "Other…", "Stop always opening .ext with {app}", ids `open-with-always:<bundle_id>`, `open-with-always-other`,
+  item, "Other…", "Remove the rule", ids `open-with-always:<bundle_id>`, `open-with-always-other`,
   `open-with-always-stop`). The offer rides on `OpenWithChoices.always`, so the pending → filled swap appends it below
   "Other…" (nothing above moves). `platform/macos_always.rs` handles the pick before `handle_pick`'s plain ones: launch via
   `launch_with`, save off the main thread, then `open-rule-set-by-menu` makes the frontend's toast

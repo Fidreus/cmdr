@@ -9,7 +9,7 @@ use crate::file_system::open_with::OpenWithLaunchError;
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 mod imp;
 
-/// A click in "Always open .ext with" (macOS only, where the submenu is offered): saves the
+/// A click in "Cmdr rule for .ext files" (macOS only, where the submenu is offered): saves the
 /// rule and opens the files. Answers whether `id` was one.
 #[cfg(target_os = "macos")]
 #[path = "macos_always.rs"]

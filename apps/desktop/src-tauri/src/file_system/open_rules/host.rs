@@ -1,6 +1,6 @@
 //! What the app asks of the open rules: the rule for a file (Enter, the "Opening in …" toast),
 //! the views Settings shows, a change and its `open-rules-changed` broadcast (Settings and the
-//! "Always open .ext with" menu), the editor's app chooser, and the open panel. Portable: each
+//! "Cmdr rule for .ext files" menu), the editor's app chooser, and the open panel. Portable: each
 //! OS's answers come from `platform/`.
 
 use std::time::Duration;
@@ -97,7 +97,7 @@ pub async fn list() -> Vec<OpenRuleView> {
 
 /// Changes the rules as one step (with `rules.rs`' functions), saves them, and when they changed,
 /// tells every window (`open-rules-changed`). Answers the list after. Settings' commands and the
-/// "Always open .ext with" menu both come through here.
+/// "Cmdr rule for .ext files" menu both come through here.
 pub async fn change<R: Runtime>(
     app: &AppHandle<R>,
     op: &str,
