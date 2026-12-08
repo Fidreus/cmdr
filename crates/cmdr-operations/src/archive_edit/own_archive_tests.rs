@@ -5,16 +5,22 @@
 
 use std::sync::Arc;
 
-use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppPathBuf, PathArithmetic, PathFlavor};
 use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume};
 
 use super::own_archive::refuse_landing_on_its_own_archive;
 use crate::types::{TransferLeaves, WriteOperationError};
 
+/// A fixture path on the in-memory doubles: a POSIX volume path on every host (`from_text`
+/// reads this host's flavor, which refuses `/a` on Windows).
+fn app(text: &str) -> AppPathBuf {
+    AppPathBuf::parse(text, PathFlavor::Posix).expect("an app path")
+}
+
 async fn archive_reader(entries: &[&str]) -> (Arc<InMemoryVolume>, Arc<dyn Volume>) {
     let reader = Arc::new(InMemoryVolume::new("test_archive").with_lane_key("test_drive"));
     for entry in entries {
-        let entry = AppPathBuf::from_text(entry).expect("an app path");
+        let entry = app(entry);
         let folder = entry.parent().expect("an entry sits in a folder");
         reader.create_directory_all(folder).await.expect("its folder seeds");
         reader
@@ -32,11 +38,8 @@ async fn refusal(
     dest_volume: &Arc<dyn Volume>,
     dest: &str,
 ) -> Option<(String, String)> {
-    let sources: Vec<AppPathBuf> = sources
-        .iter()
-        .map(|source| AppPathBuf::from_text(source).expect("an app path"))
-        .collect();
-    let dest = AppPathBuf::from_text(dest).expect("an app path");
+    let sources: Vec<AppPathBuf> = sources.iter().map(|source| app(source)).collect();
+    let dest = app(dest);
     let leaves = TransferLeaves::default();
     match refuse_landing_on_its_own_archive(source, Some(RoutedKind::Archive), &sources, dest_volume, &dest, &leaves)
         .await

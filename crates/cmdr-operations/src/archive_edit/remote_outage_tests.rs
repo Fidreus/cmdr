@@ -398,7 +398,8 @@ async fn assert_original_kept_aside(ran: &Ran) -> PathBuf {
     let [aside_name] = asides.as_slice() else {
         panic!("{label}: exactly one aside holds the original archive, got {asides:?}");
     };
-    let aside = &Path::new("/share").join(aside_name);
+    // The share's own `/` spelling: a `std::path` join puts a `\` before the name on Windows.
+    let aside = &PathBuf::from(format!("/share/{aside_name}"));
     let aside_app = app_path!("/share")
         .join(AppName::from_app_spelling(aside_name).expect("a listed name"))
         .expect("a path in the share");
