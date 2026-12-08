@@ -585,11 +585,15 @@ pub(super) fn handle_directory_change_incremental(listing_id: &str, changes: Vec
     let Some((_, listed_at)) = crate::listing_host::listings().location(&ListingId::new(listing_id)) else {
         return;
     };
-    // The OS watcher reports native paths, so the folder crosses down once: a listing
-    // the OS watches is local, and every local folder has a native path.
-    let Ok(dir_path) = listed_at.to_native() else {
+    // The folder crosses down once (a listing the OS watches is local, and every local
+    // folder has a native path), then into the spelling the watch hands its event paths
+    // on in (`listing_spelling_of`). On Windows `to_native` is the verbatim `\\?\D:\…`,
+    // which no event path (`D:/…`) sits under, so every child change was dropped; on
+    // macOS and Linux the two are one spelling.
+    let Ok(native_dir) = listed_at.to_native() else {
         return;
     };
+    let dir_path = cmdr_local::reading::listing_spelling_of(&native_dir);
 
     // Resolve the watched dir's symlinks once per batch, so events FSEvents reports
     // under a symlinked root's real target (Google Drive's "My Drive" → `~/My Drive`)
