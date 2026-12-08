@@ -15,9 +15,9 @@ GitHub by name and leaves every other ruleset alone.
   Credentials). `pnpm land rulesets` skips a file with a string `actor_id` (a placeholder) and says so, so `-apply`
   never half-applies. That's this ruleset's only bypass the App gets: CI, signed commits, no force-push, and release
   tags keep it out. The fourth is the `cmdr-renovate-finisher` App (`Integration` 6064135, its App id), which
-  `.github/workflows/renovate-merge.yml` merges green Renovate PRs as, within seconds of `CI OK`, since Renovate's
-  hourly look loses the race to `main` on busy days (`docs/guides/update-dependencies.md` § How a Renovate PR merges).
-  Same limits: this ruleset only.
+  `.github/workflows/renovate-merge.yml` merges green Renovate PRs as, within seconds of the head going all-green, since
+  Renovate's hourly look loses the race to `main` on busy days (`docs/guides/update-dependencies.md` § How a Renovate PR
+  merges). Same limits: this ruleset only.
 - `main-ci-required.json` ("main: CI OK required"): the `CI OK` check (job `ci-ok` in `.github/workflows/ci.yml`),
   pinned to the GitHub Actions app (`integration_id` 15368) so no other app can post a passing `CI OK`. `strict` is off,
   so GitHub merges a PR whose head is green even when `main` moved since (§ Decision: merge a green PR onto a moved

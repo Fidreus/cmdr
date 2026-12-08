@@ -42,19 +42,25 @@ What's left for a human:
   `updateNotScheduled: true`). Each run of the Mend-hosted app (roughly hourly) merges every open automerge PR whose
   checks are green, through the API, as the `renovate` app (2740), which is a bypass actor on `main`'s "PR with
   approval" ruleset (`scripts/land/DETAILS.md` § The rulesets). `CI OK` is still required: that ruleset has no bypass.
-- **The fast path merges within seconds of `CI OK`**: `.github/workflows/renovate-merge.yml` runs when CI finishes on a
-  `renovate/**` PR and merges it as the finisher App (squash, like Renovate, pinned to the tested head with `sha`). Why:
-  an hourly look loses the race on a busy day. `main` moves in between, the PR conflicts on `pnpm-lock.yaml`, Renovate
-  rebases, a fresh 30–60 min CI starts, and it repeats (#1599 rebased 22 times on 2026-12-07 and never merged).
-  Renovate's own automerge stays the fallback for anything it refuses, and every refusal only logs.
+- **The fast path merges within seconds of the head going all-green**: `.github/workflows/renovate-merge.yml` merges a
+  `renovate/**` PR as the finisher App (squash, like Renovate, pinned to the checked head with `sha`). Why: an hourly
+  look loses the race on a busy day. `main` moves in between, the PR conflicts on `pnpm-lock.yaml`, Renovate rebases, a
+  fresh 30–60 min CI starts, and it repeats (#1599 rebased 22 times on 2026-12-07 and never merged). Renovate's own
+  automerge stays the fallback for anything it refuses, and every refusal only logs.
 - **Its guards**, each read from the API: the PR is open, Renovate's (user 29139614), from this repo, into `main`, and
-  not a draft; its head is the SHA CI just tested; no `needs-human` label; every commit authored by `renovate[bot]` or
+  not a draft, and the event's SHA is its head; no `needs-human` label; every commit authored by `renovate[bot]` or
   `cmdr-renovate-finisher[bot]` (364988125) AND made and signed by GitHub (`web-flow`, 19864447), so a person's commit
-  or a git push under a borrowed email fails it; the newest `CI OK` from GitHub Actions (15368) is green; GitHub says
-  `mergeable`. Ids, never names.
-- ❗ **Why `workflow_run` on CI**: it fires once the whole run is done (`CI OK` is its last job), and again when
-  `sensitive-path-approval.yml` reruns `CI OK`. `check_suite` never fires for a suite Actions made, and `check_run` from
-  Actions jobs is too unreliable to bet the merge on. It runs from `main` with the repo's secrets, so it checks out no
+  or a git push under a borrowed email fails it; Renovate's own bar, all green: the combined commit status is `success`
+  with `renovate/stability-days` present and `success`, and every check run's newest attempt is done and not red
+  (success, neutral, or skipped); the newest `CI OK` from GitHub Actions (15368) is green; GitHub says `mergeable`. Ids,
+  never names.
+- ❗ **Why the release-age status is a guard**: `CI OK` alone let it merge before the 3-day window passed (#1731 had
+  green CI while `renovate/stability-days` was pending, 2026-12-08). Renovate posts that status on its own hourly run,
+  so a head the finisher just committed to waits for it (#1599's finisher head had none yet).
+- ❗ **Why these triggers**: anything that can be the last to turn a head green. `workflow_run` on CI (`CI OK` is its
+  last job; `sensitive-path-approval.yml`'s `CI OK` rerun fires it again), CodeQL, and the Renovate finisher, plus
+  `status` when `renovate/stability-days` turns `success`. `check_suite` never fires for a suite Actions made, and
+  `check_run` would start a run per check (~50 a head). It runs from `main` with the repo's secrets, so it checks out no
   code and runs nothing of the PR's; `workflows-hardening` lets a code-free `workflow_run` job through on the same-repo
   guard alone, and demands a push to `main` the moment it gains a checkout, a local action, or a cache. The App's key
   reaches only the token step, after the guards.
