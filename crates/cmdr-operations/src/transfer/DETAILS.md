@@ -600,9 +600,10 @@ runs it:
     purpose: `COPY_SYMLINK` (links never get here), `NO_OFFLOAD`, `RESTARTABLE`, `NO_BUFFERING` (unmeasured; it slows
     small files), and `REQUEST_COMPRESSED_TRAFFIC` / `ENABLE_SPARSE_COPY` (newer Windows only).
   - **After the call**, as the chunked arm: the temp's read-only attribute is cleared (it would refuse the flush's write
-    open, `FlushFileBuffers` needs one), the temp is flushed (`note_written`), and the source's birth, mtime, and atime
-    go on (`CopyFileExW` keeps the mtime but stamps a new creation date). Read-only and Hidden come back as flags for
-    the landing, so Locked goes on after the rename like every flag.
+    open, `FlushFileBuffers` needs one), the source's not-content-indexed attribute goes on (`CopyFileExW` creates its
+    destination through `CreateFile`, whose attribute argument can't carry it), the temp is flushed (`note_written`),
+    and the source's birth, mtime, and atime go on (`CopyFileExW` keeps the mtime but stamps a new creation date).
+    Read-only and Hidden come back as flags for the landing, so Locked goes on after the rename like every flag.
   - **Fallback**: when the call answers "unsupported" (`ERROR_NOT_SUPPORTED`, `ERROR_INVALID_FUNCTION`,
     `ERROR_INVALID_PARAMETER`, `ERROR_CALL_NOT_IMPLEMENTED`: a filesystem or redirector without it, by code, ❌ never by
     message), the arm removes any leftover and the chunked loop copies that file onto the same temp, logged at info. Its

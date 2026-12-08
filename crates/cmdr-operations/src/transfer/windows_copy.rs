@@ -87,6 +87,7 @@ pub(super) fn cant_apply(e: &io::Error) -> bool {
 /// The read-only attribute `CopyFileExW` carries is cleared off the temp (it
 /// would refuse the flush's write open, and the landing's replacing swap), and
 /// handed to the landing as `Locked` like every flag: it goes on after the rename.
+/// Not-content-indexed, which `CopyFileExW` drops, goes on here ([`writable_temp`]).
 pub(super) fn copy_single_file_windows(
     source: &Path,
     temp: &Path,
@@ -95,7 +96,8 @@ pub(super) fn copy_single_file_windows(
 ) -> Result<NativeCopy, WriteOperationError> {
     // One open answers the size, the dates, and the flags, as in the chunked arm,
     // and is closed again before the copy opens the source its own way.
-    let (carried, times, total) = {
+    let (carried, times, total, source_attributes) = {
+        use std::os::windows::fs::MetadataExt as _;
         let src_file = std::fs::File::open(source).map_err(|e| classify_copy_io_error(&e, source, temp))?;
         let src_meta = src_file
             .metadata()
@@ -105,7 +107,7 @@ pub(super) fn copy_single_file_windows(
             modified: src_meta.modified().ok(),
             accessed: src_meta.accessed().ok(),
         };
-        (carried, times, src_meta.len())
+        (carried, times, src_meta.len(), src_meta.file_attributes())
     };
 
     let routine = Routine {
@@ -141,7 +143,7 @@ pub(super) fn copy_single_file_windows(
         return Err(classify_copy_io_error(&e, source, temp));
     }
 
-    let dst_file = writable_temp(temp).map_err(|e| classify_copy_io_error(&e, source, temp))?;
+    let dst_file = writable_temp(temp, source_attributes).map_err(|e| classify_copy_io_error(&e, source, temp))?;
     // The flush before the dates, as in the chunked arm (`chunked_copy.rs` says
     // why: a share stamps buffered writes' close time as the mtime).
     state
@@ -267,19 +269,38 @@ unsafe extern "system" fn progress_routine(
     }
 }
 
-/// The temp opened for writing, its read-only attribute (which `CopyFileExW`
-/// carried) cleared first: `FlushFileBuffers` needs a write handle, which a
-/// read-only file refuses. The other attributes stay.
-fn writable_temp(temp: &Path) -> io::Result<std::fs::File> {
-    let permissions = std::fs::metadata(temp)?.permissions();
-    if permissions.readonly() {
-        let mut permissions = permissions;
-        #[allow(
-            clippy::permissions_set_readonly_false,
-            reason = "on Windows this only clears the read-only attribute, on our own temp"
-        )]
-        permissions.set_readonly(false);
-        std::fs::set_permissions(temp, permissions)?;
+/// `FILE_ATTRIBUTE_READONLY`.
+const READONLY: u32 = 0x1;
+/// `FILE_ATTRIBUTE_NOT_CONTENT_INDEXED`.
+const NOT_CONTENT_INDEXED: u32 = 0x2000;
+/// `FILE_ATTRIBUTE_NORMAL`: what `SetFileAttributesW` takes for "no attribute at all".
+const NORMAL: u32 = 0x80;
+/// The attributes `SetFileAttributesW` sets (`cmdr_fs`'s `windows_attributes.rs` names
+/// them); the rest of the word is the filesystem's.
+const SETTABLE: u32 = READONLY | 0x2 | 0x4 | 0x20 | 0x100 | 0x1000 | NOT_CONTENT_INDEXED;
+
+/// The temp's attribute word made right, then the temp opened for writing.
+///
+/// - Read-only (which `CopyFileExW` carried) comes off: `FlushFileBuffers` needs a
+///   write handle, which a read-only file refuses. The landing puts it back.
+/// - Not-content-indexed goes on when the source wears it: `CopyFileExW` creates its
+///   destination through `CreateFile`, whose attribute argument can't carry that bit,
+///   so the copy lands without it (caught by Windows CI, 2026-12-08).
+///
+/// Every other attribute stays as the copy left it.
+fn writable_temp(temp: &Path, source_attributes: u32) -> io::Result<std::fs::File> {
+    use std::os::windows::fs::MetadataExt as _;
+    use windows_sys::Win32::Storage::FileSystem::SetFileAttributesW;
+
+    let now = std::fs::metadata(temp)?.file_attributes() & SETTABLE;
+    let wanted = (now & !READONLY) | (source_attributes & NOT_CONTENT_INDEXED);
+    if wanted != now {
+        let wide = wide(&verbatim(temp));
+        let word = if wanted == 0 { NORMAL } else { wanted };
+        // SAFETY: `wide` is a NUL-terminated UTF-16 path that outlives the call, which only reads it.
+        if unsafe { SetFileAttributesW(wide.as_ptr(), word) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
     }
     std::fs::File::options().write(true).open(temp)
 }
