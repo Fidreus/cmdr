@@ -385,9 +385,9 @@ the direct smb2 session on top, keyed by the drive table's id (`smb_mount_identi
   that entry, so a password saved in Explorer opens the share in Cmdr too. ❗ A domain credential's password is readable
   only by Windows' authentication packages (learn.microsoft.com `CREDENTIALW`, read 2026-12-07): Cmdr reads its ACCOUNT
   (the sign-in sheet's pre-fill, `system_saved_password`) and keeps its own copy for smb2. A test build writes nothing
-  through the hooks (`cfg!(test)`); `credential_manager.rs`'s own test uses a `cmdr-test-…invalid` target.
+  through the hooks (`cfg!(test)`); `credential_manager_test.rs` uses a `cmdr-test-…invalid` target, in its own file so CodeQL skips its test passwords (the macOS-target scan reads this Windows module without cfgs, so an inline `#[cfg(test)]` module counts as shipped code).
 - **Unverified on a real desktop** (2026-12-07): the whole arm is pinned by `wnet_rules_test.rs` on every OS and
-  `credential_manager.rs` on the Windows lane; the end-to-end flow waits on the real-Windows QA pass.
+  `credential_manager_test.rs` on the Windows lane; the end-to-end flow waits on the real-Windows QA pass.
 
 ### Linux mounting via GVFS
 

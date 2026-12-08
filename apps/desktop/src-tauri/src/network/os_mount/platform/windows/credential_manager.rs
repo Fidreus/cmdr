@@ -60,12 +60,14 @@ pub(crate) fn saved_account(target: &str) -> Option<String> {
     let mut found: *mut CREDENTIALW = ptr::null_mut();
     // SAFETY: `target_w` is NUL-terminated and alive for the call; `found` is a valid out slot
     // `CredReadW` fills with a buffer it allocated.
-    if unsafe { CredReadW(target_w.as_ptr(), CRED_TYPE_DOMAIN_PASSWORD, 0, &mut found) } == 0 || found.is_null() {
+    if unsafe { CredReadW(target_w.as_ptr(), CRED_TYPE_DOMAIN_PASSWORD, 0, &mut found) } == 0 {
         return None;
     }
-    // SAFETY: `CredReadW` succeeded, so `found` points at a whole `CREDENTIALW` whose
-    // `UserName` is NULL or NUL-terminated, valid until the `CredFree` below.
-    let account = unsafe { wide_to_string((*found).UserName) };
+    // SAFETY: `CredReadW` succeeded, so `found` is NULL (`as_ref` answers `None`) or points at a
+    // whole `CREDENTIALW`, valid until the `CredFree` below.
+    let credential = unsafe { found.as_ref() }?;
+    // SAFETY: `UserName` is NULL or NUL-terminated, and `credential` is still alive.
+    let account = unsafe { wide_to_string(credential.UserName) };
     // SAFETY: `found` came from `CredReadW` and is freed once, here.
     unsafe { CredFree(found.cast()) };
     account.filter(|a| !a.is_empty())
@@ -103,34 +105,5 @@ unsafe fn wide_to_string(p: *const u16) -> Option<String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A target nobody dials, deleted on drop, so a run leaves nothing in the vault.
-    struct TestTarget(String);
-
-    impl TestTarget {
-        fn new(tag: &str) -> Self {
-            Self(format!("cmdr-test-{tag}-{}.invalid", std::process::id()))
-        }
-    }
-
-    impl Drop for TestTarget {
-        fn drop(&mut self) {
-            let _ = forget(&self.0);
-        }
-    }
-
-    /// Against the real Credential Manager (a CI runner and an interactive session have a vault).
-    #[test]
-    fn a_saved_sign_in_answers_its_account_and_never_its_password() {
-        let target = TestTarget::new("roundtrip");
-        save(&target.0, "test_user_1", "12345678").expect("Credential Manager took the sign-in");
-        assert_eq!(saved_account(&target.0).as_deref(), Some("test_user_1"));
-        save(&target.0, "test_user_2", "87654321").expect("a second save replaces the first");
-        assert_eq!(saved_account(&target.0).as_deref(), Some("test_user_2"));
-        assert_eq!(forget(&target.0), Ok(true));
-        assert_eq!(saved_account(&target.0), None);
-        assert_eq!(forget(&target.0), Ok(false));
-    }
-}
+#[path = "credential_manager_test.rs"]
+mod tests;
