@@ -8,6 +8,7 @@
 
 use std::collections::HashSet;
 
+use cmdr_fs::file_identity::NodeStat;
 use cmdr_fs::log_private::LogPrivate;
 use rusqlite::Connection;
 
@@ -58,7 +59,11 @@ pub(super) fn detect_renames_by_inode(
             return true;
         }
 
-        let metadata = match std::fs::symlink_metadata(path) {
+        // Text no OS path spells reads like a path that can't be stated.
+        let Some(native) = crate::indexing::paths::app_text::local_path(path) else {
+            return true;
+        };
+        let stat = match NodeStat::lstat(&native) {
             Ok(m) => m,
             // Path doesn't exist (or is unreadable). Could be the OLD-path
             // event of a successful rename, or a true removal. Phase 2
@@ -66,9 +71,9 @@ pub(super) fn detect_renames_by_inode(
             Err(_) => return true,
         };
 
-        let is_dir = metadata.is_dir();
-        let is_symlink = metadata.is_symlink();
-        let snap = metadata::extract_metadata(&metadata, is_dir, is_symlink);
+        let is_dir = stat.metadata().is_dir();
+        let is_symlink = stat.metadata().is_symlink();
+        let snap = metadata::extract_metadata(&stat, is_dir, is_symlink);
 
         // Symlinks carry no inode. Fall through to the create/delete path.
         let inode = match snap.inode {

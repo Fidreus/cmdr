@@ -23,6 +23,7 @@ use crate::indexing::read::enrichment::get_read_pool_for;
 use crate::indexing::scanner;
 use crate::indexing::store::{self, IndexStore};
 use crate::indexing::writer::{IndexWriter, WriteMessage};
+use cmdr_fs::file_identity::NodeStat;
 
 // ── Dedup/debounce state ─────────────────────────────────────────────
 
@@ -282,7 +283,7 @@ async fn verify_and_correct(
                     }
                 };
                 let name = native_name(&dir_entry.file_name()).into_owned();
-                let metadata = match std::fs::symlink_metadata(dir_entry.path()) {
+                let stat = match NodeStat::lstat(&dir_entry.path()) {
                     Ok(m) => m,
                     Err(e) => {
                         if !reconciler::child_is_absent(&e) {
@@ -292,9 +293,9 @@ async fn verify_and_correct(
                     }
                 };
 
-                let is_dir = metadata.is_dir();
-                let is_symlink = metadata.is_symlink();
-                let snap = extract_metadata(&metadata, is_dir, is_symlink);
+                let is_dir = stat.metadata().is_dir();
+                let is_symlink = stat.metadata().is_symlink();
+                let snap = extract_metadata(&stat, is_dir, is_symlink);
 
                 let key = store::normalize_for_comparison(&name);
                 disk_map.insert(

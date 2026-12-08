@@ -40,3 +40,9 @@ pub(crate) fn device_at(path: &Path) -> Option<DeviceId> {
 pub(crate) fn link_count(metadata: &Metadata) -> Option<u64> {
     Some(metadata.nlink())
 }
+
+pub(crate) fn lstat_node(path: &Path) -> std::io::Result<super::super::LstatParts> {
+    let metadata = std::fs::symlink_metadata(path)?;
+    let (id, links) = (file_id(&metadata), link_count(&metadata));
+    Ok((metadata, id, links))
+}

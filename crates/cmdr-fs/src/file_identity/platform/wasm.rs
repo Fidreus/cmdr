@@ -32,3 +32,7 @@ pub(crate) fn device_at(_path: &Path) -> Option<DeviceId> {
 pub(crate) fn link_count(_metadata: &Metadata) -> Option<u64> {
     None
 }
+
+pub(crate) fn lstat_node(path: &Path) -> std::io::Result<super::super::LstatParts> {
+    Ok((std::fs::symlink_metadata(path)?, None, None))
+}

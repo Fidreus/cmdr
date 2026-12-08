@@ -503,12 +503,12 @@ impl Bench {
             if should_exclude(&path.to_string_lossy(), self.space.exclusion_scope()) {
                 continue;
             }
-            let Ok(meta) = std::fs::symlink_metadata(&path) else {
+            let Ok(stat) = cmdr_fs::file_identity::NodeStat::lstat(&path) else {
                 continue;
             };
-            let is_symlink = meta.file_type().is_symlink();
-            let is_directory = meta.is_dir();
-            let snapshot = extract_metadata(&meta, is_directory, is_symlink);
+            let is_symlink = stat.metadata().file_type().is_symlink();
+            let is_directory = stat.metadata().is_dir();
+            let snapshot = extract_metadata(&stat, is_directory, is_symlink);
             let send = self.writer.send(WriteMessage::UpsertEntryV2 {
                 parent_id: id,
                 name: entry.file_name().to_string_lossy().into_owned(),

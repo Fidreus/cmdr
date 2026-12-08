@@ -28,7 +28,7 @@ fn must_scan_sub_dirs_preserves_existing_children() {
         let wconn = IndexStore::open_write_connection(&db_path).unwrap();
         let sub_id = store::resolve_path(&wconn, &native_text(&sub_dir)).unwrap().unwrap();
 
-        let meta1 = std::fs::symlink_metadata(sub_dir.join("child1.txt")).unwrap();
+        let meta1 = cmdr_fs::file_identity::NodeStat::lstat(&sub_dir.join("child1.txt")).unwrap();
         let snap1 = extract_metadata(&meta1, false, false);
         IndexStore::insert_entry_v2(
             &wconn,
@@ -43,7 +43,7 @@ fn must_scan_sub_dirs_preserves_existing_children() {
         )
         .unwrap();
 
-        let meta2 = std::fs::symlink_metadata(sub_dir.join("child2.txt")).unwrap();
+        let meta2 = cmdr_fs::file_identity::NodeStat::lstat(&sub_dir.join("child2.txt")).unwrap();
         let snap2 = extract_metadata(&meta2, false, false);
         IndexStore::insert_entry_v2(
             &wconn,
@@ -171,7 +171,7 @@ fn reconcile_unchanged() {
     ensure_path_in_db(&db_path, &native_text(test_dir.path()), &writer);
 
     // Get the file's actual metadata and insert a matching DB entry
-    let meta = std::fs::symlink_metadata(&file_path).unwrap();
+    let meta = cmdr_fs::file_identity::NodeStat::lstat(&file_path).unwrap();
     let snap = extract_metadata(&meta, false, false);
     {
         let wconn = IndexStore::open_write_connection(&db_path).unwrap();

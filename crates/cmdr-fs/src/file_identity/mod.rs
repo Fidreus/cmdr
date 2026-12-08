@@ -174,6 +174,55 @@ pub fn link_count(metadata: &Metadata) -> Option<u64> {
     platform::link_count(metadata)
 }
 
+/// An `lstat` of a path with its node's id and link count read alongside: what a walk that
+/// dedups hard links needs, in one open per item on every OS. On Unix the `stat` carries
+/// both; on Windows they live behind a handle (no `Metadata` holds them), so this opens
+/// one handle and reads the metadata, the id, and the link count through it, where a
+/// `symlink_metadata` plus [`FileId::at`] would open two (#1466).
+#[derive(Debug)]
+pub struct NodeStat {
+    metadata: Metadata,
+    id: Option<FileId>,
+    links: Option<u64>,
+}
+
+impl NodeStat {
+    /// The item at `path` itself, links not followed (like `fs::symlink_metadata`). `Err`
+    /// exactly when `symlink_metadata` would fail; an id or link count the filesystem won't
+    /// give reads `None` on an otherwise good read.
+    pub fn lstat(path: &Path) -> std::io::Result<Self> {
+        let (metadata, id, links) = platform::lstat_node(path)?;
+        #[cfg(any(test, feature = "testing"))]
+        if id.is_some_and(hidden::hides) {
+            return Ok(Self {
+                metadata,
+                id: None,
+                links: None,
+            });
+        }
+        Ok(Self { metadata, id, links })
+    }
+
+    /// The `lstat` itself.
+    pub fn metadata(&self) -> &Metadata {
+        &self.metadata
+    }
+
+    /// The node's id, `None` where the filesystem gives no usable one.
+    pub fn id(&self) -> Option<FileId> {
+        self.id
+    }
+
+    /// How many names the node has, `None` where the filesystem doesn't say (a hardlink
+    /// dedup reads that as "count it", like [`link_count`]).
+    pub fn link_count(&self) -> Option<u64> {
+        self.links
+    }
+}
+
+/// What a platform's `lstat_node` reads: the metadata, the node's id, and its link count.
+pub(crate) type LstatParts = (Metadata, Option<FileId>, Option<u64>);
+
 /// Whether a walk meets this file's bytes for the first time, for a total that counts
 /// each node once (a hardlinked file isn't counted twice). `seen_nodes` holds the
 /// 64-bit node numbers met so far. A file with one name (the overwhelmingly common

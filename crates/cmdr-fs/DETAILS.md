@@ -738,13 +738,17 @@ runs on every file, and a re-stat to tell the two apart doubled its syscalls on 
 journal's landed node, About's probe) takes the id from the caller's `lstat` on Unix and through a handle on Windows
 (#1445). The write engine's "destination inside a source?" guard walks the destination's ancestors by `FileId::read_at`
 on Windows, since `canonicalize` leaves a loopback or mapped share apart from its drive path (#1639,
-`crates/cmdr-operations/src/transfer/volume/DETAILS.md`). The walk dedup still answers `None` on Windows; it moves to
-the path reader as its Windows task needs it. A third reader, `FileId::of_open(&file)`, asks an already open handle
-(Unix: its `fstat`), for a caller whose answer must describe the file it holds open, never whatever took the name since:
-a resumed read's source version (`cmdr-local`'s `streams/platform/`). The device has its own path reader, `device_at` /
-`same_device_at`; `cmdr-operations`' `is_same_filesystem` asks it when `Metadata` can't say, which is what lets a
-same-drive move on Windows rename in place. Unix pays one `stat` per read, the same as before. (Verified on Windows 10
-22H2 build 19045, NTFS, `cargo nextest run -p cmdr-fs file_identity`, 2026-11-21.)
+`crates/cmdr-operations/src/transfer/volume/DETAILS.md`). `NodeStat::lstat(path)` is the `lstat` with the id and link
+count read alongside, through the one handle on Windows (metadata, `FileIdInfo`, and `GetFileInformationByHandle`'s
+`nNumberOfLinks`), where `symlink_metadata` plus `FileId::at` would open two; an open that fails falls back to
+`symlink_metadata` with no id or count, so its errors are exactly `symlink_metadata`'s. The drive index reads every
+entry through it (#1466). The size walks' `first_sighting` still takes a `Metadata` and answers `None` on Windows. A
+third reader, `FileId::of_open(&file)`, asks an already open handle (Unix: its `fstat`), for a caller whose answer must
+describe the file it holds open, never whatever took the name since: a resumed read's source version (`cmdr-local`'s
+`streams/platform/`). The device has its own path reader, `device_at` / `same_device_at`; `cmdr-operations`'
+`is_same_filesystem` asks it when `Metadata` can't say, which is what lets a same-drive move on Windows rename in place.
+Unix pays one `stat` per read, the same as before. (Verified on Windows 10 22H2 build 19045, NTFS,
+`cargo nextest run -p cmdr-fs file_identity`, 2026-11-21.)
 
 **Decision**: on Windows `device_at` names the volume by its mount manager GUID (`GetFinalPathNameByHandleW`,
 `VOLUME_NAME_GUID`), or a file on a share by its server and share; ❌ never the volume serial a `FileId` carries.

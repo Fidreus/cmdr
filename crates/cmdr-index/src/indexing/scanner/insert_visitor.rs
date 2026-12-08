@@ -358,8 +358,8 @@ impl DirVisitor for InsertVisitor {
                     is_dir,
                     is_symlink,
                 ),
-                None => match std::fs::symlink_metadata(&child.path) {
-                    Ok(meta) => metadata::extract_metadata(&meta, is_dir, is_symlink),
+                None => match cmdr_fs::file_identity::NodeStat::lstat(&child.path) {
+                    Ok(stat) => metadata::extract_metadata(&stat, is_dir, is_symlink),
                     Err(_) => metadata::MetadataSnapshot {
                         logical_size: None,
                         physical_size: None,

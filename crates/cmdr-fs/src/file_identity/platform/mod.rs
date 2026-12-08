@@ -21,6 +21,7 @@ const _: fn(&std::fs::File) -> Option<FileId> = file_id_of_open;
 const _: fn(&Metadata) -> Option<DeviceId> = device_of;
 const _: fn(&Path) -> Option<DeviceId> = device_at;
 const _: fn(&Metadata) -> Option<u64> = link_count;
+const _: fn(&Path) -> std::io::Result<super::LstatParts> = lstat_node;
 
 /// The node `metadata` describes, or `None` where this OS's metadata carries no id.
 pub(super) use imp::file_id;
@@ -46,3 +47,7 @@ pub(super) use imp::device_at;
 
 /// The node's name count, or `None` where this OS's metadata doesn't say.
 pub(super) use imp::link_count;
+
+/// A path's `lstat` with its node's id and link count, read in one open: `Err` exactly when
+/// `symlink_metadata` would fail.
+pub(super) use imp::lstat_node;
