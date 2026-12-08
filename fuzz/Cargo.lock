@@ -584,6 +584,7 @@ dependencies = [
  "objc2-cf-network",
  "objc2-core-foundation",
  "reqwest",
+ "tokio",
  "url",
  "windows-sys 0.61.2",
 ]
