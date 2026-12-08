@@ -64,7 +64,7 @@ async fn dropping_a_7z_folder_copy_mid_prefix_stops_the_decode() {
     let (index, source, gate) = gated_prefix_archive();
     let extract = index.open_subtree_extract("want", source, None, &Runtime::current());
     let consumer = consume(extract);
-    gate.assert_stops_after(|| consumer.abort(), AFTER_DROP_BUDGET);
+    gate.assert_stops_after(|| abort_and_wait(consumer), AFTER_DROP_BUDGET);
 }
 
 /// A one-pass extract whose consumer stops reading mid-prefix parks its
@@ -102,6 +102,21 @@ async fn dropping_a_parked_one_pass_extract_mid_prefix_stops_its_producer() {
 /// parks (as it does under a paused copy), so the drain needs one to move.
 fn consume(mut extract: super::SubtreeExtractReader) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move { while let Ok(Some(_)) = extract.next_member().await {} })
+}
+
+/// Aborts the `consume` task and returns once it's gone, its extract dropped with it.
+/// `abort` alone only schedules the cancel: the gate would then open while the
+/// extract still lives, and the producer, finding its pulses still taken, decodes on
+/// until a worker gets round to dropping it, past the budget on a busy runner. Runs
+/// inside `Gate::drop_at_gate`'s `block_in_place`, where blocking on the runtime is
+/// allowed.
+fn abort_and_wait(consumer: tokio::task::JoinHandle<()>) {
+    consumer.abort();
+    let outcome = tokio::runtime::Handle::current().block_on(consumer);
+    assert!(
+        outcome.as_ref().is_err_and(tokio::task::JoinError::is_cancelled),
+        "the consumer was still reading when aborted: {outcome:?}"
+    );
 }
 
 /// A gzip tar (stored deflate blocks, so packed tracks unpacked) whose wanted
@@ -144,7 +159,7 @@ async fn dropping_a_compressed_tar_folder_copy_mid_prefix_stops_the_decode() {
     let (index, source, gate) = gated_prefix_tar();
     let extract = index.open_subtree_extract("want", source, None, &Runtime::current());
     let consumer = consume(extract);
-    gate.assert_stops_after(|| consumer.abort(), AFTER_DROP_BUDGET);
+    gate.assert_stops_after(|| abort_and_wait(consumer), AFTER_DROP_BUDGET);
 }
 
 async fn read_all(
