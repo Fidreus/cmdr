@@ -25616,6 +25616,11 @@ export type SyncStatus =
   | 'synced'
   // Stub file, content in cloud only.
   | 'online_only'
+  /**
+   *  Content here, and the user asked the provider to always keep it on this
+   *  device (Windows' "Always keep on this device", a pinned placeholder).
+   */
+  | 'always_kept'
   | 'uploading'
   | 'downloading'
   // Not a cloud file or status cannot be determined.
