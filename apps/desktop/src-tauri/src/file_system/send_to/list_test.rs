@@ -77,12 +77,41 @@ fn the_least_recently_used_falls_off_past_five() {
 }
 
 #[test]
-fn remove_takes_the_entry_at_its_index() {
+fn remove_takes_the_app_it_names() {
     let mut list = vec![entry("a", 3), entry("b", 2), entry("c", 1)];
-    remove(&mut list, 1).expect("in range");
+    remove(&mut list, &app("b")).expect("listed");
     assert_eq!(names(&list), vec!["a", "c"]);
-    assert_eq!(remove(&mut list, 2), Err(SendToRefusal::IndexOutOfRange));
-    assert_eq!(names(&list), vec!["a", "c"], "a refused remove changes nothing");
+}
+
+/// A double-click on Remove sends the same app twice: the second finds it gone and changes
+/// nothing, where removing by index took the next app too.
+#[test]
+fn removing_an_app_twice_removes_only_that_app() {
+    let mut list = vec![entry("a", 3), entry("b", 2), entry("c", 1)];
+    remove(&mut list, &app("a")).expect("listed");
+    assert_eq!(remove(&mut list, &app("a")), Err(SendToRefusal::NotListed));
+    assert_eq!(names(&list), vec!["b", "c"]);
+}
+
+/// Settings named the app by what it read; a menu pick moved it since. The same app goes,
+/// wherever it is now, matched like any other (bundle id, in any case).
+#[test]
+fn remove_finds_the_app_wherever_a_pick_moved_it() {
+    let mut list = vec![entry("a", 3), entry("b", 2)];
+    note_used(&mut list, app("b"), 4);
+    let mut named = app("b");
+    named.bundle_id = Some("COM.EXAMPLE.B".to_string());
+    remove(&mut list, &named).expect("listed");
+    assert_eq!(names(&list), vec!["a"]);
+}
+
+/// Two picks noted out of order (the second's write landing first) still end newest first.
+#[test]
+fn an_older_pick_noted_late_doesnt_go_above_a_newer_one() {
+    let mut list = Vec::new();
+    note_used(&mut list, app("b"), 20);
+    note_used(&mut list, app("a"), 10);
+    assert_eq!(names(&list), vec!["b", "a"]);
 }
 
 /// A hand-edited file: out of order, an app twice, too many. Tidied to the newest five, each app

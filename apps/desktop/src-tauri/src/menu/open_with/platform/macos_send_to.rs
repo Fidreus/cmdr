@@ -1,17 +1,22 @@
 //! macOS: "Send to" in "Open with" (#772). A click on a remembered app opens the rows with it
-//! like any pick; a pick from "Other…", or of a listed app when a row is a folder, goes first in
-//! the list. A listed pick for files alone isn't remembered: the per-extension list offers that
-//! app anyway, and the list stays for what it's for. The list itself is `file_system/send_to/`.
+//! like any pick; a pick that launched and that `send_to::remember::should_remember` keeps goes
+//! first in the list. The list itself is `file_system/send_to/`.
+//!
+//! Remembering runs on one queue thread, in pick order, with the time taken at the pick: reading
+//! the app's bundle is disk, and two quick picks must end with the second first.
 
 use std::path::PathBuf;
+use std::sync::LazyLock;
+use std::sync::mpsc::{self, Sender};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tauri::AppHandle;
 
-use super::super::launch_with;
+use super::super::{Launch, launch_with};
 use super::{OPEN_WITH_SEND_TO_ID_PREFIX, OpenWithTarget, PickedFrom};
 use crate::file_system::open_rules::platform as rules_platform;
-use crate::file_system::send_to::{host, list};
+use crate::file_system::send_to::host;
+use crate::file_system::send_to::remember::should_remember;
 
 const LOG_TARGET: &str = "send_to";
 
@@ -41,13 +46,14 @@ pub(crate) fn handle_send_to_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool
         log::warn!(target: LOG_TARGET, "Open with: no rows for {id}");
         return true;
     }
-    launch_with(app, &rows, OpenWithTarget::app(app_path.clone()), &listing_id);
-    remember(app, app_path);
+    let target = OpenWithTarget::app(app_path);
+    if launch_with(app, &rows, target.clone(), &listing_id) != Launch::Not {
+        remember_pick(app, &target, PickedFrom::SendTo);
+    }
     true
 }
 
-/// Remembers the app a plain "Open with" pick launched, when it should be: always for "Other…",
-/// and for a listed app only when a row is a folder.
+/// Remembers the app a pick launched, when `should_remember` says so for this menu's rows.
 pub(crate) fn remember_pick(app: &AppHandle<tauri::Wry>, target: &OpenWithTarget, picked: PickedFrom) {
     use crate::ignore_poison::IgnorePoison;
     use tauri::Manager as _;
@@ -61,34 +67,50 @@ pub(crate) fn remember_pick(app: &AppHandle<tauri::Wry>, target: &OpenWithTarget
         .lock_ignore_poison()
         .macos
         .rows_hold_a_folder;
-    if picked == PickedFrom::Other || rows_hold_a_folder {
-        remember(app, app_path);
+    if !should_remember(picked, rows_hold_a_folder) {
+        return;
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs());
+    let queued = QUEUE.as_ref().is_some_and(|queue| {
+        queue
+            .send(Remembering {
+                app: app.clone(),
+                app_path,
+                now,
+            })
+            .is_ok()
+    });
+    if !queued {
+        log::warn!(target: LOG_TARGET, "Send to: the remember queue isn't running, so the pick isn't remembered");
     }
 }
 
-/// Puts the app at `app_path` first in "Send to", off the main thread: reading its bundle is
-/// disk, and the write tells every window (`send-to-changed`).
-fn remember(app: &AppHandle<tauri::Wry>, app_path: PathBuf) {
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let rule_app = match tauri::async_runtime::spawn_blocking(move || rules_platform::rule_app_at(&app_path)).await
-        {
-            Ok(rule_app) => rule_app,
-            Err(e) => {
-                log::warn!(target: LOG_TARGET, "Send to: couldn't read the picked app's bundle: {e}");
-                return;
-            }
-        };
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |since| since.as_secs());
-        let noted = host::change(&app, "a menu pick", move |apps| {
-            list::note_used(apps, rule_app, now);
-            Ok(())
-        })
-        .await;
-        if let Err(refusal) = noted {
-            log::warn!(target: LOG_TARGET, "Send to: the pick wasn't remembered: {refusal:?}");
-        }
-    });
+/// One pick to remember: the app, and when it was picked (Unix seconds).
+struct Remembering {
+    app: AppHandle<tauri::Wry>,
+    app_path: PathBuf,
+    now: u64,
 }
+
+/// The remember queue: one thread, so picks are noted in the order they were made.
+static QUEUE: LazyLock<Option<Sender<Remembering>>> = LazyLock::new(|| {
+    let (tx, rx) = mpsc::channel::<Remembering>();
+    let spawned = std::thread::Builder::new()
+        .name("send_to_remember".into())
+        // Reading a bundle is `NSBundle`, which a small stack can't always hold.
+        .stack_size(8 * 1024 * 1024)
+        .spawn(move || {
+            for Remembering { app, app_path, now } in rx {
+                host::note_used_blocking(&app, rules_platform::rule_app_at(&app_path), now);
+            }
+        });
+    match spawned {
+        Ok(_) => Some(tx),
+        Err(e) => {
+            log::warn!(target: LOG_TARGET, "Send to: couldn't start the remember queue: {e}");
+            None
+        }
+    }
+});

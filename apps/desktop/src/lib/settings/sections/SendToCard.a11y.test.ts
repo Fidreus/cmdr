@@ -64,7 +64,7 @@ async function mountCard(): Promise<HTMLElement> {
 beforeEach(() => {
   vi.clearAllMocks()
   withCapabilities('openWithRules')
-  ipc.sendToList.mockResolvedValue(APPS)
+  ipc.sendToList.mockResolvedValue({ revision: 1, apps: APPS })
 })
 
 afterEach(() => {
@@ -78,7 +78,7 @@ describe('SendToCard a11y', () => {
   })
 
   it('with no apps has no violations', async () => {
-    ipc.sendToList.mockResolvedValue([])
+    ipc.sendToList.mockResolvedValue({ revision: 0, apps: [] })
     await expectNoA11yViolations(await mountCard())
   })
 })

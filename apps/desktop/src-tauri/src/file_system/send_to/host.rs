@@ -1,23 +1,29 @@
-//! What the app asks of "Send to": the views Settings shows, a change and its `send-to-changed`
-//! broadcast (Settings' removal, a menu pick through `list::note_used`), and the apps the "Open
-//! with" menu draws. Portable:
-//! finding an app and its icon is the open rules' seam (`open_rules/platform/`).
+//! What the app asks of "Send to": the views Settings shows and a change with its
+//! `send-to-changed` broadcast (Settings' removal, a menu pick through `list::note_used`), each
+//! carrying the revision it shows. Portable: finding an app and its icon is the open rules' seam
+//! (`open_rules/platform/`).
 
-use std::path::PathBuf;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use tauri::{AppHandle, Runtime};
 use tauri_specta::Event as _;
 
-use super::super::open_rules::platform;
-use super::{SEND_TO, SendToChanged, SendToEntry, SendToRefusal, SendToView};
+use super::super::open_rules::{RuleApp, platform};
+use super::lookup::Lookup;
+use super::{SEND_TO, SendToChanged, SendToEntry, SendToList, SendToRefusal, SendToView, list};
 
 const LOG_TARGET: &str = "send_to";
 
 /// How long Settings waits for the apps to be found and their icons read: the open rules' wait,
 /// for the same lookups. Past it, every app reads as not found (one saved on a stalled mount is
-/// the lookup that hangs, and it couldn't launch either).
+/// the lookup that hangs, and it couldn't launch either), and the lookup's answer, once it
+/// lands, serves the next read.
 const VIEWS_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The views per list revision and set of installed apps (`platform::apps_generation`), so a
+/// lookup stuck on a dead mount holds one thread, not one per read.
+static VIEWS: LazyLock<Lookup<(u32, u64), Vec<SendToView>>> = LazyLock::new(Lookup::default);
 
 /// The list as Settings shows it: each app found and drawn. Blocking.
 fn views(entries: Vec<SendToEntry>) -> Vec<SendToView> {
@@ -34,60 +40,87 @@ fn views(entries: Vec<SendToEntry>) -> Vec<SendToView> {
         .collect()
 }
 
-/// [`views`] under [`VIEWS_TIMEOUT`].
-async fn views_within(entries: Vec<SendToEntry>) -> Vec<SendToView> {
-    let fallback = entries
+/// Every entry with its app not found: what a lookup past its time shows.
+fn not_found(entries: &[SendToEntry]) -> Vec<SendToView> {
+    entries
         .iter()
         .map(|entry| SendToView {
             app: entry.app.clone(),
             resolved_path: None,
             icon: None,
         })
-        .collect();
-    let answer = cmdr_fs::deadline::blocking_with_timeout_flag(VIEWS_TIMEOUT, fallback, move || views(entries)).await;
-    if answer.timed_out {
+        .collect()
+}
+
+/// The list at `revision` as Settings shows it, within [`VIEWS_TIMEOUT`]. Blocking.
+fn list_at(revision: u32, entries: Vec<SendToEntry>) -> SendToList {
+    let fallback = not_found(&entries);
+    let key = (revision, platform::apps_generation());
+    let apps = VIEWS.get(key, VIEWS_TIMEOUT, move || views(entries)).unwrap_or_else(|| {
         log::warn!(target: LOG_TARGET, "Finding the Send to apps took over {VIEWS_TIMEOUT:?}, so none show as found");
-    }
-    answer.data
+        fallback
+    });
+    SendToList { revision, apps }
+}
+
+/// [`list_at`] off the async workers. A lookup that stopped reads as "not found".
+async fn list_at_async(revision: u32, entries: Vec<SendToEntry>) -> SendToList {
+    let fallback = SendToList {
+        revision,
+        apps: not_found(&entries),
+    };
+    tauri::async_runtime::spawn_blocking(move || list_at(revision, entries))
+        .await
+        .unwrap_or_else(|e| {
+            log::warn!(target: LOG_TARGET, "Finding the Send to apps stopped: {e}");
+            fallback
+        })
 }
 
 /// Every entry, most recently used first, with where each app is now.
-pub async fn list() -> Vec<SendToView> {
+pub async fn list() -> SendToList {
     // The first use reads the file: off the async workers, like the views.
-    let entries = tauri::async_runtime::spawn_blocking(|| SEND_TO.entries())
+    let (revision, entries) = tauri::async_runtime::spawn_blocking(|| SEND_TO.snapshot())
         .await
         .unwrap_or_else(|e| {
             log::warn!(target: LOG_TARGET, "Reading the Send to apps stopped: {e}");
-            Vec::new()
+            (0, Vec::new())
         });
-    views_within(entries).await
+    list_at_async(revision, entries).await
 }
 
 /// Changes the list as one step (with `list.rs`' functions), saves it, and when it changed, tells
-/// every window (`send-to-changed`). Answers the list after.
+/// every window (`send-to-changed`). Answers the list after, with its revision.
 pub async fn change<R: Runtime>(
     app: &AppHandle<R>,
     op: &str,
     change: impl FnOnce(&mut Vec<SendToEntry>) -> Result<(), SendToRefusal>,
-) -> Result<Vec<SendToView>, SendToRefusal> {
+) -> Result<SendToList, SendToRefusal> {
     // A small local file, written under the store's lock: no wait worth a deadline.
     let edited = SEND_TO.edit(op, change)?;
-    let views = views_within(edited.apps).await;
-    if edited.changed
-        && let Err(e) = (SendToChanged { apps: views.clone() }).emit(app)
-    {
-        log::warn!(target: LOG_TARGET, "Couldn't announce the Send to apps after {op}: {e}");
-    }
-    Ok(views)
+    let list = list_at_async(edited.revision, edited.apps).await;
+    announce(app, op, edited.changed, &list);
+    Ok(list)
 }
 
-/// Where each remembered app is now, most recently used first, leaving out any app that's gone:
-/// what the "Open with" menu draws. Blocking: the first call reads the file, and each app is a
-/// LaunchServices lookup (or a `stat` of a saved path), so call it off the main thread.
-pub fn menu_apps() -> Vec<PathBuf> {
-    SEND_TO
-        .entries()
-        .iter()
-        .filter_map(|entry| platform::find_app(&entry.app))
-        .collect()
+/// Notes `rule_app` as picked from the menu at `now` (Unix seconds, taken at the pick) and tells
+/// every window. Blocking: for the menu's remember queue, which runs picks one at a time in the
+/// order they were made.
+pub fn note_used_blocking<R: Runtime>(app: &AppHandle<R>, rule_app: RuleApp, now: u64) {
+    let op = "a menu pick";
+    let noted = SEND_TO.edit(op, |apps| {
+        list::note_used(apps, rule_app, now);
+        Ok(())
+    });
+    match noted {
+        Ok(edited) => announce(app, op, edited.changed, &list_at(edited.revision, edited.apps)),
+        Err(refusal) => log::warn!(target: LOG_TARGET, "The menu's pick wasn't remembered: {refusal:?}"),
+    }
+}
+
+/// Tells every window the list after a change, when it changed.
+fn announce<R: Runtime>(app: &AppHandle<R>, op: &str, changed: bool, list: &SendToList) {
+    if changed && let Err(e) = (SendToChanged { list: list.clone() }).emit(app) {
+        log::warn!(target: LOG_TARGET, "Couldn't announce the Send to apps after {op}: {e}");
+    }
 }

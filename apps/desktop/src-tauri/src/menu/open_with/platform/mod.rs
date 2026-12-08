@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::file_system::open_with::OpenWithLaunchError;
+pub(crate) use crate::file_system::send_to::remember::PickedFrom;
 
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
@@ -22,8 +23,9 @@ pub(crate) fn handle_always_pick(_app: &tauri::AppHandle<tauri::Wry>, _id: &str)
 }
 
 /// "Send to" (macOS only, #772): a click on a remembered app opens the files with it (answering
-/// whether `id` was one), and a pick that should be remembered goes first in the list, off the
-/// main thread. Windows remembers nothing: File Explorer has no Open with for a folder.
+/// whether `id` was one), and a pick that launched and should be remembered
+/// (`send_to::remember::should_remember`) goes first in the list, off the main thread and in pick
+/// order. Windows remembers nothing: File Explorer has no Open with for a folder.
 #[cfg(target_os = "macos")]
 #[path = "macos_send_to.rs"]
 mod send_to;
@@ -43,15 +45,6 @@ const _: fn(&OpenWithTarget, &[PathBuf]) -> Result<(), OpenWithLaunchError> = Op
 const _: fn(&tauri::AppHandle<tauri::Wry>) -> Option<OpenWithTarget> = other_target;
 const _: fn(&tauri::AppHandle<tauri::Wry>, &str) -> bool = handle_send_to_pick;
 const _: fn(&tauri::AppHandle<tauri::Wry>, &OpenWithTarget, PickedFrom) = remember_pick;
-
-/// Where an "Open with" pick came from, which decides whether "Send to" remembers its app.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PickedFrom {
-    /// A listed candidate: remembered only when a row is a folder.
-    Listed,
-    /// "Other…": always remembered, since the list didn't have it.
-    Other,
-}
 
 /// What an "Open with" pick launches. `app` makes the app target for a path (on Windows, a Shell
 /// handler's id); `app_path` is that path, `None` for the OS's dialog (Windows' "Choose another

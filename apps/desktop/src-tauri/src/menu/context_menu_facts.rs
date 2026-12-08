@@ -103,9 +103,9 @@ pub struct FactsRequest {
     /// Every row the menu acts on.
     pub paths: Vec<PathBuf>,
     pub is_directory: bool,
-    /// Whether a row is only served by a route (an archive's insides, a `.git` snapshot, a
-    /// backup), so an app gets a copy, never the row itself.
-    pub rows_need_a_copy: bool,
+    /// Whether a row only a route serves (an archive's insides, a `.git` snapshot, a backup) is a
+    /// folder, any row, not only the right-clicked one (`open_with::routed_rows_hold_a_folder`).
+    pub routed_rows_hold_a_folder: bool,
     /// iCloud Drive only: the eviction pair is the one thing sync status picks between.
     pub is_icloud_drive: bool,
     /// Whether the rows are real OS paths a share service can take.
@@ -144,11 +144,11 @@ impl FactsRequest {
 }
 
 impl FactsRequest {
-    /// Whether the menu offers "Open with": for files and folders alike, except a folder only a
-    /// route serves (inside an archive), which has no folder another app could read and which a
+    /// Whether the menu offers "Open with": for files and folders alike, except when a row is a
+    /// folder only a route serves (inside an archive), which no other app could read and which a
     /// copy can't stand in for (`launch_with` copies files only).
     pub fn offers_open_with(&self) -> bool {
-        !(self.is_directory && self.rows_need_a_copy)
+        !self.routed_rows_hold_a_folder
     }
 }
 
@@ -346,7 +346,7 @@ fn jobs_for(request: FactsRequest) -> Vec<(FactKind, FactJob)> {
                 if !menu.rows_hold_a_folder {
                     menu.choices.always = crate::file_system::open_rules::platform::always::offer_for(&paths);
                 }
-                Fact::OpenWith(menu.with_send_to(crate::file_system::send_to::host::menu_apps()))
+                Fact::OpenWith(menu.with_send_to())
             }),
             FactKind::Share => Box::new(move || Fact::Share(crate::file_system::share::enumerate_offer(&paths))),
             FactKind::Tags => Box::new(move || {
@@ -535,11 +535,11 @@ mod tests {
 
     #[test]
     fn a_right_click_asks_only_for_the_facts_its_menu_can_show() {
-        let request = |is_directory, is_icloud_drive, rows_are_os_paths: bool| FactsRequest {
+        let request = |is_directory: bool, is_icloud_drive, rows_are_os_paths: bool| FactsRequest {
             primary: PathBuf::from("/x"),
             paths: vec![PathBuf::from("/x")],
             is_directory,
-            rows_need_a_copy: !rows_are_os_paths,
+            routed_rows_hold_a_folder: is_directory && !rows_are_os_paths,
             is_icloud_drive,
             can_share: rows_are_os_paths,
             can_tag: rows_are_os_paths,
