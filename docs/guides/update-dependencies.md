@@ -23,7 +23,9 @@ What's left for a human:
   approval" ruleset (`require_last_push_approval`) can't count his approval of his own push, and Renovate never
   automerges a branch someone else committed to: the PR sits green and unmergeable (#1727, 2026-12-07). Instead, start a
   worktree from the Renovate branch (`new-worktree.sh <slug> origin/renovate/<lane>`), fix it there, and `pnpm land` it
-  like any change. Renovate closes its PR once the update is on `main`.
+  like any change, then close Renovate's PR with a one-line "landed on `main`" note. Renovate doesn't reliably close it
+  itself: #1599 and #1727 stayed open through its later runs (2026-12-08). Closing it doesn't make Renovate re-propose
+  the update, since `main` already holds it.
 - **The self-update path** waits on the Dependency Dashboard (issue #11) for a ticked box, because a broken self-update
   can't be fixed by a later release: every Tauri-family update (the `tauri*` crates, `@tauri-apps/*`, and `muda`, in
   their own `tauri` group, patches included), and majors of the updater's signature check and of
