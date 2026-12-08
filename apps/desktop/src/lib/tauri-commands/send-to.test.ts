@@ -25,47 +25,49 @@ vi.mock('#lib/ipc/bindings.js', () => ({
 }))
 
 import { commands } from '#lib/ipc/bindings.js'
-import type { SendToView } from '#lib/ipc/bindings.js'
+import type { RuleApp, SendToList, SendToView } from '#lib/ipc/bindings.js'
 import { onSendToChanged, SendToRefused, sendToList, sendToRemove } from './send-to'
 
-const view: SendToView = {
-  app: { bundleId: 'com.example.editor', path: '/Applications/Test Editor.app', displayName: 'Test Editor' },
-  resolvedPath: '/Applications/Test Editor.app',
-  icon: null,
+const editor: RuleApp = {
+  bundleId: 'com.example.editor',
+  path: '/Applications/Test Editor.app',
+  displayName: 'Test Editor',
 }
+const view: SendToView = { app: editor, resolvedPath: editor.path, icon: null }
+const listed: SendToList = { revision: 3, apps: [view] }
 
 beforeEach(() => {
   vi.clearAllMocks()
 })
 
 describe('send-to wrappers', () => {
-  it('lists the apps the backend answers', async () => {
-    vi.mocked(commands.sendToList).mockResolvedValueOnce([view])
-    expect(await sendToList()).toEqual([view])
+  it('lists the apps the backend answers, with the revision', async () => {
+    vi.mocked(commands.sendToList).mockResolvedValueOnce(listed)
+    expect(await sendToList()).toEqual(listed)
   })
 
-  it('lists no apps when the backend refuses to answer', async () => {
-    vi.mocked(commands.sendToList).mockRejectedValueOnce(new Error('not offered here'))
-    expect(await sendToList()).toEqual([])
+  it('rejects when the backend can’t answer, so a caller can tell that from no apps', async () => {
+    vi.mocked(commands.sendToList).mockRejectedValueOnce(new Error('test: backend unavailable'))
+    await expect(sendToList()).rejects.toThrow('test: backend unavailable')
   })
 
-  it('answers the list after a removal', async () => {
-    vi.mocked(commands.sendToRemove).mockResolvedValueOnce({ status: 'ok', data: [] })
-    expect(await sendToRemove(0)).toEqual([])
-    expect(commands.sendToRemove).toHaveBeenCalledWith(0)
+  it('removes by the app, answering the list after', async () => {
+    vi.mocked(commands.sendToRemove).mockResolvedValueOnce({ status: 'ok', data: { revision: 4, apps: [] } })
+    expect(await sendToRemove(editor)).toEqual({ revision: 4, apps: [] })
+    expect(commands.sendToRemove).toHaveBeenCalledWith(editor)
   })
 
   it('throws a refused removal with its typed reason', async () => {
-    vi.mocked(commands.sendToRemove).mockResolvedValueOnce({ status: 'error', error: { kind: 'indexOutOfRange' } })
-    const caught: unknown = await sendToRemove(7).catch((error: unknown) => error)
+    vi.mocked(commands.sendToRemove).mockResolvedValueOnce({ status: 'error', error: { kind: 'notListed' } })
+    const caught: unknown = await sendToRemove(editor).catch((error: unknown) => error)
     expect(caught).toBeInstanceOf(SendToRefused)
-    expect((caught as SendToRefused).failure).toEqual({ kind: 'indexOutOfRange' })
+    expect((caught as SendToRefused).failure).toEqual({ kind: 'notListed' })
   })
 
-  it('hands over the whole new list on a change', async () => {
+  it('hands over the whole new list, with its revision, on a change', async () => {
     const handler = vi.fn()
     await onSendToChanged(handler)
-    listeners.changed?.({ payload: { apps: [view] } })
-    expect(handler).toHaveBeenCalledWith([view])
+    listeners.changed?.({ payload: { list: listed } })
+    expect(handler).toHaveBeenCalledWith(listed)
   })
 })

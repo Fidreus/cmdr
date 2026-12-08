@@ -6816,10 +6816,17 @@ export const commands = {
       // The name Finder shows, as it was when picked: what a toast calls the app once it's gone.
       displayName: string
     } | null>('open_rules_pick_app'),
-  // Every remembered app, most recently used first, with where each is now.
-  sendToList: () => __TAURI_INVOKE<SendToView[]>('send_to_list'),
-  // Forgets the app at `index`. Answers the list after.
-  sendToRemove: (index: number) => typedError<SendToView[], SendToRefusal>(__TAURI_INVOKE('send_to_remove', { index })),
+  /**
+   *  Every remembered app, most recently used first, with where each is now, and the list's
+   *  revision.
+   */
+  sendToList: () => __TAURI_INVOKE<SendToList>('send_to_list'),
+  /**
+   *  Forgets `app` (matched by bundle id, else path, like every app in the list). Answers the
+   *  list after; an app no longer listed is `NotListed`, and nothing changes.
+   */
+  sendToRemove: (remembered: RuleApp) =>
+    typedError<SendToList, SendToRefusal>(__TAURI_INVOKE('send_to_remove', { remembered })),
   /**
    *  The text editors on this Mac, the system default, and which one `app_choice`
    *  names.
@@ -23104,17 +23111,28 @@ export type SendResult = {
 
 /**
  *  `send-to-changed`: the list changed (a menu pick, a removal in Settings), so every window
- *  showing it reads this one.
+ *  showing it reads this one, unless it already has a later revision.
  */
 export type SendToChanged = {
-  // Every entry, most recently used first, as `send_to_list` answers it.
+  // The list as of this change, as `send_to_list` answers it.
+  list: SendToList
+}
+
+// The whole list as of one revision: what `send_to_list` and `send_to_remove` answer.
+export type SendToList = {
+  /**
+   *  Counts the list's changes this session. An answer and an event can arrive in either
+   *  order, so a window keeps the list with the highest revision it has seen.
+   */
+  revision: number
+  // Every entry, most recently used first.
   apps: SendToView[]
 }
 
 // Why changing the list was refused. Nothing is written.
 export type SendToRefusal =
-  // The index names no entry.
-  { kind: 'indexOutOfRange' }
+  // The app isn't in the list (already removed, from another click or window).
+  { kind: 'notListed' }
 
 // An entry as Settings shows it.
 export type SendToView = {

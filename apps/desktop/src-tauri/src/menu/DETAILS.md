@@ -236,17 +236,21 @@ Exceptions that do NOT use `"execute-command"`. Every context-menu lane among th
   bundles and launches the chosen app the same way. `launch_with` swaps a file inside an archive for a fresh read-only
   copy first, off the main thread (`../file_viewer/DETAILS.md` § "Open with on a routed file").
 - **Open with on a folder, and "Send to"** (macOS, #772): a folder row gets the slot too (the crate's `file_menu` puts
-  it first, beside `Selection`, with no separator of its own), except a folder only a route serves
-  (`FactsRequest::offers_open_with`: no app reads the inside of an archive, and `launch_with` copies files only, so the
-  slot is left out rather than offering "Other…" over nothing). The submenu reads, top to bottom: the remembered
-  "Send to" apps (`open-with-send-to:<index>`, resolved through `MenuContext.macos.send_to_apps`; an index because an
-  app with no bundle id can be remembered), a separator, the candidates not already above (`OpenWithMenu::listed`),
-  a separator, "Other…", and the rule submenu, which still offers every candidate. The OS default keeps "(default)" in
-  whichever group it's in. `platform/macos_send_to.rs` runs a "Send to" pick and remembers picks: "Other…" always, a
-  listed app only when a row is a folder (`ClickTargets.rows_hold_a_folder`: the primary row's answer at build time,
-  every row's once the list lands). A file-only pick stays out, since its type's list already offers that app. The
-  remembering runs off the main thread (the bundle read, then `send_to::host::change`, which broadcasts
-  `send-to-changed`). "Other…"'s panel says "the selected items" when a row is a folder, else "the selected files".
+  it first, beside `Selection`, with no separator of its own), except when any row is a folder only a route serves
+  (`FactsRequest::offers_open_with`, from `open_with::routed_rows_hold_a_folder`: a routed row's kind comes from the
+  pane's listing in memory, the right-clicked row's from the request). No app reads the inside of an archive, and
+  `launch_with` copies files only, so the slot is left out rather than offering "Other…" over nothing; `launch_with`
+  itself refuses such a folder (`OpenWithLaunchError::RoutedFolder`) if the listing changed under the open menu. The
+  submenu reads, top to bottom: the remembered "Send to" apps (`open-with-send-to:<index>`, resolved through
+  `MenuContext.macos.send_to_apps`; an index because an app with no bundle id can be remembered), a separator, the
+  candidates not already above (`OpenWithMenu::listed`), a separator, "Other…", and the rule submenu, which still offers
+  every candidate. The OS default keeps "(default)" in whichever group it's in. `platform/macos_send_to.rs` runs a "Send
+  to" pick and remembers picks that launched (`send_to::remember::should_remember`: "Send to" and "Other…" always, a
+  listed app only when a row is a folder). **A row is a folder** when it's a directory macOS doesn't show as a package:
+  `ClickTargets.rows_hold_a_folder` is every row's answer once the list lands (`row_kind`, `NSURLIsPackageKey`), and
+  until then the right-clicked row's, read off its name (`remember::kind_by_name`: a known package suffix is a
+  package), so a `.rtfd` or `.app` counts as a file on both paths. "Other…"'s panel says "the selected items" when a
+  row is a folder, else "the selected files".
   The list itself: `../file_system/DETAILS.md` § "Send to".
 - **Finder tag colors** (macOS): the file context menu carries seven circle items
   (`file_context_menu.rs::append_tag_color_group`, shown for files AND folders wherever `can_tag` says the row can hold one:

@@ -711,8 +711,16 @@ the "used just now" ordering the menu gives it.
 **Decision / why it reuses `openWithRules`.** Both features are macOS Open with, so a second capability would always
 agree with the first.
 
+**Decision / removal by identity, newest revision wins.** `sendToRemove(app)` names the app (bundle id, else path),
+never a row: a double-click, or a list a menu pick reordered while Settings was open, would otherwise take another app.
+The row's Remove reads unavailable (`ariaDisabled`, still focusable) and ignores presses until its answer lands. Every
+answer and `send-to-changed` is a `SendToList` with a revision, and the card keeps the highest it has seen, since an
+answer and an event can arrive in either order; it listens before its first read, so a change in between isn't lost. A
+read that fails is logged and shows the empty state: there's no better place to say it, and nothing to retry by hand.
+
 **Focus and announcement.** A removal is spoken through a `LiveAnnouncer`; focus lands on the Remove now in that slot,
-else on the card heading (made programmatically focusable). Missing apps show "{appName} isn't installed", like rules.
+else on the card heading, which takes `tabindex="-1"` for that moment and drops it on blur. Missing apps show "{appName}
+isn't installed", like rules.
 
 ### "Edit files in": the text editor row
 

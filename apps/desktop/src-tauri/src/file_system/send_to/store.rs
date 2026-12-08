@@ -32,10 +32,11 @@ struct OnDisk<L> {
 /// The remembered apps. Pointed at their file at startup (`attach`), read on first use.
 pub static SEND_TO: SendToStore = SendToStore::new();
 
-/// What an edit did: the list after, and whether it changed (and so was written).
+/// What an edit did: the list after, its revision, and whether it changed (and so was written).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Edited {
     pub apps: Vec<SendToEntry>,
+    pub revision: u32,
     pub changed: bool,
 }
 
@@ -50,6 +51,8 @@ struct Inner {
     file: Option<PathBuf>,
     /// `None` until the first read.
     apps: Option<Vec<SendToEntry>>,
+    /// Bumped by every edit that changes the list (`SendToList::revision`).
+    revision: u32,
 }
 
 impl Inner {
@@ -68,7 +71,11 @@ impl Default for SendToStore {
 impl SendToStore {
     pub const fn new() -> Self {
         Self {
-            inner: Mutex::new(Inner { file: None, apps: None }),
+            inner: Mutex::new(Inner {
+                file: None,
+                apps: None,
+                revision: 0,
+            }),
         }
     }
 
@@ -89,9 +96,11 @@ impl SendToStore {
         }
     }
 
-    /// Every entry, most recently used first.
-    pub fn entries(&self) -> Vec<SendToEntry> {
-        self.inner.lock_ignore_poison().loaded().clone()
+    /// Every entry, most recently used first, and the revision they are, read together.
+    pub fn snapshot(&self) -> (u32, Vec<SendToEntry>) {
+        let mut inner = self.inner.lock_ignore_poison();
+        let apps = inner.loaded().clone();
+        (inner.revision, apps)
     }
 
     /// Runs `change` on the list as ONE locked step. A refusal changes nothing; a change that
@@ -112,8 +121,13 @@ impl SendToStore {
                 log::warn!(target: LOG_TARGET, "Couldn't write the Send to apps after {op}: {e}");
             }
             inner.apps = Some(next.clone());
+            inner.revision = inner.revision.wrapping_add(1);
         }
-        Ok(Edited { apps: next, changed })
+        Ok(Edited {
+            apps: next,
+            revision: inner.revision,
+            changed,
+        })
     }
 }
 

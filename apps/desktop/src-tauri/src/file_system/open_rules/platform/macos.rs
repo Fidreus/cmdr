@@ -24,8 +24,10 @@ struct ThisMac;
 impl AppLocator for ThisMac {
     fn installed_bundle(&self, bundle_id: &str) -> Option<PathBuf> {
         // LaunchServices keeps answering for a deleted bundle until it notices, and for copies on
-        // a backup disk or in the Trash, none of which count as installed.
-        installed_app_path(bundle_id).filter(|path| path.is_dir() && counts_as_on_this_disk(path))
+        // a backup disk or in the Trash, none of which count as installed. The path check comes
+        // first and touches no disk, so a copy on a mount that stopped answering is passed over
+        // without a `stat` that could hang.
+        installed_app_path(bundle_id).filter(|path| counts_as_on_this_disk(path) && path.is_dir())
     }
 
     fn app_exists(&self, path: &Path) -> bool {
@@ -39,6 +41,10 @@ pub(crate) fn find_app(app: &RuleApp) -> Option<PathBuf> {
 
 pub(crate) fn app_icon(app_path: &Path) -> Option<String> {
     app_icon_data_url(app_path)
+}
+
+pub(crate) fn apps_generation() -> u64 {
+    crate::file_system::open_with::apps_changed_generation()
 }
 
 pub(crate) fn rule_app_at(app_path: &Path) -> RuleApp {

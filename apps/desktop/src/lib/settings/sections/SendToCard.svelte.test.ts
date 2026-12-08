@@ -2,9 +2,10 @@
  * Tier-3 tests for `SendToCard.svelte`, the "Send to" card in Behavior › Opening files.
  *
  * The list lives in the backend, so what's pinned here is the list → rendering map (rows,
- * the empty state, a missing app), that a removal renders what the backend answered and is
- * announced with focus moved on, that a change made elsewhere (the Open with menu) lands
- * live, and that the card hides without the capability or under a search that misses it.
+ * the empty state, a missing app), that a removal names the app, renders what the backend
+ * answered, and is announced with focus moved on, that a double-click removes one app, that a
+ * change made elsewhere (the Open with menu) lands live and an older answer never replaces it,
+ * and that the card hides without the capability or under a search that misses it.
  *
  * The `#lib/tauri-commands` wrappers are mocked.
  */
@@ -13,7 +14,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import { withCapabilities } from '#lib/platform/test-platform.js'
 import type { RuleApp } from '#lib/tauri-commands/index.js'
-import type { SendToView } from '#lib/tauri-commands/index.js'
+import type { SendToList, SendToView } from '#lib/tauri-commands/index.js'
+import { SendToRefused } from '#lib/tauri-commands/send-to.js'
 
 const ipc = vi.hoisted(() => ({
   sendToList: vi.fn(),
@@ -58,7 +60,12 @@ function view(app: RuleApp, found = true): SendToView {
   }
 }
 
-let changed: ((apps: SendToView[]) => void) | null = null
+/** The list as of `revision`. */
+function list(revision: number, apps: SendToView[]): SendToList {
+  return { revision, apps }
+}
+
+let changed: ((list: SendToList) => void) | null = null
 let mounted: { target: HTMLElement; instance: ReturnType<typeof mount> } | undefined
 
 async function settle(): Promise<void> {
@@ -95,8 +102,8 @@ beforeEach(() => {
   clearSearchIndex()
   withCapabilities('openWithRules')
   changed = null
-  ipc.sendToList.mockResolvedValue([view(VLC), view(CODE)])
-  ipc.onSendToChanged.mockImplementation((onChange: (apps: SendToView[]) => void) => {
+  ipc.sendToList.mockResolvedValue(list(1, [view(VLC), view(CODE)]))
+  ipc.onSendToChanged.mockImplementation((onChange: (list: SendToList) => void) => {
     changed = onChange
     return Promise.resolve(() => {})
   })
@@ -124,7 +131,7 @@ describe('the app list', () => {
   })
 
   it('says how apps get here when there are none', async () => {
-    ipc.sendToList.mockResolvedValue([])
+    ipc.sendToList.mockResolvedValue(list(0, []))
     const target = await mountCard()
 
     expect(target.querySelector('.send-to-empty')?.textContent).toBe(
@@ -134,7 +141,7 @@ describe('the app list', () => {
   })
 
   it('marks an app that is gone and falls back to a generic glyph', async () => {
-    ipc.sendToList.mockResolvedValue([view(GONE, false)])
+    ipc.sendToList.mockResolvedValue(list(1, [view(GONE, false)]))
     const target = await mountCard()
 
     expect(target.querySelector('.send-to-missing')?.textContent.trim()).toBe('Gone isn’t installed')
@@ -143,38 +150,61 @@ describe('the app list', () => {
   })
 
   it('follows a change made elsewhere, like the Open with menu', async () => {
-    ipc.sendToList.mockResolvedValue([])
+    ipc.sendToList.mockResolvedValue(list(0, []))
     const target = await mountCard()
     expect(target.querySelector('.send-to-empty')).not.toBeNull()
 
-    changed?.([view(CODE), view(VLC)])
+    changed?.(list(1, [view(CODE), view(VLC)]))
     await settle()
 
     expect(rowTexts(target)).toEqual(['Code', 'VLC'])
     expect(target.querySelector('.send-to-empty')).toBeNull()
   })
 
-  it('prefers an event that landed before the first answer', async () => {
-    let resolveList: (list: SendToView[]) => void = () => {}
-    ipc.sendToList.mockReturnValue(new Promise<SendToView[]>((r) => (resolveList = r)))
+  it('keeps a newer event over an older answer that lands after it', async () => {
+    let resolveList: (answer: SendToList) => void = () => {}
+    ipc.sendToList.mockReturnValue(new Promise<SendToList>((r) => (resolveList = r)))
     const target = await mountCard()
-    changed?.([view(CODE)])
-    resolveList([view(VLC)])
+    changed?.(list(2, [view(CODE)]))
+    resolveList(list(1, [view(VLC)]))
     await settle()
 
     expect(rowTexts(target)).toEqual(['Code'])
+  })
+
+  it('listens before it reads, so a change in between isn’t lost', async () => {
+    const order: string[] = []
+    ipc.onSendToChanged.mockImplementation((onChange: (list: SendToList) => void) => {
+      order.push('listen')
+      changed = onChange
+      return Promise.resolve(() => {})
+    })
+    ipc.sendToList.mockImplementation(() => {
+      order.push('read')
+      return Promise.resolve(list(1, [view(VLC)]))
+    })
+    await mountCard()
+
+    expect(order).toEqual(['listen', 'read'])
+  })
+
+  it('shows the empty state, and logs, when the list can’t be read', async () => {
+    ipc.sendToList.mockRejectedValue(new Error('test: backend unavailable'))
+    const target = await mountCard()
+
+    expect(target.querySelector('.send-to-empty')).not.toBeNull()
   })
 })
 
 describe('removing an app', () => {
   it('shows the backend’s list, announces it, and lands on the Remove now in that slot', async () => {
-    ipc.sendToRemove.mockResolvedValue([view(CODE)])
+    ipc.sendToRemove.mockResolvedValue(list(2, [view(CODE)]))
     const target = await mountCard()
 
     removeButtons(target)[0].click()
     await settle()
 
-    expect(ipc.sendToRemove).toHaveBeenCalledExactlyOnceWith(0)
+    expect(ipc.sendToRemove).toHaveBeenCalledExactlyOnceWith(VLC)
     expect(rowTexts(target)).toEqual(['Code'])
     await vi.waitFor(() => {
       expect(announced()).toBe('Removed VLC from Send to.')
@@ -183,19 +213,41 @@ describe('removing an app', () => {
   })
 
   it('lands on the card heading when the last app goes', async () => {
-    ipc.sendToList.mockResolvedValue([view(VLC)])
-    ipc.sendToRemove.mockResolvedValue([])
+    ipc.sendToList.mockResolvedValue(list(1, [view(VLC)]))
+    ipc.sendToRemove.mockResolvedValue(list(2, []))
     const target = await mountCard()
 
     removeButtons(target)[0].click()
     await settle()
 
     expect(target.querySelector('.send-to-empty')).not.toBeNull()
-    expect(document.activeElement?.textContent.trim()).toBe('Send to')
+    const heading = document.activeElement as HTMLElement
+    expect(heading.textContent.trim()).toBe('Send to')
+    expect(heading.getAttribute('tabindex')).toBe('-1')
+    heading.blur()
+    expect(heading.hasAttribute('tabindex')).toBe(false)
+  })
+
+  it('removes one app on a double-click, holding the Remove until the answer lands', async () => {
+    let resolveRemove: (answer: SendToList) => void = () => {}
+    ipc.sendToRemove.mockReturnValue(new Promise<SendToList>((r) => (resolveRemove = r)))
+    const target = await mountCard()
+
+    const first = removeButtons(target)[0]
+    first.click()
+    await settle()
+    expect(first.getAttribute('aria-disabled')).toBe('true')
+    first.click()
+    await settle()
+    resolveRemove(list(2, [view(CODE)]))
+    await settle()
+
+    expect(ipc.sendToRemove).toHaveBeenCalledExactlyOnceWith(VLC)
+    expect(rowTexts(target)).toEqual(['Code'])
   })
 
   it('does nothing visible when the app was already removed elsewhere', async () => {
-    ipc.sendToRemove.mockRejectedValue(new Error('index out of range'))
+    ipc.sendToRemove.mockRejectedValue(new SendToRefused({ kind: 'notListed' }))
     const target = await mountCard()
 
     removeButtons(target)[1].click()

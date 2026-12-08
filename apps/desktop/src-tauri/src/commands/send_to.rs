@@ -5,19 +5,22 @@
 
 use tauri::AppHandle;
 
+use crate::file_system::open_rules::RuleApp;
 use crate::file_system::send_to::list::remove;
-use crate::file_system::send_to::{SendToRefusal, SendToView, host};
+use crate::file_system::send_to::{SendToList, SendToRefusal, host};
 
-/// Every remembered app, most recently used first, with where each is now.
+/// Every remembered app, most recently used first, with where each is now, and the list's
+/// revision.
 #[tauri::command]
 #[specta::specta]
-pub async fn send_to_list() -> Vec<SendToView> {
+pub async fn send_to_list() -> SendToList {
     host::list().await
 }
 
-/// Forgets the app at `index`. Answers the list after.
+/// Forgets `app` (matched by bundle id, else path, like every app in the list). Answers the
+/// list after; an app no longer listed is `NotListed`, and nothing changes.
 #[tauri::command]
 #[specta::specta]
-pub async fn send_to_remove(app: AppHandle, index: u32) -> Result<Vec<SendToView>, SendToRefusal> {
-    host::change(&app, "a remove", |apps| remove(apps, index)).await
+pub async fn send_to_remove(app: AppHandle, remembered: RuleApp) -> Result<SendToList, SendToRefusal> {
+    host::change(&app, "a remove", |apps| remove(apps, &remembered)).await
 }

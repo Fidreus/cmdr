@@ -18,6 +18,22 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
+use cmdr_fs::file_extension::NameKind;
+
+use crate::file_system::open_rules::platform as rules_platform;
+use crate::file_system::send_to::SEND_TO;
+use crate::file_system::send_to::lookup::Lookup;
+use crate::file_system::send_to::remember::rows_hold_a_folder;
+
+/// How long a right-click's "Open with" waits for the remembered apps to be found and drawn.
+/// Each is a LaunchServices lookup, or a `stat` of a saved path that can hang on a dead mount;
+/// past this the submenu goes on without them, and the answer, once it lands, serves the next
+/// right-click (`send_to/lookup.rs`).
+const SEND_TO_BUDGET: Duration = Duration::from_millis(250);
+
+/// The remembered apps as menu candidates, per list revision and set of installed apps.
+static SEND_TO_APPS: LazyLock<Lookup<(u32, u64), Vec<AppCandidate>>> = LazyLock::new(Lookup::default);
+
 /// Whether two candidates are the same app: by bundle id (case-insensitively, as LaunchServices
 /// compares them) when both carry one, else by path. `open_rules::rules::same_app`'s rule.
 fn same_app(a: &AppCandidate, b: &AppCandidate) -> bool {
@@ -25,17 +41,6 @@ fn same_app(a: &AppCandidate, b: &AppCandidate) -> bool {
         return a.app_path == b.app_path;
     }
     a.bundle_id.eq_ignore_ascii_case(&b.bundle_id)
-}
-
-/// What a row is, for the candidate cache: macOS asks about each kind differently.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum RowKind {
-    File,
-    /// A plain folder.
-    Folder,
-    /// A folder macOS shows as one item (`.app`, `.rtfd`, `.photoslibrary`): it opens like a
-    /// file of its type.
-    Package,
 }
 
 /// What the candidate cache files a row's apps under.
@@ -50,10 +55,10 @@ enum CacheKey {
 
 /// The key a row's apps are cached under, or `None` for a file with no extension, which is asked
 /// afresh each time.
-fn cache_key(path: &Path, kind: RowKind) -> Option<CacheKey> {
+fn cache_key(path: &Path, kind: NameKind) -> Option<CacheKey> {
     match kind {
-        RowKind::Folder => Some(CacheKey::Folder),
-        RowKind::File | RowKind::Package => extension_cache_key(path).map(CacheKey::Ext),
+        NameKind::Folder => Some(CacheKey::Folder),
+        NameKind::File | NameKind::Package => extension_cache_key(path).map(CacheKey::Ext),
     }
 }
 
@@ -82,10 +87,23 @@ pub struct OpenWithMenu {
 }
 
 impl OpenWithMenu {
-    /// Puts the remembered apps at `app_paths` above the candidates. Blocking: reads each
-    /// bundle (`send_to_candidates`).
-    pub fn with_send_to(mut self, app_paths: Vec<PathBuf>) -> Self {
-        self.add_send_to(send_to_candidates(app_paths));
+    /// Puts the remembered apps that are on this Mac above the candidates. Blocking, for at
+    /// most [`SEND_TO_BUDGET`]: finding each app and reading its bundle.
+    pub fn with_send_to(mut self) -> Self {
+        let (revision, entries) = SEND_TO.snapshot();
+        let key = (revision, apps_changed_generation());
+        let found = SEND_TO_APPS.get(key, SEND_TO_BUDGET, move || {
+            send_to_candidates(
+                entries
+                    .iter()
+                    .filter_map(|entry| rules_platform::find_app(&entry.app))
+                    .collect(),
+            )
+        });
+        if found.is_none() {
+            log::debug!(target: "send_to", "The remembered apps weren't found in {SEND_TO_BUDGET:?}; this menu goes without them");
+        }
+        self.add_send_to(found.unwrap_or_default());
         self
     }
 
@@ -221,24 +239,28 @@ fn fetch_candidates_for_path(path: &Path) -> Vec<PathBuf> {
     })
 }
 
-/// What the row at `path` is: a folder, a package (a folder macOS shows as one item), or a
-/// file (also anything that won't `stat`, which then asks about itself). Blocking: a `stat`,
+/// What the row at `path` is: a folder, a package (a folder macOS shows as one item, `.rtfd`,
+/// `.app`, opening like a file of its type), or a file (also anything that won't `stat`, which then asks about itself). Blocking: a `stat`,
 /// plus `NSURLIsPackageKey` for a folder with a dot in its name, the only kind that can be a
 /// package by type.
-fn row_kind(path: &Path) -> RowKind {
+fn row_kind(path: &Path) -> NameKind {
     if !std::fs::metadata(path).is_ok_and(|meta| meta.is_dir()) {
-        return RowKind::File;
+        return NameKind::File;
     }
     let is_package = path.extension().is_some()
         && path
             .to_str()
             .is_some_and(crate::file_system::packages::is_package_to_the_os);
-    if is_package { RowKind::Package } else { RowKind::Folder }
+    if is_package {
+        NameKind::Package
+    } else {
+        NameKind::Folder
+    }
 }
 
 /// Looks up cached candidates for the row's [`CacheKey`], falling back to a fresh query if
 /// not present or expired.
-fn candidates_for_path_cached(path: &Path, kind: RowKind) -> Vec<PathBuf> {
+fn candidates_for_path_cached(path: &Path, kind: NameKind) -> Vec<PathBuf> {
     let Some(key) = cache_key(path, kind) else {
         return fetch_candidates_for_path(path);
     };
@@ -434,7 +456,7 @@ pub fn compute_open_with_menu(paths: Vec<PathBuf>) -> OpenWithMenu {
         .stack_size(THREAD_STACK_SIZE)
         .name("open_with_query".into())
         .spawn(move || {
-            let kinds: Vec<RowKind> = paths.iter().map(|p| row_kind(p)).collect();
+            let kinds: Vec<NameKind> = paths.iter().map(|p| row_kind(p)).collect();
             let lists: Vec<Vec<PathBuf>> = paths
                 .iter()
                 .zip(&kinds)
@@ -448,7 +470,7 @@ pub fn compute_open_with_menu(paths: Vec<PathBuf>) -> OpenWithMenu {
                     Some(app_candidate(app_path, bundle_id))
                 })
                 .collect::<Vec<_>>();
-            (candidates, kinds.contains(&RowKind::Folder))
+            (candidates, rows_hold_a_folder(kinds))
         })
         .expect("spawn open_with worker");
     let (mut candidates, rows_hold_a_folder) = handle.join().unwrap_or_default();
@@ -584,22 +606,25 @@ mod tests {
     #[test]
     fn a_folder_is_keyed_as_a_folder_and_a_package_by_its_extension() {
         assert_eq!(
-            cache_key(Path::new("/Users/test_user_1/Photos"), RowKind::Folder),
+            cache_key(Path::new("/Users/test_user_1/Photos"), NameKind::Folder),
             Some(CacheKey::Folder)
         );
         assert_eq!(
-            cache_key(Path::new("/Users/test_user_1/backup.2024"), RowKind::Folder),
+            cache_key(Path::new("/Users/test_user_1/backup.2024"), NameKind::Folder),
             Some(CacheKey::Folder)
         );
         assert_eq!(
-            cache_key(Path::new("/Users/test_user_1/Notes.RTFD"), RowKind::Package),
+            cache_key(Path::new("/Users/test_user_1/Notes.RTFD"), NameKind::Package),
             Some(CacheKey::Ext("rtfd".to_string()))
         );
         assert_eq!(
-            cache_key(Path::new("/Users/test_user_1/photo.JPG"), RowKind::File),
+            cache_key(Path::new("/Users/test_user_1/photo.JPG"), NameKind::File),
             Some(CacheKey::Ext("jpg".to_string()))
         );
-        assert_eq!(cache_key(Path::new("/Users/test_user_1/Makefile"), RowKind::File), None);
+        assert_eq!(
+            cache_key(Path::new("/Users/test_user_1/Makefile"), NameKind::File),
+            None
+        );
     }
 
     fn app(bundle_id: &str, bundle: &str, is_default: bool) -> AppCandidate {

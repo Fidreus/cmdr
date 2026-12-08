@@ -13,6 +13,10 @@
      *
      * A removal is spoken through a live region, since the row that said what changed is
      * gone; focus moves to the Remove now in that slot, or to the card heading past the end.
+     * A removal names the app, not its row, and its Remove reads unavailable (and ignores a
+     * press) until the answer lands, so a double-click can't take a second app; it stays
+     * focusable, so keyboard focus isn't dropped mid-removal. Every answer and event carries the list's
+     * revision, and the card keeps the newest, whichever arrives first.
      *
      * Rationale: `sections/DETAILS.md` § "Send to".
      */
@@ -26,7 +30,14 @@
     import { getAppLogger } from '#lib/logging/logger.js'
     import { createShouldShow } from '#lib/settings/settings-search.js'
     import { hasCapability } from '#lib/platform/index.js'
-    import { onSendToChanged, sendToList, sendToRemove, type SendToView } from '#lib/tauri-commands/index.js'
+    import {
+        onSendToChanged,
+        sendToList,
+        sendToRemove,
+        type RuleApp,
+        type SendToList,
+        type SendToView,
+    } from '#lib/tauri-commands/index.js'
 
     interface Props {
         searchQuery: string
@@ -40,28 +51,47 @@
 
     /** `null` until the first answer lands, so the empty state never flashes before a real list. */
     let apps = $state<SendToView[] | null>(null)
+    /** The revision `apps` is, so an older answer can't replace a newer one. */
+    let revision: number | null = null
+    /** The apps whose removal is on its way, by `appKey`. */
+    let removing = $state<ReadonlySet<string>>(new Set())
     let announcer: { announce: (message: string) => void } | undefined = $state()
     let cardElement = $state<HTMLElement | undefined>()
+
+    /** Takes `list` unless the card already shows a later revision. */
+    function accept(list: SendToList): void {
+        if (revision !== null && list.revision < revision) return
+        revision = list.revision
+        apps = list.apps
+    }
+
+    /** One app's identity in the list, as the backend matches it: bundle id, else path. */
+    function appKey(app: RuleApp): string {
+        return app.bundleId === null ? `path:${app.path}` : `id:${app.bundleId.toLowerCase()}`
+    }
 
     onMount(() => {
         if (!offered) return
         let unlisten: (() => void) | null = null
         let disposed = false
-        void sendToList().then(
-            (list) => {
-                // An event that landed first is newer than this answer.
-                if (apps === null) apps = list
-            },
-            (err: unknown) => {
+        void (async () => {
+            // Listening first, so a change between the read and the listener isn't lost.
+            try {
+                const stop = await onSendToChanged(accept)
+                if (disposed) stop()
+                else unlisten = stop
+            } catch (err) {
+                log.warn('Following the Send to apps did not work: {err}', { err })
+            }
+            if (disposed) return
+            try {
+                accept(await sendToList())
+            } catch (err) {
+                // No better place to say so: the card reads as empty, and the log has why.
                 log.warn('Listing the Send to apps did not work: {err}', { err })
-            },
-        )
-        void onSendToChanged((next) => {
-            apps = next
-        }).then((stop) => {
-            if (disposed) stop()
-            else unlisten = stop
-        })
+                apps ??= []
+            }
+        })()
         return () => {
             disposed = true
             unlisten?.()
@@ -72,7 +102,10 @@
         return `send-to-app-${String(index)}`
     }
 
-    /** Focuses the Remove in slot `index` once the DOM settles, else the card heading. */
+    /**
+     * Focuses the Remove in slot `index` once the DOM settles, else the card heading, which takes
+     * focus for that moment only and goes back to being a plain heading when it loses it.
+     */
     async function focusAfterRemove(index: number): Promise<void> {
         await tick()
         const next = cardElement?.querySelector<HTMLElement>(`[data-remove-index="${String(index)}"] button`)
@@ -81,18 +114,25 @@
             return
         }
         const heading = cardElement?.closest('section')?.querySelector<HTMLElement>('.section-card-label')
-        heading?.setAttribute('tabindex', '-1')
-        heading?.focus()
+        if (!heading) return
+        heading.setAttribute('tabindex', '-1')
+        heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true })
+        heading.focus()
     }
 
     async function remove(index: number, view: SendToView): Promise<void> {
+        const key = appKey(view.app)
+        if (removing.has(key)) return
+        removing = new Set([...removing, key])
         try {
-            apps = await sendToRemove(index)
+            accept(await sendToRemove(view.app))
         } catch (err) {
-            // An entry that's already gone (removed from another window) leaves nothing to do;
+            // An app that's already gone (removed from another window) leaves nothing to do;
             // the change event brings the list in line.
-            log.warn('Removing Send to app {index} did not work: {err}', { index, err })
+            log.warn('Removing {app} from Send to did not work: {err}', { app: view.app.displayName, err })
             return
+        } finally {
+            removing = new Set([...removing].filter((pending) => pending !== key))
         }
         announcer?.announce(tString('settings.sendTo.announce.removed', { appName: view.app.displayName }))
         void focusAfterRemove(index)
@@ -109,7 +149,7 @@
                     <p class="send-to-empty type-hint">{tString('settings.sendTo.empty')}</p>
                 {:else}
                     <ul class="send-to-list" aria-label={tString('settings.sendTo.card.title')}>
-                        {#each apps as view, index (index)}
+                        {#each apps as view, index (appKey(view.app))}
                             <li class="send-to-row">
                                 <span class="send-to-icon" aria-hidden="true">
                                     {#if view.icon !== null}
@@ -139,6 +179,7 @@
                                     <Button
                                         size="mini"
                                         aria-describedby={rowTextId(index)}
+                                        ariaDisabled={removing.has(appKey(view.app))}
                                         onclick={() => void remove(index, view)}
                                         >{tString('settings.sendTo.remove')}</Button
                                     >

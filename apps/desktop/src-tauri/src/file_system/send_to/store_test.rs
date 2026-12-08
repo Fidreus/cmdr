@@ -40,7 +40,7 @@ fn apps_survive_a_restart_most_recent_first() {
             })
             .expect("notes");
     }
-    assert_eq!(names(&attached(&dir).entries()), vec!["terminal", "editor"]);
+    assert_eq!(names(&attached(&dir).snapshot().1), vec!["terminal", "editor"]);
 }
 
 #[test]
@@ -64,8 +64,8 @@ fn a_refused_or_unchanged_edit_writes_nothing() {
     let dir = TestDir::new("send_to_no_write");
     let store = attached(&dir);
     assert_eq!(
-        store.edit("a remove", |list| remove(list, 0)),
-        Err(SendToRefusal::IndexOutOfRange)
+        store.edit("a remove", |list| remove(list, &app("editor"))),
+        Err(SendToRefusal::NotListed)
     );
     let unchanged = store.edit("nothing", |_| Ok(())).expect("a no-op is fine");
     assert!(!unchanged.changed);
@@ -78,7 +78,7 @@ fn a_damaged_file_is_set_aside_and_the_list_starts_empty() {
     let dir = TestDir::new("send_to_damaged");
     std::fs::write(dir.join(FILENAME), b"{ not json").expect("write");
     let store = attached(&dir);
-    assert!(store.entries().is_empty());
+    assert!(store.snapshot().1.is_empty());
     assert_eq!(testing::kept_copies(&dir.join(FILENAME)).len(), 1);
     let recoveries = notices.recoveries();
     assert_eq!(recoveries.len(), 1);
@@ -92,7 +92,7 @@ fn another_version_is_set_aside() {
     let _notices = testing::capture_recoveries();
     let dir = TestDir::new("send_to_version");
     std::fs::write(dir.join(FILENAME), br#"{"version": 2, "apps": []}"#).expect("write");
-    assert!(attached(&dir).entries().is_empty());
+    assert!(attached(&dir).snapshot().1.is_empty());
     assert_eq!(testing::kept_copies(&dir.join(FILENAME)).len(), 1);
 }
 
@@ -111,6 +111,27 @@ fn a_hand_edited_file_is_tidied_on_read() {
         ],
     });
     std::fs::write(dir.join(FILENAME), file.to_string()).expect("write");
-    assert_eq!(names(&attached(&dir).entries()), vec!["terminal", "editor"]);
+    assert_eq!(names(&attached(&dir).snapshot().1), vec!["terminal", "editor"]);
     assert!(notices.recoveries().is_empty());
+}
+
+/// Every change gets the next revision, read together with the list; a no-op or a refusal
+/// keeps it, so a window can tell a newer list from an older one.
+#[test]
+fn each_change_bumps_the_revision() {
+    let store = SendToStore::new();
+    assert_eq!(store.snapshot().0, 0);
+    let noted = store
+        .edit("a pick", |list| {
+            note_used(list, app("editor"), 10);
+            Ok(())
+        })
+        .expect("notes");
+    assert_eq!(noted.revision, 1);
+    let unchanged = store.edit("nothing", |_| Ok(())).expect("a no-op is fine");
+    assert_eq!(unchanged.revision, 1);
+    assert!(store.edit("a remove", |list| remove(list, &app("terminal"))).is_err());
+    let (revision, apps) = store.snapshot();
+    assert_eq!(revision, 1);
+    assert_eq!(names(&apps), vec!["editor"]);
 }

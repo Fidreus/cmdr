@@ -9,20 +9,27 @@ use super::{SendToEntry, SendToRefusal};
 /// the least recently used goes.
 pub const MAX_APPS: usize = 5;
 
-/// Puts `app` first, used at `now` (Unix seconds): an app already listed moves up, with the
-/// fresher path and name, and the least recently used falls off past [`MAX_APPS`].
+/// Notes `app` as used at `now` (Unix seconds): an app already listed moves, with the fresher
+/// path and name, to its place among the others by use, which for a pick just made is first. A
+/// pick noted late never goes above a newer one. Past [`MAX_APPS`], the least recently used
+/// falls off.
 pub fn note_used(list: &mut Vec<SendToEntry>, app: RuleApp, now: u64) {
     list.retain(|entry| !same_app(&entry.app, &app));
-    list.insert(0, SendToEntry { app, last_used: now });
+    let place = list
+        .iter()
+        .position(|entry| entry.last_used <= now)
+        .unwrap_or(list.len());
+    list.insert(place, SendToEntry { app, last_used: now });
     list.truncate(MAX_APPS);
 }
 
-/// Removes the entry at `index`.
-pub fn remove(list: &mut Vec<SendToEntry>, index: u32) -> Result<(), SendToRefusal> {
-    let index = usize::try_from(index).map_err(|_| SendToRefusal::IndexOutOfRange)?;
-    if index >= list.len() {
-        return Err(SendToRefusal::IndexOutOfRange);
-    }
+/// Removes `app`, matched like any other (`rules::same_app`): by identity, so a second click on
+/// the same Remove, or a list a menu pick reordered meanwhile, can't take another app.
+pub fn remove(list: &mut Vec<SendToEntry>, app: &RuleApp) -> Result<(), SendToRefusal> {
+    let index = list
+        .iter()
+        .position(|entry| same_app(&entry.app, app))
+        .ok_or(SendToRefusal::NotListed)?;
     list.remove(index);
     Ok(())
 }

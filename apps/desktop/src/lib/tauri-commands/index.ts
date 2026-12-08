@@ -1414,4 +1414,4 @@ export type { OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, RuleAp
 
 // "Open with"'s remembered "Send to" apps (macOS)
 export { SendToRefused, sendToList, sendToRemove, onSendToChanged } from './send-to'
-export type { SendToRefusal, SendToView } from './send-to'
+export type { SendToList, SendToRefusal, SendToView } from './send-to'

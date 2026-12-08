@@ -53,6 +53,10 @@ pub enum OpenWithLaunchError {
     /// The OS was asked and took nothing (macOS: the app's path isn't a URL).
     #[error("the OS took nothing")]
     NotLaunched,
+    /// A row only a route serves (inside an archive) is a folder: no app reads one, and the
+    /// read-only copy that stands in for a file can't stand in for it. Nothing launched.
+    #[error("a folder only a route serves can't be handed to an app")]
+    RoutedFolder,
 }
 
 /// The name a toast calls the app at `app_path` (an "Open with" row's launch target) by: the

@@ -190,12 +190,20 @@ pub fn show_file_context_menu<R: Runtime>(
     };
     #[cfg(target_os = "macos")]
     let (gathering, quick) = {
+        // In memory: the route is read off each path, and a routed row's kind off the pane's
+        // listing (the right-clicked row's from the request).
+        let routed_rows_hold_a_folder = crate::menu::open_with::routed_rows_hold_a_folder(&services_paths, |row| {
+            if row == primary.as_path() {
+                Some(is_directory)
+            } else {
+                crate::menu::open_with::listed_row_is_folder(&pane.listing_id, row)
+            }
+        });
         let request = context_menu_facts::FactsRequest {
             primary,
             paths: services_paths.clone(),
             is_directory,
-            // Lexical: the route's own words, no I/O (`any_needs_extraction`).
-            rows_need_a_copy: crate::file_viewer::open_with_extract::any_needs_extraction(&services_paths),
+            routed_rows_hold_a_folder,
             is_icloud_drive,
             can_share: pane.can_share,
             can_tag: pane.can_tag,
@@ -281,7 +289,12 @@ pub fn show_file_context_menu<R: Runtime>(
     {
         let state = app.state::<MenuState<R>>();
         let mut picks = result.open_with_picks;
-        picks.rows_hold_a_folder |= is_directory;
+        // Until the late list lands, the right-clicked row's kind read off its name, a package
+        // counting as a file as macOS's answer does (`send_to::remember`).
+        if info.open_with.is_pending() {
+            use crate::file_system::send_to::remember::{kind_by_name, rows_hold_a_folder};
+            picks.rows_hold_a_folder = rows_hold_a_folder([kind_by_name(&filename, is_directory)]);
+        }
         picks.store_in(&mut state.context.lock_ignore_poison());
     }
 

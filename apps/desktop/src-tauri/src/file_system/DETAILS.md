@@ -377,17 +377,34 @@ macOS's menu remembers, and Settings' card hides behind `openWithRules`.
   tidied on read with a log line.
 - **The list rules** (`list.rs`, tested on every OS): at most five, most recently used first; the same app (bundle id,
   case-insensitively, when both have one, else the path: `open_rules::rules::same_app`) never twice, and a reuse moves
-  it up with the fresher path and name.
-- **What joins it**: a pick from "Other…" always, and a listed app picked when a row is a folder. A listed app picked
-  for files alone doesn't: the per-extension list already offers it, and the list stays short for what it's for. A
-  pick from "Send to" moves its app up. The bundle read and the write run off the main thread; every change broadcasts
-  `send-to-changed` with the whole list (`SendToView`s, each app found through the open rules' `find_app`, its icon
-  a WebP data URL).
-- **What the menu draws**: `host::menu_apps` (the entries `find_app` finds, on the menu's fact thread), above the
-  candidates and without repeating one (`menu/DETAILS.md`, the "Open with on a folder" entry). A gone app is
-  left out of the menu and shown as missing in Settings, never dropped from the file: it comes back with its disk.
-- **Settings** lists and removes (`send_to_list`, `send_to_remove`; an index past the end is
-  `SendToRefusal::IndexOutOfRange`). There's no Add: an app joins from the menu.
+  it up with the fresher path and name. A pick noted late never goes above a newer one (`note_used` places by
+  `lastUsed`).
+- **Found by bundle id first**, like a rule's app (§ "Open rules"): the id follows an app an update moved, so an app
+  remembered at `~/Downloads/Foo.app` may later open `/Applications/Foo.app` once LaunchServices knows that copy. The
+  saved path is the fallback for a bundle with no id, or a copy LaunchServices doesn't list.
+- **What joins it** (`remember.rs`, tested on every OS): a pick from "Send to" or "Other…" always, and a listed app only
+  when a row is a folder; a package counts as a file (macOS shows it as one). A listed app picked for files alone stays
+  out: its type's list already offers it, and the list stays short for what it's for. Only a pick that launched (or
+  started its copy) is remembered. The menu queues each pick with the time it was made, and one thread notes them in
+  that order (`menu/open_with/platform/macos_send_to.rs`), so two quick picks end with the second first.
+- **Removal is by identity**: `send_to_remove(app)` matches the app as above, and one already gone is
+  `SendToRefusal::NotListed`, so a double-click, or a list a menu pick reordered while Settings was open, can't take
+  another app.
+- **Revisions**: the store counts its changes this session, and every answer (`send_to_list`, `send_to_remove`) and
+  every `send-to-changed` is a `SendToList` with that revision. An answer and an event can arrive in either order, so
+  a window keeps the highest it has seen.
+- **The stall guard**: finding an app is a LaunchServices lookup plus a `stat`, and an app saved on a mount that stopped
+  answering can hang either. LaunchServices' answer is checked against `counts_as_on_this_disk` before any `stat`, so a
+  copy on `/Volumes/…` or in the Trash is passed over without touching the disk (the open rules gain this too). A saved
+  path is still `stat`ed, since a copy on another disk is a deliberate fallback; that's what `lookup.rs` bounds: each
+  lookup runs on its own thread, at most one at a time, cached per list revision and set of installed apps
+  (`apps_changed_generation`, 30 minutes at most). The menu waits 250 ms for the remembered apps and goes on without
+  them past it, so they never hold the candidates; Settings waits 5 s and shows every app as not found past it. The
+  answer, once it lands, serves the next right-click or read.
+- **What the menu draws**: the entries the lookup finds, above the candidates and without repeating one
+  (`menu/DETAILS.md`, the "Open with on a folder" entry). A gone app is left out of the menu and shown as missing in
+  Settings, never dropped from the file: it comes back with its disk.
+- **Settings** lists and removes (`send_to_list`, `send_to_remove`). There's no Add: an app joins from the menu.
 
 ## Default app (`default_app.rs`)
 
