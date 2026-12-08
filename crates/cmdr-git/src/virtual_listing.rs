@@ -160,7 +160,7 @@ fn populate_ref_columns(fe: &mut FileEntry, cat: Cat, name: &str, handle: &RepoH
         }
         Cat::Worktrees => {
             if let Ok(entries) = crate::worktrees::list_worktrees(handle, repo_root)
-                && let Some(found) = entries.into_iter().find(|e| e.name == name)
+                && let Some(found) = entries.into_iter().find(|e| e.listed_name() == name)
             {
                 fe.modified_at = found.modified_at;
                 fe.git_meta = found.git_meta;
@@ -168,7 +168,7 @@ fn populate_ref_columns(fe: &mut FileEntry, cat: Cat, name: &str, handle: &RepoH
         }
         Cat::Submodules => {
             if let Ok(entries) = crate::submodules::list_submodules(handle, repo_root)
-                && let Some(found) = entries.into_iter().find(|e| e.name == name)
+                && let Some(found) = entries.into_iter().find(|e| e.listed_name() == name)
             {
                 fe.modified_at = found.modified_at;
                 fe.git_meta = found.git_meta;
@@ -330,7 +330,7 @@ pub fn list_branches(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileEn
         }
         out.push(fe);
     }
-    out.sort_by_key(|a| a.name.wire().to_lowercase());
+    out.sort_by_key(|a| a.listed_name().to_lowercase());
     Ok(out)
 }
 
@@ -384,7 +384,7 @@ pub fn list_tags(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileEntry>
         }
         out.push(fe);
     }
-    out.sort_by_key(|a| a.name.wire().to_lowercase());
+    out.sort_by_key(|a| a.listed_name().to_lowercase());
     Ok(out)
 }
 

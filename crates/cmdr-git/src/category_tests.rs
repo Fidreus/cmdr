@@ -383,6 +383,19 @@ fn list_submodules_redirects_to_working_dir() {
     let app_root = crate::test_fixtures::app_dir(&root);
     assert_eq!(target, crate::test_fixtures::app_at(&app_root, "vendor/inner"));
 
+    // The stat of a slashed submodule finds its listed row by the name it shows (its label,
+    // `listed_name()`; its `name` is only `inner`), so it carries the listing's facts.
+    let stat = virtual_listing::get_metadata_for(
+        &root,
+        &VirtualGitPath::Ref(Cat::Submodules, "vendor/inner".into()),
+        &handle,
+    )
+    .expect("stats")
+    .expect("a submodule row");
+    assert!(sm.git_meta.is_some(), "the listing pins the submodule's commit");
+    assert_eq!(stat.git_meta, sm.git_meta);
+    assert_eq!(stat.listed_name(), "vendor/inner");
+
     cleanup(&outer);
     cleanup(&inner);
 }

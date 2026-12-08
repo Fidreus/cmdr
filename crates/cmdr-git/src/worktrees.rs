@@ -75,7 +75,7 @@ pub fn list_worktrees(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileE
         }
         out.push(fe);
     }
-    out.sort_by_key(|a| a.name.wire().to_lowercase());
+    out.sort_by_key(|a| a.listed_name().to_lowercase());
     Ok(out)
 }
 

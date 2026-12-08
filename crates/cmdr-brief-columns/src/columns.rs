@@ -296,7 +296,7 @@ fn measure_columns(
         // directories, so this is negligible next to the width computation.
         let names: Vec<(std::borrow::Cow<'_, str>, f32)> = (start_idx..end_idx)
             .filter_map(|row| visible.get(row))
-            .map(|entry| (entry.name.wire(), tag_cluster_width(colored_tag_count(entry))))
+            .map(|entry| (entry.listed_name(), tag_cluster_width(colored_tag_count(entry))))
             .collect();
         let mut items: Vec<(&str, f32)> = Vec::with_capacity(names.len() + 1);
         if include_parent_literal {
