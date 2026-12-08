@@ -52,6 +52,14 @@ pub(crate) fn describe(version: &WindowsVersion) -> String {
     parts.join(" ")
 }
 
+/// Whether DWM draws Mica behind a window: Windows 11 and later. Windows 10 has no system backdrop,
+/// so a transparent window there shows whatever sits behind it (real Windows 10 22H2,
+/// 2026-11-19). `window-vibrancy` 0.8.1's `apply_mica` takes `DWMWA_SYSTEMBACKDROP_TYPE` from
+/// build 22523 and the older undocumented attribute from 22000.
+pub(crate) fn has_system_backdrop(version: &WindowsVersion) -> bool {
+    (version.major, version.minor) == (10, 0) && version.build >= WINDOWS_11_FIRST_BUILD
+}
+
 /// `Windows 11`, `Windows 10`, or the bare numbers for anything else.
 fn family(version: &WindowsVersion) -> String {
     match (version.major, version.minor) {
@@ -132,6 +140,15 @@ mod tests {
             describe(&version(19045, Some("Something Else"), None, None)),
             "Windows 10 (build 19045)"
         );
+    }
+
+    #[test]
+    fn only_windows_11_draws_a_system_backdrop() {
+        assert!(has_system_backdrop(&version(22000, None, None, None)));
+        assert!(has_system_backdrop(&version(26100, None, None, None)));
+        assert!(!has_system_backdrop(&version(19045, None, None, None)));
+        // Windows Server 2022 shares Windows 10's DWM.
+        assert!(!has_system_backdrop(&version(20348, None, None, None)));
     }
 
     #[test]

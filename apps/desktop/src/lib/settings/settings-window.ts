@@ -26,7 +26,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { decorateChildWindowTitle, isE2eRun, orderChildWindowToBackInE2e } from '#lib/app-mode.js'
 import { readMainRect, readMonitors, readSavedRect, resolveChildPosition } from '#lib/window-positioning.js'
 import { scheduleShowFallback } from '#lib/child-window-show.js'
-import { childWindowMaterial } from '#lib/child-window-material.js'
+import { childWindowEffects, childWindowMaterial } from '#lib/child-window-material.js'
 import type { SettingId } from './types'
 
 const log = getAppLogger('settings')
@@ -268,7 +268,7 @@ export async function openSettingsWindow(surface: SettingsSurface, section?: str
     void win.once('tauri://created', () => {
       void win
         .setEffects({
-          effects: [Effect.Sidebar],
+          effects: childWindowEffects(Effect.Sidebar),
           state: EffectState.FollowsWindowActiveState,
           radius: 16,
         })

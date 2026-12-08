@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({ getShouldReduceTransparency: vi.fn() }))
 
-import { childWindowMaterial } from './child-window-material'
+import { Effect } from '@tauri-apps/api/window'
+
+import { childWindowEffects, childWindowMaterial } from './child-window-material'
 import { withCapabilities, withCapabilitiesPossibleOn } from '#lib/platform/test-platform.js'
 
 let restore: (() => void) | null = null
@@ -32,13 +34,16 @@ describe('childWindowMaterial', () => {
     expect(await childWindowMaterial(reads(true))).toEqual({ glass: false, backgroundColor: [255, 255, 255, 255] })
   })
 
-  it('opens opaque where the OS draws no material, Windows and Linux alike', async () => {
-    for (const platform of ['windows', 'linux'] as const) {
-      restore = withCapabilitiesPossibleOn(platform)
-      expect(await childWindowMaterial(reads(false))).toEqual({ glass: false, backgroundColor: [255, 255, 255, 255] })
-      restore()
-    }
-    restore = null
+  it('opens opaque on Linux, where the OS draws no material', async () => {
+    restore = withCapabilitiesPossibleOn('linux')
+    expect(await childWindowMaterial(reads(false))).toEqual({ glass: false, backgroundColor: [255, 255, 255, 255] })
+  })
+
+  // Windows 10 has no backdrop, and Windows 11's Mica waits on its switch: the backend answers
+  // `windowMaterial: false` for both, so a see-through window never shows the desktop behind it.
+  it('opens opaque on Windows without the material', async () => {
+    restore = withCapabilities('openTerminalHere', 'fullScreen')
+    expect(await childWindowMaterial(reads(false))).toEqual({ glass: false, backgroundColor: [255, 255, 255, 255] })
   })
 
   it('fills an opaque window in the dark appearance', async () => {
@@ -51,5 +56,14 @@ describe('childWindowMaterial', () => {
     restore = withCapabilities('windowMaterial')
     const failing = () => Promise.reject(new Error('no backend'))
     expect((await childWindowMaterial(failing)).glass).toBe(false)
+  })
+})
+
+describe('childWindowEffects', () => {
+  // Tauri applies the first effect the running OS knows, so the macOS material must lead and Mica
+  // must be there for Windows 11.
+  it('asks for the macOS material first, then Mica', () => {
+    expect(childWindowEffects(Effect.Sidebar)).toEqual([Effect.Sidebar, Effect.Mica])
+    expect(childWindowEffects(Effect.UnderWindowBackground)).toEqual([Effect.UnderWindowBackground, Effect.Mica])
   })
 })

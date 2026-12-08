@@ -1,7 +1,8 @@
 /**
  * How a child window with a glass page (Settings, the queue, Debug) opens: see-through over the
  * OS's own material, or opaque. See-through needs both a material the OS draws behind the webview
- * (the `windowMaterial` capability: macOS's `NSVisualEffectView`) and Reduce transparency off.
+ * (the `windowMaterial` capability: macOS's `NSVisualEffectView`, or Mica on Windows 11 once its
+ * switch is on) and Reduce transparency off.
  * Anywhere else the window opens opaque in the system appearance, so the page's translucent fill
  * sits on a solid color.
  *
@@ -9,6 +10,8 @@
  * draws a material, Settings and the queue showed the windows behind them through the page
  * (real Windows 10 22H2, WebView2 157, 2026-11-19).
  */
+
+import { Effect } from '@tauri-apps/api/window'
 
 import { hasCapability } from '#lib/platform/index.js'
 import { getShouldReduceTransparency } from '#lib/tauri-commands/index.js'
@@ -20,6 +23,15 @@ export interface ChildWindowMaterial {
   glass: boolean
   /** The window's `backgroundColor`: clear behind the material, else the system appearance's fill. */
   backgroundColor: WindowFill
+}
+
+/**
+ * The effects a glass child window asks `setEffects` for: its macOS material, plus Mica for
+ * Windows 11. Tauri applies the first effect the running OS knows and skips the rest, so one list
+ * serves both; Mica follows the window's light or dark title bar.
+ */
+export function childWindowEffects(macMaterial: Effect): Effect[] {
+  return [macMaterial, Effect.Mica]
 }
 
 /** The opaque fill for the system appearance, matching `--color-bg-primary`. */

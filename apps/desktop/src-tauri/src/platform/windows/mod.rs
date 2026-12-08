@@ -45,9 +45,11 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         dock_pin: false,
         cli_command: false,
         overlay_title_bar: false,
-        // Tauri's Mica and Acrylic effects aren't wired, so a transparent child window showed
-        // the windows behind it (real Windows 10, 2026-11-19).
-        window_material: false,
+        // Mica on Windows 11 (Tauri's `Effect::Mica`, which `#lib/child-window-material` adds to
+        // every child window's effects), behind `MICA_BACKDROP`. Never on Windows 10: no backdrop
+        // there, so a transparent child window showed the windows behind it (real Windows 10,
+        // 2026-11-19).
+        window_material: MICA_BACKDROP && super::windows_version::has_system_backdrop(cached_version()),
         image_indexing: false,
         // Windows asks nothing for the local network; its firewall prompt is its own thing.
         local_network_permission: false,
@@ -73,15 +75,22 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
     }
 }
 
-/// For example `Windows 10 Pro 22H2 (build 19045.6456)`, read once and cached
-/// (`version::read`).
-pub(crate) fn os_version() -> String {
+/// Whether child windows open see-through over Mica on Windows 11. Off until the glass tokens,
+/// tuned over macOS's materials, get a design pass over Mica (#942, task 65): flipping this is
+/// the whole switch, since the frontend already asks for Mica wherever it asks for a material.
+const MICA_BACKDROP: bool = false;
+
+/// This Windows' version, read once (`version::read`).
+fn cached_version() -> &'static super::windows_version::WindowsVersion {
     use std::sync::OnceLock;
 
-    static DESCRIBED: OnceLock<String> = OnceLock::new();
-    DESCRIBED
-        .get_or_init(|| super::windows_version::describe(&version::read()))
-        .clone()
+    static VERSION: OnceLock<super::windows_version::WindowsVersion> = OnceLock::new();
+    VERSION.get_or_init(version::read)
+}
+
+/// For example `Windows 10 Pro 22H2 (build 19045.6456)`.
+pub(crate) fn os_version() -> String {
+    super::windows_version::describe(cached_version())
 }
 
 /// Not macOS, so never at least any macOS version.

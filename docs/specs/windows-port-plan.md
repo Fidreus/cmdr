@@ -614,6 +614,12 @@ unverified: `docs/notes/windows-port/platform-conventions.md`):
 65. [S] Windows. System surfaces: native file pickers, toast notifications under Cmdr's app identity, a dark title bar
     in dark mode, and Mica or another system backdrop on Windows 11. Linux: portals for pickers and notifications. Needs
     52 for the app identity.
+    - **Windows status** (2026-12-08): pickers are the Common Item Dialog already (`tauri-plugin-dialog` through
+      `vendor/rfd`'s `win_cid` backend). The dark title bar is tao's (`DWMWA_USE_IMMERSIVE_DARK_MODE`), following
+      `setTheme` and, on System, `WM_SETTINGCHANGE` live. The AppUserModelID and toasts:
+      `apps/desktop/src-tauri/src/platform/windows_app_identity.rs`. Mica is wired behind `MICA_BACKDROP`
+      (`apps/desktop/src-tauri/src/platform/windows/mod.rs`), off until David's design pass over the glass tokens on
+      Windows 11. Left: the real-desktop QA pass.
 66. [S] Windows, David. A native-feel checklist for task 55: per surface, what "native" means on Windows with reference
     screenshots from Windows' own apps, so the QA pass has something to check against. An agent drafts it; David owns
     it.
