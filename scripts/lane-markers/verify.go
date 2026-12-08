@@ -21,6 +21,10 @@ type verifyInput struct {
 	markers []marker
 	trusted map[string]bool // the scopes whose markers count (`resolveTrust`)
 	listErr error           // a failed marker lookup: every verified skip then counts as red
+	// notGated names the lanes `CI OK` deliberately doesn't need (`-not-gated`, mirroring the
+	// `ci-ok-gate` check's `ciOKGateExempt`): their result never reaches the gate, so this rule
+	// has nothing to vouch for. Any other lane missing from `needs` is a wiring slip, and red.
+	notGated map[string]bool
 }
 
 // verifyLanes is `CI OK`'s lane rule, on top of its existing "every job passed or skipped" one.
@@ -47,6 +51,9 @@ func verifyLanes(in verifyInput) []string {
 	var bad []string
 	for _, l := range in.lanes {
 		need, ok := in.needs[l.id]
+		if !ok && in.notGated[l.id] {
+			continue
+		}
 		if !ok {
 			bad = append(bad, fmt.Sprintf("%s: a lane, but `CI OK` doesn't need it", l.id))
 			continue

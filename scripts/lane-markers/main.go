@@ -13,7 +13,7 @@
 //
 //	lane-markers hash [-lane ID] [-files]      print each lane's marker key (and its inputs)
 //	lane-markers plan   <context flags>        the `changes` job: decide every lane, write `lanes=<json>`
-//	lane-markers verify <context flags> -needs JSON   the `CI OK` job: fail on any unproven skip
+//	lane-markers verify <context flags> -needs JSON [-not-gated IDS]   the `CI OK` job: fail on any unproven skip
 //	lane-markers prune -repo OWNER/NAME [-dry-run]   `ci-upkeep.yml`: delete superseded and closed-PR caches
 //
 // Context flags: -event, -ref, -repo, -head-repo, -run-all, -main-ref, -author-type, -author, -attest.
@@ -24,6 +24,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 )
 
 func main() {
@@ -239,6 +240,7 @@ func runVerify(args []string) error {
 	fs := flag.NewFlagSet("verify", flag.ExitOnError)
 	c := addCommon(fs, true)
 	needsJSON := fs.String("needs", "", "toJSON(needs) of the CI OK job")
+	notGated := fs.String("not-gated", "", "comma-separated lanes `CI OK` deliberately doesn't need (ci-ok-gate's `ciOKGateExempt`)")
 	_ = fs.Parse(args)
 	var needs map[string]jobNeed
 	if err := json.Unmarshal([]byte(*needsJSON), &needs); err != nil {
@@ -248,7 +250,12 @@ func runVerify(args []string) error {
 	if err != nil {
 		return err
 	}
-	in := verifyInput{lanes: cfg.lanes, hashes: hashes, needs: needs, ctx: c.ctx}
+	in := verifyInput{lanes: cfg.lanes, hashes: hashes, needs: needs, ctx: c.ctx, notGated: map[string]bool{}}
+	for _, id := range strings.Split(*notGated, ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			in.notGated[id] = true
+		}
+	}
 	gh := ghLister{repo: c.ctx.repo}
 	in.markers, in.trusted, in.listErr = trustedMarkers(gh, gh, c.ctx, laneKeys(cfg, hashes))
 	if bad := verifyLanes(in); len(bad) > 0 {

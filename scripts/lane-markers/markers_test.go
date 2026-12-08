@@ -365,4 +365,19 @@ func TestVerifyLanesWantsEveryLaneInNeeds(t *testing.T) {
 	if bad := verifyLanes(verifyInput{needs: map[string]jobNeed{}}); len(bad) != 1 {
 		t.Errorf("no changes job: %v", bad)
 	}
+	// A lane the gate deliberately doesn't need (the Windows E2E smoke) is outside this rule;
+	// naming a different lane as not gated doesn't excuse this one.
+	notNeeded := verifyInput{
+		lanes: []lane{{id: laneID, gate: []string{"rust"}, filters: []string{"rust"}}},
+		needs: map[string]jobNeed{"changes": {Result: "success"}},
+		ctx:   prCtx(),
+	}
+	notNeeded.notGated = map[string]bool{laneID: true}
+	if bad := verifyLanes(notNeeded); len(bad) != 0 {
+		t.Errorf("a not-gated lane: %v", bad)
+	}
+	notNeeded.notGated = map[string]bool{"another-lane": true}
+	if bad := verifyLanes(notNeeded); len(bad) != 1 {
+		t.Errorf("another lane not gated: %v", bad)
+	}
 }

@@ -24,7 +24,8 @@ cache lookup.
   own key. ❌ Never save a `lane-green-*` key anywhere else, and ❌ never add a `pull_request_target` job that runs PR
   code (it saves into `main`'s scope).
 - **`CI OK` runs `verify`**: a lane skipped while its `if:` filter is on is red unless the plan verified it AND this job
-  recomputes the same key AND finds the marker in a trusted scope.
+  recomputes the same key AND finds the marker in a trusted scope. Every lane must be in `CI OK`'s `needs`, except those
+  its `-not-gated` flag names (mirror of the `ci-ok-gate` check's `ciOKGateExempt`; a missing one fails loudly).
 - **Unsupported glob syntax fails loudly** (braces, extglobs, escapes, class ranges or negation). Extend `match.go`
   against picomatch first: run it (`node`) and pin its verdicts in `match_test.go`.
 - **Saved by `.github/actions/lane-marker`**, as a lane's last step or in a multi-job lane's `marker` job.
