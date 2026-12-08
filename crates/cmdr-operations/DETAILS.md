@@ -3406,7 +3406,9 @@ name rather than a recursive delete; the person decides what to do with the fold
 to the mount root, so a remount at `/Volumes/Backups 1` still finds it, and the sweep uses `std::fs` once the registry
 has the volume. `VolumeSpace` is a volume's OWN namespace, swept through `Volume`. ❗ The `Mount` / `VolumeSpace` split
 is stated by the producer and ❌ never re-derived: a direct SMB session roots at `/` in its own namespace, so guessing
-from the path would point `std::fs::remove_file` at the user's Mac.
+from the path would point `std::fs::remove_file` at the user's Mac. A `VolumeSpace` line reads back a `/…` path in the
+POSIX flavor on every host (`stored_app`): the host's flavor refused a server's `/srv/x` on Windows, so every SMB or
+SFTP record was dropped at the next launch and its temp never swept.
 
 **The ledger sits BELOW `overwrite`.** `overwrite` tracks every temp and aside through `in_flight_temps`, so the ledger
 and its sweep ❌ never `use` `overwrite`: the sweep's local no-clobber rename calls `cmdr_local::rename_local_exclusive`

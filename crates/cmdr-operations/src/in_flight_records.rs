@@ -251,8 +251,17 @@ fn serialize_app<S: Serializer>(path: &AppPath, serializer: S) -> Result<S::Ok, 
 /// one an earlier build wrote (its `PathBuf`'s text, the same for every Unicode path) read
 /// as the app path their producer addressed the volume with. A line it refuses (text no
 /// volume path has) is skipped like a torn one (`in_flight_claim::read_recorded`).
+///
+/// A POSIX server's path (`/srv/x`) reads in the POSIX flavor on every host: `from_text`
+/// reads this host's, and on Windows it refuses `/srv/x`, so every record of an SMB or
+/// SFTP partial was dropped at the next launch and its temp or aside never swept. On
+/// macOS and Linux the two flavors are one.
 fn stored_app(path: &Path) -> Result<AppPathBuf, NotAnAppPath> {
-    AppPathBuf::from_text(path.to_str().ok_or(NotAnAppPath::NotUnicode)?)
+    let text = path.to_str().ok_or(NotAnAppPath::NotUnicode)?;
+    if text.starts_with('/') && !text.starts_with("//") {
+        return AppPathBuf::from_listed_text(text, cmdr_fs::app_path::PathFlavor::Posix);
+    }
+    AppPathBuf::from_text(text)
 }
 
 /// [`stored_app`] as a field's `deserialize_with`.
