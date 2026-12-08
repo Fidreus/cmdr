@@ -293,7 +293,13 @@ async fn copy_to_memory(f: &Fixture) -> (Result<(), WriteOperationError>, Vec<(S
         .await
         .unwrap_or_default()
         .into_iter()
-        .map(|entry| (entry.name, entry.path, entry.size))
+        .map(|entry| {
+            (
+                entry.name.wire().into_owned(),
+                entry.path.wire().into_owned(),
+                entry.size,
+            )
+        })
         .collect();
     landed.sort();
     (outcome, landed)
