@@ -4,8 +4,10 @@
 crate	test	status	reason
 cmdr	agent::suggested_ops::tests::a_root_the_index_doesnt_hold_refuses_rather_than_matching_nothing	fails	#1225: a POSIX fixture path read in the host flavor (cluster P) (windows-test-failures.md)
 cmdr	agent::suggested_ops::tests::the_drive_index_resolves_a_selector_over_a_real_index	fails	#1225: a POSIX fixture path read in the host flavor (cluster P) (windows-test-failures.md)
+cmdr	ai::custom_headers::leak_test::no_key_or_header_value_reaches_a_log_an_error_or_the_llm_log	fails	times out on the hosted runner in every run since 2026-12-05 (run 47510557954), passes on macOS and Linux; cause unread
 cmdr	commands::file_system::volume_copy::destination_root_echo_test::a_server_path_typed_on_a_server_place_names_both_readings	fails	#1225: std::path arithmetic on an app path (cluster S) (windows-test-failures.md)
 cmdr	commands::file_system::write_ops::tests::reject_if_routed_over_a_parent_flags_a_path_inside_a_zip	fails	#1225: std::path arithmetic on an app path (cluster S) (windows-test-failures.md)
+cmdr	listing_index_sizes::count_test::a_folder_the_disk_cant_read_goes_back_to_what_it_showed_and_is_reported	fails	#1225: the cell spells its rows' FileEntry.path as native text (to_string_lossy), left for the FileEntry gate (cluster S)
 cmdr	search::execute::tests::goldens::search_answers_match_the_goldens	fails	#1225: a POSIX fixture path read in the host flavor (cluster P) (windows-test-failures.md)
 cmdr	search::execute::tests::goldens::the_other_platforms_goldens_hold_under_its_rules	fails	#1225: a POSIX fixture path read in the host flavor (cluster P) (windows-test-failures.md)
 cmdr	tools::suggestions::tests::input::an_age_predicate_arrives_in_days_and_leaves_in_seconds	fails	windows-port plan task 34 (windows-test-failures.md)
@@ -28,6 +30,8 @@ cmdr-operations	golden_trace_tests::golden_local_delete	fails	#1225: std::path a
 cmdr-operations	golden_trace_tests::golden_local_instant	fails	#1225: std::path arithmetic on an app path (cluster S) (windows-test-failures.md)
 cmdr-operations	golden_trace_tests::golden_local_move	fails	#1225: std::path arithmetic on an app path (cluster S) (windows-test-failures.md)
 cmdr-operations	golden_trace_tests::golden_local_undo_copy	fails	#1225: std::path arithmetic on an app path (cluster S) (windows-test-failures.md)
+cmdr-operations	in_flight_temps::records_format_tests::a_mount_record_states_its_path_by_components	fails	#1225: a POSIX `/Volumes/USB` mount root read as a native path on Windows (cluster P)
+cmdr-operations	in_flight_temps::sweep::tests::an_aside_whose_name_a_case_insensitive_server_holds_in_another_case_is_kept_beside_it	fails	the case-insensitive server double answers `Restored` where `Recovered` is pinned, on Windows only (run 48150434906); cause unread
 cmdr-operations	journal_root_shape_tests::every_root_shape_journals_each_files_source_and_destination	flaky	#1661: timed out on all three tries on the busy hosted runner (run 46910591611, 2026-12-02), passed in earlier runs; cause unread
 cmdr-operations	named_leaves_volume_tests::a_clash_at_a_renamed_leaf_meets_the_policy_at_the_renamed_path	flaky	passed on a retry on the hosted runner (run 47041088806, 2026-12-03); cause unread
 cmdr-operations	named_leaves_volume_tests::sources_renamed_and_kept_land_named_on_every_volume_route	flaky	timed out on all three tries on the busy hosted runner (run 47041088806, 2026-12-03), passed in run 47044225710 the same morning; cause unread
