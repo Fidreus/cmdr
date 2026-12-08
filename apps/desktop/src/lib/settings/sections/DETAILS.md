@@ -716,8 +716,6 @@ agree with the first.
 **Focus and announcement.** A removal is spoken through a `LiveAnnouncer`; focus lands on the Remove now in that slot,
 else on the card heading (made programmatically focusable). Missing apps show "{appName} isn't installed", like rules.
 
-**Temporary:** `send-to-shim.ts` stands in for the `#lib/tauri-commands` wrappers until they land; delete it then.
-
 ### The theme row (`ThemeSelect.svelte`, `ThemeStatusLine.svelte`)
 
 `theme.active` (registry: `definitions/appearance.ts`) picks the house look (`cmdr`), a built-in, or `file:<name>.toml`

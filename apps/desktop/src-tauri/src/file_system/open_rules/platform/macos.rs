@@ -53,7 +53,10 @@ pub(crate) fn rule_app_at(app_path: &Path) -> RuleApp {
 pub(crate) fn pick_app(app: &tauri::AppHandle) -> Option<RuleApp> {
     let (tx, rx) = std::sync::mpsc::channel();
     if let Err(e) = app.run_on_main_thread(move || {
-        let _ = tx.send(crate::file_system::open_with::pick_app_via_open_panel());
+        // Settings' rule editor picks an app for files of a type.
+        let _ = tx.send(crate::file_system::open_with::pick_app_via_open_panel(
+            crate::file_system::open_with::OpenPanelFor::Files,
+        ));
     }) {
         log::warn!(target: LOG_TARGET, "Couldn't reach the main thread for the open panel: {e}");
         return None;

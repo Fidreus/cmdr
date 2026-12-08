@@ -7,14 +7,17 @@ import { describe, it, vi, beforeEach, afterEach } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import { withCapabilities } from '#lib/platform/test-platform.js'
-import type { SendToView } from './send-to-shim.js'
+import type { SendToView } from '#lib/tauri-commands/index.js'
 
 const ipc = vi.hoisted(() => ({
   sendToList: vi.fn(),
   sendToRemove: vi.fn(),
   onSendToChanged: vi.fn(() => Promise.resolve(() => {})),
 }))
-vi.mock('./send-to-shim.js', () => ipc)
+vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/tauri-commands/index.js')>()),
+  ...ipc,
+}))
 
 vi.hoisted(() => {
   vi.stubGlobal('__CMDR_PLATFORM__', 'macos')
