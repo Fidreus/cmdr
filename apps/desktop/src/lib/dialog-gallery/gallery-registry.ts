@@ -325,6 +325,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       { id: 'smb_negotiation_invalid', label: 'SMB negotiation not confirmed' },
       { id: 'smb_encryption_unavailable', label: 'SMB share needs encryption' },
       { id: 'destination_inside_source', label: 'Destination inside source' },
+      { id: 'lands_on_its_own_archive', label: 'Item over its own archive' },
       { id: 'duplicate_source_names', label: 'Two sources share a name' },
       { id: 'named_leaves_refused', label: 'Per-item names refused' },
       { id: 'sources_span_volumes', label: 'Sources straddle a view' },

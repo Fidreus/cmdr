@@ -4503,6 +4503,44 @@
     "description": "Recovery suggestion for the same-name refusal, move variant. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "transfer-error-duplicate_source_names.png"
   },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Can’t copy an item over its own archive",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "description": "Title of the copy error dialog when the user copies an item out of a zip archive into the folder that holds the archive, and the item has the archive's own name, so it would replace the archive it comes from. Cmdr refuses before reading or writing anything. Plain text with a contraction (\"Can't\"). This is a raw errors.* string (no ICU). Only copy and move reach this error.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Can’t move an item over its own archive",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "description": "Title of the move error dialog when the user moves an item out of a zip archive into the folder that holds the archive, and the item has the archive's own name, so it would replace the archive it comes from. Cmdr refuses before reading or writing anything. Plain text with a contraction (\"Can't\"). This is a raw errors.* string (no ICU). Only copy and move reach this error.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "{source} is inside {archive}, so copying it here would replace that archive and everything else in it. Nothing changed.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "description": "Body of that dialog, copy variant. Plain text. This is a raw errors.* string (no ICU), so {source} and {archive} are literal replacement targets, not ICU syntax: keep them spelled exactly and reorder them freely to suit your grammar.",
+    "placeholders": {
+      "source": "the full path of the item inside the archive, e.g. /Users/name/Downloads/backup.zip/backup.zip",
+      "archive": "the full path of the archive file that holds it, e.g. /Users/name/Downloads/backup.zip"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "{source} is inside {archive}, so moving it here would replace that archive and everything else in it. Nothing changed.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "description": "Body of that dialog, move variant. Plain text. This is a raw errors.* string (no ICU), so {source} and {archive} are literal replacement targets, not ICU syntax: keep them spelled exactly and reorder them freely to suit your grammar.",
+    "placeholders": {
+      "source": "the full path of the item inside the archive, e.g. /Users/name/Downloads/backup.zip/backup.zip",
+      "archive": "the full path of the archive file that holds it, e.g. /Users/name/Downloads/backup.zip"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Choose another folder for it, then try again.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "description": "Recovery suggestion for the refusal above, for copy and move alike. Plain text. This is a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.write.namedLeavesRefused.title": "These new names can’t be used",
   "@errors.write.namedLeavesRefused.title": {
     "description": "Title. Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",

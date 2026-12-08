@@ -251,6 +251,7 @@ impl WriteOperationError {
             | Self::InsufficientSpace { .. }
             | Self::DestinationFull { .. }
             | Self::DestinationInsideSource { .. }
+            | Self::LandsOnItsOwnArchive { .. }
             | Self::DuplicateSourceNames { .. }
             | Self::NamedLeavesRefused { .. }
             | Self::SourcesSpanVolumes { .. }

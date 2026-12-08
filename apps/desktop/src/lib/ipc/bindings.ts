@@ -1185,7 +1185,7 @@ export const commands = {
    *  `home_folder.rs`). Asked before a confirm dialog or the rename editor opens,
    *  so no confirm UI ever shows for one the engine would refuse. Cheap: a path
    *  compare plus a few `stat`s. Before `install` there's no engine, so nothing
-   *  to refuse with yet; the start itself refuses then.
+   *  to refuse with yet; the start itself refuses then. A `..` row refuses.
    */
   checkHomeFolderGuard: (sources: string[], volumeId: string | null, action: HomeFolderAction) =>
     __TAURI_INVOKE<
@@ -1313,6 +1313,16 @@ export const commands = {
       | { type: 'destination_full'; path: string }
       // Would cause infinite recursion.
       | { type: 'destination_inside_source'; source: string; destination: string }
+      /**
+       *  An item inside an archive would land on that archive itself (or on an
+       *  item inside a folder the transfer merges over it): `source` is the
+       *  archive entry, `archive` the archive's path on the same drive. The
+       *  archive is read until the last entry lands, and a move rewrites it
+       *  after, so replacing it loses every entry left in it, and even a Skip
+       *  keeps an archive the move then rewrites. Refused before anything is
+       *  read or written (`archive_edit/DETAILS.md` § "Onto its own archive").
+       */
+      | { type: 'lands_on_its_own_archive'; source: string; archive: string }
       /**
        *  Two of the selected items carry the same name, so they would land on one
        *  destination path and fight over it. Refused before anything is written:
@@ -1588,12 +1598,10 @@ export const commands = {
        */
       | { type: 'folder_holds_unlisted_items'; path: string }
       /**
-       *  An Overwrite met a file the OS can't tell apart from its source: no node
-       *  identity on one side or both (`cmdr_fs::file_identity::Sameness::Unknown`, a
-       *  filesystem that reports no file id). The two might be one file, and
-       *  overwriting it would truncate the source, so the copy refused before writing
-       *  anything. `path` is the destination file. Not transient: a retry meets the
-       *  same filesystem.
+       *  A replace (a copy's or move's Overwrite, a folder move's merge, a compress onto
+       *  an existing archive) met an item the OS can't tell from its source
+       *  (`Sameness::Unknown`, no file id). They might be one, so it refused first.
+       *  `path` is the destination. Not transient: a retry meets the same filesystem.
        */
       | { type: 'cant_tell_if_same_file'; path: string }
       /**
@@ -29552,6 +29560,16 @@ export type WriteOperationError =
   // Would cause infinite recursion.
   | { type: 'destination_inside_source'; source: string; destination: string }
   /**
+   *  An item inside an archive would land on that archive itself (or on an
+   *  item inside a folder the transfer merges over it): `source` is the
+   *  archive entry, `archive` the archive's path on the same drive. The
+   *  archive is read until the last entry lands, and a move rewrites it
+   *  after, so replacing it loses every entry left in it, and even a Skip
+   *  keeps an archive the move then rewrites. Refused before anything is
+   *  read or written (`archive_edit/DETAILS.md` § "Onto its own archive").
+   */
+  | { type: 'lands_on_its_own_archive'; source: string; archive: string }
+  /**
    *  Two of the selected items carry the same name, so they would land on one
    *  destination path and fight over it. Refused before anything is written:
    *  a cross-filesystem move stages both under that one name, and whichever
@@ -29826,12 +29844,10 @@ export type WriteOperationError =
    */
   | { type: 'folder_holds_unlisted_items'; path: string }
   /**
-   *  An Overwrite met a file the OS can't tell apart from its source: no node
-   *  identity on one side or both (`cmdr_fs::file_identity::Sameness::Unknown`, a
-   *  filesystem that reports no file id). The two might be one file, and
-   *  overwriting it would truncate the source, so the copy refused before writing
-   *  anything. `path` is the destination file. Not transient: a retry meets the
-   *  same filesystem.
+   *  A replace (a copy's or move's Overwrite, a folder move's merge, a compress onto
+   *  an existing archive) met an item the OS can't tell from its source
+   *  (`Sameness::Unknown`, no file id). They might be one, so it refused first.
+   *  `path` is the destination. Not transient: a retry meets the same filesystem.
    */
   | { type: 'cant_tell_if_same_file'; path: string }
   /**

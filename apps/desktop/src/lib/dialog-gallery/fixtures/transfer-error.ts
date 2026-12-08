@@ -147,6 +147,14 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
       destination: '/Users/test_user_11/Pictures/Photo Library/2026/backup-of-everything',
     },
   },
+  lands_on_its_own_archive: {
+    operationType: 'move',
+    error: {
+      type: 'lands_on_its_own_archive',
+      source: '/Users/test_user_11/Downloads/test-backup.zip/test-backup.zip',
+      archive: '/Users/test_user_11/Downloads/test-backup.zip',
+    },
+  },
   duplicate_source_names: {
     operationType: 'move',
     error: {

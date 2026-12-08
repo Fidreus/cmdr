@@ -1133,6 +1133,28 @@ const cases: Case[] = [
     },
   },
   {
+    name: 'lands_on_its_own_archive (copy, escapes HTML)',
+    error: { type: 'lands_on_its_own_archive', source: '/d/a&b.zip/a&b.zip', archive: '/d/a&b.zip' },
+    op: 'copy',
+    expected: {
+      title: 'Can’t copy an item over its own archive',
+      message:
+        '/d/a&amp;b.zip/a&amp;b.zip is inside /d/a&amp;b.zip, so copying it here would replace that archive and everything else in it. Nothing changed.',
+      suggestion: 'Choose another folder for it, then try again.',
+    },
+  },
+  {
+    name: 'lands_on_its_own_archive (move)',
+    error: { type: 'lands_on_its_own_archive', source: '/d/box.zip/box.zip', archive: '/d/box.zip' },
+    op: 'move',
+    expected: {
+      title: 'Can’t move an item over its own archive',
+      message:
+        '/d/box.zip/box.zip is inside /d/box.zip, so moving it here would replace that archive and everything else in it. Nothing changed.',
+      suggestion: 'Choose another folder for it, then try again.',
+    },
+  },
+  {
     name: 'cancelled (move)',
     error: { type: 'cancelled', message: 'm' },
     op: 'move',

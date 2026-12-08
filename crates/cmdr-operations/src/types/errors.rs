@@ -153,6 +153,12 @@ pub enum WriteOperationError {
         source: String,
         destination: String,
     },
+    /// A copy or move out of an archive would land `source` (an entry) on `archive`
+    /// itself. Refused up front (`archive_edit/DETAILS.md` § "Onto its own archive").
+    LandsOnItsOwnArchive {
+        source: String,
+        archive: String,
+    },
     /// Two of the selected items carry the same name, so they would land on one
     /// destination path and fight over it. Refused before anything is written:
     /// a cross-filesystem move stages both under that one name, and whichever

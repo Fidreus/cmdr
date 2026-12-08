@@ -63,7 +63,7 @@ pub(crate) fn is_the_same_item(
 /// its folder, ❌ never `b.txt` in `a` (#1491: a move to a chosen `a\b.txt` read
 /// `/dst/a/b.txt` as already in place). Each leaf is folded as the native text it
 /// spells (`native_text`), so a literal escape-range code point folds as it did.
-pub(super) fn is_the_same_volume_path(source_path: &AppPath, dest_path: &AppPath) -> bool {
+pub(crate) fn is_the_same_volume_path(source_path: &AppPath, dest_path: &AppPath) -> bool {
     if source_path.parent() != dest_path.parent() {
         return false;
     }

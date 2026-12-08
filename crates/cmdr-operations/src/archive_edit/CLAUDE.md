@@ -9,11 +9,11 @@ are O(archive) temp+rename rewrites. Up: `../../CLAUDE.md`; mutation: `crates/cm
 - `driver.rs`: managed lifecycle and delete routing. `engine.rs`: local/remote dispatch; `remote.rs`: pull, apply,
   upload, swap; `outage_wait.rs`: their outage wait. `edit_error.rs`: shared error leaf. `conflicts.rs`: archive-index
   resolution.
-- Per-shape routes: `copy_into.rs` (transfer routing, plus the remote-source pull), `move_out.rs`, and `compress.rs`.
-  Fresh creation uses `fresh_plan.rs` (sources/identity), `fresh_compress.rs` (managed driver), `fresh_zip.rs` /
-  `fresh_7z.rs` (producers), `fresh_pipeline.rs` (run, join), `fresh_publish.rs` (publish, settle), `fresh_rows.rs` (its
-  transfer-tree rows), and `fresh_validate.rs` (pre-publish checks). Create and rename routes: with their instant ops,
-  `../create.rs` and `../rename.rs`.
+- Per-shape routes: `copy_into.rs` (transfer routing, plus the remote-source pull), `move_out.rs`, `own_archive.rs` (out
+  onto its own archive: refused), and `compress.rs`. Fresh creation: `fresh_plan.rs` (sources/identity),
+  `fresh_compress.rs` (driver), `fresh_zip.rs` / `fresh_7z.rs` (producers), `fresh_pipeline.rs` (run, join),
+  `fresh_publish.rs` (publish, settle), `fresh_rows.rs` (tree rows), and `fresh_validate.rs` (pre-publish checks).
+  Create and rename routes: `../create.rs` and `../rename.rs`.
 
 ## Must-knows
 

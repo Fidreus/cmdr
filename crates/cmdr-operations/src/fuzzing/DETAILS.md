@@ -354,10 +354,11 @@ different calls or ended differently until the named fix.
   folder. At most 64 seeds.
 - **The per-land replay** is eight `#[test]` shards (`replay_shard_0`…`7`, seed index modulo 8), each replaying its
   seeds from the committed bytes twice, then again in reverse. Each run passes the oracle, makes no call off the
-  runtime, leaves the fallback runtime unbuilt, refuses no start, acts in every step, fires every drawn interrupt, and
-  reaches every route its seed names. Verdicts only, no digests (tokio's RNG is unseeded here). Shard times (2026-12-04,
-  dev profile, Apple-silicon laptop, 43 seeds, `cargo nextest run -p cmdr-operations replay_shard`): 0.60–1.10 s each,
-  under the 2.5 s budget per shard.
+  runtime, leaves the fallback runtime unbuilt, refuses no start (but the one step a seed names in `refused_at`, a fixed
+  finding the engine now turns down whole, which must refuse), acts in every other step, fires every drawn interrupt,
+  and reaches every route its seed names. Verdicts only, no digests (tokio's RNG is unseeded here). Shard times
+  (2026-12-04, dev profile, Apple-silicon laptop, 43 seeds, `cargo nextest run -p cmdr-operations replay_shard`):
+  0.60–1.10 s each, under the 2.5 s budget per shard.
 - **What the seeds cover**: one program per backend row reaching its route (a Local source onto SMB; an Overwrite onto
   SMB and NFS in one step, onto SFTP through the aside, onto S3 in place; a same-volume copy on SMB, SFTP, and ADB on
   the server; a WebDAV destination; S3 moving a folder by copy and a file by one rename; an MTP phone through the serial
@@ -365,14 +366,15 @@ different calls or ended differently until the named fix.
   and a move); one per interrupt kind (`interrupted_copy`: an MTP phone's three files into SMB's or WebDAV's inbox, the
   interrupt at the call that lands the first file); one per zip step kind over an SMB share holding the archive beside
   an SFTP server (`zip_program`), two more with the archive in an S3 bucket; and one per phase of a remote edit
-  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins. Seven fixed findings are seeds too, the same bytes
+  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins. Eight fixed findings are seeds too, the same bytes
   `judge_tests.rs` pins (#1695's move into a zip whose source stays, #1696's refused swap after a blip, a copy of the
   zip moved into it, which the oracle read as lost until the snapshot expanded an archive held inside another, and
   #1697's move out of an S3 zip whose session went mid-swap, whose failure now names the original's aside, and a move
   into a zip whose swap the share cut off, whose dest-only entries clause 2 now finds at that named aside, and a
   cross-type Overwrite whose folder aside the share couldn't classify, which the tree sweep read as gone and retired its
   record, #881, and a move out of a zip whose swap the share cut off, whose skipped entries clause 5 now finds at that
-  named aside, #881).
+  named aside, #881, and an entry named like its archive moved out beside it, which replaced the archive and is now
+  refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto its own archive").
 
 ## Routes (`routes.rs`)
 

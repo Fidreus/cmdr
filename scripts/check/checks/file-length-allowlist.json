@@ -297,6 +297,10 @@
       "lines": 1108,
       "reason": "TODO: the admission state machine is still buried under code that never touches its lock (the wire types already live in `manager/wire.rs`, and reordering in `manager/reorder.rs`). Move the two RAII guards (`ManagedTaskGuard`, `InstantTaskGuard`, about 85 lines), the retained-failure block (`FAILURE_CAPACITY`, `record_failure`, `dismiss_failure`, `dismiss_all_failures`, about 110 lines, whose out-of-band lifetime is the one piece of manager state that outlives a record), and the thin free-function facade at the bottom (`list_operations` through `dismiss_all_failed_operations`, about 95 lines) into children of the existing `manager/` directory. That leaves roughly 750 lines: `ManagerInner`, `OpRecord`, and the `spawn_managed` / `run_admission_pass` / `on_settled` / `free_and_remove` / `cancel_if_queued` machinery that genuinely has to share one `Mutex`."
     },
+    "crates/cmdr-operations/src/routing.rs": {
+      "lines": 812,
+      "reason": "TODO: crossed 800 by the own-archive refusal both transfer routes ask. Move the free landing helpers at the top (`landing_parent`, `validate_leaves_for_route`, `transfer_would_land_on_its_source`, about 80 lines with their docs) into a `routing/landing.rs` child beside `destination.rs`, leaving the source-volume resolution and the three routed starts here."
+    },
     "crates/cmdr-operations/src/rename/bulk.rs": {
       "lines": 863,
       "reason": "Bulk rename's planner and executor; it crossed the line only through the `Volume` trait's flip to app paths, whose bridge calls (`AppPath::legacy_unchecked` at each `Volume` call) rustfmt spreads over more lines. Those go once `cmdr-operations` speaks app paths internally, which brings it back under."
@@ -336,6 +340,10 @@
     "crates/cmdr-operations/src/types.rs": {
       "lines": 800,
       "reason": "TODO: the engine's wire vocabulary in one file, crossing 800 by the `WriteOperationType::Tag` arm. Move the scan-preview types (`ScanPreviewPurpose`, `ScanPreviewStartResult`, `ScanPreviewRefusal`, `ScanPreviewTotals`, about 80 lines) into `types/scan_preview.rs` and the conflict answers (`ConflictResolution`, `ConflictId`, `ConflictResolutionOutcome`, `LockedSourcesAnswerOutcome`, `SourcesGoneAnswerOutcome`, about 130 lines) into `types/conflict.rs`, leaving the operation, phase, lifecycle, and config types here."
+    },
+    "crates/cmdr-operations/src/types/errors.rs": {
+      "lines": 802,
+      "reason": "TODO: `WriteOperationError` is one wire enum (every variant reaches `bindings.ts`), crossing 800 by the `LandsOnItsOwnArchive` variant. Move its accessors (`item_path_of!`, `item_path`, `on_item_instead`, `with_new_files_kept`, and the other `impl WriteOperationError` helpers below the enum, about 150 lines) into `types/errors/accessors.rs` beside `payloads.rs`, leaving the enum and its docs here."
     },
     "crates/cmdr-operations/src/types/events.rs": {
       "lines": 1057,

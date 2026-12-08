@@ -279,6 +279,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   smb_negotiation_invalid: { category: 'needs_action', retryHint: false },
   smb_encryption_unavailable: { category: 'needs_action', retryHint: false },
   destination_inside_source: { category: 'needs_action', retryHint: false },
+  // No Retry: the same destination is refused again. The way out is another folder.
+  lands_on_its_own_archive: { category: 'needs_action', retryHint: false },
   // No Retry: the same selection can only be refused again. The way out is
   // picking one of the two, or transferring them one at a time.
   duplicate_source_names: { category: 'needs_action', retryHint: false },
@@ -884,6 +886,19 @@ function operationWordedMessage(
           second: escapeHtml(error.second),
         }),
         suggestion: w(`duplicateSourceNames.suggestion.${operationType}`),
+      }
+    // An item out of an archive headed onto that archive itself: landing it
+    // would replace the archive it's read from, with everything else in it.
+    // Refused before anything was read or written, so it names both and says
+    // nothing changed. Only copy and move reach it.
+    case 'lands_on_its_own_archive':
+      return {
+        title: w(`landsOnItsOwnArchive.title.${operationType}`),
+        message: w(`landsOnItsOwnArchive.message.${operationType}`, {
+          source: escapeHtml(error.source),
+          archive: escapeHtml(error.archive),
+        }),
+        suggestion: w('landsOnItsOwnArchive.suggestion'),
       }
     // A replace onto a file the OS can't tell from its source (no file id): it
     // might BE the source, so the operation stopped before replacing it (#1291).

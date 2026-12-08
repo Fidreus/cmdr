@@ -67,7 +67,7 @@ pub use copy::copy_volumes_with_progress;
 pub(crate) use displaced_destination::{DisplacedDestination, displace_destination};
 /// The cross-volume copy body, reused as the extract phase of an out-of-zip
 /// move (`archive_edit`).
-pub(crate) use item_identity::is_the_same_item;
+pub(crate) use item_identity::{is_the_same_item, is_the_same_volume_path};
 /// The one way a listed name joins under a folder (the remote zip edit's temp reap).
 pub(crate) use listed_name::{
     ListedName, TopLevel, into_std, label_of, listed_path, native_text, on_volume, own_name, std_of, top_level,

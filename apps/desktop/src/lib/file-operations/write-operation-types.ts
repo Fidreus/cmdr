@@ -232,6 +232,9 @@ export type WriteOperationError =
   // measured, so there are no sizes to show.
   | { type: 'destination_full'; path: string }
   | { type: 'destination_inside_source'; source: string; destination: string }
+  // An item out of an archive would land on that archive itself (`archive` its
+  // path on the same drive). Refused before anything is read or written.
+  | { type: 'lands_on_its_own_archive'; source: string; archive: string }
   | { type: 'duplicate_source_names'; name: string; first: string; second: string }
   // A transfer that named each item (an approved suggestion) can't honour those
   // names: `reason` says which rule, `path` the item, landing path, or destination

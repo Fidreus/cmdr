@@ -491,6 +491,20 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   a deep skip would report zero skips and the delete would drop its whole subtree (data loss). Progress is two honest
   phases (extract bytes, then rewrite bytes). Pinned by the `move_out_*` tests (incl. the deep-skipped-child,
   partial-converge, durable-prefix-on-error, and rollback pins).
+- **Onto its own archive** (`own_archive.rs`). A copy or move out of a zip whose destination is the archive's own drive
+  (`lane_key`, the parent's) is refused whole at the routed start, before anything is read or written
+  (`WriteOperationError::LandsOnItsOwnArchive`), when a top-level source would land on an archive its read goes through:
+  the archive file itself (the leaf folded, as a clash is found), or, for a folder merged over a folder holding the
+  archive, an entry of its own at the archive's place (a probe that can't say `NotFound` counts as one). Every policy
+  gets it. **Why**: the extract reads the archive until its last entry lands, and the move rewrites it after. Under
+  Overwrite the archive was replaced by its own entry, losing every entry left in it (a copy too); under Skip the clash
+  kept the archive and the move then rewrote it, so a Skip didn't mean "untouched". A per-item redirect (the
+  self-collision's ` (N)`, `../transfer/DETAILS.md` § "Self-collision") would need the conflict scan and the oracle to
+  learn a new landing rule for a corner nobody reaches on purpose, so it refuses like a folder copied into itself. Found
+  by the generated write sequences (#881, slow-checks run 47951762315: a copy of the zip moved into it, then that entry
+  moved back out next to it). Pinned by `own_archive_tests.rs` and
+  `fuzzing/judge_tests.rs::an_archive_entry_headed_onto_its_own_archive_is_refused_before_anything_moves` (Skip, Rename,
+  and Overwrite, as a move and a copy).
 - **Conflicts.** An add whose inner path already exists is resolved against the archive index. BOTH the pre-resolved
   policies and Stop PLAN inside the managed op (`archive_copy_into_start`), against the working copy `run_managed_edit`
   hands the closure — the real archive for a LOCAL parent, the pulled-local copy for a REMOTE one. Planning up front

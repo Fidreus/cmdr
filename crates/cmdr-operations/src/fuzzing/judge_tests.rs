@@ -10,7 +10,7 @@ use crate::fuzzing::personality::{Backend, Pair, Personality};
 use crate::fuzzing::program::{
     Barriers, Interrupt, InterruptKind, Layout, Preview, Program, Step, StepKind, World, ZipEditKind, ZipOn,
 };
-use crate::fuzzing::run::{Ran, run_program, run_program_tampered};
+use crate::fuzzing::run::{Ran, StepOutcome, run_program, run_program_tampered};
 use crate::fuzzing::scripted_volume::Side;
 use crate::transfer::volume::StepAct;
 use crate::transfer::volume::messages::{
@@ -621,4 +621,39 @@ fn a_move_out_of_a_zip_whose_session_goes_mid_swap_keeps_its_skipped_entries_at_
         ),
         "the failure names the original archive's aside: {cause:?}"
     );
+}
+
+/// The nightly lane's clause-4 finding (#881), shrunk: a copy of `/box.zip`
+/// moves into itself (Local A beside SMB B), so the archive holds an entry
+/// named `box.zip`, and step three moves that entry and `Notes.txt` out to
+/// A's root, where the archive itself stands. Landing the entry there replaces
+/// the archive it's read from: under Overwrite the outer archive and every
+/// entry left in it were gone (a copy too), and under Skip the archive the
+/// clash kept was rewritten under it anyway. The start refuses it whole,
+/// before anything is read or written, as it refuses a folder copied into
+/// itself.
+#[test]
+fn an_archive_entry_headed_onto_its_own_archive_is_refused_before_anything_moves() {
+    // The shrunk input's step three is a Skip move (`0x45`, `0x14`); Overwrite
+    // (`0x24`) is the data-loss case, as a move and as a copy (`0x44`).
+    for (kind, policy) in [(0x45, 0x14), (0x45, 0x24), (0x44, 0x24), (0x45, 0x34)] {
+        let mut bytes = vec![
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x22, 0x2c, 0x2c, 0x00, 0x00, 0x0c, 0x0c, 0x00, 0x00, 0x93, 0x04, 0x1e, 0x14,
+            0x00, 0x00, 0x45, 0x42, 0x14, 0x10, 0x00, 0x00,
+        ];
+        bytes[20] = kind;
+        bytes[22] = policy;
+        let ran = run_program(&Program::decode(&bytes));
+        let StepOutcome::Refused(refusal) = &ran.steps[2].outcome else {
+            panic!("step three starts: {:?}", ran.steps[2]);
+        };
+        assert!(
+            matches!(
+                refusal,
+                crate::types::WriteOperationError::LandsOnItsOwnArchive { source, archive }
+                    if source == "/box.zip/box.zip" && archive == "/box.zip"
+            ),
+            "{refusal:?}"
+        );
+    }
 }

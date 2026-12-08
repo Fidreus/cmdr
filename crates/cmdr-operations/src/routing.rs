@@ -23,6 +23,7 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::archive_edit::refuse_landing_on_its_own_archive;
 use super::event_sinks::OperationEventSink;
 use super::host;
 use super::leaf_validation::{LeafIdentity, refuse_per_source_leaves_here, validate_transfer_leaves};
@@ -344,7 +345,7 @@ impl crate::Operations {
         // batch to its `ArchiveVolume` (extract-out), a snapshot path to the repo's
         // `GitPortalVolume` (copy out of `.git/branches/<name>/…`). Both then read
         // through the cross-volume engine.
-        let (source_volume, _source_route) = self.one_source_volume(&source_volume_id, &source_paths).await?;
+        let (source_volume, source_route) = self.one_source_volume(&source_volume_id, &source_paths).await?;
         let typed_sources = source_paths;
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
         let source_paths = engine_paths(&typed_sources);
@@ -374,6 +375,15 @@ impl crate::Operations {
             &dest_path,
             into_zip,
         )?;
+        refuse_landing_on_its_own_archive(
+            &source_volume,
+            source_route,
+            &typed_sources,
+            &dest_volume,
+            &dest_app,
+            &config.leaves,
+        )
+        .await?;
 
         if into_zip {
             return self
@@ -483,6 +493,15 @@ impl crate::Operations {
         )?;
 
         if out_of_zip {
+            refuse_landing_on_its_own_archive(
+                &source_volume,
+                source_route,
+                &typed_sources,
+                &dest_volume,
+                &dest_app,
+                &config.leaves,
+            )
+            .await?;
             return self
                 .route_archive_move_out(
                     events,

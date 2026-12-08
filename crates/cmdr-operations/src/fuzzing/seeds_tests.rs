@@ -80,7 +80,8 @@ fn every_seed_file_is_its_listed_program() {
 }
 
 /// Runs one seed from its committed bytes and holds it to everything a
-/// seed promises: clean, every step acted, every drawn interrupt fired, and
+/// seed promises: clean, every step acted (but the one it names as refused,
+/// which refuses), every drawn interrupt fired, and
 /// every route it names reached (read from its trace).
 fn replay(seed: &Seed) {
     let bytes = std::fs::read(seed_dir().join(file_name(seed))).expect("a committed seed reads");
@@ -88,7 +89,10 @@ fn replay(seed: &Seed) {
     let ran = run_program(&program);
     assert_ran_clean(seed.name, &ran);
     for (at, step) in ran.steps.iter().enumerate() {
+        let refuses = seed.refused_at == Some(at);
         match &step.outcome {
+            StepOutcome::Refused(_) if refuses => {}
+            _ if refuses => panic!("{}: step {at} should refuse: {step:?}\n{program:?}", seed.name),
             StepOutcome::Refused(refusal) => panic!("{}: step {at} refused: {refusal:?}\n{program:?}", seed.name),
             StepOutcome::NothingToDo => panic!("{}: step {at} did nothing: {step:?}\n{program:?}", seed.name),
             StepOutcome::Settled | StepOutcome::Touched => {}

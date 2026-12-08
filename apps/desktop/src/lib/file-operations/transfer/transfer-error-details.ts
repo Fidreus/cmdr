@@ -82,6 +82,7 @@ const variantDetailFormatters: VariantDetailFormatters = {
     ...(error.volumeName ? [`Volume: ${error.volumeName}`] : []),
   ],
   destination_inside_source: (error) => [`Source: ${error.source}`, `Destination: ${error.destination}`],
+  lands_on_its_own_archive: (error) => [`Source: ${error.source}`, `Archive: ${error.archive}`],
   mounted_volume_inside: (error) => [`Mount point: ${error.mountPoint}`],
   home_folder: (error) => [`Path: ${error.path}`, `Relation: ${error.relation}`, `Action: ${error.action}`],
   duplicate_source_names: (error) => [`Name: ${error.name}`, `First: ${error.first}`, `Second: ${error.second}`],
