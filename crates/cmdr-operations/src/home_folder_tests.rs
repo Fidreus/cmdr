@@ -78,6 +78,30 @@ fn the_refusal_names_the_source_with_its_tilde_expanded() {
     );
 }
 
+/// A typed source crosses down in the verbatim spelling (`AppPath::to_native`), the home
+/// folder the host hands over doesn't: the guard must see one folder, and name it plain.
+#[cfg(windows)]
+#[test]
+fn a_verbatim_source_meets_its_plain_home_folder() {
+    for (home, source, shown) in [
+        (r"D:\Users\me", r"\\?\D:\Users\me", r"D:\Users\me"),
+        (r"\\nas\home\me", r"\\?\UNC\nas\home\me", r"\\nas\home\me"),
+    ] {
+        assert_eq!(
+            home_folder_hit(Path::new(home), &[PathBuf::from(source)], false),
+            Some(HomeFolderHit {
+                path: shown.into(),
+                relation: HomeFolderRelation::IsHome,
+            }),
+            "source: {source}"
+        );
+    }
+    assert_eq!(
+        hit_on_paper(r"D:\Users\me", r"\\?\D:\Users"),
+        Some(HomeFolderRelation::HoldsHome)
+    );
+}
+
 #[test]
 fn one_guarded_source_refuses_the_whole_batch() {
     let sources = [PathBuf::from("/Users/me/a.txt"), PathBuf::from("/Users")];
@@ -88,9 +112,9 @@ fn one_guarded_source_refuses_the_whole_batch() {
 /// A home folder on disk, `<root>/Users/me`, and a second user beside it.
 fn disk_home(label: &str) -> (TestDir, PathBuf) {
     let root = TestDir::new(label);
-    let home = root.join("Users/me");
+    let home = root.join("Users").join("me");
     std::fs::create_dir_all(&home).expect("home");
-    std::fs::create_dir_all(root.join("Users/other")).expect("other home");
+    std::fs::create_dir_all(root.join("Users").join("other")).expect("other home");
     (root, home)
 }
 
@@ -249,7 +273,7 @@ async fn another_users_home_folder_stays_deletable() {
     engine
         .delete_files_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            vec![crate::testing::app_path_of(&root.join("Users/other"))],
+            vec![crate::testing::app_path_of(&root.join("Users").join("other"))],
             WriteOperationConfig::default(),
             None,
             Initiator::User,
@@ -299,7 +323,7 @@ async fn the_guard_answers_each_action_before_anything_opens() {
         );
         assert!(
             engine
-                .home_folder_guard("root", &[typed(&root.join("Users/other"))], action)
+                .home_folder_guard("root", &[typed(&root.join("Users").join("other"))], action)
                 .is_none()
         );
     }
@@ -417,7 +441,7 @@ async fn a_rename_of_the_home_folder_refuses_at_the_preflight_and_the_rename() {
 async fn a_rename_of_another_users_home_folder_goes_ahead() {
     let (root, home) = disk_home("home-guard-rename-other");
     let engine = engine_guarding(&home);
-    let other = root.join("Users/other");
+    let other = root.join("Users").join("other");
     engine
         .rename_managed(
             crate::testing::app_path_of(&other),

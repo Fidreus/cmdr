@@ -115,11 +115,14 @@ fn typed_home_hit(home: &AppPath, source: &AppPath) -> Option<HomeFolderHit> {
 /// adds the file-identity check, for a host whose default volume is the local
 /// disk.
 pub(crate) fn home_folder_hit(home: &Path, sources: &[PathBuf], on_disk: bool) -> Option<HomeFolderHit> {
-    let lexical_home = lexical(home);
+    let lexical_home = lexical(&without_verbatim(home));
     let identities = on_disk.then(|| HomeIdentities::of(home));
 
     sources.iter().find_map(|source| {
-        let expanded = expand_tilde(source, home);
+        // A typed source crosses down verbatim on Windows (`\\?\D:\…`), the home folder
+        // doesn't, and `std` reads the two prefixes as different components: compared (and
+        // named in the refusal) in the plain spelling, or no source ever matched there.
+        let expanded = without_verbatim(&expand_tilde(source, home)).into_owned();
         let lexical_source = lexical(&expanded);
         let relation = if lexical_source == lexical_home {
             Some(HomeFolderRelation::IsHome)
@@ -147,6 +150,36 @@ fn expand_tilde(path: &Path, home: &Path) -> PathBuf {
         },
         _ => path.to_path_buf(),
     }
+}
+
+/// `path` with a Windows verbatim drive or UNC prefix (`\\?\D:`, `\\?\UNC\server\share`)
+/// (the one [`AppPath::to_native`] writes) respelled plain (`D:`, `\\server\share`); any other
+/// path as it is. Touches no disk.
+fn without_verbatim(path: &Path) -> std::borrow::Cow<'_, Path> {
+    use std::ffi::OsString;
+    use std::path::Prefix;
+
+    // No `cfg`: a POSIX path has no prefix component, so it comes back as it is.
+    let mut components = path.components();
+    let Some(Component::Prefix(prefix)) = components.next() else {
+        return std::borrow::Cow::Borrowed(path);
+    };
+    let plain = match prefix.kind() {
+        Prefix::VerbatimDisk(letter) => OsString::from(format!("{}:", char::from(letter))),
+        Prefix::VerbatimUNC(server, share) => {
+            let mut plain = OsString::from(r"\\");
+            plain.push(server);
+            plain.push(r"\");
+            plain.push(share);
+            plain
+        }
+        _ => return std::borrow::Cow::Borrowed(path),
+    };
+    let mut out = PathBuf::from(plain);
+    for component in components {
+        out.push(component.as_os_str());
+    }
+    std::borrow::Cow::Owned(out)
 }
 
 /// `path` with `.` dropped, `..` folded into its parent (never above the root),
