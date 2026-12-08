@@ -153,8 +153,8 @@ impl Inner {
                     listing
                         .entries()
                         .iter()
-                        .filter(|row| wanted.contains(&*row.name.wire()))
-                        .map(|row| (row.name.wire().into_owned(), row.path.wire().into_owned()))
+                        .filter(|row| wanted.contains(&*row.listed_name()))
+                        .map(|row| (row.listed_name().into_owned(), row.path.wire().into_owned()))
                         .collect()
                 })
                 .unwrap_or_default()

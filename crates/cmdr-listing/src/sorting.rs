@@ -131,7 +131,7 @@ pub trait SortableEntry {
 
 impl SortableEntry for FileEntry {
     fn name(&self) -> Cow<'_, str> {
-        self.name.wire()
+        self.listed_name()
     }
     fn name_kind(&self) -> NameKind {
         FileEntry::name_kind(self)
@@ -499,7 +499,7 @@ pub fn sort_entries(collator: &Arc<NameCollator>, entries: &mut [FileEntry], sor
             .iter()
             .map(|row| Keyed {
                 row,
-                name_key: collator.key(&row.name.wire()),
+                name_key: collator.key(&row.listed_name()),
             })
             .collect();
 

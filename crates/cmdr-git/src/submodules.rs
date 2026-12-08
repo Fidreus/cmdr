@@ -46,7 +46,9 @@ pub fn list_submodules(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<File
         let Some(display_path) = parent.under(&name) else {
             continue;
         };
-        let mut fe = FileEntry::new(name, display_path.into_text(), true, false);
+        let Some(mut fe) = FileEntry::labeled_or_skipped(name, &display_path.into_text(), true, false) else {
+            continue;
+        };
         fe.icon_id = "git:fork".into();
         fe.permissions = 0o755;
         fe.redirect_to_path = Some(redirect_text(&work_dir));

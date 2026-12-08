@@ -142,13 +142,13 @@ impl Inner {
             let selected_names: Vec<String> = {
                 let rows = listing.rows(include_hidden);
                 if marks.all_selected {
-                    rows.iter().map(|entry| entry.name.wire().into_owned()).collect()
+                    rows.iter().map(|entry| entry.listed_name().into_owned()).collect()
                 } else {
                     marks
                         .selected
                         .unwrap_or_default()
                         .iter()
-                        .filter_map(|&row| rows.get(row).map(|entry| entry.name.wire().into_owned()))
+                        .filter_map(|&row| rows.get(row).map(|entry| entry.listed_name().into_owned()))
                         .collect()
                 }
             };
@@ -180,7 +180,7 @@ impl Inner {
             let names_to_rows: HashMap<std::borrow::Cow<'_, str>, usize> = rows
                 .iter()
                 .enumerate()
-                .map(|(row, entry)| (entry.name.wire(), row))
+                .map(|(row, entry)| (entry.listed_name(), row))
                 .collect();
             NameFilterResult {
                 accepted: !refused,

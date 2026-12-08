@@ -202,12 +202,14 @@ fn commit_row(
     let entry_path = parent
         .child(&short)
         .unwrap_or_else(|| unreachable!("a short sha is one plain name"));
-    let mut fe = FileEntry::new(short.clone(), entry_path.into_text(), true, false);
+    let Ok(mut fe) = FileEntry::from_listed_text(&short, &entry_path.into_text(), true, false) else {
+        return Err(FriendlyGitError::new(FriendlyGitErrorKind::CorruptRepo, String::new()));
+    };
     fe.icon_id = "git:commit".into();
     fe.permissions = 0o755;
     // Display: `<short-sha> <subject>` – same shape as `git log --oneline` so
     // users feel at home.
-    fe.name = format!("{} {}", short, subject);
+    fe.label = Some(format!("{} {}", short, subject));
     fe.modified_at = Some(committer_secs as u64);
     // Files-changed vs. first parent. For an initial commit (no parent),
     // `files_changed_count` returns the total tree entry count, still a useful

@@ -55,12 +55,12 @@ impl Inner {
         let collator = self.collator();
         let mut cache = self.write_cache();
         let (listing, publish) = cache.get_mut(listing_id)?;
-        if listing.patched_since(&entry.name.wire(), since) {
+        if listing.patched_since(&entry.listed_name(), since) {
             return None;
         }
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
-        listing.note_patch(&entry.name.wire(), self.read_generation_now(), || {
+        listing.note_patch(&entry.listed_name(), self.read_generation_now(), || {
             Observed::Present(Box::new(entry.clone()))
         });
 
@@ -121,7 +121,7 @@ impl Inner {
                 .map(|(path, index)| match index {
                     Some(index) => {
                         let row = &listing.entries()[*index];
-                        Some((row.name.wire().into_owned(), row.path.wire().into_owned()))
+                        Some((row.listed_name().into_owned(), row.path.wire().into_owned()))
                     }
                     None => Some((path.file_name()?.to_str()?.to_owned(), path.to_str()?.to_owned())),
                 })
@@ -248,12 +248,12 @@ impl Inner {
         let collator = self.collator();
         let mut cache = self.write_cache();
         let (listing, publish) = cache.get_mut(listing_id)?;
-        if listing.patched_since(&new_entry.name.wire(), since) {
+        if listing.patched_since(&new_entry.listed_name(), since) {
             return None;
         }
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
-        listing.note_patch(&new_entry.name.wire(), self.read_generation_now(), || {
+        listing.note_patch(&new_entry.listed_name(), self.read_generation_now(), || {
             Observed::Present(Box::new(new_entry.clone()))
         });
 
@@ -333,7 +333,7 @@ impl Inner {
         if entry.tags.is_empty() && !cached.tags.is_empty() {
             entry.tags = cached.tags.clone();
         }
-        if cached.is_package && !entry.is_package && cached.name == entry.name {
+        if cached.is_package && !entry.is_package && cached.listed_name() == entry.listed_name() {
             entry.set_package(true);
         }
     }

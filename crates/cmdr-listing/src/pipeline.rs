@@ -8,7 +8,7 @@
 //! `Prepared` to store. Without that, a refresh that forgot them would strip a
 //! repo's six portal rows out of an open `.git/` pane.
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -226,8 +226,8 @@ impl Inner {
             return 0;
         }
 
-        let names: HashSet<&AppName> = contributed.iter().map(|entry| entry.name.as_app_name()).collect();
-        entries.retain(|entry| !names.contains(entry.name.as_app_name()));
+        let names: HashSet<std::borrow::Cow<'_, str>> = contributed.iter().map(|entry| entry.listed_name()).collect();
+        entries.retain(|entry| !names.contains(&entry.listed_name()));
         let added = contributed.len();
         entries.extend(contributed);
         added

@@ -502,7 +502,7 @@ impl CachedListing {
         filter: Option<&NameFilter>,
     ) -> bool {
         self.scratch_projection.shows(entry, include_hidden)
-            && filter.is_none_or(|filter| filter.matches(&entry.name.wire()))
+            && filter.is_none_or(|filter| filter.matches(&entry.listed_name()))
     }
 
     /// Commit projection drift BEFORE any consumer interprets old row indices.
@@ -522,7 +522,7 @@ impl CachedListing {
                         && self
                             .name_filter
                             .as_ref()
-                            .is_none_or(|filter| filter.matches(&e.name.wire()))
+                            .is_none_or(|filter| filter.matches(&e.listed_name()))
                 })
                 .collect();
             super::diff::diff_rows(&old, &new)
@@ -547,7 +547,7 @@ impl CachedListing {
                         && self
                             .name_filter
                             .as_ref()
-                            .is_none_or(|filter| filter.matches(&e.name.wire()))
+                            .is_none_or(|filter| filter.matches(&e.listed_name()))
                 })
                 .collect();
             super::diff::diff_rows(&old, &new)

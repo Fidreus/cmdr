@@ -49,7 +49,7 @@ fn list_branches_includes_slashed_name() {
     let dir = build_repo_with_a_tag_and_a_slashed_branch("category");
     let (handle, root) = discover_repo(&dir).unwrap();
     let entries = virtual_listing::list_branches(&handle, &root).unwrap();
-    let names: Vec<_> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
+    let names: Vec<_> = entries.iter().map(|e| e.listed_name().into_owned()).collect();
     assert!(names.iter().any(|n| n == "main"));
     assert!(names.iter().any(|n| n == "feature/foo"));
     for entry in &entries {
@@ -81,9 +81,9 @@ fn list_commits_yields_entries_with_short_sha_and_subject() {
     for fe in &entries {
         // Display name = "<short-sha> <subject>"
         assert!(
-            fe.name.wire().contains(' '),
+            fe.listed_name().contains(' '),
             "expected sha + subject in {}",
-            fe.name.wire()
+            fe.listed_name()
         );
         assert_eq!(fe.icon_id, "git:commit");
         assert!(fe.is_directory);
@@ -94,7 +94,7 @@ fn list_commits_yields_entries_with_short_sha_and_subject() {
     }
     // Newest first ordering: top entry should match `git log -1`.
     let top_subject = String::from_utf8(git_cli_capture(&dir, &["log", "-1", "--format=%s"])).unwrap();
-    assert!(entries[0].name.wire().contains(top_subject.trim()));
+    assert!(entries[0].listed_name().contains(top_subject.trim()));
     cleanup(&dir);
 }
 
@@ -298,8 +298,8 @@ fn list_stashes_returns_three_entries() {
     assert_eq!(entries.len(), 3);
     // Newest-first ordering – git stash list follows reflog, newest at
     // the top, which means stash@{0} is the most recent.
-    assert!(entries[0].name.wire().starts_with("stash@{0}"));
-    assert!(entries[2].name.wire().starts_with("stash@{2}"));
+    assert!(entries[0].listed_name().starts_with("stash@{0}"));
+    assert!(entries[2].listed_name().starts_with("stash@{2}"));
 
     // Resolving stash@{n} via gix's underlying object id matches what
     // `git stash show <n>` would expand to.
@@ -377,7 +377,7 @@ fn list_submodules_redirects_to_working_dir() {
     let entries = submodules::list_submodules(&handle, &root).unwrap();
     assert_eq!(entries.len(), 1);
     let sm = &entries[0];
-    assert_eq!(sm.name, "vendor/inner");
+    assert_eq!(sm.listed_name(), "vendor/inner");
     assert!(sm.redirect_to_path.is_some());
     let target = AppPathBuf::from_wire(sm.redirect_to_path.as_ref().unwrap()).expect("the redirect is an app path");
     let app_root = crate::test_fixtures::app_dir(&root);

@@ -307,7 +307,9 @@ pub fn list_branches(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileEn
         let Some(path) = parent.under(&short).map(RowPath::into_text) else {
             continue;
         };
-        let mut fe = FileEntry::new(short.clone(), path, true, false);
+        let Some(mut fe) = FileEntry::labeled_or_skipped(short.as_str(), &path, true, false) else {
+            continue;
+        };
         fe.permissions = 0o755;
         fe.icon_id = "git:branch".into();
 
@@ -362,7 +364,9 @@ pub fn list_tags(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileEntry>
         let Some(path) = parent.under(&short).map(RowPath::into_text) else {
             continue;
         };
-        let mut fe = FileEntry::new(short, path, true, false);
+        let Some(mut fe) = FileEntry::labeled_or_skipped(short, &path, true, false) else {
+            continue;
+        };
         fe.permissions = 0o755;
         fe.icon_id = "git:tag".into();
 
@@ -430,7 +434,9 @@ pub fn get_metadata_for(
             else {
                 return Ok(None);
             };
-            let mut fe = FileEntry::new(name.clone(), path, true, false);
+            let Ok(mut fe) = FileEntry::labeled_at_text(name.as_str(), &path, true, false) else {
+                return Ok(None);
+            };
             fe.permissions = 0o755;
             fe.icon_id = icon_for_category(*cat).to_string();
             populate_ref_columns(&mut fe, *cat, name, handle, repo_root);

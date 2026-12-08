@@ -247,12 +247,8 @@ impl SmbVolume {
 
         // For root, synthesize a directory entry
         if smb_path.is_empty() {
-            return Ok(FileEntry::new(
-                self.name.clone(),
-                self.mount_path.to_string_lossy().to_string(),
-                true,
-                false,
-            ));
+            return FileEntry::labeled_at_text(self.name.as_str(), &self.mount_path.to_string_lossy(), true, false)
+                .map_err(cmdr_fs::entry::NotARow::into_volume_error);
         }
 
         // A `STATUS_DELETE_PENDING` is waited out briefly before it's reported: a

@@ -151,14 +151,17 @@ impl Volume for MtpVolume {
         Box::pin(async move {
             // MTP has no single-file stat: list the parent directory and find the entry.
             let path_str = device_text(path);
-            let root_entry = || FileEntry::new(self.name.clone(), self.root.as_str().to_string(), true, false);
+            let root_entry = || {
+                FileEntry::labeled(self.name.as_str(), self.root.clone(), true, false)
+                    .map_err(cmdr_fs::entry::NotARow::into_volume_error)
+            };
             if path_str.is_empty() || path_str == "/" || path_str == "." {
                 // Root: synthesize a directory entry
-                return Ok(root_entry());
+                return root_entry();
             }
 
             let Some(parent) = twins::folder_of(path) else {
-                return Ok(root_entry());
+                return root_entry();
             };
 
             let Some(name) = path.file_name().and_then(device_name) else {

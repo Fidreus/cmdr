@@ -176,7 +176,7 @@ fn files<'a>(rows: &VisibleRows<'a>) -> Vec<(usize, &'a FileEntry)> {
 }
 
 fn names<'a>(files: &[(usize, &'a FileEntry)]) -> Vec<std::borrow::Cow<'a, str>> {
-    files.iter().map(|(_, entry)| entry.name.wire()).collect()
+    files.iter().map(|(_, entry)| entry.listed_name()).collect()
 }
 
 fn borrowed<'a>(names: &'a [std::borrow::Cow<'_, str>]) -> Vec<&'a str> {

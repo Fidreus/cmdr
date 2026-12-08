@@ -239,7 +239,7 @@ async fn a_branch_lists_its_snapshot_with_modes_intact() {
         .await
         .expect("list branches")
         .into_iter()
-        .map(|entry| entry.name.wire().into_owned())
+        .map(|entry| entry.listed_name().into_owned())
         .collect();
     assert!(branches.contains(&"main".to_string()), "{branches:?}");
     assert!(branches.contains(&"feature/foo".to_string()), "{branches:?}");

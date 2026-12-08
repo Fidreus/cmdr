@@ -249,7 +249,7 @@ pub(crate) fn shows(
 
 /// The hidden-file and name-filter predicates, independent of scratch ownership.
 fn shown_by_setting(entry: &FileEntry, include_hidden: bool, name_filter: Option<&NameFilter>) -> bool {
-    (include_hidden || !entry.is_hidden) && name_filter.is_none_or(|filter| filter.matches(&entry.name.wire()))
+    (include_hidden || !entry.is_hidden) && name_filter.is_none_or(|filter| filter.matches(&entry.listed_name()))
 }
 
 /// One reader's view of a listing's rows: the settled map, plus the candidates
@@ -372,7 +372,7 @@ impl<'a> VisibleRows<'a> {
     /// The row number of the entry named `name`, or `None` when the pane isn't
     /// showing it. A directory has no duplicate names, so this is unambiguous.
     pub fn row_of(&self, name: &str) -> Option<usize> {
-        self.iter().position(|entry| entry.name == name)
+        self.iter().position(|entry| entry.listed_name() == name)
     }
 
     /// [`row_of`](Self::row_of) for a name that may be spelled another way than
@@ -391,7 +391,7 @@ impl<'a> VisibleRows<'a> {
         let mut look_alikes = self
             .iter()
             .enumerate()
-            .filter(|(_, entry)| cmdr_fs::name_fold::fold_name(&entry.name.wire()) == key)
+            .filter(|(_, entry)| cmdr_fs::name_fold::fold_name(&entry.listed_name()) == key)
             .map(|(row, _)| row);
         let row = look_alikes.next()?;
         look_alikes.next().is_none().then_some(row)
