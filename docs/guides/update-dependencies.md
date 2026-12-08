@@ -50,13 +50,16 @@ What's left for a human:
 - **Its guards**, each read from the API: the PR is open, Renovate's (user 29139614), from this repo, into `main`, and
   not a draft, and the event's SHA is its head; no `needs-human` label; every commit authored by `renovate[bot]` or
   `cmdr-renovate-finisher[bot]` (364988125) AND made and signed by GitHub (`web-flow`, 19864447), so a person's commit
-  or a git push under a borrowed email fails it; Renovate's own bar, all green: the combined commit status is `success`
-  with `renovate/stability-days` present and `success`, and every check run's newest attempt is done and not red
-  (success, neutral, or skipped); the newest `CI OK` from GitHub Actions (15368) is green; GitHub says `mergeable`. Ids,
-  never names.
+  or a git push under a borrowed email fails it; Renovate's own bar, all green: `renovate/stability-days` is `success`
+  on Renovate's newest commit (or on the head), every other commit status on the head is `success`, and every check
+  run's newest attempt on the head is done and not red (success, neutral, or skipped); the newest `CI OK` from GitHub
+  Actions (15368) is green; GitHub says `mergeable`. Ids, never names.
 - ❗ **Why the release-age status is a guard**: `CI OK` alone let it merge before the 3-day window passed (#1731 had
-  green CI while `renovate/stability-days` was pending, 2026-12-08). Renovate posts that status on its own hourly run,
-  so a head the finisher just committed to waits for it (#1599's finisher head had none yet).
+  green CI while `renovate/stability-days` was pending, 2026-12-08).
+- ❗ **Why it's read on Renovate's commit**: Renovate posts it on a finisher head only on its next hourly run (#1599's
+  had none yet), which would cost lockfile bumps the fast path. Renovate's commit decides every version; the finisher
+  only regenerates notices, the fuzz lock, and formatting, and the author guard leaves only its commits after it. The
+  head still counts, since a window that passes after the finisher committed shows only there.
 - ❗ **Why these triggers**: anything that can be the last to turn a head green. `workflow_run` on CI (`CI OK` is its
   last job; `sensitive-path-approval.yml`'s `CI OK` rerun fires it again), CodeQL, and the Renovate finisher, plus
   `status` when `renovate/stability-days` turns `success`. `check_suite` never fires for a suite Actions made, and

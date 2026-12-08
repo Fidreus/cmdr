@@ -94,8 +94,12 @@ jobs:
           commits=$(gh api --paginate "repos/$REPO/pulls/$number/commits?per_page=100" \
             --jq '.[] | [.sha, (.author.id // "none"), (.committer.id // "none"), .commit.verification.verified] | @tsv')
           listed=0
+          renovate_sha=""
           while IFS=$'\t' read -r sha author_id committer_id verified; do
             listed=$((listed + 1))
+            # Oldest first, so this ends on Renovate's newest commit; the author test leaves only
+            # finisher commits after it.
+            [[ "$author_id" != 29139614 ]] || renovate_sha=$sha
             [[ "$author_id" == 29139614 || "$author_id" == 364988125 ]] ||
               refuse "#$number has commit $sha by user $author_id, not Renovate or the finisher."
             [[ "$committer_id" == 19864447 && "$verified" == true ]] ||
@@ -105,12 +109,27 @@ jobs:
           # The commits endpoint lists at most 250.
           [[ "$listed" == "$total" && "$listed" -gt 0 ]] || refuse "#$number has $total commits, and only $listed were listed."
 
-          # Renovate's bar, part one: every commit status green, its release-age one present and
-          # green. The combined state is `success` only when every context's newest status is.
-          read -r combined stability < <(gh api "repos/$REPO/commits/$SHA/status" \
-            --jq '[.state, ([.statuses[] | select(.context == "renovate/stability-days") | .state] | first // "missing")] | @tsv')
-          [[ "$stability" == success ]] || refuse "renovate/stability-days is $stability (the 3-day release-age window)."
-          [[ "$combined" == success ]] || refuse "the combined commit status is $combined."
+          [[ -n "$renovate_sha" ]] || refuse "#$number has no commit of Renovate's."
+
+          # Renovate's bar, part one: the 3-day release-age window, `success` on Renovate's newest
+          # commit or on the head. That commit decides every version; a finisher commit after it
+          # only regenerates notices, the fuzz lock, and formatting, and Renovate posts the status
+          # on it only on its next hourly run, which would cost the fast path its point. The head
+          # still counts: a window that passed after the finisher committed shows only there.
+          stability() {
+            gh api "repos/$REPO/commits/$1/status" \
+              --jq '[.statuses[] | select(.context == "renovate/stability-days") | .state] | first // "missing"'
+          }
+          stability=$(stability "$renovate_sha")
+          if [[ "$stability" != success && "$renovate_sha" != "$SHA" ]]; then
+            stability=$(stability "$SHA")
+          fi
+          [[ "$stability" == success ]] ||
+            refuse "renovate/stability-days isn't success on Renovate's commit $renovate_sha or the head (the 3-day release-age window)."
+          # Every other commit status on the head green (the newest per context).
+          others=$(gh api "repos/$REPO/commits/$SHA/status" \
+            --jq '.statuses[] | select(.context != "renovate/stability-days" and .state != "success") | "\(.context) (\(.state))"')
+          [[ -z "$others" ]] || refuse "not every commit status is green: $(paste -sd ';' - <<<"$others")."
 
           # Part two: every check run's newest attempt done, and none red. This workflow's own runs
           # never show here: a `workflow_run` or `status` run's checks sit on `main`'s head.
