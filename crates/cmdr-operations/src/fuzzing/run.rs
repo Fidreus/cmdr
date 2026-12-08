@@ -484,10 +484,11 @@ fn held_by_a_person(sides: &Sides) -> Vec<(Side, String, bool)> {
     held
 }
 
-/// `path` as the preview store keys it (every harness name is plain text, so
-/// its native spelling is the engine's).
+/// `path` as the preview store keys it: the engine's spelling, as the volume
+/// scan preview keys its `per_path` (`scan_preview/volume.rs`). A harness name is
+/// a POSIX volume path, which `to_native` refuses on Windows.
 fn native(path: &AppPathBuf) -> std::path::PathBuf {
-    path.to_native().expect("a harness name crosses to a native path")
+    crate::wire_paths::engine_path(path)
 }
 
 /// Seeds the engine's previews for a transfer of `sources` the way the step's

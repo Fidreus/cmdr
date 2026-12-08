@@ -378,7 +378,9 @@ fn record_for(temp: &Path, home: Option<TempHome<'_>>) -> Option<Record> {
         TempHome::LocalFs => RecordedTemp::Local(temp.to_path_buf()),
         TempHome::Volume(volume_id) => RecordedTemp::OnVolume(VolumeTemp {
             volume_id: volume_id.to_string(),
-            path: AppPathBuf::from_text(temp.to_str().expect("a test's temp is text")).expect("a volume path"),
+            // The volume's own spelling, as the engine's seam holds it: a share's `/a` is
+            // no app path in this host's flavor on Windows, so `from_text` would refuse it.
+            path: crate::testing::app_path_of(temp),
         }),
     };
     Some(Record::Legacy(temp))

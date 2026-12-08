@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
 use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::file_identity::FileId;
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -20,9 +20,10 @@ use cmdr_fs::volume::{
 };
 use tokio_util::sync::CancellationToken;
 
-/// The app path spelled `text`.
+/// The app path spelled `text`: a POSIX volume path on every host, as a share's or a
+/// device's is (`from_text` reads this host's flavor, so it refuses `/a` on Windows).
 pub(crate) fn path(text: &str) -> AppPathBuf {
-    AppPathBuf::from_text(text).expect("a test path")
+    AppPathBuf::parse(text, PathFlavor::Posix).expect("a test path")
 }
 
 /// What a scripted read does.

@@ -192,12 +192,14 @@ impl RecordPath {
     }
 
     /// The path as a `std::path` value, whichever space it's in: a test's way to
-    /// compare it to the spelling a producer held beside it.
+    /// compare it to the spelling a producer held beside it. A volume path crosses as
+    /// the engine holds it (`engine_path`): a share's `/a` is
+    /// no path this host spells on Windows, so `to_native` would refuse it.
     #[cfg(test)]
     pub(crate) fn to_path_buf(&self) -> PathBuf {
         match self {
             Self::Native(path) => path.clone(),
-            Self::App(path) => native(path).expect("a path this host spells"),
+            Self::App(path) => crate::wire_paths::engine_path(path),
         }
     }
 
