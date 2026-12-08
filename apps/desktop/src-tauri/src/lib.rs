@@ -259,6 +259,10 @@ pub fn run() {
     let context = tauri::generate_context!();
     config::set_app_identifier(&context.config().identifier);
 
+    // Before any window exists: Windows reads the taskbar button's AppUserModelID when it
+    // creates the button (`platform/windows_app_identity.rs`).
+    platform::claim_app_identity(&context.config().identifier);
+
     // Refuse to start an E2E run with no isolated data dir: it would resolve every persisted
     // store to the developer's real prod dir and corrupt it (e.g. a screenshot `favorites.add`
     // bleeding "left" favorites into prod). Must run before anything resolves a data dir.

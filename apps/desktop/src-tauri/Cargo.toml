@@ -436,6 +436,10 @@ windows = { version = "0.62", features = [
     "Win32_UI_Shell_Common",
     "Win32_UI_WindowsAndMessaging",
 ] }
+# Toasts under Cmdr's own AppUserModelID (`notifications/platform/windows.rs`, `platform/windows/app_identity.rs`):
+# the crate `tauri-plugin-notification` sends through, already in the lockfile, which lets the
+# caller name the ID where the plugin always passes the bundle identifier.
+notify-rust = "4.18"
 # Secrets in Windows Credential Manager (`secrets/platform/windows/`): the `keyring-core` backend
 # from the same maintainers as the Linux Secret Service one, so both arms share one API.
 keyring-core = "1.1.0"
@@ -542,7 +546,7 @@ block2 = "0.6"
 # indexer's FSEvents layer too: unlike `notify`, it hands us every event, so a dropped-events or
 # must-scan signal anchored above the pane's folder still reaches it.
 cmdr-fsevent-stream = { path = "../../../crates/fsevent-stream" }
-# Whether the user turned Cmdr's notifications off (`notifications.rs`): the notification plugin
+# Whether the user turned Cmdr's notifications off (`notifications/platform/macos.rs`): the notification plugin
 # posts through `NSUserNotificationCenter`, which can't say, so we ask `UNUserNotificationCenter`.
 # Already in the lockfile through the objc2 family (published 2025-10-04). UserNotifications
 # arrived in macOS 10.14, under the 10.15 floor.

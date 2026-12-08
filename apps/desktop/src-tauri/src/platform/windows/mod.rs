@@ -1,6 +1,7 @@
 //! The Windows arm of the platform-identity seam.
 
 pub(crate) mod apartment;
+pub(crate) mod app_identity;
 pub(crate) mod assoc;
 pub(crate) mod files;
 mod keymenu;
@@ -9,6 +10,7 @@ pub(crate) mod shell;
 mod version;
 mod webview;
 
+pub(crate) use app_identity::claim as claim_app_identity;
 pub(crate) use webview::prepare_webview;
 
 use super::PlatformCapabilities;

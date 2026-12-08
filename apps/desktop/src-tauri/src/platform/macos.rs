@@ -77,6 +77,9 @@ pub(crate) fn macos_at_least(major: i64, minor: i64) -> bool {
 /// host app's menu items, and Cmdr's menus bind what it wants).
 pub(crate) fn prepare_webview(_webview: &tauri::Webview<tauri::Wry>) {}
 
+/// Nothing to claim: the bundle's `Info.plist` identifier is Cmdr's identity already.
+pub(crate) fn claim_app_identity(_identifier: &str) {}
+
 #[cfg(test)]
 mod tests {
     use super::*;

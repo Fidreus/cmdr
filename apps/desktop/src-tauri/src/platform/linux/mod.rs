@@ -103,6 +103,10 @@ pub(crate) fn macos_at_least(_major: i64, _minor: i64) -> bool {
 /// are a host app's, and Cmdr binds what it wants).
 pub(crate) fn prepare_webview(_webview: &tauri::Webview<tauri::Wry>) {}
 
+/// Nothing to claim: the desktop entry and the window's app id (tao's, from the identifier) name
+/// Cmdr already.
+pub(crate) fn claim_app_identity(_identifier: &str) {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
