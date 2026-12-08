@@ -55,22 +55,17 @@ pub(super) async fn try_read_all(vol: &Arc<dyn Volume>, path: &str) -> Option<Ve
 /// with `/`. Diagnostic only: it makes a failure message show the tree that was
 /// actually there instead of just naming the byte that went missing.
 pub(super) async fn collect_paths(vol: &Arc<dyn Volume>, root: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut stack = vec![root.to_string()];
-    while let Some(dir) = stack.pop() {
-        let Some(dir) = row_path(&dir) else { continue };
-        let Ok(entries) = vol.list_directory(&dir, None).await else {
-            continue;
-        };
-        for entry in entries {
+    let mut out: Vec<String> = walk_entries(vol, root)
+        .await
+        .into_iter()
+        .map(|entry| {
             if entry.is_directory {
-                stack.push(entry.path.clone());
-                out.push(format!("{}/", entry.path));
+                format!("{}/", entry.path)
             } else {
-                out.push(entry.path.clone());
+                entry.path
             }
-        }
-    }
+        })
+        .collect();
     out.sort();
     out
 }
@@ -81,6 +76,21 @@ pub(super) async fn collect_paths(vol: &Arc<dyn Volume>, root: &str) -> Vec<Stri
 /// files out from under any path a test could predict.
 pub(super) async fn collect_contents(vol: &Arc<dyn Volume>, root: &str) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
+    for entry in walk_entries(vol, root).await {
+        if !entry.is_directory
+            && let Some(bytes) = try_read_all(vol, &entry.path).await
+        {
+            out.push(bytes);
+        }
+    }
+    out
+}
+
+/// Every entry reachable under `root`, folders included, walked depth-first. A
+/// folder that won't list (or a row that names no file) is passed over: the
+/// readers above are diagnostic and evidence-gathering, never the thing tested.
+async fn walk_entries(vol: &Arc<dyn Volume>, root: &str) -> Vec<cmdr_fs::entry::FileEntry> {
+    let mut out = Vec::new();
     let mut stack = vec![root.to_string()];
     while let Some(dir) = stack.pop() {
         let Some(dir) = row_path(&dir) else { continue };
@@ -90,9 +100,8 @@ pub(super) async fn collect_contents(vol: &Arc<dyn Volume>, root: &str) -> Vec<V
         for entry in entries {
             if entry.is_directory {
                 stack.push(entry.path.clone());
-            } else if let Some(bytes) = try_read_all(vol, &entry.path).await {
-                out.push(bytes);
             }
+            out.push(entry);
         }
     }
     out
