@@ -44,6 +44,9 @@ fn the_bundle_id_finds_an_app_an_update_moved() {
     );
 }
 
+/// A POSIX host only: the saved path is an absolute macOS path, and Windows reads `/Volumes/…` as
+/// relative to the current drive, so `looks_like_an_app` rightly refuses it there.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
 fn the_saved_path_finds_an_app_launchservices_doesnt_list() {
     let mac = FakeMac {
