@@ -270,7 +270,10 @@
         "form": "додаток",
         "why": "Russian-influenced (приложение); means an add-on in Ukrainian"
       }
-    ]
+    ],
+    "exceptions": {
+      "stateRecovery.openWithRules.title": "«ваші правила відкриття файлів» names the rules by their Settings card («Відкриття файлів»); spelling out «яка програма відкриває які файли» makes a headline twice as long."
+    }
   },
   "app-bundle": {
     "chosen": "пакет",
@@ -2903,7 +2906,7 @@
   },
   "open-with": {
     "chosen": "Відкрити програмою",
-    "accept": ["відкрити програмою", "відкрити в", "за допомогою", "типовою програмою"],
+    "accept": ["відкрити програмою", "відкрити в", "за допомогою", "типовою програмою", "програмою"],
     "forms": "submenu: Відкрити програмою; with the default app → відкрити типовою програмою",
     "avoid": [
       {
@@ -2913,7 +2916,7 @@
     ],
     "confidence": "high",
     "sources": "macOS Finder LocalizableMerged (Open With → Відкрити програмою); live Mail (Open With → Відкрити програмою); AppKit MenuCommands (Open With → Відкрити в)",
-    "note": "Added «типовою програмою» (b12): the forms line already rules «відкрити типовою програмою» for the default app (fileExplorer.archiveEnterMenu.open), but no accept stem matched it."
+    "note": "Added «типовою програмою» (b12): the forms line already rules «відкрити типовою програмою» for the default app (fileExplorer.archiveEnterMenu.open), but no accept stem matched it. Added «програмою» (open rules): prose puts a finite verb before the instrumental, as Finder does («відкривалися програмою «^2»», IN_A16_V2; «відкривати … програмою «^1»», IN_A8): settings.openRules.announce.saved, settings.openRules.editor.noApp."
   },
   "operation": {
     "chosen": "операція",
@@ -5232,5 +5235,12 @@
     "accept": ["режим розробника"],
     "confidence": "high",
     "sources": "Microsoft terminology UKRAINIAN.tbx: developer mode → режим розробника"
+  },
+  "open-rule": {
+    "chosen": "правило",
+    "accept": ["правил"],
+    "confidence": "high",
+    "sources": "MS TBX rule (condition-action pair) → правило; Double Commander &More rules → Додати правила; uk catalog (правила udev, правила NFS)",
+    "forms": "Cmdr rule for .ext files → «Правило Cmdr для файлів .{ext}»; Add a rule… → «Додати правило…»; Remove the rule → «Вилучити правило»"
   }
 }

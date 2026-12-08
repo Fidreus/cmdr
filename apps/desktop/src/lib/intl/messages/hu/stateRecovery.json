@@ -75,6 +75,10 @@
   "@stateRecovery.syncLastSettings.title": {
     "sourceHash": "c0b0f2c"
   },
+  "stateRecovery.openWithRules.title": "A Cmdr nem tudta beolvasni a szabályaidat arról, melyik app melyik fájlokat nyitja meg, ezért a lista üresen indul",
+  "@stateRecovery.openWithRules.title": {
+    "sourceHash": "f2a9855"
+  },
   "stateRecovery.launchDays.title": "A Cmdr nem tudta beolvasni, mely napokon nyitottad meg, ezért a számolás elölről kezdődik",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

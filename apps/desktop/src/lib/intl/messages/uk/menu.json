@@ -600,6 +600,18 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
+  "menu.context.openWithAlways": "Правило Cmdr для файлів .{ext}",
+  "@menu.context.openWithAlways": {
+    "sourceHash": "afa3162"
+  },
+  "menu.context.openWithAlwaysOther": "Іншою…",
+  "@menu.context.openWithAlwaysOther": {
+    "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlwaysStop": "Вилучити правило",
+  "@menu.context.openWithAlwaysStop": {
+    "sourceHash": "f79d624"
+  },
   "menu.tag.red": "Червоний",
   "@menu.tag.red": {
     "sourceHash": "ba19e9c"

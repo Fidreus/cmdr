@@ -2333,6 +2333,110 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Відкриття файлів",
+  "@settings.openRules.card.title": {
+    "sourceHash": "3988704"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Виберіть, яка програма відкриває деякі типи файлів, коли ви натискаєте Enter або двічі клацаєте файл. Ваші правила мають перевагу над програмою, яку вибирає macOS.} windows {Виберіть, яка програма відкриває деякі типи файлів, коли ви натискаєте Enter або двічі клацаєте файл. Ваші правила мають перевагу над програмою, яку вибирає Windows.} other {Виберіть, яка програма відкриває деякі типи файлів, коли ви натискаєте Enter або двічі клацаєте файл. Ваші правила мають перевагу над програмою, яку вибирає ваша система.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "dee357d"
+  },
+  "settings.openRules.empty": "Правил ще немає, тож кожен файл відкривається звичною для нього програмою.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Додати правило…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Змінити",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Вилучити",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "Програму «{appName}» не інстальовано",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.editor.newRuleLabel": "Нове правило",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Правило для {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Розширення",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Наприклад: flac, mp3. Розділяйте їх комами або пробілами.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Відкрити програмою",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Вибрати програму",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Вибрати програму…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Зберегти",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Скасувати",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Виберіть, якою програмою відкриватимуться ці файли.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr не вдалося зберегти це правило. Спробуйте ще раз за мить.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Введіть хоча б одне розширення, наприклад flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "Схоже, що «{extension}» — не розширення файлу.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Розширення .{extension} уже є в іншому правилі, яке відкриває файли програмою «{appName}». Спершу вилучіть .{extension} з того правила.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Розширення .{extension} уже є в іншому правилі. Спершу вилучіть .{extension} з того правила.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Правила змінилися, поки ви їх редагували. Перевірте список і збережіть ще раз.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Збережено. Файли, що закінчуються на {extensions}, тепер відкриваються програмою «{appName}».",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Правило для {extensions} вилучено.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "відкрити за допомогою, відкривати програмою, завжди відкривати, типова програма, програма за замовчуванням, тип файлу, асоціація файлів, розширення, правило, правила",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "6e24756"
+  },
   "settings.revealHandler.description": "Коли інша програма виконує «Показати у Finder», Cmdr відкриває ту папку з файлом під курсором. Скрізь деінде Finder залишається вашим типовим файловим менеджером.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

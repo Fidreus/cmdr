@@ -4536,5 +4536,19 @@
     "chosen": "开发人员模式",
     "confidence": "high",
     "sources": "Microsoft terminology CHINESE (SIMPLIFIED).tbx: developer mode → 开发人员模式"
+  },
+  "open-with": {
+    "chosen": "打开方式",
+    "accept": ["打开"],
+    "confidence": "high",
+    "sources": "macOS Finder/AppKit zh-CN Open With = 打开方式; Microsoft TBX Open with = 打开方式; Nautilus/Thunar/Double Commander 打开方式; Nautilus Open With Default App = 使用默认应用打开",
+    "note": "打开方式 names the submenu, the form label, and the Settings card (文件打开方式). In prose and on an action button, open with X is 用 X 打开; Open with default app = 用默认应用打开 (fileExplorer.archiveEnterMenu.open and fileExplorer.open.ruleAppMissing.openWithDefaultApp share it byte for byte).",
+    "forms": "label, submenu, card 打开方式; prose and buttons split around the app: 用 {appName} 打开, 用来打开这些文件的 App; Open with default app 用默认应用打开"
+  },
+  "open-rule": {
+    "chosen": "规则",
+    "confidence": "high",
+    "sources": "Microsoft TBX rule (condition-action pair) = 规则; Double Commander 规则; the catalog's own udev 规则 and 重命名规则",
+    "note": "Classifier 条 (这条规则, 另一条规则). Remove the rule = 移除规则; the Settings card is 文件打开方式."
   }
 }

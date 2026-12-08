@@ -70,6 +70,19 @@ export const openFile = unwrapVoidIpc(
 )
 
 /**
+ * Opens a file with the system's default application past Cmdr's open rules, whatever a rule
+ * says. For "Open with default app" on the toast that says a rule's app is gone
+ * (`ruleAppMissing`); off macOS, where no rules apply, it's {@link openFile}.
+ * @throws OpenPathFailure carrying the typed `OpenPathError`; `asOpenPathError` gets it back.
+ */
+export const openFileIgnoringRules = unwrapVoidIpc(
+  () => commands.openPathIgnoringRules,
+  (err) => {
+    throw new OpenPathFailure(err)
+  },
+)
+
+/**
  * Opens a URL in the system's default browser.
  * @param url - URL to open (like "https://getcmdr.com/renew")
  */

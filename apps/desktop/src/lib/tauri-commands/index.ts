@@ -171,6 +171,7 @@ export type {
 // File actions (open, reveal, preview, context menu)
 export {
   openFile,
+  openFileIgnoringRules,
   openExternalUrl,
   showFileContextMenu,
   showBreadcrumbContextMenu,
@@ -1396,3 +1397,17 @@ export type {
   UndecidedReason,
   Verdict,
 } from './sync'
+
+// Cmdr's own "open with this app" rules (macOS)
+export {
+  OpenRuleRefused,
+  asOpenRuleRefusal,
+  openRulesList,
+  openRulesSave,
+  openRulesRemove,
+  openRulesAppsForExtensions,
+  openRulesPickApp,
+  onOpenRulesChanged,
+  onOpenRuleSetByMenu,
+} from './open-rules'
+export type { OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, RuleApp } from './open-rules'

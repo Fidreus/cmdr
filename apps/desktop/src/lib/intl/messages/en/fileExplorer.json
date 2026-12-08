@@ -544,6 +544,45 @@
       "fileName": "the file's name, for example report.pdf (do not translate)"
     }
   },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this Mac.} windows {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this PC.} other {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this computer.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "description": "Warning toast shown when the user pressed Enter, double-clicked, or picked Open on a file whose extension has one of Cmdr's own \"open with\" rules (set in Settings > Behavior > Navigation & file ops, card \"Opening files\"), and the app that rule names was uninstalled or moved off the computer. Cmdr opened nothing on purpose, rather than quietly using another app. Two buttons follow: fileExplorer.open.ruleAppMissing.openWithDefaultApp and fileExplorer.open.ruleAppMissing.editRules. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "fileName": "the file's name, for example song.flac (do not translate)",
+      "extension": "the file's extension without the dot, for example flac (do not translate)",
+      "appName": "the app's name as the rule saved it, for example foobar2000 (do not translate)"
+    }
+  },
+  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Open with default app",
+  "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
+    "description": "Button in the toast fileExplorer.open.ruleAppMissing.message. Opens this one file in the app the operating system itself picks for its type, skipping Cmdr's own rules this once. The rule stays as it is. Keep it short: it sits in a toast's button row."
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Edit rules",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "description": "Button in the toast fileExplorer.open.ruleAppMissing.message. Opens Cmdr's Settings at the list of \"open with\" rules (the \"Opening files\" card), where the user can pick another app or remove the rule. \"Rules\" as in the Settings card settings.openRules.card.title: the user's own list of which app opens which file extensions. Keep it short: it sits in a toast's button row."
+  },
+  "fileExplorer.open.ruleSet.message": "From now on, Cmdr opens .{extension} files with {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "description": "Toast shown right after the user picked an app in the file context menu's \"Open with\" > \"Cmdr rule for .{extension} files\" submenu (menu.context.openWithAlways): the files opened in that app, and Cmdr saved its own rule so every file with this extension opens there from now on (Enter, double-click, Open). One button follows: fileExplorer.open.ruleSet.settings. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "extension": "the file extension without the dot, for example flac (do not translate)",
+      "appName": "the app's name, for example foobar2000 (do not translate)"
+    }
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr opens .{extension} files in their usual app again.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "description": "Toast shown right after the user picked \"Remove the rule\" (menu.context.openWithAlwaysStop) in the file context menu's \"Open with\" > \"Cmdr rule for .{extension} files\" submenu: Cmdr removed its own rule for this extension, so these files open in the app the system picks for them again. One button follows: fileExplorer.open.ruleSet.settings. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "extension": "the file extension without the dot, for example flac (do not translate)"
+    }
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Settings} linuxGnome {Preferences} linuxKde {Configure Cmdr} other {Settings}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "description": "Button in the toasts fileExplorer.open.ruleSet.message and fileExplorer.open.ruleSet.stopped. Opens Cmdr's Settings at the list of \"open with\" rules (the \"Opening files\" card), where the user can review or change them. NOUN, the name of Cmdr's settings window, as settings.window.title names it. Keep it short: it sits in a toast's button row. The `linuxGnome` and `linuxKde` branches name the window the way that desktop titles it: “Preferences” on GNOME, “Configure Cmdr” on KDE. The `windows` branch repeats the English on purpose: give it the word Windows uses for an app’s settings in your language, the same word settings.window.title’s `windows` branch uses.",
+    "identicalBranches": {
+      "windows": "Microsoft’s word for an app’s settings can differ from Apple’s in a translation (French Paramètres, Réglages), so Windows needs its own branch to translate."
+    }
+  },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder couldn’t show this item. It may have moved, or its disk or server may be offline.} windows {File Explorer couldn’t show this item. It may have moved, or its drive or network share may be offline.} other {Your file manager couldn’t show this item. It may have moved, or its disk or server may be offline.}}",
   "@fileExplorer.reveal.notShown": {
     "description": "Warning toast shown after the user picked \"Show in Finder\" (\"Show in File Explorer\" on Windows; see commands.fileShowInFileManager.label) and the system's file manager didn't show the item: it was moved or deleted meanwhile, or the disk or network share it's on stopped answering. \"Finder\" is the macOS app name and stays verbatim; the Windows branch names File Explorer, in the name Microsoft gives it in your language. Never use the words 'error' or 'failed'."

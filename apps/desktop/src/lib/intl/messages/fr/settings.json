@@ -2346,6 +2346,111 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Ouverture des fichiers",
+  "@settings.openRules.card.title": {
+    "sourceHash": "3988704"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Choisissez l’application qui ouvre certains types de fichiers quand vous appuyez sur Entrée ou double-cliquez dessus. Vos règles passent avant l’application choisie par macOS.} windows {Choisissez l’application qui ouvre certains types de fichiers quand vous appuyez sur Entrée ou double-cliquez dessus. Vos règles passent avant l’application choisie par Windows.} other {Choisissez l’application qui ouvre certains types de fichiers quand vous appuyez sur Entrée ou double-cliquez dessus. Vos règles passent avant l’application choisie par votre système.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "dee357d"
+  },
+  "settings.openRules.empty": "Aucune règle pour l’instant, donc chaque fichier s’ouvre avec son application habituelle.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Ajouter une règle…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Modifier",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Retirer",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "App non installée : {appName}",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.editor.newRuleLabel": "Nouvelle règle",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Règle pour {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Extensions",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a",
+    "sameAsSourceJustification": "Mot partagé : « extension » est le terme français (terms.json extension ; menu.sort.extension et multiRename.extensionMask livrent déjà « Extension »), ici au pluriel."
+  },
+  "settings.openRules.editor.extensionsHint": "Par exemple : flac, mp3. Séparez-les par des virgules ou des espaces.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Ouvrir avec",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Choisir une app",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Choisir une app…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Enregistrer",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Annuler",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Choisissez l’application avec laquelle ces fichiers s’ouvrent.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr n’a pas pu enregistrer cette règle. Réessayez dans un instant.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Saisissez au moins une extension, par exemple flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "« {extension} » ne ressemble pas à une extension de fichier.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Une autre règle ouvre déjà les fichiers .{extension} avec {appName}. Retirez d’abord l’extension de cette autre règle.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Une autre règle contient déjà .{extension}. Retirez d’abord l’extension de cette autre règle.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Les règles ont changé pendant que vous les modifiiez. Vérifiez la liste, puis enregistrez de nouveau.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Enregistré. Les fichiers {extensions} s’ouvrent maintenant avec {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Règle pour {extensions} retirée.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "ouvrir avec, toujours ouvrir avec, application par défaut, app par défaut, programme, logiciel, type de fichier, association de fichiers, associer, extension, règles",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "6e24756"
+  },
   "settings.revealHandler.description": "Quand une autre app lance « Afficher dans le Finder », Cmdr ouvre ce dossier avec le fichier sous le curseur. Pour tout le reste, le Finder reste votre gestionnaire de fichiers par défaut.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

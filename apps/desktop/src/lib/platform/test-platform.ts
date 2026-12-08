@@ -84,6 +84,7 @@ export const CAPABILITIES_POSSIBLE_ON: Readonly<Record<Platform, readonly Capabi
     'getInfo',
     'openTerminalHere',
     'textEditorChoice',
+    'openWithRules',
     'cloudFileActions',
     'colorTags',
     'appMenu',

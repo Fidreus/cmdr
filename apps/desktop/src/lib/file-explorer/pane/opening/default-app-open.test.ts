@@ -12,6 +12,7 @@ import type { FileEntry } from '../../types'
 
 const m = vi.hoisted(() => ({
   openFile: vi.fn<(path: string, volumeId: string | null) => Promise<void>>(),
+  openFileIgnoringRules: vi.fn<(path: string, volumeId: string | null) => Promise<void>>(),
   announceOpening: vi.fn<() => Promise<void>>(),
   addToast: vi.fn(),
   liveShortcuts: vi.fn<(commandId: string) => string[]>(),
@@ -28,6 +29,7 @@ class Refused extends Error {
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   openFile: m.openFile,
+  openFileIgnoringRules: m.openFileIgnoringRules,
   asOpenPathError: (error: unknown) => (error instanceof Refused ? error.failure : null),
 }))
 vi.mock('./opening-toast', () => ({ announceOpening: m.announceOpening, OPENING_TOAST_ID: 'opening-file' }))
@@ -45,7 +47,7 @@ vi.mock('#lib/stores/volume-store.svelte.js', () => ({ getVolumes: () => [] }))
 
 import { openWithDefaultAppOrExplain } from './default-app-open'
 
-const { openFile, announceOpening, addToast } = m
+const { openFile, openFileIgnoringRules, announceOpening, addToast } = m
 
 function fileAt(path: string): FileEntry {
   return {
@@ -69,6 +71,7 @@ function onlyToast(): [string, { id?: string; level?: string }] {
 beforeEach(() => {
   vi.clearAllMocks()
   openFile.mockResolvedValue(undefined)
+  openFileIgnoringRules.mockResolvedValue(undefined)
   announceOpening.mockResolvedValue(undefined)
   m.liveShortcuts.mockImplementation((commandId) => (commandId === 'file.view' ? ['F3'] : []))
 })
@@ -112,7 +115,7 @@ describe('a row that looks openable', () => {
     await expect(openWithDefaultAppOrExplain('root', entry)).resolves.toBe('opened')
 
     expect(openFile).toHaveBeenCalledExactlyOnceWith('/Users/test_user_10/notes.txt', 'root')
-    expect(announceOpening).toHaveBeenCalledExactlyOnceWith(entry)
+    expect(announceOpening).toHaveBeenCalledExactlyOnceWith(entry, { nameApp: true })
     expect(addToast).not.toHaveBeenCalled()
   })
 
@@ -193,5 +196,50 @@ describe('a row that looks openable', () => {
     landOpeningToast()
     await opening
     expect(addToast).toHaveBeenCalledOnce()
+  })
+})
+
+describe('a file whose open-with rule names an app that’s gone', () => {
+  const song = fileAt('/Users/test_user_10/Music/song.flac')
+
+  beforeEach(() => {
+    openFile.mockRejectedValue(new Refused({ type: 'ruleAppMissing', extension: 'flac', appName: 'foobar2000' }))
+  })
+
+  it('opens nothing else and says which rule and app, with a way on', async () => {
+    await expect(openWithDefaultAppOrExplain('root', song)).resolves.toBe('notOpened')
+
+    expect(openFileIgnoringRules).not.toHaveBeenCalled()
+    expect(addToast).toHaveBeenCalledOnce()
+    const [content, options] = addToast.mock.calls[0] as [unknown, Record<string, unknown>]
+    expect(typeof content).not.toBe('string')
+    expect(options).toMatchObject({ id: 'opening-file', level: 'warn', dismissal: 'persistent' })
+    const props = options.props as { message: string; onOpenWithDefaultApp: () => void }
+    expect(props.message).toContain('fileExplorer.open.ruleAppMissing.message')
+    expect(props.message).toContain('"fileName":"song.flac"')
+    expect(props.message).toContain('"extension":"flac"')
+    expect(props.message).toContain('"appName":"foobar2000"')
+  })
+
+  it('“Open with default app” opens the same file past the rules, naming no app', async () => {
+    await openWithDefaultAppOrExplain('root', song)
+    const props = (addToast.mock.calls[0] as [unknown, { props: { onOpenWithDefaultApp: () => void } }])[1].props
+    announceOpening.mockClear()
+
+    props.onOpenWithDefaultApp()
+    await vi.waitFor(() => {
+      expect(openFileIgnoringRules).toHaveBeenCalledExactlyOnceWith('/Users/test_user_10/Music/song.flac', 'root')
+    })
+    expect(announceOpening).toHaveBeenCalledExactlyOnceWith(song, { nameApp: false })
+    expect(openFile).toHaveBeenCalledOnce()
+  })
+
+  it('still says why when the default app then refuses too', async () => {
+    openFileIgnoringRules.mockRejectedValue(new Refused({ type: 'notOpened', exitCode: 1 }))
+
+    await expect(openWithDefaultAppOrExplain('root', song, { ignoreRules: true })).resolves.toBe('notOpened')
+
+    const [text] = onlyToast()
+    expect(text).toContain('fileExplorer.open.didNotOpen')
   })
 })

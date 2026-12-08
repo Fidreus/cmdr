@@ -225,6 +225,7 @@ fn open_with_is_one_run_in_its_submenu_with_a_gap_where_an_app_has_no_icon() {
                 app("com.example.NoIcon", false),
                 app("com.apple.Safari", true),
             ],
+            ..OpenWithChoices::default()
         }),
         ..FileContextInfo::default()
     };

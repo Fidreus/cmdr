@@ -1236,7 +1236,7 @@
     "sources": "macOS Finder fr (Fichier > Dupliquer, N154; verified on macOS 26.6.1, 2026-08-19)"
   },
   "edit": {
-    "accept": ["modification", "modifié", "modifiable", "Édition", "modifiez", "modifie"],
+    "accept": ["modification", "modifié", "modifiable", "Édition", "modifiez", "modifie", "modifiiez"],
     "chosen": "Modifier",
     "confidence": "high",
     "exceptions": {
@@ -4626,5 +4626,19 @@
     "chosen": "mode développeur",
     "confidence": "high",
     "sources": "Microsoft terminology FRENCH.tbx: developer mode → mode développeur"
+  },
+  "open-with": {
+    "chosen": "Ouvrir avec",
+    "accept": ["ouvrir avec", "s’ouvre avec", "s’ouvrent avec", "ouvre", "ouvrent", "application par défaut"],
+    "forms": "the Open With label and menu → Ouvrir avec (no ellipsis unless English has one); Always Open With → Toujours ouvrir avec; Open with default app → Ouvrir avec l’application par défaut (byte-identical to fileExplorer.archiveEnterMenu.open); prose → s’ouvrent avec {appName}",
+    "confidence": "confirmed",
+    "sources": "macOS AppKit MenuCommands Open With → Ouvrir avec, Finder N152 (Ouvrir avec), N161 (Toujours ouvrir avec); Microsoft FRENCH.tbx Open with → Ouvrir avec; Nautilus Open With Default App → Ouvrir avec l’application par défaut; Thunar, Double Commander Ouvrir avec"
+  },
+  "open-rule": {
+    "chosen": "règle",
+    "accept": ["règles", "Règle"],
+    "forms": "the submenu → Règle de Cmdr pour les fichiers .{ext}; Remove the rule → Retirer la règle (remove ruling); Add a rule… → Ajouter une règle…; New rule → Nouvelle règle (feminine)",
+    "confidence": "high",
+    "sources": "Microsoft FRENCH.tbx rule (condition-action pair) → règle; catalog mtp.permissionDialog règles udev"
   }
 }

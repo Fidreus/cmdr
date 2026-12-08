@@ -118,7 +118,7 @@ fn fill_slot<R: Runtime>(
     match slot {
         Slot::OpenWith => match &info.open_with {
             Slow::Ready(choices) => {
-                let (submenu, map) = build_open_with_submenu(app, &choices.candidates)?;
+                let (submenu, map) = build_open_with_submenu(app, &choices.candidates, choices.always.as_ref())?;
                 menu.append(&submenu)?;
                 *open_with_apps = map;
             }

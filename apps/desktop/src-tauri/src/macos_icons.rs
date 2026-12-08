@@ -21,7 +21,7 @@ use plist::Value;
 use std::path::{Path, PathBuf};
 
 /// Gets the UTI (Uniform Type Identifier) for a file extension.
-fn get_uti_for_extension(ext: &str) -> Option<CFString> {
+pub(crate) fn get_uti_for_extension(ext: &str) -> Option<CFString> {
     let tag = CFString::new(ext);
 
     // SAFETY: `tag` is a live CFString passed by its concrete ref; `kUTTagClassFilenameExtension` is
@@ -103,6 +103,13 @@ pub(crate) fn default_app_path_for_extension(ext: &str) -> Option<PathBuf> {
     let uti = get_uti_for_extension(ext)?;
     let bundle_id = get_default_app_bundle_id(&uti)?;
     get_app_url_for_bundle_id(&bundle_id)
+}
+
+/// The bundle id of the app that opens files with this extension by default, or `None` when
+/// nothing claims it. Asked by extension, like [`default_app_path_for_extension`].
+pub(crate) fn default_app_bundle_id_for_extension(ext: &str) -> Option<String> {
+    let uti = get_uti_for_extension(ext)?;
+    get_default_app_bundle_id(&uti).map(|id| id.to_string())
 }
 
 /// The `CFBundleTypeIconFile` the app's `Info.plist` names for documents of `uti`, as a

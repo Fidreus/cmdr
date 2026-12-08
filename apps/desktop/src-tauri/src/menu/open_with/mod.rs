@@ -58,6 +58,9 @@ pub(crate) fn handle_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool {
     use crate::ignore_poison::IgnorePoison;
     use tauri::Manager as _;
 
+    if platform::handle_always_pick(app, id) {
+        return true;
+    }
     let listed = id.strip_prefix(OPEN_WITH_ID_PREFIX);
     if listed.is_none() && id != OPEN_WITH_OTHER_ID {
         return false;

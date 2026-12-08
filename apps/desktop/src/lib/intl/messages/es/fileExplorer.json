@@ -345,6 +345,30 @@
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
   },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr no ha abierto {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este Mac.} windows {Cmdr no ha abierto {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este PC.} other {Cmdr no ha abierto {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este ordenador.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Abrir con la app por omisión",
+  "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
+    "sourceHash": "d3d5d6e"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Editar reglas",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "A partir de ahora, Cmdr abre los archivos .{extension} con {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr vuelve a abrir los archivos .{extension} con su app habitual.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Configuración} linuxGnome {Preferencias} linuxKde {Configurar Cmdr} other {Ajustes}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
+  },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder no ha podido mostrar este elemento. Puede que se haya movido, o que su disco o servidor no esté disponible.} windows {El Explorador de archivos no ha podido mostrar este elemento. Puede que se haya movido, o que su unidad o recurso compartido de red no esté disponible.} other {Tu gestor de archivos no ha podido mostrar este elemento. Puede que se haya movido, o que su disco o servidor no esté disponible.}}",
   "@fileExplorer.reveal.notShown": {
     "sourceHash": "d44a645"

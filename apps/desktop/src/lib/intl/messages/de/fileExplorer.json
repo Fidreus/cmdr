@@ -345,6 +345,30 @@
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
   },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr hat {fileName} nicht geöffnet. Laut deinen Regeln öffnet {appName} .{extension}-Dateien, aber die App gibt es auf diesem Mac nicht.} windows {Cmdr hat {fileName} nicht geöffnet. Laut deinen Regeln öffnet {appName} .{extension}-Dateien, aber die App gibt es auf diesem PC nicht.} other {Cmdr hat {fileName} nicht geöffnet. Laut deinen Regeln öffnet {appName} .{extension}-Dateien, aber die App gibt es auf diesem Computer nicht.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openWithDefaultApp": "Mit Standard-App öffnen",
+  "@fileExplorer.open.ruleAppMissing.openWithDefaultApp": {
+    "sourceHash": "d3d5d6e"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Regeln bearbeiten",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "Ab jetzt öffnet Cmdr .{extension}-Dateien mit {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr öffnet .{extension}-Dateien wieder mit ihrer gewohnten App.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Einstellungen} linuxGnome {Einstellungen} linuxKde {Cmdr einrichten} other {Einstellungen}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
+  },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Der Finder konnte dieses Objekt nicht anzeigen. Vielleicht wurde es bewegt, oder sein Laufwerk oder Server ist offline.} windows {Der Datei-Explorer konnte dieses Objekt nicht anzeigen. Vielleicht wurde es bewegt, oder sein Laufwerk oder seine Netzwerkfreigabe ist offline.} other {Dein Dateimanager konnte dieses Objekt nicht anzeigen. Vielleicht wurde es bewegt, oder sein Laufwerk oder Server ist offline.}}",
   "@fileExplorer.reveal.notShown": {
     "sourceHash": "d44a645"

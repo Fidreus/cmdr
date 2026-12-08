@@ -82,6 +82,7 @@ export const NO_CAPABILITIES: Readonly<PlatformCapabilities> = Object.freeze({
   getInfo: false,
   openTerminalHere: false,
   textEditorChoice: false,
+  openWithRules: false,
   cloudFileActions: false,
   colorTags: false,
   appMenu: false,

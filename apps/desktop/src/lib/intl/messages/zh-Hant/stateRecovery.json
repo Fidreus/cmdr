@@ -75,6 +75,10 @@
   "@stateRecovery.syncLastSettings.title": {
     "sourceHash": "c0b0f2c"
   },
+  "stateRecovery.openWithRules.title": "Cmdr 無法讀取你指定哪個 App 開啟哪些檔案的規則，所以列表現在是空的",
+  "@stateRecovery.openWithRules.title": {
+    "sourceHash": "f2a9855"
+  },
   "stateRecovery.launchDays.title": "Cmdr 無法讀取你開啟 Cmdr 的日期記錄，所以重新開始計算",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

@@ -75,6 +75,10 @@
   "@stateRecovery.syncLastSettings.title": {
     "sourceHash": "c0b0f2c"
   },
+  "stateRecovery.openWithRules.title": "Cmdr не вдалося прочитати ваші правила відкриття файлів, тож список порожній",
+  "@stateRecovery.openWithRules.title": {
+    "sourceHash": "f2a9855"
+  },
   "stateRecovery.launchDays.title": "Cmdr не вдалося прочитати свій список днів, коли ви його відкривали, тож підрахунок почнеться спочатку",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

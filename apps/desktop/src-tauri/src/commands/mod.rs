@@ -40,6 +40,8 @@ pub mod multi_rename;
 pub mod native_paths;
 pub mod network;
 pub mod nfs;
+// Cmdr's own "open with this app" rules (`../file_system/open_rules/`).
+pub mod open_rules;
 pub mod operation_log;
 pub mod quick_look;
 pub mod rename;

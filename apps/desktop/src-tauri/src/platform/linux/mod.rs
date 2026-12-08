@@ -22,6 +22,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         get_info: false,
         open_terminal_here: false,
         text_editor_choice: false,
+        open_with_rules: false,
         cloud_file_actions: false,
         color_tags: false,
         // No app menu: Quit is Cmdr's own command (File > Quit Cmdr), and there's nothing to hide.

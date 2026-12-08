@@ -104,6 +104,7 @@ describe('every other file', () => {
     'multi_rename_field_history',
     'sync_presets',
     'sync_last_settings',
+    'open_with_rules',
     'launch_days',
     's3_places',
     'nfs_places',

@@ -2334,6 +2334,110 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Otevírání souborů",
+  "@settings.openRules.card.title": {
+    "sourceHash": "3988704"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Vyberte, která aplikace otevře některé druhy souborů, když stisknete Enter nebo na ně dvakrát kliknete. Vaše pravidla mají přednost před aplikací, kterou vybere macOS.} windows {Vyberte, která aplikace otevře některé druhy souborů, když stisknete Enter nebo na ně dvakrát kliknete. Vaše pravidla mají přednost před aplikací, kterou vybere systém Windows.} other {Vyberte, která aplikace otevře některé druhy souborů, když stisknete Enter nebo na ně dvakrát kliknete. Vaše pravidla mají přednost před aplikací, kterou vybere váš systém.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "dee357d"
+  },
+  "settings.openRules.empty": "Zatím tu nejsou žádná pravidla, takže se každý soubor otevírá ve své obvyklé aplikaci.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Přidat pravidlo…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Upravit",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Odstranit",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "Aplikace {appName} není nainstalovaná",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.editor.newRuleLabel": "Nové pravidlo",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Pravidlo pro {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Přípony",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Například flac, mp3. Oddělte je čárkami nebo mezerami.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Otevřít v aplikaci",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Vybrat aplikaci",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Vybrat aplikaci…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Uložit",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Zrušit",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Vyberte aplikaci, ve které se tyto soubory otevřou.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr nedokázal toto pravidlo uložit. Zkuste to za chvíli znovu.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Zadejte aspoň jednu příponu, například flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "„{extension}“ nevypadá jako přípona souboru.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Přípona .{extension} už patří do jiného pravidla, které soubory otevírá v aplikaci {appName}. Nejdřív ji z toho pravidla odstraňte.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Přípona .{extension} už patří do jiného pravidla. Nejdřív ji z toho pravidla odstraňte.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Pravidla se změnila, zatímco jste je upravovali. Zkontrolujte seznam a pak znovu uložte.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Uloženo. Soubory končící na {extensions} se teď otevírají v aplikaci {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Odstraněno pravidlo pro {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "otevřít v aplikaci, vždy otvírat, výchozí aplikace, typ souboru, přidružení souborů, asociace, přípona, pravidla, otevírat pomocí, dvojklik, program",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "6e24756"
+  },
   "settings.revealHandler.description": "Když jiná aplikace spustí „Zobrazit ve Finderu“, Cmdr otevře příslušnou složku se souborem pod kurzorem. Všude jinde zůstává vaším výchozím správcem souborů Finder.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

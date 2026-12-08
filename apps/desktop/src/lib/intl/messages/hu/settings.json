@@ -2336,6 +2336,110 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Fájlok megnyitása",
+  "@settings.openRules.card.title": {
+    "sourceHash": "3988704"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Válaszd ki, melyik app nyissa meg egyes fájltípusokat, amikor megnyomod az Entert, vagy duplán kattintasz egy ilyen fájlra. A szabályaid erősebbek, mint a macOS választása.} windows {Válaszd ki, melyik app nyissa meg egyes fájltípusokat, amikor megnyomod az Entert, vagy duplán kattintasz egy ilyen fájlra. A szabályaid erősebbek, mint a Windows választása.} other {Válaszd ki, melyik app nyissa meg egyes fájltípusokat, amikor megnyomod az Entert, vagy duplán kattintasz egy ilyen fájlra. A szabályaid erősebbek, mint a rendszered választása.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "dee357d"
+  },
+  "settings.openRules.empty": "Még nincs szabály, ezért minden fájl a szokásos appjában nyílik meg.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Szabály hozzáadása…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Szerkesztés",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Eltávolítás",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "{appName} nincs telepítve",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.editor.newRuleLabel": "Új szabály",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Szabály: {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Kiterjesztések",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Például flac, mp3. Vesszővel vagy szóközzel válaszd el őket.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Megnyitás ezzel",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "App kiválasztása",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "App kiválasztása…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Mentés",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Mégsem",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Válaszd ki, melyik app nyissa meg ezeket a fájlokat.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "A Cmdr nem tudta menteni ezt a szabályt. Próbáld újra egy pillanat múlva.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Írj be legalább egy kiterjesztést, például flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "„{extension}” nem tűnik fájlkiterjesztésnek.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": ".{extension} már egy másik szabályban van, és ebben az appban nyílik meg: {appName}. Előbb vedd ki abból a szabályból.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} már egy másik szabályban van. Előbb vedd ki abból a szabályból.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "A szabályok szerkesztés közben megváltoztak. Nézd át a listát, aztán ments újra.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Mentve. Mostantól minden {extensions} végű fájl ebben az appban nyílik meg: {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Szabály eltávolítva: {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "megnyitás ezzel, mindig ezzel nyissa meg, alapértelmezett app, alapértelmezett alkalmazás, alapértelmezett program, fájltípus, fájltársítás, társítás, kiterjesztés, szabály, szabályok, melyik app nyissa meg",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "6e24756"
+  },
   "settings.revealHandler.description": "Ha egy másik app a „Megjelenítés a Finderben” parancsot futtatja, a Cmdr megnyitja azt a mappát, és a kurzort a fájlra teszi. Minden másban a Finder marad az alapértelmezett fájlkezelőd.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

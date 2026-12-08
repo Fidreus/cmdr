@@ -129,6 +129,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   Macs are `Mac-datorer`. Confirm the scope reads exactly as the English, neither wider nor narrower.
 - **Network timeout unit** (`settings.network.timeoutUnit`): `sek` after a freely typed number, so `1 sek` and `15 sek`
   both read right; confirm it over `s` or `sekunder`.
+- **Open-rules card heading** (`settings.openRules.card.title`): `Öppning av filer`, since `Öppna filer` reads as a
+  command; confirm it over `Filöppning` or `Så öppnas filer`.
 
 ## Layout (overflow-check against the pseudolocale)
 

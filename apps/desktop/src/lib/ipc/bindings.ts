@@ -3212,6 +3212,13 @@ export const commands = {
   openPath: (path: string, volumeId: string | null) =>
     typedError<null, OpenPathError>(__TAURI_INVOKE('open_path', { path, volumeId })),
   /**
+   *  [`open_path`] past Cmdr's open rules: the system's default app, whatever a rule says. Backs
+   *  "Open with default app" on the toast that says a rule's app is gone (`ruleAppMissing`).
+   *  Off macOS, where no rules apply, it's `open_path`.
+   */
+  openPathIgnoringRules: (path: string, volumeId: string | null) =>
+    typedError<null, OpenPathError>(__TAURI_INVOKE('open_path_ignoring_rules', { path, volumeId })),
+  /**
    *  The Google Drive web URLs for an item, or `None` when the path isn't one we can
    *  identify. Backs "Open in Google Drive", "Copy Google Drive link", and "Ask Gemini".
    *
@@ -6768,12 +6775,38 @@ export const commands = {
    *  The name of the app a file opens in by default, for the "Opening in …" toast that
    *  Enter and double-click raise.
    *
-   *  Asked by the file's extension only (`macos_icons::default_app_path_for_extension`),
-   *  so a file on a slow share answers as fast as a local one. `None` when the file has
-   *  no extension, nothing claims it, or the lookup overran: the toast then words its
-   *  nameless variant.
+   *  An open rule for the file's extension answers first: its app's name, or `None` when that
+   *  app is gone (the open then refuses with `ruleAppMissing`, whose toast replaces this one).
+   *  Otherwise asked by the file's extension only
+   *  (`macos_icons::default_app_path_for_extension`), so a file on a slow share answers as fast
+   *  as a local one. `None` when the file has no extension, nothing claims it, or the lookup
+   *  overran: the toast then words its nameless variant.
    */
   defaultAppName: (path: string) => __TAURI_INVOKE<string | null>('default_app_name', { path }),
+  // Every rule, in list order, with where its app is now.
+  openRulesList: () => __TAURI_INVOKE<OpenRuleView[]>('open_rules_list'),
+  // Saves `rule` at the end (`index` `null`) or over the rule at `index`. Answers the list after.
+  openRulesSave: (index: number | null, rule: OpenRule) =>
+    typedError<OpenRuleView[], OpenRuleRefusal>(__TAURI_INVOKE('open_rules_save', { index, rule })),
+  // Removes the rule at `index`. Answers the list after.
+  openRulesRemove: (index: number) =>
+    typedError<OpenRuleView[], OpenRuleRefusal>(__TAURI_INVOKE('open_rules_remove', { index })),
+  // The apps that open every one of `extensions`, by name, for the rule editor's chooser.
+  openRulesAppsForExtensions: (extensions: string[]) =>
+    __TAURI_INVOKE<OpenRuleAppChoice[]>('open_rules_apps_for_extensions', { extensions }),
+  // The "Choose an app" open panel, answered as a rule app, or `null` for a cancel.
+  openRulesPickApp: () =>
+    __TAURI_INVOKE<{
+      // `None` for a bundle without one, which then only the path finds.
+      bundleId: string | null
+      /**
+       *  Absolute `.app` path when picked: the fallback, and what the name came from. Native, as
+       *  the open panel or LaunchServices handed it over.
+       */
+      path: string
+      // The name Finder shows, as it was when picked: what a toast calls the app once it's gone.
+      displayName: string
+    } | null>('open_rules_pick_app'),
   /**
    *  The text editors on this Mac, the system default, and which one `app_choice`
    *  names.
@@ -7151,6 +7184,8 @@ export const events = {
   openErrorReport: makeEvent<OpenErrorReport>('open-error-report'),
   openFavorite: makeEvent<OpenFavorite>('open-favorite'),
   openFileViewer: makeEvent<OpenFileViewer>('open-file-viewer'),
+  openRuleSetByMenu: makeEvent<OpenRuleSetByMenu>('open-rule-set-by-menu'),
+  openRulesChanged: makeEvent<OpenRulesChanged>('open-rules-changed'),
   openSettings: makeEvent<OpenSettings>('open-settings'),
   openWithCopyLaunched: makeEvent<OpenWithCopyLaunched>('open-with-copy-launched'),
   openWithCopyRefused: makeEvent<OpenWithCopyRefused>('open-with-copy-refused'),
@@ -18134,6 +18169,79 @@ export type OpenPathError =
    *  demo does (`lib/demo/answers.ts`), so the shape stays shared.
    */
   | { type: 'unsupported' }
+  /**
+   *  macOS: one of Cmdr's open rules names this file's extension, and neither the rule's bundle
+   *  id nor its saved path finds the app any more. Nothing was launched: the default app
+   *  opening it instead would break the rule silently. `extension` is the rule's key (lowercase,
+   *  no dot), `app_name` the name the rule saved.
+   */
+  | { type: 'ruleAppMissing'; extension: string; appName: string }
+
+// One rule: these extensions open with this app.
+export type OpenRule = {
+  /**
+   *  Lowercase, no leading dot, deduplicated, non-empty, in the order the person typed them
+   *  (`open_with::extension_cache_key`'s form, so a file's key matches as is).
+   */
+  extensions: string[]
+  app: RuleApp
+}
+
+/**
+ *  An app that opens every extension asked about, for the Settings editor's app chooser. `app`
+ *  goes into an `OpenRule` as is.
+ */
+export type OpenRuleAppChoice = {
+  app: RuleApp
+  // WebP data URL, when the bundle has a readable icon.
+  icon: string | null
+  // Whether macOS opens every one of those extensions in this app by default.
+  isDefault: boolean
+}
+
+// Why changing the rules was refused. Nothing is written.
+export type OpenRuleRefusal =
+  // The rule has no extensions.
+  | { kind: 'noExtensions' }
+  /**
+   *  An entry isn't a plain extension: empty, a `/` or `.` inside (a file's key is its last
+   *  dot's tail, so `tar.gz` could never match), whitespace or a control character inside, or
+   *  longer than any filename. `extension` is the entry as sent.
+   */
+  | { kind: 'badExtension'; extension: string }
+  // This extension already belongs to another rule, at `rule_index` in the list.
+  | { kind: 'extensionTaken'; extension: string; ruleIndex: number }
+  // The index names no rule.
+  | { kind: 'indexOutOfRange' }
+
+/**
+ *  `open-rule-set-by-menu`: the context menu's "Cmdr rule for .ext files" (or its "Stop") just
+ *  changed a rule, so the main window says so in a toast with a way to Settings.
+ */
+export type OpenRuleSetByMenu = {
+  // Lowercase, no dot.
+  extension: string
+  // The app now always opening it, or `None` when the rule was stopped.
+  appName: string | null
+}
+
+// A rule as Settings shows it: the rule plus where its app is now.
+export type OpenRuleView = {
+  rule: OpenRule
+  // The app's current path, or `None` when neither the bundle id nor the saved path finds it.
+  resolvedPath: string | null
+  // The app's icon as a WebP data URL, when it's found and has one.
+  icon: string | null
+}
+
+/**
+ *  `open-rules-changed`: the rules changed (Settings, the "Cmdr rule for .ext files" menu), so every
+ *  window showing them reads this list.
+ */
+export type OpenRulesChanged = {
+  // Every rule, in list order, as `open_rules_list` answers it.
+  rules: OpenRuleView[]
+}
 
 /**
  *  `open-settings`: open the settings window deep-linked to `section` (MCP
@@ -19291,6 +19399,11 @@ export type PlatformCapabilities = {
   openTerminalHere: boolean
   // Picking the app F4 opens files in (the Text editor settings card and its first-use hint).
   textEditorChoice: boolean
+  /**
+   *  Cmdr's own per-extension "open with this app" rules: the Settings page that lists them and
+   *  the "Cmdr rule for .ext files" menu (`file_system/open_rules/`).
+   */
+  openWithRules: boolean
   /**
    *  Cloud-file actions on synced folders: keep offline, remove download, and the Google Drive
    *  items.
@@ -21352,6 +21465,19 @@ export type RowText =
   | 'raw'
   // Cmdr's own log: log markers hidden, each marked value shown as itself.
   | 'logDisplay'
+
+// The app a rule names. macOS: the bundle id first, the path as the fallback.
+export type RuleApp = {
+  // `None` for a bundle without one, which then only the path finds.
+  bundleId: string | null
+  /**
+   *  Absolute `.app` path when picked: the fallback, and what the name came from. Native, as
+   *  the open panel or LaunchServices handed it over.
+   */
+  path: string
+  // The name Finder shows, as it was when picked: what a toast calls the app once it's gone.
+  displayName: string
+}
 
 /**
  *  What an approved group would run as when that differs from its verb, known before the user
@@ -24671,6 +24797,8 @@ export type StateFile =
   | 'sync_presets'
   // `sync-last.json`: the Synchronize folders dialog's last settings.
   | 'sync_last_settings'
+  // `open-with-rules.json`: which app Cmdr opens each extension in.
+  | 'open_with_rules'
   // `usage.json`, the days Cmdr was opened on.
   | 'launch_days'
   // `s3_known_places.json`: saved S3 accounts and bucket places.

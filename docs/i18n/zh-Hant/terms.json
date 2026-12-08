@@ -5104,5 +5104,18 @@
     "chosen": "開發人員模式",
     "confidence": "high",
     "sources": "Microsoft terminology CHINESE (TRADITIONAL).tbx: developer mode → 開發人員模式 (HKG, TWN)"
+  },
+  "open-with": {
+    "chosen": "開啟檔案的應用程式",
+    "accept": ["用預設 App 開啟", "開啟檔案的 App", "用 {appName} 開啟", "開啟", "開啟方式"],
+    "forms": "the Open With label (menu.context.openWith, settings.openRules.editor.appLabel) → 開啟檔案的應用程式, Apple Finder N152 with 開啟 per the outlier rule; open with the default app → 用預設 App 開啟; prose → 用 {app} 開啟",
+    "confidence": "high",
+    "sources": "macOS zh-TW Finder N152 Open With → 打開檔案的應用程式 (打開 → 開啟 per the Apple-zh-TW outlier rule); AppKit MenuCommands 打開方式; Microsoft TBX Open with → 開啟檔案; Nautilus 開啟使用, Thunar 以此開啟; catalog menu.context.openWith, fileExplorer.archiveEnterMenu.open"
+  },
+  "open-rule": {
+    "chosen": "規則",
+    "forms": "classifier 條 (這條規則, 另一條規則); the submenu → Cmdr 的 .{ext} 檔案規則; Remove the rule → 移除規則; Add a rule… → 加入規則⋯; New rule → 新規則",
+    "confidence": "high",
+    "sources": "Microsoft TBX rule (a set of conditions) → 規則 (HKG, TWN); catalog mtp.permissionDialog udev 規則, multiRename.nameMask 名稱規則"
   }
 }

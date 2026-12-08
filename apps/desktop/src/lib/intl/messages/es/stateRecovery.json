@@ -75,6 +75,10 @@
   "@stateRecovery.syncLastSettings.title": {
     "sourceHash": "c0b0f2c"
   },
+  "stateRecovery.openWithRules.title": "Cmdr no ha podido leer tus reglas sobre qué app abre cada archivo, así que la lista empieza vacía",
+  "@stateRecovery.openWithRules.title": {
+    "sourceHash": "f2a9855"
+  },
   "stateRecovery.launchDays.title": "Cmdr no ha podido leer su registro de los días en que lo abriste, así que el recuento vuelve a empezar",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

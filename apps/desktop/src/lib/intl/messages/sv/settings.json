@@ -2343,6 +2343,110 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Öppning av filer",
+  "@settings.openRules.card.title": {
+    "sourceHash": "3988704"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Välj vilken app som öppnar vissa filtyper när du trycker på Retur eller dubbelklickar på dem. Dina regler går före den app som macOS väljer.} windows {Välj vilken app som öppnar vissa filtyper när du trycker på Retur eller dubbelklickar på dem. Dina regler går före den app som Windows väljer.} other {Välj vilken app som öppnar vissa filtyper när du trycker på Retur eller dubbelklickar på dem. Dina regler går före den app som systemet väljer.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "dee357d"
+  },
+  "settings.openRules.empty": "Inga regler än, så varje fil öppnas i sin vanliga app.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Lägg till regel…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Redigera",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Ta bort",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "Appen {appName} är inte installerad",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.editor.newRuleLabel": "Ny regel",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Regel för {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Filtillägg",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Till exempel flac, mp3. Skilj dem åt med kommatecken eller mellanslag.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Öppna med",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Välj app",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Välj app…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Spara",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Avbryt",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Välj vilken app de här filerna ska öppnas med.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr kunde inte spara den här regeln. Försök igen om en stund.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Skriv minst ett filtillägg, till exempel flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "”{extension}” ser inte ut som ett filtillägg.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": ".{extension} finns redan i en annan regel, som öppnar filerna med {appName}. Ta bort filtillägget från den regeln först.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} finns redan i en annan regel. Ta bort filtillägget från den regeln först.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Reglerna ändrades medan du redigerade. Kontrollera listan och spara sedan igen.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Sparad. Filer som slutar på {extensions} öppnas nu med {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Tog bort regeln för {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "öppna med, öppna alltid med, standardapp, standardprogram, filtyp, filtyper, filassociation, filkoppling, filtillägg, regel, regler, välj app, koppla app",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "6e24756"
+  },
   "settings.revealHandler.description": "När en annan app kör ”Visa i Finder” öppnar Cmdr den mappen med filen under markören. I övrigt är Finder fortfarande din förvalda filhanterare.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

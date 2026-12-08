@@ -30,6 +30,8 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         open_terminal_here: true,
         // The Shell's plain-text handlers, F4 through `IAssocHandler` (`file_system/text_editor/platform/windows.rs`).
         text_editor_choice: true,
+        // TODO(#729, O4): the Shell's handlers can name a rule's app; until then no rules.
+        open_with_rules: false,
         cloud_file_actions: false,
         color_tags: false,
         // No app menu: Quit is Cmdr's own command (File > Exit Cmdr), and there's nothing to hide.

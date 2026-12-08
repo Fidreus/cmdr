@@ -2335,6 +2335,110 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "開啟檔案的方式",
+  "@settings.openRules.card.title": {
+    "sourceHash": "3988704"
+  },
+  "settings.openRules.intro": "{platform, select, macos {選擇某些類型的檔案在你按 Enter 鍵或按兩下時，要用哪個 App 開啟。你的規則會優先於 macOS 選的 App。} windows {選擇某些類型的檔案在你按 Enter 鍵或按兩下時，要用哪個 App 開啟。你的規則會優先於 Windows 選的 App。} other {選擇某些類型的檔案在你按 Enter 鍵或按兩下時，要用哪個 App 開啟。你的規則會優先於系統選的 App。}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "dee357d"
+  },
+  "settings.openRules.empty": "還沒有規則，所以每個檔案都會用平常的 App 開啟。",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "加入規則⋯",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "編輯",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "移除",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "沒有安裝 {appName}",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.editor.newRuleLabel": "新規則",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "{extensions} 的規則",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "副檔名",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "例如 flac, mp3。請用逗號或空格分隔。",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "開啟檔案的應用程式",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "選擇 App",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "選擇 App⋯",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "儲存",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "取消",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "請選擇要用來開啟這些檔案的 App。",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr 無法儲存這條規則。請稍後再試一次。",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "請至少輸入一個副檔名，例如 flac。",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "「{extension}」看起來不像副檔名。",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": ".{extension} 已經在另一條規則裡設定用 {appName} 開啟。請先把它從那條規則裡移除。",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} 已經在另一條規則裡。請先把它從那條規則裡移除。",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "你在編輯時，規則有了變動。請檢查列表，然後再儲存一次。",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "已儲存。副檔名是 {extensions} 的檔案現在會用 {appName} 開啟。",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "已移除 {extensions} 的規則。",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "開啟方式, 打開, 預設, 預設 App, 預設程式, 應用程式, 檔案類型, 類型, 檔案關聯, 關聯, 副檔名, 規則, 每次都用, 一律, 用什麼開",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "6e24756"
+  },
   "settings.revealHandler.description": "當其他 App 執行「在 Finder 中顯示」時，Cmdr 會開啟那個資料夾，並把游標停在那個檔案上。其餘情況下，Finder 仍是你的預設檔案管理程式。",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

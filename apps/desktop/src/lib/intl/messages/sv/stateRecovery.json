@@ -75,6 +75,10 @@
   "@stateRecovery.syncLastSettings.title": {
     "sourceHash": "c0b0f2c"
   },
+  "stateRecovery.openWithRules.title": "Cmdr kunde inte läsa dina regler för vilken app som öppnar vilka filer, så listan är tom",
+  "@stateRecovery.openWithRules.title": {
+    "sourceHash": "f2a9855"
+  },
   "stateRecovery.launchDays.title": "Cmdr kunde inte läsa sin lista över dagarna du har öppnat Cmdr, så räkningen börjar om",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

@@ -2334,6 +2334,110 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Cách mở tệp",
+  "@settings.openRules.card.title": {
+    "sourceHash": "3988704"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Chọn ứng dụng sẽ mở một số loại tệp khi bạn nhấn Enter hoặc bấm đúp vào tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà macOS chọn.} windows {Chọn ứng dụng sẽ mở một số loại tệp khi bạn nhấn Enter hoặc bấm đúp vào tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà Windows chọn.} other {Chọn ứng dụng sẽ mở một số loại tệp khi bạn nhấn Enter hoặc bấm đúp vào tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà hệ thống chọn.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "dee357d"
+  },
+  "settings.openRules.empty": "Chưa có quy tắc nào, nên mọi tệp đều mở bằng ứng dụng thường dùng.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Thêm quy tắc…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Sửa",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Gỡ bỏ",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "{appName} không được cài đặt",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.editor.newRuleLabel": "Quy tắc mới",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Quy tắc cho {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Đuôi tệp",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Ví dụ: flac, mp3. Hãy ngăn cách bằng dấu phẩy hoặc dấu cách.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Mở bằng",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Chọn ứng dụng",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Chọn ứng dụng…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Lưu",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Hủy",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Hãy chọn ứng dụng để mở các tệp này.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr không lưu được quy tắc này. Hãy thử lại sau giây lát.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Hãy nhập ít nhất một đuôi tệp, như flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "“{extension}” trông không giống một đuôi tệp.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Đuôi .{extension} đã nằm trong một quy tắc khác, mở bằng {appName}. Hãy bỏ đuôi tệp này khỏi quy tắc đó trước.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Đuôi .{extension} đã nằm trong một quy tắc khác. Hãy bỏ đuôi tệp này khỏi quy tắc đó trước.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Các quy tắc đã thay đổi trong lúc bạn đang sửa. Hãy kiểm tra danh sách, rồi lưu lần nữa.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Đã lưu. Tệp có đuôi {extensions} giờ sẽ mở bằng {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Đã gỡ bỏ quy tắc cho {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "mở bằng, luôn mở bằng, ứng dụng mặc định, chương trình mặc định, loại tệp, kiểu tệp, liên kết tệp, phần mở rộng, đuôi, quy tắc, luật",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "6e24756"
+  },
   "settings.revealHandler.description": "Khi một ứng dụng khác chạy “Hiển thị trong Finder”, Cmdr sẽ mở thư mục đó với con trỏ ở ngay tệp. Ngoài ra, Finder vẫn là trình quản lý tệp mặc định của bạn.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

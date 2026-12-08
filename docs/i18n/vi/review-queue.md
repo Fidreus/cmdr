@@ -137,3 +137,7 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **`kiểu ngắt dòng` / `căn thẳng các thay đổi`** (`compare.text.toolbar.ignoreLineEndings`, `.alignChanges`,
   `compare.text.row.eolPrefix`, their commands and settings): no Tier 1 or 2 source for "line ending" or "align changes"
   in a diff tool; confirm what a Vietnamese developer expects.
+- **`Cách mở tệp`** (`settings.openRules.card.title`): "Opening files" as a noun heading; bare `Mở tệp` reads as the
+  Open file command, so `Cách mở tệp` ("how files open") is coined. Confirm it reads as a card heading.
+- **`{appName} không được cài đặt`** (`settings.openRules.appMissing`): follows `aboutThis` precedent, but `không được`
+  can also read "not allowed"; `chưa được cài đặt` implies "not yet". Confirm which a native reader prefers.

@@ -4757,5 +4757,25 @@
     "match": ["developer mode"],
     "sense": "The Windows setting that lets apps create symbolic links without administrator rights (Settings > System > For developers). Use Microsoft's name for it in the language.",
     "note": "Windows only. The Settings search term \"Developer settings\" has no Microsoft terminology entry; each language uses a form that contains its developer word, so Settings search finds the page."
+  },
+  "open-rule": {
+    "en": "rule",
+    "match": ["rule", "rules"],
+    "sense": "One of Cmdr's own \"open with\" rules: files with these extensions open in this app, over the app the OS picks (Settings card \"Opening files\", the \"Cmdr rule for .ext files\" submenu). Not a udev rule or any other system rule.",
+    "distinct": ["open-with", "default"],
+    "notMatch": [
+      {
+        "key": "mtp.permissionDialog.description",
+        "why": "udev rules, a Linux system rule, not one of Cmdr's open-with rules"
+      },
+      {
+        "key": "mtp.permissionDialog.explanation",
+        "why": "the udev rules the command installs"
+      },
+      {
+        "key": "errors.listing.nfsMountRefused.suggestion",
+        "why": "an NFS export rule on the server"
+      }
+    ]
   }
 }
