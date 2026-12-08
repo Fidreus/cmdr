@@ -131,6 +131,11 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `fileExplorer.fileIcon.sync.alwaysKept` (#942, Windows' pinned OneDrive badge): no termbase concept covers the state;
   add `always-available` beside `available-offline` and `online-only` once a second key needs it. cs is the weakest.
   (all)
+- Per-OS menu words (#1638): plain keys now disagree with the split menu rows on Windows and Linux; make them per-OS
+  blocks: `commands.editPaste.label` (de, nl), the undo buttons `fileOperations.trash.undoAction`,
+  `askCmdr.renameUndo.undo`, `fileOperations.transferProgress.undo` (de), and prose quoting a menu title (zh-Hant Help).
+- `@menu.bar.go`: Windows has no Go menu, so translators took each locale's Linux word for the `windows` branch
+  (tentative); say in the description what Windows should read. (all)
 
 ## For the next translator pass
 
@@ -146,6 +151,11 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   `windows` and `other` branches rightly say "в приложении {appName}". cs: `fileExplorer.archiveEnterMenu.ariaLabel`
   says `balíček` for a bundle against the app-bundle ruling (`balík`). de: `decisions.md` sits at its byte budget, so
   the next entry needs distilling. (ru, cs, de)
+- Per-OS undo and paste sweep (#1638): de `goToPath.dialog.inputPlaceholder`'s `windows`/`other` say `einsetzen` (should
+  be `einfügen`); de `menu.edit.undoTrash*`, `commands.editUndoTrash.*`, `suggestedOps.reversible.trash` keep
+  `widerrufen` on Linux, and nl `Herstel` likewise. Check every locale's undo and paste keys. (de, nl)
+- Linux Minimize and hu Windows `Kis méret` are tentative: the pile has no GTK, libadwaita, or KWin catalog; add them.
+  Native look wanted: cs undo `Vrátit zpět`, uk `Відмінити`, zh `撤销`, zh-Hant `還原` on Windows. (cs, hu, uk, zh)
 
 ## Process feedback
 
@@ -271,3 +281,7 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   two ranged reads. `i18n:check-locale <13 tags> --keys <list>` worked as one call. (all, #881 own-archive batch)
 - The pile has no OneDrive or Windows cloud-file strings, so `alwaysKept` came from Microsoft's machine-translated
   OneDrive support pages via the web; the OneDrive client's or Windows' localized strings would be stronger. (all, #942)
+- Per-OS menu batch (#1638): `i18n:pile` has no `--help`, and its Linux section reaches KDE's standard menu titles
+  (`kxmlgui6.po`, `kconfigwidgets6.po`) only with a high `--limit`; a `--sources microsoft,linux --exact` filter would
+  replace the hand filters. No tool writes `i18n-term-consistency-allowlist.json`. A new per-OS form in a termbase
+  re-judges every per-OS key of that concept, which the termbase doc could warn about. (all)
