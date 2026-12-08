@@ -279,7 +279,7 @@ mod tests {
         let tmp = create_test_dir("rename_perm_ok");
         let file = tmp.join("test.txt");
         fs::write(&file, "content").unwrap();
-        let result = check_rename_permission(file.to_string_lossy().to_string(), None).await;
+        let result = check_rename_permission(wire(&file), None).await;
         assert!(result.is_ok());
     }
 
@@ -349,7 +349,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_valid_no_conflict() {
         let tmp = create_test_dir("rename_valid_ok");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         fs::write(tmp.join("old.txt"), "content").unwrap();
         let result = check_rename_validity_with(dir, "old.txt".to_string(), "new.txt".to_string(), None, None).await;
         assert!(result.is_ok());
@@ -363,7 +363,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_empty_name() {
         let tmp = create_test_dir("rename_valid_empty");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         let result = check_rename_validity_with(dir, "old.txt".to_string(), "   ".to_string(), None, None).await;
         assert!(result.is_ok());
         let check = result.unwrap();
@@ -374,7 +374,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_slash_in_name() {
         let tmp = create_test_dir("rename_valid_slash");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         let result = check_rename_validity_with(dir, "old.txt".to_string(), "foo/bar".to_string(), None, None).await;
         assert!(result.is_ok());
         let check = result.unwrap();
@@ -384,7 +384,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_conflict_detected() {
         let tmp = create_test_dir("rename_valid_conflict");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         fs::write(tmp.join("old.txt"), "old content").unwrap();
         fs::write(tmp.join("existing.txt"), "existing content").unwrap();
         let result =
@@ -510,7 +510,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_case_only_same_inode() {
         let tmp = create_test_dir("rename_valid_case");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         fs::write(tmp.join("MyFile.txt"), "content").unwrap();
         // On case-insensitive APFS, "myfile.txt" resolves to the same inode as "MyFile.txt"
         let result =
