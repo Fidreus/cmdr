@@ -13,8 +13,7 @@
   "fileExplorer.archiveEnterMenu.open": "Open in app",
   "@fileExplorer.archiveEnterMenu.open": {
     "description": "Menu item (VERB phrase, imperative) in the small menu Enter shows on an archive, document, or app bundle set to Ask: opens it in its app instead of browsing it. That's the app the user's own Cmdr rule names for this file type, else the one the operating system picks (a .zip opens in the system's archive tool; a .app launches). Same words as the command commands.navOpenInDefaultApp.label.",
-    "screenshot": "main-window.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "screenshot": "move-to-applications-translocated.png"
   },
   "fileExplorer.archiveEnterMenu.configure": "Configure…",
   "@fileExplorer.archiveEnterMenu.configure": {

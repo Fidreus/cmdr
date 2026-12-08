@@ -537,7 +537,7 @@
   },
   "commands.navOpenInDefaultApp.label": "Open in app",
   "@commands.navOpenInDefaultApp.label": {
-    "description": "Command name (an action, imperative) that opens the item under the cursor in its app, even for an archive that Enter would step into. \"Its app\" is the app the user's own Cmdr rule names for that file type, else the one the operating system picks, so the name says neither \"default\" nor a specific app. Appears in the command palette and the keyboard-shortcuts list. Keep it short."
+    "description": "Command name (an action, imperative) that opens the item under the cursor in its app, even for an archive that Enter would step into. \"Its app\" is the app the user's own Cmdr rule names for that file type, else the one the operating system picks, so the name says neither \"default\" nor a specific app. Appears in the command palette and the keyboard-shortcuts list. Keep it short. Make it differ from your Open With submenu's label (menu.context.openWith), and don't let \"app\" read as \"inside Cmdr\"."
   },
   "commands.navOpenInDefaultApp.description": "Opens the item under the cursor in the app your rules pick for it, else in its default app, whatever Enter is set to do.",
   "@commands.navOpenInDefaultApp.description": {

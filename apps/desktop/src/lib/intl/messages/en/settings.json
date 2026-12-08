@@ -2953,7 +2953,7 @@
   },
   "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
   "@settings.openRules.enterBrowses": {
-    "description": "Line under a rule in the card of Cmdr's own \"open with\" rules (settings.openRules.card.title), shown when Enter steps inside some of the rule's file types like a folder (archives such as .zip, set to Browse in the \"What Enter does\" card on the same page), so Enter doesn't reach the rule there. The <openKey></openKey> tag is replaced by a key chip (⇧⏎ by default) for the Open in app command (commands.navOpenInDefaultApp.label); keep the empty tag where the key belongs. \"Browses inside\" as in commands.navBrowseInside.label. \"Enter\" is the key name. When no key runs Open in app, settings.openRules.enterBrowsesWithoutKey shows instead.",
+    "description": "Line under a rule in the card of Cmdr's own \"open with\" rules (settings.openRules.card.title), shown when Enter steps inside some of the rule's file types like a folder (archives such as .zip, set to Browse in the \"What Enter does\" card on the same page), so Enter doesn't reach the rule there. The <openKey></openKey> tag is replaced by a key chip (⇧⏎ by default) for the Open in app command (commands.navOpenInDefaultApp.label); keep the empty tag where the key belongs. \"Browses inside\" as in commands.navBrowseInside.label. \"Enter\" is the key name. When no key runs Open in app, settings.openRules.enterBrowsesWithoutKey shows instead. {extensions} arrives already joined (.zip, .cbz), so it can't take a compound or a case ending: a colon slot or a relative clause works.",
     "placeholders": {
       "extensions": "the file extensions Enter browses inside, already joined, for example .zip, .cbz (do not translate)",
       "appName": "the app the rule names, for example Archiver (do not translate)"
@@ -2961,7 +2961,7 @@
   },
   "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
   "@settings.openRules.enterBrowsesWithoutKey": {
-    "description": "The keyless sibling of settings.openRules.enterBrowses, shown when no key runs the Open in app command (the user removed it), so it names the command instead of a key; keep the two worded alike. \"Open in app\" is the command's name as the command palette shows it (commands.navOpenInDefaultApp.label); use the same name.",
+    "description": "The keyless sibling of settings.openRules.enterBrowses, shown when no key runs the Open in app command (the user removed it), so it names the command instead of a key; keep the two worded alike. {extensions} arrives already joined (.zip, .cbz), so it can't take a compound or a case ending: a colon slot or a relative clause works. \"Open in app\" is the command's name as the command palette shows it (commands.navOpenInDefaultApp.label); use the same name.",
     "placeholders": {
       "extensions": "the file extensions Enter browses inside, already joined, for example .zip, .cbz (do not translate)",
       "appName": "the app the rule names, for example Archiver (do not translate)"
@@ -3065,7 +3065,7 @@
   },
   "settings.behavior.openRules.keywords": "open with, always open with, default app, file type, file association, extension, rules, opening files",
   "@settings.behavior.openRules.keywords": {
-    "description": "Search keywords for the \"Apps for file types\" card (settings.openRules.card.title) in Settings > Behavior > Opening files. What it does: picks which app opens files with given extensions when the user presses Enter or double-clicks, over the system's default app. Never shown. Search already matches its title, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the \"Apps for file types\" card (settings.openRules.card.title) in Settings > Behavior > Opening files. What it does: picks which app opens files with given extensions whenever Cmdr opens them in an app (Enter on a plain file, double-click, Open in app), over the system's default app. Never shown. Search already matches its title, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
   "settings.revealHandler.description": "When another app runs “Show in Finder”, Cmdr opens that folder with the file under the cursor. Finder stays your default file manager everywhere else.",
   "@settings.revealHandler.description": {
@@ -3846,7 +3846,8 @@
   "settings.summary.archives": "Making zip and 7z archives: the format, and how hard to compress.",
   "@settings.summary.archives": {
     "description": "One-line summary shown under the \"Archives\" subsection heading: the settings for archives Cmdr makes (the Compress command). \"zip\" and \"7z\" are file formats; do not translate them.",
-    "screenshot": "settings-summary-behavior.png"
+    "screenshot": "settings-summary-behavior.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
   "@settings.summary.openingFiles": {
