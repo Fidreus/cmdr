@@ -138,7 +138,11 @@ async fn a_listing_read_while_the_backend_is_replaced_lands_on_the_stored_spelli
     .await;
     get_volume_manager().unregister(&volume_id);
 
-    let paths: Vec<String> = listing.entries().into_iter().map(|e| e.path).collect();
+    let paths: Vec<String> = listing
+        .entries()
+        .into_iter()
+        .map(|e| e.path.wire().into_owned())
+        .collect();
     assert_eq!(
         paths,
         vec![format!("{STORED}/photo.jpg")],

@@ -32,7 +32,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
-use cmdr_fs::entry::FileEntry;
+use cmdr_fs::entry::{FileEntry, NotARow};
 use cmdr_fs::share_list::ShareListRefusal;
 use cmdr_fs::share_meta::{SavedShareMeta, ShareMeta};
 use cmdr_fs::volume::{BackendKind, ListingProgress, SupportedDates, Volume, VolumeError, WatchCoverage};
@@ -243,7 +243,11 @@ impl SmbServerVolume {
         listed
             .shares
             .iter()
-            .map(|share| share_entry(path, share, saved.get(&share.name.to_lowercase()).cloned()))
+            .filter_map(|share| {
+                share_entry(path, share, saved.get(&share.name.to_lowercase()).cloned())
+                    .inspect_err(|why| why.skip_listed(&share.name, path))
+                    .ok()
+            })
             .collect()
     }
 
@@ -262,7 +266,7 @@ impl SmbServerVolume {
 
     /// The Servers list as the folder entries `smb://` lists. Memory only.
     pub(crate) fn server_entries(&self) -> Vec<FileEntry> {
-        self.server_rows().into_iter().map(server_entry).collect()
+        self.server_rows().into_iter().filter_map(server_entry).collect()
     }
 
     /// The Servers row at `path`, whatever scheme the row's path is on.
@@ -272,7 +276,7 @@ impl SmbServerVolume {
             .find(|row| {
                 AppPathBuf::parse(&row.path, PathFlavor::Posix).is_ok_and(|row_path| row_path.as_str() == path.as_str())
             })
-            .map(server_entry)
+            .and_then(server_entry)
     }
 
     /// The server a share list's `path` names, or `NotFound` when nothing known goes by it.
@@ -314,19 +318,17 @@ impl SmbServerVolume {
     fn metadata(&self, path: &AppPath) -> Result<FileEntry, VolumeError> {
         let text = path.as_str();
         match NetworkPath::of(text) {
-            NetworkPath::ServersList => Ok(FileEntry::new(
-                crate::volume_listing::SERVERS_VOLUME_NAME.to_string(),
-                text.to_string(),
-                true,
-                false,
-            )),
+            NetworkPath::ServersList => {
+                FileEntry::labeled(crate::volume_listing::SERVERS_VOLUME_NAME, path.to_owned(), true, false)
+                    .map_err(NotARow::into_volume_error)
+            }
             // A server's share list is its Servers row; one nothing lists any more (a
             // host whose row went) still resolves as a folder by its name.
             NetworkPath::ShareList(address) => match self.server_entry_at(path) {
                 Some(row) => Ok(row),
                 None => {
                     let host = self.server_named(path, &address)?;
-                    Ok(FileEntry::new(host.name, text.to_string(), true, false))
+                    FileEntry::labeled(host.name, path.to_owned(), true, false).map_err(NotARow::into_volume_error)
                 }
             },
             NetworkPath::InShare(at) => {
@@ -345,7 +347,7 @@ impl SmbServerVolume {
                     .or_else(|| named(&at.share_as_typed))
                     .ok_or_else(not_connected)?;
                 let saved = self.saved_shares(&at.server).remove(&share.name.to_lowercase());
-                Ok(share_entry(&at.share_list, share, saved))
+                share_entry(&at.share_list, share, saved).map_err(NotARow::into_volume_error)
             }
             // A one-place server's row sits at its place, on another scheme.
             NetworkPath::Elsewhere => self
@@ -365,21 +367,22 @@ pub(crate) const SHARE_ICON_ID: &str = "network:share";
 /// `saved` is the person's saved place for it, when they saved one. A hidden share (`C$`)
 /// is a hidden row, so the pane's show-hidden setting shows (dimmed) or hides it like a
 /// dotfile, with no dial on a toggle.
-fn share_entry(share_list: &str, share: &cmdr_smb::ShareInfo, saved: Option<SavedShareMeta>) -> FileEntry {
-    FileEntry {
+fn share_entry(
+    share_list: &str,
+    share: &cmdr_smb::ShareInfo,
+    saved: Option<SavedShareMeta>,
+) -> Result<FileEntry, NotARow> {
+    let path = format!("{}/{}", share_list.trim_end_matches('/'), share.name);
+    let row = FileEntry::from_listed_text(&share.name, &path, true, false)?;
+    Ok(FileEntry {
         icon_id: SHARE_ICON_ID.to_string(),
         is_hidden: share.is_hidden,
         share_meta: Some(ShareMeta {
             description: share.comment.clone().filter(|comment| !comment.trim().is_empty()),
             saved,
         }),
-        ..FileEntry::new(
-            share.name.clone(),
-            format!("{}/{}", share_list.trim_end_matches('/'), share.name),
-            true,
-            false,
-        )
-    }
+        ..row
+    })
 }
 
 /// A listing the server refused: the typed share-list refusal, naming the server by

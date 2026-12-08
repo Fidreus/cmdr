@@ -58,7 +58,7 @@ async fn unlock_and_clean(remote: &dyn Volume, dir: &Path) {
             .list_directory(&cmdr_operations::testing::app_path_of(&path), None)
             .await
         {
-            pending.extend(entries.into_iter().map(|entry| path.join(entry.name)));
+            pending.extend(entries.into_iter().map(|entry| path.join(&*entry.name.wire())));
         }
     }
     clean_deep(remote, dir).await;
@@ -277,7 +277,7 @@ async fn smb_integration_a_rollback_removes_a_locked_copy_on_the_share() {
         .await
         .unwrap()
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     assert!(
         left.is_empty(),

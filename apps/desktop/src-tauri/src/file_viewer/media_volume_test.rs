@@ -139,7 +139,7 @@ impl Volume for OneFileVolume {
                 return Err(VolumeError::NotFound(path.as_str().to_string()));
             }
             let name = path.file_name().unwrap_or_default().to_string();
-            let mut entry = FileEntry::new(name, path.as_str().to_string(), false, false);
+            let mut entry = FileEntry::test_row(name, path.as_str(), false, false);
             entry.size = Some(self.claimed_size);
             Ok(entry)
         })

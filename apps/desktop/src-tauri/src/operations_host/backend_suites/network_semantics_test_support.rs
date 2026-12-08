@@ -82,7 +82,7 @@ pub(super) async fn names_in(volume: &dyn Volume, dir: &Path) -> Vec<String> {
         .await
         .unwrap_or_else(|e| panic!("listing {}: {e:?}", dir.display()))
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
     names.sort();
     names

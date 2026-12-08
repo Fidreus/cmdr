@@ -305,7 +305,7 @@ impl DemoSearch {
                     dirs.push(entry.path.clone());
                 }
                 MemoryRow {
-                    path: entry.path,
+                    path: entry.path.wire().into_owned(),
                     is_directory,
                     size: if is_directory { None } else { entry.size },
                     modified_at: entry.modified_at,
@@ -319,7 +319,7 @@ impl DemoSearch {
         });
         let mut folders: HashMap<i64, AppPathBuf> = dirs
             .into_iter()
-            .filter_map(|path| Some((source.id_of(&path)?, AppPath::from_listed_row(&path).ok()?.into_owned())))
+            .filter_map(|path| Some((source.id_of(&path.wire())?, path)))
             .collect();
         folders.insert(
             ARENA_ROOT_ID,

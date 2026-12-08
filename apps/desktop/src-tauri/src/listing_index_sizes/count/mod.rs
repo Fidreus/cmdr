@@ -121,18 +121,18 @@ pub(crate) fn plan(
             rows.iter()
                 .filter(|entry| entry.is_directory && !entry.is_symlink)
                 .filter(|entry| match only {
-                    Some(paths) => paths.contains(&entry.path),
-                    None => !is_a_view_row(&dir, &entry.path),
+                    Some(paths) => paths.iter().any(|path| entry.path == *path),
+                    None => !is_a_view_row(&dir, &entry.path.wire()),
                 })
                 .filter(|entry| {
                     let exact = entry.recursive_size.is_some() && entry.recursive_size_complete == Some(true);
                     match owned {
-                        true => entry.recursive_size.is_none() || (manual.contains(&entry.path) && !exact),
+                        true => entry.recursive_size.is_none() || (manual.contains(&*entry.path.wire()) && !exact),
                         false => !exact,
                     }
                 })
                 .map(|entry| PlannedFolder {
-                    path: entry.path.clone(),
+                    path: entry.path.wire().into_owned(),
                     before: RowSizes::of(entry, false),
                 })
                 .collect::<Vec<_>>()

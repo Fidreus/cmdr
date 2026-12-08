@@ -50,7 +50,7 @@ async fn a_volume_listing_of_dot_git_carries_no_virtual_category() {
         .await
         .expect("listing .git succeeds")
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
 
     assert!(names.contains(&"HEAD".to_string()), "real entries are there: {names:?}");
@@ -84,7 +84,7 @@ async fn an_overlay_decorated_listing_of_dot_git_shows_the_six_rows() {
     .await;
     assert_eq!(added, 6, "one row per category");
 
-    let names: Vec<String> = entries.into_iter().map(|e| e.name).collect();
+    let names: Vec<String> = entries.into_iter().map(|e| e.name.wire().into_owned()).collect();
     assert!(names.contains(&"HEAD".to_string()), "real entries stay: {names:?}");
     for category in CATEGORIES {
         assert!(
@@ -117,7 +117,7 @@ async fn the_toggle_off_contributes_nothing_to_a_dot_git_listing() {
     super::wiring::set_virtual_portal_enabled(true);
 
     assert_eq!(added, 0);
-    let names: Vec<String> = entries.into_iter().map(|e| e.name).collect();
+    let names: Vec<String> = entries.into_iter().map(|e| e.name.wire().into_owned()).collect();
     for category in CATEGORIES {
         assert!(!names.contains(&category.to_string()), "{category} in {names:?}");
     }
@@ -140,10 +140,10 @@ async fn the_volume_delete_walker_never_meets_a_virtual_folder() {
         .list_directory(&AppPath::legacy_unchecked(Path::new(".git")), None)
         .await
         .unwrap();
-    let virtual_children: Vec<&str> = children
+    let virtual_children: Vec<String> = children
         .iter()
-        .filter(|e| CATEGORIES.contains(&e.name.as_str()))
-        .map(|e| e.name.as_str())
+        .filter(|e| CATEGORIES.contains(&&*e.name.wire()))
+        .map(|e| e.name.wire().into_owned())
         .collect();
     assert!(virtual_children.is_empty(), "walker sees {virtual_children:?}");
 
@@ -157,7 +157,7 @@ async fn the_volume_delete_walker_never_meets_a_virtual_folder() {
             .await
             .expect("listing a real dir")
         {
-            let relative = next.join(&child.name);
+            let relative = next.join(&*child.name.wire());
             if child.is_directory {
                 stack.push(relative);
             } else {

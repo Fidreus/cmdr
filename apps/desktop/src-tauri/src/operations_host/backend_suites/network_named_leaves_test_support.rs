@@ -154,7 +154,7 @@ async fn names_on(volume: &dyn Volume, dir: &Path) -> Vec<String> {
         .await
         .unwrap_or_else(|e| panic!("list {}: {e:?}", dir.display()))
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     names.sort();
     names

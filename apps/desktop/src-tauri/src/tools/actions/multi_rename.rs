@@ -298,7 +298,7 @@ fn rename_group(
     siblings: &[FileEntry],
     rationale: Option<String>,
 ) -> Result<NewGroup, ProposalRefusal> {
-    let by_name: HashMap<&str, &FileEntry> = siblings.iter().map(|e| (e.name.as_str(), e)).collect();
+    let by_name: HashMap<std::borrow::Cow<'_, str>, &FileEntry> = siblings.iter().map(|e| (e.name.wire(), e)).collect();
     let renames: Vec<NewRename> = rows
         .iter()
         .filter(|row| row.status.is_ready())
@@ -489,10 +489,10 @@ async fn read_media(
     // A sheet read for a person, past the gate. So an answer is taken only where nothing needs
     // resolving, and whatever isn't taken reads through the gated loader, which refuses it.
     if !open.is_empty() && folder_passes_gate(folder).await {
-        let links: HashSet<&str> = siblings
+        let links: HashSet<std::borrow::Cow<'_, str>> = siblings
             .iter()
             .filter(|entry| entry.is_symlink)
-            .map(|entry| entry.name.as_str())
+            .map(|entry| entry.name.wire())
             .collect();
         let may_take = |name: &str, answer: &MediaRead| {
             !links.contains(name)

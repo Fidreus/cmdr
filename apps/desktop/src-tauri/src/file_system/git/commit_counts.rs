@@ -103,7 +103,7 @@ pub(super) fn plan_count_all(entries: &[FileEntry]) -> CountAllPlan {
     let pending: Vec<PathBuf> = entries
         .iter()
         .filter(|e| matches!(e.git_meta, Some(GitEntryMeta::CountPending { .. })))
-        .filter_map(|e| portal_row(&e.path))
+        .filter_map(|e| portal_row(&e.path.wire()))
         .collect();
     if pending.is_empty() {
         CountAllPlan::NothingToCount

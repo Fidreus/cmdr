@@ -15,7 +15,7 @@ fn file(name: &str) -> FileEntry {
         size: Some(100),
         modified_at: Some(1_781_557_809),
         inode: Some(7),
-        ..FileEntry::new(name.to_string(), format!("{DIR}/{name}"), false, false)
+        ..FileEntry::test_row(name, format!("{DIR}/{name}"), false, false)
     }
 }
 
@@ -149,7 +149,7 @@ fn media_fields_answer_what_a_contents_tool_answers() {
 #[test]
 fn a_dry_run_pages_the_preview_and_counts_every_row() {
     let folder: Vec<FileEntry> = (1..=5).map(|i| file(&format!("img{i}.jpg"))).collect();
-    let batch: Vec<String> = folder.iter().map(|f| f.name.clone()).collect();
+    let batch: Vec<String> = folder.iter().map(|f| f.name.wire().into_owned()).collect();
     let batch: Vec<&str> = batch.iter().map(String::as_str).collect();
     let rows = preview_of(json!({ "nameMask": "trip_[C]" }), &folder, &batch);
 
@@ -361,7 +361,7 @@ mod media {
 
     /// The folder's files in the listing's order, which is the order a sheet over every row renames in.
     fn names(entries: &[FileEntry]) -> Vec<String> {
-        entries.iter().map(|e| e.name.clone()).collect()
+        entries.iter().map(|e| e.name.wire().into_owned()).collect()
     }
 
     fn specs() -> Vec<MultiRenameSpec> {

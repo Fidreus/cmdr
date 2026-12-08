@@ -161,7 +161,7 @@ async fn smb_integration_staged_write_of_a_name_at_the_byte_limit_lands() {
         .await
         .unwrap()
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     assert!(
         !names.iter().any(|n| is_staging_temp_name(n)),

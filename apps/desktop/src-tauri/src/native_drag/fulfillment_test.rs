@@ -122,7 +122,7 @@ impl Volume for MidStreamFailVolume {
         Box::pin(async move {
             Ok(FileEntry {
                 size: Some(4096),
-                ..FileEntry::new(name, path.as_str().to_string(), false, false)
+                ..FileEntry::test_row(name, path.as_str(), false, false)
             })
         })
     }
@@ -413,31 +413,15 @@ async fn folder_error_midstream_removes_the_created_tree() {
 }
 
 /// ❗ A phone or server that lists `../escape.txt` inside a dragged folder
-/// must not write next to the folder Finder made: the fulfillment refuses
-/// the name, and nothing lands outside the drop.
-#[tokio::test]
-async fn folder_with_a_listed_name_that_climbs_out_is_refused() {
-    let v = populated_volume();
-    add_dir(&v, "/DCIM").await;
-    add_file(&v, "/DCIM/evil.jpg", b"EVIL").await;
-    v.set_reported_name(Path::new("/DCIM/evil.jpg"), "../escape.jpg");
-    // Where the raw join would read from, so a missing source can't be what
-    // stops the escape.
-    // The raw `..` text on purpose: the fixture sits where a bridge join would land.
-    v.create_file(&AppPath::legacy_unchecked(Path::new("/DCIM/../escape.jpg")), b"EVIL")
-        .await
-        .unwrap();
-
-    let dest_dir = tempfile::tempdir().unwrap();
-    let dest = dest_dir.path().join("DCIM");
-
-    let resolver = FixedResolver(Some(v));
-    let err = fulfill_with_resolver(&resolver, "phone", Path::new("/DCIM"), &dest)
-        .await
-        .expect_err("a listed name that climbs out must fail the fulfillment");
-    assert!(!err.cancelled);
-    assert!(
-        !dest_dir.path().join("escape.jpg").exists(),
-        "the listed name wrote outside the dropped folder"
-    );
+/// must not write next to the folder Finder made. Re-pinned where the row is
+/// made: no row can hold that name (the listed door refuses it, so the backend's
+/// listing skips and counts it), and the walk joins a row's typed name, which is
+/// one plain name by its type, so nothing can land outside the drop.
+#[test]
+fn folder_with_a_listed_name_that_climbs_out_is_refused() {
+    assert!(matches!(
+        FileEntry::from_listed_text("../escape.jpg", "/DCIM/../escape.jpg", false, false),
+        Err(cmdr_fs::entry::NotARow::Name(_))
+    ));
+    assert!(FileEntry::listed_or_skipped("../escape.jpg", "/DCIM/escape.jpg", false, false).is_none());
 }

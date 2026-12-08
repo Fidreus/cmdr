@@ -157,7 +157,7 @@ fn dated_folders(listing: &ListingId) -> Vec<String> {
         .entries(listing)
         .expect("the listing is open")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .filter(|name| name != "latest")
         .collect()
 }
@@ -331,12 +331,7 @@ fn report(volume_id: &str, parent: &Path, change: DirectoryChange) {
 }
 
 fn entry_in(parent: &Path, name: &str, is_dir: bool) -> FileEntry {
-    FileEntry::new(
-        name.to_string(),
-        parent.join(name).to_string_lossy().into_owned(),
-        is_dir,
-        false,
-    )
+    FileEntry::test_row(name, parent.join(name).to_string_lossy(), is_dir, false)
 }
 
 /// A direct SMB share reports every change on the share, so a busy folder

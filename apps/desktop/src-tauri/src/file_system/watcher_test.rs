@@ -19,7 +19,7 @@ fn make_entry_in(name: &str, dir: &str, size: Option<u64>) -> FileEntry {
         permissions: 0o644,
         owner: "user".to_string(),
         group: "group".to_string(),
-        ..FileEntry::new(name.to_string(), format!("{}/{}", dir, name), false, false)
+        ..FileEntry::test_row(name, format!("{}/{}", dir, name), false, false)
     }
 }
 
@@ -590,7 +590,7 @@ fn a_dotfile_write_reaches_a_pane_showing_dotfiles() {
 
     let queued: Vec<_> = pending_changes(listing.engine(), listing.id())
         .into_iter()
-        .map(|c| (c.change_type, c.entry.name))
+        .map(|c| (c.change_type, c.entry.name.wire().into_owned()))
         .collect();
     assert_eq!(queued, vec![(DiffChangeType::Modify, ".zsh_history".to_string())]);
 }

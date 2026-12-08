@@ -715,7 +715,7 @@ async fn a_stored_favorite_with_a_trailing_slash_lists_like_the_plain_path() {
                 .await
                 .expect("lists")
                 .into_iter()
-                .map(|e| e.path)
+                .map(|e| e.path.wire().into_owned())
                 .collect();
             rows.sort();
             rows

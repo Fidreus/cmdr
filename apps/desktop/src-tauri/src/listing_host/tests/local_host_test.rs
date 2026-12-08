@@ -79,7 +79,7 @@ async fn a_local_listing_comes_back_in_the_panes_name_order() {
         .expect("listing the scratch dir");
 
     assert_eq!(
-        entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(),
+        entries.iter().map(|e| e.name.wire()).collect::<Vec<_>>(),
         ["c-folder", "A.txt", "b.txt", "File2.txt", "file10.txt"]
     );
 }

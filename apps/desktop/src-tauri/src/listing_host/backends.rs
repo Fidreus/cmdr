@@ -112,7 +112,7 @@ mod tests {
 
     fn entry_at(dir: &str, name: &str) -> FileEntry {
         FileEntry {
-            ..FileEntry::new(name.to_string(), format!("{dir}/{name}"), false, false)
+            ..FileEntry::test_row(name, format!("{dir}/{name}"), false, false)
         }
     }
 
@@ -137,7 +137,7 @@ mod tests {
             .authoritative_listing(&volume_id, &app_text(path))
             .expect("a watched listing is the whole point of the oracle");
         assert_eq!(
-            answer.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(),
+            answer.iter().map(|e| e.name.wire()).collect::<Vec<_>>(),
             ["a.txt", "b.txt"]
         );
 

@@ -209,8 +209,8 @@ impl Volume for NamelessChain {
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             match Self::level(path) {
-                Some(level) if level < self.depth => Ok(vec![FileEntry::new(
-                    "d".into(),
+                Some(level) if level < self.depth => Ok(vec![FileEntry::test_row(
+                    "d",
                     format!("{}/d", path.as_str()),
                     true,
                     self.links,
@@ -226,7 +226,7 @@ impl Volume for NamelessChain {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             Self::level(path)
-                .map(|_| FileEntry::new("d".into(), path.as_str().to_owned(), true, false))
+                .map(|_| FileEntry::test_row("d", path.as_str(), true, false))
                 .ok_or_else(|| VolumeError::NotFound(path.as_str().to_owned()))
         })
     }

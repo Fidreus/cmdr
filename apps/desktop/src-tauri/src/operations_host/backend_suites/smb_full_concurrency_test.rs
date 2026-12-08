@@ -230,7 +230,7 @@ fn spawn_staging_probe(vol: Arc<SmbVolume>, dir: String, seen: Arc<AtomicBool>) 
     tokio::spawn(async move {
         loop {
             if let Ok(entries) = vol.list_directory(&app_at(vol.root(), &dir), None).await
-                && entries.iter().any(|entry| entry.name.contains(".cmdr-tmp-"))
+                && entries.iter().any(|entry| entry.name.wire().contains(".cmdr-tmp-"))
             {
                 seen.store(true, Ordering::SeqCst);
                 return; // one sighting is the whole point; stop adding load
@@ -418,9 +418,9 @@ async fn smb_integration_many_files_at_full_concurrency_land_intact() {
         .list_directory(&app_at(smb_vol.root(), &base), None)
         .await
         .expect("list the destination");
-    let leftovers: Vec<&str> = landed
+    let leftovers: Vec<String> = landed
         .iter()
-        .map(|entry| entry.name.as_str())
+        .map(|entry| entry.name.wire().into_owned())
         .filter(|name| name.contains(".cmdr-tmp-"))
         .collect();
     if !leftovers.is_empty() {

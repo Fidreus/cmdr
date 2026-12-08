@@ -20,13 +20,13 @@ fn file(path: &str, size: u64) -> FileEntry {
     let name = path.rsplit('/').next().expect("a path has a name").to_string();
     FileEntry {
         size: Some(size),
-        ..FileEntry::new(name, path.to_string(), false, false)
+        ..FileEntry::test_row(name, path, false, false)
     }
 }
 
 fn folder(path: &str) -> FileEntry {
     let name = path.rsplit('/').next().expect("a path has a name").to_string();
-    FileEntry::new(name, path.to_string(), true, false)
+    FileEntry::test_row(name, path, true, false)
 }
 
 fn sized(path: &str, size: u64, complete: bool) -> FileEntry {
@@ -196,9 +196,9 @@ async fn a_folder_the_disk_cant_read_goes_back_to_what_it_showed_and_is_reported
             FileEntry {
                 recursive_size: Some(7),
                 recursive_size_complete: Some(false),
-                ..FileEntry::new("ghost".to_string(), ghost.clone(), true, false)
+                ..FileEntry::test_row("ghost", ghost.clone(), true, false)
             },
-            FileEntry::new("photos".to_string(), photos.clone(), true, false),
+            FileEntry::test_row("photos", photos.clone(), true, false),
         ])
         .insert(crate::listing_host::listings(), "count-unreadable");
     let (_events, sink) = collect();

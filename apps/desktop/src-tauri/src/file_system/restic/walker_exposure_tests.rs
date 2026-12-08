@@ -38,8 +38,8 @@ fn app(native: &Path) -> AppPathBuf {
     AppPathBuf::from_native_unicode(native).expect("a scratch folder is an app path")
 }
 
-fn names(entries: &[FileEntry]) -> Vec<&str> {
-    entries.iter().map(|entry| entry.name.as_str()).collect()
+fn names(entries: &[FileEntry]) -> Vec<String> {
+    entries.iter().map(|entry| entry.name.wire().into_owned()).collect()
 }
 
 /// The volume's own answer for the repo folder is what's on disk, nothing more.
@@ -48,8 +48,16 @@ async fn a_volume_listing_of_the_repo_carries_no_row() {
     let (_dir, repo, volume) = local_repo().await;
 
     let entries = volume.list_directory(&app(&repo), None).await.expect("lists the repo");
-    assert!(names(&entries).contains(&"config"), "{:?}", names(&entries));
-    assert!(!names(&entries).contains(&VIRTUAL_ENTRY_NAME), "{:?}", names(&entries));
+    assert!(
+        names(&entries).iter().any(|name| name == "config"),
+        "{:?}",
+        names(&entries)
+    );
+    assert!(
+        !names(&entries).iter().any(|name| name == VIRTUAL_ENTRY_NAME),
+        "{:?}",
+        names(&entries)
+    );
 }
 
 /// A PANE's listing of the same folder: the real entries plus the one row.
@@ -67,8 +75,12 @@ async fn a_decorated_listing_of_the_repo_shows_the_row() {
     )
     .await;
     assert_eq!(added, 1);
-    assert!(names(&entries).contains(&VIRTUAL_ENTRY_NAME), "{:?}", names(&entries));
-    assert!(names(&entries).contains(&"config"), "real entries stay");
+    assert!(
+        names(&entries).iter().any(|name| name == VIRTUAL_ENTRY_NAME),
+        "{:?}",
+        names(&entries)
+    );
+    assert!(names(&entries).iter().any(|name| name == "config"), "real entries stay");
 }
 
 /// The volume-aware delete walker lists through `Volume`, so it never meets
@@ -86,7 +98,7 @@ async fn the_delete_walker_never_meets_the_row_and_deletes_the_repo() {
             .expect("listing a real dir")
         {
             assert_ne!(child.name, VIRTUAL_ENTRY_NAME, "the walker met the row");
-            let path = next.join(&child.name);
+            let path = next.join(&*child.name.wire());
             if child.is_directory {
                 stack.push(path);
             } else {
@@ -207,9 +219,9 @@ async fn the_listing_oracle_declines_an_unrouted_path_under_the_row() {
     let _guard = TestListing::new()
         .volume(volume_id)
         .path(app(&inside).as_str())
-        .entries(vec![FileEntry::new(
-            "Users".to_string(),
-            inside.join("Users").to_string_lossy().into_owned(),
+        .entries(vec![FileEntry::test_row(
+            "Users",
+            inside.join("Users").to_string_lossy(),
             true,
             false,
         )])
@@ -297,7 +309,8 @@ async fn folder_size_counting_skips_the_row_unless_asked_for_it() {
         .find(|entry| entry.name == VIRTUAL_ENTRY_NAME)
         .expect("the decorated listing holds the row")
         .path
-        .clone();
+        .wire()
+        .into_owned();
 
     let listing = TestListing::new()
         .volume("walker-count")

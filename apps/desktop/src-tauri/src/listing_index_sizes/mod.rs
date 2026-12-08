@@ -368,10 +368,10 @@ fn recheck_of(
 ) -> Option<(Duration, Touched)> {
     let flips_in = |reading: Option<&DirStats>| reading.and_then(|stats| stats.recursive_size_pending_changes_in);
     let own = flips_in(current);
-    let children: Vec<(&str, Duration)> = rows
+    let children: Vec<(std::borrow::Cow<'_, str>, Duration)> = rows
         .iter()
         .zip(stats)
-        .filter_map(|((_, entry), reading)| flips_in(reading.as_ref()).map(|after| (entry.name.as_str(), after)))
+        .filter_map(|((_, entry), reading)| flips_in(reading.as_ref()).map(|after| (entry.listed_name(), after)))
         .collect();
     let soonest = own.into_iter().chain(children.iter().map(|(_, after)| *after)).min()?;
     Some((
@@ -400,7 +400,7 @@ fn rows_to_read(listing_id: &str, touched: &Touched) -> Option<(String, Vec<(Str
             .folder_entries_named(&id, children)
             .ok()?
             .into_iter()
-            .map(|entry| (entry.path.clone(), entry))
+            .map(|entry| (entry.path.wire().into_owned(), entry))
             .collect(),
     };
     Some((dir_path, rows))

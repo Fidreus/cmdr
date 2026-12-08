@@ -48,7 +48,7 @@
 //! deadlock. It doesn't, by construction — there is no `run_on_main_thread`
 //! anywhere below.
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::link_walk::{Descending, RootLinks, WalkPath, descend_into, walk_root};
 use std::path::{Path, PathBuf};
@@ -366,9 +366,10 @@ async fn populate_directory(volume: &dyn Volume, source: &AppPath, dest_path: &P
         };
         // ❗ The phone or server named this child: `../x` or `/x` joined raw
         // would write outside the folder Finder made.
-        let refused = || FulfillError::from_volume_error(&NotAChildName(entry.name.clone()).into(), &folder.dest);
-        let name = AppName::from_listed_text(&entry.name).map_err(|_| refused())?;
-        let child_source = ListedFolder::new(&folder.source).join(&name).map_err(|_| refused())?;
+        let refused =
+            || FulfillError::from_volume_error(&NotAChildName(entry.name.wire().into_owned()).into(), &folder.dest);
+        let name = entry.name.as_app_name();
+        let child_source = ListedFolder::new(&folder.source).join(name).map_err(|_| refused())?;
         let native_name = name.to_native().map_err(|_| refused())?;
         let child_dest = ChildName::new(&native_name).map_err(|_| refused())?.under(&folder.dest);
         if entry.is_directory {

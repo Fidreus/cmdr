@@ -388,7 +388,7 @@ async fn the_image_row_follows_the_formats_the_image_index_covers() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_healthy_share_answers_identity_and_its_download_record_through_its_own_calls() {
-    let mut report = FileEntry::new("report.pdf".into(), "/report.pdf".into(), false, false);
+    let mut report = FileEntry::test_row("report.pdf", "/report.pdf", false, false);
     report.size = Some(2_048);
     report.modified_at = Some(1_759_400_000);
     let share = Arc::new(InMemoryVolume::with_entries("naspi", vec![report]));
@@ -476,7 +476,7 @@ async fn an_archive_entry_names_its_archive_with_the_archives_own_record() {
     // The entry as the archive view keys it: under the archive file's app path.
     let zip_app = AppPathBuf::from_native_unicode(&zip).expect("a Unicode fixture path");
     let inner = format!("{}/a.jpg", zip_app.as_str());
-    let mut entry = FileEntry::new("a.jpg".into(), inner.clone(), false, false);
+    let mut entry = FileEntry::test_row("a.jpg", inner.clone(), false, false);
     entry.size = Some(1_000);
     let archive = Arc::new(InMemoryVolume::with_entries("Photos.zip", vec![entry]));
     let caps = caps_for(Way::Archive, ItemText::new("Macintosh HD"), false, false);
@@ -544,7 +544,11 @@ fn portal_over(repo: &Path) -> Arc<dyn Volume> {
 fn the_snapshot_categories_are_the_portals_own_words() {
     let repo = cmdr_git::test_fixtures::build_repo_with_a_tag_and_a_slashed_branch("about-snapshot-words");
     let portal = cmdr_git::GitPortal::new(crate::volume_host::host(), cmdr_git::no_git_state_sink());
-    let rows: Vec<String> = portal.category_rows(&repo).into_iter().map(|row| row.name).collect();
+    let rows: Vec<String> = portal
+        .category_rows(&repo)
+        .into_iter()
+        .map(|row| row.name.wire().into_owned())
+        .collect();
     for kind in [
         SnapshotKind::Branch,
         SnapshotKind::Tag,

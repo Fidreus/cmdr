@@ -437,7 +437,7 @@ fn child_from_entry(entry: FileEntry) -> ChildEntry {
         SizeClaim::exact(entry.size)
     };
     ChildEntry::new(
-        entry.name,
+        entry.listed_name().into_owned(),
         RowKind::of(entry.is_directory, entry.is_symlink),
         size,
         entry.modified_at,

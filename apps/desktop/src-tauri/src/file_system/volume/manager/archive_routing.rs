@@ -597,7 +597,8 @@ mod tests {
             .list_directory(&resolved.path, None)
             .await
             .expect("list archive root");
-        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        let names: Vec<String> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
         assert!(names.contains(&"readme.txt"), "got: {names:?}");
         assert!(names.contains(&"docs"), "got: {names:?}");
     }

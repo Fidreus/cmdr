@@ -525,9 +525,9 @@ async fn timed_copy(corpus: &Corpus, dest: &Arc<dyn Volume>, dir: &str, window: 
         .list_directory(&app_at(dest.root(), &landing), None)
         .await
         .expect("list the destination");
-    let leftovers: Vec<&str> = landed
+    let leftovers: Vec<String> = landed
         .iter()
-        .map(|e| e.name.as_str())
+        .map(|e| e.name.wire().into_owned())
         .filter(|n| n.contains(".cmdr-tmp-"))
         .collect();
     assert!(
@@ -541,7 +541,8 @@ async fn timed_copy(corpus: &Corpus, dest: &Arc<dyn Volume>, dir: &str, window: 
         landed.len(),
         corpus.file_names.len(),
     );
-    let sizes: HashMap<&str, Option<u64>> = landed.iter().map(|e| (e.name.as_str(), e.size)).collect();
+    let sizes: HashMap<std::borrow::Cow<'_, str>, Option<u64>> =
+        landed.iter().map(|e| (e.name.wire(), e.size)).collect();
     for name in &corpus.file_names {
         assert_eq!(
             sizes.get(name.as_str()).copied().flatten(),
@@ -572,7 +573,7 @@ async fn empty_directory(vol: &Arc<dyn Volume>, dir: &str) {
     );
     if let Ok(entries) = vol.list_directory(&app_at(vol.root(), dir), None).await {
         for entry in entries {
-            let child = format!("{dir}/{}", entry.name);
+            let child = format!("{dir}/{}", entry.name.wire());
             if entry.is_directory {
                 Box::pin(empty_directory(vol, &child)).await;
             } else {

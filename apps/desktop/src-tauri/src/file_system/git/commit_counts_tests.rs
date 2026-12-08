@@ -9,7 +9,7 @@ use super::commit_counts::{CountAllPlan, plan_count_all};
 
 fn commit(n: usize, counted: bool) -> FileEntry {
     let short = format!("{n:07x}");
-    let mut row = FileEntry::new(short.clone(), format!("/repo/.git/commits/{short}"), true, false);
+    let mut row = FileEntry::test_row(short.clone(), format!("/repo/.git/commits/{short}"), true, false);
     row.git_meta = Some(if counted {
         GitEntryMeta::Count {
             counted: GitCountKind::FilesChanged,

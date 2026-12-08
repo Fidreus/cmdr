@@ -148,7 +148,7 @@ async fn nas_a_seeded_folder_sweeps_and_toggles_with_no_mount() {
 
     let folder = share_path(&format!("{NO_MOUNT}/{scratch}"));
     let entries = volume.list_directory(&folder, None).await.unwrap();
-    let paths: Vec<String> = entries.iter().map(|entry| entry.path.clone()).collect();
+    let paths: Vec<String> = entries.iter().map(|entry| entry.path.wire().into_owned()).collect();
     let listing = TestListing::new()
         .volume(&id)
         .path(folder.as_str())

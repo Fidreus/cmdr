@@ -127,7 +127,7 @@ pub(super) async fn a_zip_on_the_server_browses_and_extracts(remote: Arc<dyn Vol
         .await
         .expect("listing the zip's root")
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
     assert_eq!(root, vec!["dir", "keep.txt"], "the zip's root, folders first");
 

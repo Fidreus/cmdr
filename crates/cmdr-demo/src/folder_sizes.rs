@@ -107,12 +107,9 @@ impl FolderSizes {
                 .ok()
                 .and_then(|name| parent.join(name).ok())
         };
-        let row = |text: &str| AppPath::from_listed_row(text).ok().map(Cow::into_owned);
         match change {
             DirectoryChange::Added(entry) | DirectoryChange::Modified(entry) => {
-                if let Some(at) = row(&entry.path) {
-                    forget_subtree(&at);
-                }
+                forget_subtree(entry.path.as_app_path());
             }
             DirectoryChange::Removed(name) => {
                 if let Some(at) = child(name) {
@@ -123,9 +120,7 @@ impl FolderSizes {
                 if let Some(at) = child(old_name) {
                     forget_subtree(&at);
                 }
-                if let Some(at) = row(&new_entry.path) {
-                    forget_subtree(&at);
-                }
+                forget_subtree(new_entry.path.as_app_path());
             }
             DirectoryChange::Replaced { .. } | DirectoryChange::FullRefresh => forget_subtree(parent),
         }
@@ -322,7 +317,7 @@ impl ListingIndex for FolderSizes {
         if folders.is_empty() {
             return;
         }
-        let keys: Vec<Option<AppPathBuf>> = folders.iter().map(|&i| text_key(&entries[i].path)).collect();
+        let keys: Vec<Option<AppPathBuf>> = folders.iter().map(|&i| Some(entries[i].path.clone())).collect();
         for (i, held) in folders.into_iter().zip(self.held_at_each(&keys)) {
             let Some(HeldAt::Folder(totals)) = held else {
                 continue;

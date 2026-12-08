@@ -18,7 +18,7 @@ use cmdr_listing::testing::app_text;
 const REPO: &str = "/share/backups/test-restic";
 
 fn entry(name: &str, is_directory: bool) -> FileEntry {
-    FileEntry::new(name.to_string(), format!("{REPO}/{name}"), is_directory, false)
+    FileEntry::test_row(name, format!("{REPO}/{name}"), is_directory, false)
 }
 
 fn repo_entries() -> Vec<FileEntry> {

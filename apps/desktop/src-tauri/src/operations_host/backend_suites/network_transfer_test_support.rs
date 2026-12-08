@@ -141,8 +141,8 @@ fn collect_fingerprint<'a>(
             .await
             .unwrap_or_else(|e| panic!("listing {}: {e:?}", dir.display()));
         for entry in entries {
-            let relative = format!("{prefix}{}", entry.name);
-            let child = dir.join(&entry.name);
+            let relative = format!("{prefix}{}", entry.name.wire());
+            let child = dir.join(&*entry.name.wire());
             if entry.is_directory {
                 out.push(format!("{relative}/\tdir"));
                 let deeper = format!("{relative}/");
@@ -161,7 +161,7 @@ pub(super) fn clean_deep<'a>(volume: &'a dyn Volume, dir: &'a Path) -> Pin<Box<d
     Box::pin(async move {
         if let Ok(entries) = volume.list_directory(&AppPath::legacy_unchecked(dir), None).await {
             for entry in entries {
-                clean_deep(volume, &dir.join(&entry.name)).await;
+                clean_deep(volume, &dir.join(&*entry.name.wire())).await;
             }
         }
         let _ = volume.delete(&AppPath::legacy_unchecked(dir)).await;
@@ -173,8 +173,8 @@ pub(super) fn clean_deep<'a>(volume: &'a dyn Volume, dir: &'a Path) -> Pin<Box<d
 fn staging_leftovers(entries: &[cmdr_fs::entry::FileEntry]) -> Vec<String> {
     entries
         .iter()
-        .filter(|e| is_staging_temp_name(&e.name))
-        .map(|e| e.name.clone())
+        .filter(|e| is_staging_temp_name(&e.name.wire()))
+        .map(|e| e.name.wire().into_owned())
         .collect()
 }
 
@@ -632,7 +632,8 @@ pub(super) async fn a_cancelled_upload_leaves_nothing_behind(remote: Arc<dyn Vol
         .list_directory(&AppPath::legacy_unchecked(&dir), None)
         .await
         .unwrap_or_else(|e| panic!("listing {} after the cancel: {e:?}", dir.display()));
-    let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+    let names: Vec<String> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
     assert!(
         !names.contains(&"big.bin"),
         "the user's filename must never appear for a copy that didn't finish; the server holds {names:?}"

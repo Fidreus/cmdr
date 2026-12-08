@@ -29,8 +29,8 @@ pub(crate) struct PaneListingSource {
 impl From<FileEntry> for PaneListingSource {
     fn from(entry: FileEntry) -> Self {
         Self {
-            path: entry.path,
-            name: entry.name,
+            path: entry.path.wire().into_owned(),
+            name: entry.listed_name().into_owned(),
             is_directory: entry.is_directory,
             is_symlink: entry.is_symlink,
             size: entry.size,

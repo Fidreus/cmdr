@@ -244,7 +244,7 @@ async fn smb_integration_a_rollback_takes_back_tagged_copies_on_the_share() {
         .await
         .unwrap()
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     assert!(left.is_empty(), "the rollback takes back every tagged copy: {left:?}");
 

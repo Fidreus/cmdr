@@ -18,7 +18,7 @@ fn entry(name: &str, is_directory: bool, size: Option<u64>) -> FileEntry {
     FileEntry {
         size,
         modified_at: Some(1_700_000_000),
-        ..FileEntry::new(name.to_string(), format!("/x/{name}"), is_directory, false)
+        ..FileEntry::test_row(name, format!("/x/{name}"), is_directory, false)
     }
 }
 

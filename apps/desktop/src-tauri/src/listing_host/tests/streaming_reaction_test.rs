@@ -259,7 +259,7 @@ async fn run_listing(volume: &Registered, path: &AppPath, setup: impl FnOnce(&St
 fn as_is(_: &StreamingListingState) {}
 
 fn entry(name: &str) -> FileEntry {
-    FileEntry::new(name.to_string(), format!("/{name}"), false, false)
+    FileEntry::test_row(name, format!("/{name}"), false, false)
 }
 
 /// A volume under a fresh id, for a cell's engine to serve.
@@ -330,8 +330,8 @@ fn testnas_media() -> ShareParent {
 }
 
 fn share_with_a_folder(tag: &str) -> Registered {
-    let folder = FileEntry::new("photos".to_string(), "/photos".to_string(), true, false);
-    let inside = FileEntry::new("b.jpg".to_string(), "/photos/b.jpg".to_string(), false, false);
+    let folder = FileEntry::test_row("photos", "/photos", true, false);
+    let inside = FileEntry::test_row("b.jpg", "/photos/b.jpg", false, false);
     Registered::new(
         tag,
         Arc::new(InMemoryVolume::with_entries(
@@ -387,7 +387,7 @@ async fn a_listing_below_a_shares_top_folder_carries_no_share_parent() {
 async fn an_archive_root_on_a_share_is_not_the_shares_top_folder() {
     let volume = share_with_a_folder("reaction-share-archive");
     let boundary = app_path!("/photos/a.zip");
-    let inner = FileEntry::new("x.txt".to_string(), "/photos/a.zip/x.txt".to_string(), false, false);
+    let inner = FileEntry::test_row("x.txt", "/photos/a.zip/x.txt", false, false);
     let archive: Arc<dyn Volume> =
         Arc::new(InMemoryVolume::with_entries("a.zip", vec![inner]).with_root("/photos/a.zip"));
     let app = App::with_effects_and(

@@ -398,8 +398,8 @@ pub(crate) fn identity_of(entry: &FileEntry) -> Identity {
     let seconds = |at: Option<u64>| at.and_then(|at| i64::try_from(at).ok());
     let is_dir = entry.is_directory;
     Identity {
-        name: ItemText::new(&entry.name),
-        name_hid: cmdr_about::text::hidden_in_name(&entry.name),
+        name: ItemText::new(&entry.listed_name()),
+        name_hid: cmdr_about::text::hidden_in_name(&entry.listed_name()),
         logical_size: if is_dir { None } else { entry.size },
         physical_size: if is_dir { None } else { entry.physical_size },
         created: seconds(entry.created_at),

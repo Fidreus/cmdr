@@ -104,7 +104,7 @@ fn requests_seen(fake: &FakeAdbServer) -> usize {
 fn a_file(parent: &str, name: &str) -> FileEntry {
     FileEntry {
         size: Some(1),
-        ..FileEntry::new(name.to_string(), format!("{parent}/{name}"), false, false)
+        ..FileEntry::test_row(name, format!("{parent}/{name}"), false, false)
     }
 }
 

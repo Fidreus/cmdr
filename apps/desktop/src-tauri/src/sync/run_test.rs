@@ -130,7 +130,7 @@ async fn kept_deletes_move_into_the_dated_folder() {
         .await
         .expect("the set-aside folder");
     assert_eq!(deleted.len(), 1, "one dated folder per run");
-    let dated = &deleted[0].name;
+    let dated = deleted[0].name.wire();
     assert_eq!(
         right
             .read(&format!("/R/.cmdr-sync/deleted/{dated}/stale.txt"))

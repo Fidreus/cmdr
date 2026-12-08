@@ -454,11 +454,11 @@ impl RecordedPhone {
             .map(|(_, parent, change)| {
                 let parent = parent.as_str();
                 match change {
-                    DirectoryChange::Added(entry) => format!("added {parent}/{}", entry.name),
+                    DirectoryChange::Added(entry) => format!("added {parent}/{}", entry.name.wire()),
                     DirectoryChange::Removed(name) => format!("removed {parent}/{name}"),
-                    DirectoryChange::Modified(entry) => format!("modified {parent}/{}", entry.name),
+                    DirectoryChange::Modified(entry) => format!("modified {parent}/{}", entry.name.wire()),
                     DirectoryChange::Renamed { old_name, new_entry } => {
-                        format!("renamed {parent}/{old_name} to {}", new_entry.name)
+                        format!("renamed {parent}/{old_name} to {}", new_entry.name.wire())
                     }
                     DirectoryChange::Replaced { entries, .. } => {
                         format!("replaced {parent} ({} entries)", entries.len())

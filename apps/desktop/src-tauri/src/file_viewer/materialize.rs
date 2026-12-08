@@ -546,7 +546,7 @@ async fn pull_to_temp(
 
     let cleanup_dir = spot.dir.join(format!("{}{}", spot.prefix, uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&cleanup_dir)?;
-    let temp_file = cleanup_dir.join(temp_basename(&meta.name));
+    let temp_file = cleanup_dir.join(temp_basename(&meta.name.wire()));
 
     // Any failure past this point must not leave the subdir behind.
     match stream_to_file(

@@ -405,12 +405,7 @@ mod an_open_listing_inside_the_zip {
             let names: Vec<_> = entries
                 .iter()
                 .map(|(name, _)| {
-                    cmdr_fs::entry::FileEntry::new(
-                        (*name).to_string(),
-                        path.join(name).to_string_lossy().into_owned(),
-                        false,
-                        false,
-                    )
+                    cmdr_fs::entry::FileEntry::test_row(*name, path.join(name).to_string_lossy(), false, false)
                 })
                 .collect();
             let listing = TestListing::new()

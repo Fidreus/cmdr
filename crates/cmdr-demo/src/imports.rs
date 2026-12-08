@@ -444,7 +444,7 @@ impl DemoImports {
             .into_iter()
             .filter_map(|entry| {
                 Some((
-                    demo_path(&entry.path).ok()?,
+                    demo_path(&entry.path.wire()).ok()?,
                     entry.is_directory,
                     entry.size.unwrap_or(0),
                 ))

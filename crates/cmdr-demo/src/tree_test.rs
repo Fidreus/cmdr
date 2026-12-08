@@ -66,7 +66,7 @@ async fn the_page_shape_parses_and_lists_by_folder() {
     let volume = tree.into_volume().expect("a valid tree");
 
     let rows = list(volume.as_ref(), "/Users/you").await;
-    let names: Vec<&str> = rows.iter().map(|e| e.name.as_str()).collect();
+    let names: Vec<String> = rows.iter().map(|e| e.name.wire().into_owned()).collect();
     assert_eq!(names, [".zshrc", "report.pdf"]);
     let report = &rows[1];
     assert_eq!(report.size, Some(4096));

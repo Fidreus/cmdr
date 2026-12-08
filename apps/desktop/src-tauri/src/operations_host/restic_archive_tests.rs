@@ -124,7 +124,7 @@ async fn a_pane_enters_the_zip_and_lists_its_insides() {
         .await
         .expect("the archive's root lists")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     names.sort();
     assert_eq!(names, ["docs", "readme.txt"]);
@@ -136,7 +136,7 @@ async fn a_pane_enters_the_zip_and_lists_its_insides() {
         .list_directory(&AppPath::legacy_unchecked(&zip.join("docs")), None)
         .await
         .expect("a folder inside lists");
-    assert_eq!(docs.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["notes.txt"]);
+    assert_eq!(docs.iter().map(|e| e.name.wire()).collect::<Vec<_>>(), ["notes.txt"]);
 }
 
 /// A header-encrypted 7z in an unlocked repo asks for the ARCHIVE's password:
@@ -298,7 +298,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
         .await
         .expect("lists")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     assert!(names.contains(&"readme.txt".to_string()), "{names:?}");
 }

@@ -155,7 +155,9 @@ impl DemoTree {
                 return Err(TreeError::MissingParent(entry.path.clone()));
             }
             let stored = self.contents.get(&entry.path).map(|bytes| bytes.len() as u64);
-            entries.push(file_entry(entry, name, &dirs, stored));
+            // A row no `FileEntry` holds is a bad path of the page's, refused as the checks above refuse one.
+            let row = file_entry(entry, &name, &dirs, stored).ok_or_else(|| TreeError::BadPath(entry.path.clone()))?;
+            entries.push(row);
         }
         let name = self.volume_name.unwrap_or(self.volume_id);
         let mut volume = InMemoryVolume::with_entries(name, entries)
@@ -198,18 +200,19 @@ fn seed_of(path: &str) -> u64 {
 /// The row a listing shows for `entry`: the dates and size it gave, and the
 /// mode a fresh file or folder gets under the usual `022` umask. A file with `stored`
 /// bytes is that long, whatever size the tree gave.
-fn file_entry(entry: &DemoEntry, name: String, dirs: &HashSet<&str>, stored: Option<u64>) -> FileEntry {
+fn file_entry(entry: &DemoEntry, name: &str, dirs: &HashSet<&str>, stored: Option<u64>) -> Option<FileEntry> {
     let is_symlink = entry.kind == DemoKind::Symlink;
     let is_dir = match entry.kind {
         DemoKind::Dir => true,
         DemoKind::File => false,
         DemoKind::Symlink => entry.symlink_target.as_deref().is_some_and(|t| dirs.contains(t)),
     };
-    FileEntry {
+    let row = FileEntry::from_listed_text(name, &entry.path, is_dir, is_symlink).ok()?;
+    Some(FileEntry {
         size: if is_dir { None } else { stored.or(entry.size) },
         modified_at: secs(entry.modified_ms),
         created_at: secs(entry.created_ms),
         permissions: if is_dir { 0o755 } else { 0o644 },
-        ..FileEntry::new(name, entry.path.clone(), is_dir, is_symlink)
-    }
+        ..row
+    })
 }

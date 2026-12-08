@@ -88,7 +88,7 @@ async fn rm_rf(vol: &dyn Volume, dir: &str) {
         && let Ok(entries) = vol.list_directory(typed(dir), None).await
     {
         for e in entries {
-            let child = format!("{dir}/{}", e.name);
+            let child = format!("{dir}/{}", e.name.wire());
             if e.is_directory {
                 Box::pin(rm_rf(vol, &child)).await;
             } else {
@@ -410,11 +410,11 @@ async fn smb_integration_enrich_listing_shows_sizes() {
     let mut entries = vec![
         {
             let p = format!("{base}/sub");
-            FileEntry::new("sub".to_string(), p, true, false)
+            FileEntry::test_row("sub", p, true, false)
         },
         {
             let p = format!("{base}/top.txt");
-            FileEntry::new("top.txt".to_string(), p, false, false)
+            FileEntry::test_row("top.txt", p, false, false)
         },
     ];
 

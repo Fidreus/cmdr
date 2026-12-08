@@ -81,7 +81,7 @@ impl Volume for GatedScan {
 }
 
 fn folder() -> FileEntry {
-    FileEntry::new("a".to_string(), "/data/a".to_string(), true, false)
+    FileEntry::test_row("a", "/data/a", true, false)
 }
 
 fn volume() -> Arc<dyn Volume> {
@@ -91,7 +91,7 @@ fn volume() -> Arc<dyn Volume> {
             folder(),
             FileEntry {
                 size: Some(7),
-                ..FileEntry::new("f".to_string(), "/data/a/f".to_string(), false, false)
+                ..FileEntry::test_row("f", "/data/a/f", false, false)
             },
         ],
     ))
@@ -175,12 +175,7 @@ async fn unreadable_and_quickly_cancelled_retries_preserve_a_manual_partial() {
     let missing_path = format!("{}/missing", dir_app.as_str());
     let listing = TestListing::new()
         .path(dir_app.as_str())
-        .entries(vec![FileEntry::new(
-            "missing".to_string(),
-            missing_path.clone(),
-            true,
-            false,
-        )])
+        .entries(vec![FileEntry::test_row("missing", missing_path.clone(), true, false)])
         .insert(crate::listing_host::listings(), "lifecycle-manual");
     let _ = super::publish::publish(
         listing.id(),

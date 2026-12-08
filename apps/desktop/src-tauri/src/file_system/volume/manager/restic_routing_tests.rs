@@ -470,7 +470,7 @@ async fn entering_the_row_lists_the_snapshots() {
         .await
         .expect("lists the snapshots")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     assert_eq!(names.len(), 2, "one snapshot plus latest: {names:?}");
     assert!(names.iter().any(|name| name == "latest"), "{names:?}");
@@ -509,7 +509,7 @@ async fn a_repo_on_a_remote_parent_confirms_and_lists_latest() {
         .await
         .expect("lists the snapshots")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     assert!(names.iter().any(|name| name == "latest"), "{names:?}");
 }
@@ -592,7 +592,7 @@ async fn a_zip_inside_a_snapshot_browses_as_an_archive_over_the_view() {
         .await
         .expect("lists the archive's root")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     names.sort();
     assert_eq!(names, ["docs", "readme.txt"]);
@@ -600,7 +600,7 @@ async fn a_zip_inside_a_snapshot_browses_as_an_archive_over_the_view() {
         .list_directory(&AppPath::legacy_unchecked(&zip.join("docs")), None)
         .await
         .expect("lists a folder inside");
-    assert_eq!(notes.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["notes.txt"]);
+    assert_eq!(notes.iter().map(|e| e.name.wire()).collect::<Vec<_>>(), ["notes.txt"]);
     let mut stream = archive
         .open_read_stream(&AppPath::legacy_unchecked(&zip.join("readme.txt")))
         .await

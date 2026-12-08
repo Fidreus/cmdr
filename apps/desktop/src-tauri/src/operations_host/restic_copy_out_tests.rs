@@ -296,7 +296,7 @@ async fn a_special_file_in_a_snapshot_is_skipped_and_its_siblings_land() {
         .await
         .expect("the folder lists")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     assert!(
         names.contains(&"pipe".to_string()),

@@ -331,7 +331,11 @@ async fn a_pane_on_an_adb_path_lists_the_phone_through_the_listing_pipeline() {
     assert!(outcome.is_ok(), "the listing pipeline reads the phone; got {outcome:?}");
     assert!(sink.failed.lock().unwrap().is_empty(), "no listing error was emitted");
 
-    let mut paths: Vec<String> = listing.entries().into_iter().map(|e| e.path).collect();
+    let mut paths: Vec<String> = listing
+        .entries()
+        .into_iter()
+        .map(|e| e.path.wire().into_owned())
+        .collect();
     paths.sort_unstable();
     assert_eq!(
         paths,

@@ -309,7 +309,7 @@ async fn copy_through_a_cut(conflict_resolution: ConflictResolution) {
         .await
         .expect("the destination folder")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .filter(|name| name.contains(".cmdr-tmp-") || name.contains("(recovered)"))
         .collect();
     assert!(
@@ -903,7 +903,7 @@ async fn names_in(share: &SmbVolume, folder: &Path) -> Result<Vec<String>, Volum
         .list_directory(&cmdr_operations::testing::app_path_of(folder), None)
         .await?
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect())
 }
 
@@ -926,7 +926,7 @@ async fn temps_in(volume: &SmbVolume, dir: &str) -> Vec<String> {
         .await
         .expect("the destination folder")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .filter(|name| name.contains(".cmdr-tmp-"))
         .collect()
 }

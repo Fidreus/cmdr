@@ -15,7 +15,7 @@ use cmdr_listing::testing::TestListing;
 
 fn folder(path: &str) -> FileEntry {
     let name = path.rsplit('/').next().expect("a path has a name").to_string();
-    FileEntry::new(name, path.to_string(), true, false)
+    FileEntry::test_row(name, path, true, false)
 }
 
 fn queued(paths: &[&str]) -> Vec<(String, RowSizes)> {

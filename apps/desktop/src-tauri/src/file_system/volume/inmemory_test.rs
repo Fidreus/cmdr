@@ -11,6 +11,11 @@ use std::path::Path;
 
 /// Creates a sample file entry for testing.
 fn create_test_entry(name: &str, is_dir: bool) -> FileEntry {
+    create_test_entry_at(&format!("/{name}"), is_dir)
+}
+
+/// A sample entry at `path`, named by its last name.
+fn create_test_entry_at(path: &str, is_dir: bool) -> FileEntry {
     FileEntry {
         size: if is_dir { None } else { Some(1024) },
         modified_at: Some(1_640_000_000),
@@ -18,7 +23,7 @@ fn create_test_entry(name: &str, is_dir: bool) -> FileEntry {
         permissions: if is_dir { 0o755 } else { 0o644 },
         owner: "testuser".to_string(),
         group: "staff".to_string(),
-        ..FileEntry::new(name.to_string(), format!("/{}", name), is_dir, false)
+        ..FileEntry::test_at(path, is_dir, false)
     }
 }
 
@@ -91,17 +96,8 @@ async fn test_inmemory_volume_stress_test_50k_entries() {
 async fn test_inmemory_volume_nested_directories() {
     let entries = vec![
         create_test_entry("level1", true),
-        FileEntry {
-            name: "level2".to_string(),
-            path: "/level1/level2".to_string(),
-            ..create_test_entry("", true)
-        },
-        FileEntry {
-            name: "file.txt".to_string(),
-            path: "/level1/level2/file.txt".to_string(),
-            is_directory: false,
-            ..create_test_entry("", false)
-        },
+        create_test_entry_at("/level1/level2", true),
+        create_test_entry_at("/level1/level2/file.txt", false),
     ];
 
     let volume = InMemoryVolume::with_entries("Nested", entries);
