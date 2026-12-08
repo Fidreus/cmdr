@@ -89,7 +89,7 @@ impl InMemoryVolume {
             return None;
         }
         let normalized = self.normalize(path);
-        if normalized.as_str() == "/" {
+        if normalized.spelling() == "/" {
             // A bucket's top can't be renamed at all, which `rename` says.
             return Some(Ok(RenameWork::OneCall));
         }

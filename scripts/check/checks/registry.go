@@ -506,6 +506,17 @@ var AllChecks = []CheckDefinition{
 		Run:         RunAppPathStdBridge,
 	},
 	{
+		ID:          "desktop-rust-app-path-text-exit-ban",
+		Nickname:    "app-path-text-exit-ban",
+		DisplayName: "app-path-text-exit-ban",
+		App:         AppDesktop,
+		Tech:        "🦀 Rust",
+		DependsOn:   nil,
+		IsFast:      true,
+		Inputs:      []string{"clippy.toml", "crates/*/clippy.toml"},
+		Run:         RunAppPathTextExitBan,
+	},
+	{
 		ID:          "desktop-rust-lock-poison",
 		Nickname:    "lock-poison",
 		DisplayName: "lock-poison",

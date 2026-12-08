@@ -50,4 +50,10 @@ disallowed-methods = [
   { path = "tokio::time::timeout_at", reason = "time out through `crate::rt::time::timeout_at`: tokio's timer panics in the browser build" },
   { path = "tokio::time::interval", reason = "tick with `crate::rt::time::interval_delayed`: tokio's timer panics in the browser build" },
   { path = "tokio::task::yield_now", reason = "yield through `crate::rt::task::yield_now`: tokio's never reaches the page's event loop" },
+  # The app path types' text exits, as the workspace root's `clippy.toml` bans them (#1225,
+  # `docs/specs/app-path-gate.md` § "Half 2"); `app-path-text-exit-ban` keeps every copy whole.
+  { path = "cmdr_fs::app_path::AppPath::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
+  { path = "cmdr_fs::app_path::AppName::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
+  { path = "cmdr_fs::app_path::AppPathBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
+  { path = "cmdr_fs::app_path::AppNameBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
 ]

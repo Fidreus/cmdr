@@ -197,18 +197,6 @@ impl Ord for AppName {
 /// The wire text ([`AppPath::wire`], what `Serialize` writes), for logs (inside `LogPrivate`)
 /// and the wire. ❌ Never what a person reads: that's [`AppPath::shown`]. The gate's second half
 /// bans it with `wire()` (`docs/specs/app-path-gate.md`).
-impl fmt::Display for AppPath {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.wire())
-    }
-}
-
-impl fmt::Display for AppPathBuf {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.wire())
-    }
-}
-
 impl fmt::Debug for AppPath {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "AppPath({:?})", &self.0)
@@ -230,12 +218,6 @@ impl fmt::Display for RelativeAppPath {
 impl fmt::Debug for RelativeAppPath {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "RelativeAppPath({:?})", &self.0)
-    }
-}
-
-impl fmt::Display for AppName {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.wire())
     }
 }
 

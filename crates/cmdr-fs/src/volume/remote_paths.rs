@@ -152,9 +152,9 @@ impl RemoteRoot {
     /// escaped one before they get here (the plan's 10f).
     pub fn to_remote(&self, path: &AppPath) -> Option<String> {
         if !ESCAPES_LIVE {
-            return self.remote_of(listed_text(path.as_str())?.as_bytes());
+            return self.remote_of(listed_text(path.spelling())?.as_bytes());
         }
-        self.remote_of(&unescape_bytes(path.as_str()).ok()?)
+        self.remote_of(&unescape_bytes(path.spelling()).ok()?)
     }
 
     /// The server path for `path`'s bytes: [`Self::to_remote_path`]'s rules, read the way

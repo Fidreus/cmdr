@@ -93,7 +93,7 @@ pub async fn assert_create_directory_all_refuses_a_file_in_the_way(volume: &dyn 
             panic!(
                 "create_directory_all({}) on {} must refuse with NotADirectory, because the FILE {} is in the way; \
                  got {outcome:?}",
-                asked.as_str(),
+                asked.wire(),
                 volume.name(),
                 file.display(),
             );
@@ -104,7 +104,7 @@ pub async fn assert_create_directory_all_refuses_a_file_in_the_way(volume: &dyn 
             "NotADirectory must carry the path of the thing IN THE WAY ({}), and for create_directory_all({}) \
              {} carried {carried:?}. The frontend renders that string as the file to move aside.",
             file.display(),
-            asked.as_str(),
+            asked.wire(),
             volume.name(),
         );
     }
@@ -180,13 +180,13 @@ pub async fn assert_create_directory_all_goes_through_a_link_to_a_folder(
     assert!(
         matches!(outcome, Ok(DirectoryCreation::Created)),
         "create_directory_all({}) on {} must create the folder through the link. Got {outcome:?}",
-        asked.as_str(),
+        asked.wire(),
         volume.name(),
     );
     let landed = below(target, &["made-through-the-link", "deeper"]);
     assert!(
         matches!(volume.is_directory(&landed).await, Ok(true)),
         "the folder asked for through the link must exist inside its target, at {}",
-        landed.as_str(),
+        landed.wire(),
     );
 }

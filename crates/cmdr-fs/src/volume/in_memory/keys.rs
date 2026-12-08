@@ -22,7 +22,7 @@ impl InMemoryVolume {
     /// A drive (`C:/x`) or `\`-led path is rooted only on a Windows host, as
     /// `Path::is_absolute` read it; on macOS and Linux `C:/x` keys as `/C:/x`.
     pub(super) fn normalize<'p>(&self, path: &'p AppPath) -> Cow<'p, AppPath> {
-        let text = path.as_str();
+        let text = path.spelling();
         if !text.starts_with('/') && text.split('/').all(|name| name.is_empty() || name == ".") {
             Cow::Borrowed(slash())
         } else if has_root(text) {
@@ -112,7 +112,7 @@ pub(super) fn lossy(text: &str) -> String {
 
 /// [`lossy`] of a whole path.
 pub(super) fn shown(path: &AppPath) -> String {
-    lossy(path.as_str())
+    lossy(path.spelling())
 }
 
 /// `path`'s last name, as a listing shows it (empty at a root).
@@ -152,7 +152,7 @@ pub(super) fn has_root(text: &str) -> bool {
 /// canonical tail, else the text after a `/` as a listed row reads it. A climbing
 /// relative path (`a/../b`) has no such place and stays as given, where no key sits.
 pub(super) fn under_slash(path: &AppPath) -> AppPathBuf {
-    let text = path.as_str();
+    let text = path.spelling();
     if let Ok(rel) = RelativeAppPath::new(text)
         && let Ok(joined) = slash().join_relative(rel)
     {

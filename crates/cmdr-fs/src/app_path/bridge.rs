@@ -92,7 +92,7 @@ impl AppPath {
     /// host can't spell stays as its code point's text: only `to_native`'s typed refusal is
     /// right for that, and no bridge value holds one.
     pub fn as_std_legacy(&self) -> Cow<'_, Path> {
-        match platform::app_to_os(self.as_str()) {
+        match platform::app_to_os(self.spelling()) {
             Cow::Borrowed(os) => Cow::Borrowed(Path::new(os)),
             Cow::Owned(os) => Cow::Owned(os.into()),
         }
@@ -137,8 +137,8 @@ impl<'a> ListedFolder<'a> {
     /// no name holding `\`). A bridge folder's join refuses nothing, as `Path::join` didn't.
     pub fn join(&self, name: &AppName) -> Result<AppPathBuf, NotAnAppPath> {
         match &self.0 {
-            Joins::Typed(dir) => dir.join_canonical_text(name.as_str()),
-            Joins::Bridge(dir) => Ok(AppPathBuf(bridge_join_text(dir.as_str(), name.as_str()))),
+            Joins::Typed(dir) => dir.join_canonical_text(name.spelling()),
+            Joins::Bridge(dir) => Ok(AppPathBuf(bridge_join_text(dir.spelling(), name.spelling()))),
         }
     }
 }

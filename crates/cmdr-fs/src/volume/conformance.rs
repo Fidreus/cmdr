@@ -450,7 +450,7 @@ pub async fn assert_writability_matches_the_mutations_offered_at(volume: &dyn Vo
     assert!(
         !volume.exists(scratch_dir).await,
         "fixture precondition: {} must not exist yet",
-        scratch_dir
+        scratch_dir.wire()
     );
 
     let outcome = volume.create_directory(scratch_dir).await;
@@ -459,7 +459,7 @@ pub async fn assert_writability_matches_the_mutations_offered_at(volume: &dyn Vo
             outcome.is_ok(),
             "{} answers is_writable() == true, so creating {} must work. Got {outcome:?}",
             volume.name(),
-            scratch_dir,
+            scratch_dir.wire(),
         );
         // Leave the volume as we found it, so a caller can reuse the fixture.
         let _ = volume.delete(scratch_dir).await;
@@ -468,7 +468,7 @@ pub async fn assert_writability_matches_the_mutations_offered_at(volume: &dyn Vo
             matches!(outcome, Err(VolumeError::NotSupported)),
             "{} answers is_writable() == false, so creating {} must refuse with NotSupported. Got {outcome:?}",
             volume.name(),
-            scratch_dir,
+            scratch_dir.wire(),
         );
     }
 }
@@ -748,11 +748,11 @@ pub async fn assert_batch_scan_stops_when_told_at(volume: &dyn Volume, dir: &App
     let entries = volume
         .list_directory(dir, None)
         .await
-        .unwrap_or_else(|e| panic!("fixture precondition: listing {} must work, got {e:?}", dir));
+        .unwrap_or_else(|e| panic!("fixture precondition: listing {} must work, got {e:?}", dir.wire()));
     assert!(
         !entries.is_empty(),
         "fixture precondition: {} must hold something to walk",
-        dir
+        dir.wire()
     );
 
     let signal = TestScanStop::already_stopping();
@@ -767,14 +767,14 @@ pub async fn assert_batch_scan_stops_when_told_at(volume: &dyn Volume, dir: &App
             "{}'s batch scan of {} ran to completion ({} files) with the stop already armed. \
              Cancel is a button that does nothing on this backend.",
             volume.name(),
-            dir,
+            dir.wire(),
             scan.aggregate.file_count,
         ),
         Err(e) => panic!(
             "{}'s batch scan of {} must report VolumeError::Cancelled when stopped, got {e:?}. \
              Callers classify on the variant, never on the message.",
             volume.name(),
-            dir,
+            dir.wire(),
         ),
     }
 }
@@ -801,13 +801,13 @@ pub async fn assert_batch_scan_asks_inside_the_walk_at(volume: &dyn Volume, dir:
     let scan = volume
         .scan_for_copy_batch_with_boundary(&[dir.to_owned()], &boundary)
         .await
-        .unwrap_or_else(|e| panic!("nothing is stopping this scan of {}, got {e:?}", dir));
+        .unwrap_or_else(|e| panic!("nothing is stopping this scan of {}, got {e:?}", dir.wire()));
 
     assert!(
         scan.aggregate.file_count + scan.aggregate.dir_count >= at_least,
         // allowed-pluralize-noun: a mis-seeded-fixture panic; one entry can't prove this.
         "fixture precondition: {} must hold at least {at_least} entries, the scan found {}",
-        dir,
+        dir.wire(),
         scan.aggregate.file_count + scan.aggregate.dir_count,
     );
     assert!(
@@ -816,7 +816,7 @@ pub async fn assert_batch_scan_asks_inside_the_walk_at(volume: &dyn Volume, dir:
          path rather than inside the walk, so a Cancel lands only after the whole subtree is \
          counted.",
         volume.name(),
-        dir,
+        dir.wire(),
         signal.asks(),
         at_least,
     );

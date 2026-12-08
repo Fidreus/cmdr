@@ -132,7 +132,7 @@ pub async fn descend_into(
             Err(_) => {
                 log::info!(
                     "walk: stopping at {}, a repeated node past the walk backstop",
-                    LogPrivate::path(child.as_str())
+                    LogPrivate::path(child)
                 );
                 return Err(link_loop_error());
             }
@@ -140,7 +140,7 @@ pub async fn descend_into(
         Err(Refusal::TooDeep) => {
             log::info!(
                 "walk: stopping at {}, deeper than the walk backstop with no node to check",
-                LogPrivate::path(child.as_str())
+                LogPrivate::path(child)
             );
             return Err(link_loop_error());
         }
@@ -151,7 +151,7 @@ pub async fn descend_into(
         if links_on_the_way >= MAX_LINKS_FOLLOWED_DOWN_ONE_PATH {
             log::info!(
                 "walk: stopping at {}, links followed down one path={links_on_the_way}, a loop this source can't name",
-                LogPrivate::path(child.as_str())
+                LogPrivate::path(child)
             );
             return Err(link_loop_error());
         }

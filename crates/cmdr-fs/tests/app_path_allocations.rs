@@ -62,7 +62,7 @@ fn a_listed_entry_costs_one_allocation_where_it_cost_three() {
     let name = AppName::from_app_spelling(NAME).expect("a plain name");
     let (typed, path) = allocations(|| folder.join(name).expect("joins"));
     assert_eq!(typed, 1, "AppPath::join: one String, sized exactly");
-    assert_eq!(path.as_str().len(), FOLDER.len() + 1 + NAME.len());
+    assert_eq!(path.wire().len(), FOLDER.len() + 1 + NAME.len());
 
     let std_folder = Path::new(FOLDER);
     let (today, wire) = allocations(|| std_folder.join(NAME).to_string_lossy().into_owned());
@@ -74,7 +74,7 @@ fn a_listed_entry_costs_one_allocation_where_it_cost_three() {
     );
     // On Windows today's join writes a `\` into the app path (#1225), the bug the type removes.
     if std::path::MAIN_SEPARATOR == '/' {
-        assert_eq!(wire, path.as_str());
+        assert_eq!(wire, path.wire());
     }
 }
 
@@ -84,7 +84,7 @@ fn the_arithmetic_borrows() {
     let other = AppPath::from_normalized("/Users/test_user_1/Documents/other.txt").expect("canonical");
     let base = AppPath::from_normalized("/Users/test_user_1").expect("canonical");
     let (count, ()) = allocations(|| {
-        assert!(AppPath::from_normalized(path.as_str()).is_ok());
+        assert!(AppPath::from_normalized(&path.wire()).is_ok());
         assert_eq!(path.parent().and_then(AppPath::file_name), Some("Documents"));
         assert_eq!(path.file_name(), Some("notes.txt"));
         assert_eq!(path.names().count(), 4);
@@ -100,8 +100,8 @@ fn the_arithmetic_borrows() {
         let mut hasher = DefaultHasher::new();
         path.hash(&mut hasher);
         assert_ne!(hasher.finish(), 0);
-        assert_eq!(path.shown(), path.as_str());
-        assert_eq!(path.to_native_posix().map(|n| n.len()), Ok(path.as_str().len()));
+        assert_eq!(path.shown(), path.wire());
+        assert_eq!(path.to_native_posix().map(|n| n.len()), Ok(path.wire().len()));
     });
     assert_eq!(
         count, 0,
@@ -125,5 +125,5 @@ fn parsing_builds_one_string() {
     let (count, path) =
         allocations(|| AppPathBuf::parse("/Users//test_user_1/./a/", PathFlavor::Posix).expect("parses"));
     assert_eq!(count, 1, "parse: one String for the normalized text");
-    assert_eq!(path.as_str(), "/Users/test_user_1/a");
+    assert_eq!(path.wire(), "/Users/test_user_1/a");
 }

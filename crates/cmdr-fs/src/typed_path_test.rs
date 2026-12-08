@@ -63,7 +63,7 @@ impl TypedPathHost for Fake {
     }
 
     async fn parent_for_dot_dot(&self, path: &AppPath) -> Result<AppPathBuf, VolumeError> {
-        self.asked.lock_ignore_poison().push(path.to_string());
+        self.asked.lock_ignore_poison().push(path.wire().into_owned());
         if path.as_str().starts_with("/hung") {
             return Err(VolumeError::ConnectionTimeout("the mount didn't answer".into()));
         }

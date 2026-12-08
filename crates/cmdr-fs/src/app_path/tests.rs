@@ -1098,8 +1098,8 @@ fn the_wire_is_a_plain_string() {
 }
 
 #[test]
-fn display_is_the_wire_and_debug_names_the_type() {
+fn wire_is_the_text_and_debug_names_the_type() {
     let path = posix("/a/b");
-    assert_eq!(path.to_string(), "/a/b");
+    assert_eq!(path.wire(), "/a/b");
     assert_eq!(format!("{path:?}"), "AppPath(\"/a/b\")");
 }

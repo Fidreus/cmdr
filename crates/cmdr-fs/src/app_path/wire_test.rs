@@ -60,7 +60,6 @@ fn a_listed_row_path_hands_back_its_own_text_on_the_wire() {
     for text in row_paths() {
         let row = AppPath::from_listed_row(&text).unwrap_or_else(|e| panic!("{text:?}: {e}"));
         assert_eq!(row.wire(), text.as_str(), "{text:?}");
-        assert_eq!(row.to_string(), text, "{text:?}: Display writes the wire text");
         assert!(*row == *text.as_str(), "{text:?} compares equal to its own text");
         let json = serde_json::to_string(&row.into_owned()).expect("serializes");
         assert_eq!(json, serde_json::to_string(&text).expect("serializes"), "{text:?}");
@@ -72,7 +71,6 @@ fn a_listed_row_name_hands_back_its_own_text_on_the_wire() {
     for text in row_names() {
         let name = AppName::from_listed_text(&text).unwrap_or_else(|e| panic!("{text:?}: {e}"));
         assert_eq!(name.wire(), text.as_str(), "{text:?}");
-        assert_eq!(name.to_string(), text, "{text:?}: Display writes the wire text");
         assert_eq!(name.to_text().as_deref(), Ok(text.as_str()), "{text:?}");
         let owned = name.into_owned();
         assert!(owned == text, "{text:?} compares equal to its own text");

@@ -138,7 +138,8 @@ mod typed {
             assert!(
                 matches!(anchor_at_root(root, wire), Err(AnchorRefusal::OffVolume)),
                 "{wire:?} under {root}: {:?}",
-                anchor_at_root(root, wire)
+                anchor_at_root(root, wire),
+                root = root.wire(),
             );
         }
         // A volume-relative `/x` still hangs off the root, as the transfer dialog types it.

@@ -87,7 +87,7 @@ impl InMemoryVolume {
         let push_reversed = |pending: &mut Vec<String>, text: &str| {
             pending.extend(text.split('/').rev().map(str::to_owned));
         };
-        push_reversed(&mut pending, path.as_str());
+        push_reversed(&mut pending, path.spelling());
         let mut resolved: AppPathBuf = slash().to_owned();
         let mut hops = 0;
         while let Some(part) = pending.pop() {
@@ -108,10 +108,10 @@ impl InMemoryVolume {
                         return None;
                     }
                     let target = app_verbatim(target);
-                    if target.as_str().starts_with('/') {
+                    if target.spelling().starts_with('/') {
                         resolved = slash().to_owned();
                     }
-                    push_reversed(&mut pending, target.as_str());
+                    push_reversed(&mut pending, target.spelling());
                 }
                 None => resolved = next,
             }

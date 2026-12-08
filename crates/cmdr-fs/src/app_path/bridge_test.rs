@@ -165,7 +165,7 @@ macro_rules! implements {
 /// no app-path type converts to a `std::path` value or to the text one is built from, so
 /// `Path::new(&p)`, `PathBuf::from(p)`, `.into()`, and an `impl AsRef<Path>` parameter fed a
 /// typed value don't compile. The only exits are the named ones (`to_native`, `as_std_legacy`,
-/// `as_str`, `into_string`, `Display`).
+/// `wire`, `to_text`, and the banned `as_str` / `into_string`).
 #[test]
 fn no_app_path_type_converts_to_std_path_or_its_text() {
     use std::ffi::{OsStr, OsString};
@@ -192,6 +192,22 @@ fn no_app_path_type_converts_to_std_path_or_its_text() {
     // The probe itself answers right.
     assert!(implements!(PathBuf: AsRef<Path>));
     assert!(implements!(String: Into<PathBuf>));
+}
+
+/// The exit half of the escape gate (`docs/specs/app-path-gate.md` § "Half 2"): the app path
+/// and name types have no `Display`, so `format!("{p}")` and `p.to_string()` don't compile, and
+/// text leaves through `wire()` by name. `clippy.toml` bans the other exits (`as_str`,
+/// `into_string`) by type.
+#[test]
+fn no_app_path_type_displays() {
+    assert!(!implements!(AppPath: std::fmt::Display));
+    assert!(!implements!(AppPathBuf: std::fmt::Display));
+    assert!(!implements!(AppName: std::fmt::Display));
+    assert!(!implements!(AppNameBuf: std::fmt::Display));
+    assert!(
+        implements!(std::borrow::Cow<'static, str>: std::fmt::Display),
+        "`wire()` displays"
+    );
 }
 
 // ---- A folder its listed names join under ----

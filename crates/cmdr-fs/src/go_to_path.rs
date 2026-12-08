@@ -112,7 +112,7 @@ async fn classify(typed: TypedPath, host: &impl GoToHost) -> GoToPathResolution 
     let TypedPath { path, crossed_link } = typed;
     if host.enters_archive(&path).await {
         return GoToPathResolution::Directory {
-            path: path.into_string(),
+            path: path.wire().into_owned(),
             crossed_link,
         };
     }
@@ -122,15 +122,15 @@ async fn classify(typed: TypedPath, host: &impl GoToHost) -> GoToPathResolution 
     };
     match found {
         Some(FoundKind::Directory) => GoToPathResolution::Directory {
-            path: path.into_string(),
+            path: path.wire().into_owned(),
             crossed_link,
         },
         Some(FoundKind::File) => {
             // A path that exists has a parent except for a root, which is a folder.
-            let parent_dir = path.parent().unwrap_or(&path).as_str().to_string();
-            let file_name = path.file_name().unwrap_or(path.as_str()).to_string();
+            let parent_dir = path.parent().unwrap_or(&path).wire().into_owned();
+            let file_name = path.file_name().unwrap_or(&*path.wire()).to_string();
             GoToPathResolution::File {
-                path: path.into_string(),
+                path: path.wire().into_owned(),
                 parent_dir,
                 file_name,
                 crossed_link,
@@ -138,8 +138,8 @@ async fn classify(typed: TypedPath, host: &impl GoToHost) -> GoToPathResolution 
         }
         None => match nearest_existing_ancestor(&path, host).await {
             Ok(ancestor) => GoToPathResolution::NearestAncestor {
-                ancestor_dir: ancestor.as_str().to_string(),
-                requested: path.into_string(),
+                ancestor_dir: ancestor.wire().into_owned(),
+                requested: path.wire().into_owned(),
             },
             Err(err) => unchecked(&err),
         },

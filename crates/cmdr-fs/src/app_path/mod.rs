@@ -132,8 +132,17 @@ impl AppPath {
         unsafe { &*(std::ptr::from_ref::<str>(text) as *const AppPath) }
     }
 
-    /// The text: the one wire spelling.
+    /// The value's own spelling, escapes included: ❌ not the text a row, the wire, or a store
+    /// holds for a name holding an escape-range code point (that's [`Self::wire`]). Banned by
+    /// `clippy.toml` (the type-level gate's second half, `docs/specs/app-path-gate.md`); a
+    /// caller that needs this spelling carries a reasoned `#[expect]`.
     pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// [`Self::as_str`] for this crate's own escape-aware code (the escape vocabulary, the
+    /// native crossings, the in-memory volume's keys), which reads the spelling on purpose.
+    pub(crate) fn spelling(&self) -> &str {
         &self.0
     }
 
@@ -358,7 +367,8 @@ impl AppPathBuf {
         AppPath::new_unchecked(&self.0)
     }
 
-    /// The text, owned.
+    /// [`AppPath::as_str`], owned: the own spelling, banned the same way. Text out is
+    /// `wire().into_owned()`.
     pub fn into_string(self) -> String {
         self.0
     }
@@ -474,8 +484,14 @@ impl AppName {
         }
     }
 
-    /// The text.
+    /// The name's own spelling: [`AppPath::as_str`]'s rule, banned the same way; text out is
+    /// [`Self::wire`].
     pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// [`AppPath::spelling`] for one name.
+    pub(crate) fn spelling(&self) -> &str {
         &self.0
     }
 
@@ -537,7 +553,8 @@ impl AppNameBuf {
         AppName::new_unchecked(&self.0)
     }
 
-    /// The text, owned: a listing's row name, with no copy beside the name it joined.
+    /// [`AppName::as_str`], owned: the own spelling, banned the same way. Text out is
+    /// `wire().into_owned()`.
     pub fn into_string(self) -> String {
         self.0
     }

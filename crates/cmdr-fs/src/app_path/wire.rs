@@ -26,7 +26,7 @@ impl AppPath {
     /// What a `FileEntry.path` row's `String` held, byte for byte. An exit back to text: a
     /// person reads [`Self::shown`], a log takes `LogPrivate`, and an OS takes `to_native`.
     pub fn wire(&self) -> Cow<'_, str> {
-        self.to_text().unwrap_or(Cow::Borrowed(self.as_str()))
+        self.to_text().unwrap_or(Cow::Borrowed(self.spelling()))
     }
 }
 
@@ -40,12 +40,50 @@ impl AppName {
     /// [`NotAnAppPath::NotUnicode`] while escapes aren't live, for a name that isn't Unicode
     /// text.
     pub fn to_text(&self) -> Result<Cow<'_, str>, NotAnAppPath> {
-        spelled_text_in(self.as_str(), super::ESCAPES_LIVE)
+        spelled_text_in(self.spelling(), super::ESCAPES_LIVE)
     }
 
     /// [`AppPath::wire`] for one name: what a `FileEntry.name`'s `String` held, byte for byte.
     pub fn wire(&self) -> Cow<'_, str> {
-        self.to_text().unwrap_or(Cow::Borrowed(self.as_str()))
+        self.to_text().unwrap_or(Cow::Borrowed(self.spelling()))
+    }
+}
+
+// ---- The escape-aware views a backend reads, typed ----
+//
+// The text-level escape vocabulary (`listed_text`, `listed_row_name`, `is_escape`) reads a
+// value's own spelling, which `as_str` hands out and the gate's second half bans. These read
+// it here, so a backend asks the typed value and never holds the spelling.
+
+impl AppPath {
+    /// Whether the own spelling holds an escape-range code point (a byte or unit escape): the
+    /// question a backend asks before it hands the text to a server that can't hold one.
+    pub fn holds_escape(&self) -> bool {
+        self.spelling().chars().any(super::is_escape)
+    }
+
+    /// The text a server or a device lists for this path: [`super::listed_text`] over the own
+    /// spelling. `None` for a value no listed name escapes to.
+    pub fn listed_text(&self) -> Option<Cow<'_, str>> {
+        super::listed_text(self.spelling())
+    }
+
+    /// The text a listing row carries for this path: [`super::listed_row_name`] over the own
+    /// spelling (the lossy text for a value no listed name escapes to).
+    pub fn listed_row_text(&self) -> Cow<'_, str> {
+        super::listed_row_name(self.spelling())
+    }
+}
+
+impl AppName {
+    /// [`AppPath::holds_escape`] for one name.
+    pub fn holds_escape(&self) -> bool {
+        self.spelling().chars().any(super::is_escape)
+    }
+
+    /// [`AppPath::listed_text`] for one name.
+    pub fn listed_text(&self) -> Option<Cow<'_, str>> {
+        super::listed_text(self.spelling())
     }
 }
 

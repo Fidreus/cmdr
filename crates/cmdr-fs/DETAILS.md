@@ -274,13 +274,14 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   `OsStr::new(p.as_str())`) is the identity only while no name holds an escape; with one, the `Path` carries the
   escape's own UTF-8 bytes and `std::fs` opens a file literally named with it. The sound half is the type's: no app-path
   type converts to `std::path` or to the text one is built from (`AsRef`, `Borrow<str>`, `Deref<Target = str>`, `Into`;
-  compile-asserted in `app_path/tests.rs`), so a typed carrier can't reach a `Path` constructor except through `as_str`
-  / `into_string` / `Display`, which milestone 10f bans by type (`clippy.toml`). `app-path-std-bridge`'s two text
-  budgets (`appTextToPath`, `pathFromBareText`) are a tripwire and a meter, ❌ not a proof (no scan sees a `let`,
-  `.into()`, or an `impl AsRef<Path>` parameter): while either is above zero it refuses a production escape producer in
-  any spelling, and it always refuses OS text (`to_str()`, `to_string_lossy()`) handed to an app-spelling door. Before
-  10f a typed crossing is `from_native_unicode` / `from_native_os_unicode`: no escape, a typed `NotUnicode` for a name
-  that would need one. `docs/specs/app-path-plan.md` § "Keeping it that way" holds the whole design.
+  compile-asserted in `app_path/tests.rs`), so a typed carrier can't reach a `Path` constructor except through `wire()`
+  / `to_text()` (the named doors) or `as_str` / `into_string`, which `clippy.toml` bans by type (the gate's second half;
+  the four types have no `Display`). `app-path-std-bridge`'s two text budgets (`appTextToPath`, `pathFromBareText`) are
+  a tripwire and a meter, ❌ not a proof (no scan sees a `let`, `.into()`, or an `impl AsRef<Path>` parameter): while
+  either is above zero it refuses a production escape producer in any spelling, and it always refuses OS text
+  (`to_str()`, `to_string_lossy()`) handed to an app-spelling door. Before 10f a typed crossing is `from_native_unicode`
+  / `from_native_os_unicode`: no escape, a typed `NotUnicode` for a name that would need one.
+  `docs/specs/app-path-plan.md` § "Keeping it that way" holds the whole design.
 - **One spelling per native name**, so `to_native` is injective over canonical text: a code point of either alphabet a
   name holds as valid text is escaped through its own units, escapes that decode to valid text aren't canonical (the
   bytes of `é` spell `é`), and a name mixing the alphabets is refused. Typed text never carries a live escape
@@ -405,13 +406,22 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   (`serde_impls.rs`, pinned by `text_test.rs::the_wire_writes_and_reads_the_text_pair`). In-process formats only:
   persisted DTOs keep `String`. `AppNameBuf` is the same pair for one name (`AppName::to_text`, read back through
   `from_listed_text`).
-- **`wire()` is the text a value crosses IPC, a store, and a log as** (`src/app_path/wire.rs`, the gate's `Display`
-  replacement): `to_text`, or for a name no literal text spells its own escaped spelling. For every value a listed row's
-  text made (`from_listed_row`, `from_listed_text`) it's that text byte for byte (property-tested in
-  `src/app_path/wire_test.rs`), so a carrier that held a `String` and now holds the typed value hands out the same
+- **`wire()` is the text a value crosses IPC, a store, and a log as** (`src/app_path/wire.rs`, the one named door out;
+  the types have no `Display`): `to_text`, or for a name no literal text spells its own escaped spelling. For every
+  value a listed row's text made (`from_listed_row`, `from_listed_text`) it's that text byte for byte (property-tested
+  in `src/app_path/wire_test.rs`), so a carrier that held a `String` and now holds the typed value hands out the same
   bytes. The `PartialEq<str>` family compares that wire text exactly, as the `String` did (❌ never a path comparison:
-  `Eq` between two app paths is component-wise), `Display` writes it too, and `LogPrivate` takes the types directly
-  (`log_private::LogText`), logging the wire text. Which site takes which form: `docs/specs/app-path-gate.md`.
+  `Eq` between two app paths is component-wise), and `LogPrivate` takes the types directly (`log_private::LogText`),
+  logging the wire text. Which site takes which form: `docs/specs/app-path-gate.md`.
+- **The exits are banned by type** (Decision/Why, the gate's second half, #1225): `as_str` and `into_string` are the
+  value's own spelling, which isn't the text a row, the wire, or a store holds for a name holding an escape-range code
+  point (#1524), so `clippy.toml` bans them in every crate (`app-path-text-exit-ban` keeps each crate's copy whole), and
+  `Display` is gone (`bridge_test.rs::no_app_path_type_displays`). Text leaves through `wire()` or `to_text()`. A
+  backend asking an escape question reads the typed views (`holds_escape`, `listed_text`, `listed_row_text`); this
+  crate's own escape-aware code reads the spelling through the crate-private `spelling()`; a store that writes the own
+  spelling on purpose (the index's `stored_text`, the journal's `literal_text`) carries a reasoned `#[expect]`. Not
+  covered yet: `PathArithmetic::file_name` / `extension` / `file_stem` answer own-spelling `&str`, and `RelativeAppPath`
+  keeps `as_str` and `Display`.
 - **`FileEntry.path` is an `AppPathBuf` and `.name` an `AppNameBuf`** (Decision/Why: the last untyped carriers of app
   text, the gate's first half). A row's text enters through the listed doors (`FileEntry::from_listed_text`, which is
   `AppName::from_listed_text` plus `AppPath::from_listed_row`; tests take `FileEntry::test_row` / `test_at`), so a loose

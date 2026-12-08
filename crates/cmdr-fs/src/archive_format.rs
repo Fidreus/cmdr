@@ -481,8 +481,8 @@ pub fn archive_boundary_candidates(path: &Path) -> impl Iterator<Item = (PathBuf
 /// ([`archive_name_text`]), as the `std::path` form reads a component.
 pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
     let path = path.to_canonical().ok()?;
-    let text = path.as_str();
-    let root_len = path.root().as_str().len();
+    let text = path.spelling();
+    let root_len = path.root().spelling().len();
     let mut start = 0;
     let end = loop {
         let end = text[start..].find('/').map_or(text.len(), |offset| start + offset);
@@ -499,7 +499,7 @@ pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, Rela
         return None;
     }
     let archive = std::iter::successors(Some(&*path), |ancestor| ancestor.parent())
-        .find(|ancestor| ancestor.as_str().len() == end)?;
+        .find(|ancestor| ancestor.spelling().len() == end)?;
     let inner = path.strip_prefix(archive)?.into_owned();
     Some((archive.to_owned(), inner))
 }

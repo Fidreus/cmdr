@@ -243,7 +243,11 @@ mod tests {
     fn text_holding_twin_paths_reads_with_the_plain_paths() {
         let first = app_row("/DCIM", 1, "a.jpg");
         let second = app_row("/DCIM", 2, "a.jpg");
-        let text = format!("“{first}” and “{second}” clash");
+        let text = format!(
+            "“{first}” and “{second}” clash",
+            first = first.wire(),
+            second = second.wire()
+        );
 
         assert_eq!(shown(&text), "“/DCIM/a.jpg” and “/DCIM/a.jpg” clash");
         assert!(!shown(&text).contains(PICK));

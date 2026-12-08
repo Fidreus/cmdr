@@ -38,7 +38,7 @@ pub fn root_echo(root: &Path, path: &Path) -> Option<RootEcho> {
 
 /// [`root_echo`] for a volume's typed root, read by its text.
 pub fn root_echo_at(root: &AppPath, path: &Path) -> Option<RootEcho> {
-    echo_under(root.as_str(), path)
+    echo_under(root.spelling(), path)
 }
 
 /// [`root_echo`] over the root's text: a `std::path` root that isn't text has no

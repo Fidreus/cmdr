@@ -138,10 +138,10 @@ impl AppPath {
             PathKind::Scheme => return Err(NativeRefusal::NotLocal),
             PathKind::Drive | PathKind::Unc => return Err(NativeRefusal::WrongFlavor),
         }
-        if self.as_str().contains('\0') {
+        if self.spelling().contains('\0') {
             return Err(NativeRefusal::ForbiddenCharacter);
         }
-        Ok(escape::unescape_bytes(self.as_str())?)
+        Ok(escape::unescape_bytes(self.spelling())?)
     }
 
     /// The UTF-16 units of the verbatim path Win32 opens: `\\?\C:\x\y`, `\\?\UNC\server\share\x`.
@@ -172,16 +172,16 @@ impl AppPath {
     /// names its own flavor, so `//server/share/x` crosses as UNC to Windows (and is refused
     /// by POSIX) on every host, where [`AppPath::kind`] reads it as this host does.
     fn text_kind(&self) -> PathKind {
-        super::shape::root_of(self.as_str()).0
+        super::shape::root_of(self.spelling()).0
     }
 
     fn check_canonical(&self) -> Result<(), NativeRefusal> {
-        super::parse::validate_canonical_any(self.as_str()).map_err(|_| NativeRefusal::NotCanonical)
+        super::parse::validate_canonical_any(self.spelling()).map_err(|_| NativeRefusal::NotCanonical)
     }
 
     fn windows_units(&self, verbatim: bool) -> Result<Vec<u16>, NativeRefusal> {
         self.check_canonical()?;
-        let text = self.as_str();
+        let text = self.spelling();
         let (prefix, after_prefix) = match self.text_kind() {
             PathKind::Drive => (if verbatim { VERBATIM } else { "" }, text),
             PathKind::Unc => {
@@ -283,7 +283,7 @@ impl AppPathBuf {
     /// value) and counts it, ❌ never drops it. Otherwise as [`Self::from_native`].
     pub fn from_native_unicode(path: &std::path::Path) -> Result<AppPathBuf, NotAnAppPath> {
         let app = Self::from_native(path)?;
-        if escape::has_escape(app.as_str()) {
+        if escape::has_escape(app.spelling()) {
             return Err(NotAnAppPath::NotUnicode);
         }
         Ok(app)
@@ -299,10 +299,10 @@ impl super::AppName {
     /// [`NativeRefusal::ForbiddenCharacter`] for a NUL (an MTP pick), `ForeignEscape` for a
     /// unit escape.
     pub fn to_native_posix(&self) -> Result<Cow<'_, [u8]>, NativeRefusal> {
-        if self.as_str().contains('\0') {
+        if self.spelling().contains('\0') {
             return Err(NativeRefusal::ForbiddenCharacter);
         }
-        Ok(escape::unescape_bytes(self.as_str())?)
+        Ok(escape::unescape_bytes(self.spelling())?)
     }
 
     /// The UTF-16 units Win32 takes for this one name: each unit escape decoded.
@@ -313,10 +313,10 @@ impl super::AppName {
     /// `:` would write an alternate data stream of another file), `ForeignEscape` for a byte
     /// escape.
     pub fn to_native_windows(&self) -> Result<Vec<u16>, NativeRefusal> {
-        if self.as_str().chars().any(forbidden_on_windows) {
+        if self.spelling().chars().any(forbidden_on_windows) {
             return Err(NativeRefusal::ForbiddenCharacter);
         }
-        Ok(escape::unescape_units(self.as_str())?)
+        Ok(escape::unescape_units(self.spelling())?)
     }
 }
 
@@ -329,8 +329,8 @@ impl super::AppNameBuf {
     /// [`super::NotAChildName`] for a name that needs an escape, and as [`Self::from_native_os`].
     pub fn from_native_os_unicode(name: &std::ffi::OsStr) -> Result<super::AppNameBuf, super::NotAChildName> {
         let app = Self::from_native_os(name)?;
-        if escape::has_escape(app.as_str()) {
-            return Err(super::NotAChildName(escape::shown_name(app.as_str()).into_owned()));
+        if escape::has_escape(app.spelling()) {
+            return Err(super::NotAChildName(escape::shown_name(app.spelling()).into_owned()));
         }
         Ok(app)
     }

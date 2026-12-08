@@ -47,7 +47,7 @@ impl AppPathBuf {
 
 /// [`AppPath::to_text`] with escapes live or not, so both behaviors are tested today.
 pub(super) fn text_in(path: &AppPath, live: bool) -> Result<Cow<'_, str>, NotAnAppPath> {
-    spelled_text_in(path.as_str(), live)
+    spelled_text_in(path.spelling(), live)
 }
 
 /// [`text_in`] over any app spelling: a path's or one name's (`AppName::to_text`).
