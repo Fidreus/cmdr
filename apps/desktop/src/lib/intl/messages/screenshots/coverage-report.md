@@ -19,8 +19,8 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4463 / 6734 keys have a screenshot (66%):** 2211 direct (33%), 2030 representative (30%), and 222 not shown
-(3%). 2067 remain uncoupled, and 204 are native surfaces a webview capture cannot reach.
+**Total: 4463 / 6735 keys have a screenshot (66%):** 2211 direct (33%), 2030 representative (30%), and 222 not shown
+(3%). 2067 remain uncoupled, and 205 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
@@ -44,7 +44,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | licensing       |     53 |             36 |         1 |        26 |      0 |   116 |   78% |
 | lowDiskSpace    |      0 |              0 |         0 |         5 |      0 |     5 |    0% |
 | main            |      7 |              0 |         0 |        56 |      2 |    65 |   11% |
-| menu            |      4 |              0 |         2 |         0 |    202 |   208 |    3% |
+| menu            |      4 |              0 |         2 |         0 |    203 |   209 |    3% |
 | mtp             |     18 |              3 |         0 |         0 |      0 |    21 |  100% |
 | multiRename     |     78 |              0 |        12 |       147 |      0 |   237 |   38% |
 | notifications   |      0 |              0 |         0 |         1 |      0 |     1 |    0% |
