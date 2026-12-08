@@ -2817,6 +2817,26 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
   },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Položku nelze zkopírovat přes její vlastní archiv",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Položku nelze přesunout přes její vlastní archiv",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Položka {source} je uvnitř archivu {archive}, takže by její zkopírování sem nahradilo tento archiv i vše ostatní, co v něm je. Nic se nezměnilo.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Položka {source} je uvnitř archivu {archive}, takže by její přesunutí sem nahradilo tento archiv i vše ostatní, co v něm je. Nic se nezměnilo.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Vyberte pro položku jinou složku a zkuste to znovu.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
+  },
   "errors.write.namedLeavesRefused.title": "Tyto nové názvy nejde použít",
   "@errors.write.namedLeavesRefused.title": {
     "sourceHash": "08c8600"

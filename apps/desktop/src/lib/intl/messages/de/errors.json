@@ -2817,6 +2817,26 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
   },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Objekt kann nicht über sein eigenes Archiv kopiert werden",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Objekt kann nicht über sein eigenes Archiv bewegt werden",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Das Objekt {source} liegt im Archiv {archive}, deshalb würde es beim Kopieren hierher dieses Archiv samt allem anderen darin ersetzen. Nichts geändert.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Das Objekt {source} liegt im Archiv {archive}, deshalb würde es beim Bewegen hierher dieses Archiv samt allem anderen darin ersetzen. Nichts geändert.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Wähle einen anderen Ordner für das Objekt aus und versuche es dann erneut.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
+  },
   "errors.write.namedLeavesRefused.title": "Diese neuen Namen lassen sich nicht verwenden",
   "@errors.write.namedLeavesRefused.title": {
     "sourceHash": "08c8600"

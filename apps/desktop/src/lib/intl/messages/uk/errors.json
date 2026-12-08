@@ -2817,6 +2817,26 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
   },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Неможливо скопіювати елемент поверх його власного архіву",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Неможливо перемістити елемент поверх його власного архіву",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Елемент {source} розташований в архіві {archive}, тож копіювання сюди замінило б цей архів і все інше, що в ньому є. Нічого не змінено.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Елемент {source} розташований в архіві {archive}, тож переміщення сюди замінило б цей архів і все інше, що в ньому є. Нічого не змінено.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Виберіть для елемента іншу папку і спробуйте ще раз.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
+  },
   "errors.write.namedLeavesRefused.title": "Ці нові назви використати неможливо",
   "@errors.write.namedLeavesRefused.title": {
     "sourceHash": "08c8600"

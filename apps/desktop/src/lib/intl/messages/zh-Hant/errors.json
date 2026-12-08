@@ -2817,6 +2817,26 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
   },
+  "errors.write.landsOnItsOwnArchive.title.copy": "無法把項目複製到它所在的封存檔上",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "無法把項目移動到它所在的封存檔上",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "{source} 在 {archive} 裡，把它複製到這裡會取代這個封存檔和裡面的其他所有內容。沒有變化。",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "{source} 在 {archive} 裡，把它移動到這裡會取代這個封存檔和裡面的其他所有內容。沒有變化。",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "幫它換一個資料夾，然後再試一次。",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
+  },
   "errors.write.namedLeavesRefused.title": "這些新名稱無法使用",
   "@errors.write.namedLeavesRefused.title": {
     "sourceHash": "08c8600"

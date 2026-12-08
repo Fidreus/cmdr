@@ -2817,6 +2817,26 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
   },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Không thể sao chép một mục đè lên tệp nén của chính nó",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Không thể di chuyển một mục đè lên tệp nén của chính nó",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "{source} nằm trong {archive}, nên sao chép mục này vào đây sẽ thay thế tệp nén đó cùng mọi thứ khác bên trong. Không có thay đổi.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "{source} nằm trong {archive}, nên di chuyển mục này vào đây sẽ thay thế tệp nén đó cùng mọi thứ khác bên trong. Không có thay đổi.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Hãy chọn một thư mục khác cho mục này, rồi thử lại.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
+  },
   "errors.write.namedLeavesRefused.title": "Không dùng được các tên mới này",
   "@errors.write.namedLeavesRefused.title": {
     "sourceHash": "08c8600"

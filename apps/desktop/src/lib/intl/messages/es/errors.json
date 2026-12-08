@@ -2817,6 +2817,26 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
   },
+  "errors.write.landsOnItsOwnArchive.title.copy": "No se puede copiar un elemento sobre su propio archivo comprimido",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "No se puede mover un elemento sobre su propio archivo comprimido",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "El elemento {source} está dentro de {archive}, así que copiarlo aquí reemplazaría ese archivo comprimido y todo lo demás que contiene. No ha cambiado nada.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "El elemento {source} está dentro de {archive}, así que moverlo aquí reemplazaría ese archivo comprimido y todo lo demás que contiene. No ha cambiado nada.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Elige otra carpeta para el elemento y vuelve a intentarlo.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
+  },
   "errors.write.namedLeavesRefused.title": "No se pueden usar estos nombres nuevos",
   "@errors.write.namedLeavesRefused.title": {
     "sourceHash": "08c8600"

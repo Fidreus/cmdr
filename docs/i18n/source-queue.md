@@ -125,6 +125,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `fileExplorer.quickLookHint.enterOpens` still says "default app" though Enter now follows open rules; reword it like
   the command. The `enter-key` concept's `match` misses "Enter" as a subject ("What Enter does", "Enter browses"), and a
   German separable verb (`durchsehen` → `siehst … durch`) can't pass the termbase check. (zh-Hant, de)
+- `errors.write.landsOnItsOwnArchive.*` (#881): the descriptions say "a zip archive", but the refusal covers any archive
+  Cmdr edits; say "an archive (zip, tar, 7z)" if so (zh-Hant picks 封存檔 vs 壓縮檔 on it). The suggestion's "for it"
+  has no antecedent on its own line, so most locales wrote "the item"; the message's "here" names no folder. (all)
 
 ## For the next translator pass
 
@@ -258,3 +261,5 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   `viewer.pull.progress`), costing a `term-consistency` round trip. (hu, zh)
 - A key rename leaves `source-queue.md` citing the old key, which fails `i18n-citations` in every translator's
   `i18n:check-locale` run; a rename could flag or rewrite those citations. (all; compare `toolbar.changes` rename)
+- A 5-key `--lang all` brief was 191 KB: the 13 style digests alone (~43k tokens) overflow one Read, so the digests took
+  two ranged reads. `i18n:check-locale <13 tags> --keys <list>` worked as one call. (all, #881 own-archive batch)

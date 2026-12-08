@@ -2817,6 +2817,26 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
   },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Não dá para copiar um item por cima do próprio arquivo compactado",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Não dá para mover um item por cima do próprio arquivo compactado",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "O item {source} está dentro do arquivo compactado {archive}, então copiá-lo para cá substituiria esse arquivo compactado e todo o resto que está nele. Nada mudou.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "O item {source} está dentro do arquivo compactado {archive}, então movê-lo para cá substituiria esse arquivo compactado e todo o resto que está nele. Nada mudou.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Escolha outra pasta para o item e tente de novo.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
+  },
   "errors.write.namedLeavesRefused.title": "Não dá para usar estes novos nomes",
   "@errors.write.namedLeavesRefused.title": {
     "sourceHash": "08c8600"

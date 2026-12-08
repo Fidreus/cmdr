@@ -2817,6 +2817,26 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
   },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Kan een onderdeel niet over zijn eigen archief kopiëren",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Kan een onderdeel niet over zijn eigen archief verplaatsen",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Het onderdeel {source} staat in het archief {archive}, dus door het hierheen te kopiëren zou je dat archief vervangen, met alles wat er verder in staat. Er is niets veranderd.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Het onderdeel {source} staat in het archief {archive}, dus door het hierheen te verplaatsen zou je dat archief vervangen, met alles wat er verder in staat. Er is niets veranderd.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Kies er een andere map voor en probeer het opnieuw.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
+  },
   "errors.write.namedLeavesRefused.title": "Deze nieuwe namen zijn niet te gebruiken",
   "@errors.write.namedLeavesRefused.title": {
     "sourceHash": "08c8600"
