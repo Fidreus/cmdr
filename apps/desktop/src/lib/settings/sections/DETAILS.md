@@ -714,8 +714,6 @@ agree with the first.
 **Focus and announcement.** A removal is spoken through a `LiveAnnouncer`; focus lands on the Remove now in that slot,
 else on the card heading (made programmatically focusable). Missing apps show "{appName} isn't installed", like rules.
 
-**Temporary:** `send-to-shim.ts` stands in for the `#lib/tauri-commands` wrappers until they land; delete it then.
-
 ### "Edit files in": the text editor row
 
 Its options are what macOS lists as plain-text editors (`list_text_editors`, `src-tauri/src/file_system/DETAILS.md` §

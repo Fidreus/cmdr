@@ -29,7 +29,8 @@ restic backup's snapshots: the overlay row, the parked hub, and the write guards
 - `file_provider_actions/`: every provider's own File Provider actions in the file context menu (Dropbox, Google Drive,
   MacDroid, any provider).
 - `default_app.rs`: Enter's open in the default app (§ "Default app").
-- `open_with.rs`: the "Open with" candidate apps. `share.rs`: the `Share` submenu's services.
+- `open_with.rs`: the "Open with" candidate apps (macOS's half in `open_with_macos.rs`). `send_to/`: the apps "Open
+  with" remembers (§ "Send to"). `share.rs`: the `Share` submenu's services.
 - `open_rules/`: Cmdr's own per-extension "open with this app" rules (§ "Open rules").
 - `get_info.rs`: Finder's Get Info window, through `osascript`, refusing up front when the user has turned off Cmdr's control
   of Finder (why `osascript` and not an in-process Apple Event: its module doc).
@@ -298,12 +299,24 @@ already provider-agnostic: a streamed Drive file carries `SF_DATALESS` like any 
   unrecognized selector would raise `NSInvalidArgumentException` and abort the process. The `allowed-newer-selector`
   marker on the call is what tells `desktop-rust-macos-availability` the gate exists (it reads lines, not control
   flow).
-- A session cache keyed by lowercased extension avoids repeated lookups; it subscribes to
-  `NSWorkspace.didLaunchApplicationNotification` / `didTerminateApplicationNotification` for invalidation (per the
-  "Subscribe, don't poll" principle; the TTL is a fallback only).
+- A session cache keyed by `CacheKey` avoids repeated lookups: a file's lowercased extension, or `Folder` for every
+  plain folder; it subscribes to `NSWorkspace.didLaunchApplicationNotification` / `didTerminateApplicationNotification`
+  for invalidation (per the "Subscribe, don't poll" principle; the TTL is a fallback only).
+- **Folders and mixed selections (#772).** A folder is asked about at its own path (`URLsForApplicationsToOpenURL:` on
+  the real folder answers the apps declaring folders, Finder first as the default), and a selection of files and
+  folders gets the intersection like any other. Each row's kind (`row_kind`, on the query's 8 MB thread) is a `stat`
+  plus, for a folder with a dot in its name, `NSURLIsPackageKey` (`packages::is_package_to_the_os`): a package
+  (`.rtfd`, `.app`, `.photoslibrary`) is an item macOS shows as a file, so it keeps its extension's key and opens like
+  one. Every plain folder shares the `Folder` key: their lists don't depend on the name. `OpenWithMenu` carries the
+  answer to the menu with `rows_hold_a_folder`; a folder in the rows offers no "Cmdr rule for .ext files" (a rule opens
+  files by extension). A folder only a route serves (inside an archive) gets no Open with at all
+  (`menu/DETAILS.md`, the "Open with on a folder" entry), since `open_with_extract` copies files, never folders.
+  Windows is unchanged: File Explorer offers no Open with for a folder.
 - `open_paths_with` launches with a single multi-URL
   `openURLs:withApplicationAtURL:configuration:completionHandler:` call.
-- `pick_app_via_open_panel` shows an `NSOpenPanel` filtered to `.app` bundles for the "Open with → Other…" entry.
+- `pick_app_via_open_panel` shows an `NSOpenPanel` filtered to `.app` bundles for the "Open with → Other…" entry. Its
+  title and message are `menu_t` strings; `OpenPanelFor` picks "the selected files" or "the selected items" (a folder
+  is among them). Settings' rule editor asks for files.
   It makes the panel with a raw `msg_send!` returning `Option`, because `+openPanel` CAN return nil and the typed
   binding panics on it (CRASH-6AUVK, 0.62.0 on macOS 27.0.1, 2026-12-05: the running app's bundle had been replaced by
   an update). Nil reads as a cancel plus one `warn` line.
@@ -349,6 +362,32 @@ already provider-agnostic: a streamed Drive file carries `SF_DATALESS` like any 
   type Windows runs.
 - **A handler's icon is read only from a local location** (`place.rs`'s rule); one on a share gets Windows' generic
   program icon, so a right-click never reaches a server for an icon.
+
+## Send to (`send_to/`)
+
+"Open with"'s remembered apps (#772): the apps a person handed a folder or a mixed selection to, or picked with
+"Other…", listed first in the submenu next time, for folders too. Finder has no such list; Total Commander's "Send to"
+is the inspiration. macOS only in practice: the store and its commands are on every OS (like the open rules), but only
+macOS's menu remembers, and Settings' card hides behind `openWithRules`.
+
+- **Backend-owned**, like the open rules and for the same reason: the menu that reads and writes it is Rust's. The file
+  is `send-to-apps.json`, `{ "version": 1, "apps": [{ "app": RuleApp, "lastUsed": <Unix seconds> }] }`, read on first
+  use, cached, written temp+rename through `state_recovery` (`StateFile::SendToApps`; a file that won't parse, or
+  carries another version, is set aside and the person told once). A hand edit that repeats an app or runs past five is
+  tidied on read with a log line.
+- **The list rules** (`list.rs`, tested on every OS): at most five, most recently used first; the same app (bundle id,
+  case-insensitively, when both have one, else the path: `open_rules::rules::same_app`) never twice, and a reuse moves
+  it up with the fresher path and name.
+- **What joins it**: a pick from "Other…" always, and a listed app picked when a row is a folder. A listed app picked
+  for files alone doesn't: the per-extension list already offers it, and the list stays short for what it's for. A
+  pick from "Send to" moves its app up. The bundle read and the write run off the main thread; every change broadcasts
+  `send-to-changed` with the whole list (`SendToView`s, each app found through the open rules' `find_app`, its icon
+  a WebP data URL).
+- **What the menu draws**: `host::menu_apps` (the entries `find_app` finds, on the menu's fact thread), above the
+  candidates and without repeating one (`menu/DETAILS.md`, the "Open with on a folder" entry). A gone app is
+  left out of the menu and shown as missing in Settings, never dropped from the file: it comes back with its disk.
+- **Settings** lists and removes (`send_to_list`, `send_to_remove`; an index past the end is
+  `SendToRefusal::IndexOutOfRange`). There's no Add: an app joins from the menu.
 
 ## Default app (`default_app.rs`)
 

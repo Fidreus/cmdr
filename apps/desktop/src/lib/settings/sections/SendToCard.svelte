@@ -26,8 +26,7 @@
     import { getAppLogger } from '#lib/logging/logger.js'
     import { createShouldShow } from '#lib/settings/settings-search.js'
     import { hasCapability } from '#lib/platform/index.js'
-    // TODO(F2 shim): swap for `#lib/tauri-commands/index.js` once F1's wrappers land.
-    import { onSendToChanged, sendToList, sendToRemove, type SendToView } from './send-to-shim.js'
+    import { onSendToChanged, sendToList, sendToRemove, type SendToView } from '#lib/tauri-commands/index.js'
 
     interface Props {
         searchQuery: string

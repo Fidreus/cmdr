@@ -2,7 +2,9 @@
 //!
 //! Each listed app's item has a stable ID of the form `open-with:<id>`; `handle_pick`
 //! prefix-matches that and resolves the app through `MenuState.context.open_with_apps`, so no
-//! path is ever encoded in a menu id. [`OPEN_WITH_OTHER_ID`] is "Other…".
+//! path is ever encoded in a menu id. [`OPEN_WITH_OTHER_ID`] is "Other…". On macOS the
+//! remembered "Send to" apps head the list (`open-with-send-to:<index>`, `platform/`), and a
+//! pick from "Other…", or of a listed app for a folder, joins them (`file_system/send_to/`).
 //!
 //! How the submenu is drawn is per OS (`platform/`): a native muda submenu on macOS, filled from
 //! LaunchServices off the main thread (`context_menu_facts.rs`, with a "Finding apps…" stand-in
@@ -58,7 +60,7 @@ pub(crate) fn handle_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool {
     use crate::ignore_poison::IgnorePoison;
     use tauri::Manager as _;
 
-    if platform::handle_always_pick(app, id) {
+    if platform::handle_always_pick(app, id) || platform::handle_send_to_pick(app, id) {
         return true;
     }
     let listed = id.strip_prefix(OPEN_WITH_ID_PREFIX);
@@ -75,6 +77,11 @@ pub(crate) fn handle_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool {
         log::warn!("Open with: no rows for {id}");
         return true;
     }
+    let picked = if listed.is_some() {
+        platform::PickedFrom::Listed
+    } else {
+        platform::PickedFrom::Other
+    };
     let target = match (listed, app_path) {
         (Some(_), Some(app_path)) => OpenWithTarget::app(app_path),
         (Some(bundle_id), None) => {
@@ -86,7 +93,8 @@ pub(crate) fn handle_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool {
             None => return true,
         },
     };
-    launch_with(app, &rows, target, &listing_id);
+    launch_with(app, &rows, target.clone(), &listing_id);
+    platform::remember_pick(app, &target, picked);
     true
 }
 

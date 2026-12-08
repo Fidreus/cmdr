@@ -40,6 +40,9 @@ commands, and notable non-obvious placements.
   (`openRulesList`, `openRulesAppsForExtensions`, `openRulesPickApp`) fall back to `[]` / `null` elsewhere; changes
   (`openRulesSave`, `openRulesRemove`) answer the list after or throw `OpenRuleRefused` (`asOpenRuleRefusal`);
   `onOpenRulesChanged` hands over the whole new list.
+- **`send-to.ts`**: "Open with"'s remembered "Send to" apps (macOS, behind the same `openWithRules`). `sendToList` falls
+  back to `[]`; `sendToRemove` answers the list after or throws `SendToRefused` (its `.failure` is the typed reason);
+  `onSendToChanged` hands over the whole new list. Only the native context menu adds an app.
 - **`file-actions.ts`**: open file/URL (`openFile(path, volumeId)` throws an `OpenPathFailure`, read back with
   `asOpenPathError`, when the row's volume, an open rule whose app is gone, or the OS opener refuses;
   `openFileIgnoringRules` is the same open past the rules), Finder reveal, Quick Look, Get Info, context menu (file /

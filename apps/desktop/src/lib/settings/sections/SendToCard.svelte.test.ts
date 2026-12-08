@@ -6,21 +6,24 @@
  * announced with focus moved on, that a change made elsewhere (the Open with menu) lands
  * live, and that the card hides without the capability or under a search that misses it.
  *
- * The IPC shim is mocked (see `send-to-shim.ts`).
+ * The `#lib/tauri-commands` wrappers are mocked.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import { withCapabilities } from '#lib/platform/test-platform.js'
 import type { RuleApp } from '#lib/tauri-commands/index.js'
-import type { SendToView } from './send-to-shim.js'
+import type { SendToView } from '#lib/tauri-commands/index.js'
 
 const ipc = vi.hoisted(() => ({
   sendToList: vi.fn(),
   sendToRemove: vi.fn(),
   onSendToChanged: vi.fn(),
 }))
-vi.mock('./send-to-shim.js', () => ipc)
+vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/tauri-commands/index.js')>()),
+  ...ipc,
+}))
 
 // Hoisted: the card's import graph reads the platform while modules load.
 vi.hoisted(() => {

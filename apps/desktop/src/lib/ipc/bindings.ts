@@ -6816,6 +6816,10 @@ export const commands = {
       // The name Finder shows, as it was when picked: what a toast calls the app once it's gone.
       displayName: string
     } | null>('open_rules_pick_app'),
+  // Every remembered app, most recently used first, with where each is now.
+  sendToList: () => __TAURI_INVOKE<SendToView[]>('send_to_list'),
+  // Forgets the app at `index`. Answers the list after.
+  sendToRemove: (index: number) => typedError<SendToView[], SendToRefusal>(__TAURI_INVOKE('send_to_remove', { index })),
   /**
    *  The text editors on this Mac, the system default, and which one `app_choice`
    *  names.
@@ -7231,6 +7235,7 @@ export const events = {
   searchIndexReady: makeEvent<SearchIndexReadyEvent>('search-index-ready'),
   searchProgress: makeEvent<SearchProgressEvent>('search-progress'),
   securityNoticeRaised: makeEvent<SecurityNoticeRaised>('security-notice-raised'),
+  sendToChanged: makeEvent<SendToChanged>('send-to-changed'),
   serverPlaceMoved: makeEvent<ServerPlaceMoved>('server-place-moved'),
   settingsChanged: makeEvent<SettingsChanged>('settings-changed'),
   showSearchResultInFolder: makeEvent<ShowSearchResultInFolder>('show-search-result-in-folder'),
@@ -23098,6 +23103,29 @@ export type SendResult = {
 }
 
 /**
+ *  `send-to-changed`: the list changed (a menu pick, a removal in Settings), so every window
+ *  showing it reads this one.
+ */
+export type SendToChanged = {
+  // Every entry, most recently used first, as `send_to_list` answers it.
+  apps: SendToView[]
+}
+
+// Why changing the list was refused. Nothing is written.
+export type SendToRefusal =
+  // The index names no entry.
+  { kind: 'indexOutOfRange' }
+
+// An entry as Settings shows it.
+export type SendToView = {
+  app: RuleApp
+  // The app's current path, or `None` when neither its bundle id nor its saved path finds it.
+  resolvedPath: string | null
+  // The app's icon as a WebP data URL, when it's found and has one.
+  icon: string | null
+}
+
+/**
  *  What approving a server card did, in the terms the dialog acts on.
  *
  *  Every refusal but `alreadyAnswered` and `unknown` gives the card back: nothing was written,
@@ -24869,6 +24897,8 @@ export type StateFile =
   | 'sync_last_settings'
   // `open-with-rules.json`: which app Cmdr opens each extension in.
   | 'open_with_rules'
+  // `send-to-apps.json`: the apps "Open with" remembers for folders (its "Send to" list).
+  | 'send_to_apps'
   // `usage.json`, the days Cmdr was opened on.
   | 'launch_days'
   // `s3_known_places.json`: saved S3 accounts and bucket places.
