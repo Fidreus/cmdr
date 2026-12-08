@@ -1,8 +1,4 @@
 {
-  "fileExplorer.archiveEnterMenu.open": "Abrir con la app predeterminada",
-  "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "f429111"
-  },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Algo en este Mac impide que Cmdr se conecte directamente a {server}, así que este recurso compartido sigue usando la conexión del sistema. Prueba a desactivar y volver a activar Cmdr en {localNetwork}, o revisa tu app de cortafuegos.} windows {Algo en este PC impide que Cmdr se conecte directamente a {server}, así que este recurso compartido sigue usando la conexión del sistema. Revisa la configuración del firewall.} other {Algo en esta computadora impide que Cmdr se conecte directamente a {server}, así que este recurso compartido sigue usando la conexión del sistema. Revisa la configuración del cortafuegos.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
     "sourceHash": "196323c"
@@ -18,6 +14,10 @@
   "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr no abrió {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este Mac.} windows {Cmdr no abrió {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este PC.} other {Cmdr no abrió {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en esta computadora.}}",
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "48b6f02"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "A partir de ahora, Cmdr abre los archivos .{extension} con {appName} cuando presionas {openKey}. Intro sigue explorándolos por dentro.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "d3eca7f"
   },
   "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Configuración} linuxGnome {Preferencias} linuxKde {Configurar Cmdr} other {Configuración}}",
   "@fileExplorer.open.ruleSet.settings": {

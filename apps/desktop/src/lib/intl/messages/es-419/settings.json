@@ -51,9 +51,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "7fc32ad"
   },
-  "settings.archives.hint.openInstead": "Presiona <openKey></openKey> si prefieres abrir uno en su app predeterminada.",
+  "settings.archives.hint.openInstead": "Presiona <openKey></openKey> si prefieres abrir uno en su app.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "227cdd5"
+    "sourceHash": "6d35996"
   },
   "settings.archives.hint.browseInstead": "Presiona <browseKey></browseKey> si prefieres explorar uno por dentro.",
   "@settings.archives.hint.browseInstead": {
@@ -259,13 +259,13 @@
   "@settings.finderExtension.description": {
     "sourceHash": "3e663dc"
   },
-  "settings.openRules.intro": "{platform, select, macos {Elige qué app abre algunos tipos de archivo cuando presionas Intro o haces doble clic en ellos. Tus reglas tienen prioridad sobre la app que elige macOS.} windows {Elige qué app abre algunos tipos de archivo cuando presionas Intro o haces doble clic en ellos. Tus reglas tienen prioridad sobre la app que elige Windows.} other {Elige qué app abre algunos tipos de archivo cuando presionas Intro o haces doble clic en ellos. Tus reglas tienen prioridad sobre la app que elige tu sistema.}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "91331bb"
-  },
   "settings.openRules.add": "Agregar regla…",
   "@settings.openRules.add": {
     "sourceHash": "4ac71a6"
+  },
+  "settings.openRules.enterBrowses": "Intro explora por dentro los archivos {extensions}. Presiona <openKey></openKey> para abrirlos en {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "112b517"
   },
   "settings.openRules.editor.notSaved": "Cmdr no pudo guardar esta regla. Inténtalo de nuevo en un momento.",
   "@settings.openRules.editor.notSaved": {
@@ -283,9 +283,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "d8b7949"
   },
-  "settings.behavior.openRules.keywords": "abrir con, abrir siempre con, app predeterminada, aplicación predeterminada, aplicación, programa, tipo de archivo, asociación de archivos, extensión, reglas",
+  "settings.behavior.openRules.keywords": "abrir con, abrir siempre con, app predeterminada, aplicación predeterminada, aplicación, programa, tipo de archivo, asociación de archivos, extensión, reglas, apertura de archivos, abrir archivos",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "611cf26"
+    "sourceHash": "48874c2"
   },
   "settings.revealHandler.description": "Cuando otra app ejecuta “Mostrar en el Finder”, Cmdr abre esa carpeta con el archivo bajo el cursor. Para todo lo demás, el Finder sigue siendo tu administrador de archivos predeterminado.",
   "@settings.revealHandler.description": {
@@ -362,10 +362,6 @@
   "settings.summary.listing": "Íconos de documentos, ordenación de carpetas y ancho de columna en la vista breve.",
   "@settings.summary.listing": {
     "sourceHash": "f632baf"
-  },
-  "settings.summary.archives": "Qué hace presionar Intro en archivos comprimidos y paquetes de apps: explorar, abrir o preguntar.",
-  "@settings.summary.archives": {
-    "sourceHash": "072f6ec"
   },
   "settings.summary.servers": "Las claves de host SSH en las que confiaste.",
   "@settings.summary.servers": {

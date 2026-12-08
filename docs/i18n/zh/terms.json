@@ -4549,6 +4549,6 @@
     "chosen": "规则",
     "confidence": "high",
     "sources": "Microsoft TBX rule (condition-action pair) = 规则; Double Commander 规则; the catalog's own udev 规则 and 重命名规则",
-    "note": "Classifier 条 (这条规则, 另一条规则). Remove the rule = 移除规则; the Settings card is 文件打开方式."
+    "note": "Classifier 条 (这条规则, 另一条规则). Remove the rule = 移除规则; the Settings section is 文件打开方式, its rules card 文件类型对应的 App; the Open in app command is 用应用打开 (menu.context.openInDefaultApp minus 默认)."
   }
 }

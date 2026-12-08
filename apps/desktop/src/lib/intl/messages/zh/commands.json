@@ -444,13 +444,13 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInDefaultApp.label": "用默认应用打开",
+  "commands.navOpenInDefaultApp.label": "用应用打开",
   "@commands.navOpenInDefaultApp.label": {
-    "sourceHash": "9e0b4d6"
+    "sourceHash": "7100b12"
   },
-  "commands.navOpenInDefaultApp.description": "用默认应用打开光标所在的项目，不管 Enter 键设成了什么。",
+  "commands.navOpenInDefaultApp.description": "用你的规则为它选择的应用打开光标所在的项目，没有规则时用默认应用，不管 Enter 键设成了什么。",
   "@commands.navOpenInDefaultApp.description": {
-    "sourceHash": "4b82fc1"
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "前往上层文件夹",
   "@commands.navParent.label": {

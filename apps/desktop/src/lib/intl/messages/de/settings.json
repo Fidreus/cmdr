@@ -594,7 +594,7 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "Was die Eingabetaste bewirkt",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -634,9 +634,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "Drücke <openKey></openKey>, um so eine Datei stattdessen in der Standard-App zu öffnen.",
+  "settings.archives.hint.openInstead": "Drücke <openKey></openKey>, um so eine Datei stattdessen in ihrer App zu öffnen.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "Drücke <browseKey></browseKey>, um so eine Datei stattdessen durchzusehen.",
   "@settings.archives.hint.browseInstead": {
@@ -2343,13 +2343,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "Dateien öffnen",
+  "settings.openRules.card.title": "Apps für Dateitypen",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Wähle, welche App bestimmte Dateitypen öffnet, wenn du die Eingabetaste drückst oder auf eine Datei doppelklickst. Deine Regeln haben Vorrang vor der App, die macOS wählt.} windows {Wähle, welche App bestimmte Dateitypen öffnet, wenn du die Eingabetaste drückst oder auf eine Datei doppelklickst. Deine Regeln haben Vorrang vor der App, die Windows wählt.} other {Wähle, welche App bestimmte Dateitypen öffnet, wenn du die Eingabetaste drückst oder auf eine Datei doppelklickst. Deine Regeln haben Vorrang vor der App, die dein System wählt.}}",
+  "settings.openRules.intro": "{platform, select, macos {Wähle die App aus, in der sich Dateien bestimmter Typen öffnen. Deine Regeln haben Vorrang vor der App, die macOS wählt.} windows {Wähle die App aus, in der sich Dateien bestimmter Typen öffnen. Deine Regeln haben Vorrang vor der App, die Windows wählt.} other {Wähle die App aus, in der sich Dateien bestimmter Typen öffnen. Deine Regeln haben Vorrang vor der App, die dein System wählt.}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "Noch keine Regeln, daher öffnet sich jede Datei mit ihrer gewohnten App.",
   "@settings.openRules.empty": {
@@ -2371,11 +2371,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "Mit der Eingabetaste lassen sich Dateien mit diesen Endungen durchsehen: {extensions}. Drücke <openKey></openKey>, um diese Dateien in {appName} zu öffnen.",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "Mit der Eingabetaste lassen sich Dateien mit diesen Endungen durchsehen: {extensions}. Verwende den Befehl „In App öffnen“, um diese Dateien in {appName} zu öffnen.",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2451,9 +2451,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "öffnen mit, immer öffnen mit, Standard-App, Standardprogramm, Programm, Dateityp, Dateizuordnung, Dateiendung, Endung, Regeln, verknüpfen",
+  "settings.behavior.openRules.keywords": "öffnen mit, immer öffnen mit, Standard-App, Standardprogramm, Programm, Anwendung, Dateizuordnung, Dateiendung, Endung, Regeln, verknüpfen, Dateien öffnen, zuordnen",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "Wenn eine andere App „Im Finder anzeigen“ ausführt, öffnet Cmdr diesen Ordner mit der Datei unter dem Cursor. Sonst bleibt der Finder dein Standard-Dateimanager.",
   "@settings.revealHandler.description": {
@@ -2580,7 +2580,7 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "Dateien öffnen",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3044,11 +3044,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Was die Eingabetaste bei Archiven und App-Paketen bewirkt: durchsehen, öffnen oder fragen.",
+  "settings.summary.archives": "Zip- und 7z-Archive erstellen: Format und Komprimierungsstufe.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "Was die Eingabetaste bei Archiven und App-Paketen bewirkt und welche App welchen Dateityp öffnet.",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

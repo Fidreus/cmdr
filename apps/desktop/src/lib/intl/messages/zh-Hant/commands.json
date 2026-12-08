@@ -444,13 +444,13 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInDefaultApp.label": "用預設 App 開啟",
+  "commands.navOpenInDefaultApp.label": "用 App 開啟",
   "@commands.navOpenInDefaultApp.label": {
-    "sourceHash": "9e0b4d6"
+    "sourceHash": "7100b12"
   },
-  "commands.navOpenInDefaultApp.description": "用預設 App 開啟游標所在的項目，不論 Enter 鍵設成什麼。",
+  "commands.navOpenInDefaultApp.description": "用你的規則選的 App 開啟游標所在的項目，沒有規則時則用預設 App，不論 Enter 鍵設成什麼。",
   "@commands.navOpenInDefaultApp.description": {
-    "sourceHash": "4b82fc1"
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "前往上層資料夾",
   "@commands.navParent.label": {

@@ -519,7 +519,8 @@
   },
   "menu.context.openInRuleApp": "Open in {appName}",
   "@menu.context.openInRuleApp": {
-    "sourceHash": "6aa73d7"
+    "sourceHash": "6aa73d7",
+    "sameAsSourceJustification": "Valid Dutch: stem imperative ‘Open’ plus ‘in’ and the app name, like the shipped ‘Open in standaardapp’."
   },
   "menu.context.selection": "Selectie",
   "@menu.context.selection": {

@@ -594,7 +594,7 @@
     "sourceHash": "e404aa8",
     "sameAsSourceJustification": "'Archives' is identical in French (feminine plural 'archives'); macOS Finder uses 'Archive'/'archives' verbatim."
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "Ce que fait la touche Entrée",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -634,9 +634,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "Appuyez sur <openKey></openKey> pour ouvrir plutôt le fichier avec l’application par défaut.",
+  "settings.archives.hint.openInstead": "Appuyez sur <openKey></openKey> pour ouvrir plutôt le fichier dans son app.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "Appuyez sur <browseKey></browseKey> pour parcourir plutôt le contenu du fichier.",
   "@settings.archives.hint.browseInstead": {
@@ -2346,13 +2346,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "Ouverture des fichiers",
+  "settings.openRules.card.title": "Apps par type de fichier",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Choisissez l’application qui ouvre certains types de fichiers quand vous appuyez sur Entrée ou double-cliquez dessus. Vos règles passent avant l’application choisie par macOS.} windows {Choisissez l’application qui ouvre certains types de fichiers quand vous appuyez sur Entrée ou double-cliquez dessus. Vos règles passent avant l’application choisie par Windows.} other {Choisissez l’application qui ouvre certains types de fichiers quand vous appuyez sur Entrée ou double-cliquez dessus. Vos règles passent avant l’application choisie par votre système.}}",
+  "settings.openRules.intro": "{platform, select, macos {Choisissez l’app dans laquelle s’ouvrent certains types de fichiers. Vos règles passent avant l’application choisie par macOS.} windows {Choisissez l’app dans laquelle s’ouvrent certains types de fichiers. Vos règles passent avant l’application choisie par Windows.} other {Choisissez l’app dans laquelle s’ouvrent certains types de fichiers. Vos règles passent avant l’application choisie par votre système.}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "Aucune règle pour l’instant, donc chaque fichier s’ouvre avec son application habituelle.",
   "@settings.openRules.empty": {
@@ -2374,11 +2374,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "La touche Entrée parcourt le contenu des fichiers {extensions}. Appuyez sur <openKey></openKey> pour les ouvrir dans {appName}.",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "La touche Entrée parcourt le contenu des fichiers {extensions}. Utilisez la commande « Ouvrir dans l’app » pour les ouvrir dans {appName}.",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2455,9 +2455,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "ouvrir avec, toujours ouvrir avec, application par défaut, app par défaut, programme, logiciel, type de fichier, association de fichiers, associer, extension, règles",
+  "settings.behavior.openRules.keywords": "ouvrir avec, toujours ouvrir avec, application par défaut, app par défaut, programme, logiciel, type de fichier, association de fichiers, associer, extension, règles, ouverture des fichiers, ouvrir un fichier, double-clic",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "Quand une autre app lance « Afficher dans le Finder », Cmdr ouvre ce dossier avec le fichier sous le curseur. Pour tout le reste, le Finder reste votre gestionnaire de fichiers par défaut.",
   "@settings.revealHandler.description": {
@@ -2584,7 +2584,7 @@
     "sourceHash": "e404aa8",
     "sameAsSourceJustification": "'Archives' is identical in French (feminine plural 'archives'); macOS Finder uses 'Archive'/'archives' verbatim."
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "Ouverture des fichiers",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3049,11 +3049,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Ce que fait la touche Entrée sur les archives et les paquets d’application : parcourir le contenu, ouvrir ou demander.",
+  "settings.summary.archives": "Création d’archives zip et 7z : le format et le niveau de compression.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "Ce que fait la touche Entrée sur les archives et les paquets d’application, et quelle app ouvre chaque type de fichier.",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

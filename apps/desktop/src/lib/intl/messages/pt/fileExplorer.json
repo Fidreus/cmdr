@@ -7,9 +7,9 @@
   "@fileExplorer.archiveEnterMenu.browse": {
     "sourceHash": "8da5c95"
   },
-  "fileExplorer.archiveEnterMenu.open": "Abrir no aplicativo padrão",
+  "fileExplorer.archiveEnterMenu.open": "Abrir no app",
   "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "d3d5d6e"
+    "sourceHash": "7100b12"
   },
   "fileExplorer.archiveEnterMenu.configure": "Configurar…",
   "@fileExplorer.archiveEnterMenu.configure": {
@@ -349,11 +349,11 @@
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "3e8c916"
   },
-  "fileExplorer.open.ruleAppMissing.openInApp": "Open in {appName}",
+  "fileExplorer.open.ruleAppMissing.openInApp": "Abrir com {appName}",
   "@fileExplorer.open.ruleAppMissing.openInApp": {
     "sourceHash": "6aa73d7"
   },
-  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Open without the rule",
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Abrir sem a regra",
   "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
     "sourceHash": "0d31797"
   },
@@ -365,11 +365,11 @@
   "@fileExplorer.open.ruleSet.message": {
     "sourceHash": "1eb5bbe"
   },
-  "fileExplorer.open.ruleSet.messageEnterBrowses": "From now on, Cmdr opens .{extension} files with {appName} when you press {openKey}. Enter still browses inside them.",
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "De agora em diante, o Cmdr abre arquivos .{extension} com {appName} quando você pressiona {openKey}. O Enter continua navegando dentro deles.",
   "@fileExplorer.open.ruleSet.messageEnterBrowses": {
     "sourceHash": "3080599"
   },
-  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "From now on, Open in app opens .{extension} files with {appName}. Enter still browses inside them.",
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "De agora em diante, o comando “Abrir no app” abre arquivos .{extension} com {appName}. O Enter continua navegando dentro deles.",
   "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
     "sourceHash": "147b6a6"
   },

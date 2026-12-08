@@ -512,7 +512,7 @@
   "@menu.context.openInDefaultApp": {
     "sourceHash": "9e0b4d6"
   },
-  "menu.context.openInRuleApp": "Open in {appName}",
+  "menu.context.openInRuleApp": "用 {appName} 打开",
   "@menu.context.openInRuleApp": {
     "sourceHash": "6aa73d7"
   },

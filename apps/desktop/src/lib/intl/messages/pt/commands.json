@@ -444,13 +444,13 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInDefaultApp.label": "Abrir no aplicativo padrão",
+  "commands.navOpenInDefaultApp.label": "Abrir no app",
   "@commands.navOpenInDefaultApp.label": {
-    "sourceHash": "9e0b4d6"
+    "sourceHash": "7100b12"
   },
-  "commands.navOpenInDefaultApp.description": "Abre o item sob o cursor no aplicativo padrão, seja qual for a ação do Enter.",
+  "commands.navOpenInDefaultApp.description": "Abre o item sob o cursor no app que as suas regras escolhem para ele, ou então no aplicativo padrão, seja qual for a ação do Enter.",
   "@commands.navOpenInDefaultApp.description": {
-    "sourceHash": "4b82fc1"
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Ir para a pasta superior",
   "@commands.navParent.label": {

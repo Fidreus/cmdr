@@ -593,7 +593,7 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "O que o Enter faz",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -633,9 +633,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "Se preferir abrir no aplicativo padrão, pressione <openKey></openKey>.",
+  "settings.archives.hint.openInstead": "Se preferir abrir no app, pressione <openKey></openKey>.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "Se preferir navegar dentro, pressione <browseKey></browseKey>.",
   "@settings.archives.hint.browseInstead": {
@@ -2337,13 +2337,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "Abertura de arquivos",
+  "settings.openRules.card.title": "Apps para tipos de arquivo",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Escolha qual app abre alguns tipos de arquivo quando você pressiona Enter ou dá um clique duplo neles. Suas regras têm prioridade sobre o app que o macOS escolhe.} windows {Escolha qual app abre alguns tipos de arquivo quando você pressiona Enter ou dá um clique duplo neles. Suas regras têm prioridade sobre o app que o Windows escolhe.} other {Escolha qual app abre alguns tipos de arquivo quando você pressiona Enter ou dá um clique duplo neles. Suas regras têm prioridade sobre o app que o seu sistema escolhe.}}",
+  "settings.openRules.intro": "{platform, select, macos {Escolha em qual app alguns tipos de arquivo abrem. Suas regras têm prioridade sobre o app que o macOS escolhe.} windows {Escolha em qual app alguns tipos de arquivo abrem. Suas regras têm prioridade sobre o app que o Windows escolhe.} other {Escolha em qual app alguns tipos de arquivo abrem. Suas regras têm prioridade sobre o app que o seu sistema escolhe.}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "Nenhuma regra por enquanto, então todos os arquivos abrem no app de sempre.",
   "@settings.openRules.empty": {
@@ -2365,11 +2365,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "O Enter navega dentro de arquivos {extensions}. Pressione <openKey></openKey> para abri-los com {appName}.",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "O Enter navega dentro de arquivos {extensions}. Use o comando “Abrir no app” para abri-los com {appName}.",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2445,9 +2445,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "sempre abrir com, app padrão, aplicativo padrão, programa padrão, tipo de arquivo, associação de arquivos, associar, extensão, regras, abrir arquivos com",
+  "settings.behavior.openRules.keywords": "sempre abrir com, abrir com, app padrão, aplicativo padrão, programa padrão, associação de arquivos, associar, extensão, regras, abrir arquivos com, abertura de arquivos",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "Quando outro app executa “Mostrar no Finder”, o Cmdr abre essa pasta com o arquivo sob o cursor. No resto, o Finder continua sendo seu gerenciador de arquivos padrão.",
   "@settings.revealHandler.description": {
@@ -2573,7 +2573,7 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "Abertura de arquivos",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3037,11 +3037,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "O que pressionar Enter faz em arquivos compactados e pacotes de aplicativo: navegar dentro, abrir ou perguntar.",
+  "settings.summary.archives": "Criação de arquivos zip e 7z: o formato e o nível de compressão.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "O que o Enter faz em arquivos compactados e pacotes de aplicativo, e qual app abre cada tipo de arquivo.",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

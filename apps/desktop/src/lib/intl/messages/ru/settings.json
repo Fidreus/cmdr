@@ -590,7 +590,7 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "Что делает клавиша Enter",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -630,9 +630,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "Нажмите <openKey></openKey>, чтобы вместо этого открыть файл в приложении по умолчанию.",
+  "settings.archives.hint.openInstead": "Нажмите <openKey></openKey>, чтобы вместо этого открыть файл в приложении.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "Нажмите <browseKey></browseKey>, чтобы вместо этого просмотреть содержимое файла.",
   "@settings.archives.hint.browseInstead": {
@@ -2333,13 +2333,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "Открытие файлов",
+  "settings.openRules.card.title": "Приложения для типов файлов",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Выберите, в каком приложении открывать файлы некоторых типов, когда вы нажимаете Enter или дважды нажимаете на них. Ваши правила важнее выбора macOS.} windows {Выберите, в каком приложении открывать файлы некоторых типов, когда вы нажимаете Enter или дважды нажимаете на них. Ваши правила важнее выбора Windows.} other {Выберите, в каком приложении открывать файлы некоторых типов, когда вы нажимаете Enter или дважды нажимаете на них. Ваши правила важнее выбора системы.}}",
+  "settings.openRules.intro": "{platform, select, macos {Выберите, в каком приложении открывать файлы некоторых типов. Ваши правила важнее выбора macOS.} windows {Выберите, в каком приложении открывать файлы некоторых типов. Ваши правила важнее выбора Windows.} other {Выберите, в каком приложении открывать файлы некоторых типов. Ваши правила важнее выбора системы.}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "Правил пока нет, поэтому каждый файл открывается в своем обычном приложении.",
   "@settings.openRules.empty": {
@@ -2361,11 +2361,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "Клавиша Enter позволяет просматривать содержимое файлов {extensions}. Нажмите <openKey></openKey>, чтобы открыть их в приложении {appName}.",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "Клавиша Enter позволяет просматривать содержимое файлов {extensions}. Чтобы открыть их в приложении {appName}, используйте команду «Открыть в приложении».",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2441,9 +2441,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "открывать в приложении, всегда открывать, приложение по умолчанию, тип файла, ассоциация файлов, сопоставление файлов, привязка, расширение, правила, программа",
+  "settings.behavior.openRules.keywords": "открывать в приложении, открыть с помощью, всегда открывать, приложение по умолчанию, программа по умолчанию, тип файла, ассоциация файлов, сопоставление файлов, привязка, расширение, правила, программа, открытие файлов",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "Когда другое приложение выполняет «Показать в Finder», Cmdr открывает папку и ставит курсор на файл. В остальных случаях Finder остается файловым менеджером по умолчанию.",
   "@settings.revealHandler.description": {
@@ -2569,7 +2569,7 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "Открытие файлов",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3033,11 +3033,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Действие Enter для архивов и пакетов приложений: просмотр содержимого, открытие или запрос.",
+  "settings.summary.archives": "Создание архивов zip и 7z: формат и степень сжатия.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "Что делает клавиша Enter с архивами и пакетами приложений и в каком приложении открывается каждый тип файлов.",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

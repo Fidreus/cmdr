@@ -444,13 +444,13 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInDefaultApp.label": "Abrir en la app por omisión",
+  "commands.navOpenInDefaultApp.label": "Abrir en la app",
   "@commands.navOpenInDefaultApp.label": {
-    "sourceHash": "9e0b4d6"
+    "sourceHash": "7100b12"
   },
-  "commands.navOpenInDefaultApp.description": "Abre el elemento bajo el cursor en su app por omisión, sin importar lo que haga Intro.",
+  "commands.navOpenInDefaultApp.description": "Abre el elemento bajo el cursor en la app que eligen tus reglas para él o, si no, en su app por omisión, sin importar lo que haga Intro.",
   "@commands.navOpenInDefaultApp.description": {
-    "sourceHash": "4b82fc1"
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Ir a la carpeta superior",
   "@commands.navParent.label": {

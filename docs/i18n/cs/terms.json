@@ -4982,5 +4982,12 @@
     "accept": ["režim vývojáře", "režimem vývojáře", "režimu vývojáře"],
     "confidence": "high",
     "sources": "Microsoft terminology CZECH.tbx: developer mode → režim vývojáře"
+  },
+  "open-rule": {
+    "chosen": "pravidlo",
+    "accept": ["pravidl", "pravidel"],
+    "confidence": "high",
+    "sources": "Microsoft terminology (rule → pravidlo, condition-action sense); catalog already uses it 22× (Přidat pravidlo…, Upravit pravidla)",
+    "note": "n.: pl. pravidla, gen. pl. pravidel; Open without the rule → Otevřít bez pravidla. The Open in app command (commands.navOpenInDefaultApp.label) is Otevřít v přiřazené aplikaci, kept apart from open-with's Otevřít v aplikaci."
   }
 }

@@ -43,13 +43,9 @@
   "@commands.editUndoTrash.description": {
     "sourceHash": "a80273e"
   },
-  "commands.navOpenInDefaultApp.label": "Abrir en la app predeterminada",
-  "@commands.navOpenInDefaultApp.label": {
-    "sourceHash": "2d2cc5d"
-  },
-  "commands.navOpenInDefaultApp.description": "Abre el elemento bajo el cursor en su app predeterminada, sin importar lo que haga Intro.",
+  "commands.navOpenInDefaultApp.description": "Abre el elemento bajo el cursor en la app que eligen tus reglas para él o, si no, en su app predeterminada, sin importar lo que haga Intro.",
   "@commands.navOpenInDefaultApp.description": {
-    "sourceHash": "c5f0f06"
+    "sourceHash": "b0b19c0"
   },
   "commands.paneQuickFilter.description": "Abre la insignia con lo que has escrito hasta ahora. Presiona de nuevo para cambiar entre “Filtrar” y “Saltar”",
   "@commands.paneQuickFilter.description": {

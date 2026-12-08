@@ -590,7 +590,7 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "Nhấn Enter sẽ làm gì",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -630,9 +630,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "Thay vào đó, nhấn <openKey></openKey> để mở tệp bằng ứng dụng mặc định.",
+  "settings.archives.hint.openInstead": "Thay vào đó, nhấn <openKey></openKey> để mở tệp bằng ứng dụng.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "Thay vào đó, nhấn <browseKey></browseKey> để duyệt bên trong tệp.",
   "@settings.archives.hint.browseInstead": {
@@ -2334,13 +2334,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "Cách mở tệp",
+  "settings.openRules.card.title": "Ứng dụng cho từng loại tệp",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Chọn ứng dụng sẽ mở một số loại tệp khi bạn nhấn Enter hoặc bấm đúp vào tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà macOS chọn.} windows {Chọn ứng dụng sẽ mở một số loại tệp khi bạn nhấn Enter hoặc bấm đúp vào tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà Windows chọn.} other {Chọn ứng dụng sẽ mở một số loại tệp khi bạn nhấn Enter hoặc bấm đúp vào tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà hệ thống chọn.}}",
+  "settings.openRules.intro": "{platform, select, macos {Chọn ứng dụng để mở một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà macOS chọn.} windows {Chọn ứng dụng để mở một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà Windows chọn.} other {Chọn ứng dụng để mở một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà hệ thống chọn.}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "Chưa có quy tắc nào, nên mọi tệp đều mở bằng ứng dụng thường dùng.",
   "@settings.openRules.empty": {
@@ -2362,11 +2362,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "Nhấn Enter sẽ duyệt bên trong tệp {extensions}. Nhấn <openKey></openKey> để mở các tệp này bằng {appName}.",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "Nhấn Enter sẽ duyệt bên trong tệp {extensions}. Hãy dùng lệnh “Mở bằng ứng dụng” để mở các tệp này bằng {appName}.",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2442,9 +2442,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "mở bằng, luôn mở bằng, ứng dụng mặc định, chương trình mặc định, loại tệp, kiểu tệp, liên kết tệp, phần mở rộng, đuôi, quy tắc, luật",
+  "settings.behavior.openRules.keywords": "mở bằng, luôn mở bằng, ứng dụng mặc định, chương trình mặc định, kiểu tệp, liên kết tệp, phần mở rộng, đuôi, quy tắc, luật, mở tệp, cách mở tệp",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "Khi một ứng dụng khác chạy “Hiển thị trong Finder”, Cmdr sẽ mở thư mục đó với con trỏ ở ngay tệp. Ngoài ra, Finder vẫn là trình quản lý tệp mặc định của bạn.",
   "@settings.revealHandler.description": {
@@ -2570,7 +2570,7 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "Cách mở tệp",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3035,11 +3035,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Nhấn Enter sẽ làm gì với tệp nén và gói ứng dụng: duyệt bên trong, mở, hoặc hỏi.",
+  "settings.summary.archives": "Tạo tệp nén zip và 7z: định dạng và mức nén.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "Nhấn Enter sẽ làm gì với tệp nén và gói ứng dụng, và mỗi loại tệp mở bằng ứng dụng nào.",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

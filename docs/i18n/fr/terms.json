@@ -2380,7 +2380,7 @@
     "accept": ["ouvre", "ouvrez", "ouvert", "ouverture"],
     "chosen": "Ouvrir",
     "confidence": "high",
-    "forms": "one verb for opening a file and entering a folder or server, like Finder; Open with default app → ouvrir avec l’application par défaut; Dock menu Open Cmdr → Ouvrir Cmdr (app name bare, no guillemets)",
+    "forms": "one verb for opening a file and entering a folder or server, like Finder; Open with default app → ouvrir avec l’application par défaut; Open in app (the command) → Ouvrir dans l’app; Open in {appName} → Ouvrir dans {appName} (Finder: s’ouvre toujours dans l’application, LA21); Dock menu Open Cmdr → Ouvrir Cmdr (app name bare, no guillemets)",
     "sources": "macOS Finder (N151 Ouvrir, N152 Ouvrir avec, FV7); Dock.app DockMenus.strings"
   },
   "operation": {

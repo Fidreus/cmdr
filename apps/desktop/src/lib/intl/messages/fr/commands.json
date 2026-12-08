@@ -444,13 +444,13 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInDefaultApp.label": "Ouvrir avec l’application par défaut",
+  "commands.navOpenInDefaultApp.label": "Ouvrir dans l’app",
   "@commands.navOpenInDefaultApp.label": {
-    "sourceHash": "9e0b4d6"
+    "sourceHash": "7100b12"
   },
-  "commands.navOpenInDefaultApp.description": "Ouvre l’élément sous le curseur avec l’application par défaut, quel que soit le réglage de la touche Entrée.",
+  "commands.navOpenInDefaultApp.description": "Ouvre l’élément sous le curseur dans l’app choisie par vos règles, sinon dans son application par défaut, quel que soit le réglage de la touche Entrée.",
   "@commands.navOpenInDefaultApp.description": {
-    "sourceHash": "4b82fc1"
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Aller au dossier parent",
   "@commands.navParent.label": {

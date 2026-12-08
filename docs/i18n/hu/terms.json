@@ -2717,7 +2717,7 @@
   "open": {
     "chosen": "megnyitás",
     "accept": ["megnyit", "megnyis", "nyisd meg", "nyílt", "nyílik", "nyit", "nyiss", "nyíl", "indítsd", "indíts"],
-    "forms": "label Megnyitás (the server row and the file menu share it); Open with default app → Megnyitás az alapértelmezett appban; Open X → X megnyitása; imperative Nyisd meg",
+    "forms": "label Megnyitás (the server row and the file menu share it); Open with default app → Megnyitás az alapértelmezett appban; Open in app (the command) → Megnyitás appban, in prose a Megnyitás appban parancs; Open in {appName} → Megnyitás ezzel: {appName} (the catalog's megnyitni ezzel: {appName}); Open X → X megnyitása; imperative Nyisd meg",
     "confidence": "high",
     "sources": "macOS Finder (N151 Megnyitás, N152 Megnyitás ezzel, FV7 Megnyitás új ablakban)",
     "exceptions": {

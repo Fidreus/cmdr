@@ -592,7 +592,7 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "Mit tesz az Enter",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -632,9 +632,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "Ha inkább az alapértelmezett appban nyitnád meg, nyomd meg ezt: <openKey></openKey>.",
+  "settings.archives.hint.openInstead": "Ha inkább az appjában nyitnád meg, nyomd meg ezt: <openKey></openKey>.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "Ha inkább böngésznél benne, nyomd meg ezt: <browseKey></browseKey>.",
   "@settings.archives.hint.browseInstead": {
@@ -2336,13 +2336,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "Fájlok megnyitása",
+  "settings.openRules.card.title": "Appok fájltípusokhoz",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Válaszd ki, melyik app nyissa meg egyes fájltípusokat, amikor megnyomod az Entert, vagy duplán kattintasz egy ilyen fájlra. A szabályaid erősebbek, mint a macOS választása.} windows {Válaszd ki, melyik app nyissa meg egyes fájltípusokat, amikor megnyomod az Entert, vagy duplán kattintasz egy ilyen fájlra. A szabályaid erősebbek, mint a Windows választása.} other {Válaszd ki, melyik app nyissa meg egyes fájltípusokat, amikor megnyomod az Entert, vagy duplán kattintasz egy ilyen fájlra. A szabályaid erősebbek, mint a rendszered választása.}}",
+  "settings.openRules.intro": "{platform, select, macos {Válaszd ki, melyik appban nyíljanak meg egyes fájltípusok. A szabályaid erősebbek, mint a macOS választása.} windows {Válaszd ki, melyik appban nyíljanak meg egyes fájltípusok. A szabályaid erősebbek, mint a Windows választása.} other {Válaszd ki, melyik appban nyíljanak meg egyes fájltípusok. A szabályaid erősebbek, mint a rendszered választása.}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "Még nincs szabály, ezért minden fájl a szokásos appjában nyílik meg.",
   "@settings.openRules.empty": {
@@ -2364,11 +2364,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "Az Enter ezeknek a fájloknak a tartalmát böngészi: {extensions}. Ha megnyomod ezt: <openKey></openKey>, {appName} nyitja meg őket.",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "Az Enter ezeknek a fájloknak a tartalmát böngészi: {extensions}. A Megnyitás appban paranccsal {appName} nyitja meg őket.",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2444,9 +2444,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "megnyitás ezzel, mindig ezzel nyissa meg, alapértelmezett app, alapértelmezett alkalmazás, alapértelmezett program, fájltípus, fájltársítás, társítás, kiterjesztés, szabály, szabályok, melyik app nyissa meg",
+  "settings.behavior.openRules.keywords": "megnyitás ezzel, mindig ezzel nyissa meg, alapértelmezett app, alapértelmezett alkalmazás, alapértelmezett program, fájltípus, fájltársítás, társítás, kiterjesztés, szabály, szabályok, melyik app nyissa meg, fájlok megnyitása, megnyitás, társított app",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "Ha egy másik app a „Megjelenítés a Finderben” parancsot futtatja, a Cmdr megnyitja azt a mappát, és a kurzort a fájlra teszi. Minden másban a Finder marad az alapértelmezett fájlkezelőd.",
   "@settings.revealHandler.description": {
@@ -2572,7 +2572,7 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "Fájlok megnyitása",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3037,11 +3037,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Mit tesz az Enter az archívumokon és alkalmazáscsomagokon: böngészés, megnyitás vagy rákérdezés.",
+  "settings.summary.archives": "Zip- és 7z-archívumok készítése: a formátum és a tömörítés mértéke.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "Mit tesz az Enter az archívumokon és alkalmazáscsomagokon, és melyik app nyissa meg az egyes fájltípusokat.",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

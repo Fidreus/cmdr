@@ -590,7 +590,7 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "Co udělá klávesa Enter",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -630,9 +630,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "Stiskněte <openKey></openKey>, chcete-li soubor místo toho otevřít ve výchozí aplikaci.",
+  "settings.archives.hint.openInstead": "Stiskněte <openKey></openKey>, chcete-li soubor místo toho otevřít v přiřazené aplikaci.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "Stiskněte <browseKey></browseKey>, chcete-li místo toho procházet obsah souboru.",
   "@settings.archives.hint.browseInstead": {
@@ -2334,13 +2334,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "Otevírání souborů",
+  "settings.openRules.card.title": "Aplikace pro typy souborů",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Vyberte, která aplikace otevře některé druhy souborů, když stisknete Enter nebo na ně dvakrát kliknete. Vaše pravidla mají přednost před aplikací, kterou vybere macOS.} windows {Vyberte, která aplikace otevře některé druhy souborů, když stisknete Enter nebo na ně dvakrát kliknete. Vaše pravidla mají přednost před aplikací, kterou vybere systém Windows.} other {Vyberte, která aplikace otevře některé druhy souborů, když stisknete Enter nebo na ně dvakrát kliknete. Vaše pravidla mají přednost před aplikací, kterou vybere váš systém.}}",
+  "settings.openRules.intro": "{platform, select, macos {Vyberte aplikaci, ve které se otevřou některé druhy souborů. Vaše pravidla mají přednost před aplikací, kterou vybere macOS.} windows {Vyberte aplikaci, ve které se otevřou některé druhy souborů. Vaše pravidla mají přednost před aplikací, kterou vybere systém Windows.} other {Vyberte aplikaci, ve které se otevřou některé druhy souborů. Vaše pravidla mají přednost před aplikací, kterou vybere váš systém.}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "Zatím tu nejsou žádná pravidla, takže se každý soubor otevírá ve své obvyklé aplikaci.",
   "@settings.openRules.empty": {
@@ -2362,11 +2362,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "Klávesa Enter prochází obsah souborů {extensions}. Stisknutím <openKey></openKey> je otevřete v aplikaci {appName}.",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "Klávesa Enter prochází obsah souborů {extensions}. Příkazem „Otevřít v přiřazené aplikaci“ je otevřete v aplikaci {appName}.",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2442,9 +2442,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "otevřít v aplikaci, vždy otvírat, výchozí aplikace, typ souboru, přidružení souborů, asociace, přípona, pravidla, otevírat pomocí, dvojklik, program",
+  "settings.behavior.openRules.keywords": "otevřít v aplikaci, vždy otvírat, výchozí aplikace, typ souboru, přidružení souborů, asociace, přípona, pravidla, otevírat pomocí, dvojklik, program, otevírání souborů, přiřazená aplikace",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "Když jiná aplikace spustí „Zobrazit ve Finderu“, Cmdr otevře příslušnou složku se souborem pod kurzorem. Všude jinde zůstává vaším výchozím správcem souborů Finder.",
   "@settings.revealHandler.description": {
@@ -2570,7 +2570,7 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "Otevírání souborů",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3035,11 +3035,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Co udělá klávesa Enter na archivech a balících aplikací: procházet obsah, otevřít nebo se zeptat.",
+  "settings.summary.archives": "Vytváření archivů ZIP a 7z: formát a jak silně komprimovat.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "Co udělá klávesa Enter na archivech a balících aplikací a jaká aplikace otevírá jednotlivé typy souborů.",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

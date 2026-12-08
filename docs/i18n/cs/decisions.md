@@ -192,3 +192,8 @@ prostředí, upgradu → s nákupem licence.
 Double Commander cs names the tool Synchronizovat složky (its mode verbs Zrcadlit, filters stejné/samostatné); Cmdr
 takes the name and writes Na obou stranách / Na jedné straně for the filters, plainer than DC. Running label
 Synchronizace, sides vlevo/vpravo (no gendered adjective before an unknown noun).
+
+## Open in app is Otevřít v přiřazené aplikaci (`commands.navOpenInDefaultApp.label`, `fileExplorer.archiveEnterMenu.open`, `*.enterBrowsesWithoutKey`)
+
+Over Otevřít v aplikaci, which Finder and Cmdr already give Open With (`menu.context.openWith`); přiřazená covers both
+the rule's app and the system's, as the English leaves open. Prose quotes it „…“.

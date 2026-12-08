@@ -446,13 +446,14 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInDefaultApp.label": "Open in standaardapp",
+  "commands.navOpenInDefaultApp.label": "Open in app",
   "@commands.navOpenInDefaultApp.label": {
-    "sourceHash": "9e0b4d6"
+    "sourceHash": "7100b12",
+    "sameAsSourceJustification": "Valid Dutch: Finder-style stem imperative ‘Open’ (as in ‘Open in standaardapp’, ‘Open met’) plus the ruled term ‘app’ (de app)."
   },
-  "commands.navOpenInDefaultApp.description": "Opent het onderdeel onder de cursor in de standaardapp, hoe Enter ook is ingesteld.",
+  "commands.navOpenInDefaultApp.description": "Opent het onderdeel onder de cursor in de app die je regels ervoor kiezen, anders in de standaardapp, hoe Enter ook is ingesteld.",
   "@commands.navOpenInDefaultApp.description": {
-    "sourceHash": "4b82fc1"
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Ga naar bovenliggende map",
   "@commands.navParent.label": {

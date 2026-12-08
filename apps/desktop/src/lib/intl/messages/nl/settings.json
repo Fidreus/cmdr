@@ -594,7 +594,7 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "Wat Enter doet",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -634,9 +634,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "Druk op <openKey></openKey> om het bestand toch in de standaardapp te openen.",
+  "settings.archives.hint.openInstead": "Druk op <openKey></openKey> om het bestand toch in zijn app te openen.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "Druk op <browseKey></browseKey> om toch in het bestand te bladeren.",
   "@settings.archives.hint.browseInstead": {
@@ -2344,13 +2344,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "Bestanden openen",
+  "settings.openRules.card.title": "Apps voor bestandstypes",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Kies welke app sommige soorten bestanden opent als je op Enter drukt of erop dubbelklikt. Je regels gaan vóór de app die macOS kiest.} windows {Kies welke app sommige soorten bestanden opent als je op Enter drukt of erop dubbelklikt. Je regels gaan vóór de app die Windows kiest.} other {Kies welke app sommige soorten bestanden opent als je op Enter drukt of erop dubbelklikt. Je regels gaan vóór de app die je systeem kiest.}}",
+  "settings.openRules.intro": "{platform, select, macos {Kies in welke app sommige soorten bestanden opengaan. Je regels gaan vóór de app die macOS kiest.} windows {Kies in welke app sommige soorten bestanden opengaan. Je regels gaan vóór de app die Windows kiest.} other {Kies in welke app sommige soorten bestanden opengaan. Je regels gaan vóór de app die je systeem kiest.}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "Nog geen regels, dus elk bestand gaat open in zijn gebruikelijke app.",
   "@settings.openRules.empty": {
@@ -2372,11 +2372,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "Enter bladert in bestanden die eindigen op {extensions}. Druk op <openKey></openKey> om ze in {appName} te openen.",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "Enter bladert in bestanden die eindigen op {extensions}. Gebruik ‘Open in app’ om ze in {appName} te openen.",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2452,9 +2452,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "openen met, altijd openen met, standaardapp, standaardprogramma, bestandstype, bestandskoppeling, koppelen, extensie, bestandsextensie, regels, dubbelklikken, programma kiezen",
+  "settings.behavior.openRules.keywords": "openen met, altijd openen met, standaardapp, standaardprogramma, bestandstype, bestandskoppeling, koppelen, extensie, bestandsextensie, regels, dubbelklikken, programma kiezen, app kiezen, bestanden openen, openen in app",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "Wanneer een andere app ‘Toon in Finder’ uitvoert, opent Cmdr die map met het bestand onder de cursor. Voor al het andere blijft Finder je standaard bestandsbeheer.",
   "@settings.revealHandler.description": {
@@ -2581,7 +2581,7 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "Bestanden openen",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3047,11 +3047,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Wat Enter doet bij archieven en app-pakketten: erin bladeren, openen, of vragen.",
+  "settings.summary.archives": "Zip- en 7z-archieven maken: de archiefstructuur en hoe sterk Cmdr comprimeert.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "Wat Enter doet bij archieven en app-pakketten, en welke app elk bestandstype opent.",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

@@ -118,6 +118,13 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   each locale's mechanics (zh-Hant uses ⋯). (zh-Hant)
 - Unrelated, found in passing: es-419 `settings.ai.provider.localUnavailable` (windows) says "esta PC" against 25 uses
   of "este PC"; zh-Hant `menu.context.openWithChooseAnother` reads 應用程式 against the `App` ruling. (es, zh-Hant)
+- Open-in-app batch (#1778): "Open in app" (`commands.navOpenInDefaultApp.label`) comes out identical to the Open With
+  submenu (`menu.context.openWith`) in several languages; cs ("přiřazené aplikaci") and sv ("tillhörande app") dodged
+  it, ru and pt kept the clash. David's copy review: check both in the real menu. The command id still says
+  `DefaultApp`, which invites the old reading. (ru, pt, cs, sv, zh, fr, uk)
+- `fileExplorer.quickLookHint.enterOpens` still says "default app" though Enter now follows open rules; reword it like
+  the command. The `enter-key` concept's `match` misses "Enter" as a subject ("What Enter does", "Enter browses"), and a
+  German separable verb (`durchsehen` → `siehst … durch`) can't pass the termbase check. (zh-Hant, de)
 
 ## For the next translator pass
 
@@ -129,8 +136,17 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   or record an exception. (nl)
 - Every locale: other `errors.*` keys outside this batch may still carry the "{count} of the items" subset frame that
   this batch removed from `trashRefused`. Sweep them. (cs, fr)
+- ru: one disk-full message's `macos` branch says "открыть файл в {appName}", a bare name after a preposition; its
+  `windows` and `other` branches rightly say "в приложении {appName}". cs: `fileExplorer.archiveEnterMenu.ariaLabel`
+  says `balíček` for a bundle against the app-bundle ruling (`balík`). de: `decisions.md` sits at its byte budget, so
+  the next entry needs distilling. (ru, cs, de)
 
 ## Process feedback
+
+- Open-in-app batch (#1778): the `i18n:*` scripts only run as `pnpm --dir apps/desktop …` (the worktree guard refuses a
+  `cd` chain, and an absolute `--keys-file` path trips it too); the brief should print that form (nl, uk, de). The
+  termbase check read "picks" as the `choose` concept in three locales, costing each an apply round (ru, uk, zh, hu).
+  Adding forms to a ruling means rewriting its whole `forms` string; an `{ add }` merge would be safer (hu, fr).
 
 - Archive Enter batch (`--lang all`): `i18n:check-locale` stays red on the sync batch's known `term-consistency` splits,
   so no locale outside that run can finish green; a `--keys-file` scope for `term-consistency` would fix it. The

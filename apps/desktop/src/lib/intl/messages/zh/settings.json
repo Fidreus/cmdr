@@ -592,7 +592,7 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "Enter 键的作用",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -632,9 +632,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "按 <openKey></openKey> 可改用默认应用打开。",
+  "settings.archives.hint.openInstead": "按 <openKey></openKey> 可改为用应用打开。",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "按 <browseKey></browseKey> 可改为进入浏览。",
   "@settings.archives.hint.browseInstead": {
@@ -2335,13 +2335,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "文件打开方式",
+  "settings.openRules.card.title": "文件类型对应的 App",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {选择按 Enter 键或双击某些类型的文件时，用哪个 App 打开它们。你的规则优先于 macOS 自己选的 App。} windows {选择按 Enter 键或双击某些类型的文件时，用哪个 App 打开它们。你的规则优先于 Windows 自己选的 App。} other {选择按 Enter 键或双击某些类型的文件时，用哪个 App 打开它们。你的规则优先于系统自己选的 App。}}",
+  "settings.openRules.intro": "{platform, select, macos {选择某些类型的文件用哪个 App 打开。你的规则优先于 macOS 自己选的 App。} windows {选择某些类型的文件用哪个 App 打开。你的规则优先于 Windows 自己选的 App。} other {选择某些类型的文件用哪个 App 打开。你的规则优先于系统自己选的 App。}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "还没有规则，所以每个文件都用它平常的 App 打开。",
   "@settings.openRules.empty": {
@@ -2363,11 +2363,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "在 {extensions} 文件上按 Enter 键会进入浏览。按 <openKey></openKey> 可用 {appName} 打开它们。",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "在 {extensions} 文件上按 Enter 键会进入浏览。要用 {appName} 打开它们，请使用“用应用打开”。",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2443,9 +2443,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "打开方式、始终打开、默认应用、默认、文件类型、文件关联、关联、后缀、后缀名、类型、用什么打开",
+  "settings.behavior.openRules.keywords": "打开方式、始终打开、默认应用、默认、文件类型、文件关联、关联、后缀、后缀名、类型、用什么打开、打开文件、规则",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "当其他 App 执行“在 Finder 中显示”时，Cmdr 会打开那个文件夹，并把光标停在这个文件上。其余情况下，Finder 仍是你的默认文件管理器。",
   "@settings.revealHandler.description": {
@@ -2571,7 +2571,7 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "文件打开方式",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3035,11 +3035,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "在压缩文件和应用程序包上按 Enter 键时的行为：进入浏览、打开，或者询问。",
+  "settings.summary.archives": "创建 zip 和 7z 压缩文件：格式，以及压缩级别。",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "在压缩文件和应用程序包上按 Enter 键时的行为，以及每种文件类型用哪个 App 打开。",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

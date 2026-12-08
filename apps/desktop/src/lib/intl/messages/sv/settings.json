@@ -594,7 +594,7 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.openingFiles.card.enter": "What Enter does",
+  "settings.openingFiles.card.enter": "Vad Retur gör",
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
@@ -634,9 +634,9 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
-  "settings.archives.hint.openInstead": "Tryck på <openKey></openKey> för att öppna filen i standardappen i stället.",
+  "settings.archives.hint.openInstead": "Tryck på <openKey></openKey> för att öppna filen i tillhörande app i stället.",
   "@settings.archives.hint.openInstead": {
-    "sourceHash": "fda8042"
+    "sourceHash": "64a89ef"
   },
   "settings.archives.hint.browseInstead": "Tryck på <browseKey></browseKey> för att bläddra i filen i stället.",
   "@settings.archives.hint.browseInstead": {
@@ -2343,13 +2343,13 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
-  "settings.openRules.card.title": "Öppning av filer",
+  "settings.openRules.card.title": "Appar för filtyper",
   "@settings.openRules.card.title": {
-    "sourceHash": "3988704"
+    "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Välj vilken app som öppnar vissa filtyper när du trycker på Retur eller dubbelklickar på dem. Dina regler går före den app som macOS väljer.} windows {Välj vilken app som öppnar vissa filtyper när du trycker på Retur eller dubbelklickar på dem. Dina regler går före den app som Windows väljer.} other {Välj vilken app som öppnar vissa filtyper när du trycker på Retur eller dubbelklickar på dem. Dina regler går före den app som systemet väljer.}}",
+  "settings.openRules.intro": "{platform, select, macos {Välj vilken app vissa filtyper ska öppnas med. Dina regler går före den app som macOS väljer.} windows {Välj vilken app vissa filtyper ska öppnas med. Dina regler går före den app som Windows väljer.} other {Välj vilken app vissa filtyper ska öppnas med. Dina regler går före den app som systemet väljer.}}",
   "@settings.openRules.intro": {
-    "sourceHash": "dee357d"
+    "sourceHash": "06a6707"
   },
   "settings.openRules.empty": "Inga regler än, så varje fil öppnas i sin vanliga app.",
   "@settings.openRules.empty": {
@@ -2371,11 +2371,11 @@
   "@settings.openRules.appMissing": {
     "sourceHash": "9cf5112"
   },
-  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "settings.openRules.enterBrowses": "Retur bläddrar i filer som slutar på {extensions}. Tryck på <openKey></openKey> för att öppna dem i {appName}.",
   "@settings.openRules.enterBrowses": {
     "sourceHash": "419538e"
   },
-  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "settings.openRules.enterBrowsesWithoutKey": "Retur bläddrar i filer som slutar på {extensions}. Använd ”Öppna i tillhörande app” för att öppna dem i {appName}.",
   "@settings.openRules.enterBrowsesWithoutKey": {
     "sourceHash": "3e108b2"
   },
@@ -2451,9 +2451,9 @@
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "öppna med, öppna alltid med, standardapp, standardprogram, filtyp, filtyper, filassociation, filkoppling, filtillägg, regel, regler, välj app, koppla app",
+  "settings.behavior.openRules.keywords": "öppna med, öppna alltid med, standardapp, standardprogram, filtyp, filtyper, filassociation, filkoppling, filtillägg, regel, regler, välj app, koppla app, öppna filer, filöppning",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "6e24756"
+    "sourceHash": "e9c33dd"
   },
   "settings.revealHandler.description": "När en annan app kör ”Visa i Finder” öppnar Cmdr den mappen med filen under markören. I övrigt är Finder fortfarande din förvalda filhanterare.",
   "@settings.revealHandler.description": {
@@ -2579,7 +2579,7 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.section.openingFiles": "Opening files",
+  "settings.section.openingFiles": "Öppning av filer",
   "@settings.section.openingFiles": {
     "sourceHash": "3988704"
   },
@@ -3044,11 +3044,11 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Vad Retur gör med arkiv och appaket: bläddra i dem, öppna eller fråga.",
+  "settings.summary.archives": "Zip- och 7z-arkiv som Cmdr skapar: formatet och hur hårt de komprimeras.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
   },
-  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "settings.summary.openingFiles": "Vad Retur gör med arkiv och appaket samt vilken app som öppnar varje filtyp.",
   "@settings.summary.openingFiles": {
     "sourceHash": "9439c22"
   },

@@ -444,13 +444,13 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInDefaultApp.label": "Otevřít ve výchozí aplikaci",
+  "commands.navOpenInDefaultApp.label": "Otevřít v přiřazené aplikaci",
   "@commands.navOpenInDefaultApp.label": {
-    "sourceHash": "9e0b4d6"
+    "sourceHash": "7100b12"
   },
-  "commands.navOpenInDefaultApp.description": "Otevře položku pod kurzorem ve výchozí aplikaci bez ohledu na nastavení klávesy Enter.",
+  "commands.navOpenInDefaultApp.description": "Otevře položku pod kurzorem v aplikaci, kterou pro ni vyberou vaše pravidla, jinak ve výchozí aplikaci, a to bez ohledu na nastavení klávesy Enter.",
   "@commands.navOpenInDefaultApp.description": {
-    "sourceHash": "4b82fc1"
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Přejít do nadřazené složky",
   "@commands.navParent.label": {
