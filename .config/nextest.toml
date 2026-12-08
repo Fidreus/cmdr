@@ -297,18 +297,6 @@ filter = 'test(indexing::lifecycle::state::tests::disconnect_storm_two_volumes_n
 slow-timeout = { period = "20s", terminate-after = 1 }
 
 [[profile.default.overrides]]
-# A named-leaf sweep that builds a fresh journaling engine and runs a real transfer per
-# cell: 7 volume routes × every policy, 35-odd rigs in one test. macOS runs it in 1.2 s.
-# On Windows each rig's fresh operation-log database is most of the cost: 70–190 ms on the hosted
-# runner's slow-flushing C: (#1427, `docs/tooling/ci.md` § Windows lane), so 4.9 s on the
-# 2-core builder (2026-11-22) and 20 s on the hosted runner (run 45557993954). Windows only,
-# so the cap still bites a wedge everywhere else. (The bidi sweep left this override when
-# its refusals stopped building a journal: `Rig::refusing`.)
-platform = 'cfg(windows)'
-filter = 'test(named_leaves_volume_tests::a_clash_at_a_renamed_leaf_meets_the_policy_at_the_renamed_path)'
-slow-timeout = { period = "30s", terminate-after = 1 }
-
-[[profile.default.overrides]]
 # The two kick tests that wait on a REAL spawned enrichment pass (tauri runtime →
 # blocking pool → SQLite → media writer thread → poll). Their in-test
 # `PASS_LANDS_WITHIN` wait is 10 s (saturation headroom; see its doc — and

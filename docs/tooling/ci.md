@@ -780,8 +780,9 @@ later PR happened to fix it.
   diagnostic runs 45557993954 and 45562348139, 2026-11-25), and the move cut the `cmdr-operations` and `cmdr-index`
   suites from 226 s to 135 s (run 45564041810). Defender's real-time scan is off, so it isn't the cost. A cell that
   flushes per iteration (a fresh SQLite database, a durable copy, a safe-overwrite save) still sits near the 8 s cap on
-  a busy runner (#1427); the fix is a cheaper fixture (`docs/testing.md` § "Waiting for background work (Rust)"), ❌
-  never a longer cap.
+  a busy runner (#1427); the fix is a cheaper fixture (`docs/testing.md` § "Waiting for background work (Rust)"), or a
+  sweep split into one cell per case so nextest runs them side by side (`named_leaves_volume_tests.rs`'s `route_cells!`,
+  a sweep sharing one journal: `journal_root_shape_tests.rs`), ❌ never a longer cap.
 - **A cell that needs the boot volume asks for it**: `TestDir::on_system_drive`
   (`cmdr_fs::testing::system_drive_scratch_root`, `%LOCALAPPDATA%\Temp` when `TEMP` is elsewhere) with
   `test_support::ensure_system_drive_root_volume`, for a cell expecting `root` from the resolver (`commands::volumes`),
