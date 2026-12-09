@@ -709,7 +709,16 @@ export {
 } from './appearance'
 
 // Custom themes: the applied theme, and the reports that gate native fills
-export { getActiveTheme, setThemeSupport, setWindowMaterial, onCmdrThemeChanged } from './themes'
+export {
+  getActiveTheme,
+  setThemeSupport,
+  setWindowMaterial,
+  onCmdrThemeChanged,
+  listThemes,
+  reloadTheme,
+  createStarterTheme,
+  openThemesFolder,
+} from './themes'
 
 // Native-menu events
 export {

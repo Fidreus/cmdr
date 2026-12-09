@@ -217,6 +217,20 @@ export const mainWindowCommands: CommandSource[] = [
     ),
     needsCapability: 'hideableMenuBar',
   },
+  {
+    // Re-reads the selected theme file now. The watcher follows every save on its own; this is the
+    // manual way back when a save got lost (a sleep, an odd editor) or the themes folder appeared
+    // after the theme was picked.
+    id: 'view.reloadTheme',
+    nameKey: 'commands.viewReloadTheme.label',
+    descriptionKey: 'commands.viewReloadTheme.description',
+    scope: 'App',
+    showInPalette: true,
+    shortcuts: { macos: [], windows: [], linux: [] },
+    whileDialogOpen: runsOverDialogs(
+      'Repaints the theme, nothing in the dialog, so the dialog stays up and untouched.',
+    ),
+  },
 
   // ============================================================================
   // Main window - Sort commands (also accessible via menu)

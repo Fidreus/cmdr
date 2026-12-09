@@ -1416,6 +1416,15 @@ a later spec's real click on the button opened "AI suggestions" (`.modal-overlay
 and rejects them (`suggested_ops_reject`). It runs after the overlay clean, so a leaked review dialog closes first.
 **What a spec owes**: staged a suggestion and didn't approve it? Call `rejectPendingSuggestions` in its own `afterEach`.
 
+## The theme reset
+
+A selected theme repaints every window and outlives the test, and a theme file left in the instance's themes folder
+shows up in the next theme spec's dropdown. So after every test, before the leak guard, `theme-reset.ts` selects the
+house look again (through MCP's `set_setting`, only when a theme is selected or painted) and empties
+`<CMDR_DATA_DIR>/themes`. It resets rather than fails: picking a theme is what a theme spec is for. Order: house look
+FIRST, then the folder, since deleting a still-selected file is a mid-session "file gone" that raises the theme toast.
+`themes.spec.ts` writes its theme files with `themesFolder()` from the same module.
+
 ## Gotchas
 
 **Gotcha**: a raw `window.__TAURI_INTERNALS__.invoke('<command>', {...})` inside an `evaluate()` string is invisible to

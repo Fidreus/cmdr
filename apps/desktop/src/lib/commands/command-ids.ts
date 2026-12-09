@@ -145,6 +145,9 @@ export const COMMAND_IDS = [
   'view.toggleFullScreen',
   'view.toggleMenuBar',
 
+  // Themes
+  'view.reloadTheme',
+
   // Sort commands
   'sort.byName',
   'sort.byExtension',

@@ -12,9 +12,11 @@ sections compose).
 
 ## File map
 
-- **`AppearanceSection.svelte`**: `Appearance > Colors and formats`: language, theme mode, app color, size/date
-  palettes, date/time format, striped rows. The language row passes `onPicked` so a hand pick reports `language_changed`
-  (`src-tauri/src/analytics/DETAILS.md`); the onboarding wizard's picker is the other caller
+- **`AppearanceSection.svelte`**: `Appearance > Colors and formats`: language, the theme, theme mode, app color,
+  size/date palettes, date/time format, striped rows. The language row passes `onPicked` so a hand pick reports
+  `language_changed` (`src-tauri/src/analytics/DETAILS.md`); the onboarding wizard's picker is the other caller. The
+  theme's parts: **`ThemeSelect.svelte`** + **`theme-options.ts`** (the dropdown and "Create starter theme") and
+  **`ThemeStatusLine.svelte`** (every problem, line and column). See § "The theme row"
 - **`AppearanceZoomSection.svelte`**: `Appearance > Zoom and density`: text size slider, UI density, and the function
   key bar (it spends a row of the window's height)
 - **`AppearanceSizesSection.svelte`**: `Appearance > File and folder sizes`: size display, size unit (binary/SI drives
@@ -697,6 +699,39 @@ rule it opened on and saves wherever that rule sits now; when that rule changed 
 `listChanged` and keeps what was typed, rather than writing over another rule or dropping what the menu added.
 
 **Remove has no confirmation.** A rule is two fields to retype, and the announcement says which one went.
+
+### The theme row (`ThemeSelect.svelte`, `ThemeStatusLine.svelte`)
+
+`theme.active` (registry: `definitions/appearance.ts`) picks the house look (`cmdr`), a built-in, or `file:<name>.toml`
+in the themes folder. Rust reads it fresh from `settings.json` and serves the theme to every window
+(`src-tauri/src/themes/CLAUDE.md`); this row only writes the choice and shows what Rust found.
+
+- **The options are the folder's, read live.** `list_themes` on mount, after each write of `theme.active`, after each
+  theme answer (a save can rename a theme), and on window focus (the author may have dropped a file in meanwhile). ❌ No
+  refresh button. Rows come from `theme-options.ts`: the house look ("Cmdr"), the built-ins, each file by its `name`
+  (the file name added where two share one), a selection the folder no longer holds (shown by its file name, so the
+  control isn't blank), then "Open themes folder".
+- **"Open themes folder" is the dropdown's last row, an action** (`OPEN_THEMES_FOLDER_VALUE`, never a `theme.active`
+  value): `open_themes_folder` creates the folder and answers its path, and `requestRevealPath` shows it in the main
+  window's focused pane, as "Open memory folder" does (Settings has no panes). The `Select` primitive holds it cleanly,
+  like "Choose an app…" in `AppChoiceSelect`.
+- **"Create starter theme"** writes `my-theme.toml` (or the next free name) at the painting theme's values, opens it
+  through `openFileInEditor` (the user's chosen editor wins), then selects it. A folder refusal (`ThemeFolderError`) is
+  a toast in this window.
+- **Below Safari 16.4 the row turns off** (`hasColorMix`), with a per-OS note naming the update, and the status line
+  hides: nothing would paint.
+- **The status line** (`role="status"`, so a screen reader hears each save's verdict) renders Rust's problems (the
+  host's file-level ones, then the parse's in file order), the frontend's own (`#lib/theme/theme-notes.ts`: fonts,
+  contrast), and the list's (`TooManyFiles`), each through `#lib/theme/ThemeProblemText.svelte`. A clean file says so; a
+  reserved-key note lists but doesn't count as a thing to fix; a one-mode theme says which mode shows the house look.
+  Problems are file text: rendered as text, ❌ never `{@html}` (`ThemeStatusLine.svelte.test.ts` pins an `<img>` key).
+- **Rows a theme locks.** A theme that sets `accent` locks App color (the radios disabled, the theme's swatch shown as
+  "Your theme's color"); a forcing `appearance` locks Light / Dark / System. Both carry "Set by your theme" as the row's
+  disabled note, which the control's `aria-describedby` names. The answers come from `themeAccent()` /
+  `themeForcedAppearance()` (`useThemeAnswers`), which are already `null` under a policy pin, a missing mode, or forced
+  colors; a policy-locked row shows the organization's note instead (`SettingRow`). Decision/Why native `disabled`
+  rather than a focusable `aria-disabled`: it's how a policy lock already renders these rows, and two lock styles on one
+  row would disagree; the note stays readable under the row.
 
 ### "Edit files in": the text editor row
 
