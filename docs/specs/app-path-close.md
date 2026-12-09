@@ -109,7 +109,8 @@ Docker suite (195).
 - **C2 native root**: a root the OS or a minted prefix spelled is held at the native row door
   (`AppPathBuf::from_native_row`, the text kept as given) or the listed-row door (`from_listed_row`, ADB's bare
   `adb://<serial>`): the git portal's `.git` fallback and SMB's mount root (`MountRoot`, the native path plus that
-  spelling, replacing `BridgedPath`). SMB's `rerooted` crosses the registry's new root down at `to_native`.
+  spelling, replacing `BridgedPath`). SMB's `rerooted` stays on the bridge until the registry speaks app paths (wave 4):
+  `to_native` refused its POSIX fixture roots on Windows (8 cells, caught by CI).
 - **WAIT, `cmdr-local`'s non-canonical branch** (`located`, `os_of`, the mutation patch: 3 sites, plus its pins in
   `wire_path_shape_test.rs`, `local_posix_test.rs`, `local_windows_test.rs`): the lead's call is to refuse such a path
   typed, but `cmdr-operations` still hands the local volume relative and non-canonical values through its bridge
@@ -161,7 +162,9 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
 **Wave 4 (the app)**: production sites; then `operations_host/backend_suites/` (its harness `run_copy` and friends take
 `std::path`); `cmdr-media-meta`'s `VolumeByteSource` with `cmdr-multi-rename`'s `session_dir` and the app's routing seam
 (`portal_serves`, `lexical_spelling`, `row_route`); the suites' `scratch_dir` (`cmdr-nfs`, `cmdr-webdav`, SFTP's) and
-`cmdr-smb`'s `hash_volume_file` / `cleanup_test_prefix`; `file_viewer/materialize.rs::requested_on_volume` (open-with).
+`cmdr-smb`'s `hash_volume_file` / `cleanup_test_prefix`; `cmdr-smb`'s `rerooted` with the registry's mount-root
+promotion (a POSIX fixture root has no Windows `to_native`, so the registry must hand it typed);
+`file_viewer/materialize.rs::requested_on_volume` (open-with).
 
 **The close**: the benches and examples (`cmdr-smb/examples`, `cmdr-restic/examples/open_cost.rs`, `cmdr-operations`'
 bench and example); `cmdr-fs` `tests/app_path_allocations.rs`' bridge cell, `bridge_test.rs`, `flip_shapes_test.rs`;

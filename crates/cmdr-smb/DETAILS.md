@@ -1594,11 +1594,12 @@ and reads a `C:` name as a drive, so a share path went to the wrong place there.
   rule, crossing once (`scan::for_boundary`); a listed name that isn't one plain name fails it as `InvalidName`.
 - The mount root is a native OS mount point (`MountAnchor.mount_path`), held as a `MountRoot` (the native path plus its
   app spelling from `AppPathBuf::from_native_row`, made once) and answered by `root()`; the watcher reads it at the same
-  door (`watcher::to_display_path`), and `rerooted` crosses the registry's new root down at `to_native`. What still
-  bridges: the scan seam (`scan::for_boundary`) and `testing`'s `std::path` forms the app's suites call
-  (`hash_volume_file`, `cleanup_test_prefix`; tests here use `testing::app_at` and `hash_volume_file_at`). The UNC root
-  fold the plan names (`strip_volume_prefix`) waits for Windows direct sessions, which don't exist yet: on Windows a
-  mapped drive stays on the OS mount.
+  door (`watcher::to_display_path`). What still bridges: `rerooted` (the registry promotes between native mount points,
+  and a POSIX fixture root has no Windows spelling for `to_native`: it goes when the registry speaks app paths), the
+  scan seam (`scan::for_boundary`) and `testing`'s `std::path` forms the app's suites call (`hash_volume_file`,
+  `cleanup_test_prefix`; tests here use `testing::app_at` and `hash_volume_file_at`). The UNC root fold the plan names
+  (`strip_volume_prefix`) waits for Windows direct sessions, which don't exist yet: on Windows a mapped drive stays on
+  the OS mount.
 
 **Decision**: `map_smb_error` maps `ErrorKind::InvalidName` to its own `VolumeError::InvalidName`, never the `IoError`
 catch-all **Why**: `STATUS_OBJECT_NAME_INVALID` means the server refused the NAME, so it never looked for the file and

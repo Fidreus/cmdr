@@ -202,6 +202,7 @@
     "crates/cmdr-operations/src/wire_paths.rs": 2,
     "crates/cmdr-smb/src/volume/scan.rs": 1,
     "crates/cmdr-smb/src/volume/testing.rs": 2,
+    "crates/cmdr-smb/src/volume/volume_impl.rs": 1,
     "crates/cmdr-webdav/src/volume/testing.rs": 1
   },
   "appTextToPath": {},
