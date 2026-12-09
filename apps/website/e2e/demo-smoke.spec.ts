@@ -7,6 +7,9 @@ import { collectPageErrors, skipWithoutDemo } from './demo-support.js'
 // the sitemap come from this site's build (`src/plugins/demo.ts`), not the image, so they're safe here.
 skipWithoutDemo()
 
+// What the hero-scroll test records in the page.
+type Probe = { __scrolls: number[]; __demoFocused: boolean }
+
 test.describe('Browser demo smoke', () => {
   test('boots the app without a page error', async ({ page }) => {
     const errors = collectPageErrors(page)
@@ -26,6 +29,48 @@ test.describe('Browser demo smoke', () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://getcmdr.com/demo/')
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', DEMO_TITLE)
   })
+
+  // The app focuses its pane on boot, which scrolls its iframe into view. The hero hands the focus
+  // back and undoes that scroll (`HeroLiveDemo.astro`), so a visitor already reading further down
+  // stays put. It once yanked the page to the hero mid-test, so the clip E2E's drags missed.
+  // Both scroll behaviors: smooth (the default) and instant (reduced motion).
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`booting in the hero never scrolls the home page (${reducedMotion} motion)`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion })
+      // Runs in the page and in the demo's frame: the page records every scroll position it reports,
+      // so even a one-frame jump counts, and the frame flags the app's first `focus()` call.
+      await page.addInitScript(() => {
+        if (window === window.top) {
+          const probe = window as unknown as Probe
+          probe.__scrolls = []
+          probe.__demoFocused = false
+          window.addEventListener('scroll', () => probe.__scrolls.push(window.scrollY))
+          return
+        }
+        const focus = HTMLElement.prototype.focus
+        HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
+          focus.call(this, options)
+          ;(window.top as unknown as Probe).__demoFocused = true
+        }
+      })
+      await page.goto('/')
+      await page.locator('[data-product-clip]').first().scrollIntoViewIfNeeded()
+      const readingAt = await page.evaluate(() => window.scrollY)
+      expect(readingAt).toBeGreaterThan(0)
+      await page.evaluate(() => (window as unknown as Probe).__scrolls.splice(0))
+
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as Probe).__demoFocused), { timeout: 30_000 })
+        .toBe(true)
+      await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe('IFRAME')
+      // Two frames, so a scroll the focus caused has rendered and reported itself.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+
+      const scrolls = await page.evaluate(() => (window as unknown as Probe).__scrolls)
+      expect(scrolls.filter((y) => y !== readingAt)).toEqual([])
+      expect(await page.evaluate(() => window.scrollY)).toBe(readingAt)
+    })
+  }
 
   test('is in the sitemap, alone of everything under /demo/', async ({ request }) => {
     const sitemap = await (await request.get('/sitemap-0.xml')).text()

@@ -92,8 +92,9 @@ test.describe('Homepage', () => {
     await page.mouse.up()
     await expect(clip).not.toHaveAttribute('data-scrubbing')
     await expect(clip).toHaveAttribute('data-state', 'paused')
+    // The clip loads on the drag's first seek, which lands once its metadata does.
+    await expect.poll(currentTime).toBeGreaterThan(1)
     const afterForward = await currentTime()
-    expect(afterForward).toBeGreaterThan(1)
 
     // Dragging left goes back.
     await page.mouse.move(box.x + box.width / 2, y)
