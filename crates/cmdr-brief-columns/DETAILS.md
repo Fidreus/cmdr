@@ -62,8 +62,10 @@ is likely `f32` parsing (`split_font_id`) and `ln` from libm, plus the `HashMap<
 `index-crate-isolation` caps it at what the hosts use, item by item:
 
 - `FontMetrics` (`new`): what the app builds, serializes, and reads back from disk.
-- `FontMetricsStore` (`new`, `insert`, `extend_with`, `contains`): the handle. The width math on it is `pub(crate)`:
-  only `compute_brief_column_text_widths` costs text.
+- `FontMetricsStore` (`new`, `insert`, `extend_with`, `contains`, `retain`): the handle. The width math on it is
+  `pub(crate)`: only `compute_brief_column_text_widths` costs text. `retain` is the app's prune: a custom theme's font
+  ID is a hash of its stack, so each theme switch would otherwise leave a family's widths in memory for the session
+  (`apps/desktop/src-tauri/src/font_metrics/DETAILS.md`).
 - `widths_from_parallel` and `FontMetricsError`: the write commands' zip and error, identical on both hosts.
 - `BriefColumnsQuery`, `compute_brief_column_text_widths`, `BriefColumnWidths`: the query, its args deserialize straight
   from the command's camelCase JSON in the demo.

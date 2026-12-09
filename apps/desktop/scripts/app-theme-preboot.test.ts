@@ -10,7 +10,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { shellScript } from './app-shell-scripts.ts'
 import { THEME_CACHE_KEY, writeThemeCache } from '../src/lib/theme/theme-cache.ts'
-import { CANONICAL_COLOR, THEME_INPUT_NAME, pickMode, themeProperties } from '../src/lib/theme/theme-values.ts'
+import {
+  CANONICAL_COLOR,
+  FONT_NUMBER,
+  FONT_STACK,
+  FONT_TOKEN,
+  THEME_INPUT_NAME,
+  pickMode,
+  themeFontProperties,
+  themeProperties,
+} from '../src/lib/theme/theme-values.ts'
 import type { ThemePayload } from '../src/lib/ipc/bindings.ts'
 
 const MARKER = 'cmdr:theme-preboot'
@@ -171,12 +180,84 @@ describe('a tampered cache', () => {
   })
 })
 
+describe('fonts', () => {
+  /** Every `--font-*` property inline on the root, sorted. */
+  function fontProps(): [string, string][] {
+    const props: [string, string][] = []
+    for (let i = 0; i < root.style.length; i++) {
+      const name = root.style.item(i)
+      if (name.startsWith('--font-')) props.push([name, root.style.getPropertyValue(name)])
+    }
+    return props.sort()
+  }
+
+  const FONTS = { '--font-pane': '"SF Mono", "Menlo", monospace', '--font-size-pane': '0.875rem' }
+
+  it('paints the cached fonts with the mode, before any module loads', () => {
+    runPreboot({ cache: cacheOf({ ...JSON.parse(BOTH), fonts: FONTS }) })
+    expect(fontProps()).toEqual(Object.entries(FONTS).sort())
+  })
+
+  it('paints no fonts in a mode the theme lacks', () => {
+    const lightOnly = cacheOf({
+      appearance: 'system',
+      light: { inputs: LIGHT, windowFill: '#ffffffff' },
+      dark: null,
+      fonts: FONTS,
+    })
+    runPreboot({ cache: lightOnly, dark: true })
+    expect(fontProps()).toEqual([])
+  })
+
+  it('drops every font token or value outside the grammar', () => {
+    const tampered = cacheOf({
+      ...JSON.parse(BOTH),
+      fonts: {
+        '--font-pane': 'url(https://example.invalid/x.woff), monospace',
+        '--font-mono': '"Menlo"; } body { display: none',
+        '--font-system': '"a\\" , b", serif',
+        '--font-weight-pane': '700; color: red',
+        '--color-bg-primary': '"Menlo"',
+        '--font-size-pane': 'calc(1rem)',
+        '--font-face': '@font-face',
+        '--font-ok': '"Fira Code", monospace',
+      },
+    })
+    runPreboot({ cache: tampered })
+    expect(fontProps()).toEqual([['--font-ok', '"Fira Code", monospace']])
+    expect(root.getAttribute('style')).not.toContain('url(')
+  })
+})
+
 describe('agrees with the theme module it mirrors', () => {
   it('uses the same grammar and cache key', () => {
     const preboot = shellScript(MARKER)
     expect(preboot).toContain(THEME_INPUT_NAME.source)
     expect(preboot).toContain(CANONICAL_COLOR.source)
+    expect(preboot).toContain(FONT_TOKEN.source)
+    expect(preboot).toContain(FONT_STACK.source)
+    expect(preboot).toContain(FONT_NUMBER.source)
     expect(preboot).toContain(`'${THEME_CACHE_KEY}'`)
+  })
+
+  it("paints the same fonts the module would from the main window's cache", () => {
+    const payload: ThemePayload = {
+      appearance: 'system',
+      light: { inputs: LIGHT, systemAccent: false, windowFill: '#ffffffff' },
+      dark: null,
+      fonts: { 'pane-font': '"SF Mono", monospace', 'pane-font-size': '14', 'pane-font-weight': '500', font: 'serif' },
+      statuses: [],
+      problems: [],
+    }
+    writeThemeCache(payload, false)
+    runPreboot({ cache: globalThis.localStorage.getItem(THEME_CACHE_KEY) ?? undefined })
+    const fonts: [string, string][] = []
+    for (let i = 0; i < root.style.length; i++) {
+      const name = root.style.item(i)
+      if (name.startsWith('--font-')) fonts.push([name, root.style.getPropertyValue(name)])
+    }
+    expect(fonts.sort()).toEqual(themeFontProperties(payload.fonts).sort())
+    expect(fonts).toContainEqual(['--font-size-pane', '0.875rem'])
   })
 
   it("paints exactly what the module would from the main window's cache", () => {

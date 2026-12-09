@@ -75,6 +75,15 @@ function payload(overrides: Partial<ThemePayload> = {}): ThemePayload {
   }
 }
 
+/** Every font key, as Rust's payload spells them (by key, numbers in decimal). */
+const FONTS = {
+  font: 'serif',
+  'pane-font': '"SF Mono", "Menlo", monospace',
+  'pane-font-size': '14',
+  'pane-font-weight': '500',
+  'mono-font': '"Menlo", monospace',
+}
+
 function theme(p: ThemePayload | null, overrides: Partial<ActiveTheme> = {}): ActiveTheme {
   return {
     selection: p ? 'file:blue.toml' : 'cmdr',
@@ -169,12 +178,51 @@ describe('applying', () => {
     })
   })
 
-  it('writes nothing but `--theme-*` inputs inline (a semantic token there would beat every variant block)', async () => {
-    await start(theme(payload()))
+  it('writes nothing but `--theme-*` inputs and font tokens inline (a semantic color there would beat every variant block)', async () => {
+    await start(theme(payload({ fonts: FONTS })))
     flip('dark', true)
-    state.changed?.({ theme: theme(payload({ appearance: 'light' })) })
+    state.changed?.({ theme: theme(payload({ appearance: 'light', fonts: FONTS })) })
     expect(Object.keys(inline()).length).toBeGreaterThan(0)
-    for (const name of Object.keys(inline())) expect(name).toMatch(/^--theme-[a-z0-9-]+$/)
+    for (const name of Object.keys(inline())) expect(name).toMatch(/^--theme-[a-z0-9-]+$|^--font-[a-z-]+$/)
+  })
+
+  it("writes the theme's fonts through the key table: stacks as is, the size in rem, the weight bare", async () => {
+    await start(theme(payload({ fonts: FONTS })))
+    expect(inline()).toMatchObject({
+      '--font-system': 'serif',
+      '--font-pane': '"SF Mono", "Menlo", monospace',
+      '--font-size-pane': '0.875rem',
+      '--font-weight-pane': '500',
+      '--font-mono': '"Menlo", monospace',
+    })
+  })
+
+  it('drops a font value outside the grammar or its range and keeps the rest', async () => {
+    const fonts = {
+      'pane-font': 'url(x), monospace',
+      font: '"Menlo"; } body {',
+      'pane-font-size': '40',
+      'pane-font-weight': '1000',
+      'mono-font': '"Menlo", monospace',
+    }
+    await start(theme(payload({ fonts })))
+    const written = Object.keys(inline()).filter((name) => name.startsWith('--font-'))
+    expect(written).toEqual(['--font-mono'])
+  })
+
+  it('clears fonts the next theme leaves out, and paints none in a mode the theme lacks', async () => {
+    await start(theme(payload({ fonts: FONTS, dark: null })))
+    state.changed?.({ theme: theme(payload({ fonts: { 'pane-font': 'monospace' }, dark: null })) })
+    expect(Object.keys(inline()).filter((name) => name.startsWith('--font-'))).toEqual(['--font-pane'])
+    flip('dark', true)
+    expect(inline()).toEqual({})
+  })
+
+  it('leaves font tokens it never writes alone (the text size owns `--font-scale`)', async () => {
+    root.style.setProperty('--font-scale', '1.2')
+    await start(theme(payload({ fonts: FONTS })))
+    state.changed?.({ theme: theme(null) })
+    expect(inline()).toEqual({ '--font-scale': '1.2' })
   })
 
   it('re-picks the mode on a scheme flip with no IPC', async () => {
@@ -309,6 +357,11 @@ describe('the cache', () => {
     expect(readThemeCache()?.light?.inputs.text).toBe('#262626ff')
   })
 
+  it('carries the fonts once, as the inline properties the preboot writes', async () => {
+    await start(theme(payload({ fonts: FONTS })))
+    expect(readThemeCache()?.fonts).toMatchObject({ '--font-pane': FONTS['pane-font'], '--font-size-pane': '0.875rem' })
+  })
+
   it('stores `system` when a policy overrides the forcing appearance', async () => {
     await start(theme(payload({ appearance: 'dark' }), { appearanceOverridden: true }))
     expect(readThemeCache()?.appearance).toBe('system')
@@ -336,7 +389,7 @@ describe('the cache', () => {
   it("gives an opener its fill before Rust's first answer", () => {
     globalThis.localStorage.setItem(
       THEME_CACHE_KEY,
-      JSON.stringify({ appearance: 'system', light: { inputs: {}, windowFill: '#0000aaff' }, dark: null }),
+      JSON.stringify({ appearance: 'system', light: { inputs: {}, windowFill: '#0000aaff' }, dark: null, fonts: {} }),
     )
     expect(themeWindowFill()).toEqual([0, 0, 170, 255])
   })

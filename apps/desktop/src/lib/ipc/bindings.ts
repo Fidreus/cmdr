@@ -3084,6 +3084,16 @@ export const commands = {
    */
   hasFontMetrics: (fontId: string) => __TAURI_INVOKE<boolean>('has_font_metrics', { fontId }),
   /**
+   *  Drops every custom theme font's widths, in memory and on disk, whose family (the ID's first
+   *  part, a hash of the theme's stack) isn't in `keep_families`. The house family (`system`) always
+   *  stays. Answers how many files went.
+   *
+   *  The frontend calls it when the pane font changes, keeping the current family and any still
+   *  measuring, so a theme switch doesn't leave the last theme's widths behind for good.
+   */
+  pruneFontMetrics: (keepFamilies: string[]) =>
+    typedError<number, FontMetricsError>(__TAURI_INVOKE('prune_font_metrics', { keepFamilies })),
+  /**
    *  Gets icon data URLs for the requested icon IDs.
    *  Returns a map of icon_id -> base64 WebP data URL.
    *  Only fetches icons not already cached; clients should cache returned icons.
@@ -12780,6 +12790,45 @@ export type FolderSizes = {
   // The reading, or `None` when the index doesn't cover the folder (sizes stay, hourglass clears).
   stats: DirStats | null
 }
+
+/**
+ *  Why a metrics write (`store_font_metrics`, `extend_font_metrics`, the app's
+ *  `prune_font_metrics`) didn't land.
+ *
+ *  ❌ Not prose: the frontend logs the variant and re-measures next time. A
+ *  pane whose widths didn't persist renders at its provisional width, so
+ *  nothing here has ever needed words.
+ */
+export type FontMetricsError =
+  /**
+   *  The two parallel arrays didn't line up, which means a caller bug rather
+   *  than anything about the user's data. Carries both lengths so the log
+   *  says which side is short.
+   */
+  | {
+      type: 'mismatchedWidths'
+      // How many code points arrived.
+      codePoints: number
+      // How many widths arrived.
+      widths: number
+    }
+  /**
+   *  Serializing or writing the metrics file didn't work (or, for an extend,
+   *  the font isn't stored).
+   */
+  | {
+      type: 'couldntPersist'
+      // What the store reported, for the log.
+      detail: string
+    }
+  // The write didn't finish inside the command's wait.
+  | { type: 'timedOut' }
+  // The blocking task panicked, so no answer is coming.
+  | {
+      type: 'unexpected'
+      // What the runtime reported, for the log.
+      detail: string
+    }
 
 /**
  *  `foreground-operation`: the operation queue asks the main window to show one

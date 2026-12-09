@@ -93,6 +93,8 @@ export default {
         'var(--font-weight-regular)',
         'var(--font-weight-medium)',
         'var(--font-weight-semibold)',
+        // The file pane rows' weight: regular unless a custom theme sets `pane-font-weight`.
+        'var(--font-weight-pane)',
         'inherit',
       ],
       opacity: ['/^(0|0\\.3|0\\.4|0\\.5|0\\.6|0\\.7|0\\.8|1|inherit)$/'],

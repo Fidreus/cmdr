@@ -180,7 +180,7 @@
 
       Mirrors `src/lib/theme/theme-values.ts` (it can't import): the same mode pick,
       the same narrow grammar for every name and value, the same capability gate.
-      Writes only `--theme-*` and `data-theme`; never throws.
+      Writes only `--theme-*`, the theme's `--font-*` tokens, and `data-theme`; never throws.
 
       ❗ ES5 ONLY, like the guard above: it runs on the same old WebKit.
       `apps/desktop/scripts/app-theme-preboot.test.ts` sweeps it and runs it.
@@ -192,7 +192,11 @@
         try {
           var NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/
           var COLOR = /^#[0-9a-f]{8}$/
-          var raw = window.localStorage.getItem('cmdr.theme.v1')
+          var FONT_TOKEN = /^--font-[a-z]+(-[a-z]+)*$/
+          var FONT_STACK =
+            /^(?:"[^\u0000-\u001f!-,\/:-@\[-\^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)(?:, (?:"[^\u0000-\u001f!-,\/:-@\[-\^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)){0,15}$/
+          var FONT_NUMBER = /^(?:\d{1,2}(?:\.\d{1,6})?rem|[1-9]\d{2})$/
+          var raw = window.localStorage.getItem('cmdr.theme.v2')
           if (!raw) return
           // Themes need `color-mix(in oklch)` (Safari 16.4), and forced colors always win.
           if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return
@@ -220,10 +224,28 @@
             }
           }
           if (!names.length) return
+          for (var i = 0; i < names.length; i++) names[i] = '--theme-' + names[i]
+
+          // Fonts are top level, and they paint only with a mode, like the colors.
+          var fonts = cache.fonts
+          if (fonts && typeof fonts === 'object') {
+            for (var token in fonts) {
+              if (!Object.prototype.hasOwnProperty.call(fonts, token)) continue
+              var font = fonts[token]
+              if (
+                FONT_TOKEN.test(token) &&
+                typeof font === 'string' &&
+                (FONT_STACK.test(font) || FONT_NUMBER.test(font))
+              ) {
+                names.push(token)
+                values.push(font)
+              }
+            }
+          }
 
           var root = document.documentElement
-          for (var i = 0; i < names.length; i++) {
-            root.style.setProperty('--theme-' + names[i], values[i])
+          for (var j = 0; j < names.length; j++) {
+            root.style.setProperty(names[j], values[j])
           }
           root.setAttribute('data-theme', dark ? 'dark' : 'light')
         } catch (e) {}

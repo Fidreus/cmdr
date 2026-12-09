@@ -2,23 +2,43 @@
 
 ## The flow in one window
 
-1. **Before the bundle**: the preboot (`src/app.html`, second inline script) reads `cmdr.theme.v1` from `localStorage`,
+1. **Before the bundle**: the preboot (`src/app.html`, second inline script) reads `cmdr.theme.v2` from `localStorage`,
    checks `color-mix(in oklch)` and forced colors, picks the mode, re-validates every name and value, and writes
-   `--theme-*` plus `data-theme`. That's the no-flash path, at launch and when a child window opens.
+   `--theme-*`, the theme's font tokens, and `data-theme`. That's the no-flash path, at launch and when a child window
+   opens.
 2. **`initTheme`** (root layout `onMount`): subscribes to `cmdr-theme-changed`, reads `get_active_theme`, and listens to
    `prefers-color-scheme` and `forced-colors`. The main window also reports `{ colorMix, forcedColors }` to Rust
    (`set_theme_support`), at once and on every forced-colors toggle: until then Rust runs no watcher and paints no fill.
    An event that lands before the first read's answer wins over it (it's newer).
 3. **Each answer, flip, or toggle → `paint()`**: one synchronous pass. It sets `data-theme-switching` on the root (the
-   rule in `app-utilities.css` turns every transition off), removes stale `--theme-*` (including what the preboot
-   wrote), writes the new ones and `data-theme` (`light` / `dark`, the mode painting), with no style read in between,
-   then reads one computed style to settle them, and lifts the attribute on the next frame. Then the `onThemePainted`
-   listeners run.
-4. **The main window writes the cache** on every adopted answer: both modes plus the EFFECTIVE appearance (`system` when
-   a policy overrides a forcing one). The house look (`payload: null`) clears it. Forced colors and old WebKit never
-   touch it: they only stop applying it.
+   rule in `app-utilities.css` turns every transition off), removes stale `--theme-*` and theme font tokens (including
+   what the preboot wrote), writes the new ones and `data-theme` (`light` / `dark`, the mode painting), with no style
+   read in between, then reads one computed style to settle them, and lifts the attribute on the next frame. Then the
+   `onThemePainted` listeners run.
+4. **The main window writes the cache** on every adopted answer: both modes, the fonts (once: they're top level), plus
+   the EFFECTIVE appearance (`system` when a policy overrides a forcing one). The house look (`payload: null`) clears
+   it. Forced colors and old WebKit never touch it: they only stop applying it.
 
 The payload is the truth; the cache only avoids a flash, and a stale one is corrected within one IPC round-trip.
+
+## Fonts
+
+- **Written inline, like the inputs, but as the real tokens**: `font` → `--font-system`, `pane-font` → `--font-pane`,
+  `pane-font-size` → `--font-size-pane` (px ÷ 16 as rem, so the Text size slider still scales it), `pane-font-weight` →
+  `--font-weight-pane`, `mono-font` → `--font-mono`. The key table names each token (`theme-keys.generated.json`), so
+  `themeFontProperties` holds no list. Inline beats every look's value (the Windows look's Segoe UI and 12 px too),
+  which is the point: a theme's font is the user's choice.
+- **Fonts paint only with a mode**: a one-mode theme in its missing mode, forced colors, and old WebKit drop them with
+  the colors, so "no theme" is the house look in full.
+- **The grammar**: a stack is double-quoted names and bare lowercase generics joined by `, ` (`FONT_STACK`, no
+  punctuation that could leave a string); numbers are rem or a three-digit weight (`FONT_NUMBER`). The preboot carries
+  the same regex literals, held together by `app-theme-preboot.test.ts`.
+- **`theme-fonts.ts`** (main window, started by the main layout): every paint calls `syncPaneFont`
+  (`lib/font-metrics/DETAILS.md` § Theme fonts and the font ID), and every adopted theme runs the availability probe:
+  each named family's Canvas width against `monospace`, `serif`, and `sans-serif`, so a family resolves when it differs
+  from any of them. A stack key (`font`, `pane-font`, `mono-font`) warns (`fontNotInstalled`, published as the `fonts`
+  notes) only when NONE of its named families resolves, so a stack naming a face per OS is fine on each. No Canvas means
+  no warning, never a false one. The payload carries no key positions, so the note points at no line.
 
 ## What other modules read
 
@@ -82,7 +102,9 @@ painted, Rust has no use for them, and a window opened later reads the current l
 
 - `theme.test.ts`: apply, clear, per-mode re-pick, forced `appearance`, a policy override, forced colors live, old
   WebKit, rejected values, one-mode themes, the transition class, listener order, the cache's writer and lifetime,
-  support reports, and every answer. Pins that only `--theme-*` lands inline.
+  support reports, and every answer. Pins that only `--theme-*` and font tokens land inline, and the font mapping.
+- `theme-fonts.test.ts`: the availability probe on a stand-in engine (one family resolves → quiet; none → one note per
+  key; generics only → quiet; no Canvas → quiet).
 - `apps/desktop/scripts/app-theme-preboot.test.ts`: runs the real preboot (present, absent, corrupt, tampered, below
   16.4, forced colors) and holds it to `theme-values.ts` and `theme-cache.ts`. `scripts/app-boot-guard.test.ts` sweeps
   every inline script for ES5.

@@ -564,6 +564,9 @@
   --font-system: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   /* Cascadia Mono is Windows 11's own monospace font; Consolas covers Windows 10. */
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, 'Cascadia Mono', Consolas, monospace;
+  /* File pane rows (Full and Brief): the UI family unless a theme sets `pane-font`. The width
+     measurers read the resolved value (`lib/font-metrics/pane-font-size.ts`). */
+  --font-pane: var(--font-system);
   --font-scale: 1;
   --font-size-xs: 0.625rem; /* 10px */
   --font-size-sm: 0.75rem; /* 12px */
@@ -582,6 +585,9 @@
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
+  /* File pane rows' weight: regular unless a theme sets `pane-font-weight`. Part of the font
+     metrics ID, so a heavier pane gets its own measured widths. */
+  --font-weight-pane: var(--font-weight-regular);
 
   /* === Leading (line height) ===
      Four values, and only one of them is ever a judgment call. Leading is a

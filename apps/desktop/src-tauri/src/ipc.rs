@@ -313,6 +313,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_viewer::viewer_reload,
                     // store_font_metrics is generic (<R: tauri::Runtime>): excluded from specta collection
                     crate::commands::font_metrics::has_font_metrics,
+                    crate::commands::font_metrics::prune_font_metrics,
                     crate::commands::icons::get_icons,
                     crate::commands::icons::get_custom_folder_icon_ids,
                     crate::commands::icons::refresh_directory_icons,

@@ -15,7 +15,8 @@ import type { FileSizeFormat, FileSizeUnit } from '#lib/settings/types.js'
 import { joinSegments, type FormattedDate } from '#lib/settings/format-utils.js'
 import { createPretextMeasure } from '#lib/utils/shorten-middle.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
-import { paneFontFamily, paneFontPx } from '#lib/font-metrics/pane-font-size.js'
+import { paneCanvasFont } from '#lib/font-metrics/pane-font-size.js'
+import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
 
 import type { DirStats } from './file-list-utils'
 import {
@@ -37,14 +38,15 @@ export interface ColumnWidths {
 
 /**
  * Builds the CSS `font` shorthand for `.col-date`, `.col-size`, `.col-ext`
- * scaled by the current effective text size, in the family the rows render in
- * (`paneFontFamily`: the resolved `--font-system`, so Segoe UI under the
- * Windows look). Pretext's README warns `system-ui` is unsafe for layout
- * accuracy; every look's stack names a concrete family first (`-apple-system`,
- * `'Segoe UI Variable Text'`), so `system-ui` is only ever a late fallback.
+ * scaled by the current effective text size, in the weight and family the rows
+ * render in (`paneCanvasFont`: the resolved `--font-pane`, so Segoe UI under the
+ * Windows look and a theme's face under a theme). Pretext's README warns
+ * `system-ui` is unsafe for layout accuracy; every look's stack names a concrete
+ * family first (`-apple-system`, `'Segoe UI Variable Text'`), so `system-ui` is
+ * only ever a late fallback.
  */
 function buildFont(scale: number): string {
-  return `${String(paneFontPx(scale))}px ${paneFontFamily()}`
+  return paneCanvasFont(scale)
 }
 
 /**
@@ -158,20 +160,23 @@ function tabularize(text: string): string {
 }
 
 /**
- * Subscribe once to "settled" scale changes and invalidate the pretext
- * measurer so the next `getMeasure` call rebuilds it with the new font size.
+ * Subscribe once to "settled" scale changes and to pane font changes (a theme's
+ * family, size, or weight), and invalidate the pretext measurer so the next
+ * `getMeasure` call rebuilds it with the new font.
  *
  * Why "debounced" rather than reactive: pretext rebuilds are fast but the
  * follow-up column-width recomputes aren't free, and we don't want to thrash
  * during slider drag. The CSS layer reflows immediately via `--text-scale`;
  * this path catches up after the user releases.
  */
+function forgetMeasure(): void {
+  measureWidthCached = null
+  measureUnavailable = false
+  cachedScale = 0
+}
 if (typeof window !== 'undefined') {
-  onDebouncedScaleChange(() => {
-    measureWidthCached = null
-    measureUnavailable = false
-    cachedScale = 0
-  })
+  onDebouncedScaleChange(forgetMeasure)
+  onPaneFontChanged(forgetMeasure)
 }
 
 function getMeasure(): ((text: string) => number) | null {

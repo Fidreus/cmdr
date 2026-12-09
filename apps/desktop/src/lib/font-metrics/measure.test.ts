@@ -24,11 +24,14 @@ describe('parseFontId', () => {
 
   it('resolves the system family to the stack the caller passes (the active look)', () => {
     expect(parseFontId('system-400-12', "'Segoe UI', sans-serif").fontFamily).toBe("'Segoe UI', sans-serif")
-    expect(parseFontId('Menlo-400-12', "'Segoe UI', sans-serif").fontFamily).toBe('Menlo')
   })
 
-  it('keeps a non-system family verbatim', () => {
-    expect(parseFontId('Menlo-600-15').fontFamily).toBe('Menlo')
+  it("resolves a hashed family to the stack passed alongside, since a hash can't name one", () => {
+    expect(parseFontId('3fa9c1d2-600-15', '"Menlo", monospace')).toEqual({
+      fontFamily: '"Menlo", monospace',
+      fontWeight: 600,
+      fontSize: 15,
+    })
   })
 
   it('tracks the size component, which is what varies with the text scale', () => {

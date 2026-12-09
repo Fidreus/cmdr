@@ -9,8 +9,9 @@ themeable token from them. Design: `docs/specs/custom-themes-design.md`.
 - `theme.ts`: `initTheme` (the root layout calls it, every window), the paint, the listeners, and the answers other
   modules read (`themeAccent`, `themeForcedAppearance`, `settingSetByTheme`, `paintsDarkNow`, `themeFieldColors`,
   `themeWindowFill`, `onThemePainted`, `onThemeAdopted`, `currentTheme`).
-- `theme-values.ts`: the pure mode pick and the narrow value grammar. `theme-cache.ts`: the `localStorage` copy the
-  preboot reads.
+- `theme-values.ts`: the pure mode pick, the font mapping, and the narrow value grammar. `theme-cache.ts`: the
+  `localStorage` copy the preboot reads. `theme-fonts.ts` (main window): pane font syncs and the font-not-installed
+  probe.
 - The author's loop: `theme-feedback.ts` (main window: the one problem toast, "Reload theme"), `theme-problems.ts` (the
   frontend's problem union beside Rust's enum, and which ones toast), `theme-problem-copy.ts` +
   `ThemeProblemText.svelte` (every problem's words), `theme-notes.ts` (frontend problems, window to window),
@@ -19,11 +20,12 @@ themeable token from them. Design: `docs/specs/custom-themes-design.md`.
 
 ## Must-knows
 
-- **❌ Only `--theme-*` inputs and `data-theme` are written inline** (fonts join them later). A semantic token inline
-  would beat every variant block. Names come from the payload, never a TS list.
-- **Every value passes the grammar before `setProperty`**: names lowercase kebab, values `#rrggbbaa`. The ES5 preboot in
-  `src/app.html` mirrors `theme-values.ts` and the cache shape; `apps/desktop/scripts/app-theme-preboot.test.ts` holds
-  them together. Change the cache shape → bump `THEME_CACHE_KEY` in both.
+- **❌ Only `--theme-*` inputs, the key table's font tokens, and `data-theme` are written inline.** A semantic color
+  token inline would beat every variant block. Names come from the payload or the key file, never a TS list.
+- **Every value passes the grammar before `setProperty`**: names lowercase kebab, colors `#rrggbbaa`, fonts `FONT_STACK`
+  / `FONT_NUMBER`. The ES5 preboot in `src/app.html` mirrors `theme-values.ts` and the cache shape;
+  `apps/desktop/scripts/app-theme-preboot.test.ts` holds them together. Change the cache shape → bump `THEME_CACHE_KEY`
+  in both.
 - **No theme** = no payload, no payload for the mode that paints (a one-mode theme), `color-mix(in oklch)` missing, or
   forced colors on. Every answer here treats all four like the house look.
 - **A forcing `appearance` picks the mode itself** (WebKitGTK may not flip `prefers-color-scheme` on `setTheme`), unless

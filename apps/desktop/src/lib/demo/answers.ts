@@ -172,6 +172,8 @@ export const appAnswers = {
     entries: [{ value: 'cmdr', source: 'house', name: null, fileName: null, showFileName: false, status: 'clean' }],
     problems: [],
   }),
+  // The demo paints the house font only (`system`), and its engine keeps widths in memory: nothing to prune.
+  pruneFontMetrics: () => 0,
   takeStateRecoveries: empty,
   // Nothing in the demo writes a list to disk, so nothing is ever left unsaved.
   takeUnsavedLists: empty,
