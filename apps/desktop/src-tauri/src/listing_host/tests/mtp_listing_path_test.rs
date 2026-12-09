@@ -42,7 +42,8 @@ async fn a_pane_entered_with_enter_is_found_at_the_url_changes_are_reported_unde
         .find(|entry| entry.name == "Documents")
         .expect("the fixture seeds Documents")
         .path
-        .clone();
+        .wire()
+        .into_owned();
     assert!(
         !entered.starts_with("mtp://"),
         "the premise: an MTP row carries the inner spelling, got {entered}"

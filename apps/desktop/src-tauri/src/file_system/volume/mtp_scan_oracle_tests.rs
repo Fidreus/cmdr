@@ -44,12 +44,7 @@ fn make_file_entry(name: &str, parent: &str, size: u64) -> FileEntry {
         permissions: 0o644,
         owner: "test".to_string(),
         group: "staff".to_string(),
-        ..FileEntry::new(
-            name.to_string(),
-            format!("{}/{}", parent.trim_end_matches('/'), name),
-            false,
-            false,
-        )
+        ..FileEntry::test_row(name, format!("{}/{}", parent.trim_end_matches('/'), name), false, false)
     }
 }
 

@@ -96,7 +96,7 @@ async fn copying_both_selected_twin_rows_off_a_device_keeps_both() {
         .into_iter()
         .filter(|entry| entry.name == "notes.txt")
         // The engine's starts take a row's text as a `PathBuf` until they take app paths.
-        .map(|entry| as_sent_std_path(&entry.path))
+        .map(|entry| as_sent_std_path(&entry.path.wire()))
         .collect();
     assert_eq!(rows.len(), 2, "both twins list");
 
@@ -163,7 +163,7 @@ async fn twin_rows(volume: &dyn Volume, handles: (u64, u64)) -> (PathBuf, PathBu
         entries
             .iter()
             .find(|entry| entry.inode == Some(handle))
-            .map(|entry| as_sent_std_path(&entry.path))
+            .map(|entry| as_sent_std_path(&entry.path.wire()))
             .expect("each twin lists as its own row")
     };
     (row(handles.0), row(handles.1))
