@@ -45,12 +45,13 @@ parity test, and a theme tier.
 - **No release is cut until M12 lands** (David, 2026-12-09); between milestones the work must stay green on the checks
   each milestone names, but needn't be user-shippable. A half-built Settings row or an unchecked built-in is fine; a red
   check isn't.
-- **One integration branch, one PR** (David, 2026-12-09), so CI isn't a bottleneck. The lead creates `custom-themes`
-  from the plan commit. Each milestone agent works in its own worktree, starts with `git merge custom-themes` (plain,
-  standalone git), runs the local checks its milestone names, commits, and ❌ never pushes or runs `pnpm land`. The lead
-  merges each milestone branch into `custom-themes` and resolves conflicts between parallel agents of a wave at merge.
-  One `pnpm land` of `custom-themes` after M12, plus at most one `pnpm land -no-wait` light run mid-effort (lead's
-  call).
+- **One integration branch, one PR** (David, 2026-12-09), so CI isn't a bottleneck. The lead creates it from the plan
+  commit; its git branch is `worktree-custom-themes` (worktree `.claude/worktrees/custom-themes`), which `custom-themes`
+  means below wherever a branch is meant. Each milestone agent works in its own worktree, starts with
+  `git merge custom-themes` (plain, standalone git), runs the local checks its milestone names, commits, and ❌ never
+  pushes or runs `pnpm land`. The lead merges each milestone branch into `custom-themes` and resolves conflicts between
+  parallel agents of a wave at merge. One `pnpm land` of `custom-themes` after M12, plus at most one
+  `pnpm land -no-wait` light run mid-effort (lead's call).
 - **Strip milestone tags** from code, comments, test names, and docs before landing
   (`rg -n '\b(M[0-9][a-z]?|Milestone\s*[0-9]|Phase\s*[0-9])\b' <touched paths>`).
 
