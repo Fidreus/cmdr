@@ -1,7 +1,6 @@
 //! What a confirmed replace (`rename` with `force == true`) may take away.
 
 use crate::app_path::AppPath;
-use std::path::Path;
 
 use super::super::Volume;
 
@@ -19,50 +18,48 @@ use super::super::Volume;
 /// deletes the whole destination tree first (RFC 4918 § 9.9.3), and a shell's
 /// `mv -f` onto a folder moves the source INTO it, replacing a same-named entry
 /// inside. Either one turns a confirmed rename into a lost folder.
-pub async fn assert_forced_rename_keeps_a_non_empty_dir(volume: &dyn Volume, from: &Path, dir: &Path) {
+pub async fn assert_forced_rename_keeps_a_non_empty_dir(volume: &dyn Volume, from: &AppPath, dir: &AppPath) {
     assert!(
-        volume.exists(&AppPath::legacy_unchecked(from)).await,
+        volume.exists(from).await,
         "fixture precondition: {} must exist",
-        from.display()
+        from.wire()
     );
     let before = listing(volume, dir, "fixture precondition").await;
     assert!(
         !before.is_empty(),
         "fixture precondition: {} must be a directory that holds something",
-        dir.display()
+        dir.wire()
     );
 
-    let outcome = volume
-        .rename(&AppPath::legacy_unchecked(from), &AppPath::legacy_unchecked(dir), true)
-        .await;
+    let outcome = volume.rename(from, dir, true).await;
     assert!(
         outcome.is_err(),
         "rename({}, {}, force = true) onto a folder that holds {before:?} must refuse; it returned Ok",
-        from.display(),
-        dir.display(),
+        from.wire(),
+        dir.wire(),
     );
 
     assert!(
-        volume.exists(&AppPath::legacy_unchecked(from)).await,
+        volume.exists(from).await,
         "a refused rename must leave the source in place, but {} is gone",
-        from.display(),
+        from.wire(),
     );
     let after = listing(volume, dir, "after the refused rename").await;
     assert_eq!(
         after,
         before,
         "a refused rename must not touch the folder, but {} changed",
-        dir.display(),
+        dir.wire(),
     );
 }
 
 /// `dir`'s entries as sorted `(name, size)` pairs, so "unchanged" covers both
 /// an entry going missing and one being overwritten in place.
-async fn listing(volume: &dyn Volume, dir: &Path, what: &str) -> Vec<(String, Option<u64>)> {
+async fn listing(volume: &dyn Volume, dir: &AppPath, what: &str) -> Vec<(String, Option<u64>)> {
     let mut entries: Vec<(String, Option<u64>)> = volume
-        .list_directory(&AppPath::legacy_unchecked(dir), None)
+        .list_directory(dir, None)
         .await
-        .unwrap_or_else(|e| panic!("{what}: listing {} must work, got {e:?}", dir.display()))
+        .unwrap_or_else(|e| panic!("{what}: listing {} must work, got {e:?}", dir.wire()))
         .into_iter()
         .map(|entry| (entry.name.wire().into_owned(), entry.size))
         .collect();

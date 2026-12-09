@@ -22,6 +22,10 @@ Read this before adding, wiping, or reorganizing a spec.
   `std::path` constructor.** The type-level gate as multi-agent work: the vocabulary, a closed list of site classes with
   exact forms, the compiler's site lists (`app-path-gate/`), and the crate waves. Issue:
   [#1225](https://github.com/getcmdr/cmdr/issues/1225).
+- `app-path-close.md`: **The transition bridge (`legacy_unchecked`, `as_std_legacy`) still crossed between app paths and
+  `std::path` at 882 sites, so a POSIX volume's byte escape could reach a Windows body mangled.** Milestone 11 as
+  multi-agent work: the inventory (`app-path-close/`), the forms, and the crate waves. Issues:
+  [#1225](https://github.com/getcmdr/cmdr/issues/1225), [#1236](https://github.com/getcmdr/cmdr/issues/1236).
 - `elevated-file-operations.md`: **A user couldn't move root-owned files out of a folder their macOS user can't change,
   and had to finish with `sudo`.** An out-of-process native alert, a 24-hour Cmdr admin right, and a tiny on-demand root
   helper. Issues: [#107](https://github.com/getcmdr/cmdr/issues/107),

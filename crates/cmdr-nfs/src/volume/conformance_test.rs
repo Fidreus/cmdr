@@ -50,7 +50,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
         .expect(FIXTURE);
     volume.create_directory(&under(&dir, "folder")).await.expect(FIXTURE);
 
-    conformance::assert_listing_dates_are_claimed(&volume, &std_path_of(&dir)).await;
+    conformance::assert_listing_dates_are_claimed(&volume, &dir).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -68,8 +68,7 @@ async fn a_forceless_rename_refuses_an_existing_destination() {
         .await
         .expect(FIXTURE);
 
-    conformance::assert_rename_refuses_an_existing_destination(&volume, &std_path_of(&source), &std_path_of(&target))
-        .await;
+    conformance::assert_rename_refuses_an_existing_destination(&volume, &source, &target).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -90,8 +89,7 @@ async fn a_forced_rename_keeps_a_non_empty_folder() {
         .expect(FIXTURE);
 
     for from in [&source, &source_dir] {
-        conformance::assert_forced_rename_keeps_a_non_empty_dir(&volume, &std_path_of(from), &std_path_of(&album))
-            .await;
+        conformance::assert_forced_rename_keeps_a_non_empty_dir(&volume, from, &album).await;
     }
 
     clean_deep(&volume, &dir).await;
@@ -105,7 +103,7 @@ async fn create_file_refuses_to_clobber() {
     let notes = under(&dir, "notes.txt");
     volume.create_file(&notes, b"the user's notes").await.expect(FIXTURE);
 
-    conformance::assert_create_file_refuses_to_clobber(&volume, &std_path_of(&notes), b"new").await;
+    conformance::assert_create_file_refuses_to_clobber(&volume, &notes, b"new").await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -119,8 +117,8 @@ async fn write_from_stream_create_new_refuses_to_clobber() {
 
     conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         &volume,
-        &std_path_of(&notes),
-        &std_path_of(&under(&dir, "fresh.txt")),
+        &notes,
+        &under(&dir, "fresh.txt"),
         b"new",
     )
     .await;
@@ -169,7 +167,7 @@ async fn create_directory_all_reports_an_existing_directory_honestly() {
     let album = under(&dir, "album");
     volume.create_directory(&album).await.expect(FIXTURE);
 
-    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &std_path_of(&album)).await;
+    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &album).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -183,7 +181,7 @@ async fn create_directory_all_refuses_a_file_in_the_way() {
     let notes = under(&dir, "notes");
     volume.create_file(&notes, b"the user's notes").await.expect(FIXTURE);
 
-    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &std_path_of(&notes)).await;
+    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &notes).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -199,7 +197,7 @@ async fn delete_leaves_a_non_empty_directory_intact() {
         .await
         .expect(FIXTURE);
 
-    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &std_path_of(&album), "keep.txt").await;
+    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &album, "keep.txt").await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -213,12 +211,7 @@ async fn delete_removes_exactly_what_it_names() {
         volume.create_file(file, b"x").await.expect(FIXTURE);
     }
 
-    conformance::assert_delete_files_removes_exactly_what_it_names(
-        &volume,
-        [&std_path_of(&one), &std_path_of(&two)],
-        &std_path_of(&kept),
-    )
-    .await;
+    conformance::assert_delete_files_removes_exactly_what_it_names(&volume, [&one, &two], &kept).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -228,7 +221,7 @@ async fn delete_removes_exactly_what_it_names() {
 async fn writability_matches_the_mutations_offered() {
     let (volume, dir) = insecure_with_scratch("writability").await;
 
-    conformance::assert_writability_matches_the_mutations_offered(&volume, &std_path_of(&under(&dir, "unborn"))).await;
+    conformance::assert_writability_matches_the_mutations_offered(&volume, &under(&dir, "unborn")).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -241,7 +234,7 @@ async fn export_matches_the_bytes_offered() {
     let content = b"the bytes a copy would move";
     volume.create_file(&file, content).await.expect(FIXTURE);
 
-    conformance::assert_export_matches_the_bytes_offered(&volume, &std_path_of(&file), content).await;
+    conformance::assert_export_matches_the_bytes_offered(&volume, &file, content).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -254,12 +247,7 @@ async fn copy_within_matches_what_is_offered() {
     let from = under(&dir, "original.txt");
     volume.create_file(&from, b"copied on the server").await.expect(FIXTURE);
 
-    conformance::assert_copy_within_matches_what_is_offered(
-        &volume,
-        &std_path_of(&from),
-        &std_path_of(&under(&dir, "duplicate.txt")),
-    )
-    .await;
+    conformance::assert_copy_within_matches_what_is_offered(&volume, &from, &under(&dir, "duplicate.txt")).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -270,9 +258,9 @@ async fn a_copy_keeps_the_source_date() {
     let (volume, dir) = insecure_with_scratch("dated-copy").await;
     let dated = under(&dir, "dated.txt");
 
-    conformance::assert_write_from_stream_keeps_the_source_date(&volume, &std_path_of(&dated), Duration::ZERO).await;
-    conformance::assert_read_stream_reports_the_listed_date(&volume, &std_path_of(&dated)).await;
-    conformance::assert_landed_time_agrees_with_get_metadata(&volume, &std_path_of(&under(&dir, "landed.txt"))).await;
+    conformance::assert_write_from_stream_keeps_the_source_date(&volume, &dated, Duration::ZERO).await;
+    conformance::assert_read_stream_reports_the_listed_date(&volume, &dated).await;
+    conformance::assert_landed_time_agrees_with_get_metadata(&volume, &under(&dir, "landed.txt")).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -282,8 +270,7 @@ async fn a_copy_keeps_the_source_date() {
 async fn apply_metadata_dates_a_folder() {
     let (volume, dir) = insecure_with_scratch("dated-folder").await;
 
-    conformance::assert_apply_metadata_dates_a_folder(&volume, &std_path_of(&under(&dir, "dated")), Duration::ZERO)
-        .await;
+    conformance::assert_apply_metadata_dates_a_folder(&volume, &under(&dir, "dated"), Duration::ZERO).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -296,9 +283,9 @@ async fn nfs_honors_the_shared_metadata_contract() {
     let (volume, dir) = insecure_with_scratch("metadata-contract").await;
     let born = under(&dir, "born.txt");
 
-    conformance::assert_write_from_stream_keeps_metadata(&volume, &std_path_of(&born)).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &std_path_of(&born)).await;
-    conformance::assert_apply_metadata_keeps(&volume, &std_path_of(&under(&dir, "born"))).await;
+    conformance::assert_write_from_stream_keeps_metadata(&volume, &born).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &born).await;
+    conformance::assert_apply_metadata_keeps(&volume, &under(&dir, "born")).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -308,7 +295,7 @@ async fn nfs_honors_the_shared_metadata_contract() {
 async fn not_found_carries_the_path() {
     let (volume, dir) = insecure_with_scratch("not-found-path").await;
 
-    conformance::assert_not_found_carries_the_path(&volume, &std_path_of(&under(&dir, "no-such-file.txt"))).await;
+    conformance::assert_not_found_carries_the_path(&volume, &under(&dir, "no-such-file.txt")).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -318,11 +305,8 @@ async fn not_found_carries_the_path() {
 async fn conflict_scan_reads_a_missing_destination_as_empty() {
     let (volume, dir) = insecure_with_scratch("conflict-scan-missing-dest").await;
 
-    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(
-        &volume,
-        &std_path_of(&under(&dir, "not-created-yet")),
-    )
-    .await;
+    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(&volume, &under(&dir, "not-created-yet"))
+        .await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -333,7 +317,7 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
     let (volume, dir) = insecure_with_scratch("scan-stop-told").await;
     volume.create_file(&under(&dir, "a.txt"), b"a").await.expect(FIXTURE);
 
-    conformance::assert_batch_scan_stops_when_told(&volume, &std_path_of(&dir)).await;
+    conformance::assert_batch_scan_stops_when_told(&volume, &dir).await;
 
     clean_deep(&volume, &dir).await;
 }
@@ -345,7 +329,7 @@ async fn a_batch_scan_asks_its_boundary_inside_the_walk() {
     volume.create_file(&under(&dir, "a.txt"), b"a").await.expect(FIXTURE);
     volume.create_file(&under(&dir, "b.txt"), b"bb").await.expect(FIXTURE);
 
-    conformance::assert_batch_scan_asks_inside_the_walk(&volume, &std_path_of(&dir), 3).await;
+    conformance::assert_batch_scan_asks_inside_the_walk(&volume, &dir, 3).await;
 
     clean_deep(&volume, &dir).await;
 }

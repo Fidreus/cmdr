@@ -19,13 +19,6 @@ use cmdr_fs::volume::conformance;
 use super::WebdavVolume;
 use super::testing::*;
 
-/// `path` as the `std::path` value `cmdr_fs::volume::conformance`'s assertions still take
-/// (also `nextcloud_test.rs`'s). The crate's one bridge: it goes when
-/// `cmdr_fs::volume::conformance` takes app paths.
-pub(super) fn conformance_path(path: &AppPath) -> std::path::PathBuf {
-    path.as_std_legacy().into_owned()
-}
-
 const FIXTURE: &str = "webdav-servers/start.sh (webdav-fixture)";
 
 /// The stock server, plus a scratch directory of this cell's own.
@@ -57,12 +50,7 @@ async fn a_forceless_rename_refuses_an_existing_destination() {
         .await
         .expect(FIXTURE);
 
-    conformance::assert_rename_refuses_an_existing_destination(
-        &volume,
-        &conformance_path(&source),
-        &conformance_path(&target),
-    )
-    .await;
+    conformance::assert_rename_refuses_an_existing_destination(&volume, &source, &target).await;
 
     clean(&volume, &dir).await;
 }
@@ -85,12 +73,7 @@ async fn a_forced_rename_keeps_a_non_empty_folder() {
         .expect(FIXTURE);
 
     for from in [&source, &source_dir] {
-        conformance::assert_forced_rename_keeps_a_non_empty_dir(
-            &volume,
-            &conformance_path(from),
-            &conformance_path(&album),
-        )
-        .await;
+        conformance::assert_forced_rename_keeps_a_non_empty_dir(&volume, from, &album).await;
     }
 
     clean(&volume, &dir).await;
@@ -108,7 +91,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
         .expect(FIXTURE);
     volume.create_directory(&child(&dir, "folder")).await.expect(FIXTURE);
 
-    conformance::assert_listing_dates_are_claimed(&volume, &conformance_path(&dir)).await;
+    conformance::assert_listing_dates_are_claimed(&volume, &dir).await;
 
     clean(&volume, &dir).await;
 }
@@ -122,7 +105,7 @@ async fn create_file_refuses_to_clobber() {
     let notes = child(&dir, "notes.txt");
     volume.create_file(&notes, b"the user's notes").await.expect(FIXTURE);
 
-    conformance::assert_create_file_refuses_to_clobber(&volume, &conformance_path(&notes), b"new").await;
+    conformance::assert_create_file_refuses_to_clobber(&volume, &notes, b"new").await;
 
     clean(&volume, &dir).await;
 }
@@ -136,13 +119,7 @@ async fn write_from_stream_create_new_refuses_to_clobber() {
     let fresh = child(&dir, "fresh.txt");
     volume.create_file(&notes, b"the user's notes").await.expect(FIXTURE);
 
-    conformance::assert_write_from_stream_create_new_refuses_to_clobber(
-        &volume,
-        &conformance_path(&notes),
-        &conformance_path(&fresh),
-        b"new",
-    )
-    .await;
+    conformance::assert_write_from_stream_create_new_refuses_to_clobber(&volume, &notes, &fresh, b"new").await;
 
     clean(&volume, &dir).await;
 }
@@ -155,7 +132,7 @@ async fn unknown_write_is_refused_before_io() {
     let original = b"the user's notes";
     volume.create_file(&notes, original).await.expect(FIXTURE);
 
-    conformance::assert_unknown_write_is_refused_before_io(&volume, &conformance_path(&notes), original).await;
+    conformance::assert_unknown_write_is_refused_before_io(&volume, &notes, original).await;
 
     clean(&volume, &dir).await;
 }
@@ -171,7 +148,7 @@ async fn create_directory_all_reports_an_existing_directory_honestly() {
     let album = child(&dir, "album");
     volume.create_directory(&album).await.expect(FIXTURE);
 
-    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &conformance_path(&album)).await;
+    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &album).await;
 
     clean(&volume, &dir).await;
 }
@@ -187,7 +164,7 @@ async fn create_directory_all_refuses_a_file_in_the_way() {
     let notes = child(&dir, "notes");
     volume.create_file(&notes, b"the user's notes").await.expect(FIXTURE);
 
-    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &conformance_path(&notes)).await;
+    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &notes).await;
 
     clean(&volume, &dir).await;
 }
@@ -205,7 +182,7 @@ async fn delete_leaves_a_non_empty_directory_intact() {
         .await
         .expect(FIXTURE);
 
-    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &conformance_path(&album), "keep.txt").await;
+    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &album, "keep.txt").await;
 
     clean(&volume, &dir).await;
 }
@@ -225,11 +202,7 @@ async fn a_read_stream_reports_the_listed_date() {
     }
     let volume = connect_fixture("APACHE", 13480).await;
 
-    conformance::assert_read_stream_reports_the_listed_date(
-        &volume,
-        &conformance_path(&at(&volume, FIXTURE_DATED_FILE)),
-    )
-    .await;
+    conformance::assert_read_stream_reports_the_listed_date(&volume, &at(&volume, FIXTURE_DATED_FILE)).await;
 }
 
 /// Apache has no `nc:creation_time`, so its connect probe says it keeps no
@@ -315,7 +288,7 @@ async fn writability_matches_the_mutations_offered() {
     // scratch dir trips its own precondition.
     let unborn = child(&dir, "unborn");
 
-    conformance::assert_writability_matches_the_mutations_offered(&volume, &conformance_path(&unborn)).await;
+    conformance::assert_writability_matches_the_mutations_offered(&volume, &unborn).await;
 
     clean(&volume, &dir).await;
 }
@@ -331,7 +304,7 @@ async fn export_matches_the_bytes_offered() {
     let content = b"the bytes a copy would move";
     volume.create_file(&file, content).await.expect(FIXTURE);
 
-    conformance::assert_export_matches_the_bytes_offered(&volume, &conformance_path(&file), content).await;
+    conformance::assert_export_matches_the_bytes_offered(&volume, &file, content).await;
 
     clean(&volume, &dir).await;
 }
@@ -343,12 +316,7 @@ async fn copy_within_matches_what_is_offered() {
     let from = child(&dir, "original.txt");
     volume.create_file(&from, b"copied on the server").await.expect(FIXTURE);
 
-    conformance::assert_copy_within_matches_what_is_offered(
-        &volume,
-        &conformance_path(&from),
-        &conformance_path(&child(&dir, "duplicate.txt")),
-    )
-    .await;
+    conformance::assert_copy_within_matches_what_is_offered(&volume, &from, &child(&dir, "duplicate.txt")).await;
 
     clean(&volume, &dir).await;
 }
@@ -361,7 +329,7 @@ async fn not_found_carries_the_path() {
     // the path there.
     let (volume, dir) = stock_server_with_scratch().await;
 
-    conformance::assert_not_found_carries_the_path(&volume, &conformance_path(&child(&dir, "no-such-file.txt"))).await;
+    conformance::assert_not_found_carries_the_path(&volume, &child(&dir, "no-such-file.txt")).await;
 
     clean(&volume, &dir).await;
 }
@@ -374,11 +342,8 @@ async fn conflict_scan_reads_a_missing_destination_as_empty() {
     // than into a copy preview that won't open.
     let (volume, dir) = stock_server_with_scratch().await;
 
-    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(
-        &volume,
-        &conformance_path(&child(&dir, "not-created-yet")),
-    )
-    .await;
+    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(&volume, &child(&dir, "not-created-yet"))
+        .await;
 
     clean(&volume, &dir).await;
 }
@@ -394,7 +359,7 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
     let (volume, dir) = stock_server_with_scratch().await;
     volume.create_file(&child(&dir, "a.txt"), b"a").await.expect(FIXTURE);
 
-    conformance::assert_batch_scan_stops_when_told(&volume, &conformance_path(&dir)).await;
+    conformance::assert_batch_scan_stops_when_told(&volume, &dir).await;
 
     clean(&volume, &dir).await;
 }
@@ -406,7 +371,7 @@ async fn a_batch_scan_asks_its_boundary_inside_the_walk() {
     volume.create_file(&child(&dir, "a.txt"), b"a").await.expect(FIXTURE);
     volume.create_file(&child(&dir, "b.txt"), b"bb").await.expect(FIXTURE);
 
-    conformance::assert_batch_scan_asks_inside_the_walk(&volume, &conformance_path(&dir), 3).await;
+    conformance::assert_batch_scan_asks_inside_the_walk(&volume, &dir, 3).await;
 
     clean(&volume, &dir).await;
 }

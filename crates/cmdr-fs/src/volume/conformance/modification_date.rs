@@ -7,9 +7,8 @@
 //! and a destination. The contract: `crates/cmdr-operations/src/transfer/volume/DETAILS.md`
 //! § "Copies keep the source's metadata".
 
-use crate::app_path::{AppName, AppPath};
+use crate::app_path::{AppPath, PathArithmetic};
 use std::future::Future;
-use std::path::Path;
 use std::pin::Pin;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -48,18 +47,18 @@ const OLD_ENOUGH: Duration = Duration::from_secs(24 * 60 * 60);
 /// checksums the bytes, and a destination that stamps its own date passes all of
 /// them. On 2026-10-07 a 562-photo copy from a phone onto a NAS landed every file
 /// dated to the copy, and only S3 had ever been asked about dates.
-pub async fn assert_write_from_stream_keeps_the_source_date(volume: &dyn Volume, dest: &Path, tolerance: Duration) {
+pub async fn assert_write_from_stream_keeps_the_source_date(volume: &dyn Volume, dest: &AppPath, tolerance: Duration) {
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(dest)).await,
+        !volume.exists(dest).await,
         "fixture precondition: {} must not exist yet",
-        dest.display()
+        dest.wire()
     );
 
     let content = b"bytes from a file last changed in 2021\n".to_vec();
     let length = content.len() as u64;
     let written = volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(dest),
+            dest,
             WriteMode::CreateNew,
             StreamLength::Known(length),
             Box::new(DatedSource::new(content)),
@@ -70,25 +69,25 @@ pub async fn assert_write_from_stream_keeps_the_source_date(volume: &dyn Volume,
         written.as_ref().ok().map(|written| written.bytes),
         Some(length),
         "the dated write onto {} must land every byte; got {written:?}",
-        dest.display()
+        dest.wire()
     );
 
     let listed = volume
-        .get_metadata(&AppPath::legacy_unchecked(dest))
+        .get_metadata(dest)
         .await
-        .unwrap_or_else(|e| panic!("{} must be stattable after the write, got {e:?}", dest.display()))
+        .unwrap_or_else(|e| panic!("{} must be stattable after the write, got {e:?}", dest.wire()))
         .modified_at;
     let Some(listed) = listed else {
         panic!(
             "{} lists no modification date at all after the write, so the source's date ({SOURCE_DATE_SECS}) can't have been kept",
-            dest.display()
+            dest.wire()
         );
     };
     let off_by = listed.abs_diff(SOURCE_DATE_SECS);
     assert!(
         off_by <= tolerance.as_secs(),
         "a copy onto {} must keep the source's date (Unix {SOURCE_DATE_SECS}, 2021-01-29 08:30:15 UTC); it lists {listed}, {off_by} s off, so the destination stamped its own",
-        dest.display()
+        dest.wire()
     );
 }
 
@@ -107,28 +106,28 @@ pub async fn assert_write_from_stream_keeps_the_source_date(volume: &dyn Volume,
 /// upload, a HEAD's `x-amz-meta-mtime` the source's own date. Every undo of a
 /// folder copy onto a bucket skipped every file as edited since, and reversed
 /// nothing (#651). Nothing but a test that asks both reads catches it.
-pub async fn assert_landed_time_agrees_with_get_metadata(volume: &dyn Volume, dest: &Path) {
+pub async fn assert_landed_time_agrees_with_get_metadata(volume: &dyn Volume, dest: &AppPath) {
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(dest)).await,
+        !volume.exists(dest).await,
         "fixture precondition: {} must not exist yet",
-        dest.display()
+        dest.wire()
     );
     let content = b"a file whose landed date an undo rechecks\n".to_vec();
     let length = content.len() as u64;
     let written = volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(dest),
+            dest,
             WriteMode::CreateNew,
             StreamLength::Known(length),
             Box::new(DatedSource::new(content)),
             &|_| std::ops::ControlFlow::Continue(()),
         )
         .await
-        .unwrap_or_else(|e| panic!("the dated write onto {} must land, got {e:?}", dest.display()));
+        .unwrap_or_else(|e| panic!("the dated write onto {} must land, got {e:?}", dest.wire()));
     let rechecked = volume
-        .get_metadata(&AppPath::legacy_unchecked(dest))
+        .get_metadata(dest)
         .await
-        .unwrap_or_else(|e| panic!("{} must be stattable after the write, got {e:?}", dest.display()))
+        .unwrap_or_else(|e| panic!("{} must be stattable after the write, got {e:?}", dest.wire()))
         .modified_at;
 
     match written.landed_modified() {
@@ -136,25 +135,25 @@ pub async fn assert_landed_time_agrees_with_get_metadata(volume: &dyn Volume, de
             reported,
             rechecked,
             "the write onto {} reported a landed modified time that get_metadata doesn't answer",
-            dest.display()
+            dest.wire()
         ),
         LandedModified::Unknown => {
             let (Some(folder), Some(name)) = (dest.parent(), dest.file_name()) else {
-                panic!("fixture precondition: {} must name a file in a folder", dest.display());
+                panic!("fixture precondition: {} must name a file in a folder", dest.wire());
             };
             let listed = volume
-                .list_directory(&AppPath::legacy_unchecked(folder), None)
+                .list_directory(folder, None)
                 .await
-                .unwrap_or_else(|e| panic!("{} must be listable, got {e:?}", folder.display()))
+                .unwrap_or_else(|e| panic!("{} must be listable, got {e:?}", folder.wire()))
                 .into_iter()
-                .find(|entry| listed_name_is(&entry.name.wire(), name))
-                .unwrap_or_else(|| panic!("the listing of {} must show {name:?}", folder.display()))
+                .find(|entry| *entry.name == *name)
+                .unwrap_or_else(|| panic!("the listing of {} must show {name:?}", folder.wire()))
                 .modified_at;
             assert_eq!(
                 listed,
                 rechecked,
                 "the write onto {} reports no landed time, so a folder copy reads it back from a listing, and the listing must agree with get_metadata; a backend whose two reads differ reports the time on the write (`StreamWritten::landed_at`)",
-                dest.display()
+                dest.wire()
             );
         }
     }
@@ -175,13 +174,13 @@ pub async fn assert_landed_time_agrees_with_get_metadata(volume: &dyn Volume, de
 /// thing a destination can keep. A source that knows the date (it listed it a
 /// moment ago) but reports `None` on its stream silently makes every copy off
 /// it carry the copy's own date, on every destination.
-pub async fn assert_read_stream_reports_the_listed_date(volume: &dyn Volume, path: &Path) {
+pub async fn assert_read_stream_reports_the_listed_date(volume: &dyn Volume, path: &AppPath) {
     let listed = volume
-        .get_metadata(&AppPath::legacy_unchecked(path))
+        .get_metadata(path)
         .await
-        .unwrap_or_else(|e| panic!("fixture precondition: {} must be stattable, got {e:?}", path.display()))
+        .unwrap_or_else(|e| panic!("fixture precondition: {} must be stattable, got {e:?}", path.wire()))
         .modified_at
-        .unwrap_or_else(|| panic!("fixture precondition: {} must list a modification date", path.display()));
+        .unwrap_or_else(|| panic!("fixture precondition: {} must list a modification date", path.wire()));
     let now = crate::rt::wall_now()
         .duration_since(UNIX_EPOCH)
         .expect("the clock is past 1970")
@@ -189,33 +188,28 @@ pub async fn assert_read_stream_reports_the_listed_date(volume: &dyn Volume, pat
     assert!(
         listed + OLD_ENOUGH.as_secs() <= now,
         "fixture precondition: {} must list a date at least a day old, so a stream reporting \"now\" can't pass; it lists {listed} and now is {now}",
-        path.display()
+        path.wire()
     );
 
     let stream = volume
-        .open_read_stream(&AppPath::legacy_unchecked(path))
+        .open_read_stream(path)
         .await
-        .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.display()));
+        .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.wire()));
     let Some(reported) = stream.modified_at() else {
         panic!(
             "the read stream of {} reports no modification date, though the volume lists {listed}; every copy off this backend would carry the copy's own date",
-            path.display()
+            path.wire()
         );
     };
     let reported = reported
         .duration_since(UNIX_EPOCH)
-        .unwrap_or_else(|e| {
-            panic!(
-                "the read stream of {} reports a date before 1970: {e:?}",
-                path.display()
-            )
-        })
+        .unwrap_or_else(|e| panic!("the read stream of {} reports a date before 1970: {e:?}", path.wire()))
         .as_secs();
     let off_by = reported.abs_diff(listed);
     assert!(
         off_by <= 1,
         "the read stream of {} must report the date the volume lists ({listed}); it reports {reported}, {off_by} s off",
-        path.display()
+        path.wire()
     );
 }
 
@@ -231,32 +225,32 @@ pub async fn assert_read_stream_reports_the_listed_date(volume: &dyn Volume, pat
 /// AFTER its contents land, by a call nothing else exercises, and a backend
 /// answering `Ok` without storing anything passes every copy suite: the bytes
 /// are all there.
-pub async fn assert_apply_metadata_dates_a_folder(volume: &dyn Volume, dir: &Path, tolerance: Duration) {
+pub async fn assert_apply_metadata_dates_a_folder(volume: &dyn Volume, dir: &AppPath, tolerance: Duration) {
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(dir)).await,
+        !volume.exists(dir).await,
         "fixture precondition: {} must not exist yet",
-        dir.display()
+        dir.wire()
     );
     volume
-        .create_directory(&AppPath::legacy_unchecked(dir))
+        .create_directory(dir)
         .await
-        .unwrap_or_else(|e| panic!("{} must be creatable, got {e:?}", dir.display()));
+        .unwrap_or_else(|e| panic!("{} must be creatable, got {e:?}", dir.wire()));
     let content = b"a file that lands before its folder is dated\n".to_vec();
     let length = content.len() as u64;
     volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(&dir.join("inside.txt")),
+            &super::child(dir, "inside.txt"),
             WriteMode::CreateNew,
             StreamLength::Known(length),
             Box::new(DatedSource::new(content)),
             &|_| std::ops::ControlFlow::Continue(()),
         )
         .await
-        .unwrap_or_else(|e| panic!("a file must land in {}, got {e:?}", dir.display()));
+        .unwrap_or_else(|e| panic!("a file must land in {}, got {e:?}", dir.wire()));
 
     let report = volume
         .apply_metadata(
-            &AppPath::legacy_unchecked(dir),
+            dir,
             &CarriedMetadata::default(),
             Some(UNIX_EPOCH + Duration::new(SOURCE_DATE_SECS, SOURCE_DATE_NANOS)),
         )
@@ -265,30 +259,21 @@ pub async fn assert_apply_metadata_dates_a_folder(volume: &dyn Volume, dir: &Pat
         report.modified,
         ClassOutcome::Kept,
         "dating the folder {} must succeed; got {report:?}",
-        dir.display()
+        dir.wire()
     );
 
     let listed = volume
-        .get_metadata(&AppPath::legacy_unchecked(dir))
+        .get_metadata(dir)
         .await
-        .unwrap_or_else(|e| panic!("{} must be stattable after dating it, got {e:?}", dir.display()))
+        .unwrap_or_else(|e| panic!("{} must be stattable after dating it, got {e:?}", dir.wire()))
         .modified_at
-        .unwrap_or_else(|| panic!("the folder {} lists no modification date at all", dir.display()));
+        .unwrap_or_else(|| panic!("the folder {} lists no modification date at all", dir.wire()));
     let off_by = listed.abs_diff(SOURCE_DATE_SECS);
     assert!(
         off_by <= tolerance.as_secs(),
         "the folder {} must list the date it was given (Unix {SOURCE_DATE_SECS}); it lists {listed}, {off_by} s off",
-        dir.display()
+        dir.wire()
     );
-}
-
-/// Whether a listing's row name (app spelling) names the fixture's native `name`:
-/// the row crosses down through the walks' door, ❌ never `OsStr::new(&entry.name)`.
-fn listed_name_is(listed: &str, name: &std::ffi::OsStr) -> bool {
-    AppName::from_listed_text(listed)
-        .ok()
-        .and_then(|listed| listed.to_native().ok())
-        .is_some_and(|native| native == name)
 }
 
 /// A source stream over bytes in hand that reports [`SOURCE_DATE_SECS`] as its

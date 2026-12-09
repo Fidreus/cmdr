@@ -7,8 +7,8 @@ use super::{InMemoryVolume, Volume, VolumeCapabilities};
 use crate::app_path;
 use crate::app_path::AppPath;
 use crate::entry::FileEntry;
+use crate::testing::app_path_of_wire;
 use std::future::Future;
-use std::path::Path;
 use std::pin::Pin;
 
 /// The most conservative backend there is: it lists and stats, nothing more.
@@ -231,12 +231,17 @@ fn only_smb_has_an_os_mount_fallback() {
 #[tokio::test]
 async fn a_backend_claiming_writability_has_to_back_it_up() {
     let volume = InMemoryVolume::new("Test");
-    super::conformance::assert_writability_matches_the_mutations_offered(&volume, Path::new("/scratch-dir")).await;
+    super::conformance::assert_writability_matches_the_mutations_offered(&volume, &app_path_of_wire("/scratch-dir"))
+        .await;
 }
 
 #[tokio::test]
 async fn a_backend_declining_writability_has_to_refuse_mutations() {
-    super::conformance::assert_writability_matches_the_mutations_offered(&BareVolume, Path::new("/scratch-dir")).await;
+    super::conformance::assert_writability_matches_the_mutations_offered(
+        &BareVolume,
+        &app_path_of_wire("/scratch-dir"),
+    )
+    .await;
 }
 
 #[test]

@@ -836,8 +836,11 @@ async fn a_zip_entry_stream_reports_the_entry_date() {
     writer.write_all(b"bytes from 2021").expect("write dated.txt");
     let archive = TestArchive::from_bytes(writer.finish().expect("finish zip").into_inner());
 
-    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_date(&archive.volume(), Path::new("dated.txt"))
-        .await;
+    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_date(
+        &archive.volume(),
+        &at(&archive.app, "dated.txt"),
+    )
+    .await;
 }
 
 /// A compressed tar's one-pass extract hands out each member's stream with the
@@ -1104,7 +1107,11 @@ async fn is_writable_honors_the_shared_declaration_contract() {
     let archive = TestArchive::from_entries(&[deflated("dir/b.txt", "world")]);
     let volume = archive.volume();
 
-    cmdr_fs::volume::conformance::assert_writability_matches_the_mutations_offered(&volume, Path::new("scratch")).await;
+    cmdr_fs::volume::conformance::assert_writability_matches_the_mutations_offered(
+        &volume,
+        &at(&archive.app, "scratch"),
+    )
+    .await;
 }
 
 /// The shared export-handshake assertion, from the read-only side: an archive
@@ -1117,7 +1124,7 @@ async fn export_honors_the_shared_handshake_contract() {
 
     cmdr_fs::volume::conformance::assert_export_matches_the_bytes_offered(
         &volume,
-        Path::new("a.txt"),
+        &at(&archive.app, "a.txt"),
         b"the bytes a copy would move",
     )
     .await;
@@ -1130,7 +1137,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
     let archive = TestArchive::from_entries(&[deflated("dir/b.txt", "world"), stored("dir/sub/c.txt", "x")]);
     let volume = archive.volume();
 
-    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(&volume, Path::new("dir")).await;
+    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(&volume, &at(&archive.app, "dir")).await;
 }
 
 /// The shared `NotFound`-payload assertion: a member that isn't in the archive
@@ -1140,7 +1147,8 @@ async fn not_found_honors_the_shared_path_payload_contract() {
     let archive = TestArchive::from_entries(&[stored("a.txt", "x")]);
     let volume = archive.volume();
 
-    cmdr_fs::volume::conformance::assert_not_found_carries_the_path(&volume, Path::new("no-such-file.txt")).await;
+    cmdr_fs::volume::conformance::assert_not_found_carries_the_path(&volume, &at(&archive.app, "no-such-file.txt"))
+        .await;
 }
 
 /// The shared stop assertion.
@@ -1157,5 +1165,5 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
     let archive = TestArchive::from_entries(&[deflated("dir/b.txt", "world"), deflated("dir/c.txt", "again")]);
     let volume = archive.volume();
 
-    cmdr_fs::volume::conformance::assert_batch_scan_stops_when_told(&volume, Path::new("dir")).await;
+    cmdr_fs::volume::conformance::assert_batch_scan_stops_when_told(&volume, &at(&archive.app, "dir")).await;
 }

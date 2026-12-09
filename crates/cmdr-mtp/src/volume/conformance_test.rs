@@ -8,8 +8,6 @@
 //! enough MTP-specific scaffolding (the manager's own refusal) to earn its own file. The
 //! SMB twin is `cmdr-smb`'s `volume::conformance_test`.
 
-use std::path::Path;
-
 use crate::testing::{ConnectedDevice, connect_virtual_device, device_lock, test_connection_manager, volume_for};
 use crate::volume::MtpVolume;
 
@@ -37,8 +35,8 @@ async fn rename_honors_the_shared_no_clobber_contract() {
 
     cmdr_fs::volume::conformance::assert_rename_refuses_an_existing_destination(
         &volume,
-        Path::new("/Documents/report.txt"),
-        Path::new("/Documents/notes.txt"),
+        cmdr_fs::app_path!("/Documents/report.txt"),
+        cmdr_fs::app_path!("/Documents/notes.txt"),
     )
     .await;
 
@@ -52,7 +50,7 @@ async fn unknown_write_honors_the_shared_early_refusal_contract() {
 
     cmdr_fs::volume::conformance::assert_unknown_write_is_refused_before_io(
         &volume,
-        Path::new("/Documents/notes.txt"),
+        cmdr_fs::app_path!("/Documents/notes.txt"),
         b"Meeting notes: discuss MTP E2E test strategy.\n",
     )
     .await;
@@ -77,7 +75,7 @@ async fn create_directory_all_honors_the_shared_honesty_contract() {
 
     cmdr_fs::volume::conformance::assert_create_directory_all_reports_an_existing_dir_honestly(
         &volume,
-        Path::new("/Documents"),
+        cmdr_fs::app_path!("/Documents"),
     )
     .await;
 
@@ -96,7 +94,7 @@ async fn create_directory_all_honors_the_shared_file_in_the_way_contract() {
 
     cmdr_fs::volume::conformance::assert_create_directory_all_refuses_a_file_in_the_way(
         &volume,
-        Path::new("/Documents/notes.txt"),
+        cmdr_fs::app_path!("/Documents/notes.txt"),
     )
     .await;
 
@@ -110,7 +108,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
     let _guard = device_lock().await;
     let (device, volume) = connect_primed_volume(Some("/Documents")).await;
 
-    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(&volume, Path::new("/Documents")).await;
+    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(&volume, cmdr_fs::app_path!("/Documents")).await;
 
     device.teardown(test_connection_manager()).await;
 }
@@ -122,8 +120,11 @@ async fn is_writable_honors_the_shared_declaration_contract() {
     let _guard = device_lock().await;
     let (device, volume) = connect_primed_volume(None).await;
 
-    cmdr_fs::volume::conformance::assert_writability_matches_the_mutations_offered(&volume, Path::new("/scratch"))
-        .await;
+    cmdr_fs::volume::conformance::assert_writability_matches_the_mutations_offered(
+        &volume,
+        cmdr_fs::app_path!("/scratch"),
+    )
+    .await;
 
     device.teardown(test_connection_manager()).await;
 }
@@ -146,8 +147,12 @@ async fn export_honors_the_shared_handshake_contract() {
     let device = crate::testing::connect_fixture(test_connection_manager(), fixture).await;
     let volume = volume_for(test_connection_manager(), &device, None).await;
 
-    cmdr_fs::volume::conformance::assert_export_matches_the_bytes_offered(&volume, Path::new("/exported.txt"), content)
-        .await;
+    cmdr_fs::volume::conformance::assert_export_matches_the_bytes_offered(
+        &volume,
+        cmdr_fs::app_path!("/exported.txt"),
+        content,
+    )
+    .await;
 
     device.teardown(test_connection_manager()).await;
 }
@@ -159,7 +164,7 @@ async fn a_copy_keeps_the_source_date_per_the_shared_contract() {
     let _guard = device_lock().await;
     let (device, volume) = connect_primed_volume(Some("/Documents")).await;
 
-    let dated = Path::new("/Documents/dated.txt");
+    let dated = cmdr_fs::app_path!("/Documents/dated.txt");
     cmdr_fs::volume::conformance::assert_write_from_stream_keeps_the_source_date(
         &volume,
         dated,
@@ -169,7 +174,7 @@ async fn a_copy_keeps_the_source_date_per_the_shared_contract() {
     cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_date(&volume, dated).await;
     cmdr_fs::volume::conformance::assert_landed_time_agrees_with_get_metadata(
         &volume,
-        Path::new("/Documents/landed.txt"),
+        cmdr_fs::app_path!("/Documents/landed.txt"),
     )
     .await;
 
@@ -182,7 +187,8 @@ async fn not_found_honors_the_shared_path_payload_contract() {
     let _guard = device_lock().await;
     let (device, volume) = connect_primed_volume(None).await;
 
-    cmdr_fs::volume::conformance::assert_not_found_carries_the_path(&volume, Path::new("/no-such-file.txt")).await;
+    cmdr_fs::volume::conformance::assert_not_found_carries_the_path(&volume, cmdr_fs::app_path!("/no-such-file.txt"))
+        .await;
 
     device.teardown(test_connection_manager()).await;
 }
@@ -197,7 +203,7 @@ async fn conflict_scan_honors_the_shared_missing_destination_contract() {
 
     cmdr_fs::volume::conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(
         &volume,
-        Path::new("/not-created-yet"),
+        cmdr_fs::app_path!("/not-created-yet"),
     )
     .await;
 

@@ -429,8 +429,7 @@ tests' `/Volumes/…` fixtures root the same on every OS.
   `&AppPath` and answer slices of it, `ResticRepos::{confirm_repo_at, serves_confirmed_at}`, `ResticVolume::new_at`.
   `overlay_row` and `FixtureRepo::{write_into, sync_into}` keep a `std::path` form beside their `*_at` twin, crossing
   once each through `hub::bridged`, the crate's one `legacy_unchecked`; they go when the overlay and tests switch
-  (#1225). `test_fixtures::std_path_of`, the tests' one `as_std_legacy`, feeds `cmdr_fs::volume::conformance` and
-  `InMemoryVolume::set_stat_failing`, which still take `std::path` (§ "11").
+  (#1225).
 - **❗ A repo root is never rebuilt from `std::path` components**: they collapse `sftp://h/x` to `sftp:/h/x`, a folder
   the parent doesn't serve, so the confirm never answered yes and a repo on SFTP, WebDAV, S3, or a phone never browsed
   (#1308; regression: `restic_view::tests::a_remote_root_stays_one_root` and the host's

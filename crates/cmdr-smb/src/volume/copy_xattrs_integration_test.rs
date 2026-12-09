@@ -116,7 +116,7 @@ async fn smb_integration_a_copy_keeps_xattrs_per_the_shared_contract() {
     assert_eq!(volume.metadata_caps(), SmbVolume::NAMED_STREAM_CAPS);
     let base = test_dir_name();
     ensure_clean(&volume, &base).await;
-    conformance::assert_a_copy_keeps_xattrs(&volume, Path::new(&base)).await;
+    conformance::assert_a_copy_keeps_xattrs(&volume, &app_at(volume.root(), &base)).await;
     ensure_clean(&volume, &base).await;
 }
 

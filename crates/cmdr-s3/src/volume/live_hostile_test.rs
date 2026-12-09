@@ -8,7 +8,7 @@
 //! `apps/desktop/test/s3-servers/live.sh all live_hostile`. Findings:
 //! `docs/notes/s3/live-hostile-2026-10.md`.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath};
 use std::ops::ControlFlow;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -57,14 +57,12 @@ fn names() -> Vec<String> {
     .collect()
 }
 
-/// `rel` (holding a `.` or `..` name) under `volume`'s root, spelled as the old
-/// untyped callers handed it: a typed app path refuses such a name, so it
-/// reaches the volume only through the bridge. ❗ Goes with the bridge: once no
-/// caller can hand a volume a `..`, these cells pin the typed refusal instead
-/// (the app resolves `..` before a path exists, `crates/cmdr-fs/DETAILS.md`
-/// § "Typed `..`: the volume answers it").
-fn dotted(volume: &S3Volume, rel: &str) -> AppPathBuf {
-    AppPath::legacy_unchecked(std::path::Path::new(&format!("{}/{rel}", volume.root().wire()))).into_owned()
+/// `rel` (holding a `..` name) under `volume`'s root, read as an app path: the
+/// typed path refuses such a name before it exists, so no caller can hand the
+/// volume one (the app resolves `..` before a path exists,
+/// `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it").
+fn dotted(volume: &S3Volume, rel: &str) -> Result<AppPathBuf, NotAnAppPath> {
+    AppPathBuf::from_text(&format!("{}/{rel}", volume.root().wire()))
 }
 
 /// The names `live`'s provider refuses outright: GCS object names can't hold
@@ -199,33 +197,21 @@ async fn live_hostile_names_round_trip() {
             );
         }
 
-        // App paths resolve `.` and `..` lexically (`RemoteRoot`), so a `..`
-        // lands where it points, and one climbing out of the bucket is
-        // refused. A key one byte past the ceiling is the server's to refuse.
-        let resolved = write(
-            &volume,
-            &dotted(&volume, &format!("{folder}/sub/../dots.txt")),
-            WriteMode::CreateNew,
-            b"dots".to_vec(),
-        )
-        .await;
+        // A `..` name never reaches the volume: the typed path refuses it
+        // before it exists, inside the bucket or climbing out, so no request
+        // carries it and nothing lands. A key one byte past the ceiling is the
+        // server's to refuse.
+        let inside = dotted(&volume, &format!("{folder}/sub/../dots.txt"));
         let landed = live.length(&client, &format!("{folder}/dots.txt")).await;
         m.check(
-            resolved.is_ok() && landed == Some(4),
-            "a `..` segment resolves lexically",
-            format!("{resolved:?}, landed: {landed:?}"),
+            inside == Err(NotAnAppPath::DotName) && landed.is_none(),
+            "a `..` segment is refused before any request",
+            format!("{inside:?}, landed: {landed:?}"),
         );
-        live.delete_each(&client, &[format!("{folder}/dots.txt")]).await;
-        let escape = write(
-            &volume,
-            &dotted(&volume, "../escape.txt"),
-            WriteMode::CreateNew,
-            b"no".to_vec(),
-        )
-        .await;
+        let escape = dotted(&volume, "../escape.txt");
         m.check(
-            escape.is_err(),
-            "a `..` out of the bucket is refused",
+            escape == Err(NotAnAppPath::DotName),
+            "a `..` out of the bucket is refused before any request",
             format!("{escape:?}"),
         );
         let too_long = "k".repeat(room - 3) + ".txt";

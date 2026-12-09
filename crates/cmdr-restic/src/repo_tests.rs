@@ -1,6 +1,6 @@
 use super::{IndexedRepo, ResticError, ResticRepo};
 use crate::snapshots::snapshot_list_of;
-use crate::test_fixtures::{FixtureRepo, app, path_in, std_path_of};
+use crate::test_fixtures::{FixtureRepo, app, path_in};
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
@@ -108,7 +108,7 @@ async fn a_parent_that_cant_answer_surfaces_its_typed_error() {
     let fixture = FixtureRepo::init(PASSWORD);
     let parent = parent_with(&fixture, InMemoryVolume::new("nas")).await;
     // The config's stat fails the way a dropped session does.
-    parent.set_stat_failing(&std_path_of(&path_in(&app(ROOT), "config")));
+    parent.set_stat_failing(&path_in(&app(ROOT), "config"));
 
     let result = open(&parent, PASSWORD).await;
     assert!(

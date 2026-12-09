@@ -268,14 +268,6 @@ pub(crate) fn app(text: &str) -> AppPathBuf {
         .to_owned()
 }
 
-/// `path` as the `std::path` value `cmdr_fs::volume::conformance`'s assertions
-/// still take: the one bridge this crate's tests keep, until that suite speaks
-/// app paths.
-#[cfg(test)]
-pub(crate) fn std_path_of(path: &AppPath) -> PathBuf {
-    path.as_std_legacy().into_owned()
-}
-
 /// Tries `password` on the repo `volume` views, the way the host's unlock does:
 /// `true` when it unlocks (the hub keeps it), `false` when it's wrong.
 ///

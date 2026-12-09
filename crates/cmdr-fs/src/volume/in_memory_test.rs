@@ -6,6 +6,7 @@ use super::*;
 use crate::app_path;
 use crate::app_path::{AppName, PathArithmetic as _};
 use crate::entry::FileEntry;
+use crate::testing::app_path_of_wire;
 use std::path::Path;
 
 #[tokio::test]
@@ -217,7 +218,7 @@ async fn delete_honors_the_shared_non_recursion_contract() {
         .await
         .unwrap();
 
-    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, Path::new("/album"), "keep.txt").await;
+    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &app_path_of_wire("/album"), "keep.txt").await;
 }
 
 /// The batch delete a move's source sweep uses, over the double whose batches
@@ -240,8 +241,8 @@ async fn delete_files_honors_the_shared_batch_contract() {
 
     conformance::assert_delete_files_removes_exactly_what_it_names(
         &volume,
-        [Path::new("/level/a.txt"), Path::new("/level/b.txt")],
-        Path::new("/level/kept.txt"),
+        [&app_path_of_wire("/level/a.txt"), &app_path_of_wire("/level/b.txt")],
+        &app_path_of_wire("/level/kept.txt"),
     )
     .await;
 }
@@ -261,8 +262,8 @@ async fn rename_honors_the_shared_no_clobber_contract() {
 
     conformance::assert_rename_refuses_an_existing_destination(
         &volume,
-        Path::new("/source.txt"),
-        Path::new("/target.txt"),
+        &app_path_of_wire("/source.txt"),
+        &app_path_of_wire("/target.txt"),
     )
     .await;
 }
@@ -312,7 +313,12 @@ async fn forced_rename_honors_the_shared_non_empty_folder_contract() {
         .unwrap();
 
     for from in ["/source.txt", "/source-dir"] {
-        conformance::assert_forced_rename_keeps_a_non_empty_dir(&volume, Path::new(from), Path::new("/album")).await;
+        conformance::assert_forced_rename_keeps_a_non_empty_dir(
+            &volume,
+            &app_path_of_wire(from),
+            &app_path_of_wire("/album"),
+        )
+        .await;
     }
 }
 
@@ -324,7 +330,7 @@ async fn create_file_honors_the_shared_no_clobber_contract() {
         .await
         .unwrap();
 
-    conformance::assert_create_file_refuses_to_clobber(&volume, Path::new("/notes.txt"), b"new").await;
+    conformance::assert_create_file_refuses_to_clobber(&volume, &app_path_of_wire("/notes.txt"), b"new").await;
 }
 
 #[tokio::test]
@@ -334,8 +340,8 @@ async fn write_from_stream_create_new_honors_the_shared_no_clobber_contract() {
 
     conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         &volume,
-        Path::new("/notes.txt"),
-        Path::new("/fresh.txt"),
+        &app_path_of_wire("/notes.txt"),
+        &app_path_of_wire("/fresh.txt"),
         b"new",
     )
     .await;
@@ -349,11 +355,11 @@ async fn a_copy_keeps_the_source_date_per_the_shared_contract() {
 
     conformance::assert_write_from_stream_keeps_the_source_date(
         &volume,
-        Path::new("/dated.txt"),
+        &app_path_of_wire("/dated.txt"),
         std::time::Duration::ZERO,
     )
     .await;
-    conformance::assert_read_stream_reports_the_listed_date(&volume, Path::new("/dated.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_date(&volume, &app_path_of_wire("/dated.txt")).await;
 }
 
 /// The landed time an undo rechecks agrees with what the operation log records,
@@ -362,12 +368,15 @@ async fn a_copy_keeps_the_source_date_per_the_shared_contract() {
 /// reporting the landed time).
 #[tokio::test]
 async fn the_landed_time_agrees_with_get_metadata_per_the_shared_contract() {
-    conformance::assert_landed_time_agrees_with_get_metadata(&InMemoryVolume::new("Test"), Path::new("/landed.txt"))
-        .await;
+    conformance::assert_landed_time_agrees_with_get_metadata(
+        &InMemoryVolume::new("Test"),
+        &app_path_of_wire("/landed.txt"),
+    )
+    .await;
     let object_store = InMemoryVolume::new("Bucket")
         .with_listing_upload_time(conformance::SOURCE_DATE_SECS + 86_400)
         .with_landed_times_reported();
-    conformance::assert_landed_time_agrees_with_get_metadata(&object_store, Path::new("/landed.txt")).await;
+    conformance::assert_landed_time_agrees_with_get_metadata(&object_store, &app_path_of_wire("/landed.txt")).await;
 }
 
 /// The cell catches the backend #651 was: a listing of upload times and a write
@@ -376,7 +385,7 @@ async fn the_landed_time_agrees_with_get_metadata_per_the_shared_contract() {
 #[should_panic(expected = "the listing must agree with get_metadata")]
 async fn the_landed_time_contract_catches_a_listing_that_disagrees_unreported() {
     let volume = InMemoryVolume::new("Bucket").with_listing_upload_time(conformance::SOURCE_DATE_SECS + 86_400);
-    conformance::assert_landed_time_agrees_with_get_metadata(&volume, Path::new("/landed.txt")).await;
+    conformance::assert_landed_time_agrees_with_get_metadata(&volume, &app_path_of_wire("/landed.txt")).await;
 }
 
 /// And dates a folder, so an engine test can see a copied folder keep its date.
@@ -384,7 +393,8 @@ async fn the_landed_time_contract_catches_a_listing_that_disagrees_unreported() 
 async fn apply_metadata_honors_the_shared_folder_date_contract() {
     let volume = InMemoryVolume::new("Test");
 
-    conformance::assert_apply_metadata_dates_a_folder(&volume, Path::new("/dated"), std::time::Duration::ZERO).await;
+    conformance::assert_apply_metadata_dates_a_folder(&volume, &app_path_of_wire("/dated"), std::time::Duration::ZERO)
+        .await;
 }
 
 /// The reference keeps every class a listing shows, as a destination, on a file
@@ -393,9 +403,9 @@ async fn apply_metadata_honors_the_shared_folder_date_contract() {
 async fn the_double_honors_the_shared_metadata_contract() {
     let volume = InMemoryVolume::new("Test");
 
-    conformance::assert_write_from_stream_keeps_metadata(&volume, Path::new("/born.txt")).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&volume, Path::new("/born.txt")).await;
-    conformance::assert_apply_metadata_keeps(&volume, Path::new("/born")).await;
+    conformance::assert_write_from_stream_keeps_metadata(&volume, &app_path_of_wire("/born.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &app_path_of_wire("/born.txt")).await;
+    conformance::assert_apply_metadata_keeps(&volume, &app_path_of_wire("/born")).await;
 }
 
 /// The double stands in for a backend's caps exactly: configured to keep and
@@ -412,9 +422,9 @@ async fn a_double_configured_to_a_backends_caps_honors_them() {
         staged_flags: crate::metadata::UserFlags::NONE,
     });
 
-    conformance::assert_write_from_stream_keeps_metadata(&volume, Path::new("/born.txt")).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&volume, Path::new("/born.txt")).await;
-    conformance::assert_apply_metadata_keeps(&volume, Path::new("/born")).await;
+    conformance::assert_write_from_stream_keeps_metadata(&volume, &app_path_of_wire("/born.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &app_path_of_wire("/born.txt")).await;
+    conformance::assert_apply_metadata_keeps(&volume, &app_path_of_wire("/born")).await;
     let carried = volume.carried_metadata(Path::new("/born.txt")).expect("landed");
     // The conformance source's mode is `0600`; a double that kept it would list it.
     assert_ne!(carried.mode, Some(0o600), "a class outside `stores` never lands");
@@ -430,7 +440,7 @@ async fn a_backend_claiming_a_class_it_drops_fails_the_contract() {
     let honors_nothing = InMemoryVolume::new("Liar").with_metadata_caps(MetadataCaps::NONE);
     let liar = ClaimsCreationDates(honors_nothing);
 
-    conformance::assert_write_from_stream_keeps_metadata(&liar, Path::new("/born.txt")).await;
+    conformance::assert_write_from_stream_keeps_metadata(&liar, &app_path_of_wire("/born.txt")).await;
 }
 
 /// The flags and xattrs have no listing field, so the reference pins them here:
@@ -487,7 +497,7 @@ async fn unknown_write_honors_the_shared_early_refusal_contract() {
     let original = b"the user's original bytes";
     volume.create_file(app_path!("/notes.txt"), original).await.unwrap();
 
-    conformance::assert_unknown_write_is_refused_before_io(&volume, Path::new("/notes.txt"), original).await;
+    conformance::assert_unknown_write_is_refused_before_io(&volume, &app_path_of_wire("/notes.txt"), original).await;
 }
 
 #[tokio::test]
@@ -495,7 +505,8 @@ async fn create_directory_all_honors_the_shared_honesty_contract() {
     let volume = InMemoryVolume::new("Test");
     volume.create_directory(app_path!("/album")).await.unwrap();
 
-    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, Path::new("/album")).await;
+    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &app_path_of_wire("/album"))
+        .await;
 }
 
 /// The shared file-in-the-way assertion. The double runs the trait's default
@@ -510,7 +521,8 @@ async fn create_directory_all_honors_the_shared_file_in_the_way_contract() {
         .await
         .unwrap();
 
-    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, Path::new("/album/notes")).await;
+    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &app_path_of_wire("/album/notes"))
+        .await;
 }
 
 /// The shared export-handshake assertion, over the double every other suite's
@@ -521,7 +533,7 @@ async fn export_honors_the_shared_handshake_contract() {
     let content = b"the bytes a copy would move";
     volume.create_file(app_path!("/exported.txt"), content).await.unwrap();
 
-    conformance::assert_export_matches_the_bytes_offered(&volume, Path::new("/exported.txt"), content).await;
+    conformance::assert_export_matches_the_bytes_offered(&volume, &app_path_of_wire("/exported.txt"), content).await;
 }
 
 /// The shared server-side-copy handshake: the double copies nothing on a
@@ -533,8 +545,8 @@ async fn copy_within_honors_the_shared_handshake_contract() {
 
     conformance::assert_copy_within_matches_what_is_offered(
         &volume,
-        Path::new("/original.txt"),
-        Path::new("/duplicate.txt"),
+        &app_path_of_wire("/original.txt"),
+        &app_path_of_wire("/duplicate.txt"),
     )
     .await;
 }
@@ -545,7 +557,7 @@ async fn copy_within_honors_the_shared_handshake_contract() {
 async fn not_found_honors_the_shared_path_payload_contract() {
     let volume = InMemoryVolume::new("Test");
 
-    conformance::assert_not_found_carries_the_path(&volume, Path::new("/no-such-file.txt")).await;
+    conformance::assert_not_found_carries_the_path(&volume, &app_path_of_wire("/no-such-file.txt")).await;
 }
 
 /// The shared conflict-scan assertion. The double lists a directory that isn't
@@ -556,8 +568,11 @@ async fn not_found_honors_the_shared_path_payload_contract() {
 async fn conflict_scan_honors_the_shared_missing_destination_contract() {
     let volume = InMemoryVolume::new("Test");
 
-    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(&volume, Path::new("/not-created-yet"))
-        .await;
+    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(
+        &volume,
+        &app_path_of_wire("/not-created-yet"),
+    )
+    .await;
 }
 
 /// The shared stop assertion, over the double every other suite stands on.
@@ -575,7 +590,7 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
         .await
         .unwrap();
 
-    conformance::assert_batch_scan_stops_when_told(&volume, Path::new("/album")).await;
+    conformance::assert_batch_scan_stops_when_told(&volume, &app_path_of_wire("/album")).await;
 }
 
 #[tokio::test]
@@ -927,7 +942,7 @@ impl Volume for ClaimsCreationDates {
 async fn a_link_lands_verbatim_on_a_store_that_holds_links() {
     let volume = InMemoryVolume::new("Links").with_links();
     volume.create_directory(app_path!("/dir")).await.unwrap();
-    conformance::assert_a_link_lands_verbatim(&volume, Path::new("/dir")).await;
+    conformance::assert_a_link_lands_verbatim(&volume, &app_path_of_wire("/dir")).await;
 }
 
 #[tokio::test]
@@ -944,7 +959,12 @@ async fn a_store_with_no_links_refuses_to_make_one() {
 async fn xattrs_keep_the_shared_contract() {
     let volume = InMemoryVolume::new("Test");
     volume.create_file(app_path!("/plain.txt"), b"x").await.unwrap();
-    conformance::assert_xattrs_keep_their_promises(&volume, Path::new("/plain.txt"), Path::new("/gone.txt")).await;
+    conformance::assert_xattrs_keep_their_promises(
+        &volume,
+        &app_path_of_wire("/plain.txt"),
+        &app_path_of_wire("/gone.txt"),
+    )
+    .await;
 }
 
 #[tokio::test]

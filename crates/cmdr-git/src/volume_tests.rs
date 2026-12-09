@@ -5,7 +5,7 @@
 #![cfg(test)]
 
 use cmdr_fs::app_path::AppPathBuf;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_fs::volume::conformance;
@@ -41,12 +41,6 @@ fn portal_over_a_repo(name: &str) -> (PathBuf, GitPortalVolume) {
     (dir, volume)
 }
 
-/// `<repo>/.git/<rest>`, the shape every path a portal volume is asked about
-/// takes (the resolve hands the input path through verbatim).
-fn virtual_path(repo: &Path, rest: &str) -> PathBuf {
-    repo.join(".git").join(rest)
-}
-
 /// ❗ Space at a path is the parent's answer for the filesystem holding the repo,
 /// ❌ never the parent's volume-wide figure: a repo on a phone's SD card sits on
 /// the card, not on the shared storage the phone's one figure describes.
@@ -76,7 +70,7 @@ async fn space_at_a_path_is_the_parents_answer_for_the_repos_filesystem() {
 async fn is_writable_honors_the_shared_declaration_contract() {
     let (dir, volume) = portal_over_a_repo("writability");
 
-    conformance::assert_writability_matches_the_mutations_offered(&volume, &virtual_path(&dir, "branches/scratch"))
+    conformance::assert_writability_matches_the_mutations_offered(&volume, &portal_path(&dir, "branches/scratch"))
         .await;
 
     cleanup(&dir);
@@ -90,7 +84,7 @@ async fn export_honors_the_shared_handshake_contract() {
 
     conformance::assert_export_matches_the_bytes_offered(
         &volume,
-        &virtual_path(&dir, "branches/main/README.md"),
+        &portal_path(&dir, "branches/main/README.md"),
         b"the bytes a copy would move",
     )
     .await;
@@ -106,7 +100,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
     let (dir, volume) = portal_over_a_repo("dates");
 
     for listed in ["branches/main", "branches", "commits"] {
-        conformance::assert_listing_dates_are_claimed(&volume, &virtual_path(&dir, listed)).await;
+        conformance::assert_listing_dates_are_claimed(&volume, &portal_path(&dir, listed)).await;
     }
     assert_eq!(
         volume.supported_dates(&portal_path(&dir, "commits")).await,
@@ -123,8 +117,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
 async fn not_found_honors_the_shared_path_payload_contract() {
     let (dir, volume) = portal_over_a_repo("not_found");
 
-    conformance::assert_not_found_carries_the_path(&volume, &virtual_path(&dir, "branches/main/no-such-file.txt"))
-        .await;
+    conformance::assert_not_found_carries_the_path(&volume, &portal_path(&dir, "branches/main/no-such-file.txt")).await;
 
     cleanup(&dir);
 }
@@ -135,7 +128,7 @@ async fn not_found_honors_the_shared_path_payload_contract() {
 async fn a_batch_scan_stops_when_it_is_told_to() {
     let (dir, volume) = portal_over_a_repo("scan_stop");
 
-    conformance::assert_batch_scan_stops_when_told(&volume, &virtual_path(&dir, "branches/main")).await;
+    conformance::assert_batch_scan_stops_when_told(&volume, &portal_path(&dir, "branches/main")).await;
 
     cleanup(&dir);
 }
@@ -146,7 +139,7 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
 async fn a_batch_scan_asks_the_boundary_inside_the_walk() {
     let (dir, volume) = portal_over_a_repo("scan_asks");
 
-    conformance::assert_batch_scan_asks_inside_the_walk(&volume, &virtual_path(&dir, "branches/main"), 2).await;
+    conformance::assert_batch_scan_asks_inside_the_walk(&volume, &portal_path(&dir, "branches/main"), 2).await;
 
     cleanup(&dir);
 }

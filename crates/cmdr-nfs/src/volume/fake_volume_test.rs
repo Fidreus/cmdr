@@ -105,16 +105,8 @@ async fn listing_dates_honor_the_shared_claim_contract() {
     let fake = FakeNfs::start_with(seeded()).await;
     let volume = over_tcp(&fake).await;
 
-    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(
-        &volume,
-        &super::testing::std_path_of(&at(&volume, "/photos")),
-    )
-    .await;
-    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(
-        &volume,
-        &super::testing::std_path_of(&at(&volume, "/photos/2024")),
-    )
-    .await;
+    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(&volume, &at(&volume, "/photos")).await;
+    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(&volume, &at(&volume, "/photos/2024")).await;
 }
 
 #[tokio::test]

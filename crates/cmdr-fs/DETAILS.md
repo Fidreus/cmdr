@@ -367,9 +367,8 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   git, and restic only from a hostile or broken source). Cost: about 100 ns per entry against `Path::join`'s 50
   (release, 200,000 names, 2026-11-19); the per-entry canonical check it replaced cost 530 ns, 2.4 µs under a top with a
   trailing `/`. What still bridges here: the old forms' one crossing each, the boundary's `ScanRecorder`/`ScanOutages`
-  (they take `std::path` and live in the engines), the conformance suites (they drive other crates' volumes through
-  their `std::path` fixtures), and `tally_by_listing`, `mkdir_all`, `root_echo`, `routed` (a `FileEntry.path` is still
-  text the listed doors read).
+  (they take `std::path` and live in the engines), and `tally_by_listing`, `mkdir_all`, `root_echo`, `routed` (a
+  `FileEntry.path` is still text the listed doors read).
 - **`InMemoryVolume` keys its store by `AppPathBuf`** (`src/volume/in_memory/keys.rs`): `normalize` takes `&AppPath`
   (empty or `.` is `/`, a rooted or scheme path stays, a relative one goes under `/`; a drive path is rooted only on a
   Windows host, so on macOS and Linux `C:/x` keys as `/C:/x`, as `Path` read it), and parent, name, subtree, and rename
@@ -1839,10 +1838,8 @@ can't quietly opt out of one. Each takes an already-seeded fixture, because seed
 (a local volume needs a temp dir, MTP a backing dir plus a rescan, SMB a share); what the assertion checks is identical
 everywhere, which is the point.
 
-Most still take their fixture as a `std::path` value, crossed once through the bridge. One a converted caller needs
-takes an `_at` twin over `&AppPath` (`assert_listing_dates_are_claimed_at`, `assert_a_link_lands_verbatim_at`,
-`assert_writability_matches_the_mutations_offered_at`, both batch-scan cells' `_at`): the body is typed, and the
-`std::path` form wraps it with the one bridge call, so it goes with its last caller.
+Each takes its fixture as an `&AppPath`, so a caller names its files the way a pane does: through the volume's root and
+the app path's own arithmetic, ❌ never relative text or a `..` (a typed path refuses one before it exists).
 
 - `assert_delete_leaves_a_non_empty_dir_intact` — the refusal that data-safety logic leans on rather than re-checking.
   This is the one MTP broke for years: it claimed the contract by implementing the trait, and nothing looked.

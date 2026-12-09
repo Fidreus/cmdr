@@ -35,7 +35,7 @@ async fn smb_integration_delete_honors_the_shared_non_recursion_contract() {
 
     cmdr_fs::volume::conformance::assert_delete_leaves_a_non_empty_dir_intact(
         smb_vol.as_ref(),
-        Path::new(&album),
+        &app_at(smb_vol.root(), &album),
         "keep.txt",
     )
     .await;
@@ -71,8 +71,8 @@ async fn smb_integration_rename_honors_the_shared_no_clobber_contract() {
 
     cmdr_fs::volume::conformance::assert_rename_refuses_an_existing_destination(
         smb_vol.as_ref(),
-        Path::new(&source),
-        Path::new(&target),
+        &app_at(smb_vol.root(), &source),
+        &app_at(smb_vol.root(), &target),
     )
     .await;
 
@@ -97,8 +97,12 @@ async fn smb_integration_create_file_honors_the_shared_no_clobber_contract() {
         .await
         .unwrap();
 
-    cmdr_fs::volume::conformance::assert_create_file_refuses_to_clobber(smb_vol.as_ref(), Path::new(&notes), b"new")
-        .await;
+    cmdr_fs::volume::conformance::assert_create_file_refuses_to_clobber(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &notes),
+        b"new",
+    )
+    .await;
 
     ensure_clean(&smb_vol, &base).await;
 }
@@ -129,8 +133,8 @@ async fn smb_integration_write_from_stream_create_new_honors_the_shared_no_clobb
 
     cmdr_fs::volume::conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         smb_vol.as_ref(),
-        Path::new(&notes),
-        Path::new(&fresh),
+        &app_at(smb_vol.root(), &notes),
+        &app_at(smb_vol.root(), &fresh),
         b"new",
     )
     .await;
@@ -154,7 +158,7 @@ async fn smb_integration_create_directory_all_honors_the_shared_honesty_contract
 
     cmdr_fs::volume::conformance::assert_create_directory_all_reports_an_existing_dir_honestly(
         smb_vol.as_ref(),
-        Path::new(&album),
+        &app_at(smb_vol.root(), &album),
     )
     .await;
 
@@ -179,7 +183,7 @@ async fn smb_integration_create_directory_all_honors_the_shared_file_in_the_way_
 
     cmdr_fs::volume::conformance::assert_create_directory_all_refuses_a_file_in_the_way(
         smb_vol.as_ref(),
-        Path::new(&notes),
+        &app_at(smb_vol.root(), &notes),
     )
     .await;
 
@@ -195,8 +199,11 @@ async fn smb_integration_is_writable_honors_the_shared_declaration_contract() {
     let base = test_dir_name();
     ensure_clean(&smb_vol, &base).await;
 
-    cmdr_fs::volume::conformance::assert_writability_matches_the_mutations_offered(smb_vol.as_ref(), Path::new(&base))
-        .await;
+    cmdr_fs::volume::conformance::assert_writability_matches_the_mutations_offered(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &base),
+    )
+    .await;
 
     ensure_clean(&smb_vol, &base).await;
 }
@@ -219,7 +226,8 @@ async fn smb_integration_listing_dates_honor_the_shared_claim_contract() {
         .await
         .unwrap();
 
-    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(smb_vol.as_ref(), Path::new(&base)).await;
+    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(smb_vol.as_ref(), &app_at(smb_vol.root(), &base))
+        .await;
 
     ensure_clean(&smb_vol, &base).await;
 }
@@ -241,8 +249,12 @@ async fn smb_integration_export_honors_the_shared_handshake_contract() {
         .await
         .unwrap();
 
-    cmdr_fs::volume::conformance::assert_export_matches_the_bytes_offered(smb_vol.as_ref(), Path::new(&file), content)
-        .await;
+    cmdr_fs::volume::conformance::assert_export_matches_the_bytes_offered(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &file),
+        content,
+    )
+    .await;
 
     ensure_clean(&smb_vol, &base).await;
 }
@@ -262,14 +274,18 @@ async fn smb_integration_a_copy_keeps_the_source_date_per_the_shared_contract() 
     let dated = format!("{base}/dated.txt");
     cmdr_fs::volume::conformance::assert_write_from_stream_keeps_the_source_date(
         smb_vol.as_ref(),
-        Path::new(&dated),
+        &app_at(smb_vol.root(), &dated),
         Duration::ZERO,
     )
     .await;
-    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_date(smb_vol.as_ref(), Path::new(&dated)).await;
+    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_date(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &dated),
+    )
+    .await;
     cmdr_fs::volume::conformance::assert_landed_time_agrees_with_get_metadata(
         smb_vol.as_ref(),
-        Path::new(&format!("{base}/landed.txt")),
+        &app_at(smb_vol.root(), &format!("{base}/landed.txt")),
     )
     .await;
 
@@ -287,7 +303,7 @@ async fn smb_integration_apply_metadata_dates_a_folder() {
 
     cmdr_fs::volume::conformance::assert_apply_metadata_dates_a_folder(
         smb_vol.as_ref(),
-        Path::new(&format!("{base}/dated")),
+        &app_at(smb_vol.root(), &format!("{base}/dated")),
         Duration::ZERO,
     )
     .await;
@@ -313,7 +329,11 @@ async fn smb_integration_a_copy_keeps_the_creation_date_per_the_shared_contract(
     // the copy engine lands it with, which mustn't cost the creation date.
     let temp = format!("{base}/born.txt.cmdr-tmp-conformance");
     let born = format!("{base}/born.txt");
-    cmdr_fs::volume::conformance::assert_write_from_stream_keeps_metadata(smb_vol.as_ref(), Path::new(&temp)).await;
+    cmdr_fs::volume::conformance::assert_write_from_stream_keeps_metadata(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &temp),
+    )
+    .await;
     smb_vol
         .rename(&app_at(smb_vol.root(), &temp), &app_at(smb_vol.root(), &born), false)
         .await
@@ -327,10 +347,16 @@ async fn smb_integration_a_copy_keeps_the_creation_date_per_the_shared_contract(
         Some(cmdr_fs::volume::conformance::BIRTH_SECS),
         "the landing rename keeps the CreationTime the write put on the temp"
     );
-    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_metadata(smb_vol.as_ref(), Path::new(&born))
-        .await;
-    cmdr_fs::volume::conformance::assert_apply_metadata_keeps(smb_vol.as_ref(), Path::new(&format!("{base}/born")))
-        .await;
+    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_metadata(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &born),
+    )
+    .await;
+    cmdr_fs::volume::conformance::assert_apply_metadata_keeps(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &format!("{base}/born")),
+    )
+    .await;
 
     ensure_clean(&smb_vol, &base).await;
 }
@@ -426,7 +452,11 @@ async fn smb_integration_a_read_stream_reports_the_listed_date_on_both_read_path
         .unwrap();
     age_in_the_container(&aged, cmdr_fs::volume::conformance::SOURCE_DATE_SECS);
 
-    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_date(smb_vol.as_ref(), Path::new(&aged)).await;
+    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_date(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &aged),
+    )
+    .await;
 
     let size = smb_vol.get_metadata(&app_at(smb_vol.root(), &aged)).await.unwrap().size;
     let hinted = smb_vol
@@ -456,8 +486,11 @@ async fn smb_integration_a_read_stream_reports_the_listed_date_on_both_read_path
         reported_created, listed_created,
         "the one-frame compound read of {aged} must report the creation date the share lists"
     );
-    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_metadata(smb_vol.as_ref(), Path::new(&aged))
-        .await;
+    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_metadata(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &aged),
+    )
+    .await;
 
     ensure_clean(&smb_vol, &base).await;
 }
@@ -487,7 +520,11 @@ async fn smb_integration_not_found_honors_the_shared_path_payload_contract() {
     smb_vol.create_directory(&app_at(smb_vol.root(), &base)).await.unwrap();
     let missing = format!("{base}/no-such-file.txt");
 
-    cmdr_fs::volume::conformance::assert_not_found_carries_the_path(smb_vol.as_ref(), Path::new(&missing)).await;
+    cmdr_fs::volume::conformance::assert_not_found_carries_the_path(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &missing),
+    )
+    .await;
 
     ensure_clean(&smb_vol, &base).await;
 }
@@ -507,7 +544,7 @@ async fn smb_integration_conflict_scan_honors_the_shared_missing_destination_con
 
     cmdr_fs::volume::conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(
         smb_vol.as_ref(),
-        Path::new(&unborn),
+        &app_at(smb_vol.root(), &unborn),
     )
     .await;
 
@@ -537,7 +574,8 @@ async fn smb_integration_a_batch_scan_stops_when_it_is_told_to() {
         .await
         .unwrap();
 
-    cmdr_fs::volume::conformance::assert_batch_scan_stops_when_told(smb_vol.as_ref(), Path::new(&base)).await;
+    cmdr_fs::volume::conformance::assert_batch_scan_stops_when_told(smb_vol.as_ref(), &app_at(smb_vol.root(), &base))
+        .await;
 
     ensure_clean(&smb_vol, &base).await;
 }
@@ -563,7 +601,12 @@ async fn smb_integration_a_batch_scan_asks_its_boundary_inside_the_walk() {
         .await
         .unwrap();
 
-    cmdr_fs::volume::conformance::assert_batch_scan_asks_inside_the_walk(smb_vol.as_ref(), Path::new(&base), 3).await;
+    cmdr_fs::volume::conformance::assert_batch_scan_asks_inside_the_walk(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &base),
+        3,
+    )
+    .await;
 
     ensure_clean(&smb_vol, &base).await;
 }

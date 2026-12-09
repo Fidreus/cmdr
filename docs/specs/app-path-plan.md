@@ -555,7 +555,8 @@ point back intact, and a mangled echo of `caf<escape>.txt` as `caf\u{FFFD}.txt` 
 
 ### 11. Close
 
-- **Size**: S.
+- **Size**: L (2026-12-09: 882 bridge sites left, not the S once guessed). The work, its inventory, and its waves:
+  `docs/specs/app-path-close.md`; the conformance flip and the `dotted` pins are done there.
 - **Scope**: first flip `cmdr_fs::volume::conformance` to app paths, taking every backend's `conformance_test.rs`
   crossing with it; then delete `legacy_unchecked` and `as_std_legacy` (S3's `live_hostile_test.rs` `dotted` cells, the
   last to hand a volume `..` through one, become pins that a typed path refuses `..` before any request); turn

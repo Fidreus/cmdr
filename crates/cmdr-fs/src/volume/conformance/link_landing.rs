@@ -1,6 +1,6 @@
 //! The promise a backend with `can_hold_links` makes to the copy engine.
 
-use crate::app_path::{AppName, AppPath, ListedFolder};
+use crate::app_path::AppPath;
 use std::path::Path;
 
 use crate::volume::{EntryKind, Volume};
@@ -14,22 +14,11 @@ use crate::volume::{EntryKind, Volume};
 /// other than what the backup or source holds. `dir` is an empty, writable
 /// folder. The target deliberately points at nothing and out of `dir`: a link is
 /// never checked.
-pub async fn assert_a_link_lands_verbatim(volume: &dyn Volume, dir: &Path) {
-    assert_a_link_lands_verbatim_at(volume, &AppPath::legacy_unchecked(dir)).await;
-}
-
-/// [`assert_a_link_lands_verbatim`] at an app path: the three names join `dir` as a
-/// listed folder joins them (a bridge folder by text, as `Path::join` did).
-pub async fn assert_a_link_lands_verbatim_at(volume: &dyn Volume, dir: &AppPath) {
+pub async fn assert_a_link_lands_verbatim(volume: &dyn Volume, dir: &AppPath) {
     let name = volume.name().to_string();
     assert!(volume.can_hold_links(), "{name} is expected to hold links");
     let target = Path::new("../../outside/of/this/volume");
-    let folder = ListedFolder::new(dir);
-    let at = |name: &str| {
-        folder
-            .join(AppName::from_app_spelling(name).expect("a plain name"))
-            .expect("joins")
-    };
+    let at = |name: &str| super::child(dir, name);
     let (temp, landed, file) = (at("temp"), at("landed"), at("file"));
 
     volume

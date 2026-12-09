@@ -41,8 +41,12 @@ async fn smb_integration_xattrs_keep_the_shared_contract() {
     let file = format!("{base}/plain.txt");
     volume.create_file(&app_at(volume.root(), &file), b"x").await.unwrap();
 
-    conformance::assert_xattrs_keep_their_promises(&volume, Path::new(&file), Path::new(&format!("{base}/gone.txt")))
-        .await;
+    conformance::assert_xattrs_keep_their_promises(
+        &volume,
+        &app_at(volume.root(), &file),
+        &app_at(volume.root(), &format!("{base}/gone.txt")),
+    )
+    .await;
 
     ensure_clean(&volume, &base).await;
 }
