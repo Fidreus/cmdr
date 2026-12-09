@@ -5,6 +5,8 @@ use warnings;
 
 our $classify = sub {
     my ($before, $after) = @_;
+    return ('X2', 'own-spelling round trip: the text goes straight back to a door that reads the own spelling (`from_wire`, `RelativeAppPath::new`), under a reasoned `#[expect(clippy::disallowed_methods)]`')
+        if $after =~ /reason = "own-spelling round trip/ && $before !~ /reason = "own-spelling round trip/;
     return ('X1', 'store writer keeps the own spelling: a reasoned `#[expect(clippy::disallowed_methods)]`')
         if $after =~ /#\[expect\(\s*clippy::disallowed_methods/ && $before !~ /#\[expect\(\s*clippy::disallowed_methods/;
     return ('W7', 'escape view, typed: `holds_escape()` / `listed_text()` / `listed_row_text()` read the own spelling inside `cmdr-fs`')

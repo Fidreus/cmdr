@@ -7,10 +7,10 @@ as work for many agents. Opus decided every form here; an applier only applies t
 - **Half 1** (this rulebook, in progress): `FileEntry.path` is an `AppPathBuf` and `.name` an `AppNameBuf`, so no row
   reaches a `std::path` constructor untyped. The flip is in (`cmdr-fs` converted); every other crate's sites convert by
   the classes below.
-- **Half 2** (not started): `as_str`, `into_string`, `to_text`, `wire`, and `Display` on the app-path types go into
-  `clippy.toml`'s `disallowed-methods`, with a reasoned `#[expect(clippy::disallowed_methods, reason = "…")]` only at
-  the IPC serializer, the store writers, and `LogPrivate`. `to_text` and `wire` joined the plan's list: both are exits
-  back to text. Half 2 gets its own site list and classes once half 1 is green.
+- **Half 2** (§ "Half 2: the exits"): `as_str` and `into_string` on `AppPath` / `AppPathBuf` / `AppName` / `AppNameBuf`
+  are in `clippy.toml`'s `disallowed-methods`, and the four types have no `Display`. Text leaves through `wire()`, the
+  one named door (and `to_text()`, its refusing twin for a store that must read back what it writes). A reasoned
+  `#[expect(clippy::disallowed_methods, reason = "…")]` sits only where a store writes the own spelling on purpose.
 - The vocabulary's design and why: `crates/cmdr-fs/DETAILS.md` § "App paths" (the `wire()` and `FileEntry` bullets).
 
 ## The rule that overrides everything
@@ -242,3 +242,89 @@ too (each crate's dev-dependencies name itself with the `testing` feature).
 - **B1's refusal policy**: a hostile server listing a name no row can hold used to list it (and fail a later walk);
   `from_listed_text` refuses it at the listing. Recommended: skip and count such a row, as a walk counts a skip, ❌
   never fail the whole folder.
+
+## Half 2: the exits
+
+The ban and `cmdr-fs`'s own conversion are in (the half-2 foundation commit): `clippy.toml` (the root's and every crate
+copy, kept whole by `app-path-text-exit-ban`) refuses `AppPath::as_str`, `AppName::as_str`, `AppPathBuf::into_string`,
+and `AppNameBuf::into_string`, and `AppPath` / `AppPathBuf` / `AppName` have no `Display`. Every other crate converts by
+the three tables below. Decided by the effort's lead (2026-12-09): `wire()` is the one named door, so it stays open; an
+expect sits only where the own spelling is wanted on purpose (X1, X2).
+
+### Why `wire()` keeps every byte
+
+`as_str` is the value's own spelling; `wire()` is `to_text()` or, for a name no literal text spells, that same own
+spelling. The two differ only for a name literally holding an escape-range code point (U+10E800–U+10EFFF,
+U+10FE80–U+10FEFF), where `as_str` was the #1524 bug (its text reads back as a different path). So every class below is
+byte-identical for every other name on macOS and Linux, and the wire, the rows, and the stores keep their bytes.
+
+### The classes (half 2)
+
+`X` is the typed value (`path`, `entry.path`, `self.root.app()`). Mechanical:
+
+- **W1 text-arg**: `X.as_str()` where a `&str` is taken → `&X.wire()` (`&*X.wire()` where no auto-deref reaches it: a
+  generic parameter, a comparison); a method on it → `X.wire().method(…)`; a `let t = X.as_str();` → `let t = X.wire();`
+  and its uses borrow (`&t`). When borrowck says the temporary is dropped while borrowed (E0716, E0515), hoist:
+  `let x_text = X.wire();` on the line above. Example: `climbs_above_the_root(text, self.root.app().as_str())` →
+  `climbs_above_the_root(text, &self.root.app().wire())`.
+- **W2 owned-text**: `X.as_str().to_owned()` / `.to_string()`, `X.into_string()`, and `X.to_string()` (`Display`, gone)
+  → `X.wire().into_owned()`. Example: `path: path.into_string(),` → `path: path.wire().into_owned(),`.
+- **W4 format**: `X` (or `X.as_str()`) as a `{}` argument of `format!` / `write!` / `panic!` / an assert → `X.wire()`;
+  an inline `{x}` capture of a typed `x` → a named argument `x = x.wire()` appended to the call. Example:
+  `panic!("listing {dir}: {e:?}")` → `panic!("listing {dir}: {e:?}", dir = dir.wire())`.
+- **W5 log-typed**: `LogPrivate::path(X.as_str())` (and `dir_path`, `name`, `new`) → `LogPrivate::path(X)`, `&X` when
+  `X` is owned: `LogPrivate` logs the wire text itself.
+- **W6 fn-path**: `.map(AppPathBuf::into_string)` → `.map(|path| path.wire().into_owned())`; `AppPath::as_str` as a
+  function → `|path| path.wire()`, plus `.as_deref()` where the result meets an `Option<&str>`.
+- **W7 escape-view**: an escape question on the own spelling asks the typed value: `X.as_str().chars().any(is_escape)` →
+  `X.holds_escape()`, `listed_text(X.as_str())` → `X.listed_text()`, `listed_row_name(X.as_str())` →
+  `X.listed_row_text()`.
+- **W8 import**: a `use` the conversion left unused goes, or one it needs (`std::borrow::Cow`) comes.
+- **X1 store-expect**: a store whose text IS the own spelling, decoded by the store's own rule: the index's
+  `stored_text` and its scan root's key (`ScanContext::new`), the journal's `StoredPath::stored`. They keep `as_str`
+  under `#[expect(clippy::disallowed_methods, reason = "store writer: …")]`, byte for byte.
+- **X2 own-spelling round trip**: text handed straight back to a door that reads the own spelling: the write
+  destination's anchor (`routing/destination.rs`, `anchor_at_root` reads `from_wire`, twice) and the size count's
+  volume-relative names (`listing_index_sizes/count/measure.rs`, `RelativeAppPath::new`). They keep `as_str` /
+  `into_string` under `reason = "own-spelling round trip: …"`; `wire()` there broke
+  `routing::tests::a_literal_escape_range_code_point_anchors_as_the_bridge_spelled_it`.
+- **H hand-decided**: a signature that now answers `Cow<str>` or a typed value (`in_flight_sweep_surface`'s `log_text`
+  answers `&AppPath`; the fuzz harness's `Routes::path` / `renames` answer `Cow`), a typed comparison, or a redundant
+  door dropped. The row's before/after is the decision.
+
+Bounce classes (none open: every site is decided in the tables):
+
+- **B-own**: a consumer that reads the OWN spelling on purpose, other than a store: an app-spelling door
+  (`from_normalized`, `from_app_spelling`) fed `as_str`, byte arithmetic paired with other own-spelling offsets, an
+  escape function with no typed view. Decide per site: a typed operation (no text at all), a new typed view in `cmdr-fs`
+  (as W7's), or, for this crate's own code only, `spelling()`.
+- **B-sig**: a function or trait method returning `&str` borrowed from the value (`fn path(…) -> &str`): a signature
+  decision (`Cow<str>`, or the typed value).
+
+### The tables
+
+Cut by `cut-decisions.pl` from the validated tree, hunk by hunk, against the foundation commit (each `before` unique as
+the rows apply in order); classes by `half2-classes.pl`. Apply in order, each with `apply-decisions.pl`, then
+`cargo fmt --all` (a no-op on the validated tree):
+
+1. `half2-wave1-decisions.tsv` (315 rows): `cmdr-adb`, `cmdr-archive`, `cmdr-git`, `cmdr-index`, `cmdr-listing`,
+   `cmdr-local`, `cmdr-mtp`, `cmdr-nfs`, `cmdr-operation-log`, `cmdr-restic`, `cmdr-s3`, `cmdr-sftp`, `cmdr-smb`,
+   `cmdr-sync`, `cmdr-viewer`, `cmdr-webdav`.
+2. `half2-wave2-decisions.tsv` (117 rows): `cmdr-operations`.
+3. `half2-wave3-decisions.tsv` (351 rows): the app (340) and `cmdr-demo` (11).
+
+Classes over the 783 rows: W1 339, W2 191, W5 129, W4 29, W6 26, W8 15, W7 14, X1 3, X2 3, H 34. Validated on the three
+applied, on half 1 as landed (macOS host, 2026-12-09): `cargo clippy --workspace --all-targets` clean, and with
+`-p cmdr --features virtual-mtp,smb-e2e,playwright-e2e`; `desktop-rust-clippy-windows` and `desktop-rust-clippy-linux`
+green; `cmdr-demo` and `cmdr-viewer` clean on `wasm32`; `desktop-rust-demo-wasm` green; `cargo nextest run` over the app
+and every touched crate (18,700 tests) green.
+
+### Not covered (follow-ups for the lead)
+
+- `PathArithmetic::file_name` / `extension` / `file_stem` answer the own spelling as `&str`, an unbanned exit.
+- `RelativeAppPath` keeps `as_str` and a `Display` of its own spelling.
+- `wire()` open means `Path::new(&*x.wire())` compiles: the soundness the plan asked of the gate (an escape reaches
+  `std::path` only through a reviewed `expect`) holds only once `wire()` is banned too, or once `app-path-std-bridge`'s
+  text tripwire matches a `.wire()` handed to a `std::path` constructor.
+- `ScanContext::new` keys a scan root by its `as_str`, while the index stores every row through `stored_text`: for a
+  root holding an escape the two differ (kept byte for byte here, an X1 expect).
