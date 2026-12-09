@@ -369,9 +369,9 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   `start_volume_move`, `move_files_start`, `delete_files_start`, `trash_files_start` with its positional `item_sizes`,
   `start_volume_compress`), in `start_scan_preview`, and in `scan_volume_for_conflicts_within` (its name-only items
   collapse by name: one name meets one existing entry), so the preview, the check, the retry recipe, and the bodies all
-  read one list. Keyed by `engine_path`'s spelling, so `x/` and `x` are one source; ❌ never a `..` or case fold, which
-  can name different items. Different same-named sources still refuse as above. Pinned by `repeated_sources_tests.rs`
-  and `wire_paths.rs`'s cells.
+  read one list. Keyed by `wire_paths::start_key` (the canonical twin), so `x/` and `x` are one source; ❌ never a `..`
+  or case fold, which can name different items. Different same-named sources still refuse as above. Pinned by
+  `repeated_sources_tests.rs` and `wire_paths.rs`'s cells.
 - **`unique_name.rs::numbered_name(stem, ext, counter)` is the ONE ` (N)` formatter** (`counter 0` = bare, `1..` =
   ` (N)`). `find_unique_name`, `next_available_name`, `create_numbered.rs`, and the volume namer
   (`transfer/volume/naming.rs::find_unique_volume_name`) all go through it, so the numbering paths can't drift.

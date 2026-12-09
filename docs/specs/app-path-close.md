@@ -150,6 +150,18 @@ path spaces) and `transfer_tree/lookup.rs` (the failure lookup, out of `model.rs
 - Validated: workspace `cargo check --all-targets`, the app with its three features,
   `pnpm check pre-land --with-fixtures`, nextest over the workspace but the app and the whole app suite.
 
+## Wave 3b, step 1 (the start key): decided, validated
+
+`app-path-close/wave3b-decisions.tsv`, 18 rows cut and replayed byte for byte as wave 3a's, against wave 3a's merge
+(`5f7f5b0091`). Class C8 in `classes.pl`.
+
+- **C8 start-key-typed**: `wire_paths::engine_twin` (the bridge round trip `seam_path(engine_path(p))`) becomes
+  `start_key`, the canonical twin, typed; a value with none (a relative top, a `..`) keeps the bridge's trim, (f)'s
+  carry. `distinct_sources`, `source_keys::key`, `TargetNames`, the bulk rename's rows, and the same-volume move and
+  sync parts key by it. The round trip re-escaped a foreign escape (an SMB name's lone surrogate on a POSIX host) as
+  literal text, so such a source keyed as another name (`wire_paths.rs::a_start_keys_a_source_as_its_canonical_twin`). A
+  dead `engine_path` crossing in `start_rename_by_move` goes.
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.
@@ -169,12 +181,20 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
    (`validate_leaves_for_route`, `refuse_per_source_leaves_here`, `lands_on_itself` via `on_local_root` /
    `root_anchored`), and the preview cache (`CachedScanResult`, keyed by `std::path`; wave 3a left `engine_paths` at its
    door in `scan_preview/volume.rs` and an `on_volume` in `preflight.rs`). The volume engine already takes typed sources
-   (`copy_between_volumes(typed_sources, dest_app)`). The decision to make: the local routes take a native crossing
-   (`to_native` with a typed refusal: byte-identical on macOS and Linux, `\` on Windows, where the bridge kept `/`),
-   every other consumer takes the typed value, and `engine_twin`'s trailing-`/` trim moves to where a typed value can
-   still carry one (check first whether `from_wire` ever leaves one; `wire_paths.rs`' module doc says the typed path's
-   door takes the trim over). Expect each route's helper signature to flip with it, and the preview cache's keys
-   (`sources`, `per_path`) to go typed in the same sub-wave, since the volume preview already holds them typed.
+   (`copy_between_volumes(typed_sources, dest_app)`). Step 1 is done (§ "Wave 3b, step 1": `engine_twin` is the typed
+   `start_key`). Left, in this order:
+   - **Type the consumers first**: the validation helpers (`validate_transfer_leaves`' `Names` arm and
+     `refuse_per_source_leaves_here` take the typed sources and destination; `TransferLeaves::per_source_names` splits
+     into a typed form and the native one the local arm keeps, as wave 3a split the tree), and the preview cache's keys
+     (`CachedScanResult::sources` / `per_path` hold both engines' values, so split them by space like
+     `transfer_tree/keys.rs`; `files` / `dirs` stay the local walker's native lists).
+   - **Then the local crossing, LAST, with its exits**: tried and reverted (2026-12-09): `engine_path` as `to_native`
+     where the host spells the path (else the bridge) is byte-identical on macOS and Linux (3,100 cells green), but on
+     Windows the local bodies then hold `C:\x`, and every text exit that `display()`s a body's `std` value shows `\`
+     where the app spells `/`: create's returned path (pinned by
+     `create/tests.rs::a_create_under_a_drive_folder_answers_the_path_the_listing_spells`, the row the cursor lands on),
+     error and event paths. So the local bodies' exits go through `seam_path(…).wire()` (with `seam_path` reading
+     `from_native` first, the exact way back) BEFORE the crossing flips, or the Windows known-failures list grows.
 3. **(c) The volume transfer engine**: `transfer/volume/listed_name.rs`' `std_of` / `into_std` / `on_volume` (about 110
    calls across `copy*.rs`, `merge*.rs`, `move_*.rs`, `landing.rs`, `naming.rs`, `cleanup.rs`, `source_sweep.rs`).
 4. **(d) The archive edit** (`archive_edit/`) with `cmdr-archive`'s `ArchiveVolume::new(std)` constructor (fold into

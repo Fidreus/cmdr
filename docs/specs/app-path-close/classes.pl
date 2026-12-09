@@ -8,6 +8,9 @@ use warnings;
 our $classify = sub {
     my ($before, $after) = @_;
     my @rules = (
+        # Wave 3b, the start key.
+        [qr/start_key|engine_twin|_sources: Vec<PathBuf>/,
+            'C8-start-key-typed', 'a start keys its sources by their canonical twin, typed (`wire_paths::start_key`), ❌ never the bridge round trip'],
         # Wave 3a, the scan seam and the transfer tree's two path spaces.
         [qr/legacy_unchecked\(&std::path::PathBuf::from|app_path_of_native\(&root\.join/,
             'T8-volume-rooted', 'a cell that handed the engine a relative bridge source names it volume-rooted, typed (the WAIT (f) flip, decided)'],

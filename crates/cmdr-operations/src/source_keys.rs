@@ -22,9 +22,9 @@ use std::path::{Path, PathBuf};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 /// The key a per-source map files `path` under: the path as the start files it
-/// (`wire_paths::engine_twin`: a trailing `/` trimmed, since `x/link/` names the link).
+/// (`wire_paths::start_key`: its canonical twin, since `x/link/` names the link).
 pub(crate) fn key(path: &AppPath) -> AppPathBuf {
-    crate::wire_paths::engine_twin(path)
+    crate::wire_paths::start_key(path)
 }
 
 /// The key of a source a body holds in the start's `std::path` spelling.

@@ -47,7 +47,7 @@ use super::super::types::{
     WriteErrorEvent, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType,
     WriteSourceItemDoneEvent,
 };
-use super::super::wire_paths::{engine_path, engine_twin};
+use super::super::wire_paths::{engine_path, start_key};
 use super::part_sink::{PartSink, Rebase};
 use super::parts::{PartKind, PartVolumes, Parts, policy};
 use super::{SyncRun, SyncSide};
@@ -543,8 +543,8 @@ impl Runner {
             &self.id,
             part,
             Arc::clone(volume),
-            &[engine_twin(source)],
-            &engine_twin(into),
+            &[start_key(source)],
+            &start_key(into),
             &config,
         )
         .await

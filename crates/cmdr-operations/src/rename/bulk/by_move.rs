@@ -63,8 +63,8 @@ impl crate::Operations {
         let rows: Vec<BulkRenameRow> = rows
             .into_iter()
             .map(|row| BulkRenameRow {
-                source: crate::wire_paths::engine_twin(&row.source),
-                destination: crate::wire_paths::engine_twin(&row.destination),
+                source: crate::wire_paths::start_key(&row.source),
+                destination: crate::wire_paths::start_key(&row.destination),
                 ..row
             })
             .collect();

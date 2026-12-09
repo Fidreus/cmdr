@@ -10,7 +10,7 @@
 //! this over (#1225, `apps/desktop/src-tauri/src/commands/DETAILS.md` § "Sent paths").
 //!
 //! Also where a start's source list loses its repeats ([`distinct_sources`]), keyed by
-//! the same trimmed spelling.
+//! [`start_key`], the canonical twin a trailing `/` doesn't survive.
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
@@ -74,12 +74,22 @@ pub(crate) fn seam_path(path: &Path) -> Cow<'_, AppPath> {
     AppPath::legacy_unchecked(path)
 }
 
-/// [`engine_path`]'s value as the typed path the drivers carry (a trailing `/` trimmed): the
-/// key a start files per-source data under, so a body that reads its source back through
-/// [`seam_path`] finds it (`x/` and `x` are one source). Goes with [`engine_path`] (#1225).
+/// A start's path as the typed value the drivers carry and the key a start files
+/// per-source data under: its canonical twin, so `x/link/` names the link (`x/link`), and
+/// `x/` and `x` are one source. Typed end to end, so a name holding the other alphabet's
+/// escape (an SMB source on a POSIX host) keys as itself, where the bridge's round trip
+/// re-escaped its code point as literal text. A canonical value is its own twin, and a body
+/// that reads its source back through [`seam_path`] finds it.
+///
+/// A bridge value with no canonical twin (a relative top, a `..`: only a test hands one)
+/// keys as [`engine_path`] trims it, through the bridge; that arm goes with `cmdr-local`'s
+/// non-canonical branch (`docs/specs/app-path-close.md`, wave 3 (f)).
 #[must_use]
-pub(crate) fn engine_twin(path: &AppPath) -> AppPathBuf {
-    seam_path(&engine_path(path)).into_owned()
+pub(crate) fn start_key(path: &AppPath) -> AppPathBuf {
+    match path.to_canonical() {
+        Ok(canonical) => canonical.into_owned(),
+        Err(_) => seam_path(&engine_path(path)).into_owned(),
+    }
 }
 
 /// The NEW name `name` inside the folder `dir` a body holds as `std::path` (a create's
@@ -193,7 +203,7 @@ pub(crate) fn engine_paths(paths: &[AppPathBuf]) -> Vec<PathBuf> {
 /// list on verbatim), and every later stage (the preview's totals, the conflict check,
 /// the landing check, the bodies) reads the list as distinct items, so a repeat was
 /// counted twice and then refused the whole batch as two sources landing on one name
-/// (cr#141). Keyed by [`engine_path`]'s spelling, so `x/` and `x` are one source, as
+/// (cr#141). A start keys its sources by [`start_key`], so `x/` and `x` are one source, as
 /// the bodies see them. ❌ Never a `..` or case fold: those can name different items.
 #[must_use]
 pub(crate) fn first_appearances<K: std::hash::Hash + Eq>(keys: impl IntoIterator<Item = K>) -> Vec<usize> {
@@ -229,7 +239,7 @@ pub(crate) fn distinct_sources_with<T>(
     sources: Vec<AppPathBuf>,
     beside: Option<Vec<T>>,
 ) -> (Vec<AppPathBuf>, Option<Vec<T>>) {
-    let positions = first_appearances(engine_paths(&sources));
+    let positions = first_appearances(sources.iter().map(|source| start_key(source)));
     if positions.len() == sources.len() {
         return (sources, beside);
     }
@@ -374,6 +384,29 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    /// A start keys a source as its canonical twin: a trailing `/` goes, and a canonical
+    /// value keys as itself, a name holding the other alphabet's escape too (an SMB name's
+    /// lone surrogate on a POSIX host), which the bridge's round trip re-escaped as literal
+    /// text. A value with no twin keys as the bridge trims it.
+    #[test]
+    fn a_start_keys_a_source_as_its_canonical_twin() {
+        use cmdr_fs::app_path::{AppNameBuf, PathFlavor};
+        let lone_surrogate = AppNameBuf::from_native_units(&[0x61, 0xD800]).expect("a unit-escaped name");
+        let foreign = cmdr_fs::app_path::ListedFolder::new(
+            &AppPathBuf::parse("smb://nas/share", PathFlavor::Posix).expect("a scheme folder"),
+        )
+        .join(&lone_surrogate)
+        .expect("joins");
+        assert_eq!(start_key(&foreign), foreign);
+        let slashed = AppPath::from_listed_row("/x/link/").expect("a bridge spelling");
+        assert_eq!(
+            start_key(&slashed),
+            AppPathBuf::parse("/x/link", PathFlavor::Posix).unwrap()
+        );
+        let relative = AppPath::from_listed_row("rel/x/").expect("a bridge spelling");
+        assert_eq!(start_key(&relative).wire(), "rel/x");
     }
 
     /// A destination the start takes as text trims as its `std::path` value does, byte for
