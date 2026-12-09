@@ -2,8 +2,7 @@
 //! parent's listing reports it as a link, and [`Volume::rename`] moves the link
 //! itself.
 
-use crate::app_path::AppPath;
-use std::path::Path;
+use crate::app_path::{AppPath, PathArithmetic};
 
 use crate::volume::{EntryKind, Volume, VolumeError};
 
@@ -28,70 +27,57 @@ use crate::volume::{EntryKind, Volume, VolumeError};
 /// against.
 pub async fn assert_a_link_to_a_folder_moves_as_the_link(
     volume: &dyn Volume,
-    link: &Path,
-    moved_to: &Path,
-    target: &Path,
+    link: &AppPath,
+    moved_to: &AppPath,
+    target: &AppPath,
     child_name: &str,
 ) {
-    let parent = link.parent().unwrap_or(Path::new(""));
-    let link_name = link.file_name().and_then(|n| n.to_str()).expect("the link has a name");
+    let parent = link.parent().expect("fixture precondition: the link has a folder");
+    let link_name = link.file_name().expect("the link has a name");
     let listing = volume
-        .list_directory(&AppPath::legacy_unchecked(parent), None)
+        .list_directory(parent, None)
         .await
-        .unwrap_or_else(|e| {
-            panic!(
-                "fixture precondition: listing {} must work, got {e:?}",
-                parent.display()
-            )
-        });
+        .unwrap_or_else(|e| panic!("fixture precondition: listing {} must work, got {e:?}", parent.wire()));
     let listed = listing
         .iter()
-        .find(|e| e.name == link_name)
-        .unwrap_or_else(|| panic!("fixture precondition: {} must list {link_name}", parent.display()));
+        .find(|e| *e.name == *link_name)
+        .unwrap_or_else(|| panic!("fixture precondition: {} must list {}", parent.wire(), link_name.wire()));
     assert_eq!(
         EntryKind::of(listed),
         EntryKind::Symlink,
-        "listing {} on {} must report {link_name} AS a link, never what it points at",
-        parent.display(),
+        "listing {} on {} must report {} AS a link, never what it points at",
+        parent.wire(),
         volume.name(),
+        link_name.wire(),
     );
 
-    let outcome = volume
-        .rename(
-            &AppPath::legacy_unchecked(link),
-            &AppPath::legacy_unchecked(moved_to),
-            false,
-        )
-        .await;
+    let outcome = volume.rename(link, moved_to, false).await;
     assert!(
         outcome.is_ok(),
         "rename({} -> {}) on {} must move the link, got {outcome:?}",
-        link.display(),
-        moved_to.display(),
+        link.wire(),
+        moved_to.wire(),
         volume.name(),
     );
     assert!(
-        matches!(
-            volume.entry_kind(&AppPath::legacy_unchecked(link)).await,
-            Err(VolumeError::NotFound(_))
-        ),
+        matches!(volume.entry_kind(link).await, Err(VolumeError::NotFound(_))),
         "the link {} must be gone from its old place",
-        link.display(),
+        link.wire(),
     );
     assert_eq!(
-        volume.entry_kind(&AppPath::legacy_unchecked(moved_to)).await.ok(),
+        volume.entry_kind(moved_to).await.ok(),
         Some(EntryKind::Symlink),
         "{} on {} must be the moved LINK, never a moved folder",
-        moved_to.display(),
+        moved_to.wire(),
         volume.name(),
     );
     let in_target = volume
-        .list_directory(&AppPath::legacy_unchecked(target), None)
+        .list_directory(target, None)
         .await
-        .unwrap_or_else(|e| panic!("the link's target {} must still be there, got {e:?}", target.display()));
+        .unwrap_or_else(|e| panic!("the link's target {} must still be there, got {e:?}", target.wire()));
     assert!(
         in_target.iter().any(|e| e.name == child_name),
         "moving a link must leave its target alone, but {child_name} is gone from {}",
-        target.display(),
+        target.wire(),
     );
 }

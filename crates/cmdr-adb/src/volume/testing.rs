@@ -4,7 +4,6 @@
 //! shipped build. The fake server itself is `crate::testing::FakeAdbServer`.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, PathFlavor};
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
@@ -22,18 +21,10 @@ use crate::testing::FakeAdbServer;
 /// The serial every fixture device answers to: the fake server's own.
 pub const FIXTURE_SERIAL: &str = crate::testing::FAKE_SERIAL;
 
-/// The app path a pane holds for `device` on the fixture phone:
-/// `adb://<FIXTURE_SERIAL><device>`. Suites spell paths through this so they
-/// address the volume the way a pane does.
-pub fn fixture_path(device: &str) -> PathBuf {
-    PathBuf::from(format!("{}{device}", adb_app_root(FIXTURE_SERIAL)))
-}
-
-/// [`fixture_path`] as a typed app path, `adb://<FIXTURE_SERIAL><device>` parsed:
-/// the device's `/` (or `""`) is the canonical root, `adb://<FIXTURE_SERIAL>/`.
-///
-/// A typed path holds no `..` and no relative text; what the volume does with such
-/// TEXT, which only a `std::path` caller can still send, is `paths_test`'s.
+/// The app path a pane holds for `device` on the fixture phone,
+/// `adb://<FIXTURE_SERIAL><device>` parsed: the device's `/` (or `""`) is the canonical
+/// root, `adb://<FIXTURE_SERIAL>/`. Suites spell paths through this so they address the
+/// volume the way a pane does. A typed path holds no `..` and no relative text.
 pub fn fixture_app_path(device: &str) -> AppPathBuf {
     let text = format!("{}{device}", adb_app_root(FIXTURE_SERIAL));
     AppPathBuf::parse(&text, PathFlavor::Posix).expect("a fixture device path is an app path")

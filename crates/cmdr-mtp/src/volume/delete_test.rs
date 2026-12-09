@@ -8,7 +8,6 @@
 //! cross-backend assertion.
 
 use cmdr_fs::app_path;
-use std::path::Path;
 
 use cmdr_fs::volume::{Volume, VolumeError};
 
@@ -107,7 +106,7 @@ async fn delete_honors_the_shared_non_recursion_contract() {
 
     cmdr_fs::volume::conformance::assert_delete_leaves_a_non_empty_dir_intact(
         &vol,
-        Path::new("/Documents"),
+        cmdr_fs::app_path!("/Documents"),
         "report.txt",
     )
     .await;

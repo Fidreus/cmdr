@@ -2,7 +2,6 @@
 //! volume doesn't claim through [`Volume::supported_dates`].
 
 use crate::app_path::AppPath;
-use std::path::Path;
 
 use crate::volume::Volume;
 
@@ -20,12 +19,7 @@ use crate::volume::Volume;
 /// date the user never sees honored; one that claims less than it fills hides
 /// a real date behind the fallback. The claim is a hand-written answer per
 /// backend, and nothing but this keeps it in step with the mapping code.
-pub async fn assert_listing_dates_are_claimed(volume: &dyn Volume, dir: &Path) {
-    assert_listing_dates_are_claimed_at(volume, &AppPath::legacy_unchecked(dir)).await;
-}
-
-/// [`assert_listing_dates_are_claimed`] at an app path.
-pub async fn assert_listing_dates_are_claimed_at(volume: &dyn Volume, dir: &AppPath) {
+pub async fn assert_listing_dates_are_claimed(volume: &dyn Volume, dir: &AppPath) {
     let listed = volume
         .list_directory(dir, None)
         .await

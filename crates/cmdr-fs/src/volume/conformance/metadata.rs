@@ -12,7 +12,6 @@
 //! § "Copies keep the source's metadata".
 
 use crate::app_path::AppPath;
-use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 use super::modification_date::{DatedSource, SOURCE_DATE_SECS};
@@ -44,18 +43,18 @@ const FOLDER_MODE: u32 = 0o700;
 /// claims [`MetadataClasses::CREATED`]) and the mode (when it claims
 /// [`MetadataClasses::MODE`]), and still the modification date. `dest` must not
 /// exist yet.
-pub async fn assert_write_from_stream_keeps_metadata(volume: &dyn Volume, dest: &Path) {
+pub async fn assert_write_from_stream_keeps_metadata(volume: &dyn Volume, dest: &AppPath) {
     let kept = volume.metadata_caps().stores;
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(dest)).await,
+        !volume.exists(dest).await,
         "fixture precondition: {} must not exist yet",
-        dest.display()
+        dest.wire()
     );
     let content = b"bytes from a file born in 2015\n".to_vec();
     let length = content.len() as u64;
     let written = volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(dest),
+            dest,
             WriteMode::CreateNew,
             StreamLength::Known(length),
             Box::new(born_source(content)),
@@ -66,25 +65,25 @@ pub async fn assert_write_from_stream_keeps_metadata(volume: &dyn Volume, dest: 
         written.as_ref().ok().map(|written| written.bytes),
         Some(length),
         "the write onto {} must land every byte; got {written:?}",
-        dest.display()
+        dest.wire()
     );
 
     let listed = volume
-        .get_metadata(&AppPath::legacy_unchecked(dest))
+        .get_metadata(dest)
         .await
-        .unwrap_or_else(|e| panic!("{} must be stattable after the write, got {e:?}", dest.display()));
+        .unwrap_or_else(|e| panic!("{} must be stattable after the write, got {e:?}", dest.wire()));
     assert_eq!(
         listed.modified_at,
         Some(SOURCE_DATE_SECS),
         "a copy onto {} must still keep the source's modification date",
-        dest.display()
+        dest.wire()
     );
     if kept.contains(MetadataClasses::CREATED) {
         assert_eq!(
             listed.created_at,
             Some(BIRTH_SECS),
             "a copy onto {} must keep the source's creation date (Unix {BIRTH_SECS}, 2015-03-01); it lists {:?}",
-            dest.display(),
+            dest.wire(),
             listed.created_at
         );
     }
@@ -93,7 +92,7 @@ pub async fn assert_write_from_stream_keeps_metadata(volume: &dyn Volume, dest: 
             listed.permissions & 0o777,
             SOURCE_MODE,
             "a copy onto {} must keep the source's mode ({SOURCE_MODE:o}); it lists {:o}",
-            dest.display(),
+            dest.wire(),
             listed.permissions
         );
     }
@@ -108,30 +107,30 @@ pub async fn assert_write_from_stream_keeps_metadata(volume: &dyn Volume, dest: 
 /// Creates `dir`, writes a file into it, then applies [`BIRTH_SECS`], mode
 /// `0700`, and [`SOURCE_DATE_SECS`] in one call, and insists every claimed
 /// class reports `Kept` and lists back. `dir` must not exist yet.
-pub async fn assert_apply_metadata_keeps(volume: &dyn Volume, dir: &Path) {
+pub async fn assert_apply_metadata_keeps(volume: &dyn Volume, dir: &AppPath) {
     let caps = volume.metadata_caps();
     let kept = caps.folder_stores;
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(dir)).await,
+        !volume.exists(dir).await,
         "fixture precondition: {} must not exist yet",
-        dir.display()
+        dir.wire()
     );
     volume
-        .create_directory(&AppPath::legacy_unchecked(dir))
+        .create_directory(dir)
         .await
-        .unwrap_or_else(|e| panic!("{} must be creatable, got {e:?}", dir.display()));
+        .unwrap_or_else(|e| panic!("{} must be creatable, got {e:?}", dir.wire()));
     let content = b"a file that lands before its folder is dated\n".to_vec();
     let length = content.len() as u64;
     volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(&dir.join("inside.txt")),
+            &super::child(dir, "inside.txt"),
             WriteMode::CreateNew,
             StreamLength::Known(length),
             Box::new(born_source(content)),
             &|_| std::ops::ControlFlow::Continue(()),
         )
         .await
-        .unwrap_or_else(|e| panic!("a file must land in {}, got {e:?}", dir.display()));
+        .unwrap_or_else(|e| panic!("a file must land in {}, got {e:?}", dir.wire()));
 
     let carried = CarriedMetadata {
         created: Some(UNIX_EPOCH + Duration::from_secs(BIRTH_SECS)),
@@ -139,16 +138,12 @@ pub async fn assert_apply_metadata_keeps(volume: &dyn Volume, dir: &Path) {
         ..CarriedMetadata::default()
     };
     let report = volume
-        .apply_metadata(
-            &AppPath::legacy_unchecked(dir),
-            &carried,
-            Some(UNIX_EPOCH + Duration::from_secs(SOURCE_DATE_SECS)),
-        )
+        .apply_metadata(dir, &carried, Some(UNIX_EPOCH + Duration::from_secs(SOURCE_DATE_SECS)))
         .await;
     let listed = volume
-        .get_metadata(&AppPath::legacy_unchecked(dir))
+        .get_metadata(dir)
         .await
-        .unwrap_or_else(|e| panic!("{} must be stattable, got {e:?}", dir.display()));
+        .unwrap_or_else(|e| panic!("{} must be stattable, got {e:?}", dir.wire()));
     if caps.folder_dates {
         assert_eq!(report.modified, ClassOutcome::Kept, "the folder's date; got {report:?}");
         assert_eq!(listed.modified_at, Some(SOURCE_DATE_SECS), "the folder's date");
@@ -163,7 +158,7 @@ pub async fn assert_apply_metadata_keeps(volume: &dyn Volume, dir: &Path) {
             listed.created_at,
             Some(BIRTH_SECS),
             "the folder {} must list the creation date it was given (Unix {BIRTH_SECS})",
-            dir.display()
+            dir.wire()
         );
     }
     if kept.contains(MetadataClasses::MODE) {
@@ -172,7 +167,7 @@ pub async fn assert_apply_metadata_keeps(volume: &dyn Volume, dir: &Path) {
             listed.permissions & 0o777,
             FOLDER_MODE,
             "the folder {} must list the mode it was given",
-            dir.display()
+            dir.wire()
         );
     }
 }
@@ -185,27 +180,27 @@ pub async fn assert_apply_metadata_keeps(volume: &dyn Volume, dir: &Path) {
 /// **Why this one is worth a shared assertion.** A destination can only keep
 /// what the source stream reports. A source that lists a creation date a moment
 /// ago but reports none on its stream makes every copy off it born at the copy.
-pub async fn assert_read_stream_reports_the_listed_metadata(volume: &dyn Volume, path: &Path) {
+pub async fn assert_read_stream_reports_the_listed_metadata(volume: &dyn Volume, path: &AppPath) {
     let reported = volume.metadata_caps().reports;
     let listed = volume
-        .get_metadata(&AppPath::legacy_unchecked(path))
+        .get_metadata(path)
         .await
-        .unwrap_or_else(|e| panic!("fixture precondition: {} must be stattable, got {e:?}", path.display()));
+        .unwrap_or_else(|e| panic!("fixture precondition: {} must be stattable, got {e:?}", path.wire()));
     let stream = volume
-        .open_read_stream(&AppPath::legacy_unchecked(path))
+        .open_read_stream(path)
         .await
-        .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.display()));
+        .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.wire()));
     let carried = stream.metadata(MetadataClasses::ALL);
     if reported.contains(MetadataClasses::CREATED) {
         let listed_created = listed
             .created_at
-            .unwrap_or_else(|| panic!("fixture precondition: {} must list a creation date", path.display()));
+            .unwrap_or_else(|| panic!("fixture precondition: {} must list a creation date", path.wire()));
         let reported_created = carried
             .created
             .unwrap_or_else(|| {
                 panic!(
                     "the read stream of {} reports no creation date, though the volume lists {listed_created}",
-                    path.display()
+                    path.wire()
                 )
             })
             .duration_since(UNIX_EPOCH)
@@ -214,7 +209,7 @@ pub async fn assert_read_stream_reports_the_listed_metadata(volume: &dyn Volume,
         assert!(
             reported_created.abs_diff(listed_created) <= 1,
             "the read stream of {} must report the creation date the volume lists ({listed_created}); it reports {reported_created}",
-            path.display()
+            path.wire()
         );
     }
     if reported.contains(MetadataClasses::MODE) {
@@ -222,7 +217,7 @@ pub async fn assert_read_stream_reports_the_listed_metadata(volume: &dyn Volume,
             carried.mode.map(|mode| mode & 0o777),
             Some(listed.permissions & 0o777),
             "the read stream of {} must report the mode the volume lists",
-            path.display()
+            path.wire()
         );
     }
 }

@@ -19,7 +19,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
-use std::path::Path;
 use std::sync::Arc;
 
 use crate::file_system::volume::manager::get_volume_manager;
@@ -248,7 +247,7 @@ async fn mtp_batch_scan_stops_when_it_is_told_to() {
     // first or `/DCIM` isn't addressable yet.
     vol.list_directory(app_path!("/"), None).await.expect("listing /");
 
-    cmdr_fs::volume::conformance::assert_batch_scan_stops_when_told(vol.as_ref(), Path::new("/DCIM")).await;
+    cmdr_fs::volume::conformance::assert_batch_scan_stops_when_told(vol.as_ref(), cmdr_fs::app_path!("/DCIM")).await;
 
     get_volume_manager().unregister(&vid);
     test_support::teardown(fixture.device).await;
@@ -264,7 +263,8 @@ async fn mtp_batch_scan_asks_its_boundary_inside_the_walk() {
     get_volume_manager().register(&vid, vol.clone() as Arc<dyn Volume>);
     vol.list_directory(app_path!("/"), None).await.expect("listing /");
 
-    cmdr_fs::volume::conformance::assert_batch_scan_asks_inside_the_walk(vol.as_ref(), Path::new("/DCIM"), 3).await;
+    cmdr_fs::volume::conformance::assert_batch_scan_asks_inside_the_walk(vol.as_ref(), cmdr_fs::app_path!("/DCIM"), 3)
+        .await;
 
     get_volume_manager().unregister(&vid);
     test_support::teardown(fixture.device).await;

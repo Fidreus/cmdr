@@ -31,7 +31,6 @@ use reqwest::header::{CONTENT_TYPE, RANGE};
 use reqwest::{Body, Method, StatusCode};
 
 use super::WebdavVolume;
-use super::conformance_test::conformance_path;
 use super::testing::*;
 use cmdr_fs::volume::WriteMode;
 
@@ -160,8 +159,8 @@ async fn the_write_path_lands_a_file_byte_exact_on_sabre_dav() {
     // `Overwrite: F`), landed whole on a free name.
     cmdr_fs::volume::conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         &volume,
-        &conformance_path(&path),
-        &conformance_path(&child(&dir, "fresh.bin")),
+        &path,
+        &child(&dir, "fresh.bin"),
         b"new",
     )
     .await;
@@ -355,11 +354,7 @@ async fn a_file_in_the_way_of_a_new_folder_is_named_on_sabre_dav() {
     let notes = child(&dir, "notes");
     volume.create_file(&notes, b"the user's notes").await.expect(FIXTURE);
 
-    cmdr_fs::volume::conformance::assert_create_directory_all_refuses_a_file_in_the_way(
-        &volume,
-        &conformance_path(&notes),
-    )
-    .await;
+    cmdr_fs::volume::conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &notes).await;
 
     clean(&volume, &dir).await;
 }
@@ -561,18 +556,10 @@ async fn nextcloud_a_copy_keeps_the_source_date() {
     let (volume, dir) = nextcloud_with_scratch().await;
     let dated = child(&dir, "dated.txt");
 
-    cmdr_fs::volume::conformance::assert_write_from_stream_keeps_the_source_date(
-        &volume,
-        &conformance_path(&dated),
-        Duration::ZERO,
-    )
-    .await;
-    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_date(&volume, &conformance_path(&dated)).await;
-    cmdr_fs::volume::conformance::assert_landed_time_agrees_with_get_metadata(
-        &volume,
-        &conformance_path(&child(&dir, "landed.txt")),
-    )
-    .await;
+    cmdr_fs::volume::conformance::assert_write_from_stream_keeps_the_source_date(&volume, &dated, Duration::ZERO).await;
+    cmdr_fs::volume::conformance::assert_read_stream_reports_the_listed_date(&volume, &dated).await;
+    cmdr_fs::volume::conformance::assert_landed_time_agrees_with_get_metadata(&volume, &child(&dir, "landed.txt"))
+        .await;
 
     clean(&volume, &dir).await;
 }
@@ -592,9 +579,8 @@ async fn nextcloud_keeps_a_files_creation_date() {
         "the connect probe found `nc:creation_time`"
     );
 
-    conformance::assert_write_from_stream_keeps_metadata(&volume, &conformance_path(&child(&dir, "born.txt"))).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &conformance_path(&child(&dir, "born.txt")))
-        .await;
+    conformance::assert_write_from_stream_keeps_metadata(&volume, &child(&dir, "born.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &child(&dir, "born.txt")).await;
 
     clean(&volume, &dir).await;
 }
@@ -608,13 +594,8 @@ async fn nextcloud_keeps_a_folders_dates() {
     use cmdr_fs::volume::conformance;
     let (volume, dir) = nextcloud_with_scratch().await;
 
-    conformance::assert_apply_metadata_keeps(&volume, &conformance_path(&child(&dir, "born"))).await;
-    conformance::assert_apply_metadata_dates_a_folder(
-        &volume,
-        &conformance_path(&child(&dir, "dated")),
-        Duration::ZERO,
-    )
-    .await;
+    conformance::assert_apply_metadata_keeps(&volume, &child(&dir, "born")).await;
+    conformance::assert_apply_metadata_dates_a_folder(&volume, &child(&dir, "dated"), Duration::ZERO).await;
 
     clean(&volume, &dir).await;
 }

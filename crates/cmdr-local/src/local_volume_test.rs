@@ -13,7 +13,6 @@ use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{
     ListingProgress, MountClass, SourceItemInfo, SpaceInfo, StreamLength, Volume, VolumeError, WriteMode,
 };
-use std::path::Path;
 
 /// The app path of a folder that's never there: a name under a fresh scratch folder.
 fn missing_under(dir: &AppTestDir) -> AppPathBuf {
@@ -407,7 +406,7 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
     std::fs::write(tree.join("b.txt"), "bb").unwrap();
     let volume = volume_at(&test_dir);
 
-    cmdr_fs::volume::conformance::assert_batch_scan_stops_when_told(&volume, Path::new("tree")).await;
+    cmdr_fs::volume::conformance::assert_batch_scan_stops_when_told(&volume, &at(&volume, "tree")).await;
 }
 
 #[tokio::test]
@@ -421,7 +420,7 @@ async fn a_batch_scan_asks_its_boundary_inside_the_walk() {
     std::fs::write(tree.join("nested/c.txt"), "ccc").unwrap();
     let volume = volume_at(&test_dir);
 
-    cmdr_fs::volume::conformance::assert_batch_scan_asks_inside_the_walk(&volume, Path::new("tree"), 4).await;
+    cmdr_fs::volume::conformance::assert_batch_scan_asks_inside_the_walk(&volume, &at(&volume, "tree"), 4).await;
 }
 
 #[tokio::test]

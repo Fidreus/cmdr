@@ -835,8 +835,8 @@ async fn smb_integration_a_create_new_temp_the_window_cant_frame_streams_without
 
     cmdr_fs::volume::conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         &vol,
-        Path::new(&taken),
-        Path::new(&free),
+        &app_at(vol.root(), &taken),
+        &app_at(vol.root(), &free),
         &data,
     )
     .await;

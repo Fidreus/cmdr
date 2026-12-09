@@ -11,9 +11,8 @@
 //! backing dir plus a rescan, SMB needs a share. What the assertion checks is
 //! identical everywhere, which is the point.
 
-use crate::app_path::AppPath;
+use crate::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use std::future::Future;
-use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -40,9 +39,9 @@ pub use directory_creation::{
 };
 pub use forced_rename::assert_forced_rename_keeps_a_non_empty_dir;
 pub use link_delete::assert_delete_of_a_link_to_a_folder_removes_the_link_alone;
-pub use link_landing::{assert_a_link_lands_verbatim, assert_a_link_lands_verbatim_at};
+pub use link_landing::assert_a_link_lands_verbatim;
 pub use link_move::assert_a_link_to_a_folder_moves_as_the_link;
-pub use listed_dates::{assert_listing_dates_are_claimed, assert_listing_dates_are_claimed_at};
+pub use listed_dates::assert_listing_dates_are_claimed;
 pub use metadata::{
     BIRTH_SECS, assert_apply_metadata_keeps, assert_read_stream_reports_the_listed_metadata,
     assert_write_from_stream_keeps_metadata,
@@ -54,17 +53,24 @@ pub use modification_date::{
 };
 pub use xattrs::{assert_a_copy_keeps_xattrs, assert_xattrs_keep_their_promises};
 
+/// `name` under `dir`, joined as app paths with `/`: a `std::path` join puts a `\` into a
+/// remote path on Windows (`adb://…/notes.txt\inside`), one legal name on a phone.
+pub(crate) fn child(dir: &AppPath, name: &str) -> AppPathBuf {
+    dir.join(AppName::from_app_spelling(name).expect("a plain name"))
+        .unwrap_or_else(|e| panic!("`{name}` doesn't join under {}: {e:?}", dir.wire()))
+}
+
 /// The size `path` reports right now, for a fixture precondition or an
 /// after-the-fact "nothing was overwritten" check.
 ///
 /// Size travels on every backend's `FileEntry`, which is what makes it the
 /// portable way to ask "are these still the original bytes?" — reading content
 /// back would need `open_read_stream`, and not every mutable backend exports.
-async fn size_of(volume: &dyn Volume, path: &Path, what: &str) -> Option<u64> {
+async fn size_of(volume: &dyn Volume, path: &AppPath, what: &str) -> Option<u64> {
     volume
-        .get_metadata(&AppPath::legacy_unchecked(path))
+        .get_metadata(path)
         .await
-        .unwrap_or_else(|e| panic!("{what}: {} must be stattable, got {e:?}", path.display()))
+        .unwrap_or_else(|e| panic!("{what}: {} must be stattable, got {e:?}", path.wire()))
         .size
 }
 
@@ -81,38 +87,33 @@ async fn size_of(volume: &dyn Volume, path: &Path, what: &str) -> Option<u64> {
 /// the parent's delete fail, and rollback's created-dirs prune leaves a
 /// directory standing for the same reason. A backend that quietly recurses turns
 /// both of those into deletions of data the user asked to keep.
-pub async fn assert_delete_leaves_a_non_empty_dir_intact(volume: &dyn Volume, dir: &Path, child_name: &str) {
+pub async fn assert_delete_leaves_a_non_empty_dir_intact(volume: &dyn Volume, dir: &AppPath, child_name: &str) {
     let before = volume
-        .list_directory(&AppPath::legacy_unchecked(dir), None)
+        .list_directory(dir, None)
         .await
-        .unwrap_or_else(|e| panic!("fixture precondition: listing {} must work, got {e:?}", dir.display()));
+        .unwrap_or_else(|e| panic!("fixture precondition: listing {} must work, got {e:?}", dir.wire()));
     assert!(
         before.iter().any(|e| e.name == child_name),
         "fixture precondition: {} must hold {child_name}, found {:?}",
-        dir.display(),
+        dir.wire(),
         before.iter().map(|e| &e.name).collect::<Vec<_>>()
     );
 
-    let outcome = volume.delete(&AppPath::legacy_unchecked(dir)).await;
+    let outcome = volume.delete(dir).await;
     assert!(
         outcome.is_err(),
         "delete of the non-empty directory {} must refuse; it returned Ok, so it recursed",
-        dir.display()
+        dir.wire()
     );
 
     let after = volume
-        .list_directory(&AppPath::legacy_unchecked(dir), None)
+        .list_directory(dir, None)
         .await
-        .unwrap_or_else(|e| {
-            panic!(
-                "the refused directory {} must still be listable, got {e:?}",
-                dir.display()
-            )
-        });
+        .unwrap_or_else(|e| panic!("the refused directory {} must still be listable, got {e:?}", dir.wire()));
     assert!(
         after.iter().any(|e| e.name == child_name),
         "a refused delete must destroy nothing, but {child_name} is gone from {}; found {:?}",
-        dir.display(),
+        dir.wire(),
         after.iter().map(|e| &e.name).collect::<Vec<_>>()
     );
 }
@@ -128,41 +129,38 @@ pub async fn assert_delete_leaves_a_non_empty_dir_intact(volume: &dyn Volume, di
 /// folder check (S3's `DeleteObjects`): one that answered for the wrong path, or
 /// took a neighbour along, would report a source deleted that's still there, or
 /// delete one the move never carried.
-pub async fn assert_delete_files_removes_exactly_what_it_names(volume: &dyn Volume, doomed: [&Path; 2], kept: &Path) {
+pub async fn assert_delete_files_removes_exactly_what_it_names(
+    volume: &dyn Volume,
+    doomed: [&AppPath; 2],
+    kept: &AppPath,
+) {
     for path in doomed.iter().chain([&kept]) {
         assert!(
-            volume.exists(&AppPath::legacy_unchecked(path)).await,
+            volume.exists(path).await,
             "fixture precondition: {} must exist",
-            path.display()
+            path.wire()
         );
     }
-    let gone = kept.with_file_name("never-there-for-the-batch.txt");
-    let paths = [doomed[0].to_path_buf(), gone, doomed[1].to_path_buf()];
+    let gone = kept
+        .with_file_name(AppName::from_app_spelling("never-there-for-the-batch.txt").expect("a plain name"))
+        .expect("a sibling of the kept file");
+    let paths = [doomed[0].to_owned(), gone, doomed[1].to_owned()];
 
     let results = volume
-        .delete_files(
-            &paths
-                .iter()
-                .map(|p| AppPath::legacy_unchecked(p).into_owned())
-                .collect::<Vec<_>>(),
-        )
+        .delete_files(&paths.iter().map(|p| p.to_owned()).collect::<Vec<_>>())
         .await;
 
     assert_eq!(results.len(), paths.len(), "one result per path, in order");
     for (path, result) in paths.iter().zip(&results) {
-        assert!(result.is_ok(), "{} must answer Ok, got {result:?}", path.display());
+        assert!(result.is_ok(), "{} must answer Ok, got {result:?}", path.wire());
     }
     for path in doomed {
-        assert!(
-            !volume.exists(&AppPath::legacy_unchecked(path)).await,
-            "{} must be deleted",
-            path.display()
-        );
+        assert!(!volume.exists(path).await, "{} must be deleted", path.wire());
     }
     assert!(
-        volume.exists(&AppPath::legacy_unchecked(kept)).await,
+        volume.exists(kept).await,
         "a batch delete must take nothing it wasn't handed, but {} is gone",
-        kept.display()
+        kept.wire()
     );
 }
 
@@ -183,37 +181,35 @@ pub async fn assert_delete_files_removes_exactly_what_it_names(volume: &dyn Volu
 /// refusal a different way (`renamex_np(RENAME_EXCL)`, an SMB `stat` plus the
 /// server's `ReplaceIfExists == false`, an MTP `exists` probe, a map lookup), so
 /// there's no shared mechanism to trust — only a shared promise.
-pub async fn assert_rename_refuses_an_existing_destination(volume: &dyn Volume, from: &Path, to: &Path) {
+pub async fn assert_rename_refuses_an_existing_destination(volume: &dyn Volume, from: &AppPath, to: &AppPath) {
     let from_size = size_of(volume, from, "fixture precondition").await;
     let to_size = size_of(volume, to, "fixture precondition").await;
     assert!(
         from_size != to_size,
         "fixture precondition: {} and {} must differ in size so an overwrite is visible; both report {from_size:?}",
-        from.display(),
-        to.display(),
+        from.wire(),
+        to.wire(),
     );
 
-    let outcome = volume
-        .rename(&AppPath::legacy_unchecked(from), &AppPath::legacy_unchecked(to), false)
-        .await;
+    let outcome = volume.rename(from, to, false).await;
     assert!(
         matches!(outcome, Err(VolumeError::AlreadyExists(_))),
         "rename({}, {}, force = false) must refuse with AlreadyExists; got {outcome:?}",
-        from.display(),
-        to.display(),
+        from.wire(),
+        to.wire(),
     );
 
     assert!(
-        volume.exists(&AppPath::legacy_unchecked(from)).await,
+        volume.exists(from).await,
         "a refused rename must leave the source in place, but {} is gone",
-        from.display(),
+        from.wire(),
     );
     let to_size_after = size_of(volume, to, "after the refused rename").await;
     assert_eq!(
         to_size_after,
         to_size,
         "a refused rename must not touch the destination, but {} went from {to_size:?} to {to_size_after:?} bytes",
-        to.display(),
+        to.wire(),
     );
 }
 
@@ -231,19 +227,19 @@ pub async fn assert_rename_refuses_an_existing_destination(volume: &dyn Volume, 
 /// command would report success. `std::fs::write` and a plain SMB `FileCreate`
 /// disposition differ on exactly this point, which is how a backend gets it
 /// wrong without anybody choosing to.
-pub async fn assert_create_file_refuses_to_clobber(volume: &dyn Volume, path: &Path, content: &[u8]) {
+pub async fn assert_create_file_refuses_to_clobber(volume: &dyn Volume, path: &AppPath, content: &[u8]) {
     let size_before = size_of(volume, path, "fixture precondition").await;
     assert!(
         size_before != Some(content.len() as u64),
         "fixture precondition: {} must differ in length from the clobbering content so an overwrite is visible; both are {size_before:?} bytes",
-        path.display(),
+        path.wire(),
     );
 
-    let outcome = volume.create_file(&AppPath::legacy_unchecked(path), content).await;
+    let outcome = volume.create_file(path, content).await;
     assert!(
         matches!(outcome, Err(VolumeError::AlreadyExists(_))),
         "create_file over the existing {} must refuse with AlreadyExists; got {outcome:?}",
-        path.display(),
+        path.wire(),
     );
 
     let size_after = size_of(volume, path, "after the refused create_file").await;
@@ -251,7 +247,7 @@ pub async fn assert_create_file_refuses_to_clobber(volume: &dyn Volume, path: &P
         size_after,
         size_before,
         "a refused create_file must not touch the file, but {} went from {size_before:?} to {size_after:?} bytes",
-        path.display(),
+        path.wire(),
     );
 }
 
@@ -271,29 +267,29 @@ pub async fn assert_create_file_refuses_to_clobber(volume: &dyn Volume, path: &P
 /// with the other writer's file gone.
 pub async fn assert_write_from_stream_create_new_refuses_to_clobber(
     volume: &dyn Volume,
-    path: &Path,
-    free: &Path,
+    path: &AppPath,
+    free: &AppPath,
     content: &[u8],
 ) {
     let size_before = size_of(volume, path, "fixture precondition").await;
     assert!(
         size_before != Some(content.len() as u64),
         "fixture precondition: {} must differ in length from the clobbering content so an overwrite is visible; both are {size_before:?} bytes",
-        path.display(),
+        path.wire(),
     );
 
     let outcome = write_new(volume, path, content).await;
     assert!(
         matches!(outcome, Err(VolumeError::AlreadyExists(_))),
         "write_from_stream(CreateNew) over the existing {} must refuse with AlreadyExists; got {outcome:?}",
-        path.display(),
+        path.wire(),
     );
     let size_after = size_of(volume, path, "after the refused write").await;
     assert_eq!(
         size_after,
         size_before,
         "a refused write must not touch the file, but {} went from {size_before:?} to {size_after:?} bytes",
-        path.display(),
+        path.wire(),
     );
 
     let landed = write_new(volume, free, content).await;
@@ -301,32 +297,32 @@ pub async fn assert_write_from_stream_create_new_refuses_to_clobber(
         landed.as_ref().ok(),
         Some(&(content.len() as u64)),
         "write_from_stream(CreateNew) onto the free {} must land every byte; got {landed:?}",
-        free.display(),
+        free.wire(),
     );
     assert_eq!(
         size_of(volume, free, "after the write onto a free name").await,
         Some(content.len() as u64),
         "{} must hold the written bytes",
-        free.display(),
+        free.wire(),
     );
 }
 
 /// One `write_from_stream(CreateNew)` of `content` to `dest`, streamed from an
 /// in-memory source.
-async fn write_new(volume: &dyn Volume, dest: &Path, content: &[u8]) -> Result<u64, VolumeError> {
+async fn write_new(volume: &dyn Volume, dest: &AppPath, content: &[u8]) -> Result<u64, VolumeError> {
     let source = InMemoryVolume::new("conformance-source");
-    let source_path = Path::new("/source.bin");
+    let source_path = AppPath::from_normalized("/source.bin").expect("an app path");
     source
-        .create_file(&AppPath::legacy_unchecked(source_path), content)
+        .create_file(source_path, content)
         .await
         .expect("seeding the in-memory source");
     let stream = source
-        .open_read_stream(&AppPath::legacy_unchecked(source_path))
+        .open_read_stream(source_path)
         .await
         .expect("opening the in-memory source");
     volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(dest),
+            dest,
             WriteMode::CreateNew,
             StreamLength::Known(content.len() as u64),
             stream,
@@ -367,14 +363,14 @@ impl super::VolumeReadStream for PollCountingUnknownStream {
     }
 }
 
-async fn read_all(volume: &dyn Volume, path: &Path) -> Vec<u8> {
+async fn read_all(volume: &dyn Volume, path: &AppPath) -> Vec<u8> {
     let mut stream = volume
-        .open_read_stream(&AppPath::legacy_unchecked(path))
+        .open_read_stream(path)
         .await
-        .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.display()));
+        .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.wire()));
     let mut bytes = Vec::new();
     while let Some(chunk) = stream.next_chunk().await {
-        bytes.extend(chunk.unwrap_or_else(|e| panic!("reading {} failed: {e:?}", path.display())));
+        bytes.extend(chunk.unwrap_or_else(|e| panic!("reading {} failed: {e:?}", path.wire())));
     }
     bytes
 }
@@ -385,7 +381,7 @@ async fn read_all(volume: &dyn Volume, path: &Path) -> Vec<u8> {
 /// `path` must already contain `expected`. The assertion verifies that the
 /// refusal is typed, the source is never polled, the existing destination stays
 /// byte-for-byte intact, and unknown writes never qualify as single-shot.
-pub async fn assert_unknown_write_is_refused_before_io(volume: &dyn Volume, path: &Path, expected: &[u8]) {
+pub async fn assert_unknown_write_is_refused_before_io(volume: &dyn Volume, path: &AppPath, expected: &[u8]) {
     assert!(
         !volume.supports_unknown_length_writes(),
         "this conformance cell is for conservative backends"
@@ -398,13 +394,13 @@ pub async fn assert_unknown_write_is_refused_before_io(volume: &dyn Volume, path
         read_all(volume, path).await,
         expected,
         "fixture precondition: {} must contain the expected bytes",
-        path.display()
+        path.wire()
     );
 
     let polls = Arc::new(AtomicUsize::new(0));
     let outcome = volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(path),
+            path,
             WriteMode::CreateOrReplace,
             StreamLength::Unknown,
             Box::new(PollCountingUnknownStream {
@@ -424,7 +420,7 @@ pub async fn assert_unknown_write_is_refused_before_io(volume: &dyn Volume, path
         read_all(volume, path).await,
         expected,
         "the refused write changed {}",
-        path.display()
+        path.wire()
     );
 }
 
@@ -441,12 +437,7 @@ pub async fn assert_unknown_write_is_refused_before_io(volume: &dyn Volume, path
 /// DOES; this one is a declaration, so nothing but a test stops it drifting from
 /// the methods it speaks for. A stale `true` is an enabled button that can't
 /// work; a stale `false` is a working volume the user can't write to.
-pub async fn assert_writability_matches_the_mutations_offered(volume: &dyn Volume, scratch_dir: &Path) {
-    assert_writability_matches_the_mutations_offered_at(volume, &AppPath::legacy_unchecked(scratch_dir)).await;
-}
-
-/// [`assert_writability_matches_the_mutations_offered`] at an app path.
-pub async fn assert_writability_matches_the_mutations_offered_at(volume: &dyn Volume, scratch_dir: &AppPath) {
+pub async fn assert_writability_matches_the_mutations_offered(volume: &dyn Volume, scratch_dir: &AppPath) {
     assert!(
         !volume.exists(scratch_dir).await,
         "fixture precondition: {} must not exist yet",
@@ -488,13 +479,9 @@ pub async fn assert_writability_matches_the_mutations_offered_at(volume: &dyn Vo
 /// inside one server goes down the link and back up, with no failing method and
 /// no log line to find it by. A server without the extension still passes, by
 /// answering `NotSupported`.
-pub async fn assert_copy_within_matches_what_is_offered(volume: &dyn Volume, from: &Path, to: &Path) {
+pub async fn assert_copy_within_matches_what_is_offered(volume: &dyn Volume, from: &AppPath, to: &AppPath) {
     let copied = volume
-        .copy_within(
-            &AppPath::legacy_unchecked(from),
-            &AppPath::legacy_unchecked(to),
-            &|_, _| std::ops::ControlFlow::Continue(()),
-        )
+        .copy_within(from, to, &|_, _| std::ops::ControlFlow::Continue(()))
         .await;
     match copied {
         Ok(_) => {
@@ -502,10 +489,10 @@ pub async fn assert_copy_within_matches_what_is_offered(volume: &dyn Volume, fro
                 volume.supports_copy_within(),
                 "{} copied {} on the server, so it must say `supports_copy_within()`, or the engine never asks it",
                 volume.name(),
-                from.display(),
+                from.wire(),
             );
             volume
-                .delete(&AppPath::legacy_unchecked(to))
+                .delete(to)
                 .await
                 .unwrap_or_else(|e| panic!("cleanup: {} must delete the copy it made: {e:?}", volume.name()));
         }
@@ -538,17 +525,17 @@ pub async fn assert_copy_within_matches_what_is_offered(volume: &dyn Volume, fro
 /// The trait default is `false`, so the failure mode is silence: a new backend
 /// that implements `open_read_stream` and forgets this one predicate is refused
 /// at the guard with a message about export that names nothing it did wrong.
-pub async fn assert_export_matches_the_bytes_offered(volume: &dyn Volume, path: &Path, content: &[u8]) {
+pub async fn assert_export_matches_the_bytes_offered(volume: &dyn Volume, path: &AppPath, content: &[u8]) {
     let size_before = size_of(volume, path, "fixture precondition").await;
     assert_eq!(
         size_before,
         Some(content.len() as u64),
         "fixture precondition: {} must hold exactly the {} bytes the assertion compares against",
-        path.display(),
+        path.wire(),
         content.len(),
     );
 
-    let opened = volume.open_read_stream(&AppPath::legacy_unchecked(path)).await;
+    let opened = volume.open_read_stream(path).await;
     match opened {
         Ok(mut stream) => {
             let mut read = Vec::with_capacity(content.len());
@@ -557,7 +544,7 @@ pub async fn assert_export_matches_the_bytes_offered(volume: &dyn Volume, path: 
                     panic!(
                         "{} streams {}, so every chunk must arrive; got {e:?}",
                         volume.name(),
-                        path.display(),
+                        path.wire(),
                     )
                 });
                 read.extend_from_slice(&chunk);
@@ -568,14 +555,14 @@ pub async fn assert_export_matches_the_bytes_offered(volume: &dyn Volume, path: 
                 "{} streamed {} bytes out of {}, but it holds {}",
                 volume.name(),
                 read.len(),
-                path.display(),
+                path.wire(),
                 content.len(),
             );
             assert!(
                 read == content,
                 "{} streamed the wrong bytes out of {}",
                 volume.name(),
-                path.display(),
+                path.wire(),
             );
 
             assert!(
@@ -584,13 +571,13 @@ pub async fn assert_export_matches_the_bytes_offered(volume: &dyn Volume, path: 
                  A false here is refused at `copy_between_volumes`' guard before a byte moves, \
                  and greys out copy-from in the pane — with every method involved working fine.",
                 volume.name(),
-                path.display(),
+                path.wire(),
             );
             assert!(
                 volume.supports_streaming(),
                 "{} streams {} back byte for byte, so it MUST answer supports_streaming() == true",
                 volume.name(),
-                path.display(),
+                path.wire(),
             );
             assert!(
                 volume.capabilities().can_export,
@@ -605,12 +592,12 @@ pub async fn assert_export_matches_the_bytes_offered(volume: &dyn Volume, path: 
                 "{} answers supports_export() == true, so open_read_stream({}) must work rather \
                  than refuse with NotSupported",
                 volume.name(),
-                path.display(),
+                path.wire(),
             );
         }
         Err(other) => panic!(
             "open_read_stream({}) on {} must either stream or answer NotSupported; got {other:?}",
-            path.display(),
+            path.wire(),
             volume.name(),
         ),
     }
@@ -644,23 +631,23 @@ pub async fn assert_export_matches_the_bytes_offered(volume: &dyn Volume, path: 
 /// `VolumeError::from_io_at` are the three instances. ❌ Don't relax this
 /// assertion; ❌ don't reintroduce a `From<std::io::Error> for VolumeError`,
 /// which is what used to make the wrong payload the path of least resistance.
-pub async fn assert_not_found_carries_the_path(volume: &dyn Volume, missing: &Path) {
+pub async fn assert_not_found_carries_the_path(volume: &dyn Volume, missing: &AppPath) {
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(missing)).await,
+        !volume.exists(missing).await,
         "fixture precondition: {} must not exist",
-        missing.display()
+        missing.wire()
     );
     let name = missing
         .file_name()
         .expect("fixture precondition: the missing path must have a final component")
-        .to_string_lossy()
+        .wire()
         .into_owned();
 
-    let outcome = volume.get_metadata(&AppPath::legacy_unchecked(missing)).await;
+    let outcome = volume.get_metadata(missing).await;
     let Err(VolumeError::NotFound(carried)) = outcome else {
         panic!(
             "get_metadata({}) on {} must answer NotFound; got {outcome:?}",
-            missing.display(),
+            missing.wire(),
             volume.name(),
         );
     };
@@ -693,11 +680,11 @@ pub async fn assert_not_found_carries_the_path(volume: &dyn Volume, missing: &Pa
 /// there is no shared mechanism to trust, only a shared promise. A backend that
 /// forwards its listing error keeps every OTHER conflict-scan test passing,
 /// because they all seed the destination first.
-pub async fn assert_conflict_scan_reads_a_missing_destination_as_empty(volume: &dyn Volume, dest: &Path) {
+pub async fn assert_conflict_scan_reads_a_missing_destination_as_empty(volume: &dyn Volume, dest: &AppPath) {
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(dest)).await,
+        !volume.exists(dest).await,
         "fixture precondition: {} must not exist yet",
-        dest.display()
+        dest.wire()
     );
 
     let source_items = [SourceItemInfo {
@@ -707,22 +694,20 @@ pub async fn assert_conflict_scan_reads_a_missing_destination_as_empty(volume: &
         is_directory: false,
     }];
 
-    let outcome = volume
-        .scan_for_conflicts(&source_items, &AppPath::legacy_unchecked(dest))
-        .await;
+    let outcome = volume.scan_for_conflicts(&source_items, dest).await;
     match outcome {
         Ok(conflicts) => assert!(
             conflicts.is_empty(),
             "{} found {} conflict(s) in the not-yet-created {}, which holds nothing: {conflicts:?}",
             volume.name(),
             conflicts.len(),
-            dest.display(),
+            dest.wire(),
         ),
         Err(e) => panic!(
             "scan_for_conflicts against the not-yet-created {} on {} must answer an empty list, \
              but it reported {e:?}. The copy preview propagates that straight to the user, so it \
              refuses a paste into a folder the transfer would have created moments later.",
-            dest.display(),
+            dest.wire(),
             volume.name(),
         ),
     }
@@ -739,12 +724,7 @@ pub async fn assert_conflict_scan_reads_a_missing_destination_as_empty(volume: &
 /// else in the suite would notice.
 ///
 /// `dir` must already exist on `volume` and hold at least one entry.
-pub async fn assert_batch_scan_stops_when_told(volume: &dyn Volume, dir: &Path) {
-    assert_batch_scan_stops_when_told_at(volume, &AppPath::legacy_unchecked(dir)).await;
-}
-
-/// [`assert_batch_scan_stops_when_told`] at an app path.
-pub async fn assert_batch_scan_stops_when_told_at(volume: &dyn Volume, dir: &AppPath) {
+pub async fn assert_batch_scan_stops_when_told(volume: &dyn Volume, dir: &AppPath) {
     let entries = volume
         .list_directory(dir, None)
         .await
@@ -790,12 +770,7 @@ pub async fn assert_batch_scan_stops_when_told_at(volume: &dyn Volume, dir: &App
 /// path and runs only [`assert_batch_scan_stops_when_told`].
 ///
 /// `dir` must hold at least `at_least` entries across its subtree.
-pub async fn assert_batch_scan_asks_inside_the_walk(volume: &dyn Volume, dir: &Path, at_least: usize) {
-    assert_batch_scan_asks_inside_the_walk_at(volume, &AppPath::legacy_unchecked(dir), at_least).await;
-}
-
-/// [`assert_batch_scan_asks_inside_the_walk`] at an app path.
-pub async fn assert_batch_scan_asks_inside_the_walk_at(volume: &dyn Volume, dir: &AppPath, at_least: usize) {
+pub async fn assert_batch_scan_asks_inside_the_walk(volume: &dyn Volume, dir: &AppPath, at_least: usize) {
     let signal = TestScanStop::new();
     let boundary = ScanBoundary::silent().stopping_at(ScanStop::new(Arc::clone(&signal) as Arc<dyn ScanStopSignal>));
     let scan = volume

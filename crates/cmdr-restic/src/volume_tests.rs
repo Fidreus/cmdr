@@ -6,7 +6,7 @@
 use super::ResticVolume;
 use crate::hub::{ResticRepos, Tuning};
 use crate::path::VIRTUAL_ENTRY_NAME;
-use crate::test_fixtures::{self, At, FixtureRepo, app, path_in, std_path_of};
+use crate::test_fixtures::{self, At, FixtureRepo, app, path_in};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::testing::TestDir;
@@ -414,10 +414,9 @@ async fn a_file_streams_its_bytes_date_and_mode() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
 
-    conformance::assert_export_matches_the_bytes_offered(&browse.volume, &std_path_of(&dir.at("a.txt")), b"hello")
-        .await;
-    conformance::assert_read_stream_reports_the_listed_date(&browse.volume, &std_path_of(&dir.at("a.txt"))).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&browse.volume, &std_path_of(&dir.at("run.sh"))).await;
+    conformance::assert_export_matches_the_bytes_offered(&browse.volume, &dir.at("a.txt"), b"hello").await;
+    conformance::assert_read_stream_reports_the_listed_date(&browse.volume, &dir.at("a.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&browse.volume, &dir.at("run.sh")).await;
     assert_eq!(read_all(&browse.volume, &dir.at("nested/b.bin")).await, big_bytes());
 }
 
@@ -690,8 +689,7 @@ async fn it_answers_as_a_read_only_view_routed_over_its_parent() {
 async fn is_writable_honors_the_shared_declaration_contract() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_writability_matches_the_mutations_offered(&browse.volume, &std_path_of(&dir.at("scratch")))
-        .await;
+    conformance::assert_writability_matches_the_mutations_offered(&browse.volume, &dir.at("scratch")).await;
 }
 
 /// A snapshot's rows carry the node's mtime and no other date, as the view's
@@ -700,26 +698,26 @@ async fn is_writable_honors_the_shared_declaration_contract() {
 async fn listing_dates_honor_the_shared_claim_contract() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_listing_dates_are_claimed(&browse.volume, &std_path_of(&dir)).await;
+    conformance::assert_listing_dates_are_claimed(&browse.volume, &dir).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn not_found_honors_the_shared_path_payload_contract() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_not_found_carries_the_path(&browse.volume, &std_path_of(&dir.at("no-such-file.txt"))).await;
+    conformance::assert_not_found_carries_the_path(&browse.volume, &dir.at("no-such-file.txt")).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_batch_scan_stops_when_it_is_told_to() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_batch_scan_stops_when_told(&browse.volume, &std_path_of(&dir)).await;
+    conformance::assert_batch_scan_stops_when_told(&browse.volume, &dir).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_batch_scan_asks_the_boundary_inside_the_walk() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_batch_scan_asks_inside_the_walk(&browse.volume, &std_path_of(&dir), 2).await;
+    conformance::assert_batch_scan_asks_inside_the_walk(&browse.volume, &dir, 2).await;
 }
