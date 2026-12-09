@@ -21,5 +21,20 @@ export const setThemeSupport = forwardIpc(() => commands.setThemeSupport)
  */
 export const setWindowMaterial = forwardIpc(() => commands.setWindowMaterial)
 
+/** The themes to pick from: the house look, the built-ins, then the theme files in the themes folder. */
+export const listThemes = forwardIpc(() => commands.listThemes)
+
+/** Re-reads the selected theme file now ("Reload theme"). Publishes like a save would, and answers the result. */
+export const reloadTheme = forwardIpc(() => commands.reloadTheme)
+
+/**
+ * Writes a starter theme file at the painting theme's values into the themes folder. Answers its
+ * path and the `theme.active` value that selects it, or a typed `ThemeFolderError` the caller words.
+ */
+export const createStarterTheme = forwardIpc(() => commands.createStarterTheme)
+
+/** Makes sure the themes folder exists and answers its path (or a typed `ThemeFolderError`), for a pane to show. */
+export const openThemesFolder = forwardIpc(() => commands.openThemesFolder)
+
 /** The active theme changed (a new selection, a save, a policy change). Carries `get_active_theme`'s answer. */
 export const onCmdrThemeChanged = listenEvent(() => events.cmdrThemeChanged)

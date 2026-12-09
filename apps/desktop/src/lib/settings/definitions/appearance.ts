@@ -154,6 +154,7 @@ export const appearanceSettings: SettingDefinitionSource[] = [
     section: ['Appearance', 'Colors and formats'],
     labelKey: 'settings.theme.active.label',
     descriptionKey: 'settings.theme.active.description',
+    keywordsKey: 'settings.theme.active.keywords',
     cardKey: 'settings.appearance.card.theme',
     type: 'string',
     default: 'cmdr',

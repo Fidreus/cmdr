@@ -208,6 +208,10 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   asOpenTerminalError: () => null,
 }))
 
+// "Reload theme"'s body. Its behavior is pinned in `#lib/theme/theme-feedback.test.ts`; here it
+// only has to exist, so the arm resolves.
+vi.mock('#lib/theme/theme-feedback.js', () => ({ reloadSelectedTheme: () => Promise.resolve() }))
+
 // QuickLook's `$state` singleton (reconfigurable per branch).
 vi.mock('#lib/file-explorer/quick-look/quick-look-state.svelte.js', () => ({
   quickLookState: m.quickLookState,
@@ -247,8 +251,8 @@ describe('characterization — id partition self-check', () => {
     for (const id of EXEMPT_IDS) expect(COMMAND_IDS).toContain(id)
   })
 
-  it('dispatchable set is exactly 161 ids', () => {
-    expect(DISPATCHABLE_IDS).toHaveLength(161)
+  it('dispatchable set is exactly 162 ids', () => {
+    expect(DISPATCHABLE_IDS).toHaveLength(162)
   })
 
   it('dispatchable ∪ exempt = COMMAND_IDS, disjoint', () => {

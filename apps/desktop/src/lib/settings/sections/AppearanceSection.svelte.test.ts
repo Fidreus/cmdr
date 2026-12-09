@@ -19,6 +19,7 @@ import AppearanceSection from './AppearanceSection.svelte'
 vi.mock('#lib/settings/settings-store.js', () => ({
   getSetting: vi.fn((key: string) => {
     if (key === 'theme.mode') return 'system'
+    if (key === 'theme.active') return 'cmdr'
     if (key === 'appearance.appColor') return 'system'
     if (key === 'appearance.sizeColors') return 'rainbow'
     if (key === 'appearance.dateColors') return 'app'
@@ -40,6 +41,14 @@ vi.mock('#lib/settings/settings-store.js', () => ({
 vi.mock('#lib/tauri-commands/index.js', () => ({
   openAppearanceSettings: vi.fn(() => Promise.resolve()),
   invoke: vi.fn(() => Promise.resolve()),
+  // The Theme row lists the themes on mount; the theme module waits on Rust's answer.
+  listThemes: vi.fn(() => Promise.resolve({ entries: [], problems: [] })),
+  createStarterTheme: vi.fn(),
+  openThemesFolder: vi.fn(),
+  requestRevealPath: vi.fn(),
+  getActiveTheme: vi.fn(() => new Promise(() => {})),
+  onCmdrThemeChanged: vi.fn(() => Promise.resolve(() => {})),
+  setThemeSupport: vi.fn(() => Promise.resolve()),
 }))
 
 async function mountSection(searchQuery = ''): Promise<HTMLDivElement> {

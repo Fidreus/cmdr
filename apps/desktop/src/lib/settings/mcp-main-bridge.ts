@@ -25,6 +25,7 @@ import { listedCommands } from '#lib/commands/command-registry.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { getSettingLock, isSettingManaged } from '#lib/managed-policy/managed-policy.svelte.js'
 import { lockAllowsWrite } from '#lib/managed-policy/overlay.js'
+import { settingSetByTheme } from '#lib/theme/theme.js'
 
 const log = getAppLogger('mcp-main-bridge')
 
@@ -148,7 +149,17 @@ interface SetSettingPayload {
 }
 
 /** Why `set_setting` refused a write, carried in the response beside the sentence. */
-type SetSettingRefusal = 'notSettableOverMcp' | 'onlyOffOverMcp' | 'managedByOrganization' | 'invalidValue'
+type SetSettingRefusal =
+  | 'notSettableOverMcp'
+  | 'onlyOffOverMcp'
+  | 'managedByOrganization'
+  | 'setByTheme'
+  | 'invalidValue'
+
+/** What a client hears when the active theme decides the setting it asked to change. */
+function setByThemeMessage(settingId: string): string {
+  return `'${settingId}' is set by the active color theme right now, so changing it here would have no effect. To change it, switch 'theme.active' to 'cmdr' (Cmdr's own look) or to a theme that doesn't set it.`
+}
 
 /** What a client hears when the value it sent holds `cmdr://settings`'s mask. */
 const HOLDS_THE_MASK = `it holds the placeholder ${MASKED}, which stands for a part of the value only the person can see. Ask them to change it in Cmdr itself.`
@@ -209,6 +220,16 @@ async function handleSetSetting(event: { payload: SetSettingPayload }): Promise<
     return
   }
 
+  // The active theme decides it (its `accent`, or a forcing `appearance`): Settings shows the row
+  // locked, so a write here would silently change nothing on screen. Here as well as in the
+  // question, since direct mode skips the question.
+  if (settingSetByTheme(settingId)) {
+    const refusal: SetSettingRefusal = 'setByTheme'
+    log.info('Refused an MCP write to {settingId}: the active theme sets it', { settingId })
+    await emit('mcp-response', { requestId, ok: false, refusal, error: setByThemeMessage(settingId) })
+    return
+  }
+
   try {
     setSetting(settingId as SettingId, value as SettingsValues[SettingId])
     await emit('mcp-response', { requestId, ok: true })
@@ -258,6 +279,7 @@ function describeSetting(settingId: string, value: unknown): Record<string, unkn
     mcpSettable: def.mcpSettable ?? true,
     sensitive,
     locked: !lockAllowsWrite(getSettingLock(settingId), value),
+    setByTheme: settingSetByTheme(settingId),
     invalid,
     // Labels are display only, and a secret's never leave: the question shows its mask alone.
     oldValueLabel: sensitive ? null : optionLabel(def, current),

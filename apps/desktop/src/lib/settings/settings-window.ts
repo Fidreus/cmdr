@@ -108,6 +108,8 @@ export type SettingsSurface =
   | 'open-terminal-toast'
   /** Any text-editor toast (F4), deep-linking to the text editor row. */
   | 'text-editor-toast'
+  /** The theme-problem toast's "Show all", deep-linking to the theme picker and its status line. */
+  | 'theme-toast'
   /** The "this rule's app isn't on this Mac" toast's "Edit rules", deep-linking to the open-with rules card. */
   | 'open-rules-toast'
   /** The "From now on, Cmdr opens .flac files with …" toast after the menu's "Always open with", deep-linking to the open-with rules card. */

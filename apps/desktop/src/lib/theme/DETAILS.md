@@ -33,6 +33,36 @@ The payload is the truth; the cache only avoids a flash, and a stale one is corr
 - `child-window-material.ts`: `themeWindowFill()` for an opaque window's creation fill (before Rust's first answer, the
   cache stands in). See `src/DETAILS.md` § Window creation fill.
 
+## The author's feedback loop
+
+An author edits the theme file in their own editor with Settings closed; Rust's watcher re-reads each save and publishes
+`cmdr-theme-changed` (`src-tauri/src/themes/DETAILS.md` § The watcher). Here:
+
+- **The toast** (`theme-feedback.ts`, started by the main layout): every answer for a `file:` selection whose
+  `toastProblems` aren't empty raises or updates ONE persistent warn toast (`THEME_TOAST_ID`): the file's name, the
+  first problem with its line, column, and did-you-mean, how many more Settings lists, "Open file" (the themes folder's
+  path from `open_themes_folder` plus the name, through `openFileInEditor`, so the user's editor wins), and "Show all"
+  (Settings at the theme row). A clean answer, or one for the house look or a built-in, clears it.
+- **What toasts**: every parse problem but a reserved-key note, and the host's read problems (`emptyFile`, `tooLarge`,
+  `notText`, `notAFile`, `unreadable`, `fileMissing`): the latest save didn't fully apply. Status line only:
+  `fileRenamed`, `missingAtStartup`, `folderMissing`, `tooManyFiles`, `unknownBuiltIn`: nothing the last save did. "Open
+  file" drops out while the file is gone or renamed away.
+- **"Reload theme"** (`view.reloadTheme`, `reloadSelectedTheme`): with no file theme selected it says so; otherwise
+  `reload_theme`, then a clean answer says "Reloaded" in the same toast slot and problems raise the usual toast. It also
+  starts the watcher when the themes folder appeared after the theme was picked.
+- **The status line** in Settings > Appearance holds every detail: `lib/settings/sections/DETAILS.md` § The theme row.
+- **Frontend problems** (a font that isn't installed, a low-contrast pair) are `FrontendThemeProblem`s
+  (`theme-problems.ts`), produced in the main window, where the panes paint.
+  `publishThemeNotes(selection, source, problems)` carries them to the status line through `localStorage` (the `storage`
+  event reaches every other window); each source replaces its own list, and a list about another selection reads as
+  empty.
+- **MCP**: `set_setting` on `appearance.appColor` or `theme.mode` while the theme decides it (`settingSetByTheme`) is
+  refused with `refusal: 'setByTheme'`, in the question's planning (`tools/ask_plans.rs`) and in the main bridge, since
+  the write would change nothing on screen.
+
+Decision/Why the notes travel through `localStorage`, not IPC: they're frontend findings about what the frontend
+painted, Rust has no use for them, and a window opened later reads the current list at once.
+
 ## Decisions
 
 - **Decision/Why names come from the payload**: completion adds inputs the key file doesn't list (`danger-text`, the
@@ -56,4 +86,8 @@ The payload is the truth; the cache only avoids a flash, and a stale one is corr
   every inline script for ES5.
 - `theme-restricted-windows.test.ts`: the viewer's and queue's capability files stay as they were.
 - `routes/window-route-coverage.test.ts`: the root layout alone calls `initTheme`.
+- The loop: `theme-feedback.test.ts` (what toasts, in place, the clears, Reload theme), `theme-notes.test.ts`,
+  `ThemeProblemToast.a11y.test.ts` (every problem's words and the toast body, axe-clean and keyboard-reachable),
+  `lib/settings/sections/ThemeStatusLine.svelte.test.ts` (every variant's English, file text as text), and
+  `AppearanceSection.theme.svelte.test.ts` (the locked rows and the policy note winning).
 - `accent-color.test.ts`, `child-window-material.test.ts`, `settings-applier-appearance.test.ts`: the three readers.

@@ -45,6 +45,7 @@ let forcedQuery: MediaQueryList | undefined
 let unlistenChanged: UnlistenFn | undefined
 let stopped = true
 const paintedListeners = new Set<() => void>()
+const adoptedListeners = new Set<(theme: ActiveTheme) => void>()
 
 function prefersDark(): boolean {
   return (schemeQuery ?? matchQuery('(prefers-color-scheme: dark)'))?.matches === true
@@ -111,6 +112,7 @@ function adopt(theme: ActiveTheme): void {
   active = theme
   if (mainWindow) writeThemeCache(theme.payload, theme.appearanceOverridden)
   paint()
+  for (const listener of adoptedListeners) listener(theme)
 }
 
 function reportSupport(): void {
@@ -192,6 +194,23 @@ export function onThemePainted(listener: () => void): () => void {
 }
 
 /**
+ * Calls `listener` with every answer Rust gives this window: the first read and every
+ * `cmdr-theme-changed` (a selection, a save, a reload, a policy change), after it painted. Scheme
+ * flips and forced-colors toggles don't call it: the theme didn't change.
+ */
+export function onThemeAdopted(listener: (theme: ActiveTheme) => void): () => void {
+  adoptedListeners.add(listener)
+  return () => {
+    adoptedListeners.delete(listener)
+  }
+}
+
+/** Rust's latest answer in this window (selection, payload, problems), or `null` before the first one. */
+export function currentTheme(): ActiveTheme | null {
+  return active
+}
+
+/**
  * Whether this window paints dark: the theme's forcing `appearance` while a theme paints, else the
  * scheme. The accent and the openers' fills decide by this, never by `matchMedia` alone.
  */
@@ -218,6 +237,18 @@ export function themeForcedAppearance(): 'light' | 'dark' | null {
   if (!active?.payload || paintingMode() === null) return null
   const appearance = effectiveAppearance(active)
   return appearance === 'system' ? null : appearance
+}
+
+/**
+ * Whether the painting theme decides this setting right now, so writing it changes nothing on
+ * screen: `appearance.appColor` while the theme sets `accent`, `theme.mode` while it forces
+ * `appearance`. Settings locks those rows with "Set by your theme", and MCP's `set_setting` says
+ * so. A managed policy's pin already makes both answers `null` (the policy wins).
+ */
+export function settingSetByTheme(settingId: string): boolean {
+  if (settingId === 'appearance.appColor') return themeAccent() !== null
+  if (settingId === 'theme.mode') return themeForcedAppearance() !== null
+  return false
 }
 
 /** The concrete field and text colors under a painting theme (its `background` and `text`), as `#rrggbb`. */
