@@ -202,6 +202,26 @@ pub(crate) fn link_count(_metadata: &Metadata) -> Option<u64> {
     None
 }
 
+/// One handle on the item (a final link followed or not, per `follow`), asked for its
+/// metadata, its id (the same `FileIdInfo` read every other reader here makes, so the ids
+/// compare), and its link count (`GetFileInformationByHandle`'s `nNumberOfLinks`). An open
+/// that fails (a file held without delete sharing, like `pagefile.sys`; access denied) falls
+/// back to `metadata` / `symlink_metadata`, whose own fallback answers those, with no id or
+/// count: the error a caller sees is the one that std read would give.
+pub(crate) fn read_node(path: &Path, follow: Follow) -> std::io::Result<super::super::NodeParts> {
+    let Ok(file) = open_for_id(path, follow) else {
+        let metadata = match follow {
+            Follow::Links => std::fs::metadata(path)?,
+            Follow::NotLinks => std::fs::symlink_metadata(path)?,
+        };
+        return Ok((metadata, None, None));
+    };
+    let metadata = file.metadata()?;
+    let id = file_id_of_open(&file);
+    let links = file_index(file.as_raw_handle()).map(|info| u64::from(info.nNumberOfLinks));
+    Ok((metadata, id, links))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

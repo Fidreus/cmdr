@@ -341,6 +341,57 @@ async fn a_copy_scan_of_a_folder_counts_its_tree() {
     assert_eq!(result.dedup_bytes, 10);
 }
 
+/// A tree where one 1 KiB file has three names (hard links) beside a standalone 4 KiB
+/// file. `total_bytes` is the cross-volume write footprint (every link lands as its own
+/// file): 3 * 1024 + 4096 = 7168. `dedup_bytes` is the source's on-disk footprint
+/// (`du`-equivalent, each node once): 1024 + 4096 = 5120. On Windows the link count and
+/// node id come through a handle (`NodeStat`), since no `Metadata` carries them.
+#[tokio::test]
+async fn a_copy_scan_counts_a_hard_linked_files_bytes_once_in_its_source_size() {
+    use std::fs;
+
+    let test_dir = AppTestDir::new("scan_copy_hardlink_test");
+    let tree = test_dir.native().join("tree");
+    fs::create_dir(&tree).unwrap();
+    let original = tree.join("original");
+    fs::write(&original, vec![0u8; 1024]).unwrap();
+    fs::hard_link(&original, tree.join("hardlink_a")).unwrap();
+    fs::hard_link(&original, tree.join("hardlink_b")).unwrap();
+    fs::write(tree.join("standalone"), vec![0u8; 4096]).unwrap();
+    let volume = volume_at(&test_dir);
+
+    let result = volume.scan_for_copy(&at(&volume, "tree")).await.unwrap();
+
+    assert_eq!(result.file_count, 4);
+    assert_eq!(
+        result.total_bytes, 7168,
+        "write footprint counts every hardlink (none survive a cross-volume copy)"
+    );
+    assert_eq!(
+        result.dedup_bytes, 5120,
+        "source size counts each node once, matching `du`"
+    );
+}
+
+/// A selected link to a file sizes as the file it names: the walk follows its root, so
+/// the node read behind the dedup must follow it too, ❌ never the link's own length.
+#[tokio::test]
+async fn a_copy_scan_of_a_selected_link_to_a_file_counts_the_files_bytes() {
+    if cmdr_fs::testing::skip_without_symlinks() {
+        return;
+    }
+    let test_dir = AppTestDir::new("scan_copy_selected_link");
+    std::fs::write(test_dir.native().join("real.txt"), b"the real bytes").unwrap();
+    cmdr_fs::testing::symlink(test_dir.native().join("real.txt"), test_dir.native().join("alias.txt")).unwrap();
+    let volume = volume_at(&test_dir);
+
+    let result = volume.scan_for_copy(&at(&volume, "alias.txt")).await.unwrap();
+
+    assert_eq!(result.file_count, 1);
+    assert_eq!(result.total_bytes, 14, "the file's bytes, not the link's");
+    assert_eq!(result.dedup_bytes, 14);
+}
+
 /// The shared stop assertions, over the backend that serves every OS-mounted network share.
 ///
 /// ❗ This is the `/Volumes/<share>` case, and it is the one that hurts most: a `readdir` on a

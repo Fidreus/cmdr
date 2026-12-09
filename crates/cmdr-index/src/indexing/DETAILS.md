@@ -45,6 +45,15 @@ four-area primitive, so it stays a loose top-level leaf rather than being homed 
 dependency). Symlinks get `None` everywhere; files get sizes + inode + nlink; directories get inode but no sizes/nlink.
 The inode is what the live rename pre-pass matches against.
 
+**Decision**: `extract_metadata` takes a `cmdr_fs::file_identity::NodeStat`, ❌ never a bare `std::fs::Metadata`.
+**Why**: on Windows no `Metadata` carries the node id or link count, so a snapshot built from one read
+`inode: None, nlink: None` and the hardlink dedup had nothing to key on: a folder of hard links counted each link's
+bytes, and a reconcile couldn't recognize a link it had already indexed (#1466). `NodeStat::lstat` reads the metadata,
+id, and link count through one handle there (one open per entry, as `symlink_metadata` already paid), and off the `stat`
+on Unix. A link count with no node number reads `nlink: None` (`metadata_from_raw`): without a key, the scanner's dedup
+set would file every such file under one "inode 0" and keep only the first one's bytes. (Verified on Windows 10 22H2,
+NTFS, `ssh mami`, `cargo nextest run -p cmdr-fs -p cmdr-index`, 3,215 passed, 2026-12-09.)
+
 ## Data flow (the cross-area pipeline)
 
 ```

@@ -5,7 +5,7 @@
 
 mod platform;
 
-use cmdr_fs::file_identity::{FileId, link_count};
+use cmdr_fs::file_identity::{FileId, NodeStat};
 
 /// Snapshot of filesystem metadata fields relevant to indexing.
 #[derive(Debug, Clone)]
@@ -17,7 +17,9 @@ pub(crate) struct MetadataSnapshot {
     pub nlink: Option<u64>,
 }
 
-/// Extract indexing-relevant fields from `std::fs::Metadata`.
+/// Extract indexing-relevant fields from an `lstat` read with its node facts
+/// ([`NodeStat::lstat`]): the id and link count the hardlink dedup keys on come from
+/// there, since on Windows no `std::fs::Metadata` carries them (#1466).
 ///
 /// For directories and symlinks, sizes are `None` (they don't contribute
 /// to disk usage accounting). For regular files, `logical_size` is
@@ -27,7 +29,8 @@ pub(crate) struct MetadataSnapshot {
 /// the live event loop on filesystems where the kernel preserves directory
 /// inodes across rename (APFS/HFS+/ext4/btrfs/XFS/NTFS). Symlinks still get
 /// `inode: None` since they aren't addressed by inode anywhere today.
-pub(super) fn extract_metadata(metadata: &std::fs::Metadata, is_dir: bool, is_symlink: bool) -> MetadataSnapshot {
+pub(super) fn extract_metadata(stat: &NodeStat, is_dir: bool, is_symlink: bool) -> MetadataSnapshot {
+    let metadata = stat.metadata();
     let modified_at = extract_mtime(metadata);
 
     if is_symlink {
@@ -45,7 +48,7 @@ pub(super) fn extract_metadata(metadata: &std::fs::Metadata, is_dir: bool, is_sy
             logical_size: None,
             physical_size: None,
             modified_at,
-            inode: node_number(metadata),
+            inode: node_number(stat),
             nlink: None,
         };
     }
@@ -55,8 +58,8 @@ pub(super) fn extract_metadata(metadata: &std::fs::Metadata, is_dir: bool, is_sy
             metadata.len(),
             physical_size,
             modified_at,
-            node_number(metadata).unwrap_or(0),
-            link_count(metadata).unwrap_or(1),
+            node_number(stat).unwrap_or(0),
+            stat.link_count().unwrap_or(1),
             is_dir,
             is_symlink,
         ),
@@ -67,17 +70,18 @@ pub(super) fn extract_metadata(metadata: &std::fs::Metadata, is_dir: bool, is_sy
                 logical_size: Some(size),
                 physical_size: Some(size),
                 modified_at,
-                inode: node_number(metadata),
-                nlink: link_count(metadata),
+                inode: node_number(stat),
+                // No node number, no link count: see `metadata_from_raw`.
+                nlink: node_number(stat).and(stat.link_count()),
             }
         }
     }
 }
 
 /// The 64-bit node number the store keeps, `None` for `0` (the "no inode" some
-/// filesystems report) or where the OS gives none.
-fn node_number(metadata: &std::fs::Metadata) -> Option<u64> {
-    FileId::of(metadata).and_then(FileId::node_u64).filter(|&ino| ino != 0)
+/// filesystems report), an id too wide for 64 bits (ReFS), or where the OS gives none.
+fn node_number(stat: &NodeStat) -> Option<u64> {
+    stat.id().and_then(FileId::node_u64).filter(|&ino| ino != 0)
 }
 
 /// Build a [`MetadataSnapshot`] from already-extracted raw filesystem values,
@@ -119,7 +123,10 @@ pub(super) fn metadata_from_raw(
         physical_size: Some(physical_size),
         modified_at,
         inode: if ino != 0 { Some(ino) } else { None },
-        nlink: Some(nlink),
+        // A link count with no node to key it on can't dedup anything: the scanner's
+        // dedup set would file every such multi-link file under one "inode 0" and keep
+        // only the first one's bytes. Over-counting a size beats losing one.
+        nlink: (ino != 0).then_some(nlink),
     }
 }
 

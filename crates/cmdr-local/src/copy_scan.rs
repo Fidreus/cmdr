@@ -87,8 +87,10 @@ pub(crate) fn scan_subtree<'a>(
             // hardlink (the cross-volume write footprint). The set is
             // scoped to this one top-level source; cross-source hardlinks
             // aren't deduped (rare; see `CopyScanResult::dedup_bytes`).
-            // Windows' `Metadata` carries no link count, so every name
-            // counts there (`first_sighting`).
+            // Each file's read comes with its node id and link count
+            // (`WalkEntry::node_stat`, following where the walk follows):
+            // on Windows no `Metadata` carries them, so it opens the
+            // file's handle once to read them.
             let mut dedup_bytes = 0u64;
             let mut seen_inodes: std::collections::HashSet<u64> = std::collections::HashSet::new();
 
@@ -111,15 +113,15 @@ pub(crate) fn scan_subtree<'a>(
                 let ft = entry.file_type();
                 if ft.is_file() {
                     file_count += 1;
-                    let meta = entry.metadata();
+                    let stat = entry.node_stat();
                     if let Some(recorder) = &recorder {
-                        let len = meta.as_ref().map(|meta| meta.len()).unwrap_or(0);
+                        let len = stat.as_ref().map(|stat| stat.metadata().len()).unwrap_or(0);
                         recorder.file(&as_called_path(entry.path()), len);
                     }
-                    if let Ok(meta) = meta {
-                        let len = meta.len();
+                    if let Ok(stat) = stat {
+                        let len = stat.metadata().len();
                         total_bytes += len;
-                        if first_sighting(&meta, &mut seen_inodes) {
+                        if first_sighting(&stat, &mut seen_inodes) {
                             dedup_bytes += len;
                         }
                     }

@@ -614,8 +614,8 @@ app-path plan's review round 3).
   an escape answering one row text whichever reader built it (listing, `get_metadata`, a mutation patch); `win32_tests`,
   the names Win32's plain paths misread (`dup.`, `con.txt`, `a:b`, unpaired surrogates; § "App paths in and out").
 - `local_posix_test.rs` (macOS, Linux): the POSIX volume's own cells (`os_path` and the bridge shapes, `/.hidden`,
-  symlinks, hardlinks, modes, the host keyed by native paths, the rename's degradation). `local_windows_test.rs`
-  (Windows): the Windows volume's hostile cells (§ "The Windows sibling"). `local_posix_durability_test.rs`,
+  symlinks, modes, the host keyed by native paths, the rename's degradation). `local_windows_test.rs` (Windows): the
+  Windows volume's hostile cells (§ "The Windows sibling"). `local_posix_durability_test.rs`,
   `local_posix_link_test.rs`, and `local_posix_resume_test.rs` (macOS, Linux): barriers, links and `..`, and resumes
   keyed by inode.
 - `src/platform/anchor_test.rs` and `src/platform/short_names_test.rs` (every OS): the Windows anchoring table and the

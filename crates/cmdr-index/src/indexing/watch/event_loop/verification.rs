@@ -22,6 +22,7 @@ use crate::indexing::reconcile::reconciler;
 use crate::indexing::scanner;
 use crate::indexing::store::{self, IndexStore};
 use crate::indexing::writer::{IndexWriter, WriteMessage};
+use cmdr_fs::file_identity::NodeStat;
 use cmdr_fs::firmlinks;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -428,14 +429,14 @@ fn verify_affected_dirs_with(affected_paths: &HashSet<String>, writer: &IndexWri
                 continue;
             }
 
-            let metadata = match std::fs::symlink_metadata(&child_path) {
+            let stat = match NodeStat::lstat(&child_path) {
                 Ok(m) => m,
                 Err(_) => continue,
             };
 
-            let is_dir = metadata.is_dir();
-            let is_symlink = metadata.is_symlink();
-            let snap = metadata::extract_metadata(&metadata, is_dir, is_symlink);
+            let is_dir = stat.metadata().is_dir();
+            let is_symlink = stat.metadata().is_symlink();
+            let snap = metadata::extract_metadata(&stat, is_dir, is_symlink);
 
             let _ = writer.send(WriteMessage::UpsertEntryV2 {
                 parent_id: *parent_id,

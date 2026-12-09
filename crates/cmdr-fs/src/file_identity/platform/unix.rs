@@ -40,3 +40,12 @@ pub(crate) fn device_at(path: &Path) -> Option<DeviceId> {
 pub(crate) fn link_count(metadata: &Metadata) -> Option<u64> {
     Some(metadata.nlink())
 }
+
+pub(crate) fn read_node(path: &Path, follow: Follow) -> std::io::Result<super::super::NodeParts> {
+    let metadata = match follow {
+        Follow::Links => std::fs::metadata(path)?,
+        Follow::NotLinks => std::fs::symlink_metadata(path)?,
+    };
+    let (id, links) = (file_id(&metadata), link_count(&metadata));
+    Ok((metadata, id, links))
+}
