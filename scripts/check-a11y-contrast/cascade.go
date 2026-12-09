@@ -41,6 +41,11 @@ type Look struct {
 	// Mica is `data-window-material='mica'`, Windows 11's Mica behind a glass
 	// child window. Only under the Windows look.
 	Mica bool
+
+	// theme is `data-theme`, set while a theme paints the current mode. It's
+	// no switch of its own: the cascade sets it per mode from its theme
+	// inputs (theme_layer.go), so looks and their keys leave it out.
+	theme bool
 }
 
 // HouseLook is the default look: macOS, every accessibility switch off, the
@@ -131,7 +136,19 @@ var rootAttributes = map[string]func(Look) string{
 	// modern WebKit, so no look sets it; `scripts/check-css-fallbacks/` covers
 	// the fallbacks.
 	"data-force-old-webkit": func(Look) string { return "" },
+	// The theme layer's gate (theme_layer.go). Its value names nothing the
+	// cascade models, so selectors may only test its presence.
+	"data-theme": func(l Look) string {
+		if l.theme {
+			return "on"
+		}
+		return ""
+	},
 }
+
+// presenceOnlyAttributes are the rootAttributes a selector may test for
+// presence only (`[data-theme]`, never `[data-theme='…']`).
+var presenceOnlyAttributes = map[string]bool{"data-theme": true}
 
 // specificity is a selector's (ids, classes, types) weight.
 type specificity [3]int
@@ -247,6 +264,9 @@ func parseRootSimple(s string) (rootCondition, int, bool) {
 			return rootCondition{}, 0, false
 		}
 		hasVal := strings.Contains(m[0], "=")
+		if hasVal && presenceOnlyAttributes[m[1]] {
+			return rootCondition{}, 0, false
+		}
 		return rootCondition{attr: m[1], value: m[2] + m[3], hasVal: hasVal}, len(m[0]), true
 	}
 	return rootCondition{}, 0, false
@@ -263,9 +283,15 @@ type cascadeDecl struct {
 	line  int
 }
 
-// Cascade is the parsed house token cascade.
+// Cascade is the parsed house token cascade, optionally with a theme sheet
+// layered over it (Cascade.WithTheme).
 type Cascade struct {
 	decls []cascadeDecl
+
+	// layered marks a cascade with a theme sheet; inputs are its seeded
+	// `--theme-*` values per mode, and a mode without an entry has no theme.
+	layered bool
+	inputs  ThemeInputs
 }
 
 // atContext is what the at-rules around a block say about it.
@@ -287,6 +313,9 @@ type importer func(rel string) (name, content string, next importer, err error)
 type cascadeParser struct {
 	out   *Cascade
 	order int
+	// theme parses a theme sheet under the stricter theme grammar
+	// (theme_layer.go).
+	theme bool
 }
 
 // ParseCascade parses one self-contained stylesheet. An `@import` in it is an
@@ -378,6 +407,9 @@ func (p *cascadeParser) statement(file string, imp importer, prelude string, lin
 	if !strings.HasPrefix(prelude, "@import") {
 		return nil
 	}
+	if p.theme {
+		return fmt.Errorf("%s:%d: a theme sheet imports nothing (%q)", file, line, prelude)
+	}
 	m := importPattern.FindStringSubmatch(prelude)
 	if m == nil {
 		return fmt.Errorf("%s:%d: unsupported import %q (only `@import './x.css';`)", file, line, prelude)
@@ -395,6 +427,13 @@ func (p *cascadeParser) statement(file string, imp importer, prelude string, lin
 func (p *cascadeParser) atBlock(file string, imp importer, s, prelude string, open, close int, ctx atContext) error {
 	lower := strings.ToLower(prelude)
 	inner := ctx
+	if p.theme {
+		if lower != "@media (prefers-color-scheme: dark)" {
+			return fmt.Errorf("%s:%d: a theme sheet allows only the dark media query, not %q", file, lineAt(s, open), prelude)
+		}
+		inner.dark = true
+		return p.parseBody(file, imp, s, open+1, close, inner)
+	}
 	switch {
 	case strings.HasPrefix(lower, "@keyframes"), strings.HasPrefix(lower, "@font-face"):
 		return nil
@@ -419,6 +458,11 @@ func (p *cascadeParser) atBlock(file string, imp importer, s, prelude string, op
 }
 
 func (p *cascadeParser) ruleBlock(file, s, prelude string, open, close int, ctx atContext) error {
+	if p.theme {
+		if err := checkThemeBlock(prelude, s[open+1:close]); err != nil {
+			return fmt.Errorf("%s:%d: %w", file, lineAt(s, open), err)
+		}
+	}
 	if ctx.skip != "" {
 		return nil
 	}
@@ -527,12 +571,15 @@ func lineAt(s string, offset int) int {
 
 // values returns every custom property's winning value in one look and mode:
 // among the declarations whose selector matches, the highest specificity
-// wins, then the latest in source order.
+// wins, then the latest in source order. A layered cascade sets `data-theme`
+// in a mode with theme inputs and adds the inputs on top.
 func (c *Cascade) values(l Look, mode Mode) map[string]string {
 	type winner struct {
 		spec  specificity
 		value string
 	}
+	modeInputs, themed := c.inputs[mode]
+	l.theme = themed
 	won := make(map[string]winner)
 	for _, d := range c.decls {
 		if (d.dark && mode != ModeDark) || !d.sel.matches(l) {
@@ -543,9 +590,14 @@ func (c *Cascade) values(l Look, mode Mode) map[string]string {
 		}
 		won[d.name] = winner{d.sel.spec, d.value}
 	}
-	out := make(map[string]string, len(won))
+	out := make(map[string]string, len(won)+len(modeInputs))
 	for name, w := range won {
 		out[name] = w.value
+	}
+	// The theme module writes the inputs inline on the root, which outranks
+	// every selector.
+	for key, value := range modeInputs {
+		out[themeInputPrefix+key] = value
 	}
 	return out
 }
