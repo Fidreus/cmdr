@@ -23992,6 +23992,16 @@ export type ShareListError =
       // Diagnostic detail, for logs.
       message: string
     }
+  /**
+   *  The server took the connection and hung up on the SMB2 NEGOTIATE without a reply, so
+   *  it most likely only speaks SMB1, which Cmdr's direct client doesn't (ERR-BAJ53). The
+   *  guest CLI fallback gets a turn, since the OS's client may still speak SMB1.
+   */
+  | {
+      type: 'protocol_unsupported'
+      // Diagnostic detail, for logs.
+      message: string
+    }
   // The exchange broke down in a way none of the other variants describes.
   | {
       type: 'protocol_error'

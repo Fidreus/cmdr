@@ -2066,6 +2066,7 @@ export type MessageKey =
   | 'errors.shareList.missingDependency'
   | 'errors.shareList.negotiationInvalid'
   | 'errors.shareList.protocolError'
+  | 'errors.shareList.protocolUnsupported'
   | 'errors.shareList.resolutionFailed'
   | 'errors.shareList.signatureInvalid'
   | 'errors.shareList.signingRequired'

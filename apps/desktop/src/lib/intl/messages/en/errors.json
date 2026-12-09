@@ -4408,6 +4408,15 @@
     "screenshot": "servers-hub.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't connect to …\" title that replaces a server's list of shares when that list doesn't load. That list opens from the servers list pictured here, and the same sentence is the tooltip on that server's row in it."
   },
+  "errors.shareList.protocolUnsupported": "“{server}” closed the connection as soon as Cmdr started talking to it. It may only speak SMB1, an old file-sharing protocol Cmdr doesn’t support. If it’s an older NAS or router, turn on SMB2 or later in its settings.",
+  "@errors.shareList.protocolUnsupported": {
+    "description": "Shown when the server accepted the network connection and then hung up right after Cmdr's first SMB2 message, without answering. The usual reason is a server that only speaks SMB1, the old version of the Windows file-sharing protocol (old NAS boxes, a router's USB share, old Windows or Samba machines). Keep \"SMB1\" and \"SMB2\" as is: they're protocol version names, and people find the matching setting on their device by them. Hedge the cause (\"may\"), since a server that turns unknown clients away looks the same. Surface: the network pane, after someone opens a server (SMB) to see its shared folders and the list doesn't load. The pane shows a \"Couldn't connect to …\" title naming the server, this sentence under it, and Retry, Sign in, and Back buttons. The same sentence is the tooltip on that server's row in the servers list. Plain text, two or three short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "placeholders": {
+      "server": "the server's name as the servers list shows it (like Testnas)"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't connect to …\" title that replaces a server's list of shares when that list doesn't load. That list opens from the servers list pictured here, and the same sentence is the tooltip on that server's row in it."
+  },
   "errors.shareList.protocolError": "Something went wrong while asking “{server}” for its shares. Try again in a moment.",
   "@errors.shareList.protocolError": {
     "description": "The catch-all shown when nothing more specific applies. Keep it short and general rather than guessing at a reason; the technical reason is written to the log. Surface: the network pane, after someone opens a server (SMB) to see its shared folders and the list doesn't load. The pane shows a \"Couldn't connect to …\" title naming the server, this sentence under it, and Retry, Sign in, and Back buttons. The same sentence is the tooltip on that server's row in the servers list. Plain text, one or two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
