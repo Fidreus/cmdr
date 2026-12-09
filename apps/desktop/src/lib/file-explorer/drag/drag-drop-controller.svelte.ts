@@ -51,6 +51,7 @@ import type { PaneAccess } from '../pane/pane-access'
 import type { createDialogState } from '../pane/dialogs/dialog-state.svelte'
 import type { DragAutoScrollFrameResult } from './drag-auto-scroll'
 import { lastName } from '#lib/path/grammar.js'
+import { shownName } from '#lib/path/escape.js'
 
 type DialogState = ReturnType<typeof createDialogState>
 type ResolvedDropTarget = ReturnType<typeof resolveDropTarget>
@@ -317,7 +318,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     const selfInfos = getIsDraggingFromSelf() ? getSelfDragFileInfos() : null
     if (selfInfos && selfInfos.length > 0) {
       return selfInfos.map((info) => ({
-        name: info.name,
+        name: shownName(info.name),
         iconUrl: getCachedIcon(info.iconId),
         isDirectory: info.isDirectory,
       }))

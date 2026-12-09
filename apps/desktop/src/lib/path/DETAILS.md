@@ -134,11 +134,25 @@ U+10FE80–U+10FEFF, unit escapes U+10E800–U+10EFFF. The design and its reject
   through it, so a name param (`{name}` in "Delete {name}?") is covered as well as a `pathParam`. "Copy path" shows
   U+FFFD too: no text clipboard can hold a raw byte. Copying FILES hands the OS file URLs the backend builds from the
   native path.
+- **The name sinks** that read a row's `name` without `t()` or `displayPath` call `shownName` themselves: the Name and
+  Ext cells (`getNameColumnText`, `extCellText`, so the column measurer agrees), Brief's name cell and tooltips, a row's
+  accessible name (`fileRowName`), the status bar (`SelectionInfo`), drag images and the drag overlay, tab labels, and
+  the transfer and source-list dialogs' folder labels (`shownFolderName`; `getFolderName` stays the row's spelling for a
+  prefill or a default leaf). The native context menu's labels are built in Rust from the name the frontend sends (an
+  address, which it also acts on), so they're Rust's to show through `shown_name` (`docs/specs/app-path-plan.md` § 10f,
+  B6). The Linux catch-all `apps/desktop/test/e2e-playwright/escape-catch-all.spec.ts` fails on a sink that forgot.
+- **Rename shows, then compares, the shown name.** The editor's prefill and its "unchanged" check are
+  `shownOriginalName(target)`: an escaped `originalName` never equals its prefill, so comparing with the address would
+  rename `caf\xe9.txt` to `caf\u{FFFD}.txt` on a bare Enter. `originalName` stays the address for everything sent back
+  (validity, the rename itself, the sibling-name patch, the conflict check). A real edit lands the typed text, U+FFFD
+  included. An extension never holds an escape (`file-extension.ts` takes ASCII letters and digits), so the extension
+  checks read the address safely.
 - **Arithmetic is safe.** An escape is one code point (a surrogate pair in UTF-16), never a `/`, so `parsePath`,
   `joinPath`, `parentInVolume`, `basenameInVolume`, and `pathRelativeTo` can't cut one. Private use has no case mapping
   or decomposition, so `foldedForCompare` leaves it alone. `shortenMiddle` runs on shown text, where every escape is
   already U+FFFD.
 - **Length is native.** A 255-byte or 255-unit name limit counts one per escape (it stands for one byte or one unit):
-  `nativeNameLength(name, 'bytes' | 'units')`. `TextEncoder` would count four bytes each.
+  `nativeNameLength(name, 'bytes' | 'units')`. `TextEncoder` would count four bytes each. `filename-validation.ts`'s
+  `lengthIn` measures every name and path limit through it, so a parent path holding an escape measures natively.
 - **The shared rows**: `path_grammar_cases.json`'s `escapes` table runs here (`escape.test.ts`: parent, basename, join,
   `displayPath`, `shownName`) and in Rust, which also checks the canonical form and the refusals.

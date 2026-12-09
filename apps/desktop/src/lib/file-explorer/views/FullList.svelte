@@ -71,6 +71,7 @@
     import { computeFullListColumnWidths, holdSizeColumnWidth } from './measure-column-widths'
     import { fitFullListColumns } from './full-list-column-fit'
     import { nameKindOf } from '#lib/utils/file-extension.js'
+    import { shownName } from '#lib/path/escape.js'
     import { dateOf, displayedDateColumn } from '../displayed-date'
     import { buildDateTooltip } from '../selection/selection-info-utils'
     import { sortFallbackNote } from '../pane/sorting/sort-fallback'
@@ -1085,7 +1086,7 @@
                                         preferBreakAt: file.name.includes('/') ? '/' : '.',
                                         startRatio: 0.7,
                                         tooltipWhenTruncated: true,
-                                        tooltip: snapshotTooltip !== undefined ? `${file.name}\n\n${snapshotTooltip}` : undefined,
+                                        tooltip: snapshotTooltip !== undefined ? `${shownName(file.name)}\n\n${snapshotTooltip}` : undefined,
                                     }}
                                 ></span>{#if fileIsRestricted}<StatusGlyph
                                     name="info"

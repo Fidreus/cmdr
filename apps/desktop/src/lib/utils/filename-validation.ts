@@ -3,6 +3,7 @@
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { fromUserInput, isLocalPath, joinPath, parsePath } from '#lib/path/grammar.js'
+import { nativeNameLength } from '#lib/path/escape.js'
 import { fileExtension, kindOfRenamedName, type NameKind } from './file-extension'
 import type {
   LengthLimit,
@@ -27,16 +28,20 @@ export async function initPathLimits(): Promise<void> {
   hostLimits = await getPathLimits()
 }
 
-/** How long `text` is in `unit`: UTF-8 bytes, UTF-16 code units (JS's own `length`), or those of its NFD form. */
+/**
+ * How long `text` is in `unit`: UTF-8 bytes, UTF-16 code units, or those of its NFD form.
+ * Natively: an escape (a row's non-Unicode byte or unit, `#lib/path/escape`) counts as the
+ * one byte or unit it stands for, so a parent path holding one measures what the disk holds.
+ */
 export function lengthIn(text: string, unit: LengthUnit): number {
   switch (unit) {
     case 'bytes':
-      return new TextEncoder().encode(text).length
+      return nativeNameLength(text, 'bytes')
     case 'utf16Units':
-      return text.length
-    // HFS+ stores a name decomposed, so it counts it that way.
+      return nativeNameLength(text, 'units')
+    // HFS+ stores a name decomposed, so it counts it that way. NFD leaves an escape alone.
     case 'utf16UnitsDecomposed':
-      return text.normalize('NFD').length
+      return nativeNameLength(text.normalize('NFD'), 'units')
   }
 }
 

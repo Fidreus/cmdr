@@ -17,6 +17,7 @@ import { formatUnitList } from '#lib/intl/list-format.js'
 import { wordServerDetails } from '../network/server-row-words'
 import { fileExtension, nameKindOf, nameWithoutExtension, type NameKind } from '#lib/utils/file-extension.js'
 import { isArchiveContinuationName } from '../pane/volume/archive-paths'
+import { shownName } from '#lib/path/escape.js'
 
 /** Layout constants for Full mode */
 export const FULL_LIST_ROW_HEIGHT = 20
@@ -59,10 +60,11 @@ export function getDisplayName(name: string, kind: NameKind): string {
  * own column, so we strip it from the name.
  *
  * The renderer (`FullList.svelte`) and the measurer (`measure-column-widths.ts`)
- * both call this so the on-screen name and any width math stay in lockstep.
+ * both call this so the on-screen name and any width math stay in lockstep. It's
+ * shown text: an escape in the name reads as U+FFFD (`shownName`).
  */
 export function getNameColumnText(name: string, kind: NameKind, showExtensionInName: boolean): string {
-  return showExtensionInName ? name : getDisplayName(name, kind)
+  return shownName(showExtensionInName ? name : getDisplayName(name, kind))
 }
 
 /**
@@ -74,7 +76,7 @@ export function getNameColumnText(name: string, kind: NameKind, showExtensionInN
 export function extCellText(entry: FileEntry): string {
   if (entry.resticMeta != null) return entry.resticMeta.hostname
   if (entry.shareMeta != null || entry.serverMeta != null) return rowDescription(entry) ?? ''
-  return getDisplayExtension(entry.name, nameKindOf(entry))
+  return shownName(getDisplayExtension(entry.name, nameKindOf(entry)))
 }
 
 /**

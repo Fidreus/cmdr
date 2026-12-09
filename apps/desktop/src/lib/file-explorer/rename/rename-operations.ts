@@ -27,7 +27,7 @@ import {
 import { asMutationError } from '#lib/file-operations/mutation-error.js'
 import { renderMutationError } from '#lib/file-operations/mutation-error-messages.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import type { RenameTarget } from './rename-state.svelte'
+import { shownOriginalName, type RenameTarget } from './rename-state.svelte'
 import type { ExtensionChangePolicy } from '#lib/settings/index.js'
 import { joinPath } from '#lib/path/grammar.js'
 
@@ -59,8 +59,8 @@ export async function executeRenameSave(
   skipExtensionCheck?: boolean,
   volumeId?: string,
 ): Promise<RenameResult> {
-  // No-op if name unchanged
-  if (trimmedName === target.originalName) {
+  // No-op if name unchanged, as the person saw it: the editor's prefill is the SHOWN name.
+  if (trimmedName === shownOriginalName(target)) {
     return { type: 'noop' }
   }
 

@@ -8,6 +8,7 @@ import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type { WriteConflictEvent } from '#lib/ipc/bindings.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { isPathOnVolume, isPlainFilesystemPath, parentOf, toCanonical } from '#lib/path/canonical.js'
+import { shownName } from '#lib/path/escape.js'
 import { suggestCompressArchiveName } from './transfer-compress-name'
 import type { CompressFormat } from './compress-format'
 import { isLocalPath, joinPath, parsePath, rootOf, typedSeparators } from '#lib/path/grammar.js'
@@ -96,6 +97,14 @@ export function getFolderName(path: string): string {
 }
 
 /**
+ * {@link getFolderName} as a person reads it (an escape as U+FFFD, `#lib/path/escape`): for a
+ * label only. A prefill or a default leaf keeps `getFolderName`, the row's own spelling.
+ */
+export function shownFolderName(path: string): string {
+  return shownName(getFolderName(path))
+}
+
+/**
  * Derives the user-facing label for one side of the transfer direction header.
  *
  * Normally the basename is the right thing to show ("photos" for
@@ -119,7 +128,7 @@ export function deriveTransferLabel(path: string, volumeRootPath: string, volume
   if (atRoot && volumeDisplayName !== '') {
     return volumeDisplayName
   }
-  return getFolderName(path)
+  return shownFolderName(path)
 }
 
 /**

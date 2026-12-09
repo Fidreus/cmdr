@@ -15,6 +15,7 @@ import {
   joinPathLeaf,
   splitPathLeaf,
   shouldShowHardlinkNote,
+  shownFolderName,
   toBackendIndices,
   toBackendCursorIndex,
   toVolumeRelativePath,
@@ -87,6 +88,15 @@ describe('generateTitle', () => {
     it('combines files and folders with "and"', () => {
       expect(generateTitle('move', 2, 3)).toBe('Move 2 files and 3 folders')
     })
+  })
+})
+
+describe('getFolderName and shownFolderName', () => {
+  // `caf\xe9` from a Linux disk: the 0xE9 byte arrives as the escape U+10FEE9.
+  it('keeps the escaped spelling for a prefill and shows U+FFFD in a label', () => {
+    expect(getFolderName('/d/caf\u{10FEE9}')).toBe('caf\u{10FEE9}')
+    expect(shownFolderName('/d/caf\u{10FEE9}')).toBe('caf\u{FFFD}')
+    expect(deriveTransferLabel('/d/caf\u{10FEE9}', '/', 'Root')).toBe('caf\u{FFFD}')
   })
 })
 

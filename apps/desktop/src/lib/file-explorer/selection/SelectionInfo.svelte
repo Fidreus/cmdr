@@ -43,6 +43,7 @@
     import ShortcutChip from '#lib/ui/ShortcutChip.svelte'
     import { commandHasShortcut } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
     import { useInlineSize } from '#lib/utils/inline-size-action.js'
+    import { shownName } from '#lib/path/escape.js'
 
     // Free-space text is intentionally uncolored: red GB would falsely signal "low space".
     function diskSpaceStatusText(space: SpaceInfo): string {
@@ -194,7 +195,7 @@
         unit: getFileSizeUnit(),
         format: getFileSizeFormat(),
     })
-    const displayName = $derived(entry?.name ?? '')
+    const displayName = $derived(shownName(entry?.name ?? ''))
     const isDirectory = $derived(entry?.isDirectory ?? false)
     const isBrokenSymlink = $derived(checkBrokenSymlink(entry))
     const displaySize = $derived(shownSize(entry?.shownSize, sizeDisplayMode))

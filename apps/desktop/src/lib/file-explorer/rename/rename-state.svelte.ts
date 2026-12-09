@@ -4,7 +4,18 @@ import type { Initiator } from '#lib/ipc/bindings.js'
 import type { ToolInitiator } from '#lib/ui/started-elsewhere-guard.js'
 import type { NameKind } from '#lib/utils/file-extension.js'
 import type { ValidationResult, ValidationSeverity } from '#lib/utils/filename-validation.js'
+import { shownName } from '#lib/path/escape.js'
 import { createRenameEditorPresence } from './rename-editor-presence'
+
+/**
+ * The original name as the editor shows it: its prefill, and what "unchanged" compares the
+ * edited text with. An escaped `originalName` never equals its prefill, so comparing with the
+ * address would rename `caf\xe9.txt` to `caf\u{FFFD}.txt` on a bare Enter.
+ * `target.originalName` stays the address for everything sent to the backend.
+ */
+export function shownOriginalName(target: RenameTarget): string {
+  return shownName(target.originalName)
+}
 
 /**
  * Identifies one rename session: one activation of the inline editor, from the
@@ -112,7 +123,7 @@ export function createRenameState(dismiss: () => void = () => {}) {
         ...createInitialState(state.sessionId + 1),
         active: true,
         target,
-        currentName: target.originalName,
+        currentName: shownOriginalName(target),
       }
       presence.opened()
     },
@@ -153,7 +164,7 @@ export function createRenameState(dismiss: () => void = () => {}) {
     /** Returns whether the current name (trimmed) differs from the original. */
     hasChanged(): boolean {
       if (!state.target) return false
-      return state.currentName.trim() !== state.target.originalName
+      return state.currentName.trim() !== shownOriginalName(state.target)
     },
 
     /** Returns the trimmed current name. */

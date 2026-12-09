@@ -1,6 +1,7 @@
 <script lang="ts">
     import { tooltip } from '#lib/tooltip/tooltip.js'
-    import { getFolderName } from './transfer-dialog-utils'
+    import { displayPath } from '#lib/utils/display-path.js'
+    import { shownFolderName } from './transfer-dialog-utils'
 
     interface Props {
         sourcePath: string
@@ -23,23 +24,23 @@
 
     const { sourcePath, destinationPath, direction, sourceLabel, destinationLabel, id }: Props = $props()
 
-    const sourceName = $derived(sourceLabel ?? getFolderName(sourcePath))
-    const destinationName = $derived(destinationLabel ?? getFolderName(destinationPath))
+    const sourceName = $derived(sourceLabel ?? shownFolderName(sourcePath))
+    const destinationName = $derived(destinationLabel ?? shownFolderName(destinationPath))
 </script>
 
 <div class="direction-indicator type-caption" {id}>
     {#if direction !== 'left'}
-        <span class="folder-name source" use:tooltip={{ text: sourcePath, overflowOnly: true }}>{sourceName}</span>
+        <span class="folder-name source" use:tooltip={{ text: displayPath(sourcePath), overflowOnly: true }}>{sourceName}</span>
         <span class="arrow">&#x2192;</span>
-        <span class="folder-name destination" use:tooltip={{ text: destinationPath, overflowOnly: true }}
+        <span class="folder-name destination" use:tooltip={{ text: displayPath(destinationPath), overflowOnly: true }}
             >{destinationName}</span
         >
     {:else}
-        <span class="folder-name destination" use:tooltip={{ text: destinationPath, overflowOnly: true }}
+        <span class="folder-name destination" use:tooltip={{ text: displayPath(destinationPath), overflowOnly: true }}
             >{destinationName}</span
         >
         <span class="arrow">&#x2190;</span>
-        <span class="folder-name source" use:tooltip={{ text: sourcePath, overflowOnly: true }}>{sourceName}</span>
+        <span class="folder-name source" use:tooltip={{ text: displayPath(sourcePath), overflowOnly: true }}>{sourceName}</span>
     {/if}
 </div>
 

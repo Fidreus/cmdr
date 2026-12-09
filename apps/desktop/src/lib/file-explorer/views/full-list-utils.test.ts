@@ -134,6 +134,27 @@ describe('getNameColumnText', () => {
     expect(getNameColumnText('My Folder', 'folder', false)).toBe('My Folder')
     expect(getNameColumnText('My Folder', 'folder', true)).toBe('My Folder')
   })
+
+  it('shows an escape (a non-Unicode byte) as U+FFFD, in the name and the Ext cell', () => {
+    // `caf\xe9.txt`: the 0xE9 byte arrives as the escape U+10FEE9.
+    const name = 'caf\u{10FEE9}.txt'
+    expect(getNameColumnText(name, 'file', false)).toBe('caf\u{FFFD}')
+    expect(getNameColumnText(name, 'file', true)).toBe('caf\u{FFFD}.txt')
+    // The Ext cell is shown text too; an extension holding an escape isn't one
+    // (`file-extension.ts` takes letters and digits), so the name keeps it.
+    expect(getNameColumnText('a.t\u{10FEE8}t', 'file', false)).toBe('a.t\u{FFFD}t')
+    const row: FileEntry = {
+      name,
+      path: `/d/${name}`,
+      isDirectory: false,
+      isSymlink: false,
+      permissions: 0o644,
+      owner: '',
+      group: '',
+      iconId: 'file',
+    }
+    expect(extCellText(row)).toBe('txt')
+  })
 })
 
 describe('pickSizeDisplay', () => {

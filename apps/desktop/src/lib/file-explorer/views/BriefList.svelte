@@ -85,6 +85,7 @@
     const ARCHIVED_FILE_TOOLTIP = $derived(tString('fileExplorer.archivedFile.tooltip'))
     import { iconCacheCleared } from '#lib/icon-cache.js'
     import { escapeHtml, tooltip } from '#lib/tooltip/tooltip.js'
+    import { shownName } from '#lib/path/escape.js'
     import type { RenameState, RenameSessionId } from '../rename/rename-state.svelte'
     import type { RenameStepDirection } from '../rename/rename-step'
     import { formatByteSizeTiered } from '#lib/units/index.js'
@@ -1029,15 +1030,16 @@
 
     /** Build tooltip for the filename span: shows name when overflowing; for dirs, combines name with dir-size info. */
     function buildNameTooltip(file: FileEntry): { text?: string; html?: string; overflowOnly: true } {
+        const name = shownName(file.name)
         if (!file.isDirectory) {
-            return { text: file.name, overflowOnly: true }
+            return { text: name, overflowOnly: true }
         }
         const dirTip = buildDirTooltip(file)
         if (!dirTip) {
-            return { text: file.name, overflowOnly: true }
+            return { text: name, overflowOnly: true }
         }
         const dirHtml = typeof dirTip === 'object' ? dirTip.html : escapeHtml(dirTip)
-        return { html: `${escapeHtml(file.name)}<br><br>${dirHtml}`, overflowOnly: true }
+        return { html: `${escapeHtml(name)}<br><br>${dirHtml}`, overflowOnly: true }
     }
 
     // Report visible range to parent for MCP state sync
@@ -1234,7 +1236,7 @@
                                         class="name"
                                         class:is-hidden={rowIsHiddenDimmed}
                                         use:tooltip={buildNameTooltip(file)}
-                                        >{file.name}{#if fileIsRestricted}<StatusGlyph
+                                        >{shownName(file.name)}{#if fileIsRestricted}<StatusGlyph
                                                 name="info"
                                                 label={RESTRICTED_FOLDER_LABEL}
                                                 tooltip={RESTRICTED_FOLDER_TOOLTIP}

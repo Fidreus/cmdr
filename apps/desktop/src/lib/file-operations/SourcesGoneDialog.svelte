@@ -16,7 +16,8 @@
     import { formatInteger } from '#lib/intl/number-format.js'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import type { OperationSnapshot, WriteSourcesGoneEvent } from '#lib/tauri-commands/index.js'
-    import { getFolderName } from './transfer/transfer-dialog-utils'
+    import { displayPath } from '#lib/utils/display-path.js'
+    import { getFolderName, shownFolderName } from './transfer/transfer-dialog-utils'
 
     interface Props {
         /** The backend's question. */
@@ -76,7 +77,7 @@
 
     <ul class="gone-list type-caption">
         {#each event.goneSample as path (path)}
-            <li class="gone-name" use:tooltip={{ text: path, overflowOnly: true }}>{getFolderName(path)}</li>
+            <li class="gone-name" use:tooltip={{ text: displayPath(path), overflowOnly: true }}>{shownFolderName(path)}</li>
         {/each}
         {#if unnamed > 0}
             <li class="gone-more">
