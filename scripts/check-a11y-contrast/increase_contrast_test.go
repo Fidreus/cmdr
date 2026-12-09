@@ -31,7 +31,7 @@ html.increase-contrast {
 // the `html.increase-contrast` overrides only apply under the class, so they
 // must never leak into the default light/dark tables every other check reads.
 func TestParseAppCSSKeepsIncreaseContrastOutOfTheBaseTables(t *testing.T) {
-	vt := ParseAppCSS(sampleIncreaseContrastCSS)
+	vt := mustParseAppCSS(t, sampleIncreaseContrastCSS)
 	if got := vt.Light["color-border"]; got != "#ddd" {
 		t.Errorf("light border = %q, want the baseline #ddd", got)
 	}
@@ -44,7 +44,7 @@ func TestParseAppCSSKeepsIncreaseContrastOutOfTheBaseTables(t *testing.T) {
 // top-level `html.increase-contrast` rule (specificity 0,1,1) beats the dark
 // `:root` (0,1,0) in BOTH modes, and a dark-nested one wins in dark.
 func TestWithIncreaseContrastLayersTheClassOverrides(t *testing.T) {
-	vt := ParseAppCSS(sampleIncreaseContrastCSS).WithIncreaseContrast()
+	vt := mustParseAppCSS(t, sampleIncreaseContrastCSS).WithIncreaseContrast()
 	cases := []struct {
 		name string
 		mode Mode
@@ -72,7 +72,7 @@ func TestResolvePaneBgReadsTheTintShareFromTheToken(t *testing.T) {
 	base.Light["color-bg-primary"] = "#ffffff"
 	base.Light["color-tint-brown"] = "#92400e"
 	base.Light["pane-tint-fg-pct"] = "10%"
-	base.ContrastLight["pane-tint-fg-pct"] = "15%"
+	base = withVariantCSS(t, base, `html.increase-contrast { --pane-tint-fg-pct: 15%; }`)
 
 	normal, ok := resolvePaneBg(base, ModeLight, brown)
 	if !ok {
@@ -99,7 +99,7 @@ func TestAnalyzeRowStatesSweepsIncreaseContrast(t *testing.T) {
 	vt.Light["pane-tint-fg-pct"] = "10%"
 	vt.Light["color-selection-fg-primary"] = "#cc0000"
 	vt.Light["color-selection-fg"] = "var(--color-selection-fg-primary)"
-	vt.ContrastLight["pane-tint-fg-pct"] = "15%"
+	vt = withVariantCSS(t, vt, `html.increase-contrast { --pane-tint-fg-pct: 15%; }`)
 
 	findings := NewAnalyzer(vt).AnalyzeRowStates()
 	want := describeRowScenario("color-selection-fg", paneTintHue{Name: "brown"}, "plain", true) + " [increase-contrast]"

@@ -14,34 +14,27 @@ const (
 	ModeDark  Mode = "dark"
 )
 
-// VarTable holds raw variable definitions (name -> raw CSS value string) per mode.
+// VarTable holds the raw custom property values (name without `--` -> raw
+// CSS value string) of one look, per mode. Raw falls back to Light for a name
+// Dark lacks, so a hand-built table may set only its dark overrides.
 //
-// ContrastLight / ContrastDark hold the `html.increase-contrast` overrides
-// (the class `#lib/display-accessibility` sets under macOS Increase contrast):
-// top-level rules land in ContrastLight and apply to BOTH modes, rules nested in
-// `@media (prefers-color-scheme: dark)` land in ContrastDark. They stay out of
-// Light/Dark, so every check reads the default look unless it asks for
-// `WithIncreaseContrast()`.
-//
-// Differentiate holds the top-level `html.differentiate-without-color`
-// overrides (macOS Differentiate without color), the same way: both modes,
-// only through `WithDifferentiateWithoutColor()`.
+// A table from Cascade.Table remembers its cascade and look, so WithLook and
+// the helpers in class_looks.go resolve another look exactly. A hand-built
+// table (NewVarTable) has no cascade, and they return it unchanged.
 type VarTable struct {
-	Light         map[string]string
-	Dark          map[string]string
-	ContrastLight map[string]string
-	ContrastDark  map[string]string
-	Differentiate map[string]string
+	Light map[string]string
+	Dark  map[string]string
+
+	cascade *Cascade
+	look    Look
 }
 
 // NewVarTable returns an empty VarTable.
 func NewVarTable() *VarTable {
 	return &VarTable{
-		Light:         make(map[string]string),
-		Dark:          make(map[string]string),
-		ContrastLight: make(map[string]string),
-		ContrastDark:  make(map[string]string),
-		Differentiate: make(map[string]string),
+		Light: make(map[string]string),
+		Dark:  make(map[string]string),
+		look:  HouseLook,
 	}
 }
 
@@ -96,91 +89,15 @@ type ParsedFile struct {
 
 // --- app.css parsing ---
 
-// ParseAppCSS extracts --color-* and related design tokens from app.css for
-// both light and dark modes.
-func ParseAppCSS(content string) *VarTable {
-	content = stripComments(content)
-	table := NewVarTable()
-
-	// Pull every `@media (prefers-color-scheme: dark)` block out first so we
-	// don't accidentally eat them into the light-mode pass. The codebase
-	// has multiple such blocks: one big one that overrides design tokens,
-	// plus smaller ones that only contain non-`:root` rules (selectors like
-	// `.cmdr-tooltip` or a fallback `data-pane-tint` switch). We extract
-	// every block's `:root` contents into `table.Dark`, then blank out the
-	// whole `@media` so the light loop doesn't see it.
-	for {
-		darkBody, darkStart, darkEnd := extractDarkModeBlock(content)
-		if darkStart < 0 {
-			break
-		}
-		// Strip any `@supports not (...)` blocks INSIDE the dark body first
-		// (the dark `@supports not` carries the old-WebKit fallback hexes;
-		// we want the color-mix formulas from the dark main `:root`).
-		cleanDark := stripSupportsNotBlocks(darkBody)
-		darkRoot := extractRootBlock(cleanDark)
-		extractVarDefs(darkRoot, table.Dark)
-		extractIncreaseContrastBlocks(cleanDark, table.ContrastDark)
-
-		// Replace the dark block with an equivalent number of spaces so that
-		// line numbers don't shift (not strictly needed, but tidy) and so
-		// the next iteration / next pass doesn't see it.
-		content = content[:darkStart] + strings.Repeat(" ", darkEnd-darkStart) + content[darkEnd:]
+// ParseAppCSS parses one self-contained token stylesheet (see cascade.go)
+// and returns its house look table. LoadVarTable reads the real app.css,
+// imports included.
+func ParseAppCSS(content string) (*VarTable, error) {
+	c, err := ParseCascade("app.css", content)
+	if err != nil {
+		return nil, err
 	}
-
-	// Strip top-level `@supports not (...)` blocks too — these carry the
-	// old-WebKit fallback hexes that, without this strip, would overwrite the
-	// modern `color-mix(...)` formulas from the main `:root` (last writer
-	// wins in `extractVarDefs`). The check models modern WebKit; the
-	// fallbacks are a separate concern verified by `check-css-fallbacks`.
-	content = stripSupportsNotBlocks(content)
-
-	// Top-level `html.increase-contrast { ... }` overrides: both modes, under
-	// the class only (see `VarTable`).
-	content = extractIncreaseContrastBlocks(content, table.ContrastLight)
-	content = extractClassTokenBlocks(content, differentiateBlockPattern, table.Differentiate)
-
-	// Now parse all `:root { ... }` blocks remaining (light mode).
-	for {
-		body, start, end := findNextRootBlock(content)
-		if start < 0 {
-			break
-		}
-		extractVarDefs(body, table.Light)
-		content = content[:start] + strings.Repeat(" ", end-start) + content[end:]
-	}
-
-	return table
-}
-
-// stripSupportsNotBlocks replaces every `@supports not (...) { ... }` body
-// with whitespace so subsequent `:root` extraction sees only the
-// always-applies declarations. We assume the cmdr convention: `@supports not`
-// blocks carry old-WebKit hex fallbacks for the same vars the main `:root`
-// defines via `color-mix(...)`. Without this strip, the fallbacks would
-// overwrite the formulas in the parser's last-writer-wins var table.
-func stripSupportsNotBlocks(s string) string {
-	out := s
-	for {
-		// Find the start of the next `@supports not (...)` rule.
-		idx := strings.Index(out, "@supports not")
-		if idx < 0 {
-			return out
-		}
-		// Find the opening `{` after the condition.
-		brace := strings.IndexByte(out[idx:], '{')
-		if brace < 0 {
-			return out
-		}
-		open := idx + brace
-		end := matchingBrace(out, open)
-		if end < 0 {
-			return out
-		}
-		// Replace from `@supports` to the closing `}` with spaces so byte
-		// offsets / line numbers don't shift.
-		out = out[:idx] + strings.Repeat(" ", end-idx+1) + out[end+1:]
-	}
+	return c.Table(HouseLook), nil
 }
 
 func stripComments(s string) string {
@@ -202,43 +119,6 @@ func stripComments(s string) string {
 	return b.String()
 }
 
-// extractDarkModeBlock locates `@media (prefers-color-scheme: dark) { ... }`
-// and returns its inner body + the [start, end) byte range of the full block
-// (including the `@media ... { ... }` braces).
-func extractDarkModeBlock(content string) (string, int, int) {
-	re := regexp.MustCompile(`@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{`)
-	loc := re.FindStringIndex(content)
-	if loc == nil {
-		return "", -1, -1
-	}
-	bodyStart := loc[1]
-	bodyEnd := matchingBrace(content, bodyStart-1)
-	if bodyEnd < 0 {
-		return "", -1, -1
-	}
-	return content[bodyStart:bodyEnd], loc[0], bodyEnd + 1
-}
-
-// extractRootBlock returns the inside of the first `:root { ... }` in s.
-func extractRootBlock(s string) string {
-	body, _, _ := findNextRootBlock(s)
-	return body
-}
-
-func findNextRootBlock(s string) (string, int, int) {
-	re := regexp.MustCompile(`:root\s*\{`)
-	loc := re.FindStringIndex(s)
-	if loc == nil {
-		return "", -1, -1
-	}
-	bodyStart := loc[1]
-	bodyEnd := matchingBrace(s, bodyStart-1)
-	if bodyEnd < 0 {
-		return "", -1, -1
-	}
-	return s[bodyStart:bodyEnd], loc[0], bodyEnd + 1
-}
-
 // matchingBrace returns the index of the `}` matching the `{` at openIdx.
 func matchingBrace(s string, openIdx int) int {
 	if openIdx >= len(s) || s[openIdx] != '{' {
@@ -257,46 +137,6 @@ func matchingBrace(s string, openIdx int) int {
 		}
 	}
 	return -1
-}
-
-// extractVarDefs scans a block body for `--name: value;` pairs (at depth 0)
-// and writes them into `out`. Nested blocks (like keyframes) are skipped.
-func extractVarDefs(body string, out map[string]string) {
-	// We do a depth-aware scan so we don't pull vars from nested `@media`
-	// queries inside :root (rare but possible).
-	depth := 0
-	i := 0
-	for i < len(body) {
-		c := body[i]
-		switch {
-		case c == '{':
-			depth++
-			i++
-		case c == '}':
-			if depth > 0 {
-				depth--
-			}
-			i++
-		case depth == 0 && c == '-' && i+1 < len(body) && body[i+1] == '-':
-			// Custom property definition.
-			end := strings.IndexByte(body[i:], ';')
-			if end < 0 {
-				end = len(body) - i
-			}
-			decl := body[i : i+end]
-			colon := strings.IndexByte(decl, ':')
-			if colon > 2 {
-				name := strings.TrimSpace(decl[:colon])
-				value := strings.TrimSpace(decl[colon+1:])
-				if rest, ok := strings.CutPrefix(name, "--"); ok {
-					out[rest] = value
-				}
-			}
-			i += end + 1
-		default:
-			i++
-		}
-	}
 }
 
 // --- Svelte `<style>` block parsing ---

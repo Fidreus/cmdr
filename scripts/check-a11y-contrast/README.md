@@ -86,13 +86,13 @@ One pass measures marks rather than text:
 - **Non-text states** (`non_text_states.go`, `row_mark_states.go`, WCAG 1.4.11): the edges and marks that carry a
   control's shape or state, at 3:1 against what they sit on, in both modes and across the accent matrix. Each scenario
   names its looks: the default, Increase contrast, and Differentiate without color (the
-  `html.differentiate-without-color` block in `app.css`, parsed into `VarTable.Differentiate`). A look is either GATED
-  (3:1, joins the WCAG gate) or MEASURED (a cue kept subtle there by design, printed under `--verbose` only). Surface
-  marks: the text field edge (`--color-field-border`), the focus ring's ink layer (`--color-focus-ink`), and the tab
-  accent bands (`--color-tab-band*`). Row marks, swept over pane tint × row state like the row matrix: the marked-file
-  bar (the `--color-selection-fg` cascade) and the focused and unfocused cursor hairlines (`--color-cursor-outline*`;
-  the unfocused one dashes under Increase contrast and Differentiate without color). An unresolvable token fails rather
-  than skips. These findings stay out of the APCA floor, whose Lc scale is for text.
+  `html.differentiate-without-color` block in `app.css`, `VarTable.WithDifferentiateWithoutColor`). A look is either
+  GATED (3:1, joins the WCAG gate) or MEASURED (a cue kept subtle there by design, printed under `--verbose` only).
+  Surface marks: the text field edge (`--color-field-border`), the focus ring's ink layer (`--color-focus-ink`), and the
+  tab accent bands (`--color-tab-band*`). Row marks, swept over pane tint × row state like the row matrix: the
+  marked-file bar (the `--color-selection-fg` cascade) and the focused and unfocused cursor hairlines
+  (`--color-cursor-outline*`; the unfocused one dashes under Increase contrast and Differentiate without color). An
+  unresolvable token fails rather than skips. These findings stay out of the APCA floor, whose Lc scale is for text.
 
 ## Opacity (detect, don't compute)
 
@@ -173,11 +173,80 @@ non-literal values are left unparsed rather than guessed (none exist in the code
 `filter-popover.css` is imported directly by `+layout.svelte` rather than scoped to a component and the WCAG rule walker
 below doesn't reach it. The WCAG/APCA gate's own file scope is unchanged; only the opacity check sees these extra files.
 
-The parser also normalizes `app.css` before extracting vars: every `@supports not (color: color-mix(...))` block is
-stripped (those carry old-WebKit hex fallbacks that would otherwise overwrite the modern `color-mix` formulas), and
-**every** `@media (prefers-color-scheme: dark)` block is descended into rather than only the first (the codebase has
-more than one — for example a small block carrying the selection-fg fallback rule sits before the main dark token
-table).
+## The house cascade
+
+`cascade.go` reads `app.css` and the token files it `@import`s (each at the import's place in the source order) into one
+list of root custom property declarations, each with its selector's real specificity, its source order, and whether it
+sits in the dark `@media`. A var table (`VarTable`) is that cascade resolved for one **look** (`Look`) in both modes:
+among the declarations whose selector matches the look, the highest specificity wins, then the latest. So
+`:root[data-look='windows']` (0,2,0) beats `html.increase-contrast` (0,1,1) wherever it sits, as in the browser.
+
+The looks (`AllLooks`, 432 of them, times two modes) are every combination of the root switches:
+
+- The `<html>` classes `increase-contrast`, `differentiate-without-color`, and `reduce-transparency`.
+- `data-size-colors` (`rainbow`, the default, `app`, `none`) and `data-date-colors` (`app`, the default, `wilting`,
+  `none`), incl. the dark Wilting block.
+- The platform look: macOS, the Windows look (`data-look='windows'`, from `app-controls-windows.css` and the menus' and
+  type sheets), and the Windows look with Mica (`data-window-material='mica'`, `app-window-material.css`).
+
+`HouseLook` is the default one; `VarTable.WithLook` (and `WithIncreaseContrast` / `WithDifferentiateWithoutColor`)
+re-resolves a table for another. A hand-built table (`NewVarTable`, in tests) has no cascade, so those return it as is;
+a test that needs variant blocks writes them as CSS (`withVariantCSS` in `cascade_test.go`).
+
+A **root token block** is a compound selector on the root element in this grammar: `:root` or `html`, then any run of
+`:root`, `.class`, `[attr]`, `[attr='value']`, and `:not(<one of those>)`, with the classes and attributes above (plus
+`data-force-old-webkit`, which no modeled look sets). A rule on any other element
+(`.file-entry.is-selected { --color-selection-fg: … }`) is a component rule the walker and synthesizers own. At-rules:
+
+- `@media (prefers-color-scheme: dark)`: dark only. `@layer`: transparent.
+- Left out, since no modeled look applies them: forced colors (`@media (forced-colors: active)`, inside
+  `@supports (forced-color-adjust: none)`; not themeable, and the theme layer steps aside under them) and the old-WebKit
+  fallbacks (`@supports not (color: color-mix(…))` and `[data-force-old-webkit]`; `scripts/check-css-fallbacks/` covers
+  them).
+
+**Loud on purpose**: a root block outside the grammar, or inside an at-rule the model doesn't know, fails the run if it
+sets a `--color-*` token (`cascade.go: … sets --color-x …; model it in cascade.go`). A silent skip is how a variant goes
+unchecked. Such a block that sets only other properties (`:root:not([data-overlay-title-bar])`) is ignored. A new switch
+means a new `Look` field, a `rootClasses` / `rootAttributes` entry, and a place in `AllLooks`, `Look.Key`, and
+`lookSwitches`.
+
+The resolver also evaluates an `rgb()` over custom properties with a `calc()` alpha (the glass fill,
+`rgb(var(--glass-rgb) / calc(0.45 + 0.47 * var(--glass-tint)))`): `var()`s substitute as text, and `calc()` takes
+unitless `+ - * /`.
+
+## House snapshot
+
+`testdata/house-snapshot.golden.json` pins every **themeable** color token in every look and mode, resolved to RGBA
+(`#rrggbbaa`, translucent tokens not composited), with the accent at Cmdr gold (app.css's static value). It's the
+characterization the custom themes layer (#1632) proves parity against: a theme stylesheet fed the house core must
+reproduce it.
+
+- **Themeable** (`ThemeableTokens`): a `--color-*` token whose base block lives in `app.css` or
+  `app-window-material.css` (the native-control and menu sheets own the rest), minus the design spec's not-themeable
+  list: `tag-*`, the volume tint swatches (`tint-*` but `tint-hover`), `apple-*`, `cmdr-gold`, `system-accent`,
+  `checkerboard-*`, and the `overlay*` scrims.
+- **Shape**: `tokens.<token>.switches` lists the look switches that change the token (`lookSwitches` names), and
+  `tokens.<token>.values` maps a look key (`Look.Key`: the mode, then each non-default switch, like
+  `dark+increase-contrast+look=windows`) to its color, keyed by the look's projection onto those switches only, and only
+  where it differs from the mode's base (`light`, `dark`). `HouseSnapshot.Value` expands it back; the builder checks the
+  expansion reproduces every look. Keyed by token first, so a new token adds an entry without touching the rest.
+- **Test**: `TestHouseSnapshotMatchesGolden` regenerates it in memory and diffs, naming each token and look that moved.
+  A diff means the house look moved: bless only an intended change, with
+  `CMDR_BLESS_GOLDEN=1 go test -run TestHouseSnapshotMatchesGolden .` in this folder. The check's input fingerprint
+  covers this folder, so the golden needs no extra entry.
+
+## Size tiers
+
+The `.size-*` utility classes set only a `color`, so `size_tiers.go` pairs each tier with every surface size text sits
+on, in both modes, under every size palette (`rainbow`, `app`, `none`) and both platform looks (the Windows look
+re-points the dialog surface). A non-default look tags the line (`[size-colors=none, look=windows]`).
+
+The `app` palette is **measured, not gated** (`sizePaletteMeasured`): it mixes the raw accent into the tier text, and
+`size-tb` is the accent itself, so a light accent falls far under AA (Apple yellow on white is 1.3:1, verified
+2026-12-09 with this checker at 76 of 120 pairs under AA). That's the palette's design, so it waits for a redesign
+instead of failing every build; every run prints the count, and `-verbose` lists the pairs. Gate it (drop it from
+`sizePaletteMeasured`) once it passes. The date palettes (`age-*`) aren't contrast-checked yet; they're in the house
+snapshot only.
 
 ## APCA floor (perceptual second opinion)
 
@@ -225,22 +294,28 @@ matrix), resolved fg hex, resolved bg hex, actual ratio, required threshold, and
   are evaluated separately.
 - **Modes**: rules inside `@media (prefers-color-scheme: dark)` are tagged so they only contribute in dark-mode
   evaluation.
-- **Increase contrast**: only the bare `html.increase-contrast { ... }` token blocks are modeled, as an overlay
-  (`VarTable.WithIncreaseContrast`), and only the row matrix and the non-text pass sweep it. The rule walker, size
-  tiers, and the other synthesizers evaluate the default look.
+- **Looks**: the cascade models every root switch (see "The house cascade"), but the checks sweep only some: the row
+  matrix and the non-text pass add Increase contrast and Differentiate without color, and the size tiers add every
+  palette and the Windows look. The rule walker and the other synthesizers evaluate the house look.
 
 ## Architecture
 
 ```
 main.go              Entry, walks `apps/desktop/src/**/*.svelte`, orchestrates
                      the rule walker + scenario synthesizers.
-parser.go            Parses app.css (light + dark var tables) and Svelte <style>
-                     blocks into Rule structs. Strips `@supports not (...)`,
-                     descends into every `@media (prefers-color-scheme: dark)`,
-                     and keeps `html.increase-contrast` blocks as an overlay.
-resolver.go          Resolves a CSS value string (literal / var() / color-mix())
-                     to RGBA per mode. Tracks visited var names in `Deps` so
-                     callers can decide whether to sweep the accent matrix.
+cascade.go           The house token cascade: root token blocks from app.css and
+                     its imports, with specificity and source order; `Look`,
+                     `AllLooks`, and `Cascade.Table(look)`. Fails on a color
+                     block it can't place.
+class_looks.go       `VarTable.WithLook` and the class-look shortcuts.
+imports.go           `LoadVarTable`: app.css + imports to the house table.
+house_snapshot.go    The themeable-token golden (see "House snapshot").
+parser.go            `VarTable`, `ParseAppCSS`, and the Svelte <style> parser
+                     (Rule structs).
+resolver.go          Resolves a CSS value string (literal / var() / color-mix()
+                     / rgb() over vars with a calc() alpha) to RGBA per mode.
+                     Tracks visited var names in `Deps` so callers can decide
+                     whether to sweep the accent matrix.
 contrast.go          sRGB parsing, hex/rgb()/named literals, sRGB + OKLCH mixing
                      (premultiplied alpha), WCAG 2.2 contrast math.
 analyzer.go          Walks parsed rules per mode, tracks cascade state by
@@ -252,8 +327,9 @@ apca.go              APCA 0.1.9 (W3) Lc math, the font-size/weight target
                      ladder, the enforced Lc-45 floor, and the advisory report.
 accent_matrix.go     Runtime accent variants (the 8 macOS system accents +
                      Cmdr gold) and the per-variant VarTable override.
-size_tiers.go        `.size-*` utility classes × known container bgs, since
-                     they're only `color:` rules with no paired bg.
+size_tiers.go        `.size-*` utility classes × known container bgs × every
+                     size palette and platform look, since they're only
+                     `color:` rules with no paired bg.
 row_state_matrix.go  Selected-row text × (pane tint × stripe × cursor state ×
                      accent variant) bg composition. Models the three-tier
                      `--color-selection-fg` cascade. Sweeps the default and the
@@ -281,7 +357,12 @@ opacity_check.go     Detects (doesn't compute) a static `opacity: N < 1` the
 Tests:
 
 - `contrast_test.go`: WCAG math, color-mix, OKLCH round-trip, compositing.
-- `resolver_test.go`: var() fallbacks, nested color-mix, dark overrides.
+- `resolver_test.go`: var() fallbacks, nested color-mix, dark overrides, rgb() over vars with a calc() alpha.
+- `cascade_test.go`: each modeled block shape (scoped palettes, dark-nested variants, the Windows look and Mica against
+  the class blocks, source-order ties), the blocks no look applies (forced colors, old WebKit, component rules), and the
+  loud failure on an unmodeled color block. `imports_test.go`: imports at their place in the source order.
+- `house_snapshot_test.go`: the golden diff, the themeable set, and the variant looks reaching it.
+- `size_tiers_test.go`: the finding count, and every palette and look swept (with `app` measured).
 - `parser_test.go`: app.css + Svelte parsing, selector extraction.
 - `analyzer_test.go`: cascade inheritance, known false-positive cases.
 - `accent_matrix_test.go`: variant sweep + per-variant resolution.

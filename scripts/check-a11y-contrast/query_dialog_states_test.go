@@ -1,23 +1,23 @@
 package main
 
 import (
-	"os"
 	"path/filepath"
 	"testing"
 )
 
-// loadAppCSSVars loads the real app.css token table for synthesizer tests.
+// loadAppCSSVars loads the real app.css house look table, imports included,
+// for tests that check the shipped tokens.
 func loadAppCSSVars(t *testing.T) *VarTable {
 	t.Helper()
 	root, err := findRootDir()
 	if err != nil {
 		t.Fatalf("findRootDir: %v", err)
 	}
-	css, err := os.ReadFile(filepath.Join(root, "apps", "desktop", "src", "app.css"))
+	vars, err := LoadVarTable(filepath.Join(root, "apps", "desktop", "src", "app.css"))
 	if err != nil {
-		t.Fatalf("read app.css: %v", err)
+		t.Fatalf("load app.css: %v", err)
 	}
-	return ParseAppCSS(string(css))
+	return vars
 }
 
 // TestQueryDialogScenariosClearAA pins that every modeled Search / Select

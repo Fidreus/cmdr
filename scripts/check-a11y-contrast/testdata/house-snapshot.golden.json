@@ -1,0 +1,1064 @@
+{
+  "tokens": {
+    "color-accent": {
+      "switches": [],
+      "values": {
+        "dark": "#ffc206ff",
+        "light": "#d4a006ff"
+      }
+    },
+    "color-accent-fg": {
+      "switches": [],
+      "values": {
+        "dark": "#1a1a1aff",
+        "light": "#1a1a1aff"
+      }
+    },
+    "color-accent-fill": {
+      "switches": [],
+      "values": {
+        "dark": "#ffc206ff",
+        "light": "#d4a006ff"
+      }
+    },
+    "color-accent-fill-fg": {
+      "switches": [],
+      "values": {
+        "dark": "#1a1a1aff",
+        "light": "#1a1a1aff"
+      }
+    },
+    "color-accent-hover": {
+      "switches": [],
+      "values": {
+        "dark": "#ffc943ff",
+        "light": "#dbaf4bff"
+      }
+    },
+    "color-accent-pop": {
+      "switches": [],
+      "values": {
+        "dark": "#ffdc8fff",
+        "light": "#694e01ff"
+      }
+    },
+    "color-accent-selection": {
+      "switches": [],
+      "values": {
+        "dark": "#836403ff",
+        "light": "#b08505ff"
+      }
+    },
+    "color-accent-subtle": {
+      "switches": [],
+      "values": {
+        "dark": "#ffc20626",
+        "light": "#d4a00626"
+      }
+    },
+    "color-accent-text": {
+      "switches": [],
+      "values": {
+        "dark": "#ffc206ff",
+        "light": "#4a3802ff"
+      }
+    },
+    "color-age-aging": {
+      "switches": ["increase-contrast", "date-colors"],
+      "values": {
+        "dark": "#d6c38bff",
+        "dark+date-colors=none": "#c4c4c4ff",
+        "dark+date-colors=wilting": "#dcc24aff",
+        "dark+increase-contrast": "#e4d29aff",
+        "dark+increase-contrast+date-colors=none": "#d9d9d9ff",
+        "dark+increase-contrast+date-colors=wilting": "#dcc24aff",
+        "light": "#877749ff",
+        "light+date-colors=none": "#666666ff",
+        "light+date-colors=wilting": "#8a5a00ff",
+        "light+increase-contrast": "#776739ff",
+        "light+increase-contrast+date-colors=none": "#4f4f4fff",
+        "light+increase-contrast+date-colors=wilting": "#8a5a00ff"
+      }
+    },
+    "color-age-fresh": {
+      "switches": ["increase-contrast", "date-colors"],
+      "values": {
+        "dark": "#ffc206ff",
+        "dark+date-colors=none": "#c4c4c4ff",
+        "dark+date-colors=wilting": "#5fd16aff",
+        "dark+increase-contrast+date-colors=none": "#d9d9d9ff",
+        "dark+increase-contrast+date-colors=wilting": "#5fd16aff",
+        "light": "#d4a006ff",
+        "light+date-colors=none": "#666666ff",
+        "light+date-colors=wilting": "#097309ff",
+        "light+increase-contrast+date-colors=none": "#4f4f4fff",
+        "light+increase-contrast+date-colors=wilting": "#097309ff"
+      }
+    },
+    "color-age-old": {
+      "switches": ["increase-contrast", "date-colors"],
+      "values": {
+        "dark": "#cac4b1ff",
+        "dark+date-colors=none": "#c4c4c4ff",
+        "dark+date-colors=wilting": "#d49858ff",
+        "dark+increase-contrast": "#ddd7c4ff",
+        "dark+increase-contrast+date-colors=none": "#d9d9d9ff",
+        "dark+increase-contrast+date-colors=wilting": "#d49858ff",
+        "light": "#716c5cff",
+        "light+date-colors=none": "#666666ff",
+        "light+date-colors=wilting": "#6e2a08ff",
+        "light+increase-contrast": "#5c5748ff",
+        "light+increase-contrast+date-colors=none": "#4f4f4fff",
+        "light+increase-contrast+date-colors=wilting": "#6e2a08ff"
+      }
+    },
+    "color-age-recent": {
+      "switches": ["increase-contrast", "date-colors"],
+      "values": {
+        "dark": "#e4c35bff",
+        "dark+date-colors=none": "#c4c4c4ff",
+        "dark+date-colors=wilting": "#a8d040ff",
+        "dark+increase-contrast": "#eecc65ff",
+        "dark+increase-contrast+date-colors=none": "#d9d9d9ff",
+        "dark+increase-contrast+date-colors=wilting": "#a8d040ff",
+        "light": "#a38631ff",
+        "light+date-colors=none": "#666666ff",
+        "light+date-colors=wilting": "#7e7800ff",
+        "light+increase-contrast": "#987c27ff",
+        "light+increase-contrast+date-colors=none": "#4f4f4fff",
+        "light+increase-contrast+date-colors=wilting": "#7e7800ff"
+      }
+    },
+    "color-allow": {
+      "switches": [],
+      "values": {
+        "dark": "#66bb6aff",
+        "light": "#2e7d32ff"
+      }
+    },
+    "color-bg-dialog": {
+      "switches": ["look"],
+      "values": {
+        "dark": "#232323ff",
+        "dark+look=windows": "#2b2b2bff",
+        "dark+look=windows+mica": "#2b2b2bff",
+        "light": "#ebebebff",
+        "light+look=windows": "#ffffffff",
+        "light+look=windows+mica": "#ffffffff"
+      }
+    },
+    "color-bg-glass": {
+      "switches": ["reduce-transparency"],
+      "values": {
+        "dark": "#2e2e2eaf",
+        "dark+reduce-transparency": "#2a2a2aff",
+        "light": "#f5f5f5af",
+        "light+reduce-transparency": "#f5f5f5ff"
+      }
+    },
+    "color-bg-glass-steady": {
+      "switches": ["reduce-transparency"],
+      "values": {
+        "dark": "#2e2e2eb8",
+        "dark+reduce-transparency": "#2a2a2aff",
+        "light": "#f5f5f5b8",
+        "light+reduce-transparency": "#f5f5f5ff"
+      }
+    },
+    "color-bg-primary": {
+      "switches": [],
+      "values": {
+        "dark": "#1e1e1eff",
+        "light": "#ffffffff"
+      }
+    },
+    "color-bg-queue-window": {
+      "switches": ["reduce-transparency", "look"],
+      "values": {
+        "dark": "#2e2e2eaf",
+        "dark+look=windows+mica": "#00000000",
+        "dark+reduce-transparency": "#2a2a2aff",
+        "dark+reduce-transparency+look=windows": "#2a2a2aff",
+        "dark+reduce-transparency+look=windows+mica": "#2a2a2aff",
+        "light": "#f5f5f5af",
+        "light+look=windows+mica": "#00000000",
+        "light+reduce-transparency": "#f5f5f5ff",
+        "light+reduce-transparency+look=windows": "#f5f5f5ff",
+        "light+reduce-transparency+look=windows+mica": "#f5f5f5ff"
+      }
+    },
+    "color-bg-secondary": {
+      "switches": [],
+      "values": {
+        "dark": "#2a2a2aff",
+        "light": "#f5f5f5ff"
+      }
+    },
+    "color-bg-settings-primary": {
+      "switches": ["reduce-transparency", "look"],
+      "values": {
+        "dark": "#1e1e1eb3",
+        "dark+look=windows+mica": "#00000000",
+        "dark+reduce-transparency": "#1e1e1eff",
+        "dark+reduce-transparency+look=windows": "#1e1e1eff",
+        "dark+reduce-transparency+look=windows+mica": "#1e1e1eff",
+        "light": "#ffffff99",
+        "light+look=windows+mica": "#00000000",
+        "light+reduce-transparency": "#ffffffff",
+        "light+reduce-transparency+look=windows": "#ffffffff",
+        "light+reduce-transparency+look=windows+mica": "#ffffffff"
+      }
+    },
+    "color-bg-sidebar-from": {
+      "switches": ["reduce-transparency", "look"],
+      "values": {
+        "dark": "#121212c7",
+        "dark+look=windows+mica": "#3a3a3a4c",
+        "dark+reduce-transparency": "#2a2a2aff",
+        "dark+reduce-transparency+look=windows": "#2a2a2aff",
+        "dark+reduce-transparency+look=windows+mica": "#2a2a2aff",
+        "light": "#ffffffe6",
+        "light+look=windows+mica": "#ffffff80",
+        "light+reduce-transparency": "#f5f5f5ff",
+        "light+reduce-transparency+look=windows": "#f5f5f5ff",
+        "light+reduce-transparency+look=windows+mica": "#f5f5f5ff"
+      }
+    },
+    "color-bg-sidebar-to": {
+      "switches": ["reduce-transparency", "look"],
+      "values": {
+        "dark": "#262626b8",
+        "dark+look=windows+mica": "#3a3a3a4c",
+        "dark+reduce-transparency": "#2a2a2aff",
+        "dark+reduce-transparency+look=windows": "#2a2a2aff",
+        "dark+reduce-transparency+look=windows+mica": "#2a2a2aff",
+        "light": "#fffffff5",
+        "light+look=windows+mica": "#ffffff80",
+        "light+reduce-transparency": "#f5f5f5ff",
+        "light+reduce-transparency+look=windows": "#f5f5f5ff",
+        "light+reduce-transparency+look=windows+mica": "#f5f5f5ff"
+      }
+    },
+    "color-bg-stripe": {
+      "switches": [],
+      "values": {
+        "dark": "#ffffff0a",
+        "light": "#0000000a"
+      }
+    },
+    "color-bg-tab-inactive": {
+      "switches": [],
+      "values": {
+        "dark": "#1e1e1eff",
+        "light": "#e6e6e6ff"
+      }
+    },
+    "color-bg-tertiary": {
+      "switches": [],
+      "values": {
+        "dark": "#333333ff",
+        "light": "#e8e8e8ff"
+      }
+    },
+    "color-bg-tooltip": {
+      "switches": ["reduce-transparency"],
+      "values": {
+        "dark": "#4a4a4abf",
+        "dark+reduce-transparency": "#3f3f3fff",
+        "light": "#d4d4d4bf",
+        "light+reduce-transparency": "#ddddddff"
+      }
+    },
+    "color-border": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#444444ff",
+        "dark+increase-contrast": "#808080ff",
+        "light": "#ddddddff",
+        "light+increase-contrast": "#8a8a8aff"
+      }
+    },
+    "color-border-glass": {
+      "switches": ["increase-contrast", "reduce-transparency"],
+      "values": {
+        "dark": "#ffffff24",
+        "dark+increase-contrast+reduce-transparency": "#808080ff",
+        "dark+reduce-transparency": "#444444ff",
+        "light": "#0000001f",
+        "light+increase-contrast+reduce-transparency": "#8a8a8aff",
+        "light+reduce-transparency": "#ddddddff"
+      }
+    },
+    "color-border-strong": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#555555ff",
+        "dark+increase-contrast": "#a0a0a0ff",
+        "light": "#bbbbbbff",
+        "light+increase-contrast": "#6e6e6eff"
+      }
+    },
+    "color-border-subtle": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#333333ff",
+        "dark+increase-contrast": "#5c5c5cff",
+        "light": "#e8e8e8ff",
+        "light+increase-contrast": "#b0b0b0ff"
+      }
+    },
+    "color-control-border": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#808080ff",
+        "dark+increase-contrast": "#a0a0a0ff",
+        "light": "#858585ff",
+        "light+increase-contrast": "#6b6b6bff"
+      }
+    },
+    "color-cursor-active": {
+      "switches": [],
+      "values": {
+        "dark": "#ffc20633",
+        "light": "#d4a00633"
+      }
+    },
+    "color-cursor-inactive": {
+      "switches": [],
+      "values": {
+        "dark": "#33333366",
+        "light": "#e8e8e866"
+      }
+    },
+    "color-cursor-outline": {
+      "switches": ["increase-contrast", "differentiate-without-color"],
+      "values": {
+        "dark": "#ffc20659",
+        "dark+differentiate-without-color": "#ffdc8fff",
+        "dark+increase-contrast": "#ffdc8fff",
+        "dark+increase-contrast+differentiate-without-color": "#ffdc8fff",
+        "light": "#d4a00659",
+        "light+differentiate-without-color": "#694e01ff",
+        "light+increase-contrast": "#694e01ff",
+        "light+increase-contrast+differentiate-without-color": "#694e01ff"
+      }
+    },
+    "color-cursor-outline-unfocused": {
+      "switches": ["increase-contrast", "differentiate-without-color"],
+      "values": {
+        "dark": "#80808059",
+        "dark+differentiate-without-color": "#808080ff",
+        "dark+increase-contrast": "#a0a0a0ff",
+        "dark+increase-contrast+differentiate-without-color": "#a0a0a0ff",
+        "light": "#85858559",
+        "light+differentiate-without-color": "#858585ff",
+        "light+increase-contrast": "#6b6b6bff",
+        "light+increase-contrast+differentiate-without-color": "#6b6b6bff"
+      }
+    },
+    "color-dialog-border-inner": {
+      "switches": ["look"],
+      "values": {
+        "dark": "#ffffff24",
+        "dark+look=windows": "#00000000",
+        "dark+look=windows+mica": "#00000000",
+        "light": "#ffffffe6",
+        "light+look=windows": "#00000000",
+        "light+look=windows+mica": "#00000000"
+      }
+    },
+    "color-dialog-border-outer": {
+      "switches": ["look"],
+      "values": {
+        "dark": "#000000b3",
+        "dark+look=windows": "#75757566",
+        "dark+look=windows+mica": "#75757566",
+        "light": "#00000047",
+        "light+look=windows": "#75757566",
+        "light+look=windows+mica": "#75757566"
+      }
+    },
+    "color-diff-deleted-bg": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#464646ff",
+        "dark+increase-contrast": "#525252ff",
+        "light": "#e6e6e6ff",
+        "light+increase-contrast": "#d9d9d9ff"
+      }
+    },
+    "color-diff-deleted-border": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#7a7a7aff",
+        "dark+increase-contrast": "#a0a0a0ff",
+        "light": "#919191ff",
+        "light+increase-contrast": "#6e6e6eff"
+      }
+    },
+    "color-diff-inserted-bg": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#2f4a33ff",
+        "dark+increase-contrast": "#34583aff",
+        "light": "#d9f2d9ff",
+        "light+increase-contrast": "#c3eac3ff"
+      }
+    },
+    "color-diff-inserted-border": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#5a8f61ff",
+        "dark+increase-contrast": "#74b07bff",
+        "light": "#639f63ff",
+        "light+increase-contrast": "#3a8f3aff"
+      }
+    },
+    "color-diff-modified-bg": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#2e4560ff",
+        "dark+increase-contrast": "#33507aff",
+        "light": "#dfe8f8ff",
+        "light+increase-contrast": "#ccdbf5ff"
+      }
+    },
+    "color-diff-modified-border": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#5b80b2ff",
+        "dark+increase-contrast": "#7fa3d6ff",
+        "light": "#7892c1ff",
+        "light+increase-contrast": "#4a72bdff"
+      }
+    },
+    "color-diff-modified-inline-bg": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#3e5f88ff",
+        "dark+increase-contrast": "#41639aff",
+        "light": "#bccff2ff",
+        "light+increase-contrast": "#9cb9ecff"
+      }
+    },
+    "color-disk-danger": {
+      "switches": [],
+      "values": {
+        "dark": "#f44336ff",
+        "light": "#d32f2fff"
+      }
+    },
+    "color-disk-ok": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#588b5bff",
+        "dark+increase-contrast": "#70a373ff",
+        "light": "#74a376ff",
+        "light+increase-contrast": "#538255ff"
+      }
+    },
+    "color-disk-track": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#444444ff",
+        "dark+increase-contrast": "#808080ff",
+        "light": "#ddddddff",
+        "light+increase-contrast": "#8a8a8aff"
+      }
+    },
+    "color-disk-warning": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#c0892dff",
+        "dark+increase-contrast": "#d29b3fff",
+        "light": "#e37b42ff",
+        "light+increase-contrast": "#ca6229ff"
+      }
+    },
+    "color-drag-overlay-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#1e1e1eff",
+        "light": "#1e1e1eff"
+      }
+    },
+    "color-error": {
+      "switches": [],
+      "values": {
+        "dark": "#f44336ff",
+        "light": "#d32f2fff"
+      }
+    },
+    "color-error-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#450a0aff",
+        "light": "#fef2f2ff"
+      }
+    },
+    "color-error-border": {
+      "switches": [],
+      "values": {
+        "dark": "#7f1d1dff",
+        "light": "#fecacaff"
+      }
+    },
+    "color-error-text": {
+      "switches": [],
+      "values": {
+        "dark": "#fca5a5ff",
+        "light": "#b91c1cff"
+      }
+    },
+    "color-field-border": {
+      "switches": ["increase-contrast", "look"],
+      "values": {
+        "dark": "#808080ff",
+        "dark+increase-contrast": "#a0a0a0ff",
+        "dark+increase-contrast+look=windows": "#ffffff12",
+        "dark+increase-contrast+look=windows+mica": "#ffffff12",
+        "dark+look=windows": "#ffffff12",
+        "dark+look=windows+mica": "#ffffff12",
+        "light": "#858585ff",
+        "light+increase-contrast": "#6b6b6bff",
+        "light+increase-contrast+look=windows": "#0000000f",
+        "light+increase-contrast+look=windows+mica": "#0000000f",
+        "light+look=windows": "#0000000f",
+        "light+look=windows+mica": "#0000000f"
+      }
+    },
+    "color-focus-ink": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#ddddddff",
+        "dark+increase-contrast": "#e8e8e8ff",
+        "light": "#262626ff"
+      }
+    },
+    "color-git-portal": {
+      "switches": [],
+      "values": {
+        "dark": "#4dd0e1ff",
+        "light": "#0d7c8aff"
+      }
+    },
+    "color-git-portal-subtle": {
+      "switches": [],
+      "values": {
+        "dark": "#4dd0e126",
+        "light": "#0d7c8a26"
+      }
+    },
+    "color-git-portal-text": {
+      "switches": [],
+      "values": {
+        "dark": "#80deeaff",
+        "light": "#0a5d68ff"
+      }
+    },
+    "color-highlight": {
+      "switches": [],
+      "values": {
+        "dark": "#ffd564e6",
+        "light": "#ffd50066"
+      }
+    },
+    "color-highlight-active": {
+      "switches": [],
+      "values": {
+        "dark": "#ff9664e6",
+        "light": "#ff963299"
+      }
+    },
+    "color-info-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#1e293bff",
+        "light": "#eff6ffff"
+      }
+    },
+    "color-info-border": {
+      "switches": [],
+      "values": {
+        "dark": "#1e3a5fff",
+        "light": "#bfdbfeff"
+      }
+    },
+    "color-selection-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#00000054",
+        "light": "#0000000d"
+      }
+    },
+    "color-selection-border": {
+      "switches": [],
+      "values": {
+        "dark": "#ffffff06",
+        "light": "#00000008"
+      }
+    },
+    "color-selection-fg": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#ffa0a0ff",
+        "light": "#cc0000ff",
+        "light+increase-contrast": "#a80000ff"
+      }
+    },
+    "color-selection-fg-cursor": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#ffb3b3ff",
+        "light": "#a30000ff",
+        "light+increase-contrast": "#8a0000ff"
+      }
+    },
+    "color-selection-fg-fallback": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#ddddddff",
+        "dark+increase-contrast": "#e8e8e8ff",
+        "light": "#262626ff"
+      }
+    },
+    "color-selection-fg-primary": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#ffa0a0ff",
+        "light": "#cc0000ff",
+        "light+increase-contrast": "#a80000ff"
+      }
+    },
+    "color-server-icon": {
+      "switches": [],
+      "values": {
+        "dark": "#ffc206ff",
+        "light": "#694e01ff"
+      }
+    },
+    "color-shortcut-added": {
+      "switches": [],
+      "values": {
+        "dark": "#66bb6aff",
+        "light": "#1b5e20ff"
+      }
+    },
+    "color-sidebar-border": {
+      "switches": ["increase-contrast", "reduce-transparency", "look"],
+      "values": {
+        "dark": "#444444ff",
+        "dark+increase-contrast": "#808080ff",
+        "dark+increase-contrast+look=windows": "#808080ff",
+        "dark+increase-contrast+look=windows+mica": "#00000019",
+        "dark+increase-contrast+reduce-transparency": "#808080ff",
+        "dark+increase-contrast+reduce-transparency+look=windows": "#808080ff",
+        "dark+increase-contrast+reduce-transparency+look=windows+mica": "#808080ff",
+        "dark+look=windows+mica": "#00000019",
+        "light": "#fffffff2",
+        "light+increase-contrast+look=windows+mica": "#0000000f",
+        "light+increase-contrast+reduce-transparency": "#8a8a8aff",
+        "light+increase-contrast+reduce-transparency+look=windows": "#8a8a8aff",
+        "light+increase-contrast+reduce-transparency+look=windows+mica": "#8a8a8aff",
+        "light+look=windows+mica": "#0000000f",
+        "light+reduce-transparency": "#ddddddff",
+        "light+reduce-transparency+look=windows": "#ddddddff",
+        "light+reduce-transparency+look=windows+mica": "#ddddddff"
+      }
+    },
+    "color-size-bytes": {
+      "switches": ["increase-contrast", "size-colors"],
+      "values": {
+        "dark": "#9ec19eff",
+        "dark+increase-contrast": "#acd0acff",
+        "dark+increase-contrast+size-colors=app": "#dfd6b9ff",
+        "dark+increase-contrast+size-colors=none": "#d9d9d9ff",
+        "dark+size-colors=app": "#cdc4a8ff",
+        "dark+size-colors=none": "#c4c4c4ff",
+        "light": "#097309ff",
+        "light+increase-contrast+size-colors=app": "#635b44ff",
+        "light+increase-contrast+size-colors=none": "#4f4f4fff",
+        "light+size-colors=app": "#776f58ff",
+        "light+size-colors=none": "#666666ff"
+      }
+    },
+    "color-size-bytes-selected": {
+      "switches": ["increase-contrast", "size-colors"],
+      "values": {
+        "dark": "#e7aeaeff",
+        "dark+increase-contrast": "#f0b7b7ff",
+        "dark+increase-contrast+size-colors=app": "#f0b7b7ff",
+        "dark+increase-contrast+size-colors=none": "#ffa0a0ff",
+        "dark+size-colors=none": "#ffa0a0ff",
+        "light": "#a32929ff",
+        "light+increase-contrast": "#842020ff",
+        "light+increase-contrast+size-colors=app": "#842020ff",
+        "light+increase-contrast+size-colors=none": "#a80000ff",
+        "light+size-colors=none": "#cc0000ff"
+      }
+    },
+    "color-size-gb": {
+      "switches": ["increase-contrast", "size-colors"],
+      "values": {
+        "dark": "#d69e9eff",
+        "dark+increase-contrast": "#e4acacff",
+        "dark+increase-contrast+size-colors=app": "#f0cb5aff",
+        "dark+increase-contrast+size-colors=none": "#d9d9d9ff",
+        "dark+size-colors=app": "#e7c352ff",
+        "dark+size-colors=none": "#c4c4c4ff",
+        "light": "#c01e1eff",
+        "light+increase-contrast+size-colors=app": "#9f8023ff",
+        "light+increase-contrast+size-colors=none": "#4f4f4fff",
+        "light+size-colors=app": "#a8892cff",
+        "light+size-colors=none": "#666666ff"
+      }
+    },
+    "color-size-gb-selected": {
+      "switches": ["increase-contrast", "size-colors"],
+      "values": {
+        "dark": "#fca2a2ff",
+        "dark+increase-contrast": "#fda3a3ff",
+        "dark+increase-contrast+size-colors=app": "#fda3a3ff",
+        "dark+increase-contrast+size-colors=none": "#ffa0a0ff",
+        "dark+size-colors=none": "#ffa0a0ff",
+        "light": "#c70505ff",
+        "light+increase-contrast": "#a40404ff",
+        "light+increase-contrast+size-colors=app": "#a40404ff",
+        "light+increase-contrast+size-colors=none": "#a80000ff",
+        "light+size-colors=none": "#cc0000ff"
+      }
+    },
+    "color-size-kb": {
+      "switches": ["increase-contrast", "size-colors"],
+      "values": {
+        "dark": "#d1c389ff",
+        "dark+increase-contrast": "#e0d298ff",
+        "dark+increase-contrast+size-colors=app": "#e4d29aff",
+        "dark+increase-contrast+size-colors=none": "#d9d9d9ff",
+        "dark+size-colors=app": "#d6c38bff",
+        "dark+size-colors=none": "#c4c4c4ff",
+        "light": "#806300ff",
+        "light+increase-contrast+size-colors=app": "#776739ff",
+        "light+increase-contrast+size-colors=none": "#4f4f4fff",
+        "light+size-colors=app": "#877749ff",
+        "light+size-colors=none": "#666666ff"
+      }
+    },
+    "color-size-kb-selected": {
+      "switches": ["increase-contrast", "size-colors"],
+      "values": {
+        "dark": "#f0a9a9ff",
+        "dark+increase-contrast": "#f6aeaeff",
+        "dark+increase-contrast+size-colors=app": "#f6aeaeff",
+        "dark+increase-contrast+size-colors=none": "#ffa0a0ff",
+        "dark+size-colors=none": "#ffa0a0ff",
+        "light": "#b31a1aff",
+        "light+increase-contrast": "#921414ff",
+        "light+increase-contrast+size-colors=app": "#921414ff",
+        "light+increase-contrast+size-colors=none": "#a80000ff",
+        "light+size-colors=none": "#cc0000ff"
+      }
+    },
+    "color-size-mb": {
+      "switches": ["increase-contrast", "size-colors"],
+      "values": {
+        "dark": "#d6b389ff",
+        "dark+increase-contrast": "#e4c298ff",
+        "dark+increase-contrast+size-colors=app": "#eacf7aff",
+        "dark+increase-contrast+size-colors=none": "#d9d9d9ff",
+        "dark+size-colors=app": "#dfc36fff",
+        "dark+size-colors=none": "#c4c4c4ff",
+        "light": "#9a4800ff",
+        "light+increase-contrast+size-colors=app": "#8b732eff",
+        "light+increase-contrast+size-colors=none": "#4f4f4fff",
+        "light+size-colors=app": "#98803bff",
+        "light+size-colors=none": "#666666ff"
+      }
+    },
+    "color-size-mb-selected": {
+      "switches": ["increase-contrast", "size-colors"],
+      "values": {
+        "dark": "#f6a5a5ff",
+        "dark+increase-contrast": "#f9a9a9ff",
+        "dark+increase-contrast+size-colors=app": "#f9a9a9ff",
+        "dark+increase-contrast+size-colors=none": "#ffa0a0ff",
+        "dark+size-colors=none": "#ffa0a0ff",
+        "light": "#bd0f0fff",
+        "light+increase-contrast": "#9b0c0cff",
+        "light+increase-contrast+size-colors=app": "#9b0c0cff",
+        "light+increase-contrast+size-colors=none": "#a80000ff",
+        "light+size-colors=none": "#cc0000ff"
+      }
+    },
+    "color-size-tb": {
+      "switches": ["increase-contrast", "size-colors"],
+      "values": {
+        "dark": "#c3a6d6ff",
+        "dark+increase-contrast": "#d2b5e4ff",
+        "dark+increase-contrast+size-colors=app": "#ffc206ff",
+        "dark+increase-contrast+size-colors=none": "#d9d9d9ff",
+        "dark+size-colors=app": "#ffc206ff",
+        "dark+size-colors=none": "#c4c4c4ff",
+        "light": "#7a30b0ff",
+        "light+increase-contrast+size-colors=app": "#d4a006ff",
+        "light+increase-contrast+size-colors=none": "#4f4f4fff",
+        "light+size-colors=app": "#d4a006ff",
+        "light+size-colors=none": "#666666ff"
+      }
+    },
+    "color-size-tb-selected": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#ffa0a0ff",
+        "light": "#cc0000ff",
+        "light+increase-contrast": "#a80000ff"
+      }
+    },
+    "color-sync-to-left": {
+      "switches": [],
+      "values": {
+        "dark": "#7cb4faff",
+        "light": "#1d4ed8ff"
+      }
+    },
+    "color-sync-to-right": {
+      "switches": [],
+      "values": {
+        "dark": "#7cc883ff",
+        "light": "#1b6e2aff"
+      }
+    },
+    "color-tab-band": {
+      "switches": ["differentiate-without-color"],
+      "values": {
+        "dark": "#ffc206ff",
+        "dark+differentiate-without-color": "#ffdc8fff",
+        "light": "#d4a006ff",
+        "light+differentiate-without-color": "#694e01ff"
+      }
+    },
+    "color-tab-band-unfocused": {
+      "switches": [],
+      "values": {
+        "dark": "#ffc20680",
+        "light": "#d4a00680"
+      }
+    },
+    "color-tab-separator": {
+      "switches": [],
+      "values": {
+        "dark": "#ffffff1f",
+        "light": "#0000001f"
+      }
+    },
+    "color-text-on-selection": {
+      "switches": [],
+      "values": {
+        "dark": "#e8e8e8ff",
+        "light": "#1a1a1aff"
+      }
+    },
+    "color-text-primary": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#ddddddff",
+        "dark+increase-contrast": "#e8e8e8ff",
+        "light": "#262626ff"
+      }
+    },
+    "color-text-quiet": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#aaaaaaff",
+        "dark+increase-contrast": "#c2c2c2ff",
+        "light": "#4d4d4dff"
+      }
+    },
+    "color-text-secondary": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#c4c4c4ff",
+        "dark+increase-contrast": "#d9d9d9ff",
+        "light": "#666666ff",
+        "light+increase-contrast": "#4f4f4fff"
+      }
+    },
+    "color-text-selection-inactive": {
+      "switches": [],
+      "values": {
+        "dark": "#464646ff",
+        "light": "#dcdcdcff"
+      }
+    },
+    "color-text-tertiary": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#aaaaaaff",
+        "dark+increase-contrast": "#c8c8c8ff",
+        "light": "#666666ff",
+        "light+increase-contrast": "#4f4f4fff"
+      }
+    },
+    "color-tint-hover": {
+      "switches": [],
+      "values": {
+        "dark": "#ffffff0f",
+        "light": "#0000000a"
+      }
+    },
+    "color-toast-default-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#26292fff",
+        "light": "#f9f9faff"
+      }
+    },
+    "color-toast-default-border": {
+      "switches": [],
+      "values": {
+        "dark": "#363a41ff",
+        "light": "#e4e5e8ff"
+      }
+    },
+    "color-toast-default-icon": {
+      "switches": [],
+      "values": {
+        "dark": "#737c8dff",
+        "light": "#8a919eff"
+      }
+    },
+    "color-toast-error-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#312423ff",
+        "light": "#fcf1efff"
+      }
+    },
+    "color-toast-error-border": {
+      "switches": [],
+      "values": {
+        "dark": "#45302fff",
+        "light": "#f0dcd8ff"
+      }
+    },
+    "color-toast-error-icon": {
+      "switches": [],
+      "values": {
+        "dark": "#cd574eff",
+        "light": "#cf533eff"
+      }
+    },
+    "color-toast-icon-glyph": {
+      "switches": [],
+      "values": {
+        "dark": "#ffffffff",
+        "light": "#ffffffff"
+      }
+    },
+    "color-toast-info-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#232933ff",
+        "light": "#f4f7fdff"
+      }
+    },
+    "color-toast-info-border": {
+      "switches": [],
+      "values": {
+        "dark": "#303848ff",
+        "light": "#dfe6f3ff"
+      }
+    },
+    "color-toast-info-icon": {
+      "switches": [],
+      "values": {
+        "dark": "#5782f0ff",
+        "light": "#3d77e4ff"
+      }
+    },
+    "color-toast-success-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#232e26ff",
+        "light": "#f3f9f1ff"
+      }
+    },
+    "color-toast-success-border": {
+      "switches": [],
+      "values": {
+        "dark": "#323f35ff",
+        "light": "#dcead8ff"
+      }
+    },
+    "color-toast-success-icon": {
+      "switches": [],
+      "values": {
+        "dark": "#61a656ff",
+        "light": "#61b854ff"
+      }
+    },
+    "color-toast-success-stripe": {
+      "switches": [],
+      "values": {
+        "dark": "#22c55eff",
+        "light": "#16a34aff"
+      }
+    },
+    "color-toast-warn-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#322c1eff",
+        "light": "#fcf5e4ff"
+      }
+    },
+    "color-toast-warn-border": {
+      "switches": [],
+      "values": {
+        "dark": "#463f2fff",
+        "light": "#eee3c6ff"
+      }
+    },
+    "color-toast-warn-icon": {
+      "switches": [],
+      "values": {
+        "dark": "#e8b84aff",
+        "light": "#dcac3eff"
+      }
+    },
+    "color-toast-warn-icon-glyph": {
+      "switches": [],
+      "values": {
+        "dark": "#2b2412ff",
+        "light": "#2b2412ff"
+      }
+    },
+    "color-warning": {
+      "switches": [],
+      "values": {
+        "dark": "#f5a623ff",
+        "light": "#e65100ff"
+      }
+    },
+    "color-warning-bg": {
+      "switches": [],
+      "values": {
+        "dark": "#f5a62326",
+        "light": "#e651001a"
+      }
+    },
+    "color-warning-bg-solid": {
+      "switches": [],
+      "values": {
+        "dark": "#483d29ff",
+        "light": "#f4e5ddff"
+      }
+    },
+    "color-warning-text": {
+      "switches": [],
+      "values": {
+        "dark": "#fdba74ff",
+        "light": "#9a3412ff"
+      }
+    }
+  }
+}

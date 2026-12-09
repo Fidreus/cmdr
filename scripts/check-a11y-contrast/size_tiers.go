@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 )
 
 // Size tier coverage.
@@ -74,46 +75,90 @@ var sizeTiers = []sizeTier{
 	{"color-size-tb", "size-tb"},
 }
 
-// AnalyzeSizeTiers returns findings for every (tier × background × mode) combo.
-// Pseudo file path "<size-tiers>" makes the source obvious in the report.
-//
-// The rainbow palette is the default and the only one the checker validates.
-// The `accent` and `none` palettes are user opt-ins that resolve via the same
-// `--color-size-*` vars (different definitions in scoped `:root[data-...]`
-// blocks), so testing the default is sufficient unless a user changes their
-// setting. The frontend setting docs note this trade-off.
-func (a *Analyzer) AnalyzeSizeTiers() []Finding {
-	var findings []Finding
-	for _, bg := range sizeBackgrounds {
-		for _, tier := range sizeTiers {
-			for _, mode := range []Mode{ModeLight, ModeDark} {
-				if f, ok := a.evaluateSizeTier(tier, bg, mode); ok {
-					findings = append(findings, f)
+// sizeTierLooks are the looks the size tiers are checked in: every size
+// palette (`data-size-colors`: rainbow, app, none), each under the macOS and
+// the Windows look (which re-points the dialog surface).
+func sizeTierLooks() []Look {
+	var out []Look
+	for _, windows := range []bool{false, true} {
+		for _, palette := range sizePalettes {
+			l := HouseLook
+			l.SizeColors, l.Windows = palette, windows
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// sizePaletteMeasured lists the size palettes measured but not gated. The
+// `app` palette mixes the raw accent into the tier text (`size-tb` IS the
+// accent), so a light accent falls far under AA (yellow on white is 1.3:1):
+// that's the palette's design, not a token slip, so it waits for a redesign
+// rather than blocking every build. Gate it once it passes.
+var sizePaletteMeasured = map[string]bool{"app": true}
+
+// AnalyzeSizeTiers returns findings for every (look × tier × background ×
+// mode) combo, split into the gated ones and the measured-only ones
+// (sizePaletteMeasured). Pseudo file path "<size-tiers>" makes the source
+// obvious in the report. A palette other than the default rainbow, and the
+// Windows look, tag the selector (`[size-colors=app, look=windows]`).
+func (a *Analyzer) AnalyzeSizeTiers() (gated, measured []Finding) {
+	looks := sizeTierLooks()
+	for _, look := range looks {
+		vars := a.Vars.WithLook(look)
+		for _, bg := range sizeBackgrounds {
+			for _, tier := range sizeTiers {
+				for _, mode := range []Mode{ModeLight, ModeDark} {
+					f, ok := a.evaluateSizeTier(vars, look, tier, bg, mode)
+					switch {
+					case !ok:
+					case sizePaletteMeasured[look.SizeColors]:
+						measured = append(measured, f)
+					default:
+						gated = append(gated, f)
+					}
 				}
 			}
 		}
 	}
-	a.RulesEvaluated += len(sizeBackgrounds) * len(sizeTiers)
-	return findings
+	a.RulesEvaluated += len(looks) * len(sizeBackgrounds) * len(sizeTiers)
+	return gated, measured
 }
 
-// evaluateSizeTier resolves one (tier, bg, mode) into a Finding. The text is
-// normal body weight at 12–14px, so the threshold is the standard 4.5:1.
-func (a *Analyzer) evaluateSizeTier(tier sizeTier, bg sizeBackground, mode Mode) (Finding, bool) {
-	tierRaw, ok := a.Vars.Raw(tier.VarName, mode)
+// evaluateSizeTier resolves one (look, tier, bg, mode) into a Finding. The
+// text is normal body weight at 12–14px, so the threshold is the standard
+// 4.5:1.
+func (a *Analyzer) evaluateSizeTier(vars *VarTable, look Look, tier sizeTier, bg sizeBackground, mode Mode) (Finding, bool) {
+	tierRaw, ok := vars.Raw(tier.VarName, mode)
 	if !ok {
 		a.Warnings = append(a.Warnings, fmt.Sprintf("size tier: undefined var --%s (%s)", tier.VarName, mode))
 		return Finding{}, false
 	}
-	bgRaw, ok := a.Vars.Raw(bg.VarName, mode)
+	bgRaw, ok := vars.Raw(bg.VarName, mode)
 	if !ok {
 		a.Warnings = append(a.Warnings, fmt.Sprintf("size tier: undefined bg var --%s (%s)", bg.VarName, mode))
 		return Finding{}, false
 	}
 
-	selector := fmt.Sprintf(".%s on --%s (%s)", tier.Class, bg.VarName, bg.Label)
+	selector := fmt.Sprintf(".%s on --%s (%s)%s", tier.Class, bg.VarName, bg.Label, sizeLookTag(look))
 	// 0 fontPx, 400 fontWeight → 4.5:1 threshold (matches `evaluate`).
-	return a.evaluate(syntheticSizeTierPath(), 0, selector, tierRaw, bgRaw, 0, 400, false, mode)
+	return a.evaluateIn(vars, syntheticSizeTierPath(), 0, selector, tierRaw, bgRaw, 0, 400, false, mode)
+}
+
+// sizeLookTag names what sets a look apart from the house look, for the
+// report line.
+func sizeLookTag(look Look) string {
+	var parts []string
+	if look.SizeColors != HouseLook.SizeColors {
+		parts = append(parts, "size-colors="+look.SizeColors)
+	}
+	if look.Windows {
+		parts = append(parts, "look=windows")
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return " [" + strings.Join(parts, ", ") + "]"
 }
 
 // syntheticSizeTierPath is a marker path used in the Finding so the reporter
