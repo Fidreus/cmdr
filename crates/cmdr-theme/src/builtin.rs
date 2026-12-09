@@ -3,8 +3,10 @@
 //! `extends`, so a built-in never extends anything itself (no chains). A leaf module: the
 //! parser names `BuiltInTheme` for `extends`, so this one never names the parser.
 
-/// A theme that ships with the app.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// A theme that ships with the app. On the wire by its id (`retro-blue`), so the frontend can
+/// name each one in the user's language (its TOML `name` is English).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "kebab-case")]
 pub enum BuiltInTheme {
     /// Blue panels and cyan text (`retro-blue`).
     RetroBlue,
@@ -49,6 +51,14 @@ mod tests {
         }
         assert_eq!(BuiltInTheme::from_id("Retro-Blue"), None);
         assert_eq!(BuiltInTheme::from_id("cmdr"), None);
+    }
+
+    #[test]
+    fn the_wire_names_each_by_its_id() {
+        for theme in BuiltInTheme::ALL {
+            let wire = serde_json::to_string(&theme).expect("a unit variant serializes");
+            assert_eq!(wire, format!("\"{}\"", theme.id()));
+        }
     }
 
     #[test]

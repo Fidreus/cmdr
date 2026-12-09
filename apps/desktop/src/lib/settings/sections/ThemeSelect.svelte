@@ -24,7 +24,7 @@
     import { addToast } from '#lib/ui/toast/index.js'
     import { openFileInEditor } from '#lib/text-editor/open-file-in-editor.js'
     import { onThemeAdopted } from '#lib/theme/theme.js'
-    import { OPEN_THEMES_FOLDER_VALUE, themeItems } from './theme-options'
+    import { BUILT_IN_NAME_KEYS, OPEN_THEMES_FOLDER_VALUE, themeItems } from './theme-options'
 
     interface Props {
         /** The row's accessible name, from the registry label. */
@@ -80,6 +80,7 @@
             ? []
             : themeItems(list, selection, {
                   house: tString('settings.theme.option.house'),
+                  builtIn: (theme) => tString(BUILT_IN_NAME_KEYS[theme]),
                   withFileName: (name, fileName) => tString('settings.theme.option.withFileName', { name, fileName }),
                   openFolder: tString('settings.theme.option.openFolder'),
               }),

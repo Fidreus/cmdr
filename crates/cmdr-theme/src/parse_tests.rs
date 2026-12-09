@@ -384,19 +384,22 @@ surface = "rgb(1,2,3) } body {"
 
 #[test]
 fn every_key_gets_a_status_in_its_section() {
-    let theme = parse_theme("text = \"#000\"\nbogus = 1\n[light]\ntext = \"bad\"\n[dark]\ntext = \"#fff\"");
-    let status = |key: &str, section, outcome| KeyStatus {
+    let theme =
+        parse_theme("text = \"#000\"\nbogus = 1\n[light]\n  text = \"bad\"\n[dark]\n# ☀️ notes\ntext = \"#fff\"");
+    let status = |key: &str, section, outcome, line, column| KeyStatus {
         key: s(key),
         section,
         outcome,
+        at: TextPosition { line, column },
     };
+    // Each status points at its key, in characters, so the contrast probe can name the line.
     assert_eq!(
         theme.statuses,
         [
-            status("text", ThemeSection::Top, KeyOutcome::Applied),
-            status("bogus", ThemeSection::Top, KeyOutcome::Failed),
-            status("text", ThemeSection::Light, KeyOutcome::Failed),
-            status("text", ThemeSection::Dark, KeyOutcome::Applied),
+            status("text", ThemeSection::Top, KeyOutcome::Applied, 1, 1),
+            status("bogus", ThemeSection::Top, KeyOutcome::Failed, 2, 1),
+            status("text", ThemeSection::Light, KeyOutcome::Failed, 4, 3),
+            status("text", ThemeSection::Dark, KeyOutcome::Applied, 7, 1),
         ]
     );
 }

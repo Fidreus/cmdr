@@ -65,6 +65,38 @@ An author edits the theme file in their own editor with Settings closed; Rust's 
 Decision/Why the notes travel through `localStorage`, not IPC: they're frontend findings about what the frontend
 painted, Rust has no use for them, and a window opened later reads the current list at once.
 
+## The contrast probe
+
+A user theme warns, never blocks (the built-ins are gated at AA in CI instead, `scripts/check-a11y-contrast/`'s theme
+tier). `theme-contrast-probe.ts`, started by the main layout, measures after every paint (a first apply, a save, a
+scheme flip), off the critical path (after the next frame, then on idle), in the main window only, where the panes
+paint. A paint that lands before a queued probe runs replaces it.
+
+- **The pairs**: pane text, muted text (sizes and dates), cursor text, marked text plain, under the cursor, and under
+  the other pane's cursor, error text on its tint, and the control outline (3:1; the rest 4.5:1).
+- **Stand-ins, in the real panes**: a row state may be nowhere on screen and the list is virtualized, so each row pair
+  builds a hidden `.full-list-container > .file-entry` with its state classes (`is-focused`, `is-selected`,
+  `is-under-cursor`) and appends it to each real `.file-pane`: the shared row rules (`src/app-file-list.css`), the
+  pane's own background, and its volume tint all apply for real. A cell paints in the token its real cell reads
+  (`--color-selection-fg`, which the row rules swap per state; `--color-text-secondary`), or inherits the row's color
+  for a name. The page pairs go in `.page-wrapper`. Insert, read, remove: one synchronous pass, so no frame shows them.
+  The worst pane wins.
+- **Reading**: computed `color` (or `border-top-color`) and every ancestor's `background-color`, composited from the
+  first opaque one down (over the theme's window fill if none is), by `computed-color.ts`, which reads what engines
+  serialize a resolved `color-mix()` as (`color(srgb …)`, `oklch(…)`, `rgb()`). Ratios stay unrounded; Settings shows
+  them rounded down (`theme-problem-copy.ts`), so a 4.47 reads "4.4:1, under 4.5:1".
+- **Never a false pass**: panes not mounted yet (the theme paints before them at launch) → wait for them
+  (`MutationObserver`, until they appear or the next paint); a color it can't read (a wide-gamut space) → that pair is
+  left out and logged, never counted as passing.
+- **Keys and lines**: each pair names the tokens it reads; its keys are the public keys feeding them, from the key file
+  (`keysFeeding`). The line is the first of those keys the file set, the painting mode's section before the top level
+  (`KeyStatus.at`). A built-in's lines would point into its own TOML, so it gets none.
+- **Delivery**: `publishThemeNotes(selection, 'contrast', problems)`; an empty list when nothing paints clears it.
+
+Decision/Why stand-ins over the real rows: reading a real row needs one in every state (a marked file under the other
+pane's cursor rarely exists), and a real row carries modifiers (hidden, restricted, a portal) that would measure another
+pair. The stand-ins sit in the real panes, so everything but the row itself is real.
+
 ## Decisions
 
 - **Decision/Why names come from the payload**: completion adds inputs the key file doesn't list (`danger-text`, the
@@ -88,6 +120,10 @@ painted, Rust has no use for them, and a window opened later reads the current l
   every inline script for ES5.
 - `theme-restricted-windows.test.ts`: the viewer's and queue's capability files stay as they were.
 - `routes/window-route-coverage.test.ts`: the root layout alone calls `initTheme`.
+- The contrast probe: `theme-contrast-probe.test.ts` (stubbed computed styles: pass, fail, compositing, the worst pane,
+  missing panes and unreadable colors left unchecked, keys and lines, scheduling), `computed-color.test.ts`,
+  `theme-problem-copy.test.ts` (ratios rounded down), and the E2E in `test/e2e-playwright/themes.spec.ts` (Retro blue
+  lists none; a pale `text-muted` lists its line).
 - The loop: `theme-feedback.test.ts` (what toasts, in place, the clears, Reload theme), `theme-notes.test.ts`,
   `ThemeProblemToast.a11y.test.ts` (every problem's words and the toast body, axe-clean and keyboard-reachable),
   `lib/settings/sections/ThemeStatusLine.svelte.test.ts` (every variant's English, file text as text), and

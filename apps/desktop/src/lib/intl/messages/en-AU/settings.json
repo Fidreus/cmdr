@@ -7,6 +7,10 @@
   "@settings.theme.active.keywords": {
     "sourceHash": "938a067"
   },
+  "settings.theme.option.builtIn.classicGray": "Classic grey",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
   "settings.theme.accentFromTheme": "Your theme’s colour",
   "@settings.theme.accentFromTheme": {
     "sourceHash": "5ccdf1f"
