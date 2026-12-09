@@ -173,6 +173,9 @@ All under `apps/desktop/src/lib/`.
 - `path/`: The app-path grammar (`/`, and on Windows `C:/` and `//server/share/` roots), shared with Rust's
   `cmdr_fs::volume::path_grammar` through one case table, plus `shownPath` (the one display formatter), the escape's
   display half (`shownName`), and the `CanonicalPath` brand. See `apps/desktop/src/lib/path/CLAUDE.md`
+- `theme/`: Custom themes, frontend half: paints Rust's theme payload as `--theme-*` inputs in every window, follows it
+  live, caches it for the no-flash preboot in `app.html`, and answers the accent, appearance, and window-fill questions.
+  See `apps/desktop/src/lib/theme/CLAUDE.md`
 - `font-metrics/`: Character width measurement for accurate Brief mode column sizing
 - `demo/`: the browser demo's fake backend (`pnpm build:demo`, served at getcmdr.com/demo): typed answers behind
   `mockIPC`, with the listing commands routed to the WASM listing engine. See `apps/desktop/src/lib/demo/CLAUDE.md`
@@ -454,7 +457,8 @@ All under `apps/desktop/src-tauri/src/`.
   `apps/desktop/src/lib/managed-policy/CLAUDE.md`
 - `themes/`: Custom themes' host (`cmdr-theme`'s): the selected theme (`theme.active`, read through the policy), the
   themes folder and its safe reads, the last good theme (persisted), the theme list and starter file, the commands, the
-  `cmdr-theme-changed` event, and the native window fills. See `apps/desktop/src-tauri/src/themes/CLAUDE.md`
+  `cmdr-theme-changed` event, the native window fills, and the watcher that follows a theme file's saves. See
+  `apps/desktop/src-tauri/src/themes/CLAUDE.md`
 - `cf_plist.rs`: macOS-only. Core Foundation property lists as `plist::Value`, shared by every CFPreferences reader
 - `redact/`: Shared PII redactor (path-shape preserving). Used by both crash and error reporters
 - `logging/`: Log directory resolver, `KeepSome(N)` post-rotation pruner, `list_recent_log_files`

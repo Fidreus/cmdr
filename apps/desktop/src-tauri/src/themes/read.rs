@@ -17,7 +17,7 @@ pub const MAX_BYTES: u32 = 256 * 1024;
 
 /// How long to wait before the one retry of a read that looked caught mid-save: the watcher's
 /// debounce, the time an editor's save burst takes to land.
-pub const RETRY_AFTER: Duration = Duration::from_millis(150);
+pub const RETRY_AFTER: Duration = super::watch::DEBOUNCE;
 
 /// A read that didn't produce a theme, and whether it may be a save still landing.
 #[derive(Debug, Clone, PartialEq, Eq)]

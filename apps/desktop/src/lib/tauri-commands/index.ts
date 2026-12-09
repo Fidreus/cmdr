@@ -708,6 +708,9 @@ export {
   onOsLocalesChanged,
 } from './appearance'
 
+// Custom themes: the applied theme, and the reports that gate native fills
+export { getActiveTheme, setThemeSupport, setWindowMaterial, onCmdrThemeChanged } from './themes'
+
 // Native-menu events
 export {
   onViewModeChanged,

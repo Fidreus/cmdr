@@ -11,7 +11,8 @@ window, restricted ones included, gets it over IPC. Design: `docs/specs/custom-t
   commands, `CmdrThemeChanged`. `host.rs`: `ThemeHost`, the state machine, pure of Tauri (`host_tests.rs`).
 - `selection.rs`: `theme.active` values and `PolicyPins`. `folder.rs`: the themes folder and `locate`. `read.rs`: safe
   reads plus the one retry. `last_good.rs`: the per-key merge and its persisted copy. `listing.rs`: the theme list.
-  `starter_file.rs`: "Create starter theme". `fill.rs`: native fills and `ThemeSupport`.
+  `starter_file.rs`: "Create starter theme". `fill.rs`: native fills and `ThemeSupport`. `watch.rs`: the theme file
+  watcher (`watch_tests.rs`, real OS events).
 
 ## Must-knows
 
@@ -27,6 +28,9 @@ window, restricted ones included, gets it over IPC. Design: `docs/specs/custom-t
 - **`theme.active` is a fresh-read key** (`settings::store_watch`): no applier push. It's read through
   `managed_policy::overlay`, and a policy pin on `appearance.appColor` / `theme.mode` marks the theme's `accent` /
   `appearance` overridden (the frontend gives the policy precedence).
+- **The watcher runs only while a file theme is selected, `color-mix()` is supported, and the folder exists**; every read
+  re-decides (`rewatch`, under the host's lock, then the `WATCH` slot). Its worker re-reads through `read` holding no
+  lock; the debouncer's thread only forwards. A re-stat that finds the file unchanged reloads nothing.
 - **No English crosses IPC**: host problems are `cmdr-theme`'s closed `ThemeProblemKind` variants.
 
 Flows, decisions, and the per-OS notes: `DETAILS.md`.

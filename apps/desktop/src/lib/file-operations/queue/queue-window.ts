@@ -26,7 +26,7 @@ import { getEffectiveScale } from '#lib/text-size.svelte.js'
 import { decorateChildWindowTitle, isE2eRun, orderChildWindowToBackInE2e } from '#lib/app-mode.js'
 import { readMainRect, readMonitors, readSavedRect, resolveChildPosition } from '#lib/window-positioning.js'
 import { scheduleShowFallback } from '#lib/child-window-show.js'
-import { childWindowEffects, childWindowMaterial } from '#lib/child-window-material.js'
+import { childWindowEffects, childWindowMaterial, reportWindowMaterial } from '#lib/child-window-material.js'
 
 const log = getAppLogger('queue')
 
@@ -142,6 +142,8 @@ export async function openQueueWindow(): Promise<void> {
     hiddenTitle: true,
     trafficLightPosition: new LogicalPosition(9, 17),
   })
+  // Rust repaints an opaque one's fill on later theme changes, and never touches a glass one.
+  reportWindowMaterial('queue', !glass)
 
   // A refused creation doesn't throw here: it arrives afterwards as `tauri://error`,
   // so without this a missing grant leaves no trace at all.
