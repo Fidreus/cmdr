@@ -26,6 +26,8 @@ export function directConnectionUnavailableMessage(reason: UpgradeFailure, serve
   switch (reason) {
     case 'unreachable':
       return tString('fileExplorer.pane.directConnectionUnreachableToast', { server })
+    case 'hostNotFound':
+      return tString('fileExplorer.pane.directConnectionHostNotFoundToast', { server })
     case 'tooSlow':
       return tString('fileExplorer.pane.directConnectionTooSlowToast', { server })
     case 'shareNotOnServer':

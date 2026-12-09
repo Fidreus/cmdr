@@ -39,10 +39,13 @@ pub fn classify_error(err: &smb2::Error) -> ShareListError {
     {
         return ShareListError::HostUnreachable { message };
     }
-    // By variant: the two share the `Unsupported` kind and mean different things. The
+    // By variant. The encryption two share the `Unsupported` kind and mean different things. The
     // server requiring encryption it couldn't agree on is the server's setting;
     // `EncryptionRequired` is Cmdr's own (`SmbEncryption`).
     match err {
+        // A name that doesn't resolve dialed nothing. Its own answer: the CLI fallback would
+        // only ask the same resolver again (ERR-VPGWJ).
+        smb2::Error::HostLookupFailed { .. } => return ShareListError::ResolutionFailed { message },
         smb2::Error::EncryptionUnavailable { .. } => return ShareListError::EncryptionUnavailable { message },
         smb2::Error::EncryptionRequired => return ShareListError::EncryptionRequired { message },
         _ => {}
@@ -252,6 +255,26 @@ mod tests {
             ShareListError::ProtocolError { .. } => {}
             e => panic!("Expected ProtocolError for BrokenPipe, got {:?}", e),
         }
+    }
+
+    /// A server name that doesn't resolve (ERR-VPGWJ: a saved `NUC8`) is its own answer, ❌ never
+    /// the `ProtocolError` that words it "Something went wrong" and sends the listing down the CLI
+    /// fallback, which would ask the same resolver again.
+    #[test]
+    fn a_name_that_does_not_resolve_is_resolution_failed() {
+        let lookup_failed = || smb2::Error::HostLookupFailed {
+            host: "testnas.local:445".to_string(),
+            source: std::io::Error::from(std::io::ErrorKind::NotFound),
+        };
+        assert!(!is_auth_error(&lookup_failed()));
+        assert!(matches!(
+            classify_error(&lookup_failed()),
+            ShareListError::ResolutionFailed { .. }
+        ));
+        assert!(matches!(
+            classify_authenticated_error(&lookup_failed()),
+            ShareListError::ResolutionFailed { .. }
+        ));
     }
 
     #[test]

@@ -188,7 +188,9 @@ pub(super) fn map_smb_error(err: smb2::Error, path: &str) -> VolumeError {
             path: path.to_string(),
             raw_os_error: None,
         },
-        ErrorKind::ConnectionLost | ErrorKind::SessionExpired => {
+        // A fresh dial (a scan or transfer session) to a name that stopped resolving
+        // reaches the server no more than a dropped connection does.
+        ErrorKind::ConnectionLost | ErrorKind::SessionExpired | ErrorKind::HostLookupFailed => {
             VolumeError::DeviceDisconnected(err.to_string().into())
         }
         // This path alone: the share's own connection is fine (vdavid/smb2#28).

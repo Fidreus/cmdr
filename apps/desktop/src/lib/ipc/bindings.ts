@@ -27471,6 +27471,12 @@ export type UpgradeFailure =
    *  are worth another attempt once the network or the server changes.
    */
   | 'unreachable'
+  /**
+   *  The server's name didn't resolve to an address, so nothing was dialed (ERR-VPGWJ: a
+   *  saved `NUC8`). Not retried at once, but offered: the name may resolve again once the
+   *  server is back on the network.
+   */
+  | 'hostNotFound'
   // It answered, but the handshake ran out of time.
   | 'tooSlow'
   /**
