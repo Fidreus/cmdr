@@ -14,8 +14,9 @@ var (
 	// cssUnusedVarDefRE matches CSS custom property definitions: `--property-name: value`.
 	cssUnusedVarDefRE = regexp.MustCompile(`--([a-zA-Z][a-zA-Z0-9-]*)\s*:`)
 
-	// cssUnusedVarUseRE matches CSS custom property usage: `var(--property-name)`.
-	cssUnusedVarUseRE = regexp.MustCompile(`var\(--([a-zA-Z][a-zA-Z0-9-]*)\)`)
+	// cssUnusedVarUseRE matches CSS custom property usage: `var(--property-name)`, with or
+	// without a fallback, and wrapped across lines.
+	cssUnusedVarUseRE = regexp.MustCompile(`var\(\s*--([a-zA-Z][a-zA-Z0-9-]*)\s*[,)]`)
 
 	// cssUnusedClassDefRE matches class names in CSS selectors (including compound selectors).
 	cssUnusedClassDefRE = regexp.MustCompile(`\.([a-zA-Z_][a-zA-Z0-9_-]*)`)

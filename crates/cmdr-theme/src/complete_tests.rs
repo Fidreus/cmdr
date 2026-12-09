@@ -148,12 +148,34 @@ fn every_input_completion_writes_is_a_key_a_derived_input_or_an_anchor() {
 }
 
 #[test]
+fn every_anchor_reads_only_inputs() {
+    for anchor in HOUSE_ANCHORS.iter() {
+        for half in Mode::BOTH.into_iter().filter_map(|mode| anchor_half(anchor, mode)) {
+            assert!(!half.reads.is_empty(), "{} reads nothing", anchor.name);
+            for read in &half.reads {
+                let public = theme_key(read).is_some_and(|key| key.kind.is_color());
+                assert!(
+                    public || derived_input(read).is_some(),
+                    "{} reads {read}, which isn't an input",
+                    anchor.name
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn the_house_inputs_write_every_anchor_at_its_house_value() {
     for mode in Mode::BOTH {
         let house = complete_mode(&ThemeValues::new(), mode);
         for anchor in HOUSE_ANCHORS.iter() {
-            let want = anchor.half(mode).map(|half| half.value);
-            assert_eq!(house.derived.get(anchor.name.as_str()).copied(), want, "{}", anchor.name);
+            let want = anchor_half(anchor, mode).map(|half| half.value);
+            assert_eq!(
+                house.derived.get(anchor.name.as_str()).copied(),
+                want,
+                "{}",
+                anchor.name
+            );
         }
         // Setting an input to its own house value changes nothing.
         let same = values(&[("danger", house_color("danger", mode).expect("a house danger"))]);
@@ -168,7 +190,7 @@ fn changing_one_input_drops_exactly_the_anchors_that_read_it() {
     let done = complete_mode(&theme, Mode::Light);
     let mut dropped = 0;
     for anchor in HOUSE_ANCHORS.iter() {
-        let Some(half) = anchor.half(Mode::Light) else {
+        let Some(half) = anchor_half(anchor, Mode::Light) else {
             continue;
         };
         // `danger-text` is a pick that reads `danger`, so it counts too.

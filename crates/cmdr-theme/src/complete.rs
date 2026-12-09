@@ -13,7 +13,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::anchors::HOUSE_ANCHORS;
+use crate::anchors::{HOUSE_ANCHORS, HouseAnchor, ModeAnchor};
 use crate::color::Rgba;
 use crate::contrast::{BLACK, WHITE, black_or_white, contrast, mix, over, step_until};
 use crate::keys::{HouseDefault, theme_key};
@@ -325,6 +325,15 @@ impl CompletedMode {
     }
 }
 
+/// An anchor in `mode`, or `None` where its declaration never applies. A free function,
+/// not a method: `anchors` stays a leaf module, with no edge back to `Mode`.
+pub(crate) const fn anchor_half(anchor: &HouseAnchor, mode: Mode) -> Option<&ModeAnchor> {
+    match mode {
+        Mode::Light => anchor.light.as_ref(),
+        Mode::Dark => anchor.dark.as_ref(),
+    }
+}
+
 /// The house value of a `Colors` (or `Hue`) key in a mode.
 pub(crate) fn house_color(key: &str, mode: Mode) -> Option<Rgba> {
     match theme_key(key)?.house {
@@ -459,7 +468,7 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
     // The house anchors: each holds its token at the house value while every input its
     // formula reads is still the house's.
     for anchor in HOUSE_ANCHORS.iter() {
-        if let Some(half) = anchor.half(mode)
+        if let Some(half) = anchor_half(anchor, mode)
             && half.reads.iter().all(|read| out.is_house(read, mode))
         {
             out.derived.insert(&anchor.name, half.value);

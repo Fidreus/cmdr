@@ -344,7 +344,10 @@ fn resolved_themes() -> Value {
     themes.insert("house".to_owned(), resolved_entry(&house));
     for theme in BuiltInTheme::ALL {
         let parsed = parse_theme(theme.source());
-        themes.insert(theme.id().to_owned(), resolved_entry(&crate::ResolvedTheme::from(&parsed)));
+        themes.insert(
+            theme.id().to_owned(),
+            resolved_entry(&crate::ResolvedTheme::from(&parsed)),
+        );
     }
     for (id, source) in EDGE_THEMES {
         let parsed = parse_theme(source);

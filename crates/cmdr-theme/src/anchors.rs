@@ -14,7 +14,6 @@ use std::sync::LazyLock;
 use serde::Deserialize;
 
 use crate::color::{Rgba, parse_color};
-use crate::complete::Mode;
 
 /// One anchor: an input that holds a token at its house value.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,8 +22,10 @@ pub(crate) struct HouseAnchor {
     pub(crate) name: String,
     /// The token it holds (`--color-error-bg`).
     pub(crate) token: String,
-    light: Option<ModeAnchor>,
-    dark: Option<ModeAnchor>,
+    /// Light mode's half, or `None` where its declaration never applies.
+    pub(crate) light: Option<ModeAnchor>,
+    /// Dark mode's half, as `light`.
+    pub(crate) dark: Option<ModeAnchor>,
 }
 
 /// An anchor's half for one mode.
@@ -34,16 +35,6 @@ pub(crate) struct ModeAnchor {
     pub(crate) value: Rgba,
     /// The inputs the formula reads: public keys and derived inputs.
     pub(crate) reads: Vec<String>,
-}
-
-impl HouseAnchor {
-    /// The anchor in `mode`, or `None` where its declaration never applies.
-    pub(crate) const fn half(&self, mode: Mode) -> Option<&ModeAnchor> {
-        match mode {
-            Mode::Light => self.light.as_ref(),
-            Mode::Dark => self.dark.as_ref(),
-        }
-    }
 }
 
 /// The generated file, as written.
@@ -70,7 +61,10 @@ fn parse_anchors(json: &str) -> Result<Vec<HouseAnchor>, String> {
     let half = |name: &str, raw: Option<RawHalf>| {
         raw.map(|raw| {
             parse_color(&raw.value)
-                .map(|value| ModeAnchor { value, reads: raw.reads })
+                .map(|value| ModeAnchor {
+                    value,
+                    reads: raw.reads,
+                })
                 .ok_or_else(|| format!("{name}: {} isn't a color", raw.value))
         })
         .transpose()
@@ -97,29 +91,20 @@ pub(crate) static HOUSE_ANCHORS: LazyLock<Vec<HouseAnchor>> = LazyLock::new(|| {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::complete::DERIVED_INPUTS;
-    use crate::theme_key;
 
     #[test]
-    fn the_embedded_file_parses_and_names_only_known_inputs() {
+    fn the_embedded_file_parses() {
         assert!(!HOUSE_ANCHORS.is_empty());
         for anchor in HOUSE_ANCHORS.iter() {
             assert!(anchor.name.starts_with("house-"), "{}", anchor.name);
             assert!(anchor.light.is_some() || anchor.dark.is_some(), "{}", anchor.name);
-            for half in [&anchor.light, &anchor.dark].into_iter().flatten() {
-                assert!(!half.reads.is_empty(), "{} reads nothing", anchor.name);
-                for read in &half.reads {
-                    let public = theme_key(read).is_some_and(|key| key.kind.is_color());
-                    let derived = DERIVED_INPUTS.iter().any(|input| input.name == read);
-                    assert!(public || derived, "{} reads {read}, which isn't an input", anchor.name);
-                }
-            }
         }
     }
 
     #[test]
     fn a_bad_value_is_an_error_not_a_panic() {
-        let json = r##"{"anchors": {"house-x": {"token": "--color-x", "light": {"value": "red", "reads": ["text"]}}}}"##;
+        let json =
+            r##"{"anchors": {"house-x": {"token": "--color-x", "light": {"value": "red", "reads": ["text"]}}}}"##;
         assert!(parse_anchors(json).is_err());
         assert!(parse_anchors("{").is_err());
     }
