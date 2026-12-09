@@ -415,6 +415,10 @@
   "@fileExplorer.navigation.driveIndex.queuedBehindScan": {
     "sourceHash": "f6cd615"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} no necesita su propio índice. Sus archivos están en una carpeta de esta computadora y Cmdr ya los indexa junto con el resto de tu disco de arranque.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "eeda00c"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {La indexación de unidades está desactivada en Configuración, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.} linuxGnome {La indexación de unidades está desactivada en Preferencias, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.} linuxKde {La indexación de unidades está desactivada en Configurar Cmdr, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.} other {La indexación de unidades está desactivada en Configuración, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e9159b4"

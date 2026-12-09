@@ -48,6 +48,10 @@
   "@updates.toast.versionChangeAria": {
     "sourceHash": "911d79c"
   },
+  "updates.pickerRefused.message": "Cmdr обновился в фоновом режиме. Чтобы это заработало, перезапустите Cmdr.",
+  "@updates.pickerRefused.message": {
+    "sourceHash": "7bf74d6"
+  },
   "updates.toast.later": "Позже",
   "@updates.toast.later": {
     "sourceHash": "73b6e48"

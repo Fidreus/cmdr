@@ -2761,6 +2761,10 @@
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
   },
+  "errors.shareList.protocolUnsupported": "”{server}” stängde anslutningen så fort Cmdr började prata med servern. Den kanske bara kan SMB1, ett gammalt protokoll för fildelning som Cmdr inte har stöd för. Om det är en äldre NAS eller router, slå på SMB2 eller senare i dess inställningar.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
+  },
   "errors.shareList.protocolError": "Något gick fel när listan över delade mappar hämtades från ”{server}”. Försök igen om en stund.",
   "@errors.shareList.protocolError": {
     "sourceHash": "da302ca"

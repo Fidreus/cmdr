@@ -2316,6 +2316,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} braucht keinen eigenen Index. Die Dateien liegen in einem Ordner auf diesem Computer, und Cmdr indiziert sie schon zusammen mit dem Rest deines Startvolumes.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Die Laufwerksindizierung ist in den Einstellungen aus, deshalb wird {name} nicht indiziert. Schalte sie unter „Indizierung > Laufwerksindizierung“ ein.} linuxGnome {Die Laufwerksindizierung ist in den Einstellungen aus, deshalb wird {name} nicht indiziert. Schalte sie unter „Indizierung > Laufwerksindizierung“ ein.} linuxKde {Die Laufwerksindizierung ist unter „Cmdr einrichten“ aus, deshalb wird {name} nicht indiziert. Schalte sie unter „Indizierung > Laufwerksindizierung“ ein.} other {Die Laufwerksindizierung ist in den Einstellungen aus, deshalb wird {name} nicht indiziert. Schalte sie unter „Indizierung > Laufwerksindizierung“ ein.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

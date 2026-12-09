@@ -2307,6 +2307,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} nem igényel saját indexet. A fájljai egy mappában vannak ezen a számítógépen, és a Cmdr már indexeli őket az indítólemezed többi részével együtt.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {A meghajtó indexelése ki van kapcsolva a Beállításokban, ezért {name} továbbra sem lesz indexelve. Kapcsold be itt: „Indexelés > Meghajtó indexelése”.} linuxGnome {A meghajtó indexelése ki van kapcsolva a Beállításokban, ezért {name} továbbra sem lesz indexelve. Kapcsold be itt: „Indexelés > Meghajtó indexelése”.} linuxKde {A meghajtó indexelése ki van kapcsolva a Cmdr beállításaiban, ezért {name} továbbra sem lesz indexelve. Kapcsold be itt: „Indexelés > Meghajtó indexelése”.} other {A meghajtó indexelése ki van kapcsolva a Beállításokban, ezért {name} továbbra sem lesz indexelve. Kapcsold be itt: „Indexelés > Meghajtó indexelése”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

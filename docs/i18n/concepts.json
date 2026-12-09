@@ -4723,7 +4723,13 @@
     "en": "system drive",
     "match": ["system drive", "system disk"],
     "sense": "The drive Windows (system drive) or Linux (system disk) runs from: the other systems' counterpart of the macOS startup disk.",
-    "distinct": ["startup-disk"]
+    "distinct": ["startup-disk"],
+    "notMatch": [
+      {
+        "key": "fileExplorer.navigation.driveIndex.refusedCloudDrive",
+        "why": "A plain value (no platform select) that names the drive the computer starts from; translations use their macOS startup-disk term until the English becomes a per-OS block (queued in docs/i18n/source-queue.md)."
+      }
+    ]
   },
   "http-header": {
     "en": "header",

@@ -2318,6 +2318,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} n’a pas besoin de son propre index. Ses fichiers se trouvent dans un dossier sur cet ordinateur et Cmdr les indexe déjà avec le reste de votre disque de démarrage.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {L’indexation des lecteurs est désactivée dans les Paramètres, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation des lecteurs ».} linuxGnome {L’indexation est désactivée dans les Préférences, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} linuxKde {L’indexation est désactivée dans « Configurer Cmdr », donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} other {L’indexation est désactivée dans les Réglages, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

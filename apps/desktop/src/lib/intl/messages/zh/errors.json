@@ -2760,6 +2760,10 @@
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
   },
+  "errors.shareList.protocolUnsupported": "“{server}”在 Cmdr 刚开始和它通信时就关闭了连接。它可能只用 SMB1，这是一种 Cmdr 不支持的旧文件共享协议。如果它是较旧的 NAS 或路由器，请在它的设置中开启 SMB2 或更高版本。",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
+  },
   "errors.shareList.protocolError": "向“{server}”获取共享列表时出了点问题。请稍后重试。",
   "@errors.shareList.protocolError": {
     "sourceHash": "da302ca"

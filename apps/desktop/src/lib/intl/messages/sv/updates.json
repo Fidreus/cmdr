@@ -48,6 +48,10 @@
   "@updates.toast.versionChangeAria": {
     "sourceHash": "911d79c"
   },
+  "updates.pickerRefused.message": "Cmdr har uppdaterats i bakgrunden. Starta om Cmdr för att använda det här.",
+  "@updates.pickerRefused.message": {
+    "sourceHash": "7bf74d6"
+  },
   "updates.toast.later": "Senare",
   "@updates.toast.later": {
     "sourceHash": "73b6e48"

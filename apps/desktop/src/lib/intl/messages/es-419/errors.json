@@ -863,6 +863,10 @@
   "@errors.mount.adminShareBlocked": {
     "sourceHash": "e326a0c"
   },
+  "errors.shareList.protocolUnsupported": "“{server}” cerró la conexión en cuanto Cmdr empezó a comunicarse con el servidor. Puede que solo use SMB1, un protocolo antiguo para compartir archivos que Cmdr no admite. Si se trata de un NAS o un router antiguo, activa SMB2 o posterior en su configuración.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "3efbff7"
+  },
   "errors.write.sourcesSpanVolumes.title": "Parte de tu selección está dentro de un respaldo, un archivo comprimido o un historial de git",
   "@errors.write.sourcesSpanVolumes.title": {
     "sourceHash": "4232f0c"

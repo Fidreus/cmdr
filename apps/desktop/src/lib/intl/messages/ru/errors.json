@@ -2761,6 +2761,10 @@
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
   },
+  "errors.shareList.protocolUnsupported": "Сервер «{server}» закрыл соединение сразу, как только Cmdr начал с ним общаться. Возможно, он понимает только SMB1 — устаревший протокол общего доступа к файлам, который Cmdr не поддерживает. Если это старый NAS или роутер, включите SMB2 или новее в его настройках.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
+  },
   "errors.shareList.protocolError": "Что-то пошло не так при запросе общих папок у сервера «{server}». Попробуйте еще раз чуть позже.",
   "@errors.shareList.protocolError": {
     "sourceHash": "da302ca"

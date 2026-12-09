@@ -2306,6 +2306,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "Облачному диску «{name}» не нужен отдельный индекс. Его файлы хранятся в папке на этом компьютере, и Cmdr уже индексирует их вместе с остальным содержимым загрузочного диска.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Индексация дисков выключена в параметрах, поэтому {name} не индексируется. Включите ее в разделе «Индексация > Индексация дисков».} linuxGnome {Индексация дисков выключена в параметрах, поэтому {name} не индексируется. Включите ее в разделе «Индексация > Индексация дисков».} linuxKde {Индексация дисков выключена в окне «Настроить Cmdr», поэтому {name} не индексируется. Включите ее в разделе «Индексация > Индексация дисков».} other {Индексация дисков выключена в настройках, поэтому {name} не индексируется. Включите ее в разделе «Индексация > Индексация дисков».}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

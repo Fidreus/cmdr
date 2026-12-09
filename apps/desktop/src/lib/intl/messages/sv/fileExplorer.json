@@ -2310,6 +2310,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} behöver inget eget index. Filerna ligger i en mapp på den här datorn och Cmdr indexerar dem redan tillsammans med resten av din startskiva.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Enhetsindexering är avstängd i Inställningar, så {name} indexeras inte. Slå på den under ”Indexering > Enhetsindexering”.} linuxGnome {Enhetsindexering är avstängd i Inställningar, så {name} indexeras inte. Slå på den under ”Indexering > Enhetsindexering”.} linuxKde {Enhetsindexering är avstängd i ”Anpassa Cmdr”, så {name} indexeras inte. Slå på den under ”Indexering > Enhetsindexering”.} other {Enhetsindexering är avstängd i Inställningar, så {name} indexeras inte. Slå på den under ”Indexering > Enhetsindexering”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

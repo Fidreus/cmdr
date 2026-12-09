@@ -2327,6 +2327,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} heeft geen eigen index nodig. De bestanden staan in een map op deze computer, en Cmdr indexeert ze al samen met de rest van je opstartschijf.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Het indexeren van schijven staat uit in Instellingen, dus {name} wordt niet geïndexeerd. Zet het aan bij ‘Indexeren > Schijf indexeren’.} linuxGnome {Het indexeren van schijven staat uit in Voorkeuren, dus {name} wordt niet geïndexeerd. Zet het aan bij ‘Indexeren > Schijf indexeren’.} linuxKde {Het indexeren van schijven staat uit in ‘Cmdr configureren’, dus {name} wordt niet geïndexeerd. Zet het aan bij ‘Indexeren > Schijf indexeren’.} other {Het indexeren van schijven staat uit in Instellingen, dus {name} wordt niet geïndexeerd. Zet het aan bij ‘Indexeren > Schijf indexeren’.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
