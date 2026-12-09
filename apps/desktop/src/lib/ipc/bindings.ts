@@ -11479,6 +11479,12 @@ export type DriveIndexRefusal =
    */
   | 'not_indexable'
   /**
+   *  A cloud drive (iCloud Drive, Dropbox, a `~/Library/CloudStorage` provider)
+   *  gets no index of its own: its folder sits on the boot disk, so `root`'s
+   *  index already holds it. Refused whether or not the drive is registered.
+   */
+  | 'cloud_drive'
+  /**
    *  The share is OS-mounted but the upgrade to a direct smb2 session failed
    *  (network unreachable, server refused). Indexing stays disabled.
    */

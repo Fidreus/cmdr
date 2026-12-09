@@ -106,6 +106,41 @@ async fn turning_indexing_on_for_a_volume_no_index_can_serve_refuses_and_records
     );
 }
 
+/// Turning indexing on for a cloud drive refuses as `CloudDrive`, connected or not,
+/// and records nothing.
+///
+/// Regression anchor for `ERR-T52CG` (0.62.0): an unregistered ExpanDrive id fell
+/// through the local-external branch to the SMB gate, which answered "isn't
+/// connected" for a drive that has nothing to do with SMB. A registered one is
+/// worse: it's a plain local folder, so the local-external walk would start a
+/// second index of files `root`'s index already holds (`paths/DETAILS.md`).
+#[tokio::test(flavor = "multi_thread")]
+#[allow(
+    clippy::await_holding_lock,
+    reason = "the fixture holds the process-wide seams for the whole test; holding it across the await IS the point"
+)]
+async fn turning_indexing_on_for_a_cloud_drive_refuses_and_records_nothing() {
+    let registered = ColdDrive::new("cloud-cover-enable-test");
+
+    for volume_id in [registered.volume_id, "cloud-expandrive"] {
+        let outcome = registered.index.start_volume(volume_id).await;
+        assert!(
+            matches!(
+                outcome,
+                Ok(crate::indexing::handle::StartOutcome::Refused(
+                    crate::DriveIndexRefusal::CloudDrive
+                ))
+            ),
+            "{volume_id}: a cloud drive gets no index of its own, got {outcome:?}",
+        );
+    }
+    assert!(
+        !IndexStore::user_enabled(&registered.db_path()),
+        "and nothing records it as a drive the user turned on",
+    );
+    assert_eq!(registered.scans_started(), 0, "and nothing walks it");
+}
+
 /// Turning indexing on for a phone over ADB starts it and records the choice,
 /// through the same door an MTP phone takes: no connection gate, just a
 /// registered volume the `Volume`-trait walk can list.
