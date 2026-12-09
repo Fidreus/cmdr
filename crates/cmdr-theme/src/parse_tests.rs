@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use crate::color::Rgba;
 use crate::keys::ValueKind;
 use crate::parse::{Appearance, KeyOutcome, KeyStatus, ThemeValue, parse_theme};
-use crate::problem::{Section, TextPosition, ThemeProblem, ThemeProblemKind};
+use crate::problem::{TextPosition, ThemeProblem, ThemeProblemKind, ThemeSection};
 use crate::{BuiltInTheme, FontStack, ResolvedTheme};
 
 fn at(line: u32, column: u32) -> Option<TextPosition> {
@@ -255,21 +255,21 @@ fn top_level_only_keys_are_refused_inside_a_mode_section() {
                 at: at(2, 1),
                 kind: ThemeProblemKind::NotAllowedInSection {
                     key: s("font"),
-                    section: Section::Dark,
+                    section: ThemeSection::Dark,
                 },
             },
             ThemeProblem {
                 at: at(3, 1),
                 kind: ThemeProblemKind::NotAllowedInSection {
                     key: s("name"),
-                    section: Section::Dark,
+                    section: ThemeSection::Dark,
                 },
             },
             ThemeProblem {
                 at: at(4, 8),
                 kind: ThemeProblemKind::NotAllowedInSection {
                     key: s("light"),
-                    section: Section::Light,
+                    section: ThemeSection::Light,
                 },
             },
         ]
@@ -393,10 +393,10 @@ fn every_key_gets_a_status_in_its_section() {
     assert_eq!(
         theme.statuses,
         [
-            status("text", Section::Top, KeyOutcome::Applied),
-            status("bogus", Section::Top, KeyOutcome::Failed),
-            status("text", Section::Light, KeyOutcome::Failed),
-            status("text", Section::Dark, KeyOutcome::Applied),
+            status("text", ThemeSection::Top, KeyOutcome::Applied),
+            status("bogus", ThemeSection::Top, KeyOutcome::Failed),
+            status("text", ThemeSection::Light, KeyOutcome::Failed),
+            status("text", ThemeSection::Dark, KeyOutcome::Applied),
         ]
     );
 }

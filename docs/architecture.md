@@ -452,6 +452,9 @@ All under `apps/desktop/src-tauri/src/`.
   at egress, and shown as one `ManagedPolicyView`. Holds the canonical key catalog. See
   `apps/desktop/src-tauri/src/managed_policy/CLAUDE.md`; the frontend half (the settings overlay and the locked rows) is
   `apps/desktop/src/lib/managed-policy/CLAUDE.md`
+- `themes/`: Custom themes' host (`cmdr-theme`'s): the selected theme (`theme.active`, read through the policy), the
+  themes folder and its safe reads, the last good theme (persisted), the theme list and starter file, the commands, the
+  `cmdr-theme-changed` event, and the native window fills. See `apps/desktop/src-tauri/src/themes/CLAUDE.md`
 - `cf_plist.rs`: macOS-only. Core Foundation property lists as `plist::Value`, shared by every CFPreferences reader
 - `redact/`: Shared PII redactor (path-shape preserving). Used by both crash and error reporters
 - `logging/`: Log directory resolver, `KeepSome(N)` post-rotation pruner, `list_recent_log_files`

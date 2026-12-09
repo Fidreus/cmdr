@@ -86,6 +86,12 @@ pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
         api.prevent_close();
         child_window_lifecycle::close(window.app_handle(), window.label());
     }
+    // The app went light or dark: a theme's native fills follow the new mode.
+    if let tauri::WindowEvent::ThemeChanged(_) = event
+        && window.label() == "main"
+    {
+        crate::themes::on_scheme_changed(window.app_handle());
+    }
     // A viewer's frame persists across launches, shared by every viewer (#1604).
     if let tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) = event
         && crate::child_window_state::is_viewer_label(window.label())

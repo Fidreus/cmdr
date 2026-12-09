@@ -103,6 +103,11 @@ no dark payload, and the host and frontend treat that mode as "no theme" (spec d
 
 `extends` takes built-in ids only, and a built-in never extends (tested), so the recursion is one level at most.
 
+`ResolvedTheme::to_toml` writes a merge back out as a plain theme file (metadata, fonts, then a `[light]` / `[dark]`
+section per present mode; `extends` already flattened in) that `parse_theme` reads back to the same merge
+(round-trip-tested). The host persists its last good theme this way, so reading it back re-validates every value against
+today's table and grammars (`apps/desktop/src-tauri/src/themes/DETAILS.md` § The last good theme).
+
 **Module layering** (`module-cycles` holds it): `builtin` is a leaf (ids and sources, no parser), `parse` names
 `builtin` for `extends`, and `resolve` sits on both. That's why the merge is a `From` on `ResolvedTheme` rather than a
 `ParsedTheme::resolve` method, which cargo-modules attributes back to `parse`, and why a built-in is parsed as
@@ -233,7 +238,9 @@ Capped by `index-crate-isolation` at 26 root promises, every module private and 
 - The key table: `THEME_KEYS`, `theme_key`, `ThemeKey`, `KeyGroup`, `ValueKind`, `HouseDefault`.
 - Values: `Rgba`, `FontStack`, `FontFamily`, `ThemeValue`, `ThemeValues`, `Appearance`.
 - Parsing: `parse_theme`, `ParsedTheme`, `ThemeMetadata`, `KeyStatus`, `KeyOutcome`.
-- Problems: `ThemeProblem`, `ThemeProblemKind`, `TextPosition`, `Section`.
+- Problems: `ThemeProblem`, `ThemeProblemKind`, `TextPosition`, `ThemeSection` (`Theme`-prefixed because the app's
+  `bindings.ts` is one flat namespace that already holds `cmdr-about`'s `Section`, and specta names a type by its Rust
+  ident).
 - The merge and built-ins: `ResolvedTheme`, `BuiltInTheme`.
 - The payload: `ThemePayload` (what the host emits and every window applies) and `ModePayload` (its per-mode half, a
   field type, so it must be nameable for `specta` and the host's tests).

@@ -16,7 +16,7 @@ use crate::color::{Rgba, parse_color};
 use crate::font::{FontStack, parse_font_stack};
 use crate::keys::{ThemeKey, ValueKind, is_reserved_file_type_key, theme_key};
 use crate::position::LineIndex;
-use crate::problem::{Section, ThemeProblem, ThemeProblemKind};
+use crate::problem::{ThemeProblem, ThemeProblemKind, ThemeSection};
 use crate::suggest::suggest_key;
 
 /// Most problems one parse reports; past it, one `TooManyProblems` says how many more.
@@ -68,7 +68,7 @@ pub struct KeyStatus {
     /// The key as written.
     pub key: String,
     /// The section it's in.
-    pub section: Section,
+    pub section: ThemeSection,
     /// What became of it.
     pub outcome: KeyOutcome,
 }
@@ -130,12 +130,16 @@ pub fn parse_theme(source: &str) -> ParsedTheme {
     for (key, value) in entries {
         match key.get_ref().as_ref() {
             name @ ("light" | "dark") => {
-                let section = if name == "light" { Section::Light } else { Section::Dark };
+                let section = if name == "light" {
+                    ThemeSection::Light
+                } else {
+                    ThemeSection::Dark
+                };
                 match value.get_ref() {
                     DeValue::Table(table) => parser.section(section, table),
                     _ => parser.fail(
                         key,
-                        Section::Top,
+                        ThemeSection::Top,
                         value.span().start,
                         ThemeProblemKind::BadValue {
                             key: name.to_owned(),
@@ -144,7 +148,7 @@ pub fn parse_theme(source: &str) -> ParsedTheme {
                     ),
                 }
             }
-            _ => parser.entry(Section::Top, key, value),
+            _ => parser.entry(ThemeSection::Top, key, value),
         }
     }
     parser.finish()
@@ -160,9 +164,9 @@ struct Parser<'s, 'l> {
 type Key<'i> = Spanned<std::borrow::Cow<'i, str>>;
 
 impl Parser<'_, '_> {
-    fn section(&mut self, section: Section, table: &DeTable<'_>) {
+    fn section(&mut self, section: ThemeSection, table: &DeTable<'_>) {
         // A section that exists, even empty or all broken, marks its mode present.
-        let values = if section == Section::Light {
+        let values = if section == ThemeSection::Light {
             &mut self.theme.light
         } else {
             &mut self.theme.dark
@@ -175,7 +179,7 @@ impl Parser<'_, '_> {
         }
     }
 
-    fn entry(&mut self, section: Section, key: &Key<'_>, value: &Spanned<DeValue<'_>>) {
+    fn entry(&mut self, section: ThemeSection, key: &Key<'_>, value: &Spanned<DeValue<'_>>) {
         let name: &str = key.get_ref();
         let key_at = key.span().start;
         let value_at = value.span().start;
@@ -191,7 +195,7 @@ impl Parser<'_, '_> {
                 }
                 return;
             }
-            let not_allowed = section != Section::Top && (name == "light" || name == "dark");
+            let not_allowed = section != ThemeSection::Top && (name == "light" || name == "dark");
             let problem = if not_allowed {
                 ThemeProblemKind::NotAllowedInSection {
                     key: echo(name),
@@ -207,7 +211,7 @@ impl Parser<'_, '_> {
             return;
         };
 
-        if section != Section::Top && !theme_key.allowed_in_mode_sections() {
+        if section != ThemeSection::Top && !theme_key.allowed_in_mode_sections() {
             let problem = ThemeProblemKind::NotAllowedInSection {
                 key: echo(name),
                 section,
@@ -305,7 +309,7 @@ impl Parser<'_, '_> {
         Ok(ThemeValue::Color(color))
     }
 
-    fn store(&mut self, key: &'static ThemeKey, section: Section, parsed: Parsed) {
+    fn store(&mut self, key: &'static ThemeKey, section: ThemeSection, parsed: Parsed) {
         let metadata = &mut self.theme.metadata;
         match parsed {
             Parsed::Text(text) => match key.name {
@@ -317,9 +321,9 @@ impl Parser<'_, '_> {
             Parsed::BuiltIn(theme) => metadata.extends = Some(theme),
             Parsed::Value(value) => {
                 let values = match section {
-                    Section::Top => Some(&mut self.theme.top),
-                    Section::Light => self.theme.light.as_mut(),
-                    Section::Dark => self.theme.dark.as_mut(),
+                    ThemeSection::Top => Some(&mut self.theme.top),
+                    ThemeSection::Light => self.theme.light.as_mut(),
+                    ThemeSection::Dark => self.theme.dark.as_mut(),
                 };
                 if let Some(values) = values {
                     values.insert(key.name, value);
@@ -328,12 +332,12 @@ impl Parser<'_, '_> {
         }
     }
 
-    fn fail(&mut self, key: &Key<'_>, section: Section, at: usize, problem: ThemeProblemKind) {
+    fn fail(&mut self, key: &Key<'_>, section: ThemeSection, at: usize, problem: ThemeProblemKind) {
         self.status(key.get_ref(), section, KeyOutcome::Failed);
         self.problem(at, problem);
     }
 
-    fn status(&mut self, key: &str, section: Section, outcome: KeyOutcome) {
+    fn status(&mut self, key: &str, section: ThemeSection, outcome: KeyOutcome) {
         self.theme.statuses.push(KeyStatus {
             key: echo(key),
             section,
