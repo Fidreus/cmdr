@@ -5,8 +5,9 @@
 //! pure decision (`markdown_images::resolve_image_src`). `DETAILS.md` § "Markdown
 //! rendering" has the rules and why.
 
+use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::log_private::LogPrivate;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -76,7 +77,7 @@ impl Fetch {
 /// classify as an image is served, so a crafted document can't use an `<img>` to read
 /// any other file.
 pub(super) struct VolumeImage {
-    path: PathBuf,
+    path: AppPathBuf,
     volume_id: String,
     /// The document's session closed: stop pulling.
     closed: Arc<AtomicBool>,
@@ -84,7 +85,7 @@ pub(super) struct VolumeImage {
 }
 
 impl VolumeImage {
-    pub(super) fn new(path: PathBuf, volume_id: String, closed: Arc<AtomicBool>) -> Self {
+    pub(super) fn new(path: AppPathBuf, volume_id: String, closed: Arc<AtomicBool>) -> Self {
         Self {
             path,
             volume_id,
@@ -100,9 +101,12 @@ impl DeferredMedia for VolumeImage {
             let temp = materialize_markdown_image(&self.path, &self.volume_id, IMAGE_CAP_BYTES, watch, &self.closed)
                 .inspect_err(|e| debug!(target: "cmdr_lib::file_viewer", "markdown image {} not pulled: {e}", LogPrivate::path(&self.path)))
                 .ok()?;
-            let local = temp.as_ref().map_or_else(|| self.path.clone(), |temp| temp.temp_file.clone());
-            let ext = self.path.extension().and_then(|e| e.to_str());
-            let entry = image_entry(&local, ext)?;
+            let local = match temp.as_ref() {
+                Some(temp) => temp.temp_file.clone(),
+                None => self.path.to_native().ok()?,
+            };
+            let ext = self.path.extension().map(|e| e.wire());
+            let entry = image_entry(&local, ext.as_deref())?;
             Some(Fetched { entry, _temp: temp })
         })
     }

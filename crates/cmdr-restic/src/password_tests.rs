@@ -276,7 +276,7 @@ async fn a_forget_clears_the_copy_filed_through_the_shares_other_mount() {
     let store = Arc::new(InMemoryCredentials::new());
     let rig = locked_rig(Arc::clone(&store) as Arc<dyn CredentialStore>).await;
     rig.fixture
-        .write_into_at(rig.parent.inner.as_ref(), &app(SECOND_MOUNT_ROOT))
+        .write_into(rig.parent.inner.as_ref(), &app(SECOND_MOUNT_ROOT))
         .await;
     let other = view_of(&rig.hub, &rig.parent, SECOND_MOUNT_ROOT);
     unlock_and_remember(&other).await;
@@ -315,7 +315,7 @@ async fn a_forget_clears_the_copy_filed_under_the_other_unicode_spelling() {
     let store = Arc::new(InMemoryCredentials::new());
     let rig = locked_rig(Arc::clone(&store) as Arc<dyn CredentialStore>).await;
     rig.fixture
-        .write_into_at(rig.parent.inner.as_ref(), &app(DECOMPOSED))
+        .write_into(rig.parent.inner.as_ref(), &app(DECOMPOSED))
         .await;
     let through_the_mount = view_of(&rig.hub, &rig.parent, DECOMPOSED);
     unlock_and_remember(&through_the_mount).await;

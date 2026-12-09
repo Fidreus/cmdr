@@ -16,7 +16,6 @@ use super::host::images::DocumentImages;
 use super::markdown_images::{ImageTarget, resolve_image_src};
 use super::markdown_render::ImageMarker;
 use super::media::{MediaSource, MediaTokens};
-use super::volume_source::host_path_of;
 
 /// A Markdown session's document: where it lives, and the image tokens its render minted.
 pub(super) struct MarkdownDocument {
@@ -88,7 +87,7 @@ impl MarkdownDocument {
         match &target {
             ImageTarget::Local(path) => ImageMarker::Local(token(&mut images, &|| {
                 self.sources
-                    .on_volume(host_path_of(path), self.volume_id.clone(), Arc::clone(&self.closed))
+                    .on_volume(path.clone(), self.volume_id.clone(), Arc::clone(&self.closed))
             })),
             ImageTarget::Remote(url) => ImageMarker::Remote(token(&mut images, &|| {
                 self.sources

@@ -225,9 +225,9 @@ impl Rig {
             fixture.backup(&source, at(1_791_000_000 + i * 3_600));
         }
         let inner = Arc::new(InMemoryVolume::new("testshare"));
-        fixture.write_into_at(inner.as_ref(), &app(ROOT)).await;
+        fixture.write_into(inner.as_ref(), &app(ROOT)).await;
         if options.second_repo {
-            fixture.write_into_at(inner.as_ref(), &app(OTHER_ROOT)).await;
+            fixture.write_into(inner.as_ref(), &app(OTHER_ROOT)).await;
         }
         let index: Vec<(PathBuf, Vec<u8>)> = fixture
             .files()
@@ -687,7 +687,7 @@ async fn a_new_snapshot_reloads_the_index_while_an_old_reader_finishes() {
     let fixture = FixtureRepo::init(PASSWORD);
     fixture.backup(&source, at(1_791_000_000));
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    fixture.write_into_at(parent.as_ref(), &app(ROOT)).await;
+    fixture.write_into(parent.as_ref(), &app(ROOT)).await;
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = ResticVolume::new_at(
         Arc::clone(&hub),
@@ -706,7 +706,7 @@ async fn a_new_snapshot_reloads_the_index_while_an_old_reader_finishes() {
 
     std::fs::write(source.join("a.txt"), b"newer").expect("change the source");
     fixture.backup(&source, at(1_792_000_000));
-    fixture.write_into_at(parent.as_ref(), &app(ROOT)).await;
+    fixture.write_into(parent.as_ref(), &app(ROOT)).await;
     let rows = volume
         .list_directory(&view(ROOT), None)
         .await
@@ -785,7 +785,7 @@ async fn a_snapshot_landing_during_a_refresh_shows_in_the_listing_that_asked_aft
     // The running refresh has one new snapshot file to read, and stands inside
     // that read: it has listed `snapshots/` already.
     rig.fixture.add_snapshot(at(1_798_000_000), "laptop");
-    rig.fixture.write_into_at(rig.parent.inner.as_ref(), &app(ROOT)).await;
+    rig.fixture.write_into(rig.parent.inner.as_ref(), &app(ROOT)).await;
     rig.file_gate.send_replace(false);
     let running = spawn_listing(&rig.volume, view(ROOT), None);
     wait_until_async(WITHIN, "the running refresh reads a new snapshot file", || {
@@ -795,7 +795,7 @@ async fn a_snapshot_landing_during_a_refresh_shows_in_the_listing_that_asked_aft
 
     // A backup lands after that listing, and the watch's re-list asks.
     rig.fixture.add_snapshot(at(1_799_000_000), "laptop");
-    rig.fixture.write_into_at(rig.parent.inner.as_ref(), &app(ROOT)).await;
+    rig.fixture.write_into(rig.parent.inner.as_ref(), &app(ROOT)).await;
     let slot = rig.volume.slot_for_tests();
     let landed = std::time::Instant::now();
     let asked_after = spawn_listing(&rig.volume, view(ROOT), None);
@@ -887,7 +887,7 @@ async fn a_repo_replaced_in_place_opens_again_and_lists_the_new_one() {
     rig.delete_repo_files().await;
     let replacement = FixtureRepo::init(PASSWORD);
     replacement.add_snapshot(at(1_795_000_000), "test-host");
-    replacement.write_into_at(rig.parent.inner.as_ref(), &app(ROOT)).await;
+    replacement.write_into(rig.parent.inner.as_ref(), &app(ROOT)).await;
 
     let rows = rig
         .volume

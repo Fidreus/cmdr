@@ -2,8 +2,8 @@
 //! the materializer, the Markdown image fetches, analytics, and the Tauri events and
 //! opener a viewer window hears through.
 
+use cmdr_fs::app_path::AppPathBuf;
 use std::borrow::Cow;
-use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, LazyLock, OnceLock};
 
@@ -103,7 +103,7 @@ impl ViewerPulls for AppPulls {
 struct AppImages;
 
 impl DocumentImages for AppImages {
-    fn on_volume(&self, path: PathBuf, volume_id: String, closed: Arc<AtomicBool>) -> MediaSource {
+    fn on_volume(&self, path: AppPathBuf, volume_id: String, closed: Arc<AtomicBool>) -> MediaSource {
         MediaSource::Deferred(Arc::new(VolumeImage::new(path, volume_id, closed)))
     }
 

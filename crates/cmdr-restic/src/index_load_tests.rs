@@ -34,7 +34,7 @@ async fn fixture() -> IndexedFixture {
         repo.backup(&source, UNIX_EPOCH + Duration::from_secs(1_791_000_000 + i * 3_600));
     }
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    repo.write_into_at(parent.as_ref(), &app(ROOT)).await;
+    repo.write_into(parent.as_ref(), &app(ROOT)).await;
     let index_sizes = repo
         .files()
         .into_iter()

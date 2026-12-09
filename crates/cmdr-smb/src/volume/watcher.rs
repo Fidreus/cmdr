@@ -90,9 +90,9 @@ fn fold_stream_event(action: FileNotifyAction, filename: &str) -> (FileNotifyAct
 /// components dropped them.
 pub(super) fn to_display_path(anchor: &MountAnchor, relative: &str) -> Option<AppPathBuf> {
     let below = super::paths::below_share_root(&anchor.share_root, relative)?;
-    // The mount path is the app's text for the mount root, kept in a `PathBuf` by
-    // `MountAnchor`: this crate's one crossing of it.
-    let mut path = AppPath::legacy_unchecked(&anchor.mount_path).into_owned();
+    // The mount path is the OS mount point `MountAnchor` holds, read at the native row door
+    // as the volume's root reads it (`MountRoot`).
+    let mut path = AppPathBuf::from_native_row(&anchor.mount_path).ok()?;
     if below.is_empty() {
         return Some(path);
     }

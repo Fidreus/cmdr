@@ -46,6 +46,6 @@ impl ListingOverlay for ResticOverlay {
     /// by the same `(volume id, folder)` the route looks up, so entering the
     /// row costs no confirmation listing.
     fn extra_entries(&self, volume_id: &str, _volume: &dyn Volume, path: &AppPath) -> Vec<FileEntry> {
-        wiring::repos().overlay_row_at(volume_id, path).into_iter().collect()
+        wiring::repos().overlay_row(volume_id, path).into_iter().collect()
     }
 }

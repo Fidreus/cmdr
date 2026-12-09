@@ -240,9 +240,10 @@ impl LocalPosixVolume {
     /// (`index_provider::mount_class_at`).
     pub fn on_mount(name: impl Into<String>, root: impl Into<PathBuf>, mount: MountClass, host: VolumeHost) -> Self {
         let root_os = root.into();
-        // The root's own text, unnormalized, as `Volume::root` answered before app paths: its
-        // callers move to `on_mount_at` with their crates (plan milestones 10a–10d).
-        let root = AppPath::legacy_unchecked(&root_os).into_owned();
+        // The root's own text, unnormalized, as the OS or the caller spelled it: the native row door
+        // keeps it as given (a pane compares the root by its text), each name lossless.
+        let root = AppPathBuf::from_native_row(&root_os)
+            .expect("a volume root is a path the mount table or a caller named: never empty, no `..`");
         Self::with_roots(name.into(), root, Ok(root_os), mount, host)
     }
 

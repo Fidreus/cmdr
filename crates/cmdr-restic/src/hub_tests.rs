@@ -35,7 +35,7 @@ impl CountingParent {
 
     async fn slow(delay: Duration) -> Arc<Self> {
         let inner = InMemoryVolume::new("testshare");
-        FixtureRepo::init("pw").write_into_at(&inner, &app(REPO)).await;
+        FixtureRepo::init("pw").write_into(&inner, &app(REPO)).await;
         inner.create_directory(&app(PLAIN)).await.expect("plain folder");
         Arc::new(Self {
             inner,
@@ -183,7 +183,7 @@ async fn the_overlay_row_confirms_the_repo_without_a_listing() {
     let parent = CountingParent::new().await;
     let hub = hub();
 
-    let row = hub.overlay_row_at("nas", &app(REPO)).expect("a plain row");
+    let row = hub.overlay_row("nas", &app(REPO)).expect("a plain row");
 
     assert_eq!(row.name, VIRTUAL_ENTRY_NAME);
     assert_eq!(row.path, format!("{REPO}/{VIRTUAL_ENTRY_NAME}"));
@@ -200,7 +200,7 @@ async fn the_overlay_row_confirms_the_repo_without_a_listing() {
 #[tokio::test]
 async fn the_memo_is_per_volume() {
     let hub = hub();
-    hub.overlay_row_at("nas", &app(REPO));
+    hub.overlay_row("nas", &app(REPO));
     assert_eq!(hub.serves_confirmed_at("other-volume", &app(REPO)), None);
 }
 

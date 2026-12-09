@@ -91,7 +91,7 @@ impl Browse {
         let fixture = FixtureRepo::init(PASSWORD);
         fixture.backup(&source, at(1_791_000_000));
         let parent = Arc::new(InMemoryVolume::new("testshare"));
-        fixture.write_into_at(parent.as_ref(), &root()).await;
+        fixture.write_into(parent.as_ref(), &root()).await;
         let hub = Arc::new(ResticRepos::with_tuning(VolumeHost::detached(), tuning));
         let volume = view_over(&hub, &parent);
         assert!(
@@ -111,7 +111,7 @@ impl Browse {
     /// repo files on the parent.
     async fn backup_again(&self, time: u64) {
         self.fixture.backup(&self.source, at(time));
-        self.fixture.write_into_at(self.parent.as_ref(), &root()).await;
+        self.fixture.write_into(self.parent.as_ref(), &root()).await;
     }
 
     /// Where the backed-up folder sits under `snapshot` (a snapshot of a Mac
@@ -159,7 +159,7 @@ async fn without_a_password_the_view_asks_for_one() {
     let fixture = FixtureRepo::init(PASSWORD);
     fixture.add_snapshot(at(1_791_000_000), "test-host");
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    fixture.write_into_at(parent.as_ref(), &root()).await;
+    fixture.write_into(parent.as_ref(), &root()).await;
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = view_over(&hub, &parent);
 
@@ -181,7 +181,7 @@ async fn a_wrong_password_unlocks_nothing_and_keeps_nothing() {
     let fixture = FixtureRepo::init(PASSWORD);
     fixture.add_snapshot(at(1_791_000_000), "test-host");
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    fixture.write_into_at(parent.as_ref(), &root()).await;
+    fixture.write_into(parent.as_ref(), &root()).await;
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = view_over(&hub, &parent);
 
@@ -239,7 +239,7 @@ async fn a_snapshot_without_a_summary_lists_without_a_size() {
     let fixture = FixtureRepo::init(PASSWORD);
     fixture.add_snapshot(at(1_791_000_000), "test-host");
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    fixture.write_into_at(parent.as_ref(), &root()).await;
+    fixture.write_into(parent.as_ref(), &root()).await;
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = view_over(&hub, &parent);
     assert!(test_fixtures::unlock(&volume, PASSWORD).await);
@@ -261,7 +261,7 @@ async fn a_snapshot_row_carries_its_host_tags_and_paths() {
         &["/share/photos", "/share/docs"],
     );
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    fixture.write_into_at(parent.as_ref(), &root()).await;
+    fixture.write_into(parent.as_ref(), &root()).await;
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = view_over(&hub, &parent);
     assert!(test_fixtures::unlock(&volume, PASSWORD).await);
@@ -648,7 +648,7 @@ async fn a_replaced_parent_is_read_through_from_then_on() {
     let dir = browse.source_in("latest").await;
 
     let replacement = Arc::new(InMemoryVolume::new("testshare"));
-    browse.fixture.write_into_at(replacement.as_ref(), &root()).await;
+    browse.fixture.write_into(replacement.as_ref(), &root()).await;
     let reconnected = view_over(&browse.hub, &replacement);
     // The retired parent loses its copy of the repo: anything still reading
     // through it fails from here on.

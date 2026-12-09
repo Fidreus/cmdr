@@ -279,20 +279,13 @@ pub(crate) fn open_may_materialize(requested: &AppPath, volume_id: &str) -> bool
 /// preview may; `open` watches the pull for a stall and `cancel` stops it when the
 /// document's session closes.
 pub(super) fn materialize_markdown_image(
-    requested: &Path,
+    requested: &AppPath,
     volume_id: &str,
     cap: u64,
     open: &PendingOpen,
     cancel: &AtomicBool,
 ) -> Result<Option<PreviewTemp>, ViewerError> {
-    let pulled = materialize_with(
-        &requested_on_volume(requested),
-        volume_id,
-        &materialize_dir(),
-        cap,
-        open,
-        Some(cancel),
-    )?;
+    let pulled = materialize_with(requested, volume_id, &materialize_dir(), cap, open, Some(cancel))?;
     Ok(pulled.map(unkeyed_preview_temp))
 }
 
@@ -497,11 +490,11 @@ fn resolve_route(requested: &AppPath, volume_id: &str) -> Option<Route> {
 }
 
 /// `requested` as the routing seam and the pull's two volume calls read it, for the
-/// callers that still hand a `std::path` value (open-with, a Markdown document's
-/// picture), crossed here once through the bridge, byte for byte (an escape-range code
+/// caller that still hands a `std::path` value (open-with), crossed here once through the bridge, byte for byte (an escape-range code
 /// point decodes and re-escapes, as it always did). The viewer core's `pulls` seam,
-/// `inspect_file`, and Quick Look hand an app path and skip it. Goes when those two
-/// callers hand app paths.
+/// `inspect_file`, Quick Look, and a Markdown document's picture hand an app path and skip
+/// it. Goes when open-with hands one.
+#[cfg(any(target_os = "macos", target_os = "windows", test))]
 fn requested_on_volume(requested: &Path) -> AppPathBuf {
     AppPath::legacy_unchecked(requested).into_owned()
 }

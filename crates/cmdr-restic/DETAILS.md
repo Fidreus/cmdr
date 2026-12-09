@@ -426,10 +426,8 @@ tests' `/Volumes/…` fixtures root the same on every OS.
   else `Path::join`'s POSIX text, so a bridge folder and a hostile repo's `a/b` keep their row) and `path::text_of` (the
   path's wire text, escapes kept).
 - **The route, the confirm, the memo, and the view are typed only**: `restic_route` / `restic_route_candidates` take an
-  `&AppPath` and answer slices of it, `ResticRepos::{confirm_repo_at, serves_confirmed_at}`, `ResticVolume::new_at`.
-  `overlay_row` and `FixtureRepo::{write_into, sync_into}` keep a `std::path` form beside their `*_at` twin, crossing
-  once each through `hub::bridged`, the crate's one `legacy_unchecked`; they go when the overlay and tests switch
-  (#1225).
+  `&AppPath` and answer slices of it, `ResticRepos::{confirm_repo_at, serves_confirmed_at}`, `ResticVolume::new_at`,
+  `overlay_row`, and the fixture's `FixtureRepo::{write_into, sync_into}`.
 - **❗ A repo root is never rebuilt from `std::path` components**: they collapse `sftp://h/x` to `sftp:/h/x`, a folder
   the parent doesn't serve, so the confirm never answered yes and a repo on SFTP, WebDAV, S3, or a phone never browsed
   (#1308; regression: `restic_view::tests::a_remote_root_stays_one_root` and the host's
@@ -520,8 +518,8 @@ exactly what it exposes. Each has a caller in the host:
 
 - Detection: `is_restic_repo` (the overlay asks it per listing).
 - The route: `restic_route` and `VIRTUAL_ENTRY_NAME` (the host's lexical gate, and the row's name).
-- The hub: `ResticRepos`, with `new`, `confirm_repo_at`, `serves_confirmed_at`, and `overlay_row` with its
-  `overlay_row_at` twin (§ "App paths").
+- The hub: `ResticRepos`, with `new`, `confirm_repo_at`, `serves_confirmed_at`, and `overlay_row` with its `overlay_row`
+  twin (§ "App paths").
 - The view: `ResticVolume`, with `new_at`.
 
 `test_fixtures` is `testing`-gated and counts apart. Opening, the snapshot list, trees, and the adapter stay

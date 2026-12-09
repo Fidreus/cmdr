@@ -1,7 +1,6 @@
 use super::{SnapshotRef, VIRTUAL_ENTRY_NAME, VirtualPath, child_text, classify, restic_route, short_id_of, text_of};
 use crate::test_fixtures::{app, path_in as at};
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
-use std::path::Path;
 
 const VIEW: &str = "/Volumes/testshare/backups/test-restic/Browse snapshots";
 
@@ -16,7 +15,9 @@ fn view() -> AppPathBuf {
 /// A path spelled as only a transition-bridge value spells one (relative, a
 /// `..`, a trailing `/`), the shapes the `std::path` forms still hand in.
 fn bridge_value(text: &str) -> AppPathBuf {
-    crate::hub::bridged(Path::new(text)).into_owned()
+    cmdr_fs::app_path::AppPath::from_listed_row(text)
+        .expect("a listed row")
+        .into_owned()
 }
 
 /// [`restic_route`]'s answer for `text`, as text.
@@ -49,7 +50,8 @@ fn a_path_without_the_component_never_routes() {
 #[test]
 fn the_view_root_classifies_as_the_snapshot_list() {
     assert_eq!(classify(&view(), &view()), Some(VirtualPath::Root));
-    assert_eq!(classify(&view(), &bridge_value("")), Some(VirtualPath::Root));
+    // An empty path names no row: no caller can hand the view one.
+    assert!(cmdr_fs::app_path::AppPath::from_listed_row("").is_err());
 }
 
 #[test]
@@ -132,7 +134,8 @@ fn names_that_name_no_snapshot_classify_as_nothing() {
         );
     }
     assert_eq!(classify(&view(), &app("/elsewhere/latest")), None);
-    assert_eq!(classify(&view(), &bridge_value(&format!("{VIEW}/latest/../x"))), None);
+    // A `..` names no row: a climb out of `latest` never reaches the view.
+    assert!(cmdr_fs::app_path::AppPath::from_listed_row(&format!("{VIEW}/latest/../x")).is_err());
 }
 
 #[test]

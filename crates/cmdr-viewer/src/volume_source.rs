@@ -11,7 +11,6 @@
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use std::collections::VecDeque;
 use std::future::Future;
-use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -355,17 +354,4 @@ pub(super) fn size_on_volume(volume: &Arc<dyn Volume>, path: &AppPath, runtime: 
     let entry =
         super::bridge::block_on(runtime, volume.get_metadata(path)).map_err(|e| map_volume_error(e, None, path))?;
     Ok(entry.size.unwrap_or(0))
-}
-
-/// A path the host's seams hand the viewer as a `std::path` value (`open_session`'s wire
-/// text, a picture's `DocumentImages::on_volume`), as the app path its volume reads. The
-/// viewer's one crossing in, lossless both ways with [`host_path_of`]; both go when the
-/// app's viewer host hands typed paths (its IPC edge converts).
-pub(super) fn app_path_of(path: &Path) -> AppPathBuf {
-    AppPath::legacy_unchecked(path).into_owned()
-}
-
-/// [`app_path_of`]'s way back: a picture's path on its way to the host.
-pub(super) fn host_path_of(path: &AppPath) -> PathBuf {
-    path.as_std_legacy().into_owned()
 }

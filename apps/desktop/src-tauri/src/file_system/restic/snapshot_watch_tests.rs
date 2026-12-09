@@ -64,7 +64,9 @@ impl Repo {
         fixture.backup(&source, at(FIRST));
         let drive = Arc::new(LocalVolume::local_folder("Drive", &root, crate::volume_host::host()));
         let repo = root.join("repo");
-        fixture.write_into(drive.as_ref(), &repo).await;
+        fixture
+            .write_into(drive.as_ref(), &cmdr_fs::testing::app_path_of_native(&repo))
+            .await;
 
         let volume_id = cmdr_fs::testing::unique_test_id(tag);
         get_volume_manager().register(&volume_id, Arc::clone(&drive) as Arc<dyn Volume>);
@@ -133,7 +135,9 @@ impl Repo {
     /// repo, the snapshot file last.
     async fn back_up_again(&self) {
         self.fixture.add_snapshot(at(SECOND), "laptop");
-        self.fixture.write_into(self.drive.as_ref(), &self.repo).await;
+        self.fixture
+            .write_into(self.drive.as_ref(), &cmdr_fs::testing::app_path_of_native(&self.repo))
+            .await;
     }
 
     async fn watch_settles_at(&self, watching: bool) {

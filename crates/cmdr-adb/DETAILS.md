@@ -178,24 +178,23 @@ The volume is device-anchored, the same shape MTP has, and every answer below fo
   `adb://<serial>/sdcard`, idempotently for a pane's already-prefixed path. ❌ Never anchor an out-of-root path; refuse
   it. `RemoteRoot` absorbs a `..` at `/`, which is right for a server rooted deeper but silent on a volume whose root IS
   `/`, so `paths.rs` counts the climb first and refuses `adb://<serial>/sdcard/../../etc` (a typed app path holds no
-  `..`, so only a transition-bridge value can carry one; the count reads its text the way a POSIX `Path` does).
-  Internally the device path is what the wire, the shell, and an error from the device carry; ❗ `probe` and `follow`
-  take it directly, since handing one back through `get_metadata_impl` would be a bare path that the translation
-  refuses.
+  `..`, so the count is defense in depth; it reads the text the way a POSIX `Path` does). Internally the device path is
+  what the wire, the shell, and an error from the device carry; ❗ `probe` and `follow` take it directly, since handing
+  one back through `get_metadata_impl` would be a bare path that the translation refuses.
 - **The bodies speak app paths** (`cmdr_fs::app_path`, issue #1225): every `Volume`, `ScanSource`, and `PatchSource`
   body and helper takes `&AppPath`, translated by `RemoteRoot::to_remote`, and the device side is POSIX text split on
   `/` alone (`device_file_name`, `join_device_path`), so a `\` or `:` a phone lists stays part of a name on a Windows
   host (a `std::path` join there sent the device `\sdcard\…`, refused with `EROFS`). ❗ Two spellings are deliberately
-  NOT the typed canonical one: `Volume::root` keeps the bare `adb://<serial>` (a `BridgedPath`, the one bridge left in
-  the bodies, since the canonical root is `adb://<serial>/`), and every row's `FileEntry.path` keeps `RemoteRoot`'s own
-  text (`app_text_of`), byte for byte what the wire carried before. The typed `to_app` answers only the listing patcher
-  (`display_path_for`), and at the device's `/` it answers `root()` itself, so the listing host hears the root folder by
-  the spelling a pane holds. A device path no app path holds (a NUL) still gets its row and only loses its patch (the
-  pane re-lists); one holding an escape-range code point spells through the device's own alphabet (bytes) both ways
-  (#1310, `crates/cmdr-fs/DETAILS.md` § "App paths"). The walk and the patches go through `cmdr-fs`'s typed twins
-  (`scan_*_at`, `patch_*_at`). Tests name files through `volume::testing::fixture_app_path` and `child`; `fixture_path`
-  stays the `std::path` form the app's ADB suites call. What the volume does with relative or `..` TEXT is
-  `paths_test.rs`'s, through `RemoteRoot`'s `std::path` form plus this volume's own climb count.
+  NOT the typed canonical one: `Volume::root` keeps the bare `adb://<serial>` (held as the listed row
+  `AppPath::from_listed_row` reads, since the canonical root is `adb://<serial>/`), and every row's `FileEntry.path`
+  keeps `RemoteRoot`'s own text (`app_text_of`), byte for byte what the wire carried before. The typed `to_app` answers
+  only the listing patcher (`patch_app_path`), and at the device's `/` it answers `root()` itself, so the listing host
+  hears the root folder by the spelling a pane holds. A device path no app path holds (a NUL) still gets its row and
+  only loses its patch (the pane re-lists); one holding an escape-range code point spells through the device's own
+  alphabet (bytes) both ways (#1310, `crates/cmdr-fs/DETAILS.md` § "App paths"). The walk and the patches go through
+  `cmdr-fs`'s typed twins (`scan_*_at`, `patch_*_at`). Tests name files through `volume::testing::fixture_app_path` and
+  `child`; `fixture_path` stays the `std::path` form the app's ADB suites call. What the volume does with relative or
+  `..` TEXT is `paths_test.rs`'s, through `RemoteRoot`'s `std::path` form plus this volume's own climb count.
 - **Copies keep the source's date and mode** (the contract: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` §
   "Copies keep the source's metadata"). A read stream reports the mtime of the `STAT`/`STA2` its open already does
   (`SyncStat::modified_at`, `None` before 1970 to match the listing); a push hands the stream's date to `DONE`, which

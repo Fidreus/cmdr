@@ -91,3 +91,33 @@ app's root-echo and saved-server cells.
   `boundary.subtree`): `ScanRecorder` and `ScanBoundary` take `std::path`, and the engines key their transfer tree by
   it. They flip with the tree model in wave 3; deciding them here would type `cmdr-operations`' `TreeRecorder` first.
 - **Left for the close**: `tests/app_path_allocations.rs`'s bridge cell and `bridge_test.rs` go with the bridge.
+
+## Wave 2 (the backends and leaves): decided, validated
+
+`app-path-close/wave2-decisions.tsv`, 111 rows cut and replayed byte for byte as wave 1's, against wave 1 plus its fix
+(`176ea1018e`), plus one new file the table can't make: `crates/cmdr-smb/src/volume/mount_root.rs` (SMB's `MountRoot`,
+out of `volume/mod.rs` for its length). Validated with the workspace `cargo check --all-targets` (three features), the
+full pre-land list (27 checks), `cargo clippy -p cmdr --all-targets` with the three features, nextest over every crate
+but the app (11,663; two fuzz cells timed out under load and pass alone), the app's touched cells (738), and the SMB
+Docker suite (195).
+
+- **C1 seam-typed**: `cmdr-restic`'s `overlay_row` and the fixture's `write_into` / `sync_into`, `cmdr-git`'s
+  `GitPortal::commit_rows_with_counts` (the app's count pass hands it the listed rows, `from_listed_row`), and the
+  viewer's `DocumentImages::on_volume` take app paths; their `std::path` twins and the crates' one-call bridges
+  (`hub::bridged`, `host_app_path`, `app_path_of` / `host_path_of`) go. The app's Markdown picture holds an `AppPathBuf`
+  and crosses at `to_native` only to open a local file.
+- **C2 native root**: a root the OS or a minted prefix spelled is held at the native row door
+  (`AppPathBuf::from_native_row`, the text kept as given) or the listed-row door (`from_listed_row`, ADB's bare
+  `adb://<serial>`): `cmdr-local`'s old constructors, its Windows fallback, the git portal's `.git` fallback, and SMB's
+  mount root (`MountRoot`, the native path plus that spelling, replacing `BridgedPath`). SMB's `rerooted` crosses the
+  registry's new root down at `to_native`.
+- **WAIT, `cmdr-local`'s non-canonical branch** (`located`, `os_of`, the mutation patch: 3 sites, plus its pins in
+  `wire_path_shape_test.rs`, `local_posix_test.rs`, `local_windows_test.rs`): the lead's call is to refuse such a path
+  typed, but `cmdr-operations` still hands the local volume relative and non-canonical values through its bridge
+  wrappers (validated: refusing them now fails 142 of its cells). It flips once wave 3 types the engine's values.
+- **Deferred, with their callers' waves**: `cmdr-archive` (its `std::path` constructor serves `cmdr-operations`' ~30
+  test sites, and `std_view` feeds the scan seam) and the scan seam in `cmdr-mtp`, `cmdr-smb`, `cmdr-local` go to wave
+  3; `cmdr-media-meta`'s `VolumeByteSource` and `cmdr-multi-rename`'s `session_dir` ride the app's routing seam
+  (`portal_serves`, `lexical_spelling`), and `cmdr-nfs` / `cmdr-webdav`'s `scratch_dir` plus `cmdr-smb`'s
+  `hash_volume_file` / `cleanup_test_prefix` serve the app's backend suites: all wave 4. The benches and examples
+  (`cmdr-smb`, `cmdr-restic`, `cmdr-operations`) go at the close.

@@ -92,10 +92,12 @@ impl GitPortalVolume {
     ///
     /// `repo_root` is the worktree on the disk (the host canonicalizes it), so the root
     /// crosses as a native path: `from_native` (a name that isn't Unicode text with its
-    /// escape), and a root it refuses keeps the spelling it always had ([`host_app_path`]).
+    /// escape), and a root it refuses (relative: no host hands one) keeps its spelling at the native row door.
     pub fn new(portal: Arc<GitPortal>, repo_root: PathBuf, parent: Arc<dyn Volume>) -> Self {
         let dot_git_native = repo_root.join(".git");
-        let dot_git = AppPathBuf::from_native(&dot_git_native).unwrap_or_else(|_| host_app_path(&dot_git_native));
+        let dot_git = AppPathBuf::from_native(&dot_git_native)
+            .or_else(|_| AppPathBuf::from_native_row(&dot_git_native))
+            .expect("a repo root joined with `.git` is never empty and holds no `..`");
         let worktree_root = dot_git_native.parent().unwrap_or(&dot_git_native).to_path_buf();
         Self {
             portal,
@@ -377,12 +379,4 @@ impl ScanSource for GitPortalVolume {
     fn scan_list<'a>(&'a self, path: &'a AppPath) -> Walking<'a, Vec<FileEntry>> {
         self.list_directory(path, None)
     }
-}
-
-/// A path the host hands this crate as a `std::path` value that carries app text (a
-/// commit row's path for the count pass, a portal root that isn't Unicode text), as an
-/// app path. The crate's one transition-bridge crossing, lossless; it goes when the
-/// host's git wiring hands typed paths.
-pub(crate) fn host_app_path(path: &Path) -> AppPathBuf {
-    AppPath::legacy_unchecked(path).into_owned()
 }

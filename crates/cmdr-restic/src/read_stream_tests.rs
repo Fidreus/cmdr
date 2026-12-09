@@ -47,7 +47,7 @@ async fn big_file() -> (TestDir, Arc<InMemoryVolume>, ResticVolume, AppPathBuf) 
     fixture.backup(&source, SystemTime::now());
     let parent = Arc::new(InMemoryVolume::new("share"));
     let root = app(ROOT);
-    fixture.write_into_at(parent.as_ref(), &root).await;
+    fixture.write_into(parent.as_ref(), &root).await;
     let hub = Arc::new(ResticRepos::with_tuning(VolumeHost::detached(), Tuning::default()));
     let volume = ResticVolume::new_at(hub, "smb-share", Arc::clone(&parent) as Arc<dyn Volume>, root);
     assert!(test_fixtures::unlock(&volume, PASSWORD).await);

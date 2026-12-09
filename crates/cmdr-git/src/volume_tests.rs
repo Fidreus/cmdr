@@ -484,7 +484,7 @@ async fn the_portal_fills_in_counts_for_commit_rows_only() {
         "README.md",
     ));
 
-    let filled = portal.commit_rows_with_counts_at(&paths);
+    let filled = portal.commit_rows_with_counts(&paths);
 
     assert_eq!(filled.len(), 2, "the branch row and the real file are left out");
     for (row, listed) in filled.iter().zip(&commits) {

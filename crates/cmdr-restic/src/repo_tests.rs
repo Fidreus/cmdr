@@ -17,7 +17,7 @@ fn at(secs: u64) -> SystemTime {
 /// A remote-style parent (no local file access) holding `fixture` at [`ROOT`].
 async fn parent_with(fixture: &FixtureRepo, volume: InMemoryVolume) -> Arc<InMemoryVolume> {
     let volume = Arc::new(volume);
-    fixture.write_into_at(volume.as_ref(), &app(ROOT)).await;
+    fixture.write_into(volume.as_ref(), &app(ROOT)).await;
     volume
 }
 

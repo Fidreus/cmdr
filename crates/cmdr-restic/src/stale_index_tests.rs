@@ -43,7 +43,7 @@ impl Pruned {
         let fixture = FixtureRepo::init(PASSWORD);
         fixture.backup(&source, UNIX_EPOCH + Duration::from_secs(1_791_000_000));
         let parent = Arc::new(InMemoryVolume::new("testshare"));
-        fixture.write_into_at(parent.as_ref(), &app(ROOT)).await;
+        fixture.write_into(parent.as_ref(), &app(ROOT)).await;
         let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
         let volume = ResticVolume::new_at(hub, "smb-testshare", Arc::clone(&parent) as Arc<dyn Volume>, app(ROOT));
         assert!(test_fixtures::unlock(&volume, PASSWORD).await);
@@ -76,7 +76,7 @@ impl Pruned {
     /// Another machine runs `restic prune --repack-all`.
     async fn prune_elsewhere(&self) {
         self.fixture.repack_all();
-        self.fixture.sync_into_at(self.parent.as_ref(), &app(ROOT)).await;
+        self.fixture.sync_into(self.parent.as_ref(), &app(ROOT)).await;
     }
 
     fn index_loads(&self) -> u64 {

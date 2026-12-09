@@ -30,7 +30,7 @@ fn a_short_listing_counts_every_uncounted_row() {
     let CountAllPlan::Count(paths) = plan_count_all(&rows) else {
         panic!("a three-commit listing is short enough to count in full");
     };
-    let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
+    let paths: Vec<String> = paths.iter().map(|p| p.wire().into_owned()).collect();
     assert_eq!(paths, ["/repo/.git/commits/0000001", "/repo/.git/commits/0000003"]);
 }
 

@@ -29,7 +29,9 @@ async fn local_repo() -> (tempfile::TempDir, PathBuf, Arc<dyn Volume>) {
         crate::volume_host::host(),
     ));
     let repo = dir.path().join("repo");
-    FixtureRepo::init("pw").write_into(volume.as_ref(), &repo).await;
+    FixtureRepo::init("pw")
+        .write_into(volume.as_ref(), &cmdr_fs::testing::app_path_of_native(&repo))
+        .await;
     (dir, repo, volume)
 }
 
@@ -244,11 +246,11 @@ async fn the_drive_index_walk_never_records_the_view() {
 
     let share = InMemoryVolume::new("Share");
     FixtureRepo::init("pw")
-        .write_into(&share, Path::new("/share/repo"))
+        .write_into(&share, &cmdr_fs::testing::app_path_of_wire("/share/repo"))
         .await;
     let share: Arc<dyn Volume> = Arc::new(share);
     // A pane listed the repo first, so the hub knows it's one.
-    super::wiring::repos().overlay_row("walker-index", Path::new("/share/repo"));
+    super::wiring::repos().overlay_row("walker-index", &cmdr_fs::testing::app_path_of_wire("/share/repo"));
 
     let db_dir = tempfile::tempdir().expect("db dir");
     let db_path = db_dir.path().join("index.db");

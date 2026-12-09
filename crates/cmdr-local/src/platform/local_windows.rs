@@ -174,10 +174,13 @@ fn app_spelling_below(as_called: &Path, below: &Path) -> PathBuf {
     PathBuf::from(text)
 }
 
-/// The app path of an old-form constructor's native root; a root that isn't one keeps its
-/// text through the bridge, so every call refuses it typed, as before.
+/// The app path of an old-form constructor's native root; a root that isn't one keeps its text
+/// at the native row door, so every call refuses it typed, as before.
 fn root_app(root: &Path) -> AppPathBuf {
-    app_of(root).unwrap_or_else(|_| AppPath::legacy_unchecked(root).into_owned())
+    app_of(root).unwrap_or_else(|_| {
+        AppPathBuf::from_native_row(root)
+            .expect("a volume root is a path the mount table or a caller named: never empty, no `..`")
+    })
 }
 
 /// The app path `app` as the `std::path` the listing host still takes for a folder (until it

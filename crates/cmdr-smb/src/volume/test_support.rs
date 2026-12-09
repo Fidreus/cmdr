@@ -86,7 +86,7 @@ fn make_test_volume_from(
     let transfer = transfer_session::TransferSession::new(Arc::clone(&params), volume_id.clone(), host.runtime());
     SmbVolume {
         name: share_name.clone(),
-        mount_path: BridgedPath::new(mount_path.clone()),
+        mount_path: MountRoot::new(mount_path.clone()),
         share_root: share_root.clone(),
         mount_root_gone: AtomicBool::new(false),
         inner: Arc::new_cyclic(|me| SmbVolumeInner {
