@@ -30,8 +30,7 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::{
-    AppName, AppNameBuf, AppPath, AppPathBuf, ESCAPES_LIVE, NotAnAppPath, PathArithmetic, PathFlavor, is_escape,
-    is_scheme_url,
+    AppNameBuf, AppPath, AppPathBuf, ESCAPES_LIVE, NotAnAppPath, PathArithmetic, PathFlavor, is_escape, is_scheme_url,
 };
 use cmdr_fs::typed_path::{TypedBy, TypedPathHost, TypedPathRefusal};
 use cmdr_fs::volume::VolumeError;
@@ -413,10 +412,8 @@ pub(crate) async fn agent_path(text: &str, using: Use, host: &AppHost) -> Result
 async fn refuse_an_ambiguous_name(path: &AppPath, host: &AppHost) -> Result<(), Refusal> {
     let mut place = path;
     while let (Some(name), Some(folder)) = (place.file_name(), place.parent()) {
-        if name.contains(char::REPLACEMENT_CHARACTER) {
-            let name = AppName::from_app_spelling(name)
-                .map_err(|_| Refusal::Typed(TypedPathRefusal::NotAName))?
-                .to_owned();
+        if name.wire().contains(char::REPLACEMENT_CHARACTER) {
+            let name = name.to_owned();
             let volume = host
                 .volume(folder)
                 .map_err(|err| Refusal::Typed(TypedPathRefusal::Unanswered(err)))?;
