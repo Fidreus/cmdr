@@ -58,8 +58,13 @@ fn a_root_row_is_named_by_its_label_or_refused() {
 fn a_labeled_rows_flags_read_its_label() {
     let row = FileEntry::labeled_at_text(".hidden tag", "/r/tags/x", true, false).expect("a row");
     assert!(row.is_hidden);
+    // A package is a macOS idea, so the label's verdict is pinned against a plain row's on the
+    // same OS, never as a bare `true`.
+    let plain = FileEntry::test_row("v1.app", "/r/v1.app", true, false);
     let row = FileEntry::labeled_at_text("v1.app", "/r/tags/x", true, false).expect("a row");
-    assert!(row.is_package);
+    assert_eq!(row.is_package, plain.is_package);
+    #[cfg(target_os = "macos")]
+    assert!(row.is_package, "macOS reads a `.app` folder as a package");
     let row = FileEntry::labeled_at_text("v1", "/r/tags/x.app", true, false).expect("a row");
     assert!(!row.is_package, "the path's last name decides nothing a label shows");
 }
