@@ -48,9 +48,9 @@ parity test, and a theme tier.
 - **One integration branch, one PR** (David, 2026-12-09), so CI isn't a bottleneck. The lead creates it from the plan
   commit; its git branch is `worktree-custom-themes` (worktree `.claude/worktrees/custom-themes`), which `custom-themes`
   means below wherever a branch is meant. Each milestone agent works in its own worktree, starts with
-  `git merge custom-themes` (plain, standalone git), runs the local checks its milestone names, commits, and ❌ never
-  pushes or runs `pnpm land`. The lead merges each milestone branch into `custom-themes` and resolves conflicts between
-  parallel agents of a wave at merge. One `pnpm land` of `custom-themes` after M12, plus at most one
+  `git merge worktree-custom-themes` (plain, standalone git), runs the local checks its milestone names, commits, and ❌
+  never pushes or runs `pnpm land`. The lead merges each milestone branch into `custom-themes` and resolves conflicts
+  between parallel agents of a wave at merge. One `pnpm land` of `custom-themes` after M12, plus at most one
   `pnpm land -no-wait` light run mid-effort (lead's call).
 - **Strip milestone tags** from code, comments, test names, and docs before landing
   (`rg -n '\b(M[0-9][a-z]?|Milestone\s*[0-9]|Phase\s*[0-9])\b' <touched paths>`).
@@ -220,8 +220,8 @@ Dependency graph (`→` means "must be merged into `custom-themes` first"; `∥`
 - Wave 7: **M6b** (→ M6a) ∥ **M7** (→ M6a).
 - Then **M10** copy review (→ M6b, M7, M8, M9), **M11** translators (→ M10), **M12** close-out.
 
-Every milestone: start with `git merge custom-themes` in your own worktree; read `docs/specs/custom-themes-design.md`
-and this plan in full; foreground commands only; before each commit
+Every milestone: start with `git merge worktree-custom-themes` in your own worktree; read
+`docs/specs/custom-themes-design.md` and this plan in full; foreground commands only; before each commit
 `pnpm check --fast && pnpm check svelte-tests-related`, plus `pnpm check clippy` and the touched Rust tests
 (`cargo nextest run …`) if Rust moved; no push, no `pnpm land` (the lead merges). Every added or changed E2E spec runs
 for real on macOS (`desktop-e2e-playwright`) and Linux (`e2e-linux.sh --grep <spec>`), with any macOS-only assertion
@@ -302,7 +302,7 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   Workspace crates (app-free list plus a bullet); `index-crate-isolation` entries.
 - **Checks**: `cargo nextest run -p cmdr-theme`,
   `pnpm check clippy index-crate-isolation workspace-member-coverage desktop-rust-cargo-deny`,
-  `pnpm check module-cycles` once before landing, `--fast`.
+  `pnpm check module-cycles` once before reporting, `--fast`.
 - **DONE**: crate merged, built-ins parse clean, the problem enum closed, every parse-level variant tested.
 
 ### M3a: house-valued alias tokens (characterize the new surfaces)
@@ -349,8 +349,8 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   over `pane-background` before any ratio, and "opaque" means alpha 1. The status `*-text` step targets 4.5:1 against
   the tint (`error-bg` is itself a mix): keep the mix percentages in ONE Rust constant list that M3b's CSS mirrors,
   cross-tested in M3b. `accent` absent or `"system"` means the payload carries no accent; `accent-color.ts` decides. A
-  one-mode theme (only `[light]`) yields no dark payload: the frontend falls back to the house in dark (decision 5).
-  Schema descriptions and starter comments are user-facing copy: write them to `docs/style-guide.md` (M10 reviews).
+  one-mode theme (only `[light]`) yields no dark payload: the frontend falls back to the house in dark (spec decision
+  5). Schema descriptions and starter comments are user-facing copy: write them to `docs/style-guide.md` (M10 reviews).
 - **Test plan**: property tests that every completed pick reaches its target ratio for random cores (spec § Contrast 3);
   unit tests per completion rule; drift tests for every committed generated file; the starter round-trips for the house,
   each built-in, and a one-mode theme (parse the rendered starter: zero problems, identical values); the
@@ -426,8 +426,8 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   read it over IPC. Nothing polls. Each window's fill has one owner at a time: the opener at creation, Rust after.
 - **Landmines**: the persisted last-good file is cache, not truth: on a key-table change it may hold unknown keys, so
   re-validate it through the crate on load and drop what doesn't pass. If a settings test insists every registry entry
-  renders a row, add a minimal row now rather than an exemption (`main` needn't be shippable). `CMDR_DATA_DIR` must
-  isolate dev and E2E instances. Never block the main thread on a slow disk.
+  renders a row, add a minimal row now rather than an exemption (`custom-themes` needn't be shippable). `CMDR_DATA_DIR`
+  must isolate dev and E2E instances. Never block the main thread on a slow disk.
 - **Test plan**: unit tests for name validation (separators, `..`, symlinks in and out of the folder, a `/tmp` themes
   folder on macOS, a `\\?\` path on Windows via `dunce`, case variants of the name and extension), safe-read limits, the
   transient-retry path, unique-name picking, duplicate-name listing, the file cap, last-good merge per key, persistence
@@ -525,18 +525,19 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   pattern `TextEditorSelect.svelte`; disabled with the below-16.4 note when unsupported, worded per platform via
   `hasCapability` / platform variants), "Create starter theme" (writes, opens via `openFileInEditor`, selects), the
   quiet status line (`role="status"`) rendering EVERY problem variant (Rust's closed enum plus the frontend union, the
-  font and contrast-probe ones included, even before M6b and M7 produce them), "line 12, column 5", did-you-mean; the
-  App color picker and the Light / Dark / System toggle locked with "Set by your theme" when the theme sets `accent` or
-  a forcing `appearance` (`aria-disabled` plus `aria-describedby` pointing at the note, focusable), except where a
-  managed policy pins them: then the policy's own note shows instead, and a one-mode theme in its missing mode shows no
-  "Set by your theme"; MCP `set_setting` on a theme-locked `appearance.appColor` or `theme.mode` says so in its tool
-  response; the one-mode note (decision 5). The single toast (stable `id`, updated in place on each save,
-  keyboard-reachable "Open file" action, cleared on a clean save and on switching away). The `view.reloadTheme` command:
-  id, `sources/*.ts` entry, handler, copy; with no file theme selected it says so. E2E: a global `afterEach` that resets
-  `theme.active` and empties the instance's themes folder; a spec that selects Retro blue and asserts the computed
-  `--color-bg-primary` in the main window and in a newly opened viewer; a spec that writes a theme file into the
-  instance's themes folder, CLOSES Settings, selects the file, saves a typo, sees the toast with did-you-mean, fixes it,
-  sees it clear.
+  font and contrast-probe ones included, even before M6b and M7 produce them; M6a DEFINES that frontend union in
+  `lib/theme/`: font-not-installed with the stack, contrast pair with ratio and TOML keys, and M6b and M7 only produce
+  values of it), "line 12, column 5", did-you-mean; the App color picker and the Light / Dark / System toggle locked
+  with "Set by your theme" when the theme sets `accent` or a forcing `appearance` (`aria-disabled` plus
+  `aria-describedby` pointing at the note, focusable), except where a managed policy pins them: then the policy's own
+  note shows instead, and a one-mode theme in its missing mode shows no "Set by your theme"; MCP `set_setting` on a
+  theme-locked `appearance.appColor` or `theme.mode` says so in its tool response; the one-mode note (spec decision 5).
+  The single toast (stable `id`, updated in place on each save, keyboard-reachable "Open file" action, cleared on a
+  clean save and on switching away). The `view.reloadTheme` command: id, `sources/*.ts` entry, handler, copy; with no
+  file theme selected it says so. E2E: a global `afterEach` that resets `theme.active` and empties the instance's themes
+  folder; a spec that selects Retro blue and asserts the computed `--color-bg-primary` in the main window and in a newly
+  opened viewer; a spec that writes a theme file into the instance's themes folder, CLOSES Settings, selects the file,
+  saves a typo, sees the toast with did-you-mean, fixes it, sees it clear.
 - **Intentions**: an author edits in their editor and watches Cmdr; Settings is for detail, the toast for "your last
   save has a problem on line 12". Owning every variant's rendering here keeps M6b and M7 out of these files.
 - **Landmines**: problems render through components with text interpolation, ❌ never `{@html}` (a key or value is
@@ -610,7 +611,8 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   under the Windows look. The edge sweep: the synthetic themes M2 generates (pure black and white, saturated navy, light
   text on a dark canvas in light mode) through the formulas. Fix failures by changing the built-in TOMLs or the
   formulas, never by exempting.
-- **Intentions**: decision 10: built-ins at strict AA in CI; the sweep catches formulas that only work near the house.
+- **Intentions**: spec decision 10: built-ins at strict AA in CI; the sweep catches formulas that only work near the
+  house.
 - **Landmines**: Retro blue is `appearance = "dark"`: check dark only, and say so in the report line. The violation line
   names the theme (`theme=retro-blue`). Synthetic themes go through Rust completion (M2's generator), not hand-written
   Go. A fix to a built-in TOML or a formula re-blesses M2's generated files and must keep M3b's parity green.
@@ -626,8 +628,8 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   themes reference page rendered by an Astro page from M2's data export; an `llms.txt` entry if the site lists docs
   there.
 - **Intentions**: Taplo users get completion; humans get one page that can't drift from the table.
-- **Landmines**: the website speaks product-first (no "I" or "we"); built-in descriptions say "inspired by" only
-  (decision 11). The page's prose is copy M10 reviews before it ships.
+- **Landmines**: the website speaks product-first (no "I" or "we"); built-in descriptions say "inspired by" only (spec
+  decision 11). The page's prose is copy M10 reviews before it ships.
 - **Test plan**: website build; the data export's drift test (M2) covers content.
 - **Docs**: `apps/website/DETAILS.md`.
 - **Checks**: the website lanes `pnpm check website` scopes to, `--fast`.
@@ -651,8 +653,9 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
 
 ### M11: translator pass
 
-- **Scope**: every new `@key` from M5–M10 (settings, commands, toast, problems), per `docs/guides/i18n-translation.md`
-  and `docs/i18n/`. Pilot one language first (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
+- **Scope**: every new `@key` from this effort, M4a–M10 (settings, commands, toast, problems), per
+  `docs/guides/i18n-translation.md` and `docs/i18n/`. Pilot one language first (`docs/guides/multi-agent-refactors.md` §
+  Fan-out sweeps).
 - **DONE**: `desktop-i18n-catalogs` green across all 17 catalogs.
 
 ### M12: close-out
