@@ -222,9 +222,10 @@ migration, loud rule 4) and behaves as it does today, which is to point at a los
   apps get the real file: built from the app path, ❌ never from the shown text.
 - Logs and crash reports: `Display` is the escaped wire spelling inside `LogPrivate`; fine for a log, and reports redact
   paths anyway.
-- **The catch-all**: a Linux E2E (`desktop-e2e-linux`, not built yet) lists a fixture folder holding `caf\xe9.txt`,
-  opens rename, the delete dialog, the operation log, and search on it, and asserts the DOM's text holds no code point
-  in U+10E800–U+10EFFF or U+10FE80–U+10FEFF and shows `caf\u{FFFD}.txt`. A sink that forgot `shownName` fails it.
+- **The catch-all**: a Linux E2E (`apps/desktop/test/e2e-playwright/escape-catch-all.spec.ts`) lists a fixture folder
+  holding `caf\xe9.txt` in both views, opens rename, the delete dialog, the operation log, and search on it, and asserts
+  the DOM's text, attributes (but `data-*`), and field values hold no code point in U+10E800–U+10EFFF or
+  U+10FE80–U+10FEFF and show `caf\u{FFFD}.txt`. A sink that forgot `shownName` fails it once B10 flips.
 
 **Frontend arithmetic.** `lib/path` splits on `/` and slices at `/` boundaries, so an escape (one code point, a
 surrogate pair in UTF-16) can't be cut there. Checked, each safe: `parsePath`/`normalizePath`/`joinPath` (split and join
@@ -274,15 +275,95 @@ point back intact, and a mangled echo of `caf<escape>.txt` as `caf\u{FFFD}.txt` 
   9, 10a, and 10b left becomes `from_native` / `from_native_os`; `cmdr-local`'s readers and walks spell a non-UTF-8 name
   (Linux bytes, Windows unpaired surrogates) losslessly, `FileEntry.name == path.file_name()`, with the frontend's name
   sinks (`shownName`, `nativeNameLength`) and the Linux DOM catch-all, which is loud rule 1's first exception (milestone
-  9's text on it moves here, its pins (f) flip here); SFTP's byte escapes (6); SMB's unit escapes (smb2 hands a lone
-  surrogate up in its own NUL-led spelling since 0.43.3; `cmdr-smb` maps it at its boundary); NFS's choice (6). ❗
-  First, #1310: a literal escape-range name reaches the remote and device backends escaped from the app and literal from
-  their own listings, so one door must make the two spellings one before any producer goes live.
+  9's text on it moves here, its pins (f) flip here; the order and decisions: Phase B below); SFTP's byte escapes (6);
+  SMB's unit escapes (smb2 hands a lone surrogate up in its own NUL-led spelling since 0.43.3; `cmdr-smb` maps it at its
+  boundary); NFS's choice (6). ❗ First, #1310: a literal escape-range name reaches the remote and device backends
+  escaped from the app and literal from their own listings, so one door must make the two spellings one before any
+  producer goes live.
 - **Gate**: the type-level gate's two commits are in and clippy is green with them; `app-path-std-bridge`'s
   `appTextToPath` and `pathFromBareText` budgets are empty (the tripwire refuses a production escape producer
   otherwise); and 10a–10e are landed. **Where it stands** (2026-12-08): both budgets are empty (5 sites before this
   pass, 227 before #1768); the type-level gate's two commits aren't started (sized above).
 - **DONE**: #1236 closes; the escape gate's budget stays empty for good (the check keeps refusing a new site).
+- **Phase A, done** (frontend and tests, landed while the gate's half 2 ran on another branch): the frontend name sinks
+  call `shownName` (the list cells and their measurer, Brief's tooltips, a row's accessible name, the status bar, drag
+  images, tab labels, the transfer and source-list dialogs through `shownFolderName`), rename prefills and compares
+  `shownOriginalName`, and `lengthIn` measures every limit natively (`apps/desktop/src/lib/path/DETAILS.md` § "The
+  escape"). The Linux catch-all is `apps/desktop/test/e2e-playwright/escape-catch-all.spec.ts`: it passes today because
+  no escape exists yet, and starts guarding at B10. Milestone 9's pins (f) flip in B7, with the producer.
+- **Phase B, the execution plan** (starts once half 2 is on `main`; every decision below is made, so each step is
+  apply-and-verify). B1–B6 are behavior-neutral on macOS and Linux (no escape exists while the producers are off) and
+  land one by one. ❗ B7–B10 land TOGETHER, in one `pnpm land`: `from_native` escapes whatever `ESCAPES_LIVE` says, so a
+  producer on `main` without the flip makes escapes that every text door still reads as literal. Validation per step:
+  `pnpm check clippy clippy-linux clippy-windows demo-wasm module-cycles` and
+  `cargo clippy -p cmdr --all-targets --features virtual-mtp,smb-e2e,playwright-e2e`, plus the touched tests.
+  1. **B1, #1310's single door: each backend's own alphabet.** Decision: a remote or device root declares its alphabet
+     (`Bytes`: SFTP, NFS, ADB, WebDAV, S3; `Units`: SMB, MTP), a listed name enters through
+     `AppNameBuf::from_native_bytes` / `from_native_units` from the protocol's raw name (which escape a literal
+     escape-range code point as literal, as they do today), and every way back to the server is the exact inverse
+     (`AppName::to_native_bytes` / `to_native_units`, beside the pure `to_native_posix` / `to_native_windows`). That
+     replaces `listed_text`, `from_listed_text`, and `listed_row_name` in `RemoteRoot::to_remote`, SMB's `to_smb_path`,
+     MTP's `device_name`, and the patch names. Why the backend's and not the host's alphabet: the listed-text door
+     escapes through the HOST's units, so an SFTP name holding a literal U+10FEE9 would spell as unit escapes on Windows
+     and as byte escapes on Linux, two spellings of one server name. `AppPath::from_listed_row` keeps its `ESCAPES_LIVE`
+     switch (a walk's own row path, correct both ways). The per-backend cells keep their assertion (the server sees
+     exactly the listed name): `remote_paths_test`'s `a_listed_escape_range_name_reaches_the_server_…`, `cmdr-sftp`,
+     `cmdr-smb`, `cmdr-adb` `paths_test`.
+  2. **B2, the index's spelling.** Decision: one key function, `paths::app_text::stored_text`, for every index key: row
+     writes, `ScanContext::new`'s scan root (`store/mod.rs`, today `resolve_scan_root(conn, root.as_str(), …)`, which
+     differs from the rows' `stored_text` for an escape-holding root: half 2's finding, a live bug for a bridge root on
+     Linux today), a cover root (`lifecycle/cover/ground.rs`), and the read side (`index_read_path`). `stored_text`
+     answers today's lossy text while `ESCAPES_LIVE` is off and the canonical escaped text (`wire()`) once it's on, so
+     the flip changes one const and no row is migrated (loud rule 4: the index is a cache, one remove and one add per
+     such name, then convergence). Pinned first by a cell keying a bridge-escaped root both ways.
+  3. **B3, `as_std_path_text` retired** (then the function deleted). Decision per site: Quick Look's fallback
+     (`quick_look/platform/macos/mod.rs`) crosses `AppPath::to_native` on the local volume (a remote target goes through
+     the materializer, as now); the inspect tool's seams (`read/inspect/mod.rs`, `one_pass.rs` ×2, `archive.rs` ×2) take
+     the typed `archive_boundary_candidate_at` and a materializer taking `&AppPath`, crossing at `to_native` only where
+     a local file opens; the promise drag's rows (`commands/wire_path.rs::as_sent_std_path`, `drag/platform/macos.rs`,
+     `windows/mod.rs`) carry `AppPathBuf` and join Finder's folder by `AppName::to_native` (the
+     `native_drag/fulfillment.rs` model); `volume_copy.rs::root_echo_at` takes the typed root. The five test cells move
+     to typed helpers.
+  4. **B4, the arithmetic's text exits.** Decision: `PathArithmetic::file_name` and `file_stem` return
+     `Option<&AppName>` (the same type a row's name is), and `extension` returns `Option<&AppName>` too, with
+     `AppName::eq_ignore_ascii_case(&str)` for the `"zip"`-style checks; no caller gets the path's own spelling as a
+     bare `&str`. `RelativeAppPath` follows `AppPath`: `Display` becomes `wire()`, and `as_str` joins
+     `disallowed-methods` with a reasoned `expect` at its exits. Two commits.
+  5. **B5, the agent surfaces.** Decision: the output DTOs (`ChildEntry`, `PaneListingEntry`, `SelectedEntrySnapshot`,
+     `PaneSnapshot.path`, search hits) carry a path or name that holds an escape in its shown form plus
+     `unaddressable: true`, a field serde skips when false, so every existing output and the tool fixture stay byte for
+     byte. Input: `tools/agent_path.rs` lists the folder (once, only when the text holds U+FFFD) and refuses typed with
+     a new `AmbiguousName` tool error when a sibling's `shown_name` equals the input while its real name differs, even
+     when the literal name exists. Docs: `tools/DETAILS.md` § "An agent's path" and the MCP tool docs ("act on it in the
+     app"). Cells build escaped rows by hand; nothing escapes live yet.
+  6. **B6, the backend's display sinks.** Decision: Brief's text-width measure (`cmdr-brief-columns` `columns.rs`, now
+     `listed_name()`) measures `shown_name`; the native context menu's labels show `shown_name` of the name the frontend
+     sends (`MenuContext.filename` keeps the address for the archive check, the Open rule, and the stash); `open_with`'s
+     label stops using `to_string_lossy`. Frontend, same step: a single Copy or Move whose destination leaf is unedited
+     (equal to `shownName` of the source's name) sends the source's own name, so copying `caf\xe9.txt` never renames it
+     `caf\u{FFFD}.txt`; an edited leaf lands the typed text, rename's rule (`getFolderName` already keeps the address
+     for the prefill; the comparison is what's missing). The compress name suggestion follows.
+  7. **B7, the producers** (the batch's first commits, one each). `from_native_unicode` / `from_native_os_unicode` →
+     `from_native` / `from_native_os` at every production site, each `NotUnicode` fallback deleted (the app's `.ok()`
+     skips, `cmdr-git`'s `display()` fallbacks, `journal_split`'s lossy split, `scan_walker`'s cache skip,
+     `archive_edit`'s `seam_path` fallback, `dot_dot`'s "unspellable", the Windows-only sites), and the volume namer's
+     lossy read (`AppNameCandidates`). `cmdr-local` spells a non-UTF-8 name losslessly (`reading/row.rs`'s lossy branch
+     and `lossy` counter, `rows_can_carry`'s refusal, `Row::of`, `named_child`, `mutation.rs`' skipped patch,
+     `links.rs`, the watch coverage), Linux bytes and Windows unpaired surrogates alike,
+     `FileEntry.name == path.file_name()`. This is loud rule 1's exception, its own commit with before/after pins:
+     `reading_parity_test`'s `a_non_utf8_name_lists_lossily` and
+     `non_utf8_names_differing_only_in_invalid_bytes_list_as_one_spelling` flip to lossless and two rows, with
+     `cmdr-operations`' `non_utf8_name_tests.rs` and `journal_split_tests.rs`, `cmdr-index`'s `non_utf8_names_tests.rs`,
+     and `cmdr-listing`'s `reread_patch_race_test.rs`.
+  8. **B8, the network producers.** SFTP lists `filename()`'s bytes through B1's `Bytes` door (`volume/query.rs`) and
+     sends them back raw (`to_remote` already decodes once live); SMB maps smb2's NUL-led lone-surrogate spelling to
+     unit escapes at `cmdr-smb`'s boundary and back, so the typed doors stop refusing it as `Nul`; NFS's choice
+     (decided): list a non-UTF-8 name losslessly too (its client takes `&[u8]` names, so the round trip holds), dropping
+     the counted skip. `cmdr-restic` keeps refusing an escape (its JSON tree holds text; out of scope).
+  9. **B9, the catch-all's write half**: `escape-catch-all.spec.ts` copies the file, then asserts the operation log's
+     row shows `caf\u{FFFD}.txt` and no escape.
+  10. **B10, `ESCAPES_LIVE` flips to `true`** (one-way, accepted by David 2026-12-07; the operation log's mark stamps at
+      the first live open). Then #1236 closes.
 - **Left from the groundwork**: `tools/sensitive.rs` (#1371), `tags_io`, and `native_drag/fulfillment.rs` (#1310) cross
   typed since #1225 part 3 (`AppName::to_native` is the one-name door down). #1355 closed the trait-walk and MTP holes:
   the network walks list a row by its listed name (`network_scanner::row_path` / `child_of`), MTP's index feed hands
