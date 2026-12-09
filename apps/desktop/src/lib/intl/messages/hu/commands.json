@@ -260,19 +260,19 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
-  "commands.viewReloadTheme.label": "Reload theme",
+  "commands.viewReloadTheme.label": "Téma újratöltése",
   "@commands.viewReloadTheme.label": {
     "sourceHash": "51f6bef"
   },
-  "commands.viewReloadTheme.description": "Reads your theme file again and applies it",
+  "commands.viewReloadTheme.description": "Újra beolvassa a témafájlt, és alkalmazza",
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.} linuxGnome {No theme file is selected, so there’s nothing to reload. Pick one in Preferences > Appearance.} linuxKde {No theme file is selected, so there’s nothing to reload. Pick one in Configure Cmdr > Appearance.} other {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés.} linuxGnome {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés.} linuxKde {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Cmdr beállítása > Megjelenés.} other {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés.}}",
   "@commands.handler.themeReloadNoFile": {
     "sourceHash": "68d3afa"
   },
-  "commands.handler.themeReloaded": "Reloaded your theme file. Everything checks out.",
+  "commands.handler.themeReloaded": "Témafájl újratöltve. Minden rendben van.",
   "@commands.handler.themeReloaded": {
     "sourceHash": "5b534ee"
   },
