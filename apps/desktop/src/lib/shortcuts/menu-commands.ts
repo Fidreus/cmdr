@@ -108,6 +108,7 @@ export const menuCommands = [
   'view.calculateFolderSizes',
   // Search
   'search.open',
+  'search.quickFind',
   // Sort
   'sort.byName',
   'sort.byExtension',

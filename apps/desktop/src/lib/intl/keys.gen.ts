@@ -4124,6 +4124,7 @@ export type MessageKey =
   | 'menu.edit.cut'
   | 'menu.edit.moveHere'
   | 'menu.edit.paste'
+  | 'menu.edit.quickFind'
   | 'menu.edit.redo'
   | 'menu.edit.searchFiles'
   | 'menu.edit.undo'
