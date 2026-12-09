@@ -2303,6 +2303,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} 不需要单独的索引。它的文件就存放在这台电脑上的一个文件夹里，Cmdr 已经连同你启动磁盘上的其他内容一起为它们建立索引了。",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {驱动器索引已在设置中关闭，因此 {name} 仍未建立索引。可在“索引 > 驱动器索引”中开启。} linuxGnome {驱动器索引已在首选项中关闭，因此 {name} 仍未建立索引。可在“索引 > 驱动器索引”中开启。} linuxKde {驱动器索引已在“配置 Cmdr”中关闭，因此 {name} 仍未建立索引。可在“索引 > 驱动器索引”中开启。} other {驱动器索引已在设置中关闭，因此 {name} 仍未建立索引。可在“索引 > 驱动器索引”中开启。}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

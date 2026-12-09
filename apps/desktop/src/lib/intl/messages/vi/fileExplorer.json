@@ -2310,6 +2310,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} không cần chỉ mục riêng. Tệp của {name} nằm trong một thư mục trên máy tính này, và Cmdr đã lập chỉ mục các tệp đó cùng với phần còn lại của ổ đĩa khởi động.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Lập chỉ mục ổ đĩa đang tắt trong Cài đặt, nên {name} vẫn chưa được lập chỉ mục. Hãy bật trong “Lập chỉ mục > Lập chỉ mục ổ đĩa”.} linuxGnome {Lập chỉ mục ổ đĩa đang tắt trong Tùy thích, nên {name} vẫn chưa được lập chỉ mục. Hãy bật trong “Lập chỉ mục > Lập chỉ mục ổ đĩa”.} linuxKde {Lập chỉ mục ổ đĩa đang tắt trong Cấu hình Cmdr, nên {name} vẫn chưa được lập chỉ mục. Hãy bật trong “Lập chỉ mục > Lập chỉ mục ổ đĩa”.} other {Lập chỉ mục ổ đĩa đang tắt trong Cài đặt, nên {name} vẫn chưa được lập chỉ mục. Hãy bật trong “Lập chỉ mục > Lập chỉ mục ổ đĩa”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

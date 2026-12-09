@@ -48,6 +48,10 @@
   "@updates.toast.versionChangeAria": {
     "sourceHash": "911d79c"
   },
+  "updates.pickerRefused.message": "A Cmdr a háttérben frissült. Ehhez indítsd újra a Cmdrt.",
+  "@updates.pickerRefused.message": {
+    "sourceHash": "7bf74d6"
+  },
   "updates.toast.later": "Később",
   "@updates.toast.later": {
     "sourceHash": "73b6e48"

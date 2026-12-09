@@ -142,6 +142,10 @@ pub use file_dialog::FileDialog;
 
 pub use file_dialog::AsyncFileDialog;
 
+// CMDR-PATCH: Change 3.
+mod panel_refusal;
+pub use panel_refusal::take_panel_refused;
+
 mod message_dialog;
 pub use message_dialog::{
     AsyncMessageDialog, MessageButtons, MessageDialog, MessageDialogResult, MessageLevel,

@@ -254,6 +254,8 @@ own priming dialog.
 - A refused/unreachable TCP connect: `cmdr_smb::classify_error` maps `smb2::Error::Io` with `ConnectionRefused` / `HostUnreachable` / `NetworkUnreachable` io kinds to `ShareListError::HostUnreachable`, so an offline server skips the fallback (the same dead port refuses any client).
 - A guest/anonymous SessionSetup the server rejects on auth grounds: macOS smbd answers with `STATUS_ACCOUNT_RESTRICTION` (0xC000006E), and smb2 ≥0.13.1 classifies the whole logon-rejection NTSTATUS family as `ErrorKind::AuthRequired`, so `is_auth_error` routes it to the credentials path (keychain → prompt) instead of the CLI fallback. Pinned by `crates/cmdr-smb/src/errors.rs::test_guest_rejection_status_is_auth_error`.
 
+A server that hangs up on smb2's NEGOTIATE (ERR-BAJ53) is the one lost connection that also takes the guest fallback. smb2 reports any dropped socket as `Error::Disconnected`, with no phase, so on a lost connection (`Disconnected` / `SendFailed`) `smb_client::negotiate_hang_up` dials once more through `cmdr_smb::connection::probe_server_guid`, which sends ONLY a NEGOTIATE (each step capped at 3 s; reusing it keeps `cmdr-smb`'s capped surface as is). If that drops too, the server is online but won't speak SMB2, most likely an SMB1-only box, and the listing answers `ShareListError::ProtocolUnsupported` instead of `HostUnreachable`. The phase is what the probe's own call proves, ❌ never a message match. A failed TCP connect, a silent server, or a reply smb2 reads keeps the listing's own classification. `list_shares_uncached` then runs the guest CLI fallback (macOS `smbutil` still speaks SMB1), under the same guest-only and encryption gates as `ProtocolError`; when the CLI can't list it either, `ProtocolUnsupported` stays the answer, since its words point at the protocol. The authenticated leg probes too, and on Linux it prefers `ProtocolUnsupported` over `smbclient -A`'s own refusal.
+
 The fallback paths:
 - **macOS:** `smbutil view -G -N` (guest) or `smbutil view -N` (`list_shares_cli_on_open_session`: it rides a session macOS already has open to the server, a share Finder mounted, and reads no Keychain item, so with every share unmounted it answers `AuthRequired`; verified by David's QA, macOS 26, 2026-11-27). Its account is nobody Cmdr can name, so the listing names no account (`share_list_sign_in::guest_leg_account`), ❌ never "as guest". **No authenticated smbutil fallback**; see the credential-channel note below.
 - **Linux:** `smbclient -L` (from `samba-client` package), guest or authenticated. If `smbclient` is not installed, returns a `MissingDependency` error with a distro-specific install command (detected via `/etc/os-release`). The Linux arm's `list_shares_cli_*` delegate to it.
@@ -756,6 +758,17 @@ and a bare single-label hostname runs `smb_server_address::single_label_dial_add
 when the system resolver doesn't know the name either, it holds a `DiscoveryLease` and polls up to 2 s for the browse
 to find it. A name the resolver knows (a search domain, `/etc/hosts`) costs no wait. Only the dial moves: the server's
 session names and typed account stay keyed by its saved name.
+
+Decision: a server saved by its Bonjour name keeps that name as its address; ❌ no save rewrites it to the SRV target.
+No UI flow saves a picked Bonjour host as a manual server: entries come from a typed address (the add sheet, also a
+Go-to-path `smb://` prefill), an agent (`connect_to_server`, an Ask Cmdr suggestion), or a kernel mount's server
+(`manual_servers_mounted::keyed_server`, which stores a service name as its `.local` name). ERR-VPGWJ's `NUC8` was the
+bare name, so typed or agent-given (verified on its bundle, 0.63.0, 2026-12-09: the manual entry's host hash equals the
+Bonjour instance name's, while Finder's kernel mount went by `NUC8._smb._tcp.local.`). The name is the identity the
+person chose, it outlives the server's hostname and IP changing, and other clients file its password under it; the dial
+above is what resolves it. The same bundle's ~15 share-list attempts in about four seconds were the pane's own
+re-lists (`loadDirectory` each, ~130 ms apart, the reporter has a custom `pane.refresh` binding: key repeat, most
+likely), each failing in milliseconds on the unresolvable name; no retry loop runs in Rust or the frontend.
 
 ## An auth rejection says what was actually rejected
 

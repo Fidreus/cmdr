@@ -2761,6 +2761,10 @@
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
   },
+  "errors.shareList.protocolUnsupported": "‘{server}’ verbrak de verbinding zodra Cmdr ermee begon te communiceren. Misschien spreekt de server alleen SMB1, een oud protocol voor bestandsdeling dat Cmdr niet ondersteunt. Als het een oudere NAS of router is, zet dan SMB2 of later aan in de instellingen van het apparaat.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
+  },
   "errors.shareList.protocolError": "Er ging iets mis bij het opvragen van de gedeelde mappen van ‘{server}’. Probeer het zo meteen opnieuw.",
   "@errors.shareList.protocolError": {
     "sourceHash": "da302ca"

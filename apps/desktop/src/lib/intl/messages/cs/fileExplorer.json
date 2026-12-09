@@ -2311,6 +2311,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "Cloudový disk {name} nepotřebuje vlastní index. Jeho soubory jsou ve složce na tomto počítači a Cmdr je už indexuje spolu se zbytkem vašeho startovacího disku.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Indexování disků je v Nastavení vypnuté, takže disk {name} zůstává neindexovaný. Zapněte ho v části „Indexování > Indexování disků“.} linuxGnome {Indexování disků je v Předvolbách vypnuté, takže disk {name} zůstává neindexovaný. Zapněte ho v části „Indexování > Indexování disků“.} linuxKde {Indexování disků je v okně Nastavit Cmdr vypnuté, takže disk {name} zůstává neindexovaný. Zapněte ho v části „Indexování > Indexování disků“.} other {Indexování disků je v Nastavení vypnuté, takže disk {name} zůstává neindexovaný. Zapněte ho v části „Indexování > Indexování disků“.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

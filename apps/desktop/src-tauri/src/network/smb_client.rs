@@ -180,6 +180,30 @@ async fn list_shares_uncached(
             );
             list_shares_cli_as_guest(hostname, ip_address, port).await
         }
+        // A server that hangs up on smb2's NEGOTIATE likely speaks only SMB1, which the
+        // OS's own client may still speak (macOS `smbutil` does). Same guest-only and
+        // encryption gates as above. When the CLI can't list it either, the hang-up is
+        // the answer: its words point at the protocol, which the CLI's own refusal
+        // wouldn't.
+        Err(unsupported @ ShareListError::ProtocolUnsupported { .. })
+            if guest == GuestAttempt::Try && cli_fallback_allowed() =>
+        {
+            debug!(
+                "smb2 share listing stopped: host={:?}, port={}, error_kind=protocol_unsupported; trying the CLI, which may speak SMB1",
+                LogPrivate::host(hostname),
+                port
+            );
+            match list_shares_cli_as_guest(hostname, ip_address, port).await {
+                Ok(result) => Ok(result),
+                Err(cli) => {
+                    debug!(
+                        "SMB1 share-list fallback stopped: error_kind={}; keeping protocol_unsupported",
+                        cli.kind()
+                    );
+                    Err(unsupported)
+                }
+            }
+        }
         Err(e) => Err(e),
     }
 }
@@ -287,7 +311,9 @@ async fn list_shares_smb2(
                 e.status(),
                 cmdr_fs::log_detail::LogDetail(&e.to_string())
             );
-            Err(classify_error(&e))
+            Err(negotiate_hang_up(&e, hostname, ip_address, port, connect_timeout)
+                .await
+                .unwrap_or_else(|| classify_error(&e)))
         }
     }
 }
@@ -341,7 +367,14 @@ async fn list_authenticated(
                             "Authenticated CLI share-list fallback stopped: detail={:?}",
                             cmdr_fs::log_detail::LogDetail(&format!("{e:?}"))
                         );
-                        Err(e)
+                        // A server that hung up on smb2's NEGOTIATE is the clearer
+                        // answer than the CLI's own refusal of it.
+                        Err(match &inner {
+                            Err(smb) => negotiate_hang_up(smb, hostname, ip_address, port, connect_timeout)
+                                .await
+                                .unwrap_or(e),
+                            Ok(_) => e,
+                        })
                     }
                 };
             }
@@ -358,7 +391,9 @@ async fn list_authenticated(
                     );
                     // Authenticated context: a rejected session means
                     // wrong credentials, not "authentication required".
-                    Err(classify_authenticated_error(&e))
+                    Err(negotiate_hang_up(&e, hostname, ip_address, port, connect_timeout)
+                        .await
+                        .unwrap_or_else(|| classify_authenticated_error(&e)))
                 }
             }
         }
@@ -406,6 +441,57 @@ fn cli_fallback_allowed() -> bool {
 /// refuses the account too, and that listing words it (`EncryptionRequired`).
 fn guest_refusal_wants_an_account(err: &smb2::Error) -> bool {
     is_auth_error(err) || matches!(err, smb2::Error::EncryptionRequired)
+}
+
+/// The most the [`negotiate_hang_up`] probe waits for its TCP connect and its NEGOTIATE
+/// reply each. A server that hangs up does so in milliseconds; this only caps what a
+/// server that went away mid-listing costs on top of the listing's own wait.
+const NEGOTIATE_PROBE_LIMIT: Duration = Duration::from_secs(3);
+
+/// [`ShareListError::ProtocolUnsupported`] when the listing's `err` was a lost connection
+/// AND a fresh dial shows why: the server takes the TCP connection and hangs up on the
+/// SMB2 NEGOTIATE without a reply (ERR-BAJ53). That's the textbook SMB1-only server (an
+/// old NAS, a router's USB share), which smb2 can't speak. `None` keeps the listing's
+/// own classification: the dial didn't connect (an outage), the server answered, or the
+/// error wasn't a lost connection at all (no second dial for those).
+///
+/// The phase is what the probe's own call proves, ❌ never read off a message:
+/// `probe_server_guid` sends nothing but the NEGOTIATE, and a failed TCP connect is
+/// `ConnectFailed` / `Io` / `Timeout`, never `Disconnected`, so a lost connection there
+/// is a hang-up at negotiate.
+async fn negotiate_hang_up(
+    err: &smb2::Error,
+    hostname: &str,
+    ip_address: Option<&str>,
+    port: u16,
+    timeout: Duration,
+) -> Option<ShareListError> {
+    if !lost_connection(err) {
+        return None;
+    }
+    let probe = cmdr_smb::connection::probe_server_guid(
+        ip_address.unwrap_or(hostname),
+        port,
+        timeout.min(NEGOTIATE_PROBE_LIMIT),
+    )
+    .await;
+    debug!(
+        "Negotiate probe after a lost listing connection: host={:?}, port={port}, probe={:?}",
+        LogPrivate::host(ip_address.unwrap_or(hostname)),
+        probe.as_ref().map(|_| ()).map_err(smb2::Error::kind)
+    );
+    match probe {
+        Err(probe) if lost_connection(&probe) => Some(ShareListError::ProtocolUnsupported {
+            message: format!("The server closed the connection on the SMB2 NEGOTIATE: {probe}"),
+        }),
+        _ => None,
+    }
+}
+
+/// The socket went away under an exchange, by variant: ❌ not `ErrorKind::ConnectionLost`,
+/// which also covers a TCP connect that never got through (`ConnectFailed`).
+fn lost_connection(err: &smb2::Error) -> bool {
+    matches!(err, smb2::Error::Disconnected | smb2::Error::SendFailed { .. })
 }
 
 /// smb2's shares in Cmdr's `ShareInfo` shape, as a fresh listing.

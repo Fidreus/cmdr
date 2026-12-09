@@ -2303,6 +2303,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} 不需要自己的索引。它的檔案存放在這台電腦上的一個資料夾裡，Cmdr 已經連同你啟動磁碟上的其他內容一起為它們建立索引了。",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {磁碟機索引已在設定中關閉，所以 {name} 仍然沒有建立索引。可以在「索引 > 磁碟機索引」中開啟。} linuxGnome {磁碟機索引已在偏好設定中關閉，所以 {name} 仍然沒有建立索引。可以在「索引 > 磁碟機索引」中開啟。} linuxKde {磁碟機索引已在「設定 Cmdr」中關閉，所以 {name} 仍然沒有建立索引。可以在「索引 > 磁碟機索引」中開啟。} other {磁碟機索引已在設定中關閉，所以 {name} 仍然沒有建立索引。可以在「索引 > 磁碟機索引」中開啟。}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

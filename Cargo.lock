@@ -1474,6 +1474,7 @@ dependencies = [
  "rayon",
  "regex",
  "reqwest",
+ "rfd",
  "rmcp",
  "rusqlite",
  "rustc-demangle",

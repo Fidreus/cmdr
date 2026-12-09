@@ -2761,6 +2761,10 @@
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
   },
+  "errors.shareList.protocolUnsupported": "„{server}“ hat die Verbindung getrennt, sobald Cmdr mit dem Server zu kommunizieren begann. Vielleicht spricht der Server nur SMB1, ein altes Protokoll für die Dateifreigabe, das Cmdr nicht unterstützt. Wenn es sich um ein älteres NAS oder einen älteren Router handelt, schalte in dessen Einstellungen SMB2 oder neuer ein.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
+  },
   "errors.shareList.protocolError": "Beim Abrufen der Freigaben von „{server}“ ist etwas schiefgelaufen. Versuche es gleich noch einmal.",
   "@errors.shareList.protocolError": {
     "sourceHash": "da302ca"

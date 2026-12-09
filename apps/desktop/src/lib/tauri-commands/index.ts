@@ -58,7 +58,7 @@ export {
 export type { CompareDirectoriesMode, CompareDirectoriesResult } from './file-listing'
 export { getHomeFolder } from './home-folder'
 // Native path text (drops, pickers) crossed to app text: the one door (#1311).
-export { onAppPathDragDrop, pickOneAsAppPath, chooseSaveTarget } from './native-paths'
+export { onAppPathDragDrop, pickOneAsAppPath, chooseSaveTarget, takeEmptyPickReason } from './native-paths'
 export type { AppPathDragDropEvent } from './native-paths'
 export type {
   ListingOpeningEvent,
@@ -720,6 +720,7 @@ export {
   onOpenWithNoPlainPath,
   onOpenWithNotOnThisMac,
   onOpenWithCopyLaunched,
+  onNativePickerRefused,
 } from './menu-events'
 
 // Directory-watcher events

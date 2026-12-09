@@ -48,6 +48,10 @@
   "@updates.toast.versionChangeAria": {
     "sourceHash": "911d79c"
   },
+  "updates.pickerRefused.message": "Cmdr đã được cập nhật ở chế độ nền. Hãy khởi động lại Cmdr để dùng chức năng này.",
+  "@updates.pickerRefused.message": {
+    "sourceHash": "7bf74d6"
+  },
   "updates.toast.later": "Để sau",
   "@updates.toast.later": {
     "sourceHash": "73b6e48"

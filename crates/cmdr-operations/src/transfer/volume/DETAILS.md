@@ -2449,12 +2449,12 @@ The pieces, in the order a copy meets them:
   `ArchiveIndex::copy_size` promises, so the bar doesn't hold that header size on top of the file's work and stop short
   of full (pinned by `unknown_length_tests.rs::a_zst_with_a_header_size_ends_its_bar_full_and_its_size_exact`).
 
-The stall watchdog doesn't act on a task in `TaskPhase::Measuring` (`is_abortable_on_stall` is the two wire phases
-only); the source's own deadlines bound a wedged read there. Pinned by `unknown_length_tests.rs` (one decode into a
-destination that takes it, the measure before one that doesn't, both against a real `.gz`; "overwrite smaller"; a
-multi-chunk double for the converging estimate, a file that changed between the passes, a late decode failure, a pause
-and a cancel inside the measure), `../transfer_driver/progress_tests.rs` (the work beside the written bytes, a serial
-reseed), and `strategy_compressed_file_tests.rs` (F5 through `copy_single_path`, every codec).
+The stall watchdog doesn't act on a task in `TaskPhase::Measuring` (`is_abortable_on_stall` is the wire phases only);
+the source's own deadlines bound a wedged read there. Pinned by `unknown_length_tests.rs` (one decode into a destination
+that takes it, the measure before one that doesn't, both against a real `.gz`; "overwrite smaller"; a multi-chunk double
+for the converging estimate, a file that changed between the passes, a late decode failure, a pause and a cancel inside
+the measure), `../transfer_driver/progress_tests.rs` (the work beside the written bytes, a serial reseed), and
+`strategy_compressed_file_tests.rs` (F5 through `copy_single_path`, every codec).
 
 ## A child with no bytes is one skipped item
 

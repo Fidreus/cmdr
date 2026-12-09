@@ -1292,6 +1292,11 @@ isn't a contiguous prefix, and an answered WRITE isn't durable until a FLUSH: a 
 hole. A checkpoint is a drained window plus a FLUSH, so every byte before it is on the server's disk. The progress bar
 still shows the live count; only the carry-on point is the checkpoint.
 
+**A FLUSH says it's waiting.** Before each checkpoint and before the closing `finish()` (the same fsync), the loop sends
+a report marked `as_flushing()`, so the engine puts the task in `FlushingDestination` and a slow one blames the
+destination (ERR-Z3MBR: a NAS took 15–22 s per checkpoint, and the notice blamed nothing). It's a report, not a cancel
+poll: its `ControlFlow` is ignored, and the per-chunk report after it polls.
+
 **How:**
 
 - **Kept as it's taken.** Each checkpoint goes into `SmbVolumeInner::write_checkpoints` by share path, so a write future

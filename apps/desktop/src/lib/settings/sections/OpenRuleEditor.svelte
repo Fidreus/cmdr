@@ -18,6 +18,7 @@
     import Select from '#lib/ui/Select.svelte'
     import Button from '#lib/ui/Button.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
+    import { noticeIfPickerRefused } from '#lib/updates/picker-refused.js'
     import { getAppLogger } from '#lib/logging/logger.js'
     import {
         asOpenRuleRefusal,
@@ -135,8 +136,9 @@
             log.warn('The app picker did not open: {err}', { err })
             return
         }
-        // Cancelled: the chooser keeps what it had.
+        // Cancelled (or refused by macOS, which raises the restart toast): the chooser keeps what it had.
         if (picked !== null) chosenApp = picked
+        else await noticeIfPickerRefused()
     }
 
     function handleAppChange(value: string): void {

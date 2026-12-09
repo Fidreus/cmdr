@@ -48,6 +48,10 @@
   "@updates.toast.versionChangeAria": {
     "sourceHash": "911d79c"
   },
+  "updates.pickerRefused.message": "Cmdr 已在背景完成更新。重新啟動 Cmdr 後就能使用這項功能。",
+  "@updates.pickerRefused.message": {
+    "sourceHash": "7bf74d6"
+  },
   "updates.toast.later": "稍後",
   "@updates.toast.later": {
     "sourceHash": "73b6e48"

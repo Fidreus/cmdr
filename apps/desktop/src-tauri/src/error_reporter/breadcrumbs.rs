@@ -14,6 +14,9 @@
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use crate::ignore_poison::IgnorePoison;
 
 /// Maximum number of breadcrumbs retained. Once exceeded, the oldest is dropped.
 /// Sized so the bundle stays small (each entry is ~100-300 bytes serialized) but
@@ -134,6 +137,59 @@ pub struct Breadcrumb {
 
 static BUFFER: Mutex<VecDeque<Breadcrumb>> = Mutex::new(VecDeque::new());
 
+/// The last slowness breadcrumb kept, and when, for [`is_echo`].
+static LAST_SLOW: Mutex<Option<(BreadcrumbEvent, Instant)>> = Mutex::new(None);
+
+/// How close behind the last one a slowness breadcrumb must come to be its echo.
+const SLOW_ECHO_WINDOW: Duration = Duration::from_secs(2);
+
+/// Is `event` the same slowness `last` already recorded, from another surface?
+///
+/// A stall shows on every surface that follows the operation (the progress
+/// dialog and its row in the queue window, each in its own webview), and each
+/// records its notice as it appears, so one stall landed as two breadcrumbs a
+/// millisecond apart (ERR-Z3MBR). The two read the backend's stillness a moment
+/// apart, so their seconds may differ by one.
+fn is_echo(event: &BreadcrumbEvent, last: &BreadcrumbEvent, since_last: Duration) -> bool {
+    match (event, last) {
+        (
+            BreadcrumbEvent::OperationSlow {
+                operation,
+                still_for_secs,
+                waiting_on,
+            },
+            BreadcrumbEvent::OperationSlow {
+                operation: last_operation,
+                still_for_secs: last_still_for_secs,
+                waiting_on: last_waiting_on,
+            },
+        ) => {
+            since_last < SLOW_ECHO_WINDOW
+                && operation == last_operation
+                && waiting_on == last_waiting_on
+                && still_for_secs.abs_diff(*last_still_for_secs) <= 1
+        }
+        _ => false,
+    }
+}
+
+/// Whether a slowness breadcrumb is an echo to drop; notes it as the last one
+/// kept when it isn't. Any other event is never an echo.
+fn drop_as_echo(event: &BreadcrumbEvent) -> bool {
+    if !matches!(event, BreadcrumbEvent::OperationSlow { .. }) {
+        return false;
+    }
+    let now = Instant::now();
+    let mut last = LAST_SLOW.lock_ignore_poison();
+    if let Some((last_event, at)) = last.as_ref()
+        && is_echo(event, last_event, now.duration_since(*at))
+    {
+        return true;
+    }
+    *last = Some((event.clone(), now));
+    false
+}
+
 fn is_authoritative_command_id(command_id: &str) -> bool {
     command_id.chars().count() <= MAX_COMMAND_ID_CHARS && COMMAND_IDS.contains(&command_id)
 }
@@ -148,6 +204,9 @@ pub fn record(event: BreadcrumbEvent) {
             return;
         }
         _ => {}
+    }
+    if drop_as_echo(&event) {
+        return;
     }
     let crumb = Breadcrumb {
         at: crate::timestamps::now_rfc3339(),
@@ -175,6 +234,7 @@ pub fn reset_for_test() {
     if let Ok(mut g) = BUFFER.lock() {
         g.clear();
     }
+    *LAST_SLOW.lock_ignore_poison() = None;
 }
 
 #[cfg(test)]
@@ -225,6 +285,54 @@ mod tests {
         );
         assert!(serialized[0]["at"].as_str().is_some());
         assert!(serialized[1]["at"].as_str().is_some());
+    }
+
+    fn slow(still_for_secs: u32, waiting_on: Option<SlowWaitingOn>) -> BreadcrumbEvent {
+        BreadcrumbEvent::OperationSlow {
+            operation: SlowOperation::Move,
+            still_for_secs,
+            waiting_on,
+        }
+    }
+
+    /// ERR-Z3MBR: the progress dialog and the queue window each recorded the
+    /// same stall as it appeared, so every one landed twice.
+    #[test]
+    fn one_stall_shown_on_two_surfaces_records_one_breadcrumb() {
+        let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        reset_for_test();
+        record(slow(12, Some(SlowWaitingOn::Destination)));
+        record(slow(12, Some(SlowWaitingOn::Destination)));
+        assert_eq!(snapshot().len(), 1);
+    }
+
+    #[test]
+    fn only_the_same_slowness_close_behind_is_an_echo() {
+        let destination = slow(12, Some(SlowWaitingOn::Destination));
+        let moment = Duration::from_millis(1);
+        assert!(is_echo(
+            &slow(13, Some(SlowWaitingOn::Destination)),
+            &destination,
+            moment
+        ));
+        assert!(!is_echo(&destination, &destination, SLOW_ECHO_WINDOW));
+        assert!(!is_echo(
+            &slow(14, Some(SlowWaitingOn::Destination)),
+            &destination,
+            moment
+        ));
+        assert!(!is_echo(&slow(12, Some(SlowWaitingOn::Unknown)), &destination, moment));
+        let copy = BreadcrumbEvent::OperationSlow {
+            operation: SlowOperation::Copy,
+            still_for_secs: 12,
+            waiting_on: Some(SlowWaitingOn::Destination),
+        };
+        assert!(!is_echo(&copy, &destination, moment));
+        assert!(!is_echo(
+            &BreadcrumbEvent::ErrorReportDialogClosed,
+            &destination,
+            moment
+        ));
     }
 
     #[test]

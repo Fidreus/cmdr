@@ -2008,7 +2008,9 @@ structured payload keeps cumulative progress and its denominator named rather th
 proven contiguous prefix a failed write can be carried on from (`Volume::continues_writes`), kept apart from
 `bytes_written` because a pipelined destination's live count runs ahead of what it has proven (SMB's checkpoints:
 `crates/cmdr-smb/DETAILS.md` § "Carrying an upload on"). Build it with `new` (proves nothing, `0`) or `in_order` (the
-count is the prefix); a backend that proves its prefix separately adds `continuing_from`.
+count is the prefix); a backend that proves its prefix separately adds `continuing_from`. A fourth field, `flushing`
+(set with `as_flushing`), marks a report sent just before the destination waits on its own commit (SMB's checkpoint
+FLUSH), so the engine names the destination as what a stall waits on until the next plain report.
 
 `supports_atomic_replace_rename()` is a separate publication capability. It means `rename(from, to, force = true)`
 replaces `to` in one atomic filesystem operation, not that rename merely accepts a force flag. Local POSIX opts in. SMB

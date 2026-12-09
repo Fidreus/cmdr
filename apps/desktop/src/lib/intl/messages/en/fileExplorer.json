@@ -3623,6 +3623,13 @@
       "name": "the drive’s display name (e.g. Backups)"
     }
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} doesn’t need its own index. Its files live in a folder on this computer, and Cmdr already indexes them along with the rest of your system drive.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "description": "Toast shown when turning on indexing is asked for a cloud drive (iCloud Drive, Dropbox, Google Drive, OneDrive, ExpanDrive, …). A cloud drive keeps its files in a folder on the computer’s system drive (the startup disk on a Mac), which that drive’s index already covers, so the cloud drive gets no index of its own. The app doesn’t offer indexing on cloud drives, so this is rare (an AI agent asking, or a menu left open). Calm and reassuring: nothing is wrong. Avoid the words “error” and “failed”.",
+    "placeholders": {
+      "name": "the cloud drive’s display name (e.g. Dropbox)"
+    }
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Drive indexing is off in Settings, so {name} stays unindexed. Turn it on under “Indexing > Drive indexing”.} linuxGnome {Drive indexing is off in Preferences, so {name} stays unindexed. Turn it on under “Indexing > Drive indexing”.} linuxKde {Drive indexing is off in Configure Cmdr, so {name} stays unindexed. Turn it on under “Indexing > Drive indexing”.} other {Drive indexing is off in Settings, so {name} stays unindexed. Turn it on under “Indexing > Drive indexing”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "description": "Toast shown when a per-drive \"turn on indexing\" request is refused because the master drive-indexing switch is off. Points at the settings page that owns the switch; the quoted path is the Settings sidebar's section and page names, so match them exactly. Sentence case; avoid the words “error” and “failed”. The `linuxGnome` and `linuxKde` branches name Cmdr’s settings window the way that desktop titles it (settings.window.title): “Preferences” on GNOME, “Configure Cmdr” on KDE. The `windows` branch repeats the English on purpose: give it the word Windows uses for an app’s settings in your language (Microsoft’s, which can differ from Apple’s), the same word settings.window.title’s `windows` branch uses.",

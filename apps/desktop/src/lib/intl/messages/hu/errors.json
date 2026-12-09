@@ -2761,6 +2761,10 @@
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
   },
+  "errors.shareList.protocolUnsupported": "„{server}” bontotta a kapcsolatot, amint a Cmdr kommunikálni kezdett vele. Lehet, hogy csak az SMB1-et ismeri, egy régi fájlmegosztási protokollt, amelyet a Cmdr nem támogat. Ha ez egy régebbi NAS vagy router, kapcsold be a beállításaiban az SMB2-es vagy újabb verziót.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
+  },
   "errors.shareList.protocolError": "Valami nem sikerült, miközben a Cmdr lekérte ennek a szervernek a megosztásait: „{server}”. Próbáld újra egy pillanat múlva.",
   "@errors.shareList.protocolError": {
     "sourceHash": "da302ca"

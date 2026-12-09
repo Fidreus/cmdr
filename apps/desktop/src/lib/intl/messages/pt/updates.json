@@ -48,6 +48,10 @@
   "@updates.toast.versionChangeAria": {
     "sourceHash": "911d79c"
   },
+  "updates.pickerRefused.message": "O Cmdr foi atualizado em segundo plano. Reinicie o Cmdr para usar isso.",
+  "@updates.pickerRefused.message": {
+    "sourceHash": "7bf74d6"
+  },
   "updates.toast.later": "Depois",
   "@updates.toast.later": {
     "sourceHash": "73b6e48"

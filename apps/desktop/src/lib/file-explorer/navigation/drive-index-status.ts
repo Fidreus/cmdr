@@ -378,6 +378,10 @@ export function driveIndexRefusalMessageKey(reason: DriveIndexRefusal): MessageK
       return 'fileExplorer.navigation.driveIndex.refusedDisconnected'
     case 'not_indexable':
       return 'fileExplorer.navigation.driveIndex.refusedNotIndexable'
+    // Not offered in the UI (`isDriveRow` drops cloud rows), so MCP or a stale
+    // menu. Its files are covered by the system drive's index; say so.
+    case 'cloud_drive':
+      return 'fileExplorer.navigation.driveIndex.refusedCloudDrive'
     // The master switch is off. Not a share problem, so it gets the settings-
     // oriented copy rather than reconnect advice. Normally unreachable from the
     // UI (the menu offers no actions while the master is off), but MCP and a

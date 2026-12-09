@@ -2,7 +2,7 @@
 
 The crates.io release of `rfd` 0.18.0 (checksum `c4b9d485…bed93`, as `Cargo.lock` pinned it; upstream
 `PolyMeilex/rfd` at `2d35d7d0`), swapped in through the root `Cargo.toml`'s `[patch.crates-io]`. It reaches the app
-through `tauri-plugin-dialog` 2.9.0. Everything here is the published package byte for byte, apart from the two changes
+through `tauri-plugin-dialog` 2.9.0. Everything here is the published package byte for byte, apart from the three changes
 below and the one file left out:
 
 - `Cargo.lock`: a path dependency resolves through the workspace lockfile, so it was never read, and `osv` would scan
@@ -36,9 +36,21 @@ it, which took the app down: CRASH-6AUVK (0.62.0, macOS 27.0.1, 2026-12-05), aft
 disk under the running process. `rfd` issue #111 has a deterministic repro of that trigger. objc2 already marks both
 nullable (`madsmtm/objc2@b92857d`), unreleased as of 2026-12-05.
 
+## Change 3: telling a refused panel from a cancel
+
+A new `src/panel_refusal.rs`, re-exported from `lib.rs` as `rfd::take_panel_refused()`, plus one call in each of
+`new_open_panel` / `new_save_panel` (all marked `CMDR-PATCH`). A nil panel sets a process-wide flag; the function reads
+and clears it. Cmdr's own addition, not upstream.
+
+Change 2 makes a nil panel end like a cancel, so the picker silently didn't appear (CRASH-466RV, 0.62.0, the same
+silent-update trigger). Cmdr asks right after a picker answers nothing (`apps/desktop/src-tauri/src/native_picker.rs`)
+and, when it was refused, says a restart fixes it. A flag keeps the public API untouched: an `Option` result can't carry
+a third state without changing every signature `tauri-plugin-dialog` calls. Goes with Change 2, or earlier if upstream
+grows a typed way to say the panel was refused.
+
 ## Dropping it
 
-Each change goes when an rfd release carries it (and `tauri-plugin-dialog` reaches that release); with both gone,
+Each change goes when an rfd release carries it (and `tauri-plugin-dialog` reaches that release); with all three gone,
 delete this folder, its `[patch.crates-io]` line, and its `exclude` entry. Keep the weak link in `build.rs` for as long
 as Catalina is the floor. `desktop-rust-vendor-patch-applied` fails as soon as a bump past 0.18.0 makes cargo resolve
 crates.io again.

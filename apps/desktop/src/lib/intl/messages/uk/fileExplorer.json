@@ -2306,6 +2306,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "Хмарному диску «{name}» не потрібен окремий індекс. Його файли зберігаються в папці на цьому компʼютері, і Cmdr уже індексує їх разом з усім іншим на стартовому диску.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Індексування дисків вимкнено в Параметрах, тому «{name}» не індексується. Увімкніть його в розділі «Індексування > Індексування дисків».} linuxGnome {Індексування дисків вимкнено в Налаштуваннях, тому «{name}» не індексується. Увімкніть його в розділі «Індексування > Індексування дисків».} linuxKde {Індексування дисків вимкнено у вікні «Налаштувати Cmdr», тому «{name}» не індексується. Увімкніть його в розділі «Індексування > Індексування дисків».} other {Індексування дисків вимкнено в Параметрах, тому «{name}» не індексується. Увімкніть його в розділі «Індексування > Індексування дисків».}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"

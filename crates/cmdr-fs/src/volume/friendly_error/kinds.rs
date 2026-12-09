@@ -314,6 +314,8 @@ pub(super) fn share_list_refused(refusal: &ShareListRefusal, raw_detail: String)
             true,
             Some(ErrorActionKind::OpenSmbEncryptionSetting),
         ),
+        // Only the server's settings (turning on SMB2) change the answer, then a retry.
+        ShareListError::ProtocolUnsupported { .. } => (ErrorCategory::NeedsAction, true, None),
         // Installing the tool is the fix, then a retry.
         ShareListError::MissingDependency { .. } => (ErrorCategory::NeedsAction, true, None),
     };

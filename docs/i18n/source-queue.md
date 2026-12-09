@@ -136,6 +136,11 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   `askCmdr.renameUndo.undo`, `fileOperations.transferProgress.undo` (de), and prose quoting a menu title (zh-Hant Help).
 - `@menu.bar.go`: Windows has no Go menu, so translators took each locale's Linux word for the `windows` branch
   (tentative); say in the description what Windows should read. (all)
+- `fileExplorer.navigation.driveIndex.refusedCloudDrive` is a plain value naming "system drive" (and "this computer"):
+  every locale wrote its macOS startup-disk term, so make it a per-OS block like `lowDiskSpace.toast.message`, then drop
+  the key-scoped `system-drive` notMatch in `docs/i18n/concepts.json` and de's `drive` exception. (all)
+- `updates.pickerRefused.message`: "to use this" leaves "this" without an antecedent in the toast; several locales had
+  to write "this feature". Name the thing ("to open this window") or say "to do that". (fr, vi, zh, zh-Hant)
 
 ## For the next translator pass
 
@@ -174,6 +179,10 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   pair from `docs/i18n/es-419/style.md` in the brief would save the round trip. `pnpm i18n:*` only runs from
   `apps/desktop` (`--dir apps/desktop` from the root). No concept exists for "build" (a test or dev build); each
   language took the Microsoft TBX form in prose, unrecorded. (all)
+- Cloud-drive, SMB1, and picker-refused batch (`--lang all`): `i18n:check-locale` still takes one tag, so 14 check calls
+  (13 + es-419); the 95k-token brief took six ranged reads plus a heading grep; the es-419 fork file again had no slot
+  in a run directory. A plain value whose English names a per-OS term (system drive) has no clean path: the check wants
+  the Windows ruling, the rule wants the macOS term, so a notMatch had to stand in. (all)
 
 - Archive Enter batch (`--lang all`): `i18n:check-locale` stays red on the sync batch's known `term-consistency` splits,
   so no locale outside that run can finish green; a `--keys-file` scope for `term-consistency` would fix it. The

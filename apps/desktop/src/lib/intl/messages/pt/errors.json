@@ -2761,6 +2761,10 @@
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
   },
+  "errors.shareList.protocolUnsupported": "“{server}” fechou a conexão assim que o Cmdr começou a se comunicar com o servidor. Talvez o servidor só use o SMB1, um protocolo antigo de compartilhamento de arquivos que o Cmdr não suporta. Se for um NAS ou roteador mais antigo, ative o SMB2 ou posterior nas configurações do aparelho.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
+  },
   "errors.shareList.protocolError": "Algo deu errado ao pedir a lista de compartilhamentos a “{server}”. Tente novamente em instantes.",
   "@errors.shareList.protocolError": {
     "sourceHash": "da302ca"

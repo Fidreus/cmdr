@@ -582,6 +582,21 @@ pub(super) fn current_task_phase() -> Option<TaskPhase> {
         .ok()
 }
 
+/// Moves the current task into, or back out of, a wait on the destination's
+/// commit, as a streamed write's report says (`StreamWriteProgress::flushing`).
+///
+/// Only a task this put into `FlushingDestination` goes back to `Streaming`:
+/// a report ❌ never overwrites a phase something else set (a park in
+/// `CheckpointStream`), and a per-chunk report doesn't restamp `Streaming`'s
+/// clock.
+pub(super) fn note_destination_flush(flushing: bool) {
+    if flushing {
+        set_task_phase(TaskPhase::FlushingDestination);
+    } else if current_task_phase() == Some(TaskPhase::FlushingDestination) {
+        set_task_phase(TaskPhase::Streaming);
+    }
+}
+
 /// Report per-chunk byte progress for the current copy task, if there is one.
 pub(super) fn set_task_bytes(bytes_done: u64, total_bytes: u64) {
     let _ = CURRENT_TASK_PROBE.try_with(|probe| probe.set_bytes(bytes_done, total_bytes));

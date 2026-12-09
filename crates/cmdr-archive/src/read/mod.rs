@@ -74,6 +74,8 @@ mod sequential_producers_test;
 mod stream_position_test;
 #[cfg(test)]
 mod zip_codec_test;
+#[cfg(test)]
+mod zip_large_deflate_test;
 
 pub(crate) use cab_header::starts_a_cab_header;
 // The RAR header fuzzing body and the cheap KDF's switch, for the crate-root

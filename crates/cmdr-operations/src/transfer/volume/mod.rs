@@ -170,6 +170,10 @@ mod forward_volume_tests;
 #[path = "faulty_volume_test_support.rs"]
 mod faulty_volume;
 
+/// A destination's flush report parks its task on the destination (ERR-Z3MBR).
+#[cfg(test)]
+mod flush_wait_tests;
+
 /// The coverage grid: op × cache state × outcome, and the shape axis.
 #[cfg(test)]
 mod safety_grid_tests;

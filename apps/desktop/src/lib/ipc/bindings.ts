@@ -4851,6 +4851,12 @@ export const commands = {
    */
   relaunchApp: () => __TAURI_INVOKE<void>('relaunch_app'),
   /**
+   *  Why the picker this window just opened answered nothing. The webview calls it right
+   *  after a `null` from `@tauri-apps/plugin-dialog`'s `open` / `save`, or from a Cmdr command
+   *  that shows a picker.
+   */
+  takeEmptyPickReason: () => __TAURI_INVOKE<EmptyPickReason>('take_empty_pick_reason'),
+  /**
    *  The recent-operations feed (newest first), paged — the alpha UI's "last 50 +
    *  load 50 more" and the Debug panel's list.
    */
@@ -7236,6 +7242,7 @@ export const events = {
   multiRenameMediaProgress: makeEvent<MultiRenameMediaProgress>('multi-rename-media-progress'),
   mutationSettled: makeEvent<MutationSettled>('mutation-settled'),
   nativeDragDrop: makeEvent<NativeDragDrop>('native-drag-drop'),
+  nativePickerRefused: makeEvent<NativePickerRefused>('native-picker-refused'),
   networkDiscoveryStateChanged: makeEvent<NetworkDiscoveryStateChanged>('network-discovery-state-changed'),
   networkHostFound: makeEvent<NetworkHostFound>('network-host-found'),
   networkHostLost: makeEvent<NetworkHostLost>('network-host-lost'),
@@ -11479,6 +11486,12 @@ export type DriveIndexRefusal =
    */
   | 'not_indexable'
   /**
+   *  A cloud drive (iCloud Drive, Dropbox, a `~/Library/CloudStorage` provider)
+   *  gets no index of its own: its folder sits on the boot disk, so `root`'s
+   *  index already holds it. Refused whether or not the drive is registered.
+   */
+  | 'cloud_drive'
+  /**
    *  The share is OS-mounted but the upgrade to a direct smb2 session failed
    *  (network unreachable, server refused). Indexing stays disabled.
    */
@@ -11807,6 +11820,16 @@ export type EjectStep =
   | 'diskResolve'
   // Stopping the drive's index, which must finish before any unmount runs.
   | 'indexStop'
+
+// Why the last picker answered nothing.
+export type EmptyPickReason =
+  // The person closed the picker without choosing.
+  | 'cancelled'
+  /**
+   *  macOS returned no panel, so no picker appeared. Seen after a silent update replaced
+   *  the app bundle; restarting the app fixes it.
+   */
+  | 'panel_refused'
 
 /**
  *  The outcome of a per-drive "Turn on indexing" request.
@@ -17898,6 +17921,13 @@ export type NativePathCrossing =
    */
   | { kind: 'refused' }
 
+/**
+ *  `native-picker-refused`: a picker the MENU opened ("Open with > Other…") never appeared,
+ *  because macOS returned no panel. The main window says a restart fixes it. A picker the
+ *  webview opened asks [`take_empty_pick_reason`] instead and says it in its own window.
+ */
+export type NativePickerRefused = null
+
 export type NegotiatedSummaryDto = {
   dialect: string
   max_read_size: number
@@ -23959,6 +23989,16 @@ export type ShareListError =
    */
   | {
       type: 'encryption_required'
+      // Diagnostic detail, for logs.
+      message: string
+    }
+  /**
+   *  The server took the connection and hung up on the SMB2 NEGOTIATE without a reply, so
+   *  it most likely only speaks SMB1, which Cmdr's direct client doesn't (ERR-BAJ53). The
+   *  guest CLI fallback gets a turn, since the OS's client may still speak SMB1.
+   */
+  | {
+      type: 'protocol_unsupported'
       // Diagnostic detail, for logs.
       message: string
     }

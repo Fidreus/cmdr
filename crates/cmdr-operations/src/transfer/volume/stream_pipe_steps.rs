@@ -17,7 +17,9 @@ use crate::transfer::recovered_name::FinalizeFailure;
 use crate::transfer::retry;
 use crate::transfer::staged_write::{LandingError, LandingSource, Resumed, StagedWrite, WriteStaging, resolve_staging};
 use crate::transfer::transfer_driver::FileProgress;
-use crate::transfer::transfer_probe::{TaskPhase, arm_current_task_stall_abort, set_task_bytes, set_task_phase};
+use crate::transfer::transfer_probe::{
+    TaskPhase, arm_current_task_stall_abort, note_destination_flush, set_task_bytes, set_task_phase,
+};
 use crate::transfer::volume::piped_file::landed_at_final_name;
 use crate::transfer::volume::remembered_source::{self, Remembered};
 use crate::transfer::volume::sequential_batch::Taken;
@@ -508,6 +510,7 @@ impl FileRun<'_> {
             if let Some(confirmed) = &confirmed {
                 confirmed.store(progress.continues_from, Ordering::Release);
             }
+            note_destination_flush(progress.flushing);
             on_file_progress(match basis {
                 Some(basis) => basis.progress(progress.bytes_written, stored_read.stored_read()),
                 None => FileProgress::from(progress.bytes_written),

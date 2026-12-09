@@ -2134,6 +2134,16 @@ there from one stuck mid-stream (ERR-PTRGY). It waits on `Destination`, the serv
 on a stall: a one-call copy (SFTP's `copy-data`) moves no counted byte from start to end, so stillness proves nothing,
 and only an SMB end can prove a connection dead while no SMB pair copies on the server.
 
+**`TaskPhase::FlushingDestination`** (label `"flushing-destination"`) covers a streamed write waiting on its destination
+to commit what it holds: SMB's 64 MiB FLUSH checkpoints and the closing `finish()`, both a server fsync. The backend
+says so through `StreamWriteProgress::flushing` on a report sent just before the wait, and
+`transfer_probe.rs::note_destination_flush` sets the phase from `volume/stream_pipe_steps.rs`; the next plain report
+puts back `Streaming`, and only a task in `FlushingDestination` (never a park something else set). It waits on
+`Destination`. Without it a slow NAS's 15–22 s checkpoints read as `streaming`, so the notice said `copy/slow/unknown`
+(ERR-Z3MBR). It IS abortable on a stall: it's still the write's own call, and a dead connection under a FLUSH must end
+like one under a chunk. Pinned by `volume/flush_wait_tests.rs` and
+`transfer_probe_tests.rs::a_task_flushing_its_destination_is_waiting_on_the_destination`.
+
 NOT registered, on purpose: the same-volume move (`volume/move_same.rs` + `rename_merge.rs`) is a rename, so it streams
 no bytes and has no wedge of this shape; and the local-FS copy, delete, and trash keep no in-flight table at all, which
 `WriteOperationState::activity` handles by falling back to its own pause gate and conflict slot. Pinned by
@@ -2795,11 +2805,11 @@ at 45 KB/s.
 
 - **Per-task, not per-operation.** A batch where any task still moves bytes leaves every other task's clock running on
   its own merits.
-- **Only `OpeningSource` / `Streaming`** (`TaskPhase::is_abortable_on_stall`; `CopyingOnServer` is reported only, see
-  its paragraph above). Every park is deliberate and self-limiting — a pause ends when the user resumes, a source yield
-  when foreground drains, a destination yield at its hard cap, a conflict when the human answers, a backoff on its timer
-  — so aborting one would break something working as designed. A deliberate park also RESTARTS the clock, so parked
-  seconds are never charged to the budget.
+- **Only `OpeningSource` / `Streaming` / `FlushingDestination`** (`TaskPhase::is_abortable_on_stall`; `CopyingOnServer`
+  is reported only, see its paragraph above). Every park is deliberate and self-limiting — a pause ends when the user
+  resumes, a source yield when foreground drains, a destination yield at its hard cap, a conflict when the human
+  answers, a backoff on its timer — so aborting one would break something working as designed. A deliberate park also
+  RESTARTS the clock, so parked seconds are never charged to the budget.
 - **Never once the work stopped.** Cancel, rollback, and the failure drain own their teardown via the driver's drain
   deadline; a second abort path racing them would only make the stop harder to reason about.
 - **Never for a `SingleShot` write** (the arm isn't even armed in `stream_pipe_file`). Those land in one indivisible

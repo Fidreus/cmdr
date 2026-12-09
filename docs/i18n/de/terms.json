@@ -1260,7 +1260,8 @@
     "chosen": "Laufwerk",
     "confidence": "high",
     "exceptions": {
-      "settings.summary.notifications": "English sense: the free-space concept (proposed notMatch: low disk space)"
+      "settings.summary.notifications": "English sense: the free-space concept (proposed notMatch: low disk space)",
+      "fileExplorer.navigation.driveIndex.refusedCloudDrive": "English \"system drive\" in a plain value; German names it with macOS's Startvolume (the startup-disk ruling) until the English becomes a per-OS block."
     },
     "forms": "Laufwerksindizierung, Laufwerksdurchlauf; the thing a user plugged in (eject lines, drive pulled) → Laufwerk; Volume stays the technical sense",
     "sources": "MS terminology (drive → Laufwerk)"

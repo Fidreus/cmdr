@@ -289,6 +289,27 @@ fn activity_names_what_the_transfer_is_waiting_on() {
     assert_eq!(probe.activity().waiting_on, TransferWaitReason::Conflict);
 }
 
+/// A slow NAS took 15–22 s to answer each 64 MiB checkpoint FLUSH, and the
+/// notice said the copy had stopped without blaming anyone (ERR-Z3MBR). A
+/// flush is a wait on the destination, and the watchdog may still end it.
+#[test]
+fn a_task_flushing_its_destination_is_waiting_on_the_destination() {
+    let engine = TestOperations::new();
+    let guard = engine.register("probe-flushing");
+    let state = guard.state();
+    let probe = probe_for(guard.id().as_str(), state);
+    probe.still_for_seconds.store(18, Ordering::Relaxed);
+    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    a.probe().set_phase(TaskPhase::FlushingDestination);
+
+    assert_eq!(probe.activity().waiting_on, TransferWaitReason::Destination);
+    assert!(TaskPhase::FlushingDestination.is_abortable_on_stall());
+    assert_eq!(
+        TaskPhase::from_u8(TaskPhase::FlushingDestination as u8),
+        TaskPhase::FlushingDestination
+    );
+}
+
 /// The hole this closes: a wedged transfer emits NO progress events, because
 /// progress events are driven by chunk callbacks and no chunk ever lands. So
 /// the last event the UI holds says "moving" forever, and the dialog keeps a

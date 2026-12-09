@@ -2761,6 +2761,10 @@
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
   },
+  "errors.shareList.protocolUnsupported": "Server „{server}“ ukončil připojení, jakmile s ním Cmdr začal komunikovat. Možná umí jen SMB1, starý protokol pro sdílení souborů, který Cmdr nepodporuje. Pokud jde o starší NAS nebo router, zapněte v jeho nastavení SMB2 nebo novější.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
+  },
   "errors.shareList.protocolError": "Při zjišťování sdílených složek na serveru „{server}“ se něco pokazilo. Zkuste to za chvíli znovu.",
   "@errors.shareList.protocolError": {
     "sourceHash": "da302ca"

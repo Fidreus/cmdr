@@ -44,6 +44,13 @@ pub struct StreamWriteProgress {
     /// continue writes, or one that hasn't reached its first checkpoint).
     /// Never past `bytes_written`.
     pub continues_from: u64,
+    /// The destination is committing what it already holds (SMB's FLUSH
+    /// checkpoint, the server's fsync), so the write waits on it until its next
+    /// report. Set on a report sent just BEFORE that wait, so the engine can
+    /// name the destination as what a stalled transfer waits on (ERR-Z3MBR:
+    /// a slow NAS took 15–22 s per checkpoint and the notice blamed nothing).
+    /// The next report without it ends the wait.
+    pub flushing: bool,
 }
 
 impl StreamWriteProgress {
@@ -54,6 +61,7 @@ impl StreamWriteProgress {
             bytes_written,
             expected_length,
             continues_from: 0,
+            flushing: false,
         }
     }
 
@@ -64,6 +72,7 @@ impl StreamWriteProgress {
             bytes_written,
             expected_length,
             continues_from: bytes_written,
+            flushing: false,
         }
     }
 
@@ -79,6 +88,13 @@ impl StreamWriteProgress {
             },
             ..self
         }
+    }
+
+    /// The same update, sent as the destination starts waiting on its own
+    /// commit (its `flushing` field).
+    #[must_use]
+    pub const fn as_flushing(self) -> Self {
+        Self { flushing: true, ..self }
     }
 }
 
@@ -99,5 +115,15 @@ mod tests {
             StreamWriteProgress::new(40, length).continuing_from(50).continues_from,
             40
         );
+    }
+
+    #[test]
+    fn only_a_flushing_report_says_the_destination_is_committing() {
+        let length = StreamLength::Known(100);
+        assert!(!StreamWriteProgress::new(40, length).flushing);
+        assert!(!StreamWriteProgress::in_order(40, length).flushing);
+        let flushing = StreamWriteProgress::new(40, length).continuing_from(30).as_flushing();
+        assert!(flushing.flushing);
+        assert_eq!((flushing.bytes_written, flushing.continues_from), (40, 30));
     }
 }

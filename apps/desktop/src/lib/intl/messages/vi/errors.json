@@ -2761,6 +2761,10 @@
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
   },
+  "errors.shareList.protocolUnsupported": "“{server}” đã đóng kết nối ngay khi Cmdr bắt đầu trao đổi với máy chủ. Có thể máy chủ chỉ dùng SMB1, một giao thức chia sẻ tệp cũ mà Cmdr không hỗ trợ. Nếu đó là một NAS hoặc bộ định tuyến đời cũ, hãy bật SMB2 trở lên trong phần cài đặt của thiết bị.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
+  },
   "errors.shareList.protocolError": "Có gì đó không ổn khi lấy danh sách mục chia sẻ từ “{server}”. Hãy thử lại sau giây lát.",
   "@errors.shareList.protocolError": {
     "sourceHash": "da302ca"
