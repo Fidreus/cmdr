@@ -338,9 +338,7 @@ fn the_checkers_seeded_inputs_match_completion() {
 
 #[test]
 fn every_house_color_in_the_table_equals_the_house_snapshot() {
-    let path = repo_path("scripts/check-a11y-contrast/testdata/house-snapshot.golden.json");
-    let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("the house snapshot"))
-        .expect("the snapshot is JSON");
+    let golden = house_snapshot();
     let mut checked = 0;
     for key in THEME_KEYS {
         // Only `Colors` are the token's own resolved value; hues, the app color, and the
@@ -355,4 +353,19 @@ fn every_house_color_in_the_table_equals_the_house_snapshot() {
         checked += 1;
     }
     assert_eq!(checked, 35, "the table's `Colors` keys");
+}
+
+#[test]
+fn every_derived_inputs_house_value_equals_the_house_snapshot() {
+    let golden = house_snapshot();
+    for input in DERIVED_INPUTS {
+        let values = &golden["tokens"][input.css_token.trim_start_matches("--")]["values"];
+        assert_eq!(values["light"], input.house[0].to_hex(), "{}, light", input.name);
+        assert_eq!(values["dark"], input.house[1].to_hex(), "{}, dark", input.name);
+    }
+}
+
+fn house_snapshot() -> Value {
+    let path = repo_path("scripts/check-a11y-contrast/testdata/house-snapshot.golden.json");
+    serde_json::from_str(&std::fs::read_to_string(&path).expect("the house snapshot")).expect("the snapshot is JSON")
 }
