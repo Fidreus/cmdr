@@ -166,6 +166,13 @@ pub(crate) fn os_key(path: &AppPath) -> Option<PathBuf> {
     }
 }
 
+/// `path` on a local volume rooted at `root`, as the [`os_key`] of the file the volume writes: anchored
+/// under the root by the app path's rules (`anchor_at_root`, the volume-relative `/x` of a folder volume
+/// included), then crossed. `None` for a `..` or a path with no plain native spelling.
+pub(crate) fn os_key_under(root: &AppPath, path: &AppPath) -> Option<PathBuf> {
+    os_key(&cmdr_fs::volume::anchor_at_root(root, &path.wire()).ok()?)
+}
+
 /// A path the OS reported (a scratch file this engine made), as the app path a local volume
 /// addresses: read at the native row door, lossless, at its canonical twin (on Windows `D:\\x`
 /// reads as `D:/x`). `None` for one with neither (empty, a `..`).

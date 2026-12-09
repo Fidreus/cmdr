@@ -260,16 +260,16 @@ impl EngineHost {
     }
 
     /// [`Self::announce_on`] for `path` as `volume` addresses it: the host hears its local
-    /// twin, the native path anchored under the native root as the local volume resolves a
-    /// canonical path (`LocalPosixVolume::located`), and the answer vouches for the app path
+    /// twin, the path anchored under the volume's root as the local volume resolves one
+    /// (`wire_paths::os_key_under`), and the answer vouches for the app path
     /// the volume engine's writers take. A path or root with no native spelling has no local
     /// twin to hear.
     pub(crate) fn announce_app_on<'a>(&self, volume: &dyn Volume, path: &'a AppPath) -> AnnouncedOnVolume<'a> {
-        if let Some(root) = volume.local_path()
-            && let (Some(root), Some(native)) = (crate::wire_paths::os_root_key(&root), crate::wire_paths::os_key(path))
+        if let Some(native) = volume
+            .local_path()
+            .and_then(|root| crate::wire_paths::os_key_under(&root, path))
         {
-            self.own_writes
-                .announce(&cmdr_fs::volume::root_anchored(&root, &native));
+            self.own_writes.announce(&native);
         }
         AnnouncedOnVolume::new(path)
     }

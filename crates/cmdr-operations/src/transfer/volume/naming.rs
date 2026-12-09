@@ -204,15 +204,11 @@ async fn holds_a_look_alike(dest_volume: &Arc<dyn Volume>, path: &AppPath) -> bo
 
 /// Resolves a destination-volume path against a local-FS volume root, so the
 /// O_EXCL reservation lands at the same local path the volume's streaming
-/// writer will later resolve `new_path` to: the local volume's own rule for a canonical
-/// path (`LocalPosixVolume::located`), its native path anchored under the native root
-/// (`cmdr_fs::volume::root_anchored`). That shared rule IS the guarantee the two paths
-/// agree. `None` for a path or root with no native spelling.
+/// writer will later resolve `new_path` to: anchored under the root as the local volume
+/// anchors a path (`anchor_at_root`, `root_anchored`'s rule), then crossed. That shared rule
+/// IS the guarantee the two paths agree. `None` for a path with no plain native spelling.
 fn resolve_local_path(root: &AppPath, path: &AppPath) -> Option<PathBuf> {
-    Some(cmdr_fs::volume::root_anchored(
-        &crate::wire_paths::os_root_key(root)?,
-        &crate::wire_paths::os_key(path)?,
-    ))
+    crate::wire_paths::os_key_under(root, path)
 }
 
 /// Removes the `O_EXCL` placeholder a `Rename` resolution reserved for a write
