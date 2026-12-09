@@ -77,6 +77,12 @@ describe('getPaneTintBg with configured tints', () => {
     expect(bg).toContain('var(--pane-tint-fg-pct')
   })
 
+  it('mixes the tint into the pane base, so a theme pane background takes the tint too', () => {
+    settings.set('appearance.tintLocal', 'blue')
+    initVolumeTints()
+    expect(getPaneTintBg('root', 'apfs', 'main_volume')).toContain('var(--color-pane-base-bg)')
+  })
+
   it('returns the right tint per kind', () => {
     settings.set('appearance.tintLocal', 'red')
     settings.set('appearance.tintSmb', 'green')

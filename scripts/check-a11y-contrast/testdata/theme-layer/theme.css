@@ -1,0 +1,59 @@
+/* A theme stylesheet with one block per shape the theme selector grammar
+   allows, each keyed on `[data-theme]` and reading the `--theme-*` inputs.
+   Layered over house.css. */
+
+:root[data-theme] {
+  --color-bg-primary: var(--theme-background);
+  --color-text-primary: var(--theme-text);
+  --color-bg-dialog: color-mix(in srgb, var(--theme-surface), var(--theme-text) 4%);
+  --color-selection-fg: var(--theme-selection-text);
+  --color-border-glass: color-mix(in srgb, var(--theme-text) 12%, transparent);
+  --color-bg-sidebar-from: color-mix(in srgb, var(--theme-background) 80%, transparent);
+  --color-size-kb: color-mix(in srgb, var(--theme-text) 70%, #0000ff);
+  --color-age-old: var(--theme-text);
+}
+
+:root[data-theme].increase-contrast {
+  --color-text-primary: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme] {
+    --color-bg-dialog: color-mix(in srgb, var(--theme-background), var(--theme-surface) 42%);
+  }
+
+  :root[data-theme].increase-contrast {
+    --color-text-primary: #ffffff;
+  }
+}
+
+:root[data-theme].differentiate-without-color {
+  --color-selection-fg: color-mix(in srgb, var(--theme-selection-text), #000000 25%);
+}
+
+:root[data-theme].reduce-transparency {
+  --color-border-glass: var(--color-text-primary);
+  --color-bg-sidebar-from: var(--color-bg-primary);
+}
+
+:root[data-theme][data-size-colors='app'] {
+  --color-size-kb: var(--theme-text);
+}
+
+:root[data-theme][data-date-colors='wilting'] {
+  --color-age-old: var(--theme-surface);
+}
+
+:root[data-theme][data-look='windows'] {
+  --color-bg-dialog: var(--theme-surface);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme][data-look='windows'] {
+    --color-bg-dialog: var(--theme-background);
+  }
+}
+
+:root[data-theme][data-window-material='mica']:not(.reduce-transparency) {
+  --color-bg-sidebar-from: var(--theme-surface);
+}

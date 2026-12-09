@@ -108,6 +108,17 @@
   background-color: var(--color-cursor-active);
 }
 
+/* A custom theme's cursor text (`--color-cursor-fg`, from its `cursor-text`) on the focused
+   cursor row: names inherit it from here, and `FullList` points its other cells at it. The house
+   look leaves the token unset, so the fallback (the pane's own text) paints, exactly what the
+   row inherits anyway. The fallback IS the mechanism, hence the disabled lint. A selected row
+   keeps the selection's cursor variant. */
+.full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected),
+.brief-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) {
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- unset in the house look; the fallback is the house color */
+  color: var(--color-cursor-fg, var(--color-pane-fg));
+}
+
 /* The unfocused pane's cursor hairline is a faint gray (`--color-cursor-outline-unfocused`),
    so the accent stays the focused pane's. */
 .full-list-container:not(.is-focused) .file-entry.is-under-cursor,
