@@ -139,6 +139,13 @@ cmdr-multi-rename = { path = "../../../crates/cmdr-multi-rename" }
 # Synchronize folders' comparison, plan, guards, profiles, and grid (#871); this crate
 # hosts its sessions and presets file (`src/sync/`), and the write engine runs its plan.
 cmdr-sync = { path = "../../../crates/cmdr-sync" }
+# Custom themes minus I/O: the key table, parsing, the merge, completion into the payload,
+# the starter file, and the built-ins; this crate hosts it (`src/themes/`: the themes
+# folder, safe reads, last good, the commands, and the event).
+cmdr-theme = { path = "../../../crates/cmdr-theme" }
+# Canonical paths without Windows' `\\?\` prefix, so the themes folder and a theme file
+# in it compare as the same folder (`themes/folder.rs`). Plain `canonicalize` elsewhere.
+dunce = "1.0.5"
 # The filename collator the panes sort with. The write engine names it from
 # here rather than through `cmdr-listing`'s re-export, so it never needs the
 # listing engine for one type.

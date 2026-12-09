@@ -452,6 +452,9 @@ All under `apps/desktop/src-tauri/src/`.
   at egress, and shown as one `ManagedPolicyView`. Holds the canonical key catalog. See
   `apps/desktop/src-tauri/src/managed_policy/CLAUDE.md`; the frontend half (the settings overlay and the locked rows) is
   `apps/desktop/src/lib/managed-policy/CLAUDE.md`
+- `themes/`: Custom themes' host (`cmdr-theme`'s): the selected theme (`theme.active`, read through the policy), the
+  themes folder and its safe reads, the last good theme (persisted), the theme list and starter file, the commands, the
+  `cmdr-theme-changed` event, and the native window fills. See `apps/desktop/src-tauri/src/themes/CLAUDE.md`
 - `cf_plist.rs`: macOS-only. Core Foundation property lists as `plist::Value`, shared by every CFPreferences reader
 - `redact/`: Shared PII redactor (path-shape preserving). Used by both crash and error reporters
 - `logging/`: Log directory resolver, `KeepSome(N)` post-rotation pruner, `list_recent_log_files`
@@ -466,13 +469,13 @@ All under `crates/`, alongside the four apps. `cmdr-fs`, `cmdr-index`, `cmdr-arc
 `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-adb`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-http`, `cmdr-listing`,
 `cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-media-meta`, `cmdr-menu`, `cmdr-operation-log`,
 `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-viewer`, `cmdr-multi-rename`, `cmdr-sync`,
-`cmdr-platform-cfg`, `cmdr-about`, `cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri` dependency and no
-reach into the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces that against the
-`cargo metadata` graph, and caps the public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`,
-`cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`,
-`cmdr-sort`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`,
-`cmdr-presets`, `cmdr-search`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, and
-`cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
+`cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri`
+dependency and no reach into the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces
+that against the `cargo metadata` graph, and caps the public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`,
+`cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`,
+`cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`,
+`cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`,
+`cmdr-theme`, and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
 
 - `crates/cmdr-fs/`: the filesystem vocabulary and host primitives every layer speaks in — the `Volume` trait and its
   data types, `FileEntry`, typed error classification (`ListingError` / `ListingErrorReason` / `ErrorCategory`, errno →
@@ -536,6 +539,9 @@ reach into the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crat
 - `crates/cmdr-presets/`: the rules of a named presets list (the user's order, one per name, a cap, unique ids), pure
   `Vec` work over a `Preset` trait that Multi-rename's and Synchronize folders' presets both keep. See
   `crates/cmdr-presets/CLAUDE.md`
+- `crates/cmdr-theme/`: custom themes minus contrast math and I/O: THE key table every theme artifact derives from, the
+  strict color and font grammars, the TOML parser with line and column per problem (one closed typed enum), the
+  `[light]` / `[dark]` / `extends` merge, and the built-in themes. See `crates/cmdr-theme/CLAUDE.md`
 - `crates/cmdr-about/`: the fact card behind "Tell me about this": the coverage vocabulary (`Fact`, typed unknowns), the
   pure rules (download-record decoding and its egress redaction, magic-byte type, which rows a card has, what removal
   costs, the headline, the footer's actions), the one model projection (`for_model`), and the grace-then-late gathering

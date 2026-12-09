@@ -1,0 +1,640 @@
+{
+  "$comment": "Generated from apps/desktop/src/app-theme.css and the house snapshot by the contrast checker's TestHouseAnchorsMatchTheSheetAndTheGolden; rewrite with CMDR_BLESS_GOLDEN=1. Don't edit by hand.",
+  "anchors": {
+    "house-age-aging": {
+      "token": "--color-age-aging",
+      "light": {
+        "value": "#8a5a00ff",
+        "reads": ["age-aging", "text", "text-muted"]
+      },
+      "dark": {
+        "value": "#dcc24aff",
+        "reads": ["age-aging", "text", "text-muted"]
+      }
+    },
+    "house-age-fresh": {
+      "token": "--color-age-fresh",
+      "light": {
+        "value": "#097309ff",
+        "reads": ["age-fresh", "text", "text-muted"]
+      },
+      "dark": {
+        "value": "#5fd16aff",
+        "reads": ["age-fresh", "text", "text-muted"]
+      }
+    },
+    "house-age-old": {
+      "token": "--color-age-old",
+      "light": {
+        "value": "#6e2a08ff",
+        "reads": ["age-old", "text", "text-muted"]
+      },
+      "dark": {
+        "value": "#d49858ff",
+        "reads": ["age-old", "text", "text-muted"]
+      }
+    },
+    "house-age-recent": {
+      "token": "--color-age-recent",
+      "light": {
+        "value": "#7e7800ff",
+        "reads": ["age-recent", "text", "text-muted"]
+      },
+      "dark": {
+        "value": "#a8d040ff",
+        "reads": ["age-recent", "text", "text-muted"]
+      }
+    },
+    "house-bg-dialog": {
+      "token": "--color-bg-dialog",
+      "light": {
+        "value": "#ebebebff",
+        "reads": ["surface", "text"]
+      }
+    },
+    "house-bg-dialog-windows": {
+      "token": "--color-bg-dialog",
+      "dark": {
+        "value": "#2b2b2bff",
+        "reads": ["surface"]
+      }
+    },
+    "house-bg-stripe": {
+      "token": "--color-bg-stripe",
+      "light": {
+        "value": "#0000000a",
+        "reads": ["text"]
+      },
+      "dark": {
+        "value": "#ffffff0a",
+        "reads": ["text"]
+      }
+    },
+    "house-bg-tab-inactive": {
+      "token": "--color-bg-tab-inactive",
+      "light": {
+        "value": "#e6e6e6ff",
+        "reads": ["surface", "text"]
+      }
+    },
+    "house-bg-tertiary": {
+      "token": "--color-bg-tertiary",
+      "light": {
+        "value": "#e8e8e8ff",
+        "reads": ["surface", "text"]
+      }
+    },
+    "house-border-ic": {
+      "token": "--color-border",
+      "light": {
+        "value": "#8a8a8aff",
+        "reads": ["border", "text"]
+      }
+    },
+    "house-border-strong": {
+      "token": "--color-border-strong",
+      "light": {
+        "value": "#bbbbbbff",
+        "reads": ["border", "text"]
+      }
+    },
+    "house-border-strong-ic": {
+      "token": "--color-border-strong",
+      "light": {
+        "value": "#6e6e6eff",
+        "reads": ["border", "text"]
+      }
+    },
+    "house-border-subtle-ic": {
+      "token": "--color-border-subtle",
+      "light": {
+        "value": "#b0b0b0ff",
+        "reads": ["border", "text"]
+      }
+    },
+    "house-control-border": {
+      "token": "--color-control-border",
+      "dark": {
+        "value": "#808080ff",
+        "reads": ["background", "text"]
+      }
+    },
+    "house-diff-deleted-bg": {
+      "token": "--color-diff-deleted-bg",
+      "light": {
+        "value": "#e6e6e6ff",
+        "reads": ["background", "diff-deleted"]
+      },
+      "dark": {
+        "value": "#464646ff",
+        "reads": ["background", "diff-deleted"]
+      }
+    },
+    "house-diff-deleted-bg-ic": {
+      "token": "--color-diff-deleted-bg",
+      "light": {
+        "value": "#d9d9d9ff",
+        "reads": ["background", "diff-deleted"]
+      },
+      "dark": {
+        "value": "#525252ff",
+        "reads": ["background", "diff-deleted"]
+      }
+    },
+    "house-diff-deleted-border-ic": {
+      "token": "--color-diff-deleted-border",
+      "light": {
+        "value": "#6e6e6eff",
+        "reads": ["diff-deleted", "text"]
+      },
+      "dark": {
+        "value": "#a0a0a0ff",
+        "reads": ["diff-deleted", "text"]
+      }
+    },
+    "house-diff-inserted-bg": {
+      "token": "--color-diff-inserted-bg",
+      "light": {
+        "value": "#d9f2d9ff",
+        "reads": ["background", "diff-inserted"]
+      },
+      "dark": {
+        "value": "#2f4a33ff",
+        "reads": ["background", "diff-inserted"]
+      }
+    },
+    "house-diff-inserted-bg-ic": {
+      "token": "--color-diff-inserted-bg",
+      "light": {
+        "value": "#c3eac3ff",
+        "reads": ["background", "diff-inserted"]
+      },
+      "dark": {
+        "value": "#34583aff",
+        "reads": ["background", "diff-inserted"]
+      }
+    },
+    "house-diff-inserted-border-ic": {
+      "token": "--color-diff-inserted-border",
+      "light": {
+        "value": "#3a8f3aff",
+        "reads": ["diff-inserted", "text"]
+      },
+      "dark": {
+        "value": "#74b07bff",
+        "reads": ["diff-inserted", "text"]
+      }
+    },
+    "house-diff-modified-bg": {
+      "token": "--color-diff-modified-bg",
+      "light": {
+        "value": "#dfe8f8ff",
+        "reads": ["background", "diff-modified"]
+      },
+      "dark": {
+        "value": "#2e4560ff",
+        "reads": ["background", "diff-modified"]
+      }
+    },
+    "house-diff-modified-bg-ic": {
+      "token": "--color-diff-modified-bg",
+      "light": {
+        "value": "#ccdbf5ff",
+        "reads": ["background", "diff-modified"]
+      },
+      "dark": {
+        "value": "#33507aff",
+        "reads": ["background", "diff-modified"]
+      }
+    },
+    "house-diff-modified-border-ic": {
+      "token": "--color-diff-modified-border",
+      "light": {
+        "value": "#4a72bdff",
+        "reads": ["diff-modified", "text"]
+      },
+      "dark": {
+        "value": "#7fa3d6ff",
+        "reads": ["diff-modified", "text"]
+      }
+    },
+    "house-diff-modified-inline-bg": {
+      "token": "--color-diff-modified-inline-bg",
+      "light": {
+        "value": "#bccff2ff",
+        "reads": ["background", "diff-modified"]
+      },
+      "dark": {
+        "value": "#3e5f88ff",
+        "reads": ["background", "diff-modified"]
+      }
+    },
+    "house-diff-modified-inline-bg-ic": {
+      "token": "--color-diff-modified-inline-bg",
+      "light": {
+        "value": "#9cb9ecff",
+        "reads": ["background", "diff-modified"]
+      },
+      "dark": {
+        "value": "#41639aff",
+        "reads": ["background", "diff-modified"]
+      }
+    },
+    "house-error-bg": {
+      "token": "--color-error-bg",
+      "light": {
+        "value": "#fef2f2ff",
+        "reads": ["background", "danger"]
+      },
+      "dark": {
+        "value": "#450a0aff",
+        "reads": ["background", "danger"]
+      }
+    },
+    "house-error-border": {
+      "token": "--color-error-border",
+      "light": {
+        "value": "#fecacaff",
+        "reads": ["background", "danger"]
+      },
+      "dark": {
+        "value": "#7f1d1dff",
+        "reads": ["background", "danger"]
+      }
+    },
+    "house-error-text": {
+      "token": "--color-error-text",
+      "light": {
+        "value": "#b91c1cff",
+        "reads": ["danger-text"]
+      },
+      "dark": {
+        "value": "#fca5a5ff",
+        "reads": ["danger-text"]
+      }
+    },
+    "house-git-portal-text": {
+      "token": "--color-git-portal-text",
+      "light": {
+        "value": "#0a5d68ff",
+        "reads": ["portal-text"]
+      },
+      "dark": {
+        "value": "#80deeaff",
+        "reads": ["portal-text"]
+      }
+    },
+    "house-highlight-active": {
+      "token": "--color-highlight-active",
+      "light": {
+        "value": "#ff963299",
+        "reads": ["highlight", "warning"]
+      },
+      "dark": {
+        "value": "#ff9664e6",
+        "reads": ["highlight", "warning"]
+      }
+    },
+    "house-info-bg": {
+      "token": "--color-info-bg",
+      "light": {
+        "value": "#eff6ffff",
+        "reads": ["background", "info"]
+      },
+      "dark": {
+        "value": "#1e293bff",
+        "reads": ["background", "info"]
+      }
+    },
+    "house-info-border": {
+      "token": "--color-info-border",
+      "light": {
+        "value": "#bfdbfeff",
+        "reads": ["background", "info"]
+      },
+      "dark": {
+        "value": "#1e3a5fff",
+        "reads": ["background", "info"]
+      }
+    },
+    "house-selection-fg-cursor-ic": {
+      "token": "--color-selection-fg-cursor",
+      "light": {
+        "value": "#8a0000ff",
+        "reads": ["selection-text"]
+      }
+    },
+    "house-selection-fg-primary-ic": {
+      "token": "--color-selection-fg-primary",
+      "light": {
+        "value": "#a80000ff",
+        "reads": ["selection-text"]
+      }
+    },
+    "house-shortcut-added": {
+      "token": "--color-shortcut-added",
+      "light": {
+        "value": "#1b5e20ff",
+        "reads": ["success-text"]
+      },
+      "dark": {
+        "value": "#66bb6aff",
+        "reads": ["success-text"]
+      }
+    },
+    "house-size-bytes": {
+      "token": "--color-size-bytes",
+      "light": {
+        "value": "#097309ff",
+        "reads": ["size-bytes", "text", "text-muted"]
+      }
+    },
+    "house-size-gb": {
+      "token": "--color-size-gb",
+      "light": {
+        "value": "#c01e1eff",
+        "reads": ["size-gb", "text", "text-muted"]
+      }
+    },
+    "house-size-kb": {
+      "token": "--color-size-kb",
+      "light": {
+        "value": "#806300ff",
+        "reads": ["size-kb", "text", "text-muted"]
+      }
+    },
+    "house-size-mb": {
+      "token": "--color-size-mb",
+      "light": {
+        "value": "#9a4800ff",
+        "reads": ["size-mb", "text", "text-muted"]
+      }
+    },
+    "house-size-tb": {
+      "token": "--color-size-tb",
+      "light": {
+        "value": "#7a30b0ff",
+        "reads": ["size-tb", "text", "text-muted"]
+      }
+    },
+    "house-sync-to-left": {
+      "token": "--color-sync-to-left",
+      "light": {
+        "value": "#1d4ed8ff",
+        "reads": ["info-text"]
+      },
+      "dark": {
+        "value": "#7cb4faff",
+        "reads": ["info-text"]
+      }
+    },
+    "house-sync-to-right": {
+      "token": "--color-sync-to-right",
+      "light": {
+        "value": "#1b6e2aff",
+        "reads": ["success-text"]
+      },
+      "dark": {
+        "value": "#7cc883ff",
+        "reads": ["success-text"]
+      }
+    },
+    "house-tab-separator": {
+      "token": "--color-tab-separator",
+      "light": {
+        "value": "#0000001f",
+        "reads": ["text"]
+      },
+      "dark": {
+        "value": "#ffffff1f",
+        "reads": ["text"]
+      }
+    },
+    "house-text-quiet": {
+      "token": "--color-text-quiet",
+      "dark": {
+        "value": "#aaaaaaff",
+        "reads": ["background", "text"]
+      }
+    },
+    "house-text-selection-inactive": {
+      "token": "--color-text-selection-inactive",
+      "light": {
+        "value": "#dcdcdcff",
+        "reads": ["background", "text"]
+      }
+    },
+    "house-text-tertiary": {
+      "token": "--color-text-tertiary",
+      "dark": {
+        "value": "#aaaaaaff",
+        "reads": ["background", "text-muted"]
+      }
+    },
+    "house-toast-default-bg": {
+      "token": "--color-toast-default-bg",
+      "light": {
+        "value": "#f9f9faff",
+        "reads": ["surface", "text-muted"]
+      },
+      "dark": {
+        "value": "#26292fff",
+        "reads": ["surface", "text-muted"]
+      }
+    },
+    "house-toast-default-border": {
+      "token": "--color-toast-default-border",
+      "light": {
+        "value": "#e4e5e8ff",
+        "reads": ["surface", "text-muted"]
+      },
+      "dark": {
+        "value": "#363a41ff",
+        "reads": ["surface", "text-muted"]
+      }
+    },
+    "house-toast-default-icon": {
+      "token": "--color-toast-default-icon",
+      "light": {
+        "value": "#8a919eff",
+        "reads": ["text-muted"]
+      },
+      "dark": {
+        "value": "#737c8dff",
+        "reads": ["text-muted"]
+      }
+    },
+    "house-toast-error-bg": {
+      "token": "--color-toast-error-bg",
+      "light": {
+        "value": "#fcf1efff",
+        "reads": ["danger", "surface"]
+      },
+      "dark": {
+        "value": "#312423ff",
+        "reads": ["danger", "surface"]
+      }
+    },
+    "house-toast-error-border": {
+      "token": "--color-toast-error-border",
+      "light": {
+        "value": "#f0dcd8ff",
+        "reads": ["danger", "surface"]
+      },
+      "dark": {
+        "value": "#45302fff",
+        "reads": ["danger", "surface"]
+      }
+    },
+    "house-toast-error-icon": {
+      "token": "--color-toast-error-icon",
+      "light": {
+        "value": "#cf533eff",
+        "reads": ["danger"]
+      },
+      "dark": {
+        "value": "#cd574eff",
+        "reads": ["danger"]
+      }
+    },
+    "house-toast-icon-glyph": {
+      "token": "--color-toast-icon-glyph",
+      "light": {
+        "value": "#ffffffff",
+        "reads": ["toast-glyph"]
+      },
+      "dark": {
+        "value": "#ffffffff",
+        "reads": ["toast-glyph"]
+      }
+    },
+    "house-toast-info-bg": {
+      "token": "--color-toast-info-bg",
+      "light": {
+        "value": "#f4f7fdff",
+        "reads": ["info", "surface"]
+      },
+      "dark": {
+        "value": "#232933ff",
+        "reads": ["info", "surface"]
+      }
+    },
+    "house-toast-info-border": {
+      "token": "--color-toast-info-border",
+      "light": {
+        "value": "#dfe6f3ff",
+        "reads": ["info", "surface"]
+      },
+      "dark": {
+        "value": "#303848ff",
+        "reads": ["info", "surface"]
+      }
+    },
+    "house-toast-success-bg": {
+      "token": "--color-toast-success-bg",
+      "light": {
+        "value": "#f3f9f1ff",
+        "reads": ["success", "surface"]
+      },
+      "dark": {
+        "value": "#232e26ff",
+        "reads": ["success", "surface"]
+      }
+    },
+    "house-toast-success-border": {
+      "token": "--color-toast-success-border",
+      "light": {
+        "value": "#dcead8ff",
+        "reads": ["success", "surface"]
+      },
+      "dark": {
+        "value": "#323f35ff",
+        "reads": ["success", "surface"]
+      }
+    },
+    "house-toast-success-icon": {
+      "token": "--color-toast-success-icon",
+      "light": {
+        "value": "#61b854ff",
+        "reads": ["success"]
+      },
+      "dark": {
+        "value": "#61a656ff",
+        "reads": ["success"]
+      }
+    },
+    "house-toast-success-stripe": {
+      "token": "--color-toast-success-stripe",
+      "light": {
+        "value": "#16a34aff",
+        "reads": ["success"]
+      },
+      "dark": {
+        "value": "#22c55eff",
+        "reads": ["success"]
+      }
+    },
+    "house-toast-warn-bg": {
+      "token": "--color-toast-warn-bg",
+      "light": {
+        "value": "#fcf5e4ff",
+        "reads": ["surface", "warning"]
+      },
+      "dark": {
+        "value": "#322c1eff",
+        "reads": ["surface", "warning"]
+      }
+    },
+    "house-toast-warn-border": {
+      "token": "--color-toast-warn-border",
+      "light": {
+        "value": "#eee3c6ff",
+        "reads": ["surface", "warning"]
+      },
+      "dark": {
+        "value": "#463f2fff",
+        "reads": ["surface", "warning"]
+      }
+    },
+    "house-toast-warn-icon": {
+      "token": "--color-toast-warn-icon",
+      "light": {
+        "value": "#dcac3eff",
+        "reads": ["warning"]
+      },
+      "dark": {
+        "value": "#e8b84aff",
+        "reads": ["warning"]
+      }
+    },
+    "house-toast-warn-icon-glyph": {
+      "token": "--color-toast-warn-icon-glyph",
+      "light": {
+        "value": "#2b2412ff",
+        "reads": ["toast-warning-glyph"]
+      },
+      "dark": {
+        "value": "#2b2412ff",
+        "reads": ["toast-warning-glyph"]
+      }
+    },
+    "house-warning-bg": {
+      "token": "--color-warning-bg",
+      "light": {
+        "value": "#e651001a",
+        "reads": ["warning"]
+      }
+    },
+    "house-warning-text": {
+      "token": "--color-warning-text",
+      "light": {
+        "value": "#9a3412ff",
+        "reads": ["warning-text"]
+      },
+      "dark": {
+        "value": "#fdba74ff",
+        "reads": ["warning-text"]
+      }
+    }
+  }
+}

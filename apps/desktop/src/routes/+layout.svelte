@@ -5,15 +5,17 @@
      * Other windows (viewer, debug) get only this minimal layout.
      */
     import { onMount, type Snippet } from 'svelte'
-    // Global stylesheets, in cascade order. The five after `app.css` must stay last;
+    // Global stylesheets, in cascade order. The sheets after `app.css` must stay last;
     // importing them here is what keeps them there. Don't move them into an `@import`
     // inside `app.css`: that hoists to the top of the sheet and inverts the cascade.
+    // `app-theme.css` goes last of all: its blocks win specificity ties on source order.
     // See `apps/desktop/src/DETAILS.md` § Global stylesheets.
     import '../app.css'
     import '../app-field.css'
     import '../app-utilities.css'
     import '../app-tooltip.css'
     import '../app-file-list.css'
+    import '../app-theme.css'
     import { initLogger } from '#lib/logging/logger.js'
     import { installClipboardShimIfE2e } from '#lib/clipboard-shim.js'
     import { initWindowSettings } from '#lib/settings/window-settings.js'

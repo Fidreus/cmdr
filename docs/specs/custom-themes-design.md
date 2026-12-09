@@ -232,7 +232,9 @@ Without that, Rust's width cache serves the system font's widths for a monospace
   semantic token is ever inline, so the variant blocks keep their cascade), sets `data-theme`, and re-picks per mode on
   a scheme flip with no IPC, like `accent-color.ts`.
 - `appearance = "dark"` forces the app's appearance (`AppHandle::set_theme`, to verify in Tauri 2), so native controls,
-  menus, and scrollbars match a dark palette in light mode.
+  menus, and scrollbars match a dark palette in light mode. Superseded on the mechanism: the app already sets its
+  appearance through `setTheme` for the `theme.mode` setting, so one frontend applier decides from both (and a managed
+  policy beats the theme); see `docs/specs/custom-themes-plan.md` § Decisions on the gaps, 1, and § Round 3 decisions.
 - Rust also sets each window's native background color to `background` on apply, so a resize or a new window doesn't
   flash the house color (`src/DETAILS.md` notes the creation-time fill).
 
@@ -241,8 +243,9 @@ Without that, Rust's width cache serves the system font's widths for a monospace
 1. **Built-in themes gated in CI**: the a11y-contrast checker (`scripts/check-a11y-contrast/`) gains a theme tier. For
    each built-in TOML it seeds `--theme-*`, resolves `app-theme.css`, and runs the same pair matrix as the house look
    (`row_state_matrix.go`, `non_text_states.go`, the accent matrix), in both modes and under Increase contrast.
-2. **House parity test**: `app-theme.css` fed the house core resolves within a small tolerance of `app.css`'s values,
-   per token, so a one-line theme doesn't shift the rest of the look.
+2. **House parity test**: `app-theme.css` fed the house core resolves to `app.css`'s values exactly, per token, so a
+   one-line theme doesn't shift the rest of the look. Formulas that miss a hand-tuned house value are held by house
+   anchors (plan § M3b, lead decision).
 3. **Edge sweep**: synthetic themes (pure black and white, saturated navy, light text on a dark canvas in light mode)
    through the formulas; Rust's completed values are property-tested to always reach their target ratio.
 4. **User themes warn, never block**: after applying, the theme module probes the critical pairs (pane text, muted text,

@@ -1424,7 +1424,8 @@
     .full-list-container.is-focused .file-entry.is-under-cursor.is-restricted .col-name,
     .full-list-container.is-focused .file-entry.is-under-cursor.is-restricted .col-size,
     .full-list-container.is-focused .file-entry.is-under-cursor.is-restricted .col-date {
-        color: var(--color-text-primary);
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the theme cursor text, unset in the house look (see "Theme cursor text" below) */
+        color: var(--color-cursor-fg, var(--color-pane-fg));
     }
 
     /* The stripe / selection / cursor fills and the selected-row hairline are
@@ -1671,7 +1672,8 @@
     .full-list-container.is-focused .file-entry.is-under-cursor .col-date :global(.age-recent),
     .full-list-container.is-focused .file-entry.is-under-cursor .col-date :global(.age-aging),
     .full-list-container.is-focused .file-entry.is-under-cursor .col-date :global(.age-old) {
-        color: var(--color-text-primary);
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the theme cursor text, unset in the house look (see "Theme cursor text" below) */
+        color: var(--color-cursor-fg, var(--color-pane-fg));
     }
     .full-list-container.is-focused .file-entry.is-under-cursor.is-selected .col-date :global(.age-fresh),
     .full-list-container.is-focused .file-entry.is-under-cursor.is-selected .col-date :global(.age-recent),
@@ -1720,7 +1722,48 @@
        text color while the row is under the focused cursor. The selected
        case above keeps winning by additional specificity. */
     .full-list-container.is-focused .file-entry.is-under-cursor .col-date {
-        color: var(--color-text-primary);
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the theme cursor text, unset in the house look (see "Theme cursor text" below) */
+        color: var(--color-cursor-fg, var(--color-pane-fg));
     }
+
+    /* Theme cursor text: a custom theme's `cursor-text` (`--color-cursor-fg`) paints every
+       text cell on the focused cursor row, the way the selection color takes over a
+       selected row's cells, so a solid cursor bar keeps its text readable. The house look
+       leaves the token unset, so each `var()` falls back to the cell's own color and
+       nothing changes. That fallback IS the mechanism, hence the disabled no-fallback
+       lint. The row's own color (names) is the shared rule in `src/app-file-list.css`; a
+       selected row keeps the selection's cursor variant, and status glyphs (the paused
+       and mismatch marks, the accent indicator) keep their meaning colors. */
+    /* stylelint-disable declaration-property-value-disallowed-list -- the fallback is the house color; see above */
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .col-ext,
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .size-dir,
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .size-lower-bound-prefix {
+        color: var(--color-cursor-fg, var(--color-text-secondary));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .col-git {
+        color: var(--color-cursor-fg, var(--color-git-portal));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-bytes) {
+        color: var(--color-cursor-fg, var(--color-size-bytes));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-kb) {
+        color: var(--color-cursor-fg, var(--color-size-kb));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-mb) {
+        color: var(--color-cursor-fg, var(--color-size-mb));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-gb) {
+        color: var(--color-cursor-fg, var(--color-size-gb));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-tb) {
+        color: var(--color-cursor-fg, var(--color-size-tb));
+    }
+    /* stylelint-enable declaration-property-value-disallowed-list */
 
 </style>

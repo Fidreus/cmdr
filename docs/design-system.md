@@ -240,10 +240,60 @@ When a file is **selected**, the tiers mix `--color-text-secondary` toward `--co
 TB is the full selection red), and the date column turns `--color-selection-fg` too, so "selected = red" holds across
 name, size, and date. The None palette flattens every selected tier to `--color-selection-fg`.
 
-### Header background
+### Pane surfaces
 
-The file list's column header (`FullListHeader.svelte`) sits on `--color-bg-secondary` (`#f5f5f5` / `#2a2a2a`), the same
-tone as other headers and sidebars. It has no token of its own.
+The file pane paints its canvas, text, and chrome bands through its own tokens, so a custom theme
+([#1632](https://github.com/getcmdr/cmdr/issues/1632)) can color the panes apart from the rest of the window. In the
+house look each is a `var()` alias of the token it stands for, so it follows every variant block (dark, Increase
+contrast, the Windows look) with no entry of its own. A new pane surface reads these tokens.
+
+- `--color-pane-base-bg` (= `--color-bg-primary`): the pane canvas, the base the volume tint mixes into
+  (`volume-tint.svelte.ts`, `FilePane`'s `--color-pane-bg`).
+- `--color-pane-fg` (= `--color-text-primary`): file names and any default-colored text on the canvas (`FilePane`'s
+  `.content`), plus the full-strength text a cursor row returns to (restricted rows, age-tinted dates).
+- `--color-pane-header-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the column headers
+  (`FullListHeader`, `BriefList`'s header row, `SortableHeader`'s resting label, `DateSortChevron`). Hover and the
+  active sort column keep the shared hover fill and accent text.
+- `--color-pane-footer-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the selection summary
+  (`SelectionInfo`).
+- `--color-function-keys-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-primary`): the function-key bar.
+- `--color-cursor-fg`: the focused cursor row's text. It has NO house value: only a theme sets it (its `cursor-text`),
+  and the rows read it as `var(--color-cursor-fg, <the cell's own color>)`, so in the house look every cell keeps its
+  own color. That fallback is the mechanism, the one sanctioned exception to stylelint's no-fallback rule
+  (`app-file-list.css`, `FullList.svelte`). A selected row keeps the selection's cursor red.
+
+`--color-info` (= `--color-toast-info-icon`, `#3d77e4` / `#5782f0`) is the informational hue, which the info toast's
+icon fills with. The contrast checker's house snapshot pins each alias equal to its source in every look
+(`scripts/check-a11y-contrast/README.md` § House snapshot).
+
+### The theme layer
+
+A custom theme ([#1632](https://github.com/getcmdr/cmdr/issues/1632)) recolors the app through three pieces; the house
+look in `app.css` never moves.
+
+- **Inputs**: one `--theme-<key>` per theme key, written inline on `<html>` by the theme module with `data-theme`, plus
+  completion's derived inputs (contrast picks like `--theme-danger-text`) and house anchors (`--theme-house-*`). Names
+  come only from `lib/theme/theme-keys.generated.json`, which `cmdr-theme`'s key table generates.
+- **The derived sheet**, `apps/desktop/src/app-theme.css`: every themeable token as a formula of the inputs, scoped to
+  `:root[data-theme]`, so with no theme nothing in it matches. An explicit key wins first
+  (`var(--theme-surface-raised, <formula>)`).
+- **House anchors**: a formula that misses its hand-tuned house value is wrapped as
+  `var(--theme-house-<id>, <formula>)`, and completion writes the house value while every input the formula reads is the
+  house's. So the house inputs reproduce the house look exactly, and a one-line theme moves only what reads that line.
+  The anchor table is generated from the sheet and the house snapshot (`crates/cmdr-theme/DETAILS.md` § House anchors).
+- **Variant blocks**: the sheet's blocks are `(0,2,0)` and up, so they beat `html.increase-contrast` and tie the Windows
+  look, winning on source order (the sheet loads last). So the sheet carries its own block for each house variant that
+  touches one of its tokens: dark, Increase contrast (both modes), Differentiate without color, Reduce transparency
+  (re-pointing with `var()`s, like the house), the Rainbow sizes and Wilting dates, and the Windows look. Mica's
+  `(0,3,0)` blocks still win: Mica is the OS material. Not themed: Finder tag dots, volume tint swatches, the reference
+  accents, the checkerboard, shadows and scrims, the black or white overlays, and the native controls (which still
+  follow the theme's accent through `--color-accent`).
+
+Adding a themeable token: give it a key in `cmdr-theme`'s table (or derive it from existing inputs), declare it in
+`app-theme.css` in every block whose house variant touches it, then run the contrast checker's Go tests. Its parity test
+names any look where the formula misses the house value: tune the formula, or wrap it in an anchor and re-bless the
+anchor table, then `cmdr-theme`'s generated files (`scripts/check-a11y-contrast/README.md` § Theme layer). A Vitest
+(`app-theme.test.ts`) fails on a key whose token the sheet doesn't declare or whose input it doesn't read.
 
 ## Typography
 
