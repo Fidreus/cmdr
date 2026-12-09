@@ -611,7 +611,10 @@ A bounded ring buffer (capacity 50) of recent triage events. Each `Breadcrumb` i
   module's own copy of the write-operation vocabulary (the frontend fails to compile if the two
   drift); `waitingOn` is the stalled side, or `null` for a create. The frontend records it when
   the notice shows and again when the person reports from it
-  (`apps/desktop/src/lib/error-reporter/DETAILS.md` § Report offers).
+  (`apps/desktop/src/lib/error-reporter/DETAILS.md` § Report offers). `record` drops one that
+  echoes the last kept within two seconds (same operation and side, seconds within one): each
+  window showing a stall records it, and one stall landed as two crumbs a millisecond apart
+  (ERR-Z3MBR).
 - Feedback dialog opened and closed. Feedback text and email never enter breadcrumbs.
 
 This enum is the privacy boundary. Serde `deny_unknown_fields` rejects unknown variants,
