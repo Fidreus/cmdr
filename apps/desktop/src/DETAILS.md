@@ -298,12 +298,10 @@ its first two options landed under the strip and couldn't be picked. Anything a 
 
 ## Global stylesheets
 
-Seven sheets, all global (no Svelte scoping). Who owns what:
+Six sheets, all global (no Svelte scoping). Who owns what:
 
 - `app.css`: the design tokens (`:root`, plus the dark-mode, Increase contrast, reduced-transparency, and old-WebKit
   override blocks), then the base element styles (focus ring, typography layer, `html` / `body`, `#app-root`).
-- `app-palette.css`: the static Tailwind color scale. Scheme-independent reference data with no `var()` dependencies, so
-  it's order-independent.
 - `app-reset.css`: the ress-derived reset, inside `@layer ress-reset`.
 - `app-field.css`: the `.text-field*` chrome behind `lib/ui/TextInput.svelte` and `lib/ui/TextArea.svelte`. Nothing else
   may use those classes.
@@ -318,7 +316,7 @@ Seven sheets, all global (no Svelte scoping). Who owns what:
 
 ### Cascade order is load order, and it's manual
 
-`app.css` `@import`s the two order-independent sheets (palette, reset) at its top. The other four are imported from
+`app.css` `@import`s its order-independent partials (the reset among them) at its top. The other four are imported from
 `routes/+layout.svelte`, in a fixed order, AFTER `app.css`.
 
 **Why:** a CSS `@import` must sit at the top of its sheet, so `@import`-ing a sheet whose rules belong at the END would
@@ -352,7 +350,7 @@ rule you changed, not moved.
 ### Stylelint covers the global sheets too
 
 `.stylelintrc.mjs` sets `customSyntax: 'postcss-html'` ONLY for `**/*.svelte` (it's what reaches a component's style
-block). Set config-wide, it once parsed every plain `.css` as HTML, found no style block, and passed all seven sheets
+block). Set config-wide, it once parsed every plain `.css` as HTML, found no style block, and passed every global sheet
 silently: 300 findings had piled up behind it (#1056). `runStylelintCheck` probes for it every run (a known-bad `.css`
 on stdin must report `declaration-no-important`), so the gap fails the lane instead of reopening quietly.
 

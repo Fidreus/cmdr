@@ -1,9 +1,7 @@
 package checks
 
-import "strings"
-
 // Allowlists for CSS classes and custom properties that static analysis cannot
-// trace (runtime template strings, imperative DOM classes, palette scales).
+// trace (runtime template strings, imperative DOM classes).
 // Add entries here with a comment explaining why they are needed.
 
 // cssUnusedAllowedClasses lists CSS classes defined in stylesheets and applied
@@ -128,26 +126,6 @@ var cssUnusedAllowedVariables = map[string]bool{
 	// volume-tint.svelte.ts and overridden by the prefers-contrast: more media query.
 	"pane-tint-bg-pct": true,
 	"pane-tint-fg-pct": true,
-}
-
-// cssUnusedAllowedVariablePrefixes lists `--color-<prefix>` families kept whole
-// on purpose, where most steps stay unreferenced by design (the Tailwind color
-// scale in `app-palette.css`).
-var cssUnusedAllowedVariablePrefixes = []string{
-	"color-red-", "color-orange-", "color-amber-", "color-yellow-", "color-lime-",
-	"color-green-", "color-emerald-", "color-teal-", "color-cyan-", "color-sky-",
-	"color-blue-", "color-indigo-", "color-violet-", "color-purple-", "color-fuchsia-",
-	"color-pink-", "color-rose-", "color-slate-", "color-gray-", "color-zinc-",
-	"color-neutral-", "color-stone-", "color-mauve-", "color-olive-", "color-mist-", "color-taupe-",
-}
-
-func isCSSUnusedAllowedVarPrefix(varName string) bool {
-	for _, prefix := range cssUnusedAllowedVariablePrefixes {
-		if strings.HasPrefix(varName, prefix) {
-			return true
-		}
-	}
-	return false
 }
 
 // cssUnusedAllowedUndefinedClasses lists classes used in templates that don't

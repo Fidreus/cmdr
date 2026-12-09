@@ -170,7 +170,7 @@ func analyzeCSSUnusedResults(result cssUnusedScanResult) cssUnusedIssues {
 	}
 
 	for varName := range result.VarDefs {
-		if !result.VarUses[varName] && !cssUnusedAllowedVariables[varName] && !isCSSUnusedAllowedVarPrefix(varName) {
+		if !result.VarUses[varName] && !cssUnusedAllowedVariables[varName] {
 			issues.UnusedVars = append(issues.UnusedVars, varName)
 		}
 	}
