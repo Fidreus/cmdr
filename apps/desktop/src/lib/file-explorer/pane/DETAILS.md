@@ -50,9 +50,10 @@ model, nav-state persistence, the five edge flows, and the `..` parent offset. O
 carry live here:
 
 - **`FilePane.svelte`'s `.content` div is the single wrapper every view kind mounts inside** (Full, Brief, Network,
-  search results, error, and SMB panes) and owns the pane's one background layer (`--color-pane-bg`). It does NOT own
-  the side gutter: each list view owns that, because the column header has to keep spanning edge to edge while the rows
-  inset. See `views/DETAILS.md`.
+  search results, error, and SMB panes) and owns the pane's one background layer (`--color-pane-bg`, the volume tint
+  over `--color-pane-base-bg`) and its default text color (`--color-pane-fg`); both are theme hooks
+  (`docs/design-system.md` § Pane surfaces). It does NOT own the side gutter: each list view owns that, because the
+  column header has to keep spanning edge to edge while the rows inset. See `views/DETAILS.md`.
 - **`listing-diff-sync.svelte.ts` runs the `directory-diff` handler at two rates.** Cursor/selection reconciliation
   fires IMMEDIATELY (it has to stay exact; it also follows `move`d rows by identity, see `../DETAILS.md` § Operation
   lifecycle), as does the event's snapshot `totalCount`, while the visible-listing refetch (soft-refresh tick, stats,
@@ -1987,7 +1988,9 @@ survive the rebuild on the Rust side, so they aren't in that list.
   live CSS vars via `getComputedStyle` and mixes in sRGB. A reactive `mediaTick` re-fires `$derived` callers when
   `prefers-color-scheme` flips or the `<html>` class list changes (Increase contrast); without it, dark-mode swaps
   wouldn't repaint the tint. The branch is picked once at module load via `hasColorMix` from
-  `#lib/utils/webkit-compat.ts`.
+  `#lib/utils/webkit-compat.ts`. The modern branch mixes into `--color-pane-base-bg` (so a theme's pane background takes
+  the tint); this one reads `--color-bg-primary` directly, since custom themes are off below Safari 16.4 and the hex
+  source doesn't depend on how an old WebKit serializes a `var()` alias.
 - **`DualPaneExplorer.svelte` and `FilePane.svelte` are on the `file-length` allowlist.** Extract before adding. Three
   ways out, each for its own kind of code: cross-cutting state goes into a `*.svelte.ts` factory, pure logic into a
   `*.ts` helper with a colocated test, and a visual part into a child component. `DualPaneExplorer` is mostly its
