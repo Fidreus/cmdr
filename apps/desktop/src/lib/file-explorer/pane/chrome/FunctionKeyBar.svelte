@@ -274,7 +274,7 @@
     .function-key-bar {
         display: flex;
         flex-shrink: 0;
-        background: var(--color-bg-secondary);
+        background: var(--color-function-keys-bg);
     }
 
     button {
@@ -295,7 +295,7 @@
         padding: var(--spacing-sm) 0;
         font-family: var(--font-system) sans-serif;
         font-size: var(--font-size-sm); /* allowed-typography: main window: function-key buttons are dense chrome, a button does not inherit size */
-        color: var(--color-text-primary); /* allowed-typography: a button does not inherit the text colour */
+        color: var(--color-function-keys-fg);
         transition: background-color var(--transition-fast);
     }
 

@@ -1,0 +1,28 @@
+#:schema https://getcmdr.com/theme.schema.json
+name = "Classic gray"
+description = "White panes in gray chrome with a navy cursor bar, inspired by Total Commander."
+
+[light]
+background = "#ffffff"
+surface = "#f0f0f0"
+text = "#000000"
+text-muted = "#505050"
+border = "#a0a0a0"
+accent = "#000080"
+cursor = "#000080"
+cursor-text = "#ffffff" # 16:1
+cursor-unfocused = "#c0c0c0"
+selection-text = "#cc0000" # #ff0000 is only 4:1 on white
+selection-cursor-text = "#ff8080" # 6.6:1 on navy
+
+[dark]
+background = "#1f1f1f"
+surface = "#2b2b2b"
+text = "#e6e6e6"
+text-muted = "#b0b0b0"
+border = "#4a4a4a"
+accent = "#3a6ea5"
+cursor = "#3a6ea5"
+cursor-text = "#ffffff"
+cursor-unfocused = "#3a3a3a"
+selection-text = "#ff8080"

@@ -338,6 +338,16 @@ var rustTestScopeRules = []rustScopeRule{
 		Why: "the managed-policy drift guards embed the public MDM files (`managed_policy/`)"},
 	{Glob: "apps/website/src/lib/trust-mdm.ts", Effect: scopeReaders, Readers: []string{"cmdr"},
 		Why: "the managed-policy drift guards embed the `/trust` key list (`managed_policy/`)"},
+	{Glob: "apps/website/public/theme.schema.json", Effect: scopeReaders, Readers: []string{"cmdr-theme"},
+		Why: "the theme key table's drift tests diff the schema it generates (`cmdr-theme/src/generated_tests.rs`)"},
+	{Glob: "apps/website/src/lib/theme-reference.generated.json", Effect: scopeReaders, Readers: []string{"cmdr-theme"},
+		Why: "the theme key table's drift tests diff the reference data it generates (`cmdr-theme/src/generated_tests.rs`)"},
+	{Glob: "apps/desktop/src/lib/theme/theme-keys.generated.json", Effect: scopeReaders, Readers: []string{"cmdr-theme"},
+		Why: "the theme key table's drift tests diff the desktop key file it generates (`cmdr-theme/src/generated_tests.rs`)"},
+	{Glob: "scripts/check-a11y-contrast/testdata/builtin-themes.resolved.json", Effect: scopeReaders, Readers: []string{"cmdr-theme"},
+		Why: "the theme key table's drift tests diff the contrast checker's seeded inputs (`cmdr-theme/src/generated_tests.rs`)"},
+	{Glob: "scripts/check-a11y-contrast/testdata/house-snapshot.golden.json", Effect: scopeReaders, Readers: []string{"cmdr-theme"},
+		Why: "the theme key table's defaults test compares its house values with the house snapshot (`cmdr-theme/src/generated_tests.rs`)"},
 
 	// The members' own trees. A test checks every member sits under one of these.
 	{Glob: "crates/**", Effect: scopeOwner, Why: "a member crate's own tree"},

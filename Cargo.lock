@@ -2102,6 +2102,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cmdr-theme"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "specta",
+ "toml",
+]
+
+[[package]]
 name = "cmdr-update-manifest"
 version = "0.0.0"
 dependencies = [

@@ -23,7 +23,7 @@ const sampleAppCSS = `
 `
 
 func TestParseAppCSS(t *testing.T) {
-	vt := ParseAppCSS(sampleAppCSS)
+	vt := mustParseAppCSS(t, sampleAppCSS)
 	if vt.Light["color-bg-primary"] != "#ffffff" {
 		t.Errorf("light bg-primary = %q", vt.Light["color-bg-primary"])
 	}
