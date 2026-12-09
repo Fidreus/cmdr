@@ -683,6 +683,14 @@
         "light+increase-contrast": "#8a0000ff"
       }
     },
+    "color-selection-fg-cursor-unfocused": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#ffb3b3ff",
+        "light": "#a30000ff",
+        "light+increase-contrast": "#8a0000ff"
+      }
+    },
     "color-selection-fg-fallback": {
       "switches": ["increase-contrast"],
       "values": {

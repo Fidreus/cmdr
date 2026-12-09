@@ -369,6 +369,11 @@
    * contrast checker's `row_state_matrix.go` synthesizer mirrors it. */
   --color-selection-fg-primary: #cc0000;
   --color-selection-fg-cursor: #a30000;
+  /* A marked row under the OTHER pane's cursor. The house paints the cursor variant there
+     too; a custom theme splits the two, since its solid cursor bar and its unfocused fill
+     need different reds (`app-theme.css`). An alias, so every variant block's re-point of
+     the cursor variant reaches it. */
+  --color-selection-fg-cursor-unfocused: var(--color-selection-fg-cursor);
   --color-selection-fg-fallback: var(--color-text-primary);
   --color-selection-fg: var(--color-selection-fg-primary);
   /* Selection background and hairline border applied to selected rows in

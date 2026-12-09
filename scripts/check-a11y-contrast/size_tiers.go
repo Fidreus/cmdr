@@ -108,7 +108,7 @@ func (a *Analyzer) AnalyzeSizeTiers() (gated, measured []Finding) {
 		vars := a.Vars.WithLook(look)
 		for _, bg := range sizeBackgrounds {
 			for _, tier := range sizeTiers {
-				for _, mode := range []Mode{ModeLight, ModeDark} {
+				for _, mode := range a.Modes() {
 					f, ok := a.evaluateSizeTier(vars, look, tier, bg, mode)
 					switch {
 					case !ok:

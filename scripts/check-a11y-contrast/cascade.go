@@ -293,6 +293,18 @@ type Cascade struct {
 	// `--theme-*` values per mode, and a mode without an entry has no theme.
 	layered bool
 	inputs  ThemeInputs
+	// runtimeAccent paints each themed mode's accent tokens as the accent
+	// module writes them (Table), for the theme tier. House parity and the
+	// anchors leave it off: they compare the sheet with app.css as written.
+	runtimeAccent bool
+}
+
+// WithRuntimeAccent returns the layered cascade with its themed modes'
+// accent tokens painted as the accent module writes them.
+func (c *Cascade) WithRuntimeAccent() *Cascade {
+	out := *c
+	out.runtimeAccent = true
+	return &out
 }
 
 // atContext is what the at-rules around a block say about it.
@@ -317,16 +329,6 @@ type cascadeParser struct {
 	// theme parses a theme sheet under the stricter theme grammar
 	// (theme_layer.go).
 	theme bool
-}
-
-// ParseCascade parses one self-contained stylesheet. An `@import` in it is an
-// error: LoadCascade follows imports.
-func ParseCascade(name, content string) (*Cascade, error) {
-	p := &cascadeParser{out: &Cascade{}}
-	if err := p.parseFile(name, content, nil); err != nil {
-		return nil, err
-	}
-	return p.out, nil
 }
 
 // LoadCascade parses the stylesheet at path, following its relative
@@ -610,12 +612,29 @@ func (c *Cascade) values(l Look, mode Mode) map[string]string {
 // cascade. The table remembers the cascade, so its With… methods can switch
 // looks.
 func (c *Cascade) Table(l Look) *VarTable {
-	return &VarTable{
+	t := &VarTable{
 		Light:   c.values(l, ModeLight),
 		Dark:    c.values(l, ModeDark),
 		cascade: c,
 		look:    l,
+		perMode: true,
 	}
+	if !c.runtimeAccent {
+		return t
+	}
+	// Under a theme the accent module writes the accent tokens on the root
+	// from the theme's own accent (its first source, themeAccentKey), else
+	// from the App color, Cmdr gold by default. app.css's static accent
+	// tokens are the house's first paint, tuned for the house canvas, so a
+	// themed mode never shows them.
+	for mode, inputs := range c.inputs {
+		accent, ok := inputs[themeAccentKey]
+		if !ok {
+			accent = defaultAccent.hex(mode)
+		}
+		setRuntimeAccent(t, mode, accent)
+	}
+	return t
 }
 
 // baseFiles returns, per token, the files whose base block (a bare `:root`

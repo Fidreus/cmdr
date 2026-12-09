@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"strings"
 )
@@ -27,6 +28,11 @@ type VarTable struct {
 
 	cascade *Cascade
 	look    Look
+	// perMode marks a table whose maps each hold the whole mode (a cascade
+	// table and its copies): a name missing from Dark is undefined in dark,
+	// with no light fallback. A theme input set in one mode only (a house
+	// anchor that holds in light but drops in dark) must not leak across.
+	perMode bool
 }
 
 // NewVarTable returns an empty VarTable.
@@ -38,12 +44,24 @@ func NewVarTable() *VarTable {
 	}
 }
 
-// Raw returns the raw value string for a variable in a given mode.
-// If the dark mode doesn't override it, falls back to the light value.
+// withValues returns a copy of v with fresh maps, the same values, and no
+// cascade (a hand-set value would be lost to a re-resolve), for a pass to
+// override tokens in.
+func (v *VarTable) withValues() *VarTable {
+	out := NewVarTable()
+	maps.Copy(out.Light, v.Light)
+	maps.Copy(out.Dark, v.Dark)
+	out.perMode = v.perMode
+	return out
+}
+
+// Raw returns the raw value string for a variable in a given mode. In a
+// hand-built table, a name dark mode doesn't override falls back to the
+// light value; in a per-mode table, each mode stands alone.
 func (v *VarTable) Raw(name string, mode Mode) (string, bool) {
 	if mode == ModeDark {
-		if val, ok := v.Dark[name]; ok {
-			return val, true
+		if val, ok := v.Dark[name]; ok || v.perMode {
+			return val, ok
 		}
 	}
 	val, ok := v.Light[name]
@@ -88,17 +106,6 @@ type ParsedFile struct {
 }
 
 // --- app.css parsing ---
-
-// ParseAppCSS parses one self-contained token stylesheet (see cascade.go)
-// and returns its house look table. LoadVarTable reads the real app.css,
-// imports included.
-func ParseAppCSS(content string) (*VarTable, error) {
-	c, err := ParseCascade("app.css", content)
-	if err != nil {
-		return nil, err
-	}
-	return c.Table(HouseLook), nil
-}
 
 func stripComments(s string) string {
 	var b strings.Builder

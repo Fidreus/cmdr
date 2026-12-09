@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -246,14 +245,4 @@ func checkExpansion(snap *HouseSnapshot, name string, values tokenColors, looks 
 // rgbaHex formats a color as lowercase `#rrggbbaa`.
 func rgbaHex(c RGBA) string {
 	return fmt.Sprintf("#%02x%02x%02x%02x", clampByte(c.R), clampByte(c.G), clampByte(c.B), clampByte(c.A*255))
-}
-
-// MarshalHouseSnapshot renders the golden file's bytes: indented JSON (map
-// keys sorted by encoding/json), with a trailing newline.
-func MarshalHouseSnapshot(s *HouseSnapshot) ([]byte, error) {
-	out, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(out, '\n'), nil
 }

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"maps"
 	"regexp"
@@ -252,14 +251,4 @@ func themeReads(expr string, won map[string]cascadeDecl, into, seen map[string]b
 		}
 	}
 	return nil
-}
-
-// MarshalHouseAnchors renders the generated file's bytes: indented JSON with
-// a trailing newline.
-func MarshalHouseAnchors(a *HouseAnchors) ([]byte, error) {
-	out, err := json.MarshalIndent(a, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(out, '\n'), nil
 }

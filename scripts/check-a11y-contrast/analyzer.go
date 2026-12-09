@@ -27,6 +27,10 @@ type Finding struct {
 	// "blue"). Empty when the pair was evaluated with the static app.css
 	// fallback only.
 	AccentVariant string
+	// Theme names the custom theme (and any non-default platform look) the
+	// theme tier found this under, like `retro-blue` or
+	// `classic-gray, look=windows`. Empty for the house look.
+	Theme string
 }
 
 // Analyzer runs per-file: for each rule that sets both color and background
@@ -41,11 +45,35 @@ type Analyzer struct {
 	// across every file this analyzer saw. Read back by
 	// `StaleOpacityExemptions` after a full walk (opacity_check.go).
 	opacityExemptionsUsed map[string]bool
+
+	// modes and accents narrow what every pass sweeps (theme_tier.go): a
+	// theme paints only some modes, and one that sets its own accent leaves
+	// the App color nothing to pick. Nil means both modes and every
+	// AccentVariant, the house look's sweep.
+	modes   []Mode
+	accents []AccentVariant
 }
 
 // NewAnalyzer creates an Analyzer bound to a variable table.
 func NewAnalyzer(vars *VarTable) *Analyzer {
 	return &Analyzer{Vars: vars}
+}
+
+// Modes returns the modes every pass evaluates.
+func (a *Analyzer) Modes() []Mode {
+	if a.modes != nil {
+		return a.modes
+	}
+	return []Mode{ModeLight, ModeDark}
+}
+
+// Accents returns the accents every accent-sensitive pass sweeps; the
+// IsDefault one evaluates the table as is.
+func (a *Analyzer) Accents() []AccentVariant {
+	if a.accents != nil {
+		return a.accents
+	}
+	return AccentVariants
 }
 
 // AnalyzeFile returns contrast findings for one parsed Svelte file.
@@ -59,7 +87,7 @@ func (a *Analyzer) AnalyzeFile(pf *ParsedFile) []Finding {
 	}
 
 	var findings []Finding
-	for _, mode := range []Mode{ModeLight, ModeDark} {
+	for _, mode := range a.Modes() {
 		findings = append(findings, a.analyzeFileForMode(pf, mode)...)
 	}
 	a.RulesEvaluated += len(pf.Rules)
@@ -257,7 +285,7 @@ func (a *Analyzer) evaluateIn(vars *VarTable, file string, line int, selector, c
 	// Sweep the accent matrix and keep the worst-case finding. We use the
 	// base finding (default accent) as the starting worst.
 	worst := base
-	for _, variant := range AccentVariants {
+	for _, variant := range a.Accents() {
 		if variant.IsDefault {
 			continue
 		}

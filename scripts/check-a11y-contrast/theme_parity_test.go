@@ -15,46 +15,16 @@ import (
 // The real theme sheet against the real house: the anchor table it implies,
 // house parity, and the themes cmdr-theme completes.
 
-const (
-	builtinThemesResolved = "testdata/builtin-themes.resolved.json"
-	// houseAnchorsFile is relative to the repo root: cmdr-theme embeds it.
-	houseAnchorsFile = "crates/cmdr-theme/house-anchors.generated.json"
-)
+// houseAnchorsFile is relative to the repo root: cmdr-theme embeds it.
+const houseAnchorsFile = "crates/cmdr-theme/house-anchors.generated.json"
 
-// resolvedTheme is one theme of the file cmdr-theme generates.
-type resolvedTheme struct {
-	Inputs ThemeInputs `json:"inputs"`
-	// Tints are, per mode, the mixes completion's contrast picks target,
-	// keyed by the token that paints each (no `--`), as `#rrggbbaa`.
-	Tints map[Mode]map[string]string `json:"tints"`
-}
-
-func loadResolvedThemes(t *testing.T) map[string]resolvedTheme {
+func mustLoadResolvedThemes(t *testing.T) map[string]resolvedTheme {
 	t.Helper()
-	b, err := os.ReadFile(builtinThemesResolved)
+	themes, err := loadResolvedThemes(builtinThemesResolved)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var file struct {
-		Themes map[string]resolvedTheme `json:"themes"`
-	}
-	if err := json.Unmarshal(b, &file); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := file.Themes["house"]; !ok {
-		t.Fatalf("%s has no house theme", builtinThemesResolved)
-	}
-	return file.Themes
-}
-
-// withoutAnchors drops the anchor inputs, leaving what the formulas read.
-func withoutAnchors(inputs ThemeInputs) ThemeInputs {
-	out := make(ThemeInputs, len(inputs))
-	for mode, values := range inputs {
-		out[mode] = maps.Clone(values)
-		maps.DeleteFunc(out[mode], func(key, _ string) bool { return strings.HasPrefix(key, houseAnchorPrefix) })
-	}
-	return out
+	return themes
 }
 
 func repoRoot(t *testing.T) string {
@@ -98,14 +68,14 @@ func loadHouseSnapshot(t *testing.T) *HouseSnapshot {
 // TestHouseAnchorsMatchTheSheetAndTheGolden`), then re-bless cmdr-theme's
 // generated files, whose house entry carries the anchors.
 func TestHouseAnchorsMatchTheSheetAndTheGolden(t *testing.T) {
-	house := loadResolvedThemes(t)["house"]
+	house := mustLoadResolvedThemes(t)[themeTierHouseID]
 	anchors, err := BuildHouseAnchors(loadHouseCascade(t), loadAppThemeSheet(t), loadHouseSnapshot(t), withoutAnchors(house.Inputs))
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(repoRoot(t), houseAnchorsFile)
 	if os.Getenv("CMDR_BLESS_GOLDEN") != "" {
-		got, err := MarshalHouseAnchors(anchors)
+		got, err := marshalGenerated(anchors)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -144,35 +114,12 @@ func TestHouseAnchorsMatchTheSheetAndTheGolden(t *testing.T) {
 // what reads that line. A miss is a formula to fix or wrap in an anchor (see
 // theme_anchors.go), never a tolerance.
 func TestThemeSheetFedTheHouseInputsReproducesTheHouseLook(t *testing.T) {
-	snap := loadHouseSnapshot(t)
-	themed := mustLayer(t, loadHouseCascade(t), loadAppThemeSheet(t), loadResolvedThemes(t)["house"].Inputs)
-	tokens := slices.Sorted(maps.Keys(snap.Tokens))
-	misses := map[string]string{}
-	for _, l := range AllLooks() {
-		table := themed.Table(l)
-		for _, mode := range snapshotModes {
-			r := NewResolver(table, mode)
-			for _, name := range tokens {
-				if _, seen := misses[name]; seen {
-					continue
-				}
-				want, _ := snap.Value(name, l, mode)
-				got, err := r.Resolve("var(--" + name + ")")
-				switch {
-				case err != nil:
-					misses[name] = l.Key(mode) + ": " + err.Error()
-				case rgbaHex(got) != want:
-					misses[name] = l.Key(mode) + ": " + rgbaHex(got) + ", house " + want
-				}
-			}
-		}
+	misses, err := houseParityMisses(loadHouseCascade(t), loadAppThemeSheet(t), loadHouseSnapshot(t), mustLoadResolvedThemes(t)[themeTierHouseID].Inputs)
+	if err != nil {
+		t.Fatal(err)
 	}
 	if len(misses) > 0 {
-		var lines []string
-		for _, name := range slices.Sorted(maps.Keys(misses)) {
-			lines = append(lines, "--"+name+" in "+misses[name])
-		}
-		t.Errorf("the theme sheet fed the house inputs misses %d tokens (first look each):\n%s", len(lines), strings.Join(lines, "\n"))
+		t.Errorf("the theme sheet fed the house inputs misses %d tokens (first look each):\n%s", len(misses), strings.Join(misses, "\n"))
 	}
 }
 
@@ -184,7 +131,7 @@ func TestThemeSheetFedTheHouseInputsReproducesTheHouseLook(t *testing.T) {
 func TestCompletionTintsMatchTheSheet(t *testing.T) {
 	house := loadHouseCascade(t)
 	sheet := loadAppThemeSheet(t)
-	themes := loadResolvedThemes(t)
+	themes := mustLoadResolvedThemes(t)
 	for _, id := range slices.Sorted(maps.Keys(themes)) {
 		theme := themes[id]
 		if len(theme.Tints) == 0 {
@@ -220,7 +167,7 @@ func TestEveryCompletedThemeResolvesEveryToken(t *testing.T) {
 	house := loadHouseCascade(t)
 	sheet := loadAppThemeSheet(t)
 	tokens := slices.Sorted(maps.Keys(loadHouseSnapshot(t).Tokens))
-	themes := loadResolvedThemes(t)
+	themes := mustLoadResolvedThemes(t)
 	for _, id := range slices.Sorted(maps.Keys(themes)) {
 		themed := mustLayer(t, house, sheet, themes[id].Inputs)
 		for _, l := range AllLooks() {

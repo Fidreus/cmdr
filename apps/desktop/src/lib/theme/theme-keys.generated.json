@@ -466,6 +466,22 @@
       "valueKind": "color"
     },
     {
+      "cssToken": "--color-text-on-selection",
+      "input": "--theme-field-selection-text",
+      "key": "field-selection-text",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-accent-pop",
+      "input": "--theme-contrast-ink",
+      "key": "contrast-ink",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
       "cssToken": "--color-age-aging",
       "input": "--theme-house-age-aging",
       "key": "house-age-aging",
@@ -723,8 +739,32 @@
     },
     {
       "cssToken": "--color-selection-fg-cursor",
+      "input": "--theme-house-selection-fg-cursor",
+      "key": "house-selection-fg-cursor",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-selection-fg-cursor",
       "input": "--theme-house-selection-fg-cursor-ic",
       "key": "house-selection-fg-cursor-ic",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-selection-fg-cursor-unfocused",
+      "input": "--theme-house-selection-fg-cursor-unfocused",
+      "key": "house-selection-fg-cursor-unfocused",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-selection-fg-cursor-unfocused",
+      "input": "--theme-house-selection-fg-cursor-unfocused-ic",
+      "key": "house-selection-fg-cursor-unfocused-ic",
       "public": false,
       "type": "color",
       "valueKind": "color"
@@ -810,9 +850,25 @@
       "valueKind": "color"
     },
     {
+      "cssToken": "--color-text-on-selection",
+      "input": "--theme-house-text-on-selection",
+      "key": "house-text-on-selection",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
       "cssToken": "--color-text-quiet",
       "input": "--theme-house-text-quiet",
       "key": "house-text-quiet",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-text-quiet",
+      "input": "--theme-house-text-quiet-ic",
+      "key": "house-text-quiet-ic",
       "public": false,
       "type": "color",
       "valueKind": "color"

@@ -169,7 +169,7 @@ func ReportAPCA(findings []Finding, rootDir string, verbose bool) bool {
 	seen := map[string]bool{}
 
 	for _, f := range findings {
-		key := fmt.Sprintf("%s:%d:%s:%s", f.File, f.Line, f.Selector, f.Mode)
+		key := fmt.Sprintf("%s:%d:%s:%s:%s", f.File, f.Line, f.Selector, f.Mode, f.Theme)
 		if seen[key] {
 			continue
 		}
@@ -269,10 +269,14 @@ func apcaShortfallAtZoom(pairs []apcaLite, zoom float64) int {
 }
 
 func apcaVariantTag(f Finding) string {
-	if f.AccentVariant == "" {
-		return ""
+	tag := ""
+	if f.Theme != "" {
+		tag += " theme=" + f.Theme
 	}
-	return fmt.Sprintf(" accent=%s", f.AccentVariant)
+	if f.AccentVariant != "" {
+		tag += " accent=" + f.AccentVariant
+	}
+	return tag
 }
 
 func weightOr400(w int) int {

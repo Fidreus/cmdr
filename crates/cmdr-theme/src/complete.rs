@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 
 use crate::anchors::{HOUSE_ANCHORS, HouseAnchor, ModeAnchor};
 use crate::color::Rgba;
-use crate::contrast::{BLACK, WHITE, black_or_white, contrast, mix, over, step_until};
+use crate::contrast::{BLACK, WHITE, black_or_white, contrast, luminance, mix, over, step_until};
 use crate::keys::{HouseDefault, theme_key};
 use crate::parse::{ThemeValue, ThemeValues};
 
@@ -23,6 +23,10 @@ use crate::parse::{ThemeValue, ThemeValues};
 pub(crate) const TEXT_TARGET: f64 = 4.5;
 /// The non-text target (control outlines).
 pub(crate) const NON_TEXT_TARGET: f64 = 3.0;
+/// What a house-filled marked red that misses AA on the bare pane is fitted to: AA plus
+/// headroom for what rows lay over the pane (the stripe, a volume tint, the cursor fills),
+/// as the house red has on the house canvas (5.9:1 on white).
+const SELECTION_FIT_TARGET: f64 = 6.0;
 
 /// Light or dark: which half of a theme, and of a house value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -239,6 +243,16 @@ pub(crate) static DERIVED_INPUTS: &[DerivedInput] = &[
         css_token: "--color-toast-warn-icon-glyph",
         reads: &["warning", "surface", "background"],
     },
+    DerivedInput {
+        name: "field-selection-text",
+        css_token: "--color-text-on-selection",
+        reads: &["text", "background"],
+    },
+    DerivedInput {
+        name: "contrast-ink",
+        css_token: "--color-accent-pop",
+        reads: &["background"],
+    },
 ];
 
 /// The derived input named `name`, if it is one.
@@ -264,6 +278,20 @@ pub(crate) const HOUSE_FILLED_CORE: [&str; 11] = [
     "info",
     "highlight",
 ];
+
+/// The core inputs that make the canvas, house-filled from the mode. The other house-filled
+/// colors are hues tuned for a canvas, so they come from the mode the canvas reads as
+/// (`canvas_mode`): a dark canvas in light mode gets the house's dark-mode hues.
+const HOUSE_CANVAS_CORE: [&str; 5] = ["background", "surface", "text", "text-muted", "border"];
+
+/// The mode a canvas reads as: dark where white text beats black on it.
+fn canvas_mode(background: Rgba) -> Mode {
+    if black_or_white(over(background, WHITE)) == WHITE {
+        Mode::Dark
+    } else {
+        Mode::Light
+    }
+}
 
 /// The identity hues the sheet reads with no fallback: the house fill puts the house hue
 /// into each one the theme left out, as a derived input (so a starter file keeps them
@@ -342,6 +370,51 @@ pub(crate) fn house_color(key: &str, mode: Mode) -> Option<Rgba> {
     }
 }
 
+/// The house marked red, house-filled into a theme that didn't set `selection-text`, steps
+/// toward the pane text when it misses AA on the pane, until it reads there with headroom
+/// (`SELECTION_FIT_TARGET`): it's tuned for the house canvas, and a dark canvas in light
+/// mode (or a saturated one) needs a lighter red. Where the red reads, it stays the house's.
+fn fit_house_selection(set: &mut BTreeMap<&'static str, Rgba>) {
+    let background = over(set.get("background").copied().unwrap_or(WHITE), WHITE);
+    let pane = over(set.get("pane-background").copied().unwrap_or(background), background);
+    let (Some(selection), Some(text)) = (set.get("selection-text"), set.get("pane-text").or(set.get("text"))) else {
+        return;
+    };
+    let selection = over(*selection, pane);
+    if contrast(selection, pane) < TEXT_TARGET {
+        let fitted = step_until(selection, over(*text, pane), pane, SELECTION_FIT_TARGET);
+        set.insert("selection-text", fitted);
+    }
+}
+
+/// The ink of text selected in a field, over the accent's selection fill. `accent-color.ts`
+/// shades the accent into the window between 3:1 on the field and 4.5:1 under this ink, so
+/// the ink is the theme's text where some fill clears both, else black, else white (a light
+/// ink on a mid-dark field, Retro blue's, leaves no fill that clears both; black on a fill
+/// lighter than the field does).
+pub(crate) fn field_selection_text(text: Rgba, field: Rgba) -> Rgba {
+    let field_lum = luminance(field);
+    let ratio = |a: f64, b: f64| (a.max(b) + 0.05) / (a.min(b) + 0.05);
+    let fits = |ink: Rgba| {
+        let ink_lum = luminance(ink);
+        // Every fill luminance, in steps finer than an 8-bit gray, with the margin
+        // `srgb-mix.ts:textSelectionFill` keeps.
+        (0..=FILL_STEPS).any(|step| {
+            let fill = f64::from(step) / f64::from(FILL_STEPS);
+            ratio(fill, field_lum) >= NON_TEXT_TARGET + FILL_MARGIN && ratio(fill, ink_lum) >= TEXT_TARGET + FILL_MARGIN
+        })
+    };
+    [over(text, field), BLACK, WHITE]
+        .into_iter()
+        .find(|&ink| fits(ink))
+        .unwrap_or(BLACK)
+}
+
+/// The fill luminance steps `field_selection_text` tries.
+const FILL_STEPS: u16 = 2000;
+/// The ratio margin a fill keeps over each target, so a rounded hex still clears them.
+const FILL_MARGIN: f64 = 0.02;
+
 /// Completes one mode's values (already merged: `extends`, top level, section).
 pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
     let mut out = CompletedMode {
@@ -360,21 +433,38 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
             ThemeValue::Font(_) | ThemeValue::Integer(_) => {}
         }
     }
-    for key in HOUSE_FILLED_CORE {
+    let theme_set_selection = out.set.contains_key("selection-text");
+    // The canvas first, from the mode; then the hues, from the mode the canvas reads as (the
+    // house's dark hues on a dark canvas, even in light mode).
+    for key in HOUSE_FILLED_CORE.iter().filter(|key| HOUSE_CANVAS_CORE.contains(key)) {
         if !out.set.contains_key(key)
             && let Some(house) = house_color(key, mode)
         {
             out.set.insert(key, house);
         }
     }
+    let canvas = canvas_mode(out.set.get("background").copied().unwrap_or(WHITE));
+    for key in HOUSE_FILLED_CORE.iter().filter(|key| !HOUSE_CANVAS_CORE.contains(key)) {
+        if !out.set.contains_key(key)
+            && let Some(house) = house_color(key, canvas)
+        {
+            out.set.insert(key, house);
+        }
+    }
+    if !theme_set_selection {
+        fit_house_selection(&mut out.set);
+    }
 
     let given = |key: &str| out.set.get(key).copied();
-    let required = |key: &str| given(key).or_else(|| house_color(key, mode)).unwrap_or(BLACK);
+    // A key the theme left out is the house fill's (a house hue, like `portal`, from the
+    // canvas's mode).
+    let fill_mode = |key: &str| if HOUSE_CANVAS_CORE.contains(&key) { mode } else { canvas };
+    let required = |key: &str| given(key).or_else(|| house_color(key, fill_mode(key))).unwrap_or(BLACK);
     let mut derived = BTreeMap::new();
     let mut tints = BTreeMap::new();
     for key in HOUSE_FILLED_HUES {
         if !out.set.contains_key(key)
-            && let Some(house) = house_color(key, mode)
+            && let Some(house) = house_color(key, canvas)
         {
             derived.insert(key, house);
         }
@@ -438,6 +528,11 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
             tints.insert(mixes::CONTROL_BORDER_TOKEN, formula);
         }
     }
+
+    derived.insert("field-selection-text", field_selection_text(text, background));
+    // Black or white, away from the canvas: the accent's stronger step (`accent-pop`) mixes
+    // toward it, as the house mixes toward black in light mode and white in dark.
+    derived.insert("contrast-ink", black_or_white(background));
 
     // Toast glyphs: black or white on the icon fills. Four levels share one glyph (the
     // default level's hue is `text-muted`), so it's the color with the better worst case;

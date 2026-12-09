@@ -32,6 +32,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -53,13 +54,15 @@ func main() {
 		os.Exit(1)
 	}
 
-	vars := mustLoadVarTable(appCSSPath)
-	analyzer := NewAnalyzer(vars)
+	house := mustLoadCascade(appCSSPath)
+	analyzer := NewAnalyzer(house.Table(HouseLook))
 
 	srcDir := filepath.Join(rootDir, "apps", "desktop", "src")
 
 	var allFindings []Finding
 	var opacityFindings []OpacityFinding
+	// The rule walker's input, kept for the theme tier's own walk.
+	var walked []*ParsedFile
 	fileCount := 0
 
 	err = filepath.Walk(srcDir, func(path string, info os.FileInfo, walkErr error) error {
@@ -75,6 +78,7 @@ func main() {
 		}
 		if result.isSvelteFile {
 			fileCount++
+			walked = append(walked, result.parsed)
 		}
 		allFindings = append(allFindings, result.findings...)
 		opacityFindings = append(opacityFindings, result.opacityFindings...)
@@ -92,6 +96,7 @@ func main() {
 		pf := &ParsedFile{Path: appCSSPath, Rules: appCSSRules}
 		allFindings = append(allFindings, analyzer.AnalyzeFile(pf)...)
 		opacityFindings = append(opacityFindings, analyzer.AnalyzeOpacity(pf)...)
+		walked = append(walked, pf)
 	}
 
 	// Size tier utility classes (`.size-bytes` .. `.size-tb`) declare only a
@@ -134,9 +139,20 @@ func main() {
 	nonText = append(nonText, rowMarks...)
 	measuredMarks = append(measuredMarks, measuredRowMarks...)
 
-	violations := FilterViolations(append(append([]Finding{}, allFindings...), nonText...))
+	// The theme tier: every completed theme through `app-theme.css`, run
+	// through the same synthesizers, tagged `theme=<id>`, gated at WCAG AA
+	// (the APCA floor below stays the house look's). See theme_tier.go.
+	tier := mustAnalyzeThemeTier(rootDir, house, walked)
+	gated := slices.Concat(allFindings, nonText, tier.Text, tier.NonText)
+	measuredMarks = append(measuredMarks, tier.MeasuredMarks...)
+	sizeMeasured = append(sizeMeasured, tier.MeasuredSizes...)
+	analyzer.Warnings = append(analyzer.Warnings, tier.Warnings...)
+	analyzer.RulesEvaluated += tier.Evaluated
+	fmt.Printf("%sTheme tier: %s%s\n", colorDim, strings.Join(tier.Checked, ", "), colorReset)
+
+	violations := FilterViolations(gated)
 	warnings := append([]string{}, analyzer.Warnings...)
-	for _, f := range append(append([]Finding{}, allFindings...), nonText...) {
+	for _, f := range gated {
 		warnings = append(warnings, f.Warnings...)
 	}
 	warnings = joinWarnings(warnings)
@@ -144,6 +160,7 @@ func main() {
 	hasViolations := Report(violations, warnings, rootDir, *verbose)
 	ReportMeasuredMarks(measuredMarks, *verbose)
 	ReportMeasuredSizeTiers(sizeMeasured, *verbose)
+	ReportMeasuredThemeWalk(tier.Walked, *verbose)
 
 	// APCA: print the perceptual second opinion (detail under -verbose) and
 	// enforce the Lc-45 floor alongside the WCAG gate. See apca.go.
@@ -218,6 +235,39 @@ type sourceFileResult struct {
 	findings        []Finding
 	opacityFindings []OpacityFinding
 	isSvelteFile    bool
+	// parsed is a Svelte component's rules, for the theme tier's walk.
+	parsed *ParsedFile
+}
+
+// mustAnalyzeThemeTier loads `app-theme.css` and the themes cmdr-theme
+// completes, proves they're in step with the house (checkThemeTierInputs),
+// and runs the theme tier, exiting on a problem: stale inputs are a broken
+// check, not a contrast finding.
+func mustAnalyzeThemeTier(rootDir string, house *Cascade, walked []*ParsedFile) *ThemeTierResult {
+	fail := func(err error) {
+		fmt.Fprintf(os.Stderr, "%sTheme tier: %v%s\n", colorRed, err, colorReset)
+		os.Exit(1)
+	}
+	sheetCSS, err := os.ReadFile(filepath.Join(rootDir, "apps", "desktop", "src", "app-theme.css"))
+	if err != nil {
+		fail(err)
+	}
+	sheet, err := ParseThemeCSS("app-theme.css", string(sheetCSS))
+	if err != nil {
+		fail(err)
+	}
+	themes, err := loadResolvedThemes(filepath.Join(rootDir, "scripts", "check-a11y-contrast", builtinThemesResolved))
+	if err != nil {
+		fail(err)
+	}
+	if err := checkThemeTierInputs(house, sheet, themes); err != nil {
+		fail(err)
+	}
+	tier, err := AnalyzeThemeTier(house, sheet, themes, walked)
+	if err != nil {
+		fail(err)
+	}
+	return tier
 }
 
 // analyzeSourceFile handles one file from the `apps/desktop/src` walk in
@@ -244,6 +294,7 @@ func analyzeSourceFile(analyzer *Analyzer, path, appCSSPath string) (sourceFileR
 			findings:        analyzer.AnalyzeFile(parsed),
 			opacityFindings: analyzer.AnalyzeOpacity(parsed),
 			isSvelteFile:    true,
+			parsed:          parsed,
 		}, nil
 	case ".css":
 		if path == appCSSPath {

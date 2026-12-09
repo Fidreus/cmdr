@@ -317,10 +317,43 @@
         "reads": ["background", "info"]
       }
     },
+    "house-selection-fg-cursor": {
+      "token": "--color-selection-fg-cursor",
+      "light": {
+        "value": "#a30000ff",
+        "reads": ["selection-text", "text"]
+      },
+      "dark": {
+        "value": "#ffb3b3ff",
+        "reads": ["selection-text", "text"]
+      }
+    },
     "house-selection-fg-cursor-ic": {
       "token": "--color-selection-fg-cursor",
       "light": {
         "value": "#8a0000ff",
+        "reads": ["selection-text", "text"]
+      }
+    },
+    "house-selection-fg-cursor-unfocused": {
+      "token": "--color-selection-fg-cursor-unfocused",
+      "light": {
+        "value": "#a30000ff",
+        "reads": ["selection-text"]
+      },
+      "dark": {
+        "value": "#ffb3b3ff",
+        "reads": ["selection-text"]
+      }
+    },
+    "house-selection-fg-cursor-unfocused-ic": {
+      "token": "--color-selection-fg-cursor-unfocused",
+      "light": {
+        "value": "#8a0000ff",
+        "reads": ["selection-text", "text"]
+      },
+      "dark": {
+        "value": "#ffb3b3ff",
         "reads": ["selection-text"]
       }
     },
@@ -328,7 +361,7 @@
       "token": "--color-selection-fg-primary",
       "light": {
         "value": "#a80000ff",
-        "reads": ["selection-text"]
+        "reads": ["selection-text", "text"]
       }
     },
     "house-shortcut-added": {
@@ -410,11 +443,29 @@
         "reads": ["text"]
       }
     },
+    "house-text-on-selection": {
+      "token": "--color-text-on-selection",
+      "light": {
+        "value": "#1a1a1aff",
+        "reads": ["field-selection-text"]
+      },
+      "dark": {
+        "value": "#e8e8e8ff",
+        "reads": ["field-selection-text"]
+      }
+    },
     "house-text-quiet": {
       "token": "--color-text-quiet",
       "dark": {
         "value": "#aaaaaaff",
         "reads": ["background", "text"]
+      }
+    },
+    "house-text-quiet-ic": {
+      "token": "--color-text-quiet",
+      "dark": {
+        "value": "#c2c2c2ff",
+        "reads": ["text"]
       }
     },
     "house-text-selection-inactive": {

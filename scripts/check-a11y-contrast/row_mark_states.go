@@ -32,6 +32,8 @@ type rowMarkScenario struct {
 	// Selected marks a scenario whose row is marked, so a plain or striped
 	// row shows `--color-selection-bg`.
 	Selected bool
+	// Hairline marks an inset cursor hairline (hairlineOnOpaqueFill).
+	Hairline bool
 	// Gated looks are held to 3:1; Measured looks are only reported.
 	Gated, Measured []rowContrastTier
 }
@@ -53,6 +55,7 @@ var rowMarkScenarios = []rowMarkScenario{
 	{
 		Name:     "focused cursor hairline",
 		MarkVar:  constMark("color-cursor-outline"),
+		Hairline: true,
 		Variants: []string{"cursor-active"},
 		Gated:    []rowContrastTier{tierIncrease, tierDifferentiate},
 		Measured: []rowContrastTier{tierDefault},
@@ -60,6 +63,7 @@ var rowMarkScenarios = []rowMarkScenario{
 	{
 		Name:     "unfocused cursor hairline",
 		MarkVar:  constMark("color-cursor-outline-unfocused"),
+		Hairline: true,
 		Variants: []string{"cursor-inactive"},
 		Gated:    []rowContrastTier{tierIncrease, tierDifferentiate},
 		Measured: []rowContrastTier{tierDefault},
@@ -83,7 +87,7 @@ func (a *Analyzer) AnalyzeRowMarks() (gated, measured []Finding) {
 func (a *Analyzer) worstRowMarkPerMode(sc rowMarkScenario, tier rowContrastTier) []Finding {
 	base := tableFor(a.Vars, tier)
 	var out []Finding
-	for _, mode := range []Mode{ModeLight, ModeDark} {
+	for _, mode := range a.Modes() {
 		worst := Finding{File: syntheticRowMarkPath(), Mode: mode, Threshold: 3.0, Ratio: -1}
 		for _, tint := range rowPaneTints {
 			for _, variant := range sc.Variants {
@@ -104,7 +108,7 @@ func (a *Analyzer) worstRowMarkPerMode(sc rowMarkScenario, tier rowContrastTier)
 // token doesn't resolve: a renamed token must not turn the gate green.
 func (a *Analyzer) foldRowMark(base *VarTable, sc rowMarkScenario, cell rowCell, worst *Finding) bool {
 	markVar := sc.MarkVar(cell)
-	for _, accent := range AccentVariants {
+	for _, accent := range a.Accents() {
 		vars := base
 		if !accent.IsDefault {
 			vars = withAccentOverride(base, accent)
@@ -122,6 +126,9 @@ func (a *Analyzer) foldRowMark(base *VarTable, sc rowMarkScenario, cell rowCell,
 			mark = CompositeOver(mark, bg)
 		}
 		ratio := ContrastRatio(mark, bg)
+		if sc.Hairline {
+			mark, bg, ratio = hairlineOnOpaqueFill(vars, cell, sc.Selected, mark, bg, ratio)
+		}
 		if worst.Ratio < 0 || ratio < worst.Ratio {
 			worst.FG, worst.BG, worst.Ratio = mark, bg, ratio
 			worst.Selector = describeRowMark(sc.Name, cell)
@@ -132,6 +139,30 @@ func (a *Analyzer) foldRowMark(base *VarTable, sc rowMarkScenario, cell rowCell,
 		}
 	}
 	return true
+}
+
+// hairlineOnOpaqueFill re-measures a cursor hairline whose row has an opaque
+// cursor fill (a theme's solid bar): the fill is then the cue itself, and the
+// inset hairline sits between it and the pane, so the row stands out by
+// whichever of the two clears the pane better. A translucent fill (the house
+// tint) keeps the hairline on the row bg, as given.
+func hairlineOnOpaqueFill(vars *VarTable, cell rowCell, selected bool, mark, bg RGBA, ratio float64) (RGBA, RGBA, float64) {
+	if !bg.Opaque() {
+		return mark, bg, ratio
+	}
+	fill, ok := resolveVar(vars, cell.mode, "color-"+cell.variant)
+	if !ok || !fill.Opaque() {
+		return mark, bg, ratio
+	}
+	pane, ok := resolveRowBg(vars, cell.mode, cell.tint, "plain", selected)
+	if !ok {
+		return mark, bg, ratio
+	}
+	onPane, fillOnPane := ContrastRatio(mark, pane), ContrastRatio(fill, pane)
+	if fillOnPane > onPane {
+		return fill, pane, fillOnPane
+	}
+	return mark, pane, onPane
 }
 
 func describeRowMark(name string, cell rowCell) string {

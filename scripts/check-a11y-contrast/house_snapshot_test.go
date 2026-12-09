@@ -32,7 +32,7 @@ func TestHouseSnapshotMatchesGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	if os.Getenv("CMDR_BLESS_GOLDEN") != "" {
-		got, err := MarshalHouseSnapshot(snap)
+		got, err := marshalGenerated(snap)
 		if err != nil {
 			t.Fatal(err)
 		}

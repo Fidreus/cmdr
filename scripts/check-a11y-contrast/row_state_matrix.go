@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"maps"
 	"strconv"
 	"strings"
 )
@@ -157,7 +156,7 @@ func (a *Analyzer) AnalyzeRowStates() []Finding {
 		if tier.increase {
 			base = a.Vars.WithIncreaseContrast()
 		}
-		for _, mode := range []Mode{ModeLight, ModeDark} {
+		for _, mode := range a.Modes() {
 			for _, tint := range rowPaneTints {
 				for _, group := range rowRoleGroups {
 					for _, variant := range group.bgVariants() {
@@ -253,12 +252,18 @@ func resolveSelectionBg(vars *VarTable, mode Mode, fallbackPaneBg RGBA) (RGBA, b
 	return c, true
 }
 
-// resolvePaneBg returns the opaque pane background: `--color-bg-primary` when
+// paneBase is the pane canvas the volume tint mixes into. A hand-built table
+// (tests) may predate the alias, so it falls back to the token it aliases.
+const paneBase = "var(--color-pane-base-bg, var(--color-bg-primary))"
+
+// resolvePaneBg returns the opaque pane background: `--color-pane-base-bg`
+// (the house's `--color-bg-primary`, a theme's `pane-background`) when
 // the tint is "none", otherwise the same `color-mix(in oklch, ...)` formula
 // `volume-tint.svelte.ts` writes inline on `.file-pane`.
 func resolvePaneBg(vars *VarTable, mode Mode, tint paneTintHue) (RGBA, bool) {
 	if tint.VarName == "" {
-		return resolveVar(vars, mode, "color-bg-primary")
+		c, err := NewResolver(vars, mode).Resolve(paneBase)
+		return c, err == nil
 	}
 	// The share comes from `--pane-tint-fg-pct` (10% light / 15% dark, raised
 	// to 15% / 25% under `html.increase-contrast`), the same token
@@ -268,8 +273,8 @@ func resolvePaneBg(vars *VarTable, mode Mode, tint paneTintHue) (RGBA, bool) {
 		return RGBA{}, false
 	}
 	expr := fmt.Sprintf(
-		"color-mix(in oklch, var(--color-bg-primary) %d%%, var(--%s) %d%%)",
-		100-tintPct, tint.VarName, tintPct,
+		"color-mix(in oklch, %s %d%%, var(--%s) %d%%)",
+		paneBase, 100-tintPct, tint.VarName, tintPct,
 	)
 	r := NewResolver(vars, mode)
 	c, err := r.Resolve(expr)
@@ -353,7 +358,7 @@ type rowCell struct {
 func (a *Analyzer) evalRowCell(base *VarTable, cell rowCell, group rowRoleGroup, worst map[rowWorstKey]Finding) int {
 	accents := []AccentVariant{{Name: "default", IsDefault: true}}
 	if cell.variant == "cursor-active" {
-		accents = AccentVariants
+		accents = a.Accents()
 	}
 	evaluated := 0
 	for _, accent := range accents {
@@ -378,6 +383,9 @@ func evalRowCellForAccent(
 		// Irrelevant to an unselected-row role: none of them derive from
 		// `--color-selection-fg`.
 		vars = withSelectionFgVariant(vars, selectionFgTokenFor(cell.mode, cell.tint, cell.variant, cell.tier.increase))
+		if cell.variant == "cursor-active" || cell.variant == "cursor-inactive" {
+			vars = withCollapsedSizeTiers(vars)
+		}
 	}
 	bg, ok := resolveRowBg(vars, cell.mode, cell.tint, cell.variant, group.selected)
 	if !ok {
@@ -436,8 +444,10 @@ func evalRowText(vars *VarTable, cell rowCell, role string, bg RGBA, accent Acce
 // The cascade today:
 //   - default: `--color-selection-fg-primary` (the strong red, AA-safe vs
 //     `--color-selection-bg`).
-//   - row is under cursor: `--color-selection-fg-cursor` (a hair darker
-//     red in light, lighter in dark, AA-safe vs the translucent cursor bg).
+//   - row is under the focused cursor: `--color-selection-fg-cursor` (a hair
+//     darker red in light, lighter in dark, AA-safe vs the translucent cursor
+//     bg); under the other pane's cursor, `--color-selection-fg-cursor-unfocused`
+//     (the house's alias of the cursor variant; a theme's own red).
 //   - Increase contrast + dark + a pane tint + the focused cursor:
 //     `--color-selection-fg-fallback` (= `--color-text-primary`). The 25%
 //     tint lightens the translucent-accent cursor bg so far that no red clears
@@ -449,8 +459,11 @@ func selectionFgTokenFor(mode Mode, tint paneTintHue, variant string, increase b
 	if increase && mode == ModeDark && tint.VarName != "" && variant == "cursor-active" {
 		return "color-selection-fg-fallback"
 	}
-	if variant == "cursor-active" || variant == "cursor-inactive" {
+	switch variant {
+	case "cursor-active":
 		return "color-selection-fg-cursor"
+	case "cursor-inactive":
+		return "color-selection-fg-cursor-unfocused"
 	}
 	return "color-selection-fg-primary"
 }
@@ -485,12 +498,25 @@ func resolvePercent(vars *VarTable, mode Mode, name string) (int, bool) {
 // get the override so the `--color-size-*-selected` mixes (which reference
 // `--color-selection-fg`) pick up the right tier automatically.
 func withSelectionFgVariant(v *VarTable, tokenName string) *VarTable {
-	out := NewVarTable()
-	maps.Copy(out.Light, v.Light)
-	maps.Copy(out.Dark, v.Dark)
+	out := v.withValues()
 	expr := fmt.Sprintf("var(--%s)", tokenName)
 	out.Light["color-selection-fg"] = expr
 	out.Dark["color-selection-fg"] = expr
+	return out
+}
+
+// withCollapsedSizeTiers mirrors `FullList`'s cursor-on-selected rule
+// (`.file-entry.is-selected.is-under-cursor`): every `--color-size-*-selected`
+// tier collapses to `--color-selection-fg`, so the size column reads as the
+// name does on the cursor row, focused or not.
+func withCollapsedSizeTiers(v *VarTable) *VarTable {
+	out := v.withValues()
+	for _, role := range rowSelectedTextRoles {
+		if strings.HasPrefix(role, "color-size-") {
+			out.Light[role] = "var(--color-selection-fg)"
+			out.Dark[role] = "var(--color-selection-fg)"
+		}
+	}
 	return out
 }
 

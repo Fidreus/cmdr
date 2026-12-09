@@ -81,6 +81,13 @@
   --color-selection-fg: var(--color-selection-fg-cursor);
 }
 
+/* Under the other pane's cursor: its own token, which the house aliases to the cursor
+   variant and a custom theme points at the red its unfocused fill needs. */
+.full-list-container:not(.is-focused) .file-entry.is-selected.is-under-cursor,
+.brief-list-container:not(.is-focused) .file-entry.is-selected.is-under-cursor {
+  --color-selection-fg: var(--color-selection-fg-cursor-unfocused);
+}
+
 /* Faint hairline between two consecutive selected rows so dense selections stay
    countable. `box-shadow: inset` draws on top of `background-color` and takes
    zero layout space, so row height doesn't jump. Skipped when the row is under

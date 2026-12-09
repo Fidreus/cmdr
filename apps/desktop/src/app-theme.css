@@ -81,6 +81,12 @@
     --theme-house-text-selection-inactive,
     color-mix(in srgb, var(--theme-text), var(--theme-background) 83%)
   );
+  /* Text selected in a field: completion's ink, which leaves the accent a fill that clears
+     both the field and the ink */
+  --color-text-on-selection: var(--theme-house-text-on-selection, var(--theme-field-selection-text));
+
+  /* The accent's stronger step, away from the canvas: completion's black or white */
+  --color-accent-pop: color-mix(in oklch, var(--color-accent), var(--theme-contrast-ink) 40%);
 
   /* Cursor and selection */
   --color-cursor-active: var(--theme-cursor, color-mix(in oklch, var(--color-accent), transparent 80%));
@@ -88,11 +94,16 @@
   --color-cursor-outline: var(--theme-cursor-outline, color-mix(in oklch, var(--color-accent), transparent 65%));
   --color-cursor-fg: var(--theme-cursor-text);
   --color-selection-fg-primary: var(--theme-selection-text);
+  /* The marked red a step toward the text: darker on a light canvas, lighter on a dark one */
   --color-selection-fg-cursor: var(
     --theme-selection-cursor-text,
-    color-mix(in srgb, var(--theme-selection-text), black 20%)
+    var(--theme-house-selection-fg-cursor, color-mix(in srgb, var(--theme-selection-text), var(--theme-text) 40%))
   );
-  --color-selection-fg-fallback: var(--color-pane-fg);
+  /* The unfocused cursor fill is the canvas's kin (or the author's own), so the plain red */
+  --color-selection-fg-cursor-unfocused: var(--theme-house-selection-fg-cursor-unfocused, var(--theme-selection-text));
+  /* Where the house drops the red (dark, Increase contrast, a tinted pane, the focused
+     cursor), the cursor row's own text */
+  --color-selection-fg-fallback: var(--theme-selection-cursor-text, var(--color-pane-fg));
 
   /* Status: tints of each hue on the background, and the AA text steps completion picks */
   --color-allow: var(--theme-success);
@@ -240,13 +251,9 @@
     );
     --color-text-quiet: var(
       --theme-house-text-quiet,
-      color-mix(in srgb, var(--theme-text), var(--theme-background) 26%)
+      color-mix(in srgb, var(--theme-text), var(--theme-background) 16%)
     );
     --color-text-selection-inactive: color-mix(in srgb, var(--theme-text), var(--theme-background) 79%);
-    --color-selection-fg-cursor: var(
-      --theme-selection-cursor-text,
-      color-mix(in srgb, var(--theme-selection-text), white 20%)
-    );
     --color-error-bg: var(--theme-house-error-bg, color-mix(in srgb, var(--theme-danger) 18%, var(--theme-background)));
     --color-error-border: var(
       --theme-house-error-border,
@@ -292,11 +299,15 @@
   --color-cursor-outline: var(--theme-cursor-outline, var(--color-accent-pop));
   --color-selection-fg-primary: var(
     --theme-house-selection-fg-primary-ic,
-    color-mix(in srgb, var(--theme-selection-text), black 18%)
+    color-mix(in srgb, var(--theme-selection-text), var(--theme-text) 18%)
   );
   --color-selection-fg-cursor: var(
     --theme-selection-cursor-text,
-    var(--theme-house-selection-fg-cursor-ic, color-mix(in srgb, var(--theme-selection-text), black 32%))
+    var(--theme-house-selection-fg-cursor-ic, color-mix(in srgb, var(--theme-selection-text), var(--theme-text) 50%))
+  );
+  --color-selection-fg-cursor-unfocused: var(
+    --theme-house-selection-fg-cursor-unfocused-ic,
+    var(--color-selection-fg-primary)
   );
   --color-diff-modified-border: var(
     --theme-house-diff-modified-border-ic,
@@ -340,11 +351,17 @@
     --color-text-primary: color-mix(in srgb, var(--theme-text), white 32%);
     --color-text-secondary: color-mix(in srgb, var(--theme-text-muted), var(--theme-text) 84%);
     --color-text-tertiary: var(--theme-text-faint, color-mix(in srgb, var(--theme-text-muted), var(--theme-text) 16%));
-    --color-text-quiet: color-mix(in srgb, var(--theme-text), var(--theme-background) 14%);
+    /* No dim: a 25% tint lifts a saturated dark canvas (Retro blue's) so far that only the
+       lifted text still reads on it */
+    --color-text-quiet: var(--theme-house-text-quiet-ic, var(--color-text-primary));
     --color-selection-fg-primary: var(--theme-selection-text);
     --color-selection-fg-cursor: var(
       --theme-selection-cursor-text,
-      color-mix(in srgb, var(--theme-selection-text), white 20%)
+      var(--theme-house-selection-fg-cursor, color-mix(in srgb, var(--theme-selection-text), var(--theme-text) 40%))
+    );
+    --color-selection-fg-cursor-unfocused: var(
+      --theme-house-selection-fg-cursor-unfocused-ic,
+      var(--color-selection-fg-primary)
     );
   }
 }

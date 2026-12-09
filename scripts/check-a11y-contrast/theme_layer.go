@@ -27,6 +27,12 @@ import (
 // (without `--`): `background` is `--theme-background`.
 const themeInputPrefix = "theme-"
 
+// themeAccentKey is the input that carries a theme's own accent. The sheet
+// never reads it: the accent module writes it to `--color-accent` and its
+// derived tokens, as for the App color, so the cascade does the same
+// (Cascade.Table). A theme without one leaves the App color in charge.
+const themeAccentKey = "accent"
+
 // ThemeInputs are a theme's seeded inputs per mode, keyed by public theme key
 // (`background`, `text-muted`), each a CSS color. A mode without an entry is
 // a mode the theme doesn't paint: `data-theme` is absent there, and the house

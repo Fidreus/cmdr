@@ -16,11 +16,6 @@ func (v *VarTable) WithLook(l Look) *VarTable {
 	return v.cascade.Table(l)
 }
 
-// Look returns the look the table resolves.
-func (v *VarTable) Look() Look {
-	return v.look
-}
-
 // WithIncreaseContrast returns the table with the `increase-contrast` class on.
 func (v *VarTable) WithIncreaseContrast() *VarTable {
 	l := v.look
