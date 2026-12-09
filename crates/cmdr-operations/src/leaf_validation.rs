@@ -342,11 +342,12 @@ fn own_leaf(path: &Path, identity: LeafIdentity) -> Option<&OsStr> {
 /// `path`'s folder, split as [`app_reading`] splits it.
 fn folder_of(path: &Path, identity: LeafIdentity) -> Option<&Path> {
     match app_reading(path, identity) {
-        // `app` reads `path`'s own text, which holds no escape, so its folder is a prefix of it.
-        Some(app) => app
-            .parent()
-            .and_then(|parent| path.to_str()?.get(..parent.wire().len()))
-            .map(Path::new),
+        // `app` reads `path`'s own text, which holds no escape, so its folder is the ancestor
+        // of `path` whose text is the folder's: no path is built from text.
+        Some(app) => app.parent().and_then(|parent| {
+            let len = parent.wire().len();
+            path.ancestors().find(|ancestor| ancestor.as_os_str().len() == len)
+        }),
         None => path.parent(),
     }
 }
