@@ -15,7 +15,7 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Modo de tema",
+  "settings.theme.mode.label": "Modo claro u oscuro",
   "@settings.theme.mode.label": {
     "sourceHash": "0f79f19"
   },
@@ -35,191 +35,193 @@
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
   },
-  "settings.theme.active.label": "Theme",
+  "settings.theme.active.label": "Tema",
   "@settings.theme.active.label": {
     "sourceHash": "efb52e7"
   },
-  "settings.theme.active.description": "Paint Cmdr with a built-in theme or your own theme file.",
+  "settings.theme.active.description": "Pinta Cmdr con un tema integrado o con tu propio archivo de tema.",
   "@settings.theme.active.description": {
     "sourceHash": "7f90923"
   },
-  "settings.theme.active.keywords": "color scheme, palette, colors, custom, skin, retro",
+  "settings.theme.active.keywords": "esquema de colores, combinación de colores, paleta, colores, personalizado, personalizar, estilo, skin, piel, retro, clásico",
   "@settings.theme.active.keywords": {
     "sourceHash": "938a067"
   },
   "settings.theme.option.house": "Cmdr",
   "@settings.theme.option.house": {
-    "sourceHash": "40c6a1b"
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's name, a brand kept verbatim in every language (BRAND_WORDS)."
   },
-  "settings.theme.option.builtIn.retroBlue": "Retro blue",
+  "settings.theme.option.builtIn.retroBlue": "Azul retro",
   "@settings.theme.option.builtIn.retroBlue": {
     "sourceHash": "0d87ce6"
   },
-  "settings.theme.option.builtIn.classicGray": "Classic gray",
+  "settings.theme.option.builtIn.classicGray": "Gris clásico",
   "@settings.theme.option.builtIn.classicGray": {
     "sourceHash": "d6bf066"
   },
   "settings.theme.option.withFileName": "{name} ({fileName})",
   "@settings.theme.option.withFileName": {
-    "sourceHash": "518faa4"
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholders only; Spanish adds a short aside in parentheses exactly as English does (macOS es: “Pantalla integrada (…)”)."
   },
-  "settings.theme.option.openFolder": "Open themes folder",
+  "settings.theme.option.openFolder": "Abrir carpeta de temas",
   "@settings.theme.option.openFolder": {
     "sourceHash": "243672f"
   },
-  "settings.theme.createStarter": "Create starter theme",
+  "settings.theme.createStarter": "Crear tema base",
   "@settings.theme.createStarter": {
     "sourceHash": "c71eca9"
   },
-  "settings.theme.checking": "Checking…",
+  "settings.theme.checking": "Comprobando…",
   "@settings.theme.checking": {
     "sourceHash": "ec963ff"
   },
-  "settings.theme.unsupported": "{platform, select, macos {Themes need Safari 16.4 or later. Update macOS to use them.} other {Themes need a newer system web view. Update your system to use them.}}",
+  "settings.theme.unsupported": "{platform, select, macos {Los temas necesitan Safari 16.4 o posterior. Actualiza macOS para usarlos.} other {Los temas necesitan un motor web del sistema más reciente. Actualiza tu sistema para usarlos.}}",
   "@settings.theme.unsupported": {
     "sourceHash": "0f2ceaa"
   },
-  "settings.theme.setByTheme": "Set by your theme. Pick another theme to change it.",
+  "settings.theme.setByTheme": "Lo define tu tema. Elige otro tema para cambiarlo.",
   "@settings.theme.setByTheme": {
     "sourceHash": "918d5af"
   },
-  "settings.theme.accentFromTheme": "Your theme’s color",
+  "settings.theme.accentFromTheme": "Color de tu tema",
   "@settings.theme.accentFromTheme": {
     "sourceHash": "5ccdf1f"
   },
-  "settings.theme.folderProblem.unwritable": "Cmdr couldn’t create the themes folder. Check that Cmdr’s app data folder isn’t read-only.",
+  "settings.theme.folderProblem.unwritable": "Cmdr no ha podido crear la carpeta de temas. Comprueba que la carpeta de datos de la app no sea de solo lectura.",
   "@settings.theme.folderProblem.unwritable": {
     "sourceHash": "7e2d5a0"
   },
-  "settings.theme.folderProblem.timedOut": "The disk took too long to answer. Try again in a moment.",
+  "settings.theme.folderProblem.timedOut": "El disco ha tardado demasiado en responder. Inténtalo de nuevo en un momento.",
   "@settings.theme.folderProblem.timedOut": {
     "sourceHash": "6cd9469"
   },
-  "settings.theme.status.clean": "No problems in <code>{fileName}</code>. Each save shows up here.",
+  "settings.theme.status.clean": "No hay problemas en <code>{fileName}</code>. Cada cambio que guardes aparece aquí.",
   "@settings.theme.status.clean": {
     "sourceHash": "67b0610"
   },
-  "settings.theme.status.problemCount": "{count, plural, one {One thing to fix in <code>{fileName}</code>:} other {{countText} things to fix in <code>{fileName}</code>:}}",
+  "settings.theme.status.problemCount": "{count, plural, one {Hay una cosa que corregir en <code>{fileName}</code>:} many {Hay {countText} cosas que corregir en <code>{fileName}</code>:} other {Hay {countText} cosas que corregir en <code>{fileName}</code>:}}",
   "@settings.theme.status.problemCount": {
     "sourceHash": "a7370c6"
   },
-  "settings.theme.status.oneMode": "{missing, select, light {This theme only has dark colors, so in light mode Cmdr shows its own look.} other {This theme only has light colors, so in dark mode Cmdr shows its own look.}}",
+  "settings.theme.status.oneMode": "{missing, select, light {Este tema solo tiene colores oscuros, así que en modo claro Cmdr muestra su propio aspecto.} other {Este tema solo tiene colores claros, así que en modo oscuro Cmdr muestra su propio aspecto.}}",
   "@settings.theme.status.oneMode": {
     "sourceHash": "285dead"
   },
-  "settings.theme.status.position": "Line {lineText}, column {columnText}:",
+  "settings.theme.status.position": "Línea {lineText}, columna {columnText}:",
   "@settings.theme.status.position": {
     "sourceHash": "6290ea4"
   },
-  "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> has a problem} other {<code>{fileName}</code> has {countText} problems}}",
+  "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> tiene un problema} many {<code>{fileName}</code> tiene {countText} problemas} other {<code>{fileName}</code> tiene {countText} problemas}}",
   "@settings.theme.toast.title": {
     "sourceHash": "39383a1"
   },
-  "settings.theme.toast.more": "{count, plural, one {And one more.} other {And {countText} more.}}",
+  "settings.theme.toast.more": "{count, plural, one {Y uno más.} many {Y {countText} más.} other {Y {countText} más.}}",
   "@settings.theme.toast.more": {
     "sourceHash": "628cdd7"
   },
-  "settings.theme.toast.openFile": "Open file",
+  "settings.theme.toast.openFile": "Abrir archivo",
   "@settings.theme.toast.openFile": {
     "sourceHash": "4190c0c"
   },
-  "settings.theme.toast.showAll": "Show all",
+  "settings.theme.toast.showAll": "Mostrar todos los problemas",
   "@settings.theme.toast.showAll": {
-    "sourceHash": "2150d8d"
+    "sourceHash": "15dae01"
   },
-  "settings.theme.problem.syntaxProblem": "This isn’t valid TOML. Check for a missing quote or bracket, or a key that appears twice.",
+  "settings.theme.problem.syntaxProblem": "Esto no es TOML válido. Comprueba si falta una comilla o un corchete, o si una clave aparece dos veces.",
   "@settings.theme.problem.syntaxProblem": {
     "sourceHash": "7f23481"
   },
-  "settings.theme.problem.unknownKey": "Cmdr doesn’t know <code>{key}</code> and skips that line.",
+  "settings.theme.problem.unknownKey": "Cmdr no conoce <code>{key}</code> e ignora esa línea.",
   "@settings.theme.problem.unknownKey": {
     "sourceHash": "98b2bfa"
   },
-  "settings.theme.problem.unknownKeySuggestion": "Cmdr doesn’t know <code>{key}</code>. Did you mean <code>{suggestion}</code>?",
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr no conoce <code>{key}</code>. ¿Querías decir <code>{suggestion}</code>?",
   "@settings.theme.problem.unknownKeySuggestion": {
     "sourceHash": "ed09fa2"
   },
-  "settings.theme.problem.badColor": "<code>{key}</code> needs a color like <code>#4b8fe0</code>, and <code>{value}</code> isn’t one.",
+  "settings.theme.problem.badColor": "<code>{key}</code> necesita un color como <code>#4b8fe0</code>, y <code>{value}</code> no lo es.",
   "@settings.theme.problem.badColor": {
     "sourceHash": "4f7731a"
   },
-  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> needs a solid color, since it also fills the window. Drop the transparency.",
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> necesita un color sólido, porque también rellena la ventana. Quita la transparencia.",
   "@settings.theme.problem.mustBeOpaque": {
     "sourceHash": "77d81fd"
   },
-  "settings.theme.problem.badFontStack": "<code>{key}</code> takes a list of font names in quotes, ending in a generic family like <code>monospace</code>. <code>{value}</code> doesn’t fit that.",
+  "settings.theme.problem.badFontStack": "<code>{key}</code> admite una lista de nombres de tipos de letra entre comillas, terminada en una familia genérica como <code>monospace</code>. <code>{value}</code> no sigue ese formato.",
   "@settings.theme.problem.badFontStack": {
     "sourceHash": "51d1a2e"
   },
-  "settings.theme.problem.outOfRange": "<code>{key}</code> takes a whole number from {minText} to {maxText}.",
+  "settings.theme.problem.outOfRange": "<code>{key}</code> admite un número entero de {minText} a {maxText}.",
   "@settings.theme.problem.outOfRange": {
     "sourceHash": "694c136"
   },
-  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> takes text in quotes.} appearance {<code>{key}</code> takes <code>light</code>, <code>dark</code>, or <code>system</code>, in quotes.} builtInId {<code>{key}</code> takes a built-in theme’s id in quotes, like <code>retro-blue</code>.} color {<code>{key}</code> takes a color in quotes, like <code>#4b8fe0</code>.} accentColor {<code>{key}</code> takes a color like <code>#4b8fe0</code>, or <code>system</code>, in quotes.} opaqueColor {<code>{key}</code> takes a solid color in quotes, like <code>#4b8fe0</code>.} fontStack {<code>{key}</code> takes a list of font names in quotes, ending in a generic family like <code>monospace</code>.} integer {<code>{key}</code> takes a whole number.} other {<code>{key}</code> takes a section of keys, not a single value.}}",
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> admite texto entre comillas.} appearance {<code>{key}</code> admite <code>light</code>, <code>dark</code> o <code>system</code>, entre comillas.} builtInId {<code>{key}</code> admite el identificador de un tema integrado entre comillas, como <code>retro-blue</code>.} color {<code>{key}</code> admite un color entre comillas, como <code>#4b8fe0</code>.} accentColor {<code>{key}</code> admite un color como <code>#4b8fe0</code>, o <code>system</code>, entre comillas.} opaqueColor {<code>{key}</code> admite un color sólido entre comillas, como <code>#4b8fe0</code>.} fontStack {<code>{key}</code> admite una lista de nombres de tipos de letra entre comillas, terminada en una familia genérica como <code>monospace</code>.} integer {<code>{key}</code> admite un número entero.} other {<code>{key}</code> admite una sección de claves, no un valor suelto.}}",
   "@settings.theme.problem.badValue": {
     "sourceHash": "0048d42"
   },
-  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> can’t go under <code>[light]</code>. Move it to the top of the file, above every section.} dark {<code>{key}</code> can’t go under <code>[dark]</code>. Move it to the top of the file, above every section.} other {Cmdr has no <code>{key}</code> section. Move those keys to the top of the file, or under <code>[light]</code> or <code>[dark]</code>.}}",
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> no puede ir dentro de <code>[light]</code>. Pon esa clave al principio del archivo, antes de cualquier sección.} dark {<code>{key}</code> no puede ir dentro de <code>[dark]</code>. Pon esa clave al principio del archivo, antes de cualquier sección.} other {Cmdr no tiene ninguna sección <code>{key}</code>. Pon esas claves al principio del archivo, o dentro de <code>[light]</code> o <code>[dark]</code>.}}",
   "@settings.theme.problem.notAllowedInSection": {
     "sourceHash": "d275a65"
   },
-  "settings.theme.problem.unknownBuiltIn": "Cmdr has no built-in theme called <code>{id}</code>.",
+  "settings.theme.problem.unknownBuiltIn": "Cmdr no tiene ningún tema integrado llamado <code>{id}</code>.",
   "@settings.theme.problem.unknownBuiltIn": {
     "sourceHash": "27a7fa6"
   },
-  "settings.theme.problem.reservedKey": "<code>{key}</code> is saved for per-type colors, which a later version adds. Cmdr checks it but doesn’t use it yet.",
+  "settings.theme.problem.reservedKey": "La clave <code>{key}</code> está reservada para los colores por tipo, que llegarán en una versión futura. Cmdr la comprueba, pero todavía no la usa.",
   "@settings.theme.problem.reservedKey": {
-    "sourceHash": "5b62c6c"
+    "sourceHash": "39cee56"
   },
-  "settings.theme.problem.tooManyProblems": "{count, plural, one {One more problem isn’t listed. Fix these first.} other {{countText} more problems aren’t listed. Fix these first.}}",
+  "settings.theme.problem.tooManyProblems": "{count, plural, one {Hay un problema más que no aparece en la lista. Corrige estos primero.} many {Hay {countText} problemas más que no aparecen en la lista. Corrige estos primero.} other {Hay {countText} problemas más que no aparecen en la lista. Corrige estos primero.}}",
   "@settings.theme.problem.tooManyProblems": {
     "sourceHash": "1ac94d4"
   },
-  "settings.theme.problem.emptyFile": "The theme file is empty, so Cmdr keeps your last good theme.",
+  "settings.theme.problem.emptyFile": "El archivo de tema está vacío, así que Cmdr conserva la última versión de tu tema que funcionaba.",
   "@settings.theme.problem.emptyFile": {
     "sourceHash": "700d4f3"
   },
-  "settings.theme.problem.tooLarge": "The theme file is bigger than {sizeText}, so Cmdr keeps your last good theme.",
+  "settings.theme.problem.tooLarge": "El archivo de tema ocupa más de {sizeText}, así que Cmdr conserva la última versión de tu tema que funcionaba.",
   "@settings.theme.problem.tooLarge": {
     "sourceHash": "a00313c"
   },
-  "settings.theme.problem.notText": "The theme file isn’t plain text, so Cmdr keeps your last good theme. Save it as UTF-8 text.",
+  "settings.theme.problem.notText": "El archivo de tema no es texto sin formato, así que Cmdr conserva la última versión de tu tema que funcionaba. Guárdalo como texto UTF-8.",
   "@settings.theme.problem.notText": {
     "sourceHash": "ca89f96"
   },
-  "settings.theme.problem.notAFile": "The selected theme isn’t a file Cmdr can read. Pick another theme.",
+  "settings.theme.problem.notAFile": "El tema seleccionado no es un archivo que Cmdr pueda leer. Elige otro tema.",
   "@settings.theme.problem.notAFile": {
     "sourceHash": "199532c"
   },
-  "settings.theme.problem.unreadable": "Cmdr can’t open the theme file right now, so it keeps your last good theme. Check that you can open it yourself.",
+  "settings.theme.problem.unreadable": "Cmdr no puede abrir el archivo de tema ahora mismo, así que conserva la última versión de tu tema que funcionaba. Comprueba que puedes abrirlo tú.",
   "@settings.theme.problem.unreadable": {
     "sourceHash": "f42b0eb"
   },
-  "settings.theme.problem.fileMissing": "The theme file is gone, so Cmdr keeps your last good theme. Put it back or pick another theme.",
+  "settings.theme.problem.fileMissing": "El archivo de tema ya no está, así que Cmdr conserva la última versión de tu tema que funcionaba. Vuelve a ponerlo en su sitio o elige otro tema.",
   "@settings.theme.problem.fileMissing": {
     "sourceHash": "9796365"
   },
-  "settings.theme.problem.fileRenamed": "The theme file is now called <code>{newName}</code>. Pick it again in the Theme list to keep using it.",
+  "settings.theme.problem.fileRenamed": "El archivo de tema ahora se llama <code>{newName}</code>. Vuelve a elegirlo en la lista Tema para seguir usándolo.",
   "@settings.theme.problem.fileRenamed": {
     "sourceHash": "5093aee"
   },
-  "settings.theme.problem.missingAtStartup": "The theme file wasn’t there when Cmdr started. Put it in the themes folder or pick another theme.",
+  "settings.theme.problem.missingAtStartup": "El archivo de tema no estaba ahí cuando se abrió Cmdr. Ponlo en la carpeta de temas o elige otro tema.",
   "@settings.theme.problem.missingAtStartup": {
     "sourceHash": "a3d3063"
   },
-  "settings.theme.problem.folderMissing": "There’s no themes folder yet. Choose “Open themes folder”, add your file, then run “Reload theme”.",
+  "settings.theme.problem.folderMissing": "Todavía no hay carpeta de temas. Elige “Abrir carpeta de temas”, añade tu archivo y luego ejecuta “Recargar tema”.",
   "@settings.theme.problem.folderMissing": {
     "sourceHash": "fc5c2f0"
   },
-  "settings.theme.problem.tooManyFiles": "The themes folder holds more theme files than the list can show, so the list shows the first {maxText}.",
+  "settings.theme.problem.tooManyFiles": "La carpeta de temas contiene más archivos de tema de los que caben en la lista, así que la lista muestra los {maxText} primeros.",
   "@settings.theme.problem.tooManyFiles": {
     "sourceHash": "73b298f"
   },
-  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> names fonts that aren’t installed (<code>{stack}</code>), so Cmdr uses a fallback font.",
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> nombra tipos de letra que no están instalados (<code>{stack}</code>), así que Cmdr usa un tipo de letra alternativo.",
   "@settings.theme.problem.fontNotInstalled": {
     "sourceHash": "877f90e"
   },
-  "settings.theme.problem.lowContrast": "{pair, select, paneText {Contrast for item names is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} mutedText {Contrast for sizes and dates is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} cursorText {Contrast for the item under the cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionText {Contrast for selected items is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionCursorText {Contrast for a selected item under the cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionUnfocusedCursorText {Contrast for a selected item under the other pane’s cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} errorText {Contrast for problem messages is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} other {Contrast for the outlines of fields and buttons is {ratioText}:1, and {minimumText}:1 or more is easy to see. Adjust <code>{keys}</code>.}}",
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {El contraste de los nombres de los elementos es {ratioText}:1, y a partir de {minimumText}:1 se lee con comodidad. Ajusta <code>{keys}</code>.} mutedText {El contraste de los tamaños y las fechas es {ratioText}:1, y a partir de {minimumText}:1 se lee con comodidad. Ajusta <code>{keys}</code>.} cursorText {El contraste del elemento bajo el cursor es {ratioText}:1, y a partir de {minimumText}:1 se lee con comodidad. Ajusta <code>{keys}</code>.} selectionText {El contraste de los elementos seleccionados es {ratioText}:1, y a partir de {minimumText}:1 se lee con comodidad. Ajusta <code>{keys}</code>.} selectionCursorText {El contraste de un elemento seleccionado bajo el cursor es {ratioText}:1, y a partir de {minimumText}:1 se lee con comodidad. Ajusta <code>{keys}</code>.} selectionUnfocusedCursorText {El contraste de un elemento seleccionado bajo el cursor del otro panel es {ratioText}:1, y a partir de {minimumText}:1 se lee con comodidad. Ajusta <code>{keys}</code>.} errorText {El contraste de los avisos de problemas es {ratioText}:1, y a partir de {minimumText}:1 se lee con comodidad. Ajusta <code>{keys}</code>.} other {El contraste de los contornos de los campos y los botones es {ratioText}:1, y a partir de {minimumText}:1 se ven bien. Ajusta <code>{keys}</code>.}}",
   "@settings.theme.problem.lowContrast": {
     "sourceHash": "49eaa13"
   },
