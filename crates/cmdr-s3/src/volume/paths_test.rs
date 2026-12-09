@@ -30,7 +30,7 @@ fn a_bucket_place_is_rooted_at_its_bucket() {
     let volume = make_test_volume(Some("photos"));
     // The text the root always had, compared as text: `Path ==` would let a
     // trailing `/` come or go unseen.
-    assert_eq!(volume.root().as_str(), format!("{PREFIX}/photos"));
+    assert_eq!(volume.root().wire(), format!("{PREFIX}/photos"));
     assert_eq!(volume.to_remote_path(app_path!("/")).expect("the root"), "/photos");
     assert_eq!(volume.to_remote_path(volume.root()).expect("the root"), "/photos");
     assert_eq!(
@@ -53,7 +53,7 @@ fn a_bucket_place_refuses_another_buckets_path() {
 #[test]
 fn the_account_root_reaches_every_bucket() {
     let volume = make_test_volume(None);
-    assert_eq!(volume.root().as_str(), format!("{PREFIX}/"));
+    assert_eq!(volume.root().wire(), format!("{PREFIX}/"));
     assert_eq!(
         volume
             .to_remote_path(typed(&format!("{PREFIX}/backups/a.tar")))
@@ -144,10 +144,10 @@ fn a_place_the_app_path_cant_hold_refuses_the_connect() {
         ("clé-ünïcode", "photos"),
     ] {
         let place = place(key, Some(bucket)).expect("a place a provider allows connects");
-        assert_eq!(place.app.as_str(), format!("s3://{key}@127.0.0.1:1/{bucket}"));
+        assert_eq!(place.app.wire(), format!("s3://{key}@127.0.0.1:1/{bucket}"));
     }
     let account = place("AKIATEST", None).expect("the account root connects");
-    assert_eq!(account.app.as_str(), "s3://AKIATEST@127.0.0.1:1/");
+    assert_eq!(account.app.wire(), "s3://AKIATEST@127.0.0.1:1/");
 }
 
 /// #1310: a key the bucket lists with an escape-range code point is reached as listed: the

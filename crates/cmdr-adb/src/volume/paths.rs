@@ -37,8 +37,8 @@ impl AdbVolume {
     /// as `RemoteRoot` reads them. Refuses a bare device-absolute path, another
     /// device's prefix, and a `..` that climbs above the root.
     pub(super) fn to_device_path(&self, path: &AppPath) -> Result<String, VolumeError> {
-        let refused = || VolumeError::NotFound(path.to_string());
-        if self.climbs_above_the_root(path.as_str()) {
+        let refused = || VolumeError::NotFound(path.wire().into_owned());
+        if self.climbs_above_the_root(&path.wire()) {
             return Err(refused());
         }
         self.paths.to_remote(path).ok_or_else(refused)
@@ -46,7 +46,7 @@ impl AdbVolume {
 
     /// Whether `text`'s `..` names climb above this volume's root.
     pub(super) fn climbs_above_the_root(&self, text: &str) -> bool {
-        climbs_above_the_root(text, self.root.app().as_str())
+        climbs_above_the_root(text, &self.root.app().wire())
     }
 
     /// The app path's TEXT for a device path, as a row's `FileEntry.path` carries
@@ -60,7 +60,7 @@ impl AdbVolume {
     /// is `RemoteRoot`'s refusal of a path off the root; a listing drops that entry.
     pub(super) fn app_text_of(&self, device: &str) -> Option<String> {
         if device == "/" {
-            return Some(self.root.app().as_str().to_owned());
+            return Some(self.root.app().wire().into_owned());
         }
         self.paths
             .to_app_path(device)

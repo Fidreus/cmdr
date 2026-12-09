@@ -207,7 +207,7 @@ pub async fn scan_volume_via_trait(
                 log::warn!(
                     "network_scanner: device disconnected listing {}: {e}; \
                      keeping honest partial ({} listed, {} queued/in-flight unscanned)",
-                    LogPrivate::dir_path(dir_path.as_str()),
+                    LogPrivate::dir_path(&dir_path),
                     cmdr_fs::pluralize::pluralize(total_dirs, "dir"),
                     cmdr_fs::pluralize::pluralize((queue.len() + inflight.len()) as u64, "dir"),
                     e = LogError(&e),
@@ -237,7 +237,7 @@ pub async fn scan_volume_via_trait(
                 consecutive_failures += 1;
                 log::debug!(
                     "network_scanner: skipping unlistable dir {} (consecutive_failures={consecutive_failures}): {err}",
-                    LogPrivate::dir_path(dir_path.as_str()),
+                    LogPrivate::dir_path(&dir_path),
                     err = LogError(&err),
                 );
                 if consecutive_failures >= CONSECUTIVE_FAILURE_ABORT {
@@ -266,7 +266,7 @@ pub async fn scan_volume_via_trait(
             None => {
                 log::debug!(
                     "network_scanner: parent id missing for {}, skipping",
-                    LogPrivate::dir_path(dir_path.as_str())
+                    LogPrivate::dir_path(&dir_path)
                 );
                 continue;
             }
@@ -351,7 +351,7 @@ pub async fn scan_volume_via_trait(
     if total_entries == 0 {
         log::warn!(
             "network_scanner: root listed empty for {} ({}ms) — treating as a failed scan, not marking complete",
-            LogPrivate::dir_path(root.as_str()),
+            LogPrivate::dir_path(&root),
             start.elapsed().as_millis()
         );
         // Close the (empty) transaction before bailing BEFORE finish, so the
@@ -373,7 +373,7 @@ pub async fn scan_volume_via_trait(
 
     log::info!(
         "network_scanner: walk complete for {}: entries={total_entries}, dirs={total_dirs} in {}ms",
-        LogPrivate::dir_path(root.as_str()),
+        LogPrivate::dir_path(&root),
         start.elapsed().as_millis()
     );
 

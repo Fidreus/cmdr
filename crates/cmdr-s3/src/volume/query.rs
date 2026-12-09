@@ -173,7 +173,7 @@ impl S3Volume {
     /// and that file's `<name> (file)` row only ever the file (`paths.rs`).
     pub(super) async fn get_metadata_impl(&self, path: &AppPath) -> Result<FileEntry, VolumeError> {
         let Resolved { remote, holder } = self.resolve(path)?;
-        let not_here = || VolumeError::NotFound(path.as_str().to_owned());
+        let not_here = || VolumeError::NotFound(path.wire().into_owned());
         match target_of(&remote) {
             Target::Account => self.folder_entry(&self.name, &remote, None).ok_or_else(not_here),
             Target::Bucket(bucket) => {

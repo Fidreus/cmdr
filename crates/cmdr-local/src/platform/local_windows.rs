@@ -76,7 +76,7 @@ struct Located {
 
 impl Located {
     fn error(&self, err: &io::Error) -> VolumeError {
-        Named::new(self.app.as_str().to_owned()).error(err)
+        Named::new(self.app.wire().into_owned()).error(err)
     }
 }
 
@@ -132,7 +132,7 @@ impl LocalWindowsVolume {
     /// name holding `:`, and a name that isn't Unicode text (its escape goes live in 10f).
     fn locate(&self, path: &AppPath) -> io::Result<Located> {
         let app = anchor_under(&self.root, path).map_err(not_an_app_path)?;
-        if app.as_str().chars().any(is_escape) {
+        if app.wire().chars().any(is_escape) {
             return Err(not_an_app_path(NotAnAppPath::NotUnicode));
         }
         let os = native_of(&app)?;
@@ -142,7 +142,7 @@ impl LocalWindowsVolume {
     /// [`Self::locate`], with a refusal named after the path as the caller spelled it.
     fn located(&self, path: &AppPath) -> Result<Located, VolumeError> {
         self.locate(path)
-            .map_err(|e| Named::new(path.as_str().to_owned()).error(&e))
+            .map_err(|e| Named::new(path.wire().into_owned()).error(&e))
     }
 
     /// One source's walk for the shared copy scan (`crate::copy_scan`): its `\\?\` path, the
@@ -215,7 +215,7 @@ impl LocalWindowsVolume {
         let tally = Arc::new(ListingTally::with_hook(self.listing_hook.clone()));
         #[cfg(not(any(test, feature = "testing")))]
         let tally = Arc::new(ListingTally::default());
-        let named = Named::new(at.app.as_str().to_owned());
+        let named = Named::new(at.app.wire().into_owned());
         let dir = ListingDir::new(Cow::Owned(at.os), Some(Cow::Owned(at.app)));
         Box::pin(list_reporting_progress(
             dir,
@@ -377,7 +377,7 @@ impl Volume for LocalWindowsVolume {
                 }
                 Err(e) => log::warn!(
                     "notify_mutation: no local path for {}: {e}",
-                    LogPrivate::path(parent_path.as_str())
+                    LogPrivate::path(parent_path)
                 ),
             }
         })
@@ -438,7 +438,7 @@ impl Volume for LocalWindowsVolume {
             links::create_symlink_at(&at.os, &target).map_err(|e| {
                 if links::needs_link_privilege(e.raw_os_error()) {
                     VolumeError::PermissionDenied {
-                        path: at.app.as_str().to_owned(),
+                        path: at.app.wire().into_owned(),
                         raw_os_error: e.raw_os_error(),
                     }
                 } else if links::holds_no_links(e.raw_os_error()) {
@@ -563,7 +563,7 @@ impl Volume for LocalWindowsVolume {
                 log::warn!(
                     target: "local_windows",
                     "delete: {} failed: {e} (kind={:?}, os error={:?})",
-                    LogPrivate::path(at.app.as_str()),
+                    LogPrivate::path(&at.app),
                     e.kind(),
                     e.raw_os_error()
                 );

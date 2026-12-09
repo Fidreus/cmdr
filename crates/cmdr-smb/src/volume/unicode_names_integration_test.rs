@@ -61,7 +61,7 @@ async fn listed(vol: &SmbVolume, dir: &AppPath, name: &str) -> FileEntry {
         panic!(
             "{name:?} ({:x?}) must be listed in {} with the server's own bytes",
             name.as_bytes(),
-            dir
+            dir.wire()
         )
     })
 }
@@ -123,7 +123,7 @@ async fn a_listing_hands_back_each_name_in_the_servers_own_form() {
 
     let file = listed(&vol, &album, NFD_FILE).await;
     assert_eq!(file.size, Some(PAYLOAD.len() as u64));
-    assert_eq!(file.path, format!("{}/{NFD_FILE}", album.as_str()));
+    assert_eq!(file.path, format!("{}/{NFD_FILE}", album.wire()));
     listed(&vol, &album, NFD_SUBDIR).await;
 
     remove_album(&vol, &top).await;
@@ -357,11 +357,11 @@ async fn an_outside_change_in_an_accented_directory_names_the_path_the_pane_open
 
     let heard = heard.expect("the watcher must report an outside file creation within 20 s, inside nextest's 30 s cap");
     assert_eq!(
-        heard.as_str().as_bytes(),
-        pane_path.as_str().as_bytes(),
+        heard.wire().as_bytes(),
+        pane_path.wire().as_bytes(),
         "the change must name {} byte-for-byte; it named {}",
-        pane_path,
-        heard
+        pane_path.wire(),
+        heard.wire()
     );
 }
 
@@ -402,13 +402,13 @@ fn child(dir: &AppPath, name: &str) -> AppPathBuf {
 /// The spelling `vol` finds for `foreign`, which must differ from what was given.
 async fn stored_spelling(vol: &SmbVolume, foreign: &AppPath) -> Result<AppPathBuf, VolumeError> {
     let stored = vol.find_stored_spelling(foreign, None).await?;
-    Ok(stored.unwrap_or_else(|| panic!("{foreign} must resolve to another spelling")))
+    Ok(stored.unwrap_or_else(|| panic!("{foreign} must resolve to another spelling", foreign = foreign.wire())))
 }
 
 /// Asserts a path is exactly `want`'s bytes, with a message that shows both.
 fn assert_same_bytes(got: &AppPath, want: &str) {
     assert_eq!(
-        got.as_str().as_bytes(),
+        got.wire().as_bytes(),
         want.as_bytes(),
         "resolved to {got:?}, want {want:?}"
     );
@@ -481,7 +481,7 @@ async fn a_foreign_path_in_another_case_reaches_its_directory() {
     };
     remove_album(&vol, &top).await;
 
-    assert_same_bytes(&stored.expect("a differently cased path must resolve"), album.as_str());
+    assert_same_bytes(&stored.expect("a differently cased path must resolve"), &album.wire());
     let mut names: Vec<String> = listing
         .expect("the resolved directory must list")
         .into_iter()
@@ -508,7 +508,7 @@ async fn look_alike_twins_refuse_a_path_that_matches_neither_exactly() {
     // as the leaf: the directory needs resolving, the leaf is exact.
     let exact_twin = share_path(&format!("{top}/{NFC_DIR}/{TWIN_NFD}"));
     let one = vol
-        .find_stored_spelling(&child(&decomposed(album.as_str()), TWIN_NFD), None)
+        .find_stored_spelling(&child(&decomposed(&album.wire()), TWIN_NFD), None)
         .await;
     remove_album(&vol, &top).await;
 
@@ -532,7 +532,7 @@ async fn a_pane_path_carried_over_from_the_kernel_mount_opens() {
     let vol = make_docker_volume().await;
     let (top, album) = seed_album(&vol).await;
 
-    let carried = decomposed(album.as_str());
+    let carried = decomposed(&album.wire());
     let as_given = vol.list_directory_impl(&carried).await;
     let stored = stored_spelling(&vol, &carried).await;
     let listed = match &stored {
@@ -553,7 +553,7 @@ async fn a_pane_path_carried_over_from_the_kernel_mount_opens() {
         matches!(as_given, Err(VolumeError::NotFound(_))),
         "the kernel's spelling is not the server's, so as given it must miss: {as_given:?}"
     );
-    assert_same_bytes(&stored.expect("the carried path must resolve"), album.as_str());
+    assert_same_bytes(&stored.expect("the carried path must resolve"), &album.wire());
     assert_eq!(
         read.expect("a file listed from the resolved directory must read"),
         PAYLOAD

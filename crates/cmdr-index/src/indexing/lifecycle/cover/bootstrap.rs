@@ -113,7 +113,7 @@ pub(crate) fn context_for_walk(
     let volume = walkable_volume(volume_id)?;
     log::info!(
         "Cover: '{volume_id}' has no index; standing one up at {} ({:?}) for the walk to fill in",
-        LogPrivate::dir_path(volume.root.as_str()),
+        LogPrivate::dir_path(&volume.root),
         volume.kind,
     );
     state::start_indexing_for(

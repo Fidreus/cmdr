@@ -215,5 +215,5 @@ async fn reverse_entry_on(device_id: &str, storage_id: u32, handle: ObjectHandle
     connection_manager()
         .cached_path_for_handle(device_id, storage_id, handle)
         .await
-        .map(cmdr_fs::app_path::AppPathBuf::into_string)
+        .map(|path| path.wire().into_owned())
 }

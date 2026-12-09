@@ -215,7 +215,7 @@ impl Inner {
             "read_directory_with_progress: listing_id={}, volume_id={}, path={}",
             listing_id,
             volume_id,
-            LogPrivate::dir_path(path.as_str())
+            LogPrivate::dir_path(path)
         );
 
         let events = &self.events;
@@ -251,8 +251,8 @@ impl Inner {
             // as an unmount race is.
             None => match self.volumes.unregistered(volume_id, path).await {
                 Unregistered::Adopted(adopted) => adopted,
-                Unregistered::NotConnected => return Err(VolumeError::NotConnected(path.as_str().to_string())),
-                Unregistered::Gone => return Err(VolumeError::NotFound(path.as_str().to_string())),
+                Unregistered::NotConnected => return Err(VolumeError::NotConnected(path.wire().into_owned())),
+                Unregistered::Gone => return Err(VolumeError::NotFound(path.wire().into_owned())),
             },
         };
         // Read directory entries via Volume abstraction. Each read runs in its own
@@ -441,7 +441,7 @@ impl Inner {
             listing_done_level(read_dir_time),
             "listing_done listing_id={} path={} entries={} read_dir_ms={} sort_ms={} cache_write_ms={} enrich_ms={} watcher_start_ms={} to_complete_emit_ms={} total_ms={}",
             listing_id,
-            LogPrivate::dir_path(path.as_str()),
+            LogPrivate::dir_path(path),
             entries_count_for_log,
             read_dir_time.as_millis(),
             sort_ms,

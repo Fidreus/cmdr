@@ -306,7 +306,7 @@ impl Inner {
                     index,
                     listing_id,
                     rows.len(),
-                    LogPrivate::dir_path(listing.path.as_path().as_str())
+                    LogPrivate::dir_path(listing.path.as_path())
                 );
             }
             result

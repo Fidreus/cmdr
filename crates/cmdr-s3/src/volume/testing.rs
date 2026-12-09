@@ -351,10 +351,10 @@ pub async fn read_back(volume: &S3Volume, path: &AppPath) -> Vec<u8> {
     let mut stream = volume
         .open_read_stream(path)
         .await
-        .unwrap_or_else(|e| panic!("reading {} back: {e:?}", path.as_str()));
+        .unwrap_or_else(|e| panic!("reading {} back: {e:?}", path.wire()));
     let mut bytes = Vec::new();
     while let Some(piece) = stream.next_chunk().await {
-        bytes.extend(piece.unwrap_or_else(|e| panic!("reading {} back: {e:?}", path.as_str())));
+        bytes.extend(piece.unwrap_or_else(|e| panic!("reading {} back: {e:?}", path.wire())));
     }
     bytes
 }

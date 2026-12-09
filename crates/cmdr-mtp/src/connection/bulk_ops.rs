@@ -259,10 +259,10 @@ impl MtpConnectionManager {
         let path_buf = storage_path(path)?;
         let parent = twins::folder_of(&path_buf)?;
 
-        let parent_entries = self.list_directory(device_id, storage_id, parent.as_str()).await.ok()?;
+        let parent_entries = self.list_directory(device_id, storage_id, &parent.wire()).await.ok()?;
 
         // By path, not name: a twin's row path is the one entry that's its object.
-        let entry = parent_entries.iter().find(|e| e.path == path_buf.as_str())?;
+        let entry = parent_entries.iter().find(|e| e.path == path_buf.wire())?;
 
         if entry.is_directory {
             // It's a directory, not a file. Let caller handle it.

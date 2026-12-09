@@ -184,14 +184,14 @@ impl Volume for WebdavVolume {
                 Ok(false) => {
                     log::warn!(
                         "WebdavVolume::apply_metadata: the server refused the dates of {}",
-                        LogPrivate::path(path.as_str())
+                        LogPrivate::path(path)
                     );
                     ClassOutcome::Refused
                 }
                 Err(e) => {
                     log::warn!(
                         "WebdavVolume::apply_metadata: {} keeps the server's dates, not the source's: {e}",
-                        LogPrivate::path(path.as_str()),
+                        LogPrivate::path(path),
                         e = LogError(&e)
                     );
                     ClassOutcome::Refused

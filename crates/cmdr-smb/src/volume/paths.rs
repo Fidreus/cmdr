@@ -9,7 +9,7 @@
 //! bytes on every host: a `\` or a `:` is part of a name, ❌ never a `std::path`
 //! separator or drive (on Windows `Path` would split `a\b` and read `C:` as a drive).
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, listed_row_name, listed_text};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, listed_row_name};
 use cmdr_fs::volume::VolumeError;
 
 use super::SmbVolume;
@@ -44,7 +44,9 @@ impl SmbVolume {
     /// a name listed as `x\u{10FEFF}` comes back as listed. Text no listed name escapes to
     /// (a live escape) is `NotFound`.
     pub(super) fn to_smb_path(&self, path: &AppPath) -> Result<String, VolumeError> {
-        let listed = listed_text(path.as_str()).ok_or_else(|| VolumeError::NotFound(path.to_string()))?;
+        let listed = path
+            .listed_text()
+            .ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))?;
         self.smb_path_of(&listed)
     }
 
@@ -63,7 +65,7 @@ impl SmbVolume {
         // paths are drive-led, ❌ never relative: read as relative, `Z:/` went to the
         // server as a share path named `Z:` (real-Windows check, 2026-12-08). Only for a
         // drive-rooted mount, so a POSIX mount reads every path as it always did.
-        if let Some((mount_drive, mount_below)) = drive_led(self.mount_path.app().as_str())
+        if let Some((mount_drive, mount_below)) = drive_led(&self.mount_path.app().wire())
             && let Some((drive, below)) = drive_led(text)
         {
             return match (drive.eq_ignore_ascii_case(mount_drive), below) {
@@ -82,7 +84,7 @@ impl SmbVolume {
         }
 
         // Absolute (the frontend does send these): must be inside the mount.
-        match below_mount_root(text, self.mount_path.app().as_str()) {
+        match below_mount_root(text, &self.mount_path.app().wire()) {
             Some(relative) => Ok(self.under_share_root(relative)),
             None => Err(VolumeError::NotFound(text.to_string())),
         }

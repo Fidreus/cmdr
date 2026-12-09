@@ -181,7 +181,7 @@ impl MtpVolume {
                     Some(entries) => {
                         debug!(
                             "MtpVolume::scan_for_copy_batch: oracle hit for parent {} ({} cached entries, {} selected children)",
-                            LogPrivate::dir_path(group.original_parent.as_str()),
+                            LogPrivate::dir_path(&group.original_parent),
                             entries.len(),
                             group.children.len()
                         );

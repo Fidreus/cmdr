@@ -39,7 +39,7 @@ pub(super) fn conflicts_under(dest: &AppPath, source_items: &[SourceItemInfo]) -
             .and_then(|d| i64::try_from(d.as_secs()).ok());
         conflicts.push(ScanConflict {
             source_path: item.name.clone(),
-            dest_path: dest_file.into_string(),
+            dest_path: dest_file.wire().into_owned(),
             source_size: item.size,
             dest_size: meta.len(),
             source_modified: item.modified,

@@ -229,7 +229,7 @@ impl ErrorLogText for VolumeScanError {
         match self {
             Self::Timeout(p) => {
                 out.write_str("listing timed out: ")?;
-                out.value(LogPrivate::dir_path(p.as_str()))
+                out.value(LogPrivate::dir_path(p))
             }
             Self::Volume(e) => {
                 out.write_str("volume error: ")?;
@@ -244,7 +244,7 @@ impl ErrorLogText for VolumeScanError {
             Self::Context(m) => write!(out, "scan context setup failed: {m}"),
             Self::OutsideIndex(root) => {
                 out.write_str("scan context setup failed: ")?;
-                out.value(LogPrivate::dir_path(root.as_str()))?;
+                out.value(LogPrivate::dir_path(root))?;
                 out.write_str(" is outside the volume's index")
             }
             Self::Cancelled(s) => write!(
@@ -367,7 +367,7 @@ pub(crate) async fn stat_one_directory(volume: Arc<dyn Volume>, path: AppPathBuf
         Ok(Ok(Err(e))) => {
             log::debug!(
                 "network_scanner: can't stat {}: {}",
-                LogPrivate::dir_path(path.as_str()),
+                LogPrivate::dir_path(&path),
                 LogError(&e)
             );
             None
@@ -375,15 +375,12 @@ pub(crate) async fn stat_one_directory(volume: Arc<dyn Volume>, path: AppPathBuf
         Ok(Err(join_err)) => {
             log::debug!(
                 "network_scanner: stat task for {} failed: {join_err}",
-                LogPrivate::dir_path(path.as_str())
+                LogPrivate::dir_path(&path)
             );
             None
         }
         Err(_elapsed) => {
-            log::warn!(
-                "network_scanner: stat of {} timed out",
-                LogPrivate::dir_path(path.as_str())
-            );
+            log::warn!("network_scanner: stat of {} timed out", LogPrivate::dir_path(&path));
             None
         }
     }
@@ -476,7 +473,7 @@ pub(crate) fn walk_descends(
         Err(_) => {
             log::debug!(
                 "network_scanner: not walking {}, a folder this walk is already inside (a link back up its own path)",
-                LogPrivate::dir_path(dir.as_str())
+                LogPrivate::dir_path(dir)
             );
             None
         }
@@ -513,7 +510,7 @@ fn past_the_depth_backstop(volume: &dyn Volume, dir: &AppPath) -> bool {
     if past {
         log::warn!(
             "network_scanner: not walking {}, more than {} levels down (a link loop the listing can't mark?)",
-            LogPrivate::dir_path(dir.as_str()),
+            LogPrivate::dir_path(dir),
             cmdr_fs::volume::descent::MAX_WALK_DEPTH
         );
     }
@@ -593,7 +590,7 @@ fn log_scan_progress(last_log: &mut Instant, phase: &str, dir_path: &AppPath, to
         "network_scanner: {phase}… {}, {}, current: {}",
         cmdr_fs::pluralize::pluralize(total_dirs, "dir"),
         cmdr_fs::pluralize::pluralize_with(total_entries, "entry", "entries"),
-        LogPrivate::dir_path(dir_path.as_str())
+        LogPrivate::dir_path(dir_path)
     );
 }
 

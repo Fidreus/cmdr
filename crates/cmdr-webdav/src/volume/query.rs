@@ -120,7 +120,7 @@ impl WebdavVolume {
         };
         let app_path = self
             .row_path_of(&remote)
-            .ok_or_else(|| VolumeError::NotFound(path.as_str().to_owned()))?;
+            .ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))?;
         propfind_to_file_entry(&name, &app_path, &prop).map_err(cmdr_fs::entry::NotARow::into_volume_error)
     }
 

@@ -841,7 +841,7 @@ async fn a_listings_paths_are_what_the_app_hands_back() {
 
     assert_eq!(
         hello.path,
-        at(&volume, "hello.txt").as_str(),
+        at(&volume, "hello.txt").wire(),
         "a listing spells an entry the way the volume root is spelled"
     );
     // The round trip a pane makes: the listed path, anchored the way the app

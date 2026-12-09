@@ -49,7 +49,8 @@ async fn a_foreign_spelling_lists_the_stored_directory_under_its_stored_path() {
     let child = &listed.entries.first().expect("the photo is listed").path;
     assert!(
         child.wire().starts_with(STORED),
-        "{child} must carry the stored spelling of its directory"
+        "{child} must carry the stored spelling of its directory",
+        child = child.wire(),
     );
 }
 

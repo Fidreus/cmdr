@@ -386,7 +386,7 @@ async fn a_typed_path_under_the_export_resolves_to_the_export_and_a_start_folder
     assert_eq!(params.export(), FAKE_EXPORT);
     assert_eq!(params.start_folder.as_deref(), Some("/photos/2024"));
     assert_eq!(volume.volume_id(), params.volume_id());
-    assert_eq!(volume.root().as_str(), format!("{}/", params.app_root()));
+    assert_eq!(volume.root().wire(), format!("{}/", params.app_root()));
     assert_eq!(volume.sign_in_prompt(), SignInShape::Nothing);
 }
 
@@ -399,7 +399,7 @@ async fn the_export_root_keeps_its_trailing_slash_on_the_wire() {
     let volume = over_tcp(&fake).await;
     let root_text = format!("{}/", volume.params().app_root());
 
-    assert_eq!(volume.root().as_str(), root_text);
+    assert_eq!(volume.root().wire(), root_text);
     let row = volume.get_metadata(volume.root()).await.unwrap();
     assert_eq!(row.path, root_text);
     assert_eq!(

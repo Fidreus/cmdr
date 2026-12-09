@@ -20,7 +20,7 @@ use super::{from_std_view, std_view};
 
 /// Whether `text` takes the typed arithmetic: canonical, and holding no escape.
 fn is_plain(path: &AppPath) -> bool {
-    path.is_canonical() && !path.as_str().chars().any(is_escape)
+    path.is_canonical() && !path.holds_escape()
 }
 
 /// The archive-inner path the index keys on for `path` (`/`-separated, no
@@ -31,7 +31,8 @@ fn is_plain(path: &AppPath) -> bool {
 pub(super) fn inner_path(archive: &AppPath, path: &AppPath) -> String {
     if is_plain(archive) && is_plain(path) {
         let relative = path.strip_prefix(archive);
-        let text = relative.as_deref().map_or(path.as_str(), RelativeAppPath::as_str);
+        let whole = path.wire();
+        let text = relative.as_deref().map_or(&*whole, RelativeAppPath::as_str);
         return trimmed(text);
     }
     let path = std_view(path);
@@ -65,7 +66,7 @@ pub(super) fn entry_path(archive: &AppPath, inner: &str) -> EntryPath {
 /// The text a row carries for the archive itself (`root()`'s, as a row).
 pub(super) fn root_row_text(archive: &AppPath) -> String {
     if is_plain(archive) {
-        return archive.as_str().to_owned();
+        return archive.wire().into_owned();
     }
     std_view(archive).to_string_lossy().into_owned()
 }
@@ -81,7 +82,7 @@ impl EntryPath {
     /// The row's `FileEntry.path` text, and the path a `NotFound` names.
     pub(super) fn row_text(self) -> String {
         match self {
-            Self::Typed(path) => path.into_string(),
+            Self::Typed(path) => path.wire().into_owned(),
             Self::Native(path) => path.to_string_lossy().into_owned(),
         }
     }

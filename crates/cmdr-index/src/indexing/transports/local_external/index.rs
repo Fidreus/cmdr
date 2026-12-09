@@ -242,7 +242,7 @@ mod tests {
                 inodes_trustworthy,
             } => {
                 assert_eq!(
-                    mount_root.as_str(),
+                    mount_root.wire(),
                     mount.to_str().expect("a UTF-8 literal"),
                     "resolves to the registered mount root"
                 );

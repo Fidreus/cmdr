@@ -245,7 +245,7 @@ impl SmbVolume {
         read.await.unwrap_or_else(|e| {
             debug!(
                 "SmbVolume::folder_metadata: {} reports no xattrs: {e}",
-                LogPrivate::dir_path(path.as_str()),
+                LogPrivate::dir_path(path),
                 e = LogError(&e)
             );
             Vec::new()
@@ -268,7 +268,7 @@ impl SmbVolume {
             Err(e) => {
                 warn!(
                     "SmbVolume::apply_metadata: {} keeps no xattrs: {e}",
-                    LogPrivate::path(path.as_str()),
+                    LogPrivate::path(path),
                     e = LogError(&e)
                 );
                 return ClassOutcome::Refused;
@@ -299,7 +299,7 @@ impl SmbVolume {
                 Err(e) => {
                     warn!(
                         "SmbVolume::apply_metadata: {} doesn't keep an xattr: {e}",
-                        LogPrivate::path(path.as_str())
+                        LogPrivate::path(path)
                     );
                     // Through the funnel, so a dead session still counts.
                     let _ = self.handle_smb_result("apply_metadata(xattrs)", &smb_path, generation, Err::<(), _>(e));

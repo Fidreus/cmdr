@@ -19,7 +19,7 @@ pub(crate) fn filesystem_space(path: &Path) -> Result<SpaceInfo, VolumeError> {
 
 /// The space of the filesystem holding the app path `path`, an error naming it.
 fn filesystem_space_at(path: &AppPath) -> Result<SpaceInfo, VolumeError> {
-    let named = Named::new(path.as_str().to_owned());
+    let named = Named::new(path.wire().into_owned());
     let native = native_of(path).map_err(|e| named.error(&e))?;
     let wide = wide(&native);
     let (mut available, mut total, mut free) = (0u64, 0u64, 0u64);

@@ -5,7 +5,7 @@ use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
 fn a_root_of_plain_text_is_stored_as_its_own_text() {
     for root in ["/", "/Volumes/NAS share", "mtp://pixel-7a1b/65537", "adb://R58M1234/"] {
         let path = AppPathBuf::parse(root, PathFlavor::Posix).expect("a canonical root");
-        assert_eq!(stored_text(&path), path.as_str());
+        assert_eq!(stored_text(&path), path.wire());
         assert!(
             matches!(stored_text(&path), Cow::Borrowed(_)),
             "the text of {root} is borrowed"
@@ -18,7 +18,7 @@ fn a_root_that_isnt_unicode_text_is_stored_as_the_lossy_spelling_the_index_alway
     let native = b"/Volumes/caf\xe9";
     let path = AppPathBuf::from_native_posix(native, PathFlavor::Posix).expect("an absolute path");
     assert_ne!(
-        path.as_str(),
+        path.wire(),
         "/Volumes/caf\u{FFFD}",
         "the app path spells the byte losslessly"
     );
@@ -97,9 +97,9 @@ fn a_bridge_root_the_os_reads_as_one_place_crosses_to_that_place() {
 
 #[test]
 fn stored_text_reads_back_as_its_own_place_or_none_never_a_look_alike() {
-    assert_eq!(app_path_of("/Volumes/s/a").expect("canonical").as_str(), "/Volumes/s/a");
+    assert_eq!(app_path_of("/Volumes/s/a").expect("canonical").wire(), "/Volumes/s/a");
     assert_eq!(
-        app_path_of("adb://R58").expect("a bare scheme root").as_str(),
+        app_path_of("adb://R58").expect("a bare scheme root").wire(),
         "adb://R58/"
     );
     // The wire reads text in the host's flavor, where `/Volumes/…` is no place on Windows.
@@ -108,10 +108,10 @@ fn stored_text_reads_back_as_its_own_place_or_none_never_a_look_alike() {
     } else {
         ("/Volumes/s//a/", "/Volumes/s/a")
     };
-    assert_eq!(app_path_of(unfolded).expect("folded").as_str(), folded);
+    assert_eq!(app_path_of(unfolded).expect("folded").wire(), folded);
     // A canonical escape stays the row's own text.
     let lone = "/Volumes/s/x\u{10FEFF}";
-    assert_eq!(app_path_of(lone).expect("canonical").as_str(), lone);
+    assert_eq!(app_path_of(lone).expect("canonical").wire(), lone);
     // Non-canonical escapes would respell to `/Volumes/s/xé`, another folder.
     assert!(app_path_of("/Volumes/s/x\u{10FEC3}\u{10FEA9}").is_none());
     assert!(app_path_of("/Volumes/s/../x").is_none());

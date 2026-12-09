@@ -72,7 +72,7 @@ impl<'a> LiveRoots<'a> {
         else {
             return Ok(None);
         };
-        match root_move.rebase(path.as_str()) {
+        match root_move.rebase(&path.wire()) {
             Some(moved) => AppPathBuf::from_wire(&moved).map(Some).map_err(|_| Unplaceable),
             None => Ok(None),
         }

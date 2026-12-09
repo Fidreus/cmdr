@@ -283,7 +283,7 @@ fn check_names(fx: &Fixture, lister: Lister) {
             entry.path,
             cmdr_fs::app_path::PathArithmetic::join(folder.as_app_path(), name)
                 .expect("joins")
-                .as_str(),
+                .wire(),
             "{lister:?}: {}'s path",
             entry.name.wire()
         );

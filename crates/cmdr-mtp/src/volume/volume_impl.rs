@@ -74,7 +74,7 @@ impl Volume for MtpVolume {
                 "MtpVolume::list_directory: device={}, storage={}, input_path={}, mtp_path={}, cancel={}",
                 self.device_id,
                 self.storage_id,
-                LogPrivate::dir_path(path.as_str()),
+                LogPrivate::dir_path(path),
                 LogPrivate::dir_path(&mtp_path),
                 cancel_ref.is_some()
             );
@@ -301,7 +301,7 @@ impl Volume for MtpVolume {
                         Err(e) => {
                             debug!(
                                 "MtpVolume::notify_mutation: couldn't stat {}: {}",
-                                LogPrivate::path(entry_path.as_str()),
+                                LogPrivate::path(&entry_path),
                                 LogError(&e)
                             );
                         }
@@ -326,7 +326,7 @@ impl Volume for MtpVolume {
                         Err(e) => {
                             debug!(
                                 "MtpVolume::notify_mutation: couldn't stat renamed entry {}: {}",
-                                LogPrivate::path(new_path.as_str()),
+                                LogPrivate::path(&new_path),
                                 LogError(&e)
                             );
                         }
@@ -493,7 +493,7 @@ impl Volume for MtpVolume {
                 // the item is renamed where it is first, and moves under a name
                 // the destination doesn't hold. `DETAILS.md` § "A move that also
                 // renames".
-                let to_parent_str = to_parent.as_str();
+                let to_parent_str = to_parent.wire();
                 let old_name_taken_there = !same_name
                     && match to.parent() {
                         Some(folder) => match super::move_rename::sibling(folder, from_name) {
@@ -503,11 +503,11 @@ impl Volume for MtpVolume {
                         None => false,
                     };
                 if old_name_taken_there {
-                    self.rename_then_move(from, &from_storage, from_name, to_parent_str, to_name)
+                    self.rename_then_move(from, &from_storage, from_name, &to_parent_str, to_name)
                         .await?;
                 } else {
                     self.manager
-                        .move_object(&self.device_id, self.storage_id, &from_mtp, to_parent_str)
+                        .move_object(&self.device_id, self.storage_id, &from_mtp, &to_parent_str)
                         .await
                         .map(|_| ())
                         .map_err(map_mtp_error)?;
@@ -516,7 +516,7 @@ impl Volume for MtpVolume {
                             .rename_object(
                                 &self.device_id,
                                 self.storage_id,
-                                &super::move_rename::child_of(to_parent_str, from_name),
+                                &super::move_rename::child_of(&to_parent_str, from_name),
                                 to_name,
                             )
                             .await

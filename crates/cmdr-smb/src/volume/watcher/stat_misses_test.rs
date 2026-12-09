@@ -39,7 +39,7 @@ async fn stats_that_find_nothing_are_counted_once_per_batch() {
     // The temps were renamed away before their stat; the landed file is there.
     let stat = |path: AppPathBuf| async move {
         let name = path.file_name()?.to_string();
-        (!name.starts_with(".cmdr-tmp-")).then(|| FileEntry::test_row(&name, path.as_str(), false, false))
+        (!name.starts_with(".cmdr-tmp-")).then(|| FileEntry::test_row(&name, &*path.wire(), false, false))
     };
 
     let misses = process_event_batch_with(
@@ -53,8 +53,8 @@ async fn stats_that_find_nothing_are_counted_once_per_batch() {
 
     assert_eq!(misses.count, 40);
     assert_eq!(
-        misses.first.as_ref().map(|first| first.as_str()),
-        Some("/Volumes/fixture-share/.cmdr-tmp-0")
+        misses.first.as_ref().map(|first| first.wire()),
+        Some("/Volumes/fixture-share/.cmdr-tmp-0".into())
     );
     assert_eq!(listings.changes().len(), 1, "only the landed file reached the listing");
 }

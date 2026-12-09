@@ -110,7 +110,7 @@ pub(crate) fn follow_the_move(volume_id: &str, new_root: AppPathBuf) -> bool {
         Next::Drain(mgr) => {
             log::info!(
                 "'{volume_id}' moved to {}; restarting its index there",
-                LogPrivate::dir_path(new_root.as_str())
+                LogPrivate::dir_path(&new_root)
             );
             finish_stopping(volume_id, mgr, PersistDisable::No);
             true
@@ -118,7 +118,7 @@ pub(crate) fn follow_the_move(volume_id: &str, new_root: AppPathBuf) -> bool {
         Next::StartAgain(request) => {
             log::info!(
                 "'{volume_id}' moved to {} while its index was starting; starting it there",
-                LogPrivate::dir_path(new_root.as_str())
+                LogPrivate::dir_path(&new_root)
             );
             if let Err(e) = request.start(volume_id) {
                 log::warn!("Starting '{volume_id}' at its new root failed: {e}");
@@ -128,14 +128,14 @@ pub(crate) fn follow_the_move(volume_id: &str, new_root: AppPathBuf) -> bool {
         Next::Followed => {
             log::info!(
                 "'{volume_id}' moved to {} while paused for disk space; it starts there once there's room",
-                LogPrivate::dir_path(new_root.as_str())
+                LogPrivate::dir_path(&new_root)
             );
             true
         }
         Next::Recorded => {
             log::info!(
                 "'{volume_id}' moved to {} mid-transition; it starts there once that ends",
-                LogPrivate::dir_path(new_root.as_str())
+                LogPrivate::dir_path(&new_root)
             );
             true
         }

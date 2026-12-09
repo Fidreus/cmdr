@@ -349,7 +349,7 @@ impl Volume for SftpVolume {
                     Err(e) => {
                         log::warn!(
                             "SftpVolume::apply_metadata: {} keeps the server's date, not the source's: {e}",
-                            cmdr_fs::log_private::LogPrivate::path(path.as_str()),
+                            cmdr_fs::log_private::LogPrivate::path(path),
                             e = LogError(&e)
                         );
                         ClassOutcome::Refused

@@ -237,14 +237,14 @@ impl<'a> SideWalk<'a> {
                 Ok(Listing::LinkShownAsFolder) => {
                     log::debug!(
                         "sync walk: {} is a link its listing showed as a folder; not entering it",
-                        LogPrivate::dir_path(folder.path.as_str())
+                        LogPrivate::dir_path(&folder.path)
                     );
                     self.unreadable(folder.id);
                 }
                 Err(error) => {
                     log::debug!(
                         "sync walk: can't list {}: {}",
-                        LogPrivate::dir_path(folder.path.as_str()),
+                        LogPrivate::dir_path(&folder.path),
                         LogError(&error)
                     );
                     self.unreadable(folder.id);
@@ -324,7 +324,7 @@ impl<'a> SideWalk<'a> {
                 (Err(refusal), _) => {
                     log::debug!(
                         "sync walk: not entering a folder in {} ({refusal:?})",
-                        LogPrivate::dir_path(folder.path.as_str())
+                        LogPrivate::dir_path(&folder.path)
                     );
                     self.unreadable(id);
                 }

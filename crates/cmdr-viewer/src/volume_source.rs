@@ -99,7 +99,7 @@ impl RangeReader {
     async fn open(volume: Arc<dyn Volume>, path: AppPathBuf) -> Result<Self, VolumeError> {
         let entry = volume.get_metadata(&path).await?;
         if entry.is_directory {
-            return Err(VolumeError::IsADirectory(path.to_string()));
+            return Err(VolumeError::IsADirectory(path.wire().into_owned()));
         }
         let size = entry.size.ok_or(VolumeError::NotSupported)?;
         Ok(Self { volume, path, size })
@@ -231,7 +231,7 @@ impl VolumeSource {
             Err(first) => {
                 debug!(
                     "viewer volume source: read at {offset} failed ({first}); reopening {} once",
-                    cmdr_fs::log_private::LogPrivate::file_path(self.path.as_str()),
+                    cmdr_fs::log_private::LogPrivate::file_path(&self.path),
                     first = cmdr_fs::log_error::LogError(&first)
                 );
                 let fresh = self.reopen(reader)?;
@@ -346,7 +346,7 @@ pub(super) fn open_on_volume(
     Ok(OpenedFile {
         source: Arc::new(source.reporting_replacement_to(replaced.clone())),
         total_bytes: size,
-        file_name: path.file_name().map_or_else(|| path.to_string(), str::to_owned),
+        file_name: path.file_name().map_or_else(|| path.wire().into_owned(), str::to_owned),
     })
 }
 

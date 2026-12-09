@@ -433,7 +433,7 @@ impl SmbVolume {
                     Err(e) => {
                         warn!(
                             "SmbVolume::notify_mutation: couldn't stat path={:?}: {}",
-                            LogPrivate::path(entry_path.as_str()),
+                            LogPrivate::path(&entry_path),
                             LogError(&e)
                         );
                     }
@@ -460,7 +460,7 @@ impl SmbVolume {
                     Err(e) => {
                         warn!(
                             "SmbVolume::notify_mutation: couldn't stat renamed entry path={:?}: {}",
-                            LogPrivate::path(new_path.as_str()),
+                            LogPrivate::path(&new_path),
                             LogError(&e)
                         );
                     }

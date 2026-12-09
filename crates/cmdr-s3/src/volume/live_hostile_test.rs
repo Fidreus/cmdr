@@ -64,7 +64,7 @@ fn names() -> Vec<String> {
 /// (the app resolves `..` before a path exists, `crates/cmdr-fs/DETAILS.md`
 /// § "Typed `..`: the volume answers it").
 fn dotted(volume: &S3Volume, rel: &str) -> AppPathBuf {
-    AppPath::legacy_unchecked(std::path::Path::new(&format!("{}/{rel}", volume.root().as_str()))).into_owned()
+    AppPath::legacy_unchecked(std::path::Path::new(&format!("{}/{rel}", volume.root().wire()))).into_owned()
 }
 
 /// The names `live`'s provider refuses outright: GCS object names can't hold
@@ -604,7 +604,7 @@ async fn live_hostile_scale() {
         let sizes_right = rows.as_ref().is_ok_and(|r| {
             r.iter()
                 .filter(|e| !e.is_directory)
-                .all(|e| e.size == Some(e.path.wire().len() as u64 - volume.root().as_str().len() as u64 - 1))
+                .all(|e| e.size == Some(e.path.wire().len() as u64 - volume.root().wire().len() as u64 - 1))
         });
         m.check(
             files.as_ref().ok() == Some(&1150)

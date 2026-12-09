@@ -151,7 +151,7 @@ fn a_relative_path_cannot_climb_out_of_the_root() {
 #[test]
 fn the_volume_root_is_the_app_spelling() {
     let vol = make_test_volume();
-    assert_eq!(vol.root().as_str(), format!("{PREFIX}{TEST_ROOT}"));
+    assert_eq!(vol.root().wire(), format!("{PREFIX}{TEST_ROOT}"));
 }
 
 /// ❗ **A name Cmdr creates goes out composed (NFC).** macOS hands out many local

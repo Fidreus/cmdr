@@ -19,7 +19,7 @@ impl NfsVolume {
     pub(super) fn to_remote_path(&self, path: &AppPath) -> Result<String, VolumeError> {
         self.root
             .to_remote(path)
-            .ok_or_else(|| VolumeError::NotFound(path.as_str().to_owned()))
+            .ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))
     }
 
     /// The path the APP addresses `remote` by, prefix and all: what a listing

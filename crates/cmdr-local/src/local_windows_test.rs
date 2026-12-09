@@ -195,7 +195,7 @@ async fn a_path_past_max_path_lists_renames_and_deletes() {
             .expect("mkdir under a long path");
     }
     let file = format!("{deep}/file.txt");
-    let full = format!("{}/{file}", volume.root().as_str());
+    let full = format!("{}/{file}", volume.root().wire());
     assert!(
         full.len() > 300,
         "the cell must pass MAX_PATH, got {} chars",
@@ -457,7 +457,7 @@ fn a_case_only_rename_leaves_the_old_spelling_gone_for_the_watcher() {
     std::fs::write(test_dir.native().join("a.txt"), b"x").expect("write");
     std::fs::rename(test_dir.native().join("a.txt"), test_dir.native().join("A.txt")).expect("case-only rename");
 
-    let root = test_dir.app_path().as_str();
+    let root = test_dir.app_path().wire();
     let old = std::path::PathBuf::from(format!("{root}/a.txt"));
     let new = std::path::PathBuf::from(format!("{root}/A.txt"));
     assert!(std::fs::metadata(&old).is_ok(), "NTFS answers case-insensitively");
@@ -494,7 +494,7 @@ fn a_watch_opens_the_verbatim_path_and_its_events_read_back_in_the_app_spelling(
     );
 
     let test_dir = AppTestDir::new("win_watch_long");
-    let mut long = test_dir.app_path().as_str().to_owned();
+    let mut long = test_dir.app_path().wire().into_owned();
     while long.len() < 300 {
         long.push_str("/a-folder-name-of-forty-characters-123456");
     }
@@ -518,7 +518,7 @@ fn a_local_drive_watches_its_listings_and_asks_the_host_in_the_app_spelling() {
     use std::sync::Arc;
 
     let test_dir = AppTestDir::new("win_watch_coverage");
-    let shown = cmdr_fs::app_path::AppPath::from_normalized(&format!("{}/shown", test_dir.app_path().as_str()))
+    let shown = cmdr_fs::app_path::AppPath::from_normalized(&format!("{}/shown", test_dir.app_path().wire()))
         .expect("the test dir's app path")
         .to_owned();
     let listings = RecordingListings::new().with_local_watch_coverage(&shown, WatchCoverage::EveryWriter);

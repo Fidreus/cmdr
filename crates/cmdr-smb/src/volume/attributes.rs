@@ -76,7 +76,7 @@ impl SmbVolume {
             Err(e) => {
                 warn!(
                     "SmbVolume::apply_metadata: {} keeps the server's dates and attributes, not the source's: {e}",
-                    LogPrivate::path(path.as_str()),
+                    LogPrivate::path(path),
                     e = LogError(&e)
                 );
                 ClassOutcome::Refused
@@ -126,7 +126,7 @@ impl SmbVolume {
             Err(e) => {
                 debug!(
                     "SmbVolume::folder_metadata: {} reports no flags: {e}",
-                    LogPrivate::dir_path(path.as_str()),
+                    LogPrivate::dir_path(path),
                     e = LogError(&e)
                 );
                 CarriedMetadata::default()
@@ -144,7 +144,7 @@ impl SmbVolume {
             Err(e) => {
                 debug!(
                     "SmbVolume::clear_blockers: {} can't be read: {e}",
-                    LogPrivate::path(path.as_str()),
+                    LogPrivate::path(path),
                     e = LogError(&e)
                 );
                 return Unblock::NothingToClear;
@@ -159,7 +159,7 @@ impl SmbVolume {
             Err(e) => {
                 warn!(
                     "SmbVolume::clear_blockers: {} stays Read-only: {e}",
-                    LogPrivate::path(path.as_str()),
+                    LogPrivate::path(path),
                     e = LogError(&e)
                 );
                 Unblock::Refused

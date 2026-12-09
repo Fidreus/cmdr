@@ -19,7 +19,7 @@ use std::ffi::OsStr;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use cmdr_fs::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, PathArithmetic, is_escape};
+use cmdr_fs::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::NotARow;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::VolumeError;
@@ -56,7 +56,7 @@ impl Row {
     /// path (`/`), or a path that climbs (`/x/link/..`).
     pub(crate) fn of(os: &Path, app: Option<&AppPath>) -> Result<Row, NotARow> {
         match app.filter(|app| rows_can_carry(app)) {
-            Some(app) => Row::from_text(app.file_name().unwrap_or(app.as_str()), app.as_str()),
+            Some(app) => Row::from_text(app.file_name().unwrap_or(&*app.wire()), &app.wire()),
             None => Row::from_text(
                 &os.file_name()
                     .map(|s| s.to_string_lossy().into_owned())
@@ -95,7 +95,7 @@ impl Named {
 /// bridge value's text isn't the place it names) and holds no escape (escapes go live in 10f;
 /// until then a row is today's lossy text).
 pub(crate) fn rows_can_carry(app: &AppPath) -> bool {
-    app.is_canonical() && !app.as_str().chars().any(is_escape)
+    app.is_canonical() && !app.holds_escape()
 }
 
 /// A folder the reader lists: the path the OS opens, and the app path its rows join under.
@@ -135,10 +135,10 @@ impl<'a> ListingDir<'a> {
             // Escape-free (the folder is, by `rows_can_carry`): the typed values ARE what the
             // listed doors read their text as, so the row takes them as they are, ❌ no second
             // allocation per name (`list_alloc_ceiling_test`).
-            if !name.as_str().chars().any(is_escape) {
+            if !name.holds_escape() {
                 return Some((os, Row { name, path }));
             }
-            (name.into_string(), path.into_string())
+            (name.wire().into_owned(), path.wire().into_owned())
         } else {
             let name = raw.to_string_lossy().into_owned();
             if self.app.is_some() {
@@ -195,7 +195,7 @@ fn lossy_child_text(dir: Option<&AppPath>, os: &Path, lossy_name: &str) -> Strin
     let Some(dir) = dir else {
         return os.to_string_lossy().into_owned();
     };
-    let text = dir.as_str();
+    let text = dir.wire();
     if text.ends_with('/') {
         format!("{text}{lossy_name}")
     } else {

@@ -21,7 +21,7 @@ fn bridge_value(text: &str) -> AppPathBuf {
 
 /// [`restic_route`]'s answer for `text`, as text.
 fn route(text: &str) -> Option<String> {
-    restic_route(&app(text)).map(|root| root.as_str().to_owned())
+    restic_route(&app(text)).map(|root| root.wire().into_owned())
 }
 
 #[test]

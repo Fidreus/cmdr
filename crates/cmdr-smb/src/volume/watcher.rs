@@ -193,7 +193,7 @@ async fn process_event_batch(
         debug!(
             "smb_watcher: skipped {} change(s) gone before their stat (a copy's staging temps, mostly), first path={:?}",
             misses.count,
-            LogPrivate::path(first.as_str())
+            LogPrivate::path(first)
         );
     }
 }
@@ -242,7 +242,7 @@ where
             debug!(
                 "smb_watcher: {} events for path={:?}, emitting FullRefresh",
                 events.len(),
-                LogPrivate::dir_path(parent_path.as_str())
+                LogPrivate::dir_path(parent_path)
             );
             listings.directory_changed(volume_id, parent_path, DirectoryChange::FullRefresh);
             continue;

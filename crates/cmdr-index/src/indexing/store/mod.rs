@@ -211,6 +211,10 @@ impl ScanContext {
         is_volume_root: bool,
         next_id: Arc<AtomicI64>,
     ) -> Result<Self, IndexStoreError> {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "store writer: a scan root resolves (and is inserted) by the text it always keyed by, byte for byte"
+        )]
         let root_id = resolve_scan_root(conn, root.as_str(), is_volume_root)?;
         let mut dir_ids = std::collections::HashMap::new();
         dir_ids.insert(root.to_owned(), root_id);

@@ -252,7 +252,7 @@ impl SmbVolume {
                 // round trips. Nothing to correct, so the caller's answer stands.
                 ComponentMatch::Exact | ComponentMatch::Absent => return Ok(None),
                 ComponentMatch::Ambiguous => {
-                    return Err(VolumeError::AmbiguousName(path.as_str().to_string()));
+                    return Err(VolumeError::AmbiguousName(path.wire().into_owned()));
                 }
             }
         }

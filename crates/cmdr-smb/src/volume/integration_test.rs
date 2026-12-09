@@ -596,7 +596,7 @@ async fn smb_integration_scan_for_copy_batch_mixed() {
     assert_eq!(batch.per_path.len(), paths.len());
     for (i, (path, scan)) in batch.per_path.iter().enumerate() {
         assert_eq!(path, &paths[i]);
-        let is_dir_name = path.as_str().ends_with("/nested");
+        let is_dir_name = path.wire().ends_with("/nested");
         assert_eq!(scan.top_level_is_directory, is_dir_name, "path #{} type mismatch", i);
     }
 
@@ -604,7 +604,7 @@ async fn smb_integration_scan_for_copy_batch_mixed() {
     let a = batch
         .per_path
         .iter()
-        .find(|(p, _)| p.as_str().ends_with("/a.txt"))
+        .find(|(p, _)| p.wire().ends_with("/a.txt"))
         .unwrap();
     assert_eq!(a.1.total_bytes, 3);
 

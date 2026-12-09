@@ -89,7 +89,7 @@ fn an_index_walk_of_a_phone_descends_only_its_storage() {
 fn the_device_anchored_answers() {
     let volume = detached_volume();
     assert_eq!(
-        volume.root().as_str(),
+        volume.root().wire(),
         cmdr_fs::volume::adb_app_root(FIXTURE_SERIAL),
         "rooted at the device's app prefix, no trailing slash"
     );
@@ -228,7 +228,7 @@ async fn a_listing_maps_kinds_sizes_and_symlinked_folders() {
     assert_eq!(by_name("a.txt").size, Some(5));
     assert_eq!(
         by_name("a.txt").path,
-        fixture_app_path("/sdcard/a.txt").as_str(),
+        fixture_app_path("/sdcard/a.txt").wire(),
         "an entry carries the pane's spelling"
     );
     assert!(by_name("DCIM").is_directory);

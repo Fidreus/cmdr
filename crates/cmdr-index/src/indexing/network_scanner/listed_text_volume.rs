@@ -12,7 +12,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use cmdr_fs::app_path::{AppPath, listed_text};
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
 
@@ -32,9 +32,9 @@ impl ListedTextVolume {
     /// `path`, or `NotFound` for a path no listed name spells (a literal escape-range code
     /// point read as a live escape), as a backend's `listed_text` crossing answers.
     fn listed(path: &AppPath) -> Result<&AppPath, VolumeError> {
-        match listed_text(path.as_str()) {
+        match path.listed_text() {
             Some(_) => Ok(path),
-            None => Err(VolumeError::NotFound(path.as_str().to_owned())),
+            None => Err(VolumeError::NotFound(path.wire().into_owned())),
         }
     }
 }

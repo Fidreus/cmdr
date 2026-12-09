@@ -178,14 +178,14 @@ impl ScriptedVolume {
     }
 
     async fn listing(&self, at: &AppPath, cancel: Option<&CancellationToken>) -> Result<Vec<FileEntry>, VolumeError> {
-        let text = at.as_str();
-        if self.failing_lists.contains(text) {
+        let text = at.wire();
+        if self.failing_lists.contains(&*text) {
             return Err(VolumeError::PermissionDenied {
-                path: text.to_owned(),
+                path: text.into_owned(),
                 raw_os_error: Some(13),
             });
         }
-        if self.silent_lists.contains(text) {
+        if self.silent_lists.contains(&*text) {
             match cancel {
                 Some(cancel) => cancel.cancelled().await,
                 None => std::future::pending().await,
@@ -195,7 +195,7 @@ impl ScriptedVolume {
         if let Some(delay) = self.list_delay {
             cmdr_fs::rt::time::sleep(delay).await;
         }
-        let resolved = self.resolve(text);
+        let resolved = self.resolve(&text);
         let mut entries = self.inner.list_directory(&path(&resolved), None).await?;
         for entry in &mut entries {
             let joined = format!("{}/{}", text.trim_end_matches('/'), entry.name.wire());
@@ -271,7 +271,7 @@ impl Volume for ScriptedVolume {
     ) -> Pin<Box<dyn Future<Output = Result<EntryKind, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             self.seen.kind_asks.fetch_add(1, Ordering::SeqCst);
-            if self.stat_links.contains(path.as_str()) {
+            if self.stat_links.contains(&*path.wire()) {
                 return Ok(EntryKind::Symlink);
             }
             self.inner.get_metadata(path).await.map(|entry| EntryKind::of(&entry))
@@ -281,7 +281,7 @@ impl Volume for ScriptedVolume {
     fn reached_node<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<FileId>> + Send + 'a>> {
         Box::pin(async move {
             self.names_nodes
-                .then(|| FileId::from_stored(1, u128::from(self.node_of(&self.resolve(path.as_str())))))
+                .then(|| FileId::from_stored(1, u128::from(self.node_of(&self.resolve(&path.wire())))))
         })
     }
 
@@ -290,7 +290,7 @@ impl Volume for ScriptedVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            let script = self.reads.get(path.as_str()).cloned().unwrap_or_default();
+            let script = self.reads.get(&*path.wire()).cloned().unwrap_or_default();
             if script.silent {
                 std::future::pending::<()>().await;
             }

@@ -98,7 +98,7 @@ pub(crate) async fn cover_volume_subtree(
     {
         log::debug!(
             "network_scanner: not covering {} (a NAS system dir or a tree the volume keeps out of its walks); marking it as ground we won't read",
-            LogPrivate::dir_path(root.as_str())
+            LogPrivate::dir_path(&root)
         );
         writes.mark_unreadable(root_id);
         writes.finish(root_id)?;
@@ -184,7 +184,7 @@ pub(crate) async fn cover_volume_subtree(
             Err(VolumeScanError::Volume(e)) if is_typed_disconnect(&e) => {
                 log::warn!(
                     "network_scanner: device disconnected covering {}: {e}; keeping what the walk covered",
-                    LogPrivate::dir_path(dir_path.as_str()),
+                    LogPrivate::dir_path(&dir_path),
                     e = LogError(&e)
                 );
                 writes.share_went_away();
@@ -220,7 +220,7 @@ pub(crate) async fn cover_volume_subtree(
                 heartbeat.abandoned(1);
                 log::debug!(
                     "network_scanner: skipping unlistable dir {} while covering (consecutive_failures={consecutive_failures}): {err}",
-                    LogPrivate::dir_path(dir_path.as_str()),
+                    LogPrivate::dir_path(&dir_path),
                     err = LogError(&err),
                 );
                 if consecutive_failures >= CONSECUTIVE_FAILURE_ABORT {
@@ -356,7 +356,7 @@ pub(crate) async fn cover_volume_subtree(
 
     log::debug!(
         "network_scanner: covered {} ({} entries, {} dirs) in {}ms",
-        LogPrivate::dir_path(root.as_str()),
+        LogPrivate::dir_path(&root),
         total_entries,
         total_dirs,
         start.elapsed().as_millis()
@@ -378,7 +378,7 @@ pub(super) fn resolve_root_id(
     // A cover root came FROM stored text (`app_text::app_path_of`), so its own text is the
     // index's spelling; ❌ not `stored_text`, which is for a volume's root and would read a
     // row's literal escape-range code point as an escape.
-    let absolute = space.absolute(root.as_str());
+    let absolute = space.absolute(&root.wire());
     let index_relative = space
         .index_relative(&absolute)
         .ok_or_else(|| VolumeScanError::OutsideIndex(root.to_owned()))?;

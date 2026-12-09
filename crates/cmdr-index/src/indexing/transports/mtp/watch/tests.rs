@@ -254,7 +254,7 @@ fn an_escape_range_device_name_keys_its_row_as_the_walk_did() {
         mtp_url_for("mtp-PIXEL7:65537", &app(&format!("/{listed}"))),
         format!(
             "mtp://mtp-PIXEL7/65537/{}",
-            app(&format!("/{listed}")).as_str().trim_start_matches('/')
+            app(&format!("/{listed}")).wire().trim_start_matches('/')
         ),
         "the refresh names the folder as the pane keys it"
     );

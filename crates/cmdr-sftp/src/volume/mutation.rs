@@ -117,10 +117,7 @@ impl SftpVolume {
     /// on every copy. The honesty contract on the answer, and why a `Created` we
     /// aren't sure of is an overwrite: `cmdr_fs::volume::mkdir_all`.
     pub(super) async fn create_directory_all_impl(&self, path: &AppPath) -> Result<DirectoryCreation, VolumeError> {
-        debug!(
-            "SftpVolume::create_directory_all: {}",
-            LogPrivate::dir_path(path.as_str())
-        );
+        debug!("SftpVolume::create_directory_all: {}", LogPrivate::dir_path(path));
         let made = mkdir_all::create_directory_all_at(self, path).await?;
         if let Some(created) = made.shallowest_created {
             patch_created_at(self, &created).await;

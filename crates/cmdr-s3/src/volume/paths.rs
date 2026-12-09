@@ -128,7 +128,7 @@ impl S3Volume {
 
     /// The server-side path for `path` and which holder of its name it means.
     pub(super) fn resolve(&self, path: &AppPath) -> Result<Resolved, VolumeError> {
-        self.resolve_shown(self.root.to_remote(path), || path.as_str().to_owned())
+        self.resolve_shown(self.root.to_remote(path), || path.wire().into_owned())
     }
 
     /// [`Self::resolve`] from the server-side path a row shows (`None` off

@@ -69,7 +69,7 @@ async fn refreshes_through(anchor: MountAnchor, action: FileNotifyAction, filena
     listings
         .archive_refreshes()
         .into_iter()
-        .map(|(volume_id, archive)| (volume_id, archive.as_str().to_owned()))
+        .map(|(volume_id, archive)| (volume_id, archive.wire().into_owned()))
         .collect()
 }
 

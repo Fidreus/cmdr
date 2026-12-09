@@ -70,7 +70,7 @@ pub(super) fn resolve_link(href: &str, document: Option<&AppPath>, volume_root: 
                         MarkdownLink::Anchor { element_id }
                     } else {
                         MarkdownLink::File {
-                            path: target.path.into_string(),
+                            path: target.path.wire().into_owned(),
                             element_id,
                         }
                     }

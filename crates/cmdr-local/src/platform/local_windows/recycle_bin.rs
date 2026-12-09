@@ -38,7 +38,7 @@ pub struct DriveBin {
 /// Whether the drive holding the app path `path` (`C:/x`) keeps a Recycle Bin: what the
 /// volume's `has_trash` asks.
 pub(crate) fn has_recycle_bin_at(path: &AppPath) -> bool {
-    bin_of(path.as_str().encode_utf16()).is_some()
+    bin_of(path.wire().encode_utf16()).is_some()
 }
 
 /// The Recycle Bin of the drive holding `path`, a plain Win32 path in either spelling (`C:\x`

@@ -107,7 +107,7 @@ mod tests {
     #[test]
     fn a_native_path_crosses_up_either_way_it_is_spelled() {
         for spelled in [r"C:\Users\x", "C:/Users/x", r"\\?\C:\Users\x"] {
-            assert_eq!(app_of(Path::new(spelled)).unwrap().as_str(), "C:/Users/x", "{spelled}");
+            assert_eq!(app_of(Path::new(spelled)).unwrap().wire(), "C:/Users/x", "{spelled}");
         }
     }
 }

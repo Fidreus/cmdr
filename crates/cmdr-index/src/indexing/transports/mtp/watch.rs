@@ -262,7 +262,10 @@ fn resolve_upsert(conn: &rusqlite::Connection, upsert: &MtpUpsert) -> Option<Res
     // the app's spelling of the row; the index keys a walked row by its LISTED name, so
     // both cross back through `listed_text` (#1355). Text no device lists has no row.
     let name = cmdr_fs::app_path::listed_text(upsert.path.file_name()?)?.into_owned();
-    let parent_rel = cmdr_fs::app_path::listed_text(upsert.path.parent().map_or("/", AppPath::as_str))?;
+    let parent_rel = upsert
+        .path
+        .parent()
+        .map_or(Some(std::borrow::Cow::Borrowed("/")), AppPath::listed_text)?;
     let parent_id = store::resolve_path(conn, &parent_rel).ok().flatten()?;
     Some(ResolvedWrite::Upsert {
         parent_id,
@@ -297,7 +300,8 @@ fn resolve_remove(conn: &rusqlite::Connection, handle: u32) -> Option<ResolvedWr
 /// storage-relative path, for the FE `DirsUpdated` listing-cache key.
 fn mtp_url_for(volume_id: &str, storage_rel: &AppPath) -> String {
     let (device_id, storage_id) = cmdr_fs::volume::mtp_ids::split_volume_id(volume_id).unwrap_or((volume_id, 0));
-    let inner = storage_rel.as_str().trim_start_matches('/');
+    let storage_text = storage_rel.wire();
+    let inner = storage_text.trim_start_matches('/');
     if inner.is_empty() {
         format!("mtp://{device_id}/{storage_id}")
     } else {

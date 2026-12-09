@@ -130,7 +130,9 @@ impl MtpVolume {
     /// ❌ never its lossy spelling ([`device_spelling`]), which names a sibling the device
     /// may really hold (`caf\u{FFFD}.txt`), so a delete or an overwrite would reach it.
     pub(super) fn to_mtp_path(&self, path: &AppPath) -> Result<String, VolumeError> {
-        let text = listed_text(path.as_str()).ok_or_else(|| VolumeError::NotFound(device_text(path).into_owned()))?;
+        let text = path
+            .listed_text()
+            .ok_or_else(|| VolumeError::NotFound(device_text(path).into_owned()))?;
         Ok(mtp_path_of_text(&text))
     }
 
@@ -199,7 +201,7 @@ fn root_of(device_id: &str, storage_id: u32) -> AppPathBuf {
 
 /// The text of `path` as the session layer reads it: [`device_spelling`].
 fn device_text(path: &AppPath) -> Cow<'_, str> {
-    device_spelling(path.as_str())
+    path.listed_row_text()
 }
 
 /// One name as a device spells it (`listed_text`, the inverse of the listed-name door,
@@ -224,5 +226,5 @@ fn device_spelling(text: &str) -> Cow<'_, str> {
 /// device name holding an escape-range code point is the value the app hands back for its
 /// row (#1310). `None` for text no app path holds.
 fn app_spelling_of(storage_path: &AppPath) -> Option<AppPathBuf> {
-    AppPathBuf::from_listed_text(storage_path.as_str(), PathFlavor::Posix).ok()
+    AppPathBuf::from_listed_text(&storage_path.wire(), PathFlavor::Posix).ok()
 }

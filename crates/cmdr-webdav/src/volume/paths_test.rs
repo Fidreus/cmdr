@@ -25,7 +25,7 @@ const PREFIX: &str = "webdav://test_user_1@127.0.0.1:1";
 #[test]
 fn every_spelling_of_the_root_is_the_root() {
     let volume = make_test_volume(ROOT);
-    assert_eq!(volume.root().as_str(), format!("{PREFIX}{ROOT}"));
+    assert_eq!(volume.root().wire(), format!("{PREFIX}{ROOT}"));
     assert_eq!(volume.to_remote_path(volume.root()).expect("the root"), ROOT);
     assert_eq!(volume.to_remote_path(app_path!("/")).expect("the root"), ROOT);
     assert_eq!(volume.root_remote(), ROOT);
@@ -47,7 +47,7 @@ fn a_prefixed_and_a_relative_path_land_on_the_same_remote_path_and_round_trip() 
     assert_eq!(
         volume
             .app_path_for(&at(&volume, "photos/a b.jpg"))
-            .map(AppPathBuf::into_string),
+            .map(|path| path.wire().into_owned()),
         Some(format!("{PREFIX}/srv/data/photos/a b.jpg")),
         "what the listing-cache patcher spells is what a pane holds"
     );
@@ -67,7 +67,8 @@ fn a_bare_remote_path_is_refused() {
     for bare in [app_path!("/srv/data/photos"), app_path!("/etc/passwd")] {
         assert!(
             matches!(volume.to_remote_path(bare), Err(VolumeError::NotFound(_))),
-            "a path with no prefix names nothing on this volume: {bare}"
+            "a path with no prefix names nothing on this volume: {bare}",
+            bare = bare.wire(),
         );
     }
 }
@@ -165,7 +166,7 @@ async fn a_name_holding_a_backslash_or_a_colon_is_one_name() {
     server.put_node(name, false);
     // `FakeDav` holds its nodes under `tree/`.
     let tree = super::super::testing::child(volume.root(), "tree");
-    let expected_path = format!("{tree}/{name}");
+    let expected_path = format!("{tree}/{name}", tree = tree.wire());
 
     let listed = volume.list_directory(&tree, None).await.expect("the listing");
     let row = listed.iter().find(|entry| entry.name == name).expect("the row");

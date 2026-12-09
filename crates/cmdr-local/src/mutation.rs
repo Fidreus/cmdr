@@ -89,7 +89,7 @@ pub(crate) fn patch_after_local_mutation(
             log::warn!(
                 "notify_mutation: no local path for the name {} in {}",
                 LogPrivate::name(name),
-                LogPrivate::path(parent_path.as_str())
+                LogPrivate::path(parent_path)
             );
             Err(())
         }

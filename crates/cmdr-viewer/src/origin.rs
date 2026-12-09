@@ -207,7 +207,7 @@ fn open_through_volume(
         Err(e) => {
             debug!(
                 "viewer: {} doesn't open through its volume ({e}); opening it the usual way",
-                cmdr_fs::log_private::LogPrivate::file_path(requested.as_str()),
+                cmdr_fs::log_private::LogPrivate::file_path(requested),
                 e = cmdr_fs::log_error::LogError(&e)
             );
             Ok(None)

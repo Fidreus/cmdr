@@ -285,10 +285,10 @@ impl MtpConnectionManager {
 
         // The storage path holds the device's literal text; the index keys and refreshes by
         // the app's spelling of the row, as `url_of` reports it.
-        let path = AppPathBuf::from_listed_text(path.as_str(), PathFlavor::Posix).map_err(|_| {
+        let path = AppPathBuf::from_listed_text(&path.wire(), PathFlavor::Posix).map_err(|_| {
             MtpConnectionError::ObjectNotFound {
                 device_id: device_id.to_string(),
-                path: path.as_str().to_string(),
+                path: path.wire().into_owned(),
             }
         })?;
         let is_directory = info.is_folder();

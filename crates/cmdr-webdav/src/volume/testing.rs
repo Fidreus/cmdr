@@ -370,7 +370,7 @@ pub async fn scratch_dir_at(volume: &WebdavVolume) -> AppPathBuf {
     volume
         .create_directory(&path)
         .await
-        .unwrap_or_else(|e| panic!("creating the scratch dir {path}: {e:?}"));
+        .unwrap_or_else(|e| panic!("creating the scratch dir {path}: {e:?}", path = path.wire()));
     path
 }
 
@@ -391,7 +391,7 @@ pub fn child(dir: &AppPath, rel: &str) -> AppPathBuf {
     }
     let tail = RelativeAppPath::new(rel).unwrap_or_else(|why| panic!("{rel:?} is no relative app path: {why}"));
     dir.join_relative(tail)
-        .unwrap_or_else(|why| panic!("{rel:?} doesn't join under {dir}: {why}"))
+        .unwrap_or_else(|why| panic!("{rel:?} doesn't join under {dir}: {why}", dir = dir.wire()))
 }
 
 /// `rel` under `volume`'s root ([`child`]'s rules).

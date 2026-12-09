@@ -43,10 +43,10 @@ fn every_spelling_of_the_root_is_the_root() {
         assert_eq!(device_of_text(&volume, spelling).unwrap(), "/", "{spelling:?}");
     }
     let root = cmdr_fs::volume::Volume::root(&volume);
-    assert_eq!(root.as_str(), prefix(), "`root()` is the bare prefix");
+    assert_eq!(root.wire(), prefix(), "`root()` is the bare prefix");
     assert_eq!(volume.to_device_path(root).unwrap(), "/");
     assert_eq!(volume.to_device_path(&fixture_app_path("/")).unwrap(), "/");
-    assert_eq!(fixture_app_path("/").as_str(), format!("{}/", prefix()));
+    assert_eq!(fixture_app_path("/").wire(), format!("{}/", prefix()));
 }
 
 #[test]
@@ -56,7 +56,7 @@ fn a_prefixed_and_a_relative_path_land_on_the_same_device_path() {
     assert_eq!(volume.to_device_path(&prefixed).unwrap(), "/sdcard/DCIM");
     assert_eq!(device_of_text(&volume, "sdcard/DCIM").unwrap(), "/sdcard/DCIM");
     assert_eq!(
-        device_of_text(&volume, &format!("{prefixed}/")).unwrap(),
+        device_of_text(&volume, &format!("{prefixed}/", prefixed = prefixed.wire())).unwrap(),
         "/sdcard/DCIM"
     );
 }
@@ -78,7 +78,7 @@ fn the_app_spelling_round_trips_and_the_root_has_no_trailing_slash() {
     assert_eq!(
         volume
             .display_path_for(&fixture_app_path("/"))
-            .map(|root| root.as_str().to_owned()),
+            .map(|root| root.wire().into_owned()),
         Some(prefix()),
         "the listing host hears the root folder as `root()` spells it"
     );
@@ -93,10 +93,10 @@ fn a_dialog_path_anchored_at_the_root_lands_on_the_device_path() {
     let volume = detached_volume();
     let root = cmdr_fs::volume::Volume::root(&volume);
     let anchored = anchor_at_root(root, "/sdcard").expect("a volume-relative box anchors");
-    assert_eq!(anchored.as_str(), format!("{}/sdcard", prefix()));
+    assert_eq!(anchored.wire(), format!("{}/sdcard", prefix()));
     assert_eq!(volume.to_device_path(&anchored).unwrap(), "/sdcard");
     let pane = format!("{}/sdcard", prefix());
-    assert_eq!(anchor_at_root(root, &pane).expect("a pane path anchors").as_str(), pane);
+    assert_eq!(anchor_at_root(root, &pane).expect("a pane path anchors").wire(), pane);
 }
 
 #[test]

@@ -31,7 +31,7 @@ async fn listed(volume: &S3Volume, path: &AppPath) -> Vec<(String, bool)> {
     let mut entries: Vec<(String, bool)> = volume
         .list_directory(path, None)
         .await
-        .unwrap_or_else(|e| panic!("listing {}: {e:?} ({FIXTURE})", path.as_str()))
+        .unwrap_or_else(|e| panic!("listing {}: {e:?} ({FIXTURE})", path.wire()))
         .into_iter()
         .map(|entry| (entry.name.wire().into_owned(), entry.is_directory))
         .collect();

@@ -230,7 +230,7 @@ async fn the_view_lists_one_folder_per_snapshot_plus_latest() {
     // A folder's Size cell reads `recursive_size`, so the row carries both.
     assert_eq!(entries[0].recursive_size, entries[0].size);
     for entry in &entries {
-        assert_eq!(entry.path, view().at(entry.name.wire()).as_str());
+        assert_eq!(entry.path, view().at(entry.name.wire()).wire());
     }
 }
 
@@ -360,7 +360,7 @@ async fn a_snapshot_tree_lists_files_folders_links_and_odd_names() {
         named(&entries, "a.txt").permissions
     );
     for entry in &entries {
-        assert_eq!(entry.path, dir.at(entry.name.wire()).as_str());
+        assert_eq!(entry.path, dir.at(entry.name.wire()).wire());
     }
 
     assert!(
@@ -667,7 +667,7 @@ async fn a_replaced_parent_is_read_through_from_then_on() {
 async fn it_answers_as_a_read_only_view_routed_over_its_parent() {
     let browse = Browse::new().await;
     let volume = &browse.volume;
-    assert_eq!(volume.root().as_str(), format!("{ROOT}/{VIRTUAL_ENTRY_NAME}"));
+    assert_eq!(volume.root().wire(), format!("{ROOT}/{VIRTUAL_ENTRY_NAME}"));
     assert!(volume.routes_over_a_parent());
     assert!(!volume.is_writable());
     assert!(!volume.can_watch_listings());

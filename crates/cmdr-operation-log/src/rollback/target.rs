@@ -31,6 +31,10 @@ pub(super) trait StoredPath: PartialEq {
 }
 
 impl StoredPath for AppPathBuf {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "store writer: the journal's text is the own spelling with each escape decoded back to its literal text (`literal_text`)"
+    )]
     fn stored(&self) -> Cow<'_, str> {
         literal_text(self.as_str())
     }

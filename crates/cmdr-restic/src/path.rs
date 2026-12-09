@@ -114,9 +114,9 @@ pub(crate) fn child_text(dir: &AppPath, name: &str) -> String {
         && let Ok(plain) = AppName::from_app_spelling(name)
         && let Ok(joined) = dir.join(plain)
     {
-        joined.into_string()
+        joined.wire().into_owned()
     } else {
-        posix_join_text(dir.as_str(), name)
+        posix_join_text(&dir.wire(), name)
     };
     match spelled(&joined) {
         Cow::Borrowed(_) => joined,
@@ -142,7 +142,7 @@ pub(crate) fn spelled(text: &str) -> Cow<'_, str> {
 
 /// [`spelled`] for a whole path: what an error names.
 pub(crate) fn text_of(path: &AppPath) -> String {
-    spelled(path.as_str()).into_owned()
+    spelled(&path.wire()).into_owned()
 }
 
 /// `Path::join` on a POSIX host, over text: an absolute `name` replaces `dir`,

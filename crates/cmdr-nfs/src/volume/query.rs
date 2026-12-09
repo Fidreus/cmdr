@@ -184,7 +184,7 @@ impl NfsVolume {
             .map_or_else(|| self.name.clone(), str::to_owned);
         let app_path = self
             .app_path_of(&remote)
-            .ok_or_else(|| VolumeError::NotFound(path.as_str().to_owned()))?;
+            .ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))?;
         attrs_to_file_entry(&name, &app_path, &attrs).map_err(cmdr_fs::entry::NotARow::into_volume_error)
     }
 

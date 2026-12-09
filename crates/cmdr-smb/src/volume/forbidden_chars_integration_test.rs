@@ -64,7 +64,7 @@ async fn read_all(vol: &SmbVolume, path: &AppPath) -> Vec<u8> {
     let stream = vol
         .open_read_stream(path)
         .await
-        .unwrap_or_else(|e| panic!("opening {path} for reading: {e:?}"));
+        .unwrap_or_else(|e| panic!("opening {path} for reading: {e:?}", path = path.wire()));
     drain(stream).await
 }
 
@@ -73,10 +73,10 @@ async fn listed(vol: &SmbVolume, dir: &AppPath, name: &str) -> FileEntry {
     let entries = vol
         .list_directory_impl(dir)
         .await
-        .unwrap_or_else(|e| panic!("listing {dir}: {e:?}"));
+        .unwrap_or_else(|e| panic!("listing {dir}: {e:?}", dir = dir.wire()));
     entries.iter().find(|e| e.name == name).cloned().unwrap_or_else(|| {
         let names: Vec<String> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
-        panic!("{name:?} must be listed in {dir}; got {names:?}")
+        panic!("{name:?} must be listed in {dir}; got {names:?}", dir = dir.wire())
     })
 }
 

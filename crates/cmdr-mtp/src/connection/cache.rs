@@ -335,7 +335,7 @@ impl EventDebouncer {
     /// The coalescing key for a targeted (per-folder) refresh. A NUL can't occur
     /// in a device id or a path, so the two parts can't run together.
     pub(super) fn targeted_key(device_id: &str, affected_dir: &AppPath) -> String {
-        format!("{device_id}\0{}", affected_dir.as_str())
+        format!("{device_id}\0{}", affected_dir.wire())
     }
 
     /// Clears the debounce state for a device (called on disconnect).

@@ -189,7 +189,7 @@ async fn smb_integration_another_clients_tag_reaches_the_listing_host() {
         recording
             .retagged()
             .iter()
-            .any(|path| Some(path.as_str()) == expected.to_str())
+            .any(|path| Some(&*path.wire()) == expected.to_str())
     })
     .await;
     tagger.abort();

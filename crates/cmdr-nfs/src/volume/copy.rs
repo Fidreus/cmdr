@@ -138,7 +138,7 @@ impl NfsVolume {
                 warn!(
                     target: "nfs",
                     "couldn't reach {} to put its metadata on: {}",
-                    LogPrivate::path(path.as_str()),
+                    LogPrivate::path(path),
                     LogError(&err)
                 );
                 if carried.mode.is_some() {

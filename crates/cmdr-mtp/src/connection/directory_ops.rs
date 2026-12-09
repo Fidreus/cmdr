@@ -685,7 +685,7 @@ impl MtpConnectionManager {
         else {
             debug!(
                 "MTP list_directory [req#{request_id}]: cache MISS for path={}",
-                LogPrivate::dir_path(dir.as_str())
+                LogPrivate::dir_path(dir)
             );
             return None;
         };
@@ -828,7 +828,7 @@ impl MtpConnectionManager {
         {
             debug!(
                 "Invalidated listing cache for {} on device {}",
-                LogPrivate::dir_path(dir_path.as_str()),
+                LogPrivate::dir_path(dir_path),
                 device_id
             );
         }
@@ -944,12 +944,12 @@ fn entry_for_object(
     let Some(child_path) = storage_path::child(parent_path, &info.filename) else {
         debug!(
             "MTP listing: {} lists an object named {} that no path can address, left out",
-            LogPrivate::dir_path(parent_path.as_str()),
+            LogPrivate::dir_path(parent_path),
             LogPrivate::name(&info.filename)
         );
         return None;
     };
-    let row = FileEntry::listed_or_skipped(&info.filename, child_path.as_str(), is_dir, false)?;
+    let row = FileEntry::listed_or_skipped(&info.filename, &child_path.wire(), is_dir, false)?;
     let entry = FileEntry {
         size: if is_dir { None } else { Some(info.size) },
         modified_at: info.modified.and_then(convert_mtp_datetime),

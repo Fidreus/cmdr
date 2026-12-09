@@ -24,6 +24,10 @@ use cmdr_fs::log_private::LogPrivate;
 /// one body on every host: each escape decodes through its own alphabet, and text mixing
 /// both, which no namer makes, stays as it is.
 pub(crate) fn stored_text(path: &AppPath) -> Cow<'_, str> {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "store writer: the index stores the own spelling with its escapes decoded here, lossy, as it stored them before app paths"
+    )]
     let text = path.as_str();
     match cmdr_fs::app_path::unescape_bytes(text) {
         Ok(Cow::Borrowed(_)) => Cow::Borrowed(text),
@@ -149,7 +153,7 @@ pub(crate) fn native_text(native: &Path) -> Cow<'_, str> {
         return spelled;
     }
     match AppPathBuf::from_native_unicode(native) {
-        Ok(app) => Cow::Owned(app.into_string()),
+        Ok(app) => Cow::Owned(app.wire().into_owned()),
         Err(_) => native.to_string_lossy(),
     }
 }
@@ -230,7 +234,7 @@ pub(crate) fn parent_and_name(text: &str) -> (Option<String>, String) {
     let Ok(path) = AppPath::from_listed_row(text) else {
         return (None, String::new());
     };
-    let parent = path.parent().map(|parent| parent.as_str().to_owned());
+    let parent = path.parent().map(|parent| parent.wire().into_owned());
     (parent, path.file_name().unwrap_or_default().to_owned())
 }
 

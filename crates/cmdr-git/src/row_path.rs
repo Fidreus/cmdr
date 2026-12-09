@@ -106,7 +106,7 @@ impl RowPath {
     /// The text a `FileEntry.path` carries.
     pub(crate) fn into_text(self) -> String {
         match self {
-            Self::App(path) => path.into_string(),
+            Self::App(path) => path.wire().into_owned(),
             Self::Lossy(path) => path.to_string_lossy().into_owned(),
         }
     }
@@ -137,7 +137,8 @@ fn refused(name: &str) {
 /// folder, where a row redirects), in app spelling. A path that isn't Unicode text keeps
 /// the lossy text it always had, until escapes go live.
 pub(crate) fn redirect_text(native: &Path) -> String {
-    AppPathBuf::from_native_unicode(native).map_or_else(|_| native.display().to_string(), AppPathBuf::into_string)
+    AppPathBuf::from_native_unicode(native)
+        .map_or_else(|_| native.display().to_string(), |path| path.wire().into_owned())
 }
 
 #[cfg(test)]

@@ -5,7 +5,7 @@
 //! How the bytes are then reached is the host's (`host/images.rs`). `DETAILS.md` §
 //! "Markdown rendering" has the rules and why.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, is_escape};
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 use super::markdown_links::resolve_relative;
 
@@ -57,7 +57,7 @@ pub(super) fn resolve_image_src(src: &str, document: Option<&AppPath>, volume_ro
         },
         Err(url::ParseError::RelativeUrlWithoutBase) => document
             .and_then(|document| resolve_relative(src, document, volume_root))
-            .filter(|target| !target.path.as_str().chars().any(is_escape))
+            .filter(|target| !target.path.holds_escape())
             .map_or(ImageTarget::Blocked, |target| ImageTarget::Local(target.path)),
         Err(_) => ImageTarget::Blocked,
     }

@@ -120,12 +120,12 @@ async fn an_index_walk_descends_every_folder_an_mtp_phone_lists() {
     let folders: Vec<_> = entries.iter().filter(|entry| entry.is_directory).collect();
     assert!(!folders.is_empty(), "the virtual phone has folders to walk");
     for folder in folders {
-        assert!(!folder.is_symlink, "{} is not a link", folder.path);
+        assert!(!folder.is_symlink, "{} is not a link", folder.path.wire());
         assert_eq!(
             volume.index_walk(&crate::volume::test_paths::row(&folder.path.wire()), folder.is_symlink),
             IndexWalk::Descend,
             "{} is walked",
-            folder.path
+            folder.path.wire()
         );
     }
 

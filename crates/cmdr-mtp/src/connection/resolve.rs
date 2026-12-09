@@ -44,11 +44,11 @@ impl MtpConnectionManager {
         ancestors.reverse();
         for ancestor in ancestors {
             self.invalidate_listing_cache(device_id, storage_id, &ancestor).await;
-            if let Err(e) = self.list_directory(device_id, storage_id, ancestor.as_str()).await {
+            if let Err(e) = self.list_directory(device_id, storage_id, &ancestor.wire()).await {
                 debug!(
                     "refresh_dir_handle: re-list of {} failed while healing handle for {}: {}",
-                    LogPrivate::dir_path(ancestor.as_str()),
-                    LogPrivate::dir_path(dir.as_str()),
+                    LogPrivate::dir_path(&ancestor),
+                    LogPrivate::dir_path(dir),
                     LogError(&e)
                 );
                 return;
@@ -105,7 +105,7 @@ impl MtpConnectionManager {
 
             let not_found = || MtpConnectionError::ObjectNotFound {
                 device_id: device_id.to_string(),
-                path: path.as_str().to_string(),
+                path: path.wire().into_owned(),
             };
             // What the cache doesn't know, nearest first: `path`, then each
             // folder above it up to the first the cache knows (or the root).
@@ -122,13 +122,13 @@ impl MtpConnectionManager {
             // one listed is `path`'s own folder, so its lookup is the answer.
             let mut found = None;
             for &at in unknown.iter().rev() {
-                let parent = folder_or_root(at).as_str();
+                let parent = folder_or_root(at);
                 debug!(
                     "MTP resolve: {} isn't cached on {device_id}:{storage_id}, listing {} to find it",
-                    LogPrivate::path(at.as_str()),
+                    LogPrivate::path(at),
                     LogPrivate::dir_path(parent)
                 );
-                match self.list_directory(device_id, storage_id, parent).await {
+                match self.list_directory(device_id, storage_id, &parent.wire()).await {
                     Ok(_) => {}
                     // A missing folder above `path` is not-found for `path`: the
                     // user acted on it, not on its folder.
@@ -201,7 +201,7 @@ impl MtpConnectionManager {
             Some(Cached::Handle(handle)) => Ok(Some(handle)),
             Some(Cached::SameNamed) => Err(MtpConnectionError::AmbiguousName {
                 device_id: device_id.to_string(),
-                path: path.as_str().to_string(),
+                path: path.wire().into_owned(),
             }),
             None => Ok(None),
         }

@@ -241,7 +241,7 @@ impl SmbVolume {
         trace!(
             "SmbVolume::get_metadata: share={:?}, input={:?}, smb_path={:?}",
             LogPrivate::volume(&self.inner.share_name),
-            LogPrivate::path(path.as_str()),
+            LogPrivate::path(path),
             LogPrivate::path(&smb_path)
         );
 

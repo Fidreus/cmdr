@@ -24,7 +24,7 @@ impl SftpVolume {
     pub(super) fn to_remote_path(&self, path: &AppPath) -> Result<String, VolumeError> {
         self.root
             .to_remote(path)
-            .ok_or_else(|| VolumeError::NotFound(path.to_string()))
+            .ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))
     }
 
     /// The app path's TEXT for a server path, as a row's `FileEntry.path` carries it, or

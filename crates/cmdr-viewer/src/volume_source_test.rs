@@ -128,7 +128,7 @@ impl Volume for SyntheticShare {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
             let mut entry = FileEntry::new(cmdr_fs::app_name!("big.log").to_owned(), path.to_owned(), false, false);
             entry.size = Some(self.state.size.load(Ordering::SeqCst));
@@ -146,7 +146,7 @@ impl Volume for SyntheticShare {
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeRandomReader>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
             self.state.opens.fetch_add(1, Ordering::SeqCst);
             Ok(Box::new(SyntheticReader {

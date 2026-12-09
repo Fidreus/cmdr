@@ -183,7 +183,7 @@ impl Inner {
             Err(e) => {
                 log::warn!(
                     "notify_directory_changed: failed to re-read {}: {}",
-                    LogPrivate::dir_path(parent_path.as_str()),
+                    LogPrivate::dir_path(&parent_path),
                     LogError(&e)
                 );
                 // Dropping the read ends it, so its listings stop noting patches.

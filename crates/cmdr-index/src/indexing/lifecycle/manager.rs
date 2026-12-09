@@ -314,7 +314,7 @@ impl IndexManager {
 
         log::debug!(
             "IndexManager created for volume '{volume_id}' ({kind:?}) at {}",
-            LogPrivate::dir_path(volume_root.as_str())
+            LogPrivate::dir_path(&volume_root)
         );
 
         Ok(Self {

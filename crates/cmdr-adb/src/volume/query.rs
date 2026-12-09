@@ -201,7 +201,7 @@ impl AdbVolume {
         let name = device_file_name(&device).map_or_else(|| self.name.clone(), str::to_owned);
         let app_path = self
             .app_text_of(&device)
-            .ok_or_else(|| VolumeError::NotFound(path.to_string()))?;
+            .ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))?;
         let mut entry =
             stat_to_file_entry(&name, &app_path, &stat).map_err(cmdr_fs::entry::NotARow::into_volume_error)?;
         if entry.is_symlink

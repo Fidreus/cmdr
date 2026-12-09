@@ -28,12 +28,12 @@ fn note_refused_folder(path: &AppPath, refusal: Refusal) {
     match refusal {
         Refusal::LinkLoop => debug!(
             "SmbVolume::scan: leaving out {}, a link back to a folder the walk is inside",
-            LogPrivate::dir_path(path.as_str())
+            LogPrivate::dir_path(path)
         ),
         Refusal::TooDeep => warn!(
             // allowed-pluralize-noun: MAX_WALK_DEPTH is the constant 128, never one.
             "SmbVolume::scan: stopping at {}, more than {MAX_WALK_DEPTH} levels down",
-            LogPrivate::dir_path(path.as_str())
+            LogPrivate::dir_path(path)
         ),
     }
 }

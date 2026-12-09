@@ -92,7 +92,7 @@ fn row(name: &str, is_folder: bool) -> (String, bool) {
 }
 
 fn path_text(path: &AppPath) -> String {
-    path.as_str().to_owned()
+    path.wire().into_owned()
 }
 
 /// A server-side copy that never stops or pauses.

@@ -59,7 +59,7 @@ pub(crate) fn listed_entry_of(node: &Node, dir: &AppPath) -> Option<FileEntry> {
 fn row_text_of(node: &Node, dir: &AppPath) -> (String, String) {
     let stored = node.name();
     let name = match AppNameBuf::from_native_os_unicode(&stored) {
-        Ok(name) => name.into_string(),
+        Ok(name) => name.wire().into_owned(),
         Err(_) => stored.to_string_lossy().into_owned(),
     };
     let path = child_text(dir, &name);

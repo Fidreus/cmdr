@@ -319,7 +319,7 @@ impl MtpConnectionManager {
                     "MTP targeted refresh: DEBOUNCED for {}:{} dir={}, trailing emit already pending",
                     device_id,
                     storage_id,
-                    LogPrivate::dir_path(affected_dir.as_str())
+                    LogPrivate::dir_path(affected_dir)
                 );
                 return false;
             }
@@ -327,7 +327,7 @@ impl MtpConnectionManager {
                 "MTP targeted refresh: DEBOUNCED for {}:{} dir={}, scheduling trailing emit",
                 device_id,
                 storage_id,
-                LogPrivate::dir_path(affected_dir.as_str())
+                LogPrivate::dir_path(affected_dir)
             );
             let device_id = device_id.to_string();
             let affected_dir = affected_dir.to_owned();
@@ -346,7 +346,7 @@ impl MtpConnectionManager {
             "MTP targeted refresh: re-reading {}:{} dir={}",
             device_id,
             storage_id,
-            LogPrivate::dir_path(affected_dir.as_str())
+            LogPrivate::dir_path(affected_dir)
         );
 
         let device_id = device_id.to_string();
@@ -366,7 +366,8 @@ impl MtpConnectionManager {
     /// in object-handle order, so a diff computed against that order carries
     /// indices pointing at the wrong rows in a pane sorted any other way).
     async fn publish_directory(&self, device_id: &str, storage_id: u32, dir: &AppPath) {
-        let inner = dir.as_str().trim_start_matches('/');
+        let dir_text = dir.wire();
+        let inner = dir_text.trim_start_matches('/');
         let Some(listing_path) = url_of(device_id, storage_id, dir) else {
             return;
         };
@@ -496,7 +497,10 @@ mod tests {
     }
 
     fn listing_path_for(device_id: &str, storage_id: u32, dir: &AppPath) -> String {
-        url_of(device_id, storage_id, dir).expect("a storage URL").into_string()
+        url_of(device_id, storage_id, dir)
+            .expect("a storage URL")
+            .wire()
+            .into_owned()
     }
 
     #[test]
@@ -519,7 +523,7 @@ mod tests {
     fn a_resolved_object_targets_the_url_its_pane_is_cached_under() {
         let resolved = dir("/DCIM/IMG.jpg");
         let affected_dir = folder_or_root(&resolved);
-        assert_eq!(affected_dir.as_str(), "/DCIM");
+        assert_eq!(affected_dir.wire(), "/DCIM");
         assert_eq!(
             listing_path_for("mtp-0-1", 65_537, affected_dir),
             "mtp://mtp-0-1/65537/DCIM",
@@ -533,7 +537,7 @@ mod tests {
     fn a_root_level_object_targets_the_storage_root_pane() {
         let resolved = dir("/Download");
         let affected_dir = folder_or_root(&resolved);
-        assert_eq!(affected_dir.as_str(), "/");
+        assert_eq!(affected_dir.wire(), "/");
         assert_eq!(listing_path_for("mtp-0-1", 65_537, affected_dir), "mtp://mtp-0-1/65537",);
     }
 
@@ -577,7 +581,7 @@ mod tests {
         );
         for (volume_id, path, change) in &reported {
             assert_eq!(
-                path.as_str(),
+                path.wire(),
                 "mtp://mtp-fanout",
                 "{volume_id} must be refreshed at the DEVICE path, or the host refreshes one directory instead of the volume"
             );

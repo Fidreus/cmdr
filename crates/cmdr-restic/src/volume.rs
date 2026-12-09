@@ -361,7 +361,7 @@ pub(crate) fn absolute_under<'p>(root: &AppPath, path: &'p AppPath) -> Cow<'p, A
 /// keeps its `/`).
 pub(crate) fn absolute_text_under(root: &AppPath, path: &AppPath) -> String {
     if matches!(path.to_canonical(), Err(NotAnAppPath::Relative)) {
-        return child_text(root, path.as_str());
+        return child_text(root, &path.wire());
     }
     text_of(path)
 }

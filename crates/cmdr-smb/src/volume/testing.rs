@@ -312,7 +312,7 @@ pub async fn cleanup_test_prefix(vol: &SmbVolume, mount_path: &Path, unique_pref
     }
     let rel_of = |abs: &AppPath| -> String {
         abs.strip_prefix(&mount)
-            .map_or_else(|| abs.as_str().to_string(), |rel| rel.as_str().to_string())
+            .map_or_else(|| abs.wire().into_owned(), |rel| rel.as_str().to_string())
     };
     match vol.list_directory(&dir, None).await {
         Ok(entries) => {
@@ -338,7 +338,7 @@ pub async fn cleanup_test_prefix(vol: &SmbVolume, mount_path: &Path, unique_pref
         }
         Err(e) => log::warn!(
             "cleanup_test_prefix: list_directory failed for {:?}: {e:?}",
-            LogPrivate::dir_path(dir.as_str())
+            LogPrivate::dir_path(&dir)
         ),
     }
     let rel_dir = rel_of(&dir);

@@ -119,7 +119,7 @@ mod posix_tests {
         let native = f.dir.join(escaped_native_name());
         let path = AppPathBuf::from_native(&native).expect("a native path crosses up");
         assert!(
-            path.as_str().chars().any(cmdr_fs::app_path::is_escape),
+            path.holds_escape(),
             "the path the volume is asked about holds an escape: {path:?}"
         );
 
@@ -136,7 +136,8 @@ mod posix_tests {
         let f = fixture("names_mutation_escaped").await;
         let escaped = AppNameBuf::from_native_os(escaped_native_name())
             .expect("one plain name")
-            .into_string();
+            .wire()
+            .into_owned();
 
         f.volume
             .notify_mutation("vol", f.volume.root(), MutationEvent::Created(escaped))
@@ -315,7 +316,7 @@ mod win32_tests {
         assert_eq!(sizes, [Some(1), Some(2)], "each row is its own file's stat");
         for entry in &listed {
             assert_eq!(entry.name, "a\u{FFFD}b", "today's lossy row");
-            assert!(!entry.path.wire().contains('\\'), "an app path: {}", entry.path);
+            assert!(!entry.path.wire().contains('\\'), "an app path: {}", entry.path.wire());
         }
     }
 
@@ -333,11 +334,11 @@ mod win32_tests {
             crate::reading::list_directory_core(native, cmdr_fs::volume::host::VolumeHost::detached().listings())
                 .expect("a native folder lists");
         for entry in &listed {
-            assert!(!entry.path.wire().contains('\\'), "an app path: {}", entry.path);
+            assert!(!entry.path.wire().contains('\\'), "an app path: {}", entry.path.wire());
             assert!(
                 entry.path.wire().ends_with(&format!("/{}", entry.name.wire())),
                 "{}",
-                entry.path
+                entry.path.wire()
             );
         }
         let single = crate::reading::get_single_entry(&native.join("a.txt")).expect("stats");

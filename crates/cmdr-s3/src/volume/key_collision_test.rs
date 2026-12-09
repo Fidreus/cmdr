@@ -56,7 +56,7 @@ async fn keys_that_spell_one_path_list_as_the_plain_key_alone() {
         "{a:?}"
     );
     let b = a.iter().find(|entry| entry.name == "b").expect("the b row");
-    assert_eq!(b.path, at(&volume, "a/b").as_str());
+    assert_eq!(b.path, at(&volume, "a/b").wire());
 
     let c = volume
         .list_directory(&at(&volume, "a/c"), None)

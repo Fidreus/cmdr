@@ -379,7 +379,7 @@ async fn a_name_holding_an_escape_range_code_point_round_trips_through_the_app()
 
     let name = "x\u{10FEFF}\u{10E800}.txt";
     let made =
-        AppPathBuf::from_listed_text(&format!("{}/{name}", folder.as_str()), PathFlavor::Posix).expect("an app path");
+        AppPathBuf::from_listed_text(&format!("{}/{name}", folder.wire()), PathFlavor::Posix).expect("an app path");
     volume.create_file(&made, b"plane 16").await.expect(FIXTURE);
 
     let rows = volume.list_directory(&folder, None).await.expect(FIXTURE);
@@ -905,7 +905,7 @@ async fn sftp_a_listings_paths_are_what_the_app_hands_back() {
 
     assert_eq!(
         hello.path,
-        child(volume.root(), "hello.txt").as_str(),
+        child(volume.root(), "hello.txt").wire(),
         "a listing spells an entry the way the volume root is spelled"
     );
     // The round trip a pane makes: the listed path, anchored the way the app

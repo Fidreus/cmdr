@@ -368,7 +368,7 @@ async fn read_piece(path: &AppPath, stream: &mut dyn VolumeReadStream) -> Piece 
 fn failed(path: &AppPath, error: &VolumeError) {
     log::debug!(
         "sync content: can't read {}: {}",
-        LogPrivate::file_path(path.as_str()),
+        LogPrivate::file_path(path),
         LogError(error)
     );
 }

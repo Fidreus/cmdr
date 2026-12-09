@@ -166,11 +166,11 @@ pub(crate) async fn reconcile_volume_via_trait(
                     Ok(Some(id)) => queue.push_back((child_path, id, path)),
                     Ok(None) => log::debug!(
                         "network_scanner: reconcile couldn't resolve new dir after flush: {}",
-                        LogPrivate::dir_path(child_path.as_str())
+                        LogPrivate::dir_path(&child_path)
                     ),
                     Err(e) => log::warn!(
                         "network_scanner: reconcile resolve_component failed for {}: {e}",
-                        LogPrivate::dir_path(child_path.as_str())
+                        LogPrivate::dir_path(&child_path)
                     ),
                 }
             }
@@ -195,7 +195,7 @@ pub(crate) async fn reconcile_volume_via_trait(
                 log::warn!(
                     "network_scanner: device disconnected reconciling {}: {e}; \
                      keeping prior index ({} re-listed, {} queued/in-flight unreached)",
-                    LogPrivate::dir_path(dir_path.as_str()),
+                    LogPrivate::dir_path(&dir_path),
                     cmdr_fs::pluralize::pluralize(total_dirs, "dir"),
                     cmdr_fs::pluralize::pluralize((queue.len() + inflight.len() + new_dirs.len()) as u64, "dir"),
                     e = LogError(&e),
@@ -212,7 +212,7 @@ pub(crate) async fn reconcile_volume_via_trait(
                 consecutive_failures += 1;
                 log::debug!(
                     "network_scanner: skipping unlistable dir {} during reconcile (consecutive_failures={consecutive_failures}): {err}",
-                    LogPrivate::dir_path(dir_path.as_str()),
+                    LogPrivate::dir_path(&dir_path),
                     err = LogError(&err),
                 );
                 if consecutive_failures >= CONSECUTIVE_FAILURE_ABORT {
@@ -243,7 +243,7 @@ pub(crate) async fn reconcile_volume_via_trait(
         if dir_path == root && entries.is_empty() {
             log::warn!(
                 "network_scanner: reconcile root listed empty for {} ({}ms) — treating as a failed rescan, keeping prior index",
-                LogPrivate::dir_path(root.as_str()),
+                LogPrivate::dir_path(&root),
                 start.elapsed().as_millis()
             );
             return Err(VolumeScanError::EmptyRoot);
@@ -353,7 +353,7 @@ pub(crate) async fn reconcile_volume_via_trait(
     let dirs_listed = cmdr_fs::pluralize::pluralize(total_dirs, "dir");
     log::info!(
         "network_scanner: reconcile complete for {}: +{added} -{removed} ~{updated} ({dirs_listed} re-listed) in {}ms",
-        LogPrivate::dir_path(root.as_str()),
+        LogPrivate::dir_path(&root),
         start.elapsed().as_millis()
     );
 

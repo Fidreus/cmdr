@@ -249,7 +249,7 @@ fn a_backslash_or_a_colon_stays_inside_one_share_name() {
         parent_and_row_name(app_path!("/Volumes/TestShare/Notes/a\\b 12:00.txt")).expect("a parent and a name");
     assert_eq!(name, "a\\b 12:00.txt");
     assert_eq!(
-        vol.display_path_for(parent).expect("on this share").as_str(),
+        vol.display_path_for(parent).expect("on this share").wire(),
         "/Volumes/TestShare/Notes"
     );
 }
@@ -273,7 +273,7 @@ fn a_share_paths_last_name_is_what_posix_reads() {
 #[test]
 fn a_patch_path_is_the_typed_place_under_the_mount_root() {
     let vol = make_test_volume_anchored("example.com", "/Volumes/SYSVOL/example.com");
-    let typed = |smb: &str| vol.app_path_of(smb).map(|p| p.as_str().to_string());
+    let typed = |smb: &str| vol.app_path_of(smb).map(|p| p.wire().into_owned());
     assert_eq!(typed("example.com").as_deref(), Some("/Volumes/SYSVOL/example.com"));
     assert_eq!(
         typed("example.com/Policies/GPT.INI").as_deref(),
@@ -366,7 +366,7 @@ fn a_drive_mapped_share_reads_the_pane_path_as_absolute() {
     // Read as relative, `Z:/` went to the server as the share path `Z:/`, which answered
     // "Path not found: Z://Z:/" (real-Windows check, 2026-12-08).
     let vol = make_test_volume_anchored("", "Z:/");
-    assert_eq!(vol.root().as_str(), "Z:/", "the volume's root is the drive's app root");
+    assert_eq!(vol.root().wire(), "Z:/", "the volume's root is the drive's app root");
     assert_eq!(vol.smb_path_of("Z:/").unwrap(), "");
     assert_eq!(vol.smb_path_of("Z:").unwrap(), "");
     assert_eq!(vol.smb_path_of("Z:/sub").unwrap(), "sub");

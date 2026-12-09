@@ -437,7 +437,7 @@ impl Volume for OneFileShare {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
             let mut entry = FileEntry::new(
                 cmdr_fs::app_name!("notes.txt").to_owned(),
@@ -460,7 +460,7 @@ impl Volume for OneFileShare {
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeRandomReader>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
             Ok(Box::new(OneFileReader(self.bytes.clone())) as Box<dyn VolumeRandomReader>)
         })

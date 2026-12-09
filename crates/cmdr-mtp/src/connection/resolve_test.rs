@@ -155,7 +155,7 @@ fn a_folder_150_levels_below_anything_listed_heals_on_a_workers_stack() {
 /// keys the object as the walk did and refreshes the folder the pane keys.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_index_feed_spells_a_device_name_as_the_app_spells_its_row() {
-    use cmdr_fs::app_path::{AppPathBuf, PathFlavor, listed_text};
+    use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
 
     let _guard = device_lock().await;
     let manager = test_connection_manager();
@@ -177,6 +177,6 @@ async fn the_index_feed_spells_a_device_name_as_the_app_spells_its_row() {
         AppPathBuf::from_listed_text(listed, PathFlavor::Posix).expect("an app path"),
         "the app's spelling of the folder's row"
     );
-    assert_eq!(listed_text(resolved.path.as_str()).as_deref(), Some(listed));
+    assert_eq!(resolved.path.listed_text().as_deref(), Some(listed));
     assert!(resolved.is_directory);
 }
