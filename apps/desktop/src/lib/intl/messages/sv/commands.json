@@ -260,19 +260,19 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
-  "commands.viewReloadTheme.label": "Reload theme",
+  "commands.viewReloadTheme.label": "Läs in temat på nytt",
   "@commands.viewReloadTheme.label": {
     "sourceHash": "51f6bef"
   },
-  "commands.viewReloadTheme.description": "Reads your theme file again and applies it",
+  "commands.viewReloadTheme.description": "Läser in din temafil på nytt och tillämpar den",
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.} linuxGnome {No theme file is selected, so there’s nothing to reload. Pick one in Preferences > Appearance.} linuxKde {No theme file is selected, so there’s nothing to reload. Pick one in Configure Cmdr > Appearance.} other {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Ingen temafil är vald, så det finns inget att läsa in på nytt. Välj en i Inställningar > Utseende.} linuxGnome {Ingen temafil är vald, så det finns inget att läsa in på nytt. Välj en i Inställningar > Utseende.} linuxKde {Ingen temafil är vald, så det finns inget att läsa in på nytt. Välj en i ”Anpassa Cmdr” > Utseende.} other {Ingen temafil är vald, så det finns inget att läsa in på nytt. Välj en i Inställningar > Utseende.}}",
   "@commands.handler.themeReloadNoFile": {
     "sourceHash": "68d3afa"
   },
-  "commands.handler.themeReloaded": "Reloaded your theme file. Everything checks out.",
+  "commands.handler.themeReloaded": "Läste in din temafil på nytt. Allt ser bra ut.",
   "@commands.handler.themeReloaded": {
     "sourceHash": "5b534ee"
   },
