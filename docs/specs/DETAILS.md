@@ -51,6 +51,10 @@ Read this before adding, wiping, or reorganizing a spec.
   to.** A ~17-color core layer the semantic tokens derive from, the public TOML theme keys, accent precedence, fonts,
   and two retro built-ins as test cases; decided by David on 2026-12-09. Issues:
   [#1632](https://github.com/getcmdr/cmdr/issues/1632), [#1857](https://github.com/getcmdr/cmdr/issues/1857).
+- `custom-themes-plan.md`: **The custom themes design is settled but nothing of it is built.** The execution plan: a
+  house snapshot first, the `cmdr-theme` crate, `app-theme.css` under a parity test, the Rust host and watcher, the
+  frontend module with a no-flash preboot, Settings and the author feedback loop, fonts, the CI theme tier, and the
+  published schema. Issue: [#1632](https://github.com/getcmdr/cmdr/issues/1632).
 - `dropbox-sync-status-linux.md`: **Cloud badges on Linux, which today are simply absent.** Holds the Dropbox socket
   protocol research and what a Linux arm needs. Issue: [#288](https://github.com/getcmdr/cmdr/issues/288).
 

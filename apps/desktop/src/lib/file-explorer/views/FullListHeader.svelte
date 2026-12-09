@@ -202,7 +202,7 @@
            bars". The background still runs edge to edge, over the scrollbar's column,
            the way a native list header does. */
         padding-right: calc(var(--spacing-md) + var(--spacing-scrollbar-width));
-        background: var(--color-bg-secondary);
+        background: var(--color-pane-header-bg);
         height: calc(22px * var(--font-scale) + var(--spacing-xs));
         flex-shrink: 0;
         /* The rows get their clipping from the scroll container's `overflow-x: hidden`;

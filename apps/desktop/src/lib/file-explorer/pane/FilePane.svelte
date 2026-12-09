@@ -2505,12 +2505,13 @@
         /* Pane bg propagation hook. The inline style on `.file-pane`
            overrides this with the tinted color when the user picks a
            tint for the volume's kind; otherwise it falls back to the
-           untinted base. `.content` reads it so the bg actually paints
+           untinted base, `--color-pane-base-bg` (the same token the tint
+           mixes into). `.content` reads it so the bg actually paints
            where downstream views can see it (the file-pane itself sits
            behind .content, so an inline `background-color` here was
            invisible). Striped rows use a translucent overlay, so the
            tint shows through them too. */
-        --color-pane-bg: var(--color-bg-primary);
+        --color-pane-bg: var(--color-pane-base-bg);
     }
 
     .content {
@@ -2529,8 +2530,11 @@
            stays the single base layer. Highlights (selection, cursor) sit
            on top intentionally. `--color-pane-bg` tracks the user's per-volume
            tint (set inline on `.file-pane`); without a tint it resolves
-           to `--color-bg-primary`. */
+           to `--color-pane-base-bg`. Text on that canvas defaults to the
+           pane's own ink, `--color-pane-fg` (file names; cells with their
+           own color keep it). */
         background-color: var(--color-pane-bg);
+        color: var(--color-pane-fg);
     }
 
     .error-message {

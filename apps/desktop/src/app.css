@@ -133,6 +133,28 @@
      symmetry holds. */
   --color-text-quiet: #4d4d4d;
 
+  /* === Pane surfaces ===
+     The file pane's own canvas, text, and chrome bands, each an alias of the house token it
+     paints with today, so the house look is exactly the base tokens. They exist so a custom
+     theme can color the panes apart from the rest of the window (`docs/design-system.md` §
+     Pane surfaces). Always `var()` aliases, never copied hex: every variant block re-points
+     the source token, and the alias follows. The cursor row's text, `--color-cursor-fg`, has
+     no house value at all: only a theme sets it, and the rows read it with each cell's own
+     color as the fallback (`app-file-list.css`). */
+  /* The base the volume tint mixes into (`volume-tint.svelte.ts`, `FilePane`'s `--color-pane-bg`). */
+  --color-pane-base-bg: var(--color-bg-primary);
+  /* File names, and any default-colored text on the pane canvas. */
+  --color-pane-fg: var(--color-text-primary);
+  /* Column headers (`FullListHeader`, `BriefList`'s header row, `SortableHeader`). */
+  --color-pane-header-bg: var(--color-bg-secondary);
+  --color-pane-header-fg: var(--color-text-secondary);
+  /* The selection summary under each pane (`SelectionInfo`). */
+  --color-pane-footer-bg: var(--color-bg-secondary);
+  --color-pane-footer-fg: var(--color-text-secondary);
+  /* The function-key bar (`FunctionKeyBar`). */
+  --color-function-keys-bg: var(--color-bg-secondary);
+  --color-function-keys-fg: var(--color-text-primary);
+
   /* === macOS system accent colors (for reference / testing) ===
      * These are the fixed colors returned by NSColor.controlAccentColor().
      * "Multicolor" (the default macOS option) returns Blue. */
@@ -237,6 +259,8 @@
      `@supports not` fallback blocks below don't need an entry for it. */
   --color-info-bg: #eff6ff;
   --color-info-border: #bfdbfe;
+  /* The informational hue itself, which the info toast's icon fills with (`ToastLevelIcon`). */
+  --color-info: var(--color-toast-info-icon);
   /* Positive/"added" green for text on tinted chip backgrounds. Darker than
      `--color-allow` (#2e7d32 only reaches ~4:1 on a light chip); this meets AA
      on the Keyboard-shortcuts help window's subtle green chip. */

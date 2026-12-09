@@ -1329,7 +1329,7 @@
         /* Height grows with the bottom padding so the labels keep their position and
            the gap lands between them and the columns below (see `FullList`). */
         height: calc(22px * var(--font-scale) + var(--spacing-xs));
-        background: var(--color-bg-secondary);
+        background: var(--color-pane-header-bg);
         flex-shrink: 0;
         padding: 0 var(--spacing-md) var(--spacing-xs);
     }
@@ -1493,7 +1493,8 @@
        color is preserved even under cursor" rule below so a row that's both
        selected and restricted still resolves to the selection color there. */
     .brief-list-container.is-focused .file-entry.is-under-cursor.is-restricted .name {
-        color: var(--color-text-primary);
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- a theme's cursor text, unset in the house look (`src/app-file-list.css`) */
+        color: var(--color-cursor-fg, var(--color-pane-fg));
     }
 
     /* The stripe / selection / cursor fills and the selected-row hairline are

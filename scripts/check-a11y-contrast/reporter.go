@@ -171,6 +171,30 @@ func ReportMeasuredMarks(measured []Finding, verbose bool) {
 	fmt.Println()
 }
 
+// ReportMeasuredSizeTiers prints the measured-only size palettes
+// (`sizePaletteMeasured`): one line with the count under AA whenever there is
+// one, so the gap stays visible, and each failing pair under -verbose.
+func ReportMeasuredSizeTiers(measured []Finding, verbose bool) {
+	failing := FilterViolations(measured)
+	if len(failing) == 0 {
+		return
+	}
+	fmt.Printf("%s⚠️  Size palettes, measured not gated: %d of %d %s under AA (see README § Size tiers)%s\n",
+		colorYellow, len(failing), len(measured), plural(len(measured), "pair", "pairs"), colorReset)
+	if !verbose {
+		return
+	}
+	sort.SliceStable(failing, func(i, j int) bool { return failing[i].Ratio < failing[j].Ratio })
+	for _, f := range failing {
+		accent := ""
+		if f.AccentVariant != "" {
+			accent = "  accent=" + f.AccentVariant
+		}
+		fmt.Printf("  %s  mode=%s%s  ratio=%.2f\n", f.Selector, f.Mode, accent, f.Ratio)
+	}
+	fmt.Println()
+}
+
 func plural(n int, s, p string) string {
 	if n == 1 {
 		return s
