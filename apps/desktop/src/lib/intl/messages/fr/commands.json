@@ -119,13 +119,13 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
-  "commands.editUndo.label": "Annuler",
+  "commands.editUndo.label": "{platform, select, macos {Annuler} windows {Annuler} other {Annuler}}",
   "@commands.editUndo.label": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "commands.editUndo.description": "Ouvre l’historique des opérations pour choisir sur quoi revenir en arrière. Dans un champ de texte, annule votre saisie.",
+  "commands.editUndo.description": "{platform, select, macos {Ouvre l’historique des opérations pour choisir sur quoi revenir en arrière. Dans un champ de texte, annule votre saisie.} windows {Ouvre l’historique des opérations pour choisir sur quoi revenir en arrière. Dans un champ de texte, annule votre saisie.} other {Ouvre l’historique des opérations pour choisir sur quoi revenir en arrière. Dans un champ de texte, annule votre saisie.}}",
   "@commands.editUndo.description": {
-    "sourceHash": "892adef"
+    "sourceHash": "8c4fe95"
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {

@@ -142,13 +142,21 @@
   "@commands.logOperationLog.description": {
     "description": "Longer help text for the \"Operation log\" command, shown as a secondary line in the command palette."
   },
-  "commands.editUndo.label": "Undo",
+  "commands.editUndo.label": "{platform, select, macos {Undo} windows {Undo} other {Undo}}",
   "@commands.editUndo.label": {
-    "description": "Command name for the standard Undo key (Cmd+Z on Mac, Ctrl+Z elsewhere). Outside a text field it opens the Operation log, where the user picks what to roll back; it never undoes a file operation by itself. Use the OS's own word for Undo, as in the Edit menu. Appears in the keyboard shortcuts settings."
+    "description": "Command name for the standard Undo key (Cmd+Z on Mac, Ctrl+Z elsewhere). Outside a text field it opens the Operation log, where the user picks what to roll back; it never undoes a file operation by itself. Appears in the keyboard shortcuts settings. Each branch takes its own OS’s word for Undo, the same one menu.edit.undo uses there: the `macos` branch the macOS term (Finder’s Edit menu), the `windows` branch Microsoft’s term in Windows’ own apps (File Explorer, Notepad), and the `other` branch (Linux) the word GNOME, KDE, and Xfce apps share. The English is the same in every branch on purpose.",
+    "identicalBranches": {
+      "macos": "Cmdr runs on Windows and Linux too, and their own apps can use a different word for Undo than macOS in a translation (German macOS says Widerrufen, German Windows Rückgängig machen), so each OS needs its own branch to translate.",
+      "windows": "Cmdr runs on Windows and Linux too, and their own apps can use a different word for Undo than macOS in a translation (German macOS says Widerrufen, German Windows Rückgängig machen), so each OS needs its own branch to translate."
+    }
   },
-  "commands.editUndo.description": "Opens the operation log so you can pick what to roll back. In a text field, undoes your typing.",
+  "commands.editUndo.description": "{platform, select, macos {Opens the operation log so you can pick what to roll back. In a text field, undoes your typing.} windows {Opens the operation log so you can pick what to roll back. In a text field, undoes your typing.} other {Opens the operation log so you can pick what to roll back. In a text field, undoes your typing.}}",
   "@commands.editUndo.description": {
-    "description": "Longer help text for the \"Undo\" command, shown in the keyboard shortcuts settings. \"Operation log\" is the name of the dialog that lists recent file operations."
+    "description": "Longer help text for the \"Undo\" command, shown in the keyboard shortcuts settings. \"Operation log\" is the name of the dialog that lists recent file operations. Where the second sentence’s verb for undoing typing is your language’s Undo command word, each branch takes its own OS’s word, as in commands.editUndo.label. The English is the same in every branch on purpose.",
+    "identicalBranches": {
+      "macos": "Cmdr runs on Windows and Linux too, and their own apps can use a different word for Undo than macOS in a translation (German macOS says Widerrufen, German Windows Rückgängig machen), so each OS needs its own branch to translate.",
+      "windows": "Cmdr runs on Windows and Linux too, and their own apps can use a different word for Undo than macOS in a translation (German macOS says Widerrufen, German Windows Rückgängig machen), so each OS needs its own branch to translate."
+    }
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {

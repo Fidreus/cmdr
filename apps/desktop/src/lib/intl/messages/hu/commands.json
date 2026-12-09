@@ -119,13 +119,13 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
-  "commands.editUndo.label": "Visszavonás",
+  "commands.editUndo.label": "{platform, select, macos {Visszavonás} windows {Visszavonás} other {Visszavonás}}",
   "@commands.editUndo.label": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "commands.editUndo.description": "Megnyitja a műveletnaplót, hogy kiválaszthasd, mit szeretnél visszagörgetni. Szövegmezőben visszavonja a beírt szöveget.",
+  "commands.editUndo.description": "{platform, select, macos {Megnyitja a műveletnaplót, hogy kiválaszthasd, mit szeretnél visszagörgetni. Szövegmezőben visszavonja a beírt szöveget.} windows {Megnyitja a műveletnaplót, hogy kiválaszthasd, mit szeretnél visszagörgetni. Szövegmezőben visszavonja a beírt szöveget.} other {Megnyitja a műveletnaplót, hogy kiválaszthasd, mit szeretnél visszagörgetni. Szövegmezőben visszavonja a beírt szöveget.}}",
   "@commands.editUndo.description": {
-    "sourceHash": "892adef"
+    "sourceHash": "8c4fe95"
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {

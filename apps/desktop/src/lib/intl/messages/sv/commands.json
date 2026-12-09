@@ -119,13 +119,13 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
-  "commands.editUndo.label": "Ångra",
+  "commands.editUndo.label": "{platform, select, macos {Ångra} windows {Ångra} other {Ångra}}",
   "@commands.editUndo.label": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "commands.editUndo.description": "Öppnar åtgärdsloggen så att du kan välja vad som ska ångras. I ett textfält ångrar det din inmatning.",
+  "commands.editUndo.description": "{platform, select, macos {Öppnar åtgärdsloggen så att du kan välja vad som ska ångras. I ett textfält ångrar det din inmatning.} windows {Öppnar åtgärdsloggen så att du kan välja vad som ska ångras. I ett textfält ångrar det din inmatning.} other {Öppnar åtgärdsloggen så att du kan välja vad som ska ångras. I ett textfält ångrar det din inmatning.}}",
   "@commands.editUndo.description": {
-    "sourceHash": "892adef"
+    "sourceHash": "8c4fe95"
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {

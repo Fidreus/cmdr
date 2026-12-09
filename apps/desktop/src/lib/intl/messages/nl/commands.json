@@ -120,13 +120,13 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
-  "commands.editUndo.label": "Herstel",
+  "commands.editUndo.label": "{platform, select, macos {Herstel} windows {Ongedaan maken} other {Ongedaan maken}}",
   "@commands.editUndo.label": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "commands.editUndo.description": "Opent het bewerkingenlogboek, zodat je kunt kiezen wat je wilt terugdraaien. In een tekstveld maakt het ongedaan wat je typte.",
+  "commands.editUndo.description": "{platform, select, macos {Opent het bewerkingenlogboek, zodat je kunt kiezen wat je wilt terugdraaien. In een tekstveld maakt het ongedaan wat je typte.} windows {Opent het bewerkingenlogboek, zodat je kunt kiezen wat je wilt terugdraaien. In een tekstveld maakt het ongedaan wat je typte.} other {Opent het bewerkingenlogboek, zodat je kunt kiezen wat je wilt terugdraaien. In een tekstveld maakt het ongedaan wat je typte.}}",
   "@commands.editUndo.description": {
-    "sourceHash": "892adef"
+    "sourceHash": "8c4fe95"
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
