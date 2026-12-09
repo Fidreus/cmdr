@@ -260,19 +260,19 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
-  "commands.viewReloadTheme.label": "Reload theme",
+  "commands.viewReloadTheme.label": "Перезагрузить тему",
   "@commands.viewReloadTheme.label": {
     "sourceHash": "51f6bef"
   },
-  "commands.viewReloadTheme.description": "Reads your theme file again and applies it",
+  "commands.viewReloadTheme.description": "Заново прочитать файл темы и применить его",
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.} linuxGnome {No theme file is selected, so there’s nothing to reload. Pick one in Preferences > Appearance.} linuxKde {No theme file is selected, so there’s nothing to reload. Pick one in Configure Cmdr > Appearance.} other {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Файл темы не выбран, поэтому перезагружать нечего. Выберите тему в разделе «Параметры > Оформление».} linuxGnome {Файл темы не выбран, поэтому перезагружать нечего. Выберите тему в разделе «Параметры > Оформление».} linuxKde {Файл темы не выбран, поэтому перезагружать нечего. Выберите тему в разделе «Настроить Cmdr > Оформление».} other {Файл темы не выбран, поэтому перезагружать нечего. Выберите тему в разделе «Настройки > Оформление».}}",
   "@commands.handler.themeReloadNoFile": {
     "sourceHash": "68d3afa"
   },
-  "commands.handler.themeReloaded": "Reloaded your theme file. Everything checks out.",
+  "commands.handler.themeReloaded": "Файл темы перезагружен и проверен: все в порядке.",
   "@commands.handler.themeReloaded": {
     "sourceHash": "5b534ee"
   },
