@@ -119,13 +119,13 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
-  "commands.editUndo.label": "Deshacer",
+  "commands.editUndo.label": "{platform, select, macos {Deshacer} windows {Deshacer} other {Deshacer}}",
   "@commands.editUndo.label": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "commands.editUndo.description": "Abre el registro de operaciones para que elijas qué revertir. En un campo de texto, deshace lo que has escrito.",
+  "commands.editUndo.description": "{platform, select, macos {Abre el registro de operaciones para que elijas qué revertir. En un campo de texto, deshace lo que has escrito.} windows {Abre el registro de operaciones para que elijas qué revertir. En un campo de texto, deshace lo que has escrito.} other {Abre el registro de operaciones para que elijas qué revertir. En un campo de texto, deshace lo que has escrito.}}",
   "@commands.editUndo.description": {
-    "sourceHash": "892adef"
+    "sourceHash": "8c4fe95"
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {

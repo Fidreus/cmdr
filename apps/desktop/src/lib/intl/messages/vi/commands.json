@@ -119,13 +119,13 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
-  "commands.editUndo.label": "Hoàn tác",
+  "commands.editUndo.label": "{platform, select, macos {Hoàn tác} windows {Hoàn tác} other {Hoàn tác}}",
   "@commands.editUndo.label": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "commands.editUndo.description": "Mở nhật ký thao tác để bạn chọn nội dung cần hoàn tác. Trong ô văn bản, hoàn tác những gì bạn đã nhập.",
+  "commands.editUndo.description": "{platform, select, macos {Mở nhật ký thao tác để bạn chọn nội dung cần hoàn tác. Trong ô văn bản, hoàn tác những gì bạn đã nhập.} windows {Mở nhật ký thao tác để bạn chọn nội dung cần hoàn tác. Trong ô văn bản, hoàn tác những gì bạn đã nhập.} other {Mở nhật ký thao tác để bạn chọn nội dung cần hoàn tác. Trong ô văn bản, hoàn tác những gì bạn đã nhập.}}",
   "@commands.editUndo.description": {
-    "sourceHash": "892adef"
+    "sourceHash": "8c4fe95"
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {

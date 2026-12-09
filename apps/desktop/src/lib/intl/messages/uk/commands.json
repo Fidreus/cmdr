@@ -119,13 +119,13 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
-  "commands.editUndo.label": "Відмінити",
+  "commands.editUndo.label": "{platform, select, macos {Відмінити} windows {Відмінити} other {Відмінити}}",
   "@commands.editUndo.label": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "commands.editUndo.description": "Відкриває журнал операцій, щоб ви могли вибрати, що відкотити. У текстовому полі відміняє введений вами текст.",
+  "commands.editUndo.description": "{platform, select, macos {Відкриває журнал операцій, щоб ви могли вибрати, що відкотити. У текстовому полі відміняє введений вами текст.} windows {Відкриває журнал операцій, щоб ви могли вибрати, що відкотити. У текстовому полі відміняє введений вами текст.} other {Відкриває журнал операцій, щоб ви могли вибрати, що відкотити. У текстовому полі відміняє введений вами текст.}}",
   "@commands.editUndo.description": {
-    "sourceHash": "892adef"
+    "sourceHash": "8c4fe95"
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {

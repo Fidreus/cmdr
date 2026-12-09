@@ -119,13 +119,13 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
-  "commands.editUndo.label": "撤销",
+  "commands.editUndo.label": "{platform, select, macos {撤销} windows {撤销} other {撤销}}",
   "@commands.editUndo.label": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "commands.editUndo.description": "打开操作日志，让你选择要回滚的内容。在文本框中，则撤销你输入的内容。",
+  "commands.editUndo.description": "{platform, select, macos {打开操作日志，让你选择要回滚的内容。在文本框中，则撤销你输入的内容。} windows {打开操作日志，让你选择要回滚的内容。在文本框中，则撤销你输入的内容。} other {打开操作日志，让你选择要回滚的内容。在文本框中，则撤销你输入的内容。}}",
   "@commands.editUndo.description": {
-    "sourceHash": "892adef"
+    "sourceHash": "8c4fe95"
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {

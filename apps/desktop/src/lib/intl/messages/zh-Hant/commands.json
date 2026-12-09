@@ -119,13 +119,13 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
-  "commands.editUndo.label": "還原",
+  "commands.editUndo.label": "{platform, select, macos {還原} windows {還原} other {還原}}",
   "@commands.editUndo.label": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "commands.editUndo.description": "開啟操作記錄，讓你選擇要復原的內容。在文字欄位中，則還原你輸入的內容。",
+  "commands.editUndo.description": "{platform, select, macos {開啟操作記錄，讓你選擇要復原的內容。在文字欄位中，則還原你輸入的內容。} windows {開啟操作記錄，讓你選擇要復原的內容。在文字欄位中，則還原你輸入的內容。} other {開啟操作記錄，讓你選擇要復原的內容。在文字欄位中，則還原你輸入的內容。}}",
   "@commands.editUndo.description": {
-    "sourceHash": "892adef"
+    "sourceHash": "8c4fe95"
   },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
