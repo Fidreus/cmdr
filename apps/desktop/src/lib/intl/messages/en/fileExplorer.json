@@ -197,7 +197,9 @@
   },
   "fileExplorer.diskSpace.somewhatLowNote": "This bar is yellow to indicate that the volume is somewhat low on space.",
   "@fileExplorer.diskSpace.somewhatLowNote": {
-    "description": "The milder twin of fileExplorer.diskSpace.lowNote, shown when the drive is between 80% and 95% full and the bar has turned yellow rather than red. Keep the two sentences parallel in wording, and keep this one's tone the calmer of the pair. A full sentence with its own final punctuation."
+    "description": "The milder twin of fileExplorer.diskSpace.lowNote, shown when the drive is between 80% and 95% full and the bar has turned yellow rather than red. Keep the two sentences parallel in wording, and keep this one's tone the calmer of the pair. A full sentence with its own final punctuation.",
+    "screenshot": "main-window.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "fileExplorer.diskSpace.barTooltip": "{hasNotes, select, yes {{sizes}. {notes}} other {{sizes}}}",
   "@fileExplorer.diskSpace.barTooltip": {
@@ -2871,7 +2873,7 @@
   "fileExplorer.navigation.networkVolume": "Servers",
   "@fileExplorer.navigation.networkVolume": {
     "description": "Name of the row in the volume switcher that opens the Servers list: the list of every server the user has saved or Cmdr found nearby. Also the current volume’s name in the breadcrumb while the Servers list is open. The GROUP this row sits in is still called \"Network\" (fileExplorer.navigation.groupNetwork); this is one row inside it.",
-    "screenshot": "pane-volume-chooser.png"
+    "screenshot": "ask-cmdr-tools.png"
   },
   "fileExplorer.navigation.searchResultsVolume": "Search results",
   "@fileExplorer.navigation.searchResultsVolume": {
