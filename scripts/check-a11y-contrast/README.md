@@ -195,8 +195,9 @@ a test that needs variant blocks writes them as CSS (`withVariantCSS` in `cascad
 
 A **root token block** is a compound selector on the root element in this grammar: `:root` or `html`, then any run of
 `:root`, `.class`, `[attr]`, `[attr='value']`, and `:not(<one of those>)`, with the classes and attributes above (plus
-`data-force-old-webkit`, which no modeled look sets). A rule on any other element
-(`.file-entry.is-selected { --color-selection-fg: … }`) is a component rule the walker and synthesizers own. At-rules:
+`data-force-old-webkit`, which no modeled look sets, and `data-theme`, presence only, which the theme layer sets). A
+rule on any other element (`.file-entry.is-selected { --color-selection-fg: … }`) is a component rule the walker and
+synthesizers own. At-rules:
 
 - `@media (prefers-color-scheme: dark)`: dark only. `@layer`: transparent.
 - Left out, since no modeled look applies them: forced colors (`@media (forced-colors: active)`, inside
@@ -213,6 +214,35 @@ means a new `Look` field, a `rootClasses` / `rootAttributes` entry, and a place 
 The resolver also evaluates an `rgb()` over custom properties with a `calc()` alpha (the glass fill,
 `rgb(var(--glass-rgb) / calc(0.45 + 0.47 * var(--glass-tint)))`): `var()`s substitute as text, and `calc()` takes
 unitless `+ - * /`.
+
+## Theme layer
+
+`theme_layer.go` layers a theme stylesheet (custom themes, #1632) over the house cascade the way the app loads it: the
+house sheets first, the theme sheet last, and the theme's `--theme-*` inputs inline on the root.
+
+- **API**: `ParseThemeCSS(name, css)` → `*ThemeSheet`; `house.WithTheme(sheet, inputs)` → a `*Cascade` whose `Table`
+  (and `VarTable.WithLook`) resolve the themed look in any look and mode, so every matrix runs on it unchanged.
+  `ThemeInputs` maps a mode to its inputs, keyed by public theme key (`background` seeds `--theme-background`), each a
+  CSS color (Rust's completed payload, `#rrggbbaa`).
+- **Per mode**: a mode with inputs has `data-theme` set and its inputs inline (inline outranks every selector, so a
+  sheet can't shadow an input). A mode without an entry has no theme: `data-theme` is absent and the house resolves
+  untouched, which is how a one-mode theme behaves in its other mode.
+- **Theme selector grammar**: the house grammar with every block gated. Each selector is a root compound that tests a
+  bare `[data-theme]` (never negated, never a value) plus any house classes and attributes; blocks declare custom
+  properties only; the one at-rule is `@media (prefers-color-scheme: dark)`. So the variant shapes are
+  `:root[data-theme]` (dark-nested too), `.increase-contrast` (both modes), `.differentiate-without-color`,
+  `.reduce-transparency`, `[data-size-colors='…']`, `[data-date-colors='…']`, `[data-look='windows']` (both modes), and
+  `[data-window-material='mica']:not(.reduce-transparency)`. Anything else fails the parse, color or not: an ungated
+  block would move the house look, and a silent skip is how a variant goes unchecked. No forced colors (the theme module
+  drops `data-theme` under them) and no old-WebKit blocks (themes are off there).
+- **Specificity traps** the theme sheet must answer with its own variant blocks: `:root[data-theme]` (0,2,0) beats house
+  `html.increase-contrast` (0,1,1) and ties the Windows look's `:root[data-look='windows']` (0,2,0), winning on source
+  order, so a bare theme block flattens both; Mica's (0,3,0) beats it, so there the theme loses. A
+  `:root[data-theme].increase-contrast`, `:root[data-theme][data-look='windows']`, or
+  `:root[data-theme][data-window-material='mica']:not(.reduce-transparency)` block restores each (pinned by
+  `TestThemeLayerVariantBlocksRestoreWhatABareBlockFlattens`).
+- **Fixtures**: `testdata/theme-layer/house.css` (one block per house variant shape) and `theme.css` (one per theme
+  grammar shape).
 
 ## House snapshot
 
@@ -308,6 +338,8 @@ cascade.go           The house token cascade: root token blocks from app.css and
                      `AllLooks`, and `Cascade.Table(look)`. Fails on a color
                      block it can't place.
 class_looks.go       `VarTable.WithLook` and the class-look shortcuts.
+theme_layer.go       A theme stylesheet and its `--theme-*` inputs layered over
+                     the house cascade (see "Theme layer").
 imports.go           `LoadVarTable`: app.css + imports to the house table.
 house_snapshot.go    The themeable-token golden (see "House snapshot").
 parser.go            `VarTable`, `ParseAppCSS`, and the Svelte <style> parser
@@ -361,6 +393,9 @@ Tests:
 - `cascade_test.go`: each modeled block shape (scoped palettes, dark-nested variants, the Windows look and Mica against
   the class blocks, source-order ties), the blocks no look applies (forced colors, old WebKit, component rules), and the
   loud failure on an unmodeled color block. `imports_test.go`: imports at their place in the source order.
+- `theme_layer_test.go`: each theme grammar shape on the fixtures, the Windows-look, increase-contrast, and Mica
+  precedence traps, a mode without inputs resolving as the house (fixtures and the real app.css), inputs outranking the
+  sheet, and every selector, at-rule, or input outside the grammar failing.
 - `house_snapshot_test.go`: the golden diff, the themeable set, and the variant looks reaching it.
 - `size_tiers_test.go`: the finding count, and every palette and look swept (with `app` measured).
 - `parser_test.go`: app.css + Svelte parsing, selector extraction.

@@ -30,6 +30,7 @@ members = [
   "crates/cmdr-smb",
   "crates/cmdr-sort",
   "crates/cmdr-sync",
+  "crates/cmdr-theme",
   "crates/cmdr-update-manifest",
   "crates/cmdr-update-trust",
   "crates/cmdr-viewer",
