@@ -22,7 +22,7 @@ import { getAppLogger } from '#lib/logging/logger.js'
 import { decorateChildWindowTitle } from '#lib/app-mode.js'
 import { readMainRect, readMonitors, readSavedRect, resolveChildPosition } from '#lib/window-positioning.js'
 import { scheduleShowFallback } from '#lib/child-window-show.js'
-import { childWindowEffects, childWindowMaterial } from '#lib/child-window-material.js'
+import { childWindowEffects, childWindowMaterial, reportWindowMaterial } from '#lib/child-window-material.js'
 
 const log = getAppLogger('debug')
 
@@ -79,6 +79,8 @@ export async function openDebugWindow(): Promise<void> {
     hiddenTitle: true,
     trafficLightPosition: new LogicalPosition(20, 29),
   })
+  // Rust repaints an opaque one's fill on later theme changes, and never touches a glass one.
+  reportWindowMaterial('debug', !glass)
   scheduleShowFallback('debug')
 
   // Apply NSVisualEffectView Sidebar material after creation — only when

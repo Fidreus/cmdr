@@ -244,17 +244,11 @@ pub(crate) async fn run_volume_scan_preview(
                 Some(
                     CachedScanResult::from_volume_batch(
                         purpose,
-                        // The cache still keys a preview by the engine's `std::path`
-                        // sources, as the start that reuses it holds them.
-                        crate::wire_paths::engine_paths(&sources),
+                        sources.clone(),
                         total_files,
                         total_bytes,
                         dedup_bytes,
-                        batch
-                            .per_path
-                            .into_iter()
-                            .map(|(path, scan)| (path.as_std_legacy().into_owned(), scan))
-                            .collect(),
+                        batch.per_path,
                     )
                     .keeping_files(batch.files)
                     .with_tree(tree)

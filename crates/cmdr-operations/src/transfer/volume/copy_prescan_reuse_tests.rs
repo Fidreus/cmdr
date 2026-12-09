@@ -129,7 +129,7 @@ async fn test_stop_conflict_does_not_rescan_source_when_hint_provided() {
     use cmdr_fs::volume::CopyScanResult as CSR;
     let one_photo = || {
         vec![(
-            PathBuf::from("/photo.jpg"),
+            crate::testing::app_path_buf("/photo.jpg"),
             CSR {
                 file_count: 1,
                 dir_count: 0,
@@ -146,7 +146,7 @@ async fn test_stop_conflict_does_not_rescan_source_when_hint_provided() {
         preview_id.clone(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Transfer,
-            vec![PathBuf::from("/photo.jpg")],
+            crate::testing::app_path_bufs(["/photo.jpg"]),
             1,
             15,
             15,
@@ -196,7 +196,7 @@ async fn test_stop_conflict_does_not_rescan_source_when_hint_provided() {
         "test-preview-id-stop".to_string(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Transfer,
-            vec![PathBuf::from("/photo.jpg")],
+            crate::testing::app_path_bufs(["/photo.jpg"]),
             1,
             15,
             15,

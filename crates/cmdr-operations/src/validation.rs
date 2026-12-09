@@ -536,36 +536,9 @@ pub(crate) fn is_real_directory(path: &Path) -> bool {
     fs::symlink_metadata(path).map(|m| m.is_dir()).unwrap_or(false)
 }
 
-// ============================================================================
-// Path length validation
-// ============================================================================
-
-/// Validates that a LOCAL destination path fits the host's path API
-/// (`cmdr_fs::validation::HOST_PATH_LIMIT`, in its unit), and that its name
-/// isn't past every filesystem's limit. A name only some destinations refuse
-/// (`é` × 200 is 400 bytes but 200 UTF-16 units: APFS and exFAT take it, ext4
-/// doesn't) is the destination's own answer, which comes back typed
-/// (`ENAMETOOLONG` → `NameTooLong`) and asks per item like any refused name.
-pub(crate) fn validate_path_length(dest_path: &Path) -> Result<(), WriteOperationError> {
-    let limit = cmdr_fs::validation::HOST_PATH_LIMIT;
-    let path_str = dest_path.to_string_lossy();
-    if limit.length_of(&path_str) > limit.max {
-        return Err(WriteOperationError::IoError {
-            path: dest_path.display().to_string(),
-            message: format!("Path exceeds maximum length of {} {:?}", limit.max, limit.unit).into(),
-        });
-    }
-
-    if let Some(name) = dest_path.file_name()
-        && cmdr_fs::validation::over_every_name_limit(&name.to_string_lossy())
-    {
-        return Err(WriteOperationError::NameTooLong {
-            path: dest_path.display().to_string(),
-        });
-    }
-
-    Ok(())
-}
+#[path = "validation_path_length.rs"]
+mod path_length;
+pub(crate) use path_length::{validate_path_length, validate_path_length_text};
 
 // ============================================================================
 // Symlink loop detection

@@ -1,18 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('#lib/tauri-commands/index.js', () => ({ getShouldReduceTransparency: vi.fn() }))
+const themed = vi.hoisted(() => ({ fill: null as [number, number, number, number] | null, dark: false }))
+const setWindowMaterial = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+
+vi.mock('#lib/tauri-commands/index.js', () => ({ getShouldReduceTransparency: vi.fn(), setWindowMaterial }))
+vi.mock('#lib/theme/theme.js', () => ({
+  themeWindowFill: () => themed.fill,
+  paintsDarkNow: () => themed.dark,
+}))
 
 import { Effect } from '@tauri-apps/api/window'
 
-import { childWindowEffects, childWindowMaterial } from './child-window-material'
+import {
+  childWindowEffects,
+  childWindowMaterial,
+  reportWindowMaterial,
+  themeCreationFill,
+} from './child-window-material'
 import { withCapabilities, withCapabilitiesPossibleOn } from '#lib/platform/test-platform.js'
 
 let restore: (() => void) | null = null
-let dark = false
 
 beforeEach(() => {
-  dark = false
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('dark') && dark }))
+  themed.fill = null
+  themed.dark = false
+  setWindowMaterial.mockClear()
 })
 
 afterEach(() => {
@@ -47,7 +59,7 @@ describe('childWindowMaterial', () => {
   })
 
   it('fills an opaque window in the dark appearance', async () => {
-    dark = true
+    themed.dark = true
     restore = withCapabilities()
     expect((await childWindowMaterial(reads(false))).backgroundColor).toEqual([30, 30, 30, 255])
   })
@@ -65,5 +77,32 @@ describe('childWindowEffects', () => {
   it('asks for the macOS material first, then Mica', () => {
     expect(childWindowEffects(Effect.Sidebar)).toEqual([Effect.Sidebar, Effect.Mica])
     expect(childWindowEffects(Effect.UnderWindowBackground)).toEqual([Effect.UnderWindowBackground, Effect.Mica])
+  })
+})
+
+describe('under a custom theme', () => {
+  const BLUE: [number, number, number, number] = [0, 0, 170, 255]
+
+  it("opens an opaque glass window on the theme's background", async () => {
+    themed.fill = BLUE
+    restore = withCapabilitiesPossibleOn('linux')
+    expect(await childWindowMaterial(reads(false))).toEqual({ glass: false, backgroundColor: BLUE })
+  })
+
+  it('keeps a see-through window clear, theme or not: a fill would cover the material', async () => {
+    themed.fill = BLUE
+    restore = withCapabilitiesPossibleOn('macos')
+    expect(await childWindowMaterial(reads(false))).toEqual({ glass: true, backgroundColor: [0, 0, 0, 0] })
+  })
+
+  it("gives an always-opaque window the theme's fill, and the house look nothing at all", () => {
+    expect(themeCreationFill()).toEqual({})
+    themed.fill = BLUE
+    expect(themeCreationFill()).toEqual({ backgroundColor: BLUE })
+  })
+
+  it('reports the material to Rust, which owns the fill from there', () => {
+    reportWindowMaterial('settings', false)
+    expect(setWindowMaterial).toHaveBeenCalledWith('settings', false)
   })
 })

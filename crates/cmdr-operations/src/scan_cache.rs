@@ -31,6 +31,8 @@
 
 use std::path::{Path, PathBuf};
 
+use cmdr_fs::app_path::AppPathBuf;
+
 use super::transfer_tree::{NodeId, TreeModel, TreeOrder, built, from_local_scan};
 use super::types::ScanPreviewPurpose;
 use cmdr_fs::volume::{CopyScanResult, ScannedFile};
@@ -60,7 +62,10 @@ pub(super) struct CachedScanResult {
     /// so `take_cached_scan_result` refuses an entry whose sources don't match
     /// the operation's own. Without this, an operation on `/b` would happily
     /// act on a cached preview of `/a`, and on delete that has no rollback.
-    sources: Vec<PathBuf>,
+    /// Typed, as the start that asked for the preview holds them, whichever
+    /// walk ran: a volume batch scan's as it walked them, a local walk's read
+    /// back from its `std::path` values (`wire_paths::seam_path`).
+    sources: Vec<AppPathBuf>,
     files: Vec<FileInfo>,
     dirs: Vec<PathBuf>,
     file_count: usize,
@@ -74,7 +79,8 @@ pub(super) struct CachedScanResult {
     /// `source_hints` from it rather than probing `is_directory` per path
     /// (which on MTP each list the parent dir), so a source missing from here
     /// costs a round trip and a source wrongly absent costs a wrong answer.
-    per_path: Vec<(PathBuf, CopyScanResult)>,
+    /// Keyed typed, as `sources` is.
+    per_path: Vec<(AppPathBuf, CopyScanResult)>,
     /// Compressed-size estimate for a compress-mode local scan, carried so the
     /// recovery path (`get_scan_preview_totals`) can hand it back when the FE
     /// missed the complete event. `None` for copy/move and remote scans.
@@ -145,7 +151,9 @@ impl CachedScanResult {
     /// top-level source, and possibly a compressed-size estimate.
     ///
     /// `file_count` is derived from `files`: a caller passing it is one more
-    /// thing to get wrong.
+    /// thing to get wrong. The walk's sources and per-source results come back
+    /// typed through the store's one read-back (`previews::stored_key`), the way back from the
+    /// `engine_path` crossing that handed the walk its `std::path` sources.
     #[allow(
         clippy::too_many_arguments,
         reason = "one argument per field of the walk's shape; a struct for them would be this struct again"
@@ -160,6 +168,11 @@ impl CachedScanResult {
         per_path: Vec<(PathBuf, CopyScanResult)>,
         estimated_compressed_bytes: Option<super::types::CompressedSizeEstimate>,
     ) -> Self {
+        let sources = previews::stored_keys(&sources);
+        let per_path: Vec<(AppPathBuf, CopyScanResult)> = per_path
+            .into_iter()
+            .map(|(path, scan)| (previews::stored_key(&path), scan))
+            .collect();
         // Stronger than `insert_scan_result`'s generic canary, because this
         // constructor knows which shape it's building: a local walk that found
         // files walked at least one source, so it recorded at least one.
@@ -192,11 +205,11 @@ impl CachedScanResult {
     /// (remote sources don't sample).
     pub(super) fn from_volume_batch(
         purpose: ScanPreviewPurpose,
-        sources: Vec<PathBuf>,
+        sources: Vec<AppPathBuf>,
         file_count: usize,
         total_bytes: u64,
         dedup_bytes: u64,
-        per_path: Vec<(PathBuf, CopyScanResult)>,
+        per_path: Vec<(AppPathBuf, CopyScanResult)>,
     ) -> Self {
         Self {
             purpose,
@@ -313,7 +326,7 @@ impl FileInfo {
 }
 
 /// Information about files to be processed.
-pub(super) struct ScanResult {
+pub(super) struct ScanResult<K = PathBuf> {
     pub files: Vec<FileInfo>,
     /// For deletion: in reverse order, deepest first.
     pub dirs: Vec<PathBuf>,
@@ -328,9 +341,10 @@ pub(super) struct ScanResult {
     /// `CopyScanResult::dedup_bytes`.
     pub dedup_bytes: u64,
     /// Per-source-path scan results, populated by volume scan previews so the
-    /// copy pipeline can seed `source_hints` without re-statting. Empty for
-    /// local-FS scans.
-    pub per_path: Vec<(PathBuf, CopyScanResult)>,
+    /// copy pipeline can seed `source_hints` without re-statting, keyed as the
+    /// caller asked: a native door's `std::path` values, or the typed door's app
+    /// paths. The local walk records them too.
+    pub per_path: Vec<(K, CopyScanResult)>,
     /// The transfer tree a transfer's preview built, `None` when this result
     /// came from anywhere else.
     pub tree: Option<TreeModel>,

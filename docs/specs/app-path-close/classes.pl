@@ -8,8 +8,14 @@ use warnings;
 our $classify = sub {
     my ($before, $after) = @_;
     my @rules = (
+        # Wave 3b, the preview store's typed keys.
+        [qr/take_cached_transfer_scan_at|take_cached_scan_result|take_cached_delete_scan|take_cached_transfer_scan|from_volume_batch|from_local_walk|per_path|seed_incoherent|same_path_set|by_path|one_photo|fn typed|fn native|stored_key|take_native|ScanResult<|disagrees_with_preview|from_listed_row\("(?:dir|src)|from_native\(&link\)/,
+            'C10-preview-keys-typed', 'the preview store keys a preview typed, as the start held its sources; a native engine reads its `std::path` sources back through `seam_path`'],
+        # Wave 3b, the leaf check's two path spaces.
+        [qr/LeafPath|validate_transfer_leaves|validate_leaves_for_route|per_source_names|refuse_per_source_leaves_here|validate_path_length|LandingClash|landing_clash|LeafIdentity|typed_sources,|dest_app,/,
+            'C9-leaf-spaces', 'the leaf check runs in the space its route walks: the native engines\' `Path`, or a typed route\'s `AppPath` (`leaf_validation::LeafPath`)'],
         # Wave 3b, the start key.
-        [qr/start_key|engine_twin|_sources: Vec<PathBuf>/,
+        [qr/start_key|engine_twin|let _sources: Vec<PathBuf>/,
             'C8-start-key-typed', 'a start keys its sources by their canonical twin, typed (`wire_paths::start_key`), ❌ never the bridge round trip'],
         # Wave 3a, the scan seam and the transfer tree's two path spaces.
         [qr/legacy_unchecked\(&std::path::PathBuf::from|app_path_of_native\(&root\.join/,

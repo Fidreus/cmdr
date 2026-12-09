@@ -26,7 +26,7 @@ use std::sync::Arc;
 use super::archive_edit::refuse_landing_on_its_own_archive;
 use super::event_sinks::OperationEventSink;
 use super::host;
-use super::leaf_validation::{LeafIdentity, refuse_per_source_leaves_here, validate_transfer_leaves};
+use super::leaf_validation::{refuse_per_source_leaves_here, validate_transfer_leaves, validate_transfer_leaves_at};
 use super::routed_writes::{first_routed, routed_transfer_refusal};
 use super::source_binding::ExpectedSources;
 use super::target_names::{NotAName, TargetNames};
@@ -66,26 +66,29 @@ fn landing_parent(
 /// (`leaf_validation::validate_transfer_leaves`), in the frame the engine that runs
 /// will walk. A both-local transfer runs on the native engines over re-rooted
 /// paths (`transfer::volume::on_local_root`), so its leaves are re-keyed the
-/// same way and checked by `dev+ino` as well as by name; anything else (a zip's
-/// inner path, a remote volume) is checked by name in the paths as given.
+/// same way and checked by `dev+ino` as well as by name, in `native`, the native engines'
+/// `std::path` values the start crossed its sources and destination to; anything else (a zip's inner path, a remote
+/// volume) is checked by name in the typed paths as given
+/// (`leaf_validation::validate_transfer_leaves_at`).
 fn validate_leaves_for_route(
     leaves: &crate::types::TransferLeaves,
     source_volume: &Arc<dyn Volume>,
-    source_paths: &[PathBuf],
+    source_paths: &[AppPathBuf],
     dest_volume: &Arc<dyn Volume>,
-    dest_path: &Path,
+    dest_path: &AppPath,
+    native: (&[PathBuf], &Path),
     into_zip: bool,
 ) -> Result<(), WriteOperationError> {
     let local_roots = native_roots(source_volume.as_ref(), dest_volume.as_ref());
     let (Some((src_root, dest_root)), false) = (local_roots, into_zip) else {
-        return validate_transfer_leaves(leaves, source_paths, dest_path, LeafIdentity::Names);
+        return validate_transfer_leaves_at(leaves, source_paths, dest_path);
     };
-    let sources: Vec<PathBuf> = source_paths.iter().map(|p| on_local_root(&src_root, p)).collect();
+    let (native_sources, native_dest) = native;
+    let sources: Vec<PathBuf> = native_sources.iter().map(|p| on_local_root(&src_root, p)).collect();
     validate_transfer_leaves(
         &leaves.clone().rebased(|p| on_local_root(&src_root, p)),
         &sources,
-        &cmdr_fs::volume::root_anchored(&dest_root, dest_path),
-        LeafIdentity::NamesAndInodes,
+        &cmdr_fs::volume::root_anchored(&dest_root, native_dest),
     )
 }
 
@@ -365,14 +368,15 @@ impl crate::Operations {
         let dest_app = landing_parent(&dest_volume, &dest_path, into_zip)?;
         let dest_path = engine_path(&dest_app);
         if into_zip {
-            refuse_per_source_leaves_here(&config.leaves, &dest_path)?;
+            refuse_per_source_leaves_here(&config.leaves, &dest_app)?;
         }
         validate_leaves_for_route(
             &config.leaves,
             &source_volume,
-            &source_paths,
+            &typed_sources,
             &dest_volume,
-            &dest_path,
+            &dest_app,
+            (&source_paths, &dest_path),
             into_zip,
         )?;
         refuse_landing_on_its_own_archive(
@@ -481,14 +485,15 @@ impl crate::Operations {
         let dest_app = landing_parent(&dest_volume, &dest_path, into_zip)?;
         let dest_path = engine_path(&dest_app);
         if out_of_zip || into_zip {
-            refuse_per_source_leaves_here(&config.leaves, &dest_path)?;
+            refuse_per_source_leaves_here(&config.leaves, &dest_app)?;
         }
         validate_leaves_for_route(
             &config.leaves,
             &source_volume,
-            &source_paths,
+            &typed_sources,
             &dest_volume,
-            &dest_path,
+            &dest_app,
+            (&source_paths, &dest_path),
             into_zip,
         )?;
 

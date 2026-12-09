@@ -26,7 +26,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { decorateChildWindowTitle, isE2eRun, orderChildWindowToBackInE2e } from '#lib/app-mode.js'
 import { readMainRect, readMonitors, readSavedRect, resolveChildPosition } from '#lib/window-positioning.js'
 import { scheduleShowFallback } from '#lib/child-window-show.js'
-import { childWindowEffects, childWindowMaterial } from '#lib/child-window-material.js'
+import { childWindowEffects, childWindowMaterial, reportWindowMaterial } from '#lib/child-window-material.js'
 import type { SettingId } from './types'
 
 const log = getAppLogger('settings')
@@ -253,6 +253,8 @@ export async function openSettingsWindow(surface: SettingsSurface, section?: str
     hiddenTitle: true,
     trafficLightPosition: new LogicalPosition(20, 29),
   })
+  // Rust repaints an opaque one's fill on later theme changes, and never touches a glass one.
+  reportWindowMaterial('settings', !glass)
 
   // Apply the `NSVisualEffectView` Sidebar material **after** creation — only
   // when transparency is allowed (skipped under reduce-transparency so the

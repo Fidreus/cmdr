@@ -6,6 +6,10 @@
  * Anywhere else the window opens opaque in the system appearance, so the page's translucent fill
  * sits on a solid color.
  *
+ * Under a custom theme an opaque window opens on the theme's `background` (`themeWindowFill`), so
+ * it shows no frame of the house color. Every opener then reports the material to Rust
+ * (`reportWindowMaterial`), which owns the window's fill from there on (`src-tauri/src/themes/`).
+ *
  * Gotcha/Why: the openers used to check Reduce transparency alone, so on Windows, where nothing
  * draws a material, Settings and the queue showed the windows behind them through the page
  * (real Windows 10 22H2, WebView2 157, 2026-11-19).
@@ -13,8 +17,12 @@
 
 import { Effect } from '@tauri-apps/api/window'
 
+import { getAppLogger } from '#lib/logging/logger.js'
 import { hasCapability } from '#lib/platform/index.js'
-import { getShouldReduceTransparency } from '#lib/tauri-commands/index.js'
+import { getShouldReduceTransparency, setWindowMaterial } from '#lib/tauri-commands/index.js'
+import { paintsDarkNow, themeWindowFill } from '#lib/theme/theme.js'
+
+const log = getAppLogger('childWindowMaterial')
 
 export type WindowFill = [number, number, number, number]
 
@@ -34,9 +42,29 @@ export function childWindowEffects(macMaterial: Effect): Effect[] {
   return [macMaterial, Effect.Mica]
 }
 
-/** The opaque fill for the system appearance, matching `--color-bg-primary`. */
+/** The house look's opaque fill for the appearance, matching `app.css`'s `--color-bg-primary`. */
 export function opaqueWindowFill(dark: boolean): WindowFill {
   return dark ? [30, 30, 30, 255] : [255, 255, 255, 255]
+}
+
+/**
+ * The `backgroundColor` option for a window that always opens opaque (a viewer, a compare window,
+ * the shortcuts window): the painting theme's fill, or nothing, so the house look keeps the
+ * platform's default fill exactly as before themes.
+ */
+export function themeCreationFill(): { backgroundColor?: WindowFill } {
+  const fill = themeWindowFill()
+  return fill ? { backgroundColor: fill } : {}
+}
+
+/**
+ * Tells Rust how the window `label` opened, so it repaints an opaque one's fill on every later
+ * theme change and never touches a glass one. Fire-and-forget: a lost report costs a later fill.
+ */
+export function reportWindowMaterial(label: string, opaque: boolean): void {
+  setWindowMaterial(label, opaque).catch((error: unknown) => {
+    log.warn("Couldn't report {label}'s window material: {error}", { label, error })
+  })
 }
 
 /** The material for a child window about to open. A failed read opens it opaque. */
@@ -51,6 +79,6 @@ export async function childWindowMaterial(
       glass = false
     }
   }
-  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
-  return { glass, backgroundColor: glass ? [0, 0, 0, 0] : opaqueWindowFill(dark) }
+  if (glass) return { glass, backgroundColor: [0, 0, 0, 0] }
+  return { glass, backgroundColor: themeWindowFill() ?? opaqueWindowFill(paintsDarkNow()) }
 }

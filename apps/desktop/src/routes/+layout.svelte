@@ -30,6 +30,7 @@
     import { fireWindowBarKeys } from '#lib/ui/command-menu/window-bar-keys.js'
     import { followMenuBar, pickMenuBarItem } from '#lib/tauri-commands/index.js'
     import { getAppLogger } from '#lib/logging/logger.js'
+    import { initTheme } from '#lib/theme/theme.js'
 
     const { children }: { children?: Snippet } = $props()
 
@@ -66,6 +67,10 @@
         // keep their editing menu, everything else gets Cmdr's own menus or none.
         // Here, not per window, so a new window route can't forget it.
         const uninstallContextMenuOwnership = installContextMenuOwnership()
+        // The custom theme, in EVERY window: restricted ones (viewer, queue) get it over IPC like
+        // the rest. The preboot in `app.html` already painted the cached copy; this corrects it to
+        // Rust's answer and follows it. `#lib/theme/CLAUDE.md`.
+        const stopTheme = initTheme()
         void initLogger()
         // The run mode (E2E, screenshot capture) for EVERY window, not only the ones that
         // await it themselves: each window is its own JS context, so a Settings or queue
@@ -89,6 +94,7 @@
         const stopMainBarKeys = keepsMainBarKeys() ? startMainBarKeys() : null
         return () => {
             uninstallContextMenuOwnership()
+            stopTheme()
             stopScrollbarWidth()
             stopMainBarKeys?.()
         }

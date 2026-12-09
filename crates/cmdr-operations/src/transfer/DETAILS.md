@@ -641,9 +641,9 @@ only in Rust). The destination argument remains its parent directory. On the wir
   routed starts run it in `route_volume_copy` / `route_volume_move` (so `start_volume_*` and a retry, whose
   `RetryRecipe` keeps the config whole), through `validate_leaves_for_route`: a both-local transfer is checked in the
   frame the native engines will walk (sources re-rooted by `transfer::volume::on_local_root`, the map re-keyed the same
-  way, `dev+ino` available), anything else in the paths as given, by name. The same-`root` `move_files_start` runs it
-  before `local_move_start`, which is what the both-local facade calls. ❌ No engine re-validates: a test that drives an
-  engine directly hands it leaves it already trusts.
+  way, `dev+ino` available), anything else in its typed app paths as given, by name (`validate_transfer_leaves_at`). The
+  same-`root` `move_files_start` runs the native one before `local_move_start`, which is what the both-local facade
+  calls. ❌ No engine re-validates: a test that drives an engine directly hands it leaves it already trusts.
 - **A single leaf** must name exactly one source and be one component without NUL, within the path limits.
 - **A per-source map** refuses, typed as `WriteOperationError::NamedLeavesRefused { path, reason }` unless a leaf itself
   is bad (`InvalidName`):
@@ -667,9 +667,12 @@ only in Rust). The destination argument remains its parent directory. On the wir
     on a tokio worker for an AI proposal, where one stat of a hung mount would stall it (pinned by
     `leaf_validation::tests::names_mode_never_stats`).
   - The name rules (plain leaf, `sameName`, `ontoASource`, `alreadyInDestination`) are one function,
-    `leaf_validation::landing_clash`, and a caller checking a batch BEFORE its start asks the same one by name alone
-    through the public `TransferLeaves::check_landings` (typed `LandingClash`): an AI proposal refuses there, while the
-    model can still fix the call, rather than after the user approved. ❌ Never a second copy of the rules.
+    `leaf_validation::landing_clash_with`, written once over both path spaces (`LeafPath`, for `Path` and `AppPath`: a
+    typed route splits, joins, and folds by the app path's rules, so on Windows a POSIX server's `a\b.txt` is one name,
+    and a chosen leaf a drive folder's typed join refuses is `NotPlain`), and a caller checking a batch BEFORE its start
+    asks the same one by name alone through the public `TransferLeaves::check_landings` (typed `LandingClash`): an AI
+    proposal refuses there, while the model can still fix the call, rather than after the user approved. ❌ Never a
+    second copy of the rules.
   - Every engine keys each landing on the source PATH (the native ones through `named_destination::Landings`, the volume
     ones through `leaf_of`), so two sources sharing an ORIGINAL name but named apart land apart on every route (#1380).
     Two sources that would land under one name still refuse byte-exact on the native engines, in the started operation

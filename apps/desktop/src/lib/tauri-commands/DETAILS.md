@@ -248,6 +248,9 @@ commands, and notable non-obvious placements.
   and separately consented optional email only; the backend-owned pending file remains the payload authority.
 - **`error-reporter.ts`**: the error-report preview, send, and `saveErrorReportToDisk` (a command in every build: it's
   the only action when the organization turned reports off, `../error-reporter/DETAILS.md`).
+- **`themes.ts`**: custom themes: `getActiveTheme` and `onCmdrThemeChanged` (the payload every window paints), plus the
+  main window's `setThemeSupport` and the openers' `setWindowMaterial` reports. Callers: `../theme/CLAUDE.md`,
+  `../child-window-material.ts`.
 - **`managed-policy.ts`**: the organization's MDM policy for the UI: `getManagedPolicy` and `onManagedPolicyChanged`,
   both carrying `ManagedPolicyView`. Its one caller loads the barrel lazily (`../managed-policy/CLAUDE.md`).
 
@@ -281,6 +284,7 @@ commands, and notable non-obvious placements.
 - macOS Finder color tags → `tags.ts`.
 - App updater → `updates.ts`.
 - OS appearance/environment reads → `appearance.ts`.
+- Custom themes → `themes.ts`.
 - Dev/benchmark IPC → `debug.ts`.
 
 ## Unused wrappers and commands

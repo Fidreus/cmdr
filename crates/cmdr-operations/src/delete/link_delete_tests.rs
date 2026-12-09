@@ -8,7 +8,7 @@
 //! probe, by a cold scan preview, and by the parent's cached pane listing.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -130,12 +130,12 @@ async fn a_selected_link_a_cold_preview_called_a_folder_is_removed_and_its_targe
         "preview-link".to_string(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Delete,
-            vec![link.clone()],
+            vec![AppPathBuf::from_native(&link).expect("a native test path")],
             1,
             13,
             13,
             vec![(
-                link.clone(),
+                AppPathBuf::from_native(&link).expect("a native test path"),
                 CopyScanResult {
                     file_count: 1,
                     dir_count: 0,

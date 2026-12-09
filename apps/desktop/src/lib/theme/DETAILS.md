@@ -1,0 +1,59 @@
+# Theme (frontend): details
+
+## The flow in one window
+
+1. **Before the bundle**: the preboot (`src/app.html`, second inline script) reads `cmdr.theme.v1` from `localStorage`,
+   checks `color-mix(in oklch)` and forced colors, picks the mode, re-validates every name and value, and writes
+   `--theme-*` plus `data-theme`. That's the no-flash path, at launch and when a child window opens.
+2. **`initTheme`** (root layout `onMount`): subscribes to `cmdr-theme-changed`, reads `get_active_theme`, and listens to
+   `prefers-color-scheme` and `forced-colors`. The main window also reports `{ colorMix, forcedColors }` to Rust
+   (`set_theme_support`), at once and on every forced-colors toggle: until then Rust runs no watcher and paints no fill.
+   An event that lands before the first read's answer wins over it (it's newer).
+3. **Each answer, flip, or toggle → `paint()`**: one synchronous pass. It sets `data-theme-switching` on the root (the
+   rule in `app-utilities.css` turns every transition off), removes stale `--theme-*` (including what the preboot
+   wrote), writes the new ones and `data-theme` (`light` / `dark`, the mode painting), with no style read in between,
+   then reads one computed style to settle them, and lifts the attribute on the next frame. Then the `onThemePainted`
+   listeners run.
+4. **The main window writes the cache** on every adopted answer: both modes plus the EFFECTIVE appearance (`system` when
+   a policy overrides a forcing one). The house look (`payload: null`) clears it. Forced colors and old WebKit never
+   touch it: they only stop applying it.
+
+The payload is the truth; the cache only avoids a flash, and a stale one is corrected within one IPC round-trip.
+
+## What other modules read
+
+- `accent-color.ts`: `themeAccent()` is its FIRST source (the theme's color, or `system` to follow the OS whatever the
+  App color setting says; `null` under a policy pin on `appearance.appColor`), `paintsDarkNow()` its scheme, and
+  `themeFieldColors()` the concrete `#rrggbb` pair `textSelectionFill` needs (its `fieldColors()` can't read a
+  `color-mix()` string and would silently pick house values). It recomputes in `onThemePainted`, so the theme writes
+  first.
+- `settings-applier.ts`: the ONE appearance decision. `themeForcedAppearance() ?? theme.mode`, re-decided on every paint
+  and every `theme.mode` change, deduplicated so a repaint that changes nothing sends no `setTheme`. Switching away from
+  a forcing theme lands back on `theme.mode`.
+- `child-window-material.ts`: `themeWindowFill()` for an opaque window's creation fill (before Rust's first answer, the
+  cache stands in). See `src/DETAILS.md` § Window creation fill.
+
+## Decisions
+
+- **Decision/Why names come from the payload**: completion adds inputs the key file doesn't list (`danger-text`, the
+  `house-*` anchors), and all of them must reach CSS. The grammar check is what keeps a name safe; the key file stays
+  the source for CSS coverage tests (`src/app-theme.test.ts`).
+- **Decision/Why the module owns the scheme listener**: the accent recompute must read the new theme. Two listeners on
+  the same media query fire in registration order, which no one controls across modules, so one owner paints and then
+  calls back.
+- **Decision/Why `data-theme` carries the mode**: the preboot and the module set the same value, and it shows in the
+  inspector which mode paints. CSS only matches its presence (`:root[data-theme]`).
+- **Decision/Why the preboot needs no `hasColorMix` flag**: it probes `CSS.supports` itself. Under the dev override
+  `VITE_CMDR_FORCE_OLD_WEBKIT` it still paints the cache, and the module drops it on its first paint.
+
+## Tests
+
+- `theme.test.ts`: apply, clear, per-mode re-pick, forced `appearance`, a policy override, forced colors live, old
+  WebKit, rejected values, one-mode themes, the transition class, listener order, the cache's writer and lifetime,
+  support reports, and every answer. Pins that only `--theme-*` lands inline.
+- `apps/desktop/scripts/app-theme-preboot.test.ts`: runs the real preboot (present, absent, corrupt, tampered, below
+  16.4, forced colors) and holds it to `theme-values.ts` and `theme-cache.ts`. `scripts/app-boot-guard.test.ts` sweeps
+  every inline script for ES5.
+- `theme-restricted-windows.test.ts`: the viewer's and queue's capability files stay as they were.
+- `routes/window-route-coverage.test.ts`: the root layout alone calls `initTheme`.
+- `accent-color.test.ts`, `child-window-material.test.ts`, `settings-applier-appearance.test.ts`: the three readers.

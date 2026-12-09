@@ -107,8 +107,24 @@ impl TransferLeaves {
         }
     }
 
-    /// The per-source names keyed in the start's `std::path` spelling, the frame of the
-    /// sources the validation checks them against; `None` for the other two forms.
+    /// The per-source names keyed as the start files them (`source_keys::key`), for the
+    /// validation of a route whose paths are app paths (a remote volume, a zip's inner
+    /// path); `None` for the other two forms.
+    pub(crate) fn per_source_names_at(&self) -> Option<HashMap<&AppPath, &str>> {
+        match &self.form {
+            Form::PerSource(names) => Some(
+                names
+                    .iter()
+                    .map(|(source, leaf)| (&**source, leaf.text.as_str()))
+                    .collect(),
+            ),
+            Form::Own | Form::Single(_) => None,
+        }
+    }
+
+    /// The per-source names keyed in the local engine's `std::path` spelling, the frame of
+    /// the native sources the both-local validation checks them against; `None` for the
+    /// other two forms.
     pub(crate) fn per_source_names(&self) -> Option<HashMap<PathBuf, &str>> {
         match &self.form {
             Form::PerSource(names) => Some(

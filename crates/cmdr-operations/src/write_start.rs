@@ -12,7 +12,7 @@ use cmdr_fs::volume::LaneKey;
 use cmdr_operation_log::types::Initiator;
 
 #[cfg(not(target_family = "wasm"))]
-use super::leaf_validation::{LeafIdentity, validate_transfer_leaves};
+use super::leaf_validation::validate_transfer_leaves;
 use super::routed_writes::{first_routed, routed_transfer_refusal};
 use super::source_binding::ExpectedSources;
 use super::types::{
@@ -57,7 +57,7 @@ impl Operations {
             // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
             let sources = engine_paths(&sources);
             let destination = engine_path(&destination);
-            validate_transfer_leaves(&config.leaves, &sources, &destination, LeafIdentity::NamesAndInodes)?;
+            validate_transfer_leaves(&config.leaves, &sources, &destination)?;
             return self
                 .local_move_start(
                     events,

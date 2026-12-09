@@ -324,6 +324,11 @@ window to the back. A refused call is covered by the backend's fallback in `src-
 The guard's two raw invokes (`show_main_window`, and the Quit button's `plugin:process|exit`) are the only ones in the
 tree. Quit still routes through the quit gate: `src-tauri/capabilities/DETAILS.md` § The boot guard's exit.
 
+**`app.html` carries a second inline script, the theme preboot**, right after the guard: it paints the cached custom
+theme before the first frame (`../theme/DETAILS.md`). Same ES5 rule, same reason. The tests find each script by its
+marker (`/* cmdr:boot-guard-data */`, `/* cmdr:theme-preboot */`) through `apps/desktop/scripts/app-shell-scripts.ts`,
+and the ES5 sweep in `app-boot-guard.test.ts` covers EVERY inline script, so a third one can't slip past it.
+
 ## Decisions
 
 - **Frontend (pure TS) validation, not Rust round-trips**: keystroke feedback needs sub-millisecond latency; the rules

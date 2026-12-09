@@ -27,7 +27,7 @@
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -239,8 +239,8 @@ pub(super) async fn scan_volume_sources(
     if state.work_stopped() {
         return Err(cancelled_failure(events, operation_id, operation_type));
     }
-    // The preview store, the links, and the tree key the sources as `std::path`
-    // values, made once here.
+    // The links key the sources as `std::path` values (with the local walk's file list they
+    // compare against), made once here.
     let std_sources: Vec<PathBuf> = source_paths.iter().map(|path| std_of(path).into_owned()).collect();
     let source_paths_std = std_sources.as_slice();
 
@@ -256,7 +256,7 @@ pub(super) async fn scan_volume_sources(
     if let Some(mut cached) = config
         .preview_id
         .as_deref()
-        .and_then(|preview_id| previews.take_cached_transfer_scan(preview_id, source_paths_std, config.os_junk_files))
+        .and_then(|preview_id| previews.take_cached_transfer_scan_at(preview_id, source_paths, config.os_junk_files))
         .filter(|cached| {
             let describes_another_transfer = links.disagrees_with_preview(cached, source_paths_std);
             if describes_another_transfer {
@@ -275,13 +275,8 @@ pub(super) async fn scan_volume_sources(
             cached.total_bytes,
             cached.per_path.len(),
         );
-        // The cache keys each source by the engine's `std::path` spelling; the tree and the
-        // hints take it typed, crossed once here.
-        let per_path: Vec<(AppPathBuf, cmdr_fs::volume::CopyScanResult)> = cached
-            .per_path
-            .into_iter()
-            .map(|(path, scan)| (on_volume(&path).into_owned(), scan))
-            .collect();
+        // The cache keys each source typed, as the tree and the hints take it.
+        let per_path: Vec<(AppPathBuf, cmdr_fs::volume::CopyScanResult)> = std::mem::take(&mut cached.per_path);
         // A transfer's preview built the tree; anything else said only what
         // each source is, which makes a tree of opaque folders the drivers
         // fill in as they list.
@@ -570,24 +565,21 @@ pub(super) async fn top_level_move_hints(
 ) -> Result<TopLevelMoveHints, WriteOperationError> {
     let mut source_hints = HashMap::with_capacity(source_paths.len());
     let mut from_listing: Vec<&AppPathBuf> = source_paths.iter().collect();
-    // The preview store keys its scans by the `std::path` spelling the dialog's scan
-    // walked: asked in that spelling, and each answer filed back under the typed source
-    // it came from, by position, so no answer crosses back through the bridge.
-    let std_sources: Vec<PathBuf> = source_paths.iter().map(|path| std_of(path).into_owned()).collect();
+    // The preview store keys its scans typed, as the dialog's start held them: each
+    // answer is filed under the source it names, and one this move didn't ask for is
+    // left out.
     if let Some(cached) = config
         .preview_id
         .as_deref()
-        .and_then(|preview_id| previews.take_cached_transfer_scan(preview_id, &std_sources, config.os_junk_files))
+        .and_then(|preview_id| previews.take_cached_transfer_scan_at(preview_id, source_paths, config.os_junk_files))
     {
-        let typed_of: HashMap<&Path, &AppPathBuf> =
-            std_sources.iter().map(PathBuf::as_path).zip(source_paths).collect();
-        for (path, scan) in cached.per_path {
-            let Some(&typed) = typed_of.get(path.as_path()) else {
+        for (typed, scan) in cached.per_path {
+            if !source_paths.contains(&typed) {
                 continue;
-            };
+            }
             if !scan.top_level_is_directory {
                 source_hints.insert(
-                    typed.clone(),
+                    typed,
                     SourceHint {
                         is_directory: false,
                         size: Some(scan.total_bytes),

@@ -420,15 +420,15 @@ async fn a_selected_folder_link_with_a_cold_preview_goes_as_a_link() {
         preview_id.clone(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Delete,
-            sources.clone(),
+            vec![
+                AppPath::from_listed_row("dir/link")
+                    .expect("a relative row")
+                    .into_owned(),
+            ],
             batch.aggregate.file_count,
             batch.aggregate.total_bytes,
             batch.aggregate.dedup_bytes,
-            batch
-                .per_path
-                .into_iter()
-                .map(|(path, scan)| (path.as_std_legacy().into_owned(), scan))
-                .collect(),
+            batch.per_path,
         ),
     );
 

@@ -228,15 +228,18 @@ The full top-level inventory is here:
 - Scan and preview: `scan.rs`, `scan_preview.rs` (the lifecycle API, with its two workers in `scan_preview/local.rs` and
   `scan_preview/volume.rs`, and `src/scan_preview/name_tally.rs`, a transfer walk's count of the names Windows can't
   use, § "Names the destination takes"), `scan_cache.rs` (the carriers a walk produces; the engine's preview store is
-  its child `scan_cache_previews.rs`), `scan_bridge.rs` (the scan-progress seam the drivers feed, and `ScanPause`, the
-  park that lets a walk honor its owner's Pause), `scan_watchdog.rs` (the inactivity bound on a preview),
-  `compress_estimate.rs`. A preview walks for a `ScanPreviewPurpose`: a `Transfer` walk also builds the operation's live
-  tree and `CachedScanResult` carries it to the operation the way it carries `per_path`, a `Compress` walk samples the
-  size estimate, and a `Delete` walk keeps totals only. `transfer_tree/` is that tree (its own `CLAUDE.md`), installed
-  on `WriteOperationState::transfer_tree` once a copy's, move's, or compress's scan is done; `tree_view.rs` answers
-  `get_transfer_tree_view` from it, and from `finished_trees.rs` once the operation settled (kept until its dialog
-  releases it, or a TTL). Conflicts and overwrite: `conflict.rs` (policy), `conflict_preflight.rs` (the transfer
-  dialog's BEFORE-the-write check, § "The pre-flight conflict check"), `unique_name.rs` (the ` (N)` namer),
+  its child `scan_cache_previews.rs`, which keys a preview's sources and `per_path` typed, as the start held them: a
+  volume engine asks `take_cached_transfer_scan_at`, a native one its `std::path` doors, which read the sources back
+  once (`stored_key`, the store's one crossing) and hand `per_path` back keyed by the caller's own values, by position;
+  so a local walk's preview still serves a volume copy off the local disk), `scan_bridge.rs` (the scan-progress seam the
+  drivers feed, and `ScanPause`, the park that lets a walk honor its owner's Pause), `scan_watchdog.rs` (the inactivity
+  bound on a preview), `compress_estimate.rs`. A preview walks for a `ScanPreviewPurpose`: a `Transfer` walk also builds
+  the operation's live tree and `CachedScanResult` carries it to the operation the way it carries `per_path`, a
+  `Compress` walk samples the size estimate, and a `Delete` walk keeps totals only. `transfer_tree/` is that tree (its
+  own `CLAUDE.md`), installed on `WriteOperationState::transfer_tree` once a copy's, move's, or compress's scan is done;
+  `tree_view.rs` answers `get_transfer_tree_view` from it, and from `finished_trees.rs` once the operation settled (kept
+  until its dialog releases it, or a TTL). Conflicts and overwrite: `conflict.rs` (policy), `conflict_preflight.rs` (the
+  transfer dialog's BEFORE-the-write check, § "The pre-flight conflict check"), `unique_name.rs` (the ` (N)` namer),
   `placed_entries.rs` (what the operation placed itself, which no later item of it replaces: `src/transfer/DETAILS.md` §
   "An item the batch itself placed"), `conflict_slot.rs` (the one-answer-wins slot behind `resolve_write_conflict`),
   `conflict_policy_cell.rs` (the policy a running copy or move reports, § "The live policy and the start time a row
@@ -255,21 +258,21 @@ The full top-level inventory is here:
   `transfer_sides_tests.rs`), `target_names.rs` (the new NAME a renamed source takes in a move, § "Renames that run as
   moves"), `mutation_error.rs` (the typed refusal an instant mutation returns), `name_rules.rs` (which names a folder's
   filesystem takes, and the create and rename check by it, § "Names the destination takes"), `mutation_reply.rs` (its
-  reply within the deadline, and the late settle, § "A slow instant mutation says it is still running"),
-  `validation.rs`, `leaf_validation.rs` (the one check of a transfer's `TransferLeaves`, `src/transfer/DETAILS.md` §
-  "Named destinations"), `free_space.rs` (the copy's free-space pre-flight, § "The free-space pre-flight"), `eta.rs` (+
-  `eta_cost_model.rs`), `raised_totals.rs` (§ "A total never sits below what's done"). Journaling: `journal.rs` (every
-  row's ends stored as app text through `journal_split.rs`: `journal_split` for a `std::path` end, `journal_split_app`
-  for an end the volume engine joined typed, where a `\` is a name character even on Windows; why in
-  `crates/cmdr-operation-log/DETAILS.md`'s escape-mark notes; a test's `root` that undoes is
-  `host::testing::scratch_disk_root`, the drive on Windows, ❌ never a bare `/`; a both-local transfer between two
-  volumes journals each row under a volume that reaches it, `OpScope::local_ids_for`, since Windows' `root` is the
-  system drive alone, #1351; a local delete or trash outside `root`'s own root journals under the registered volume
-  holding it, `local_start::one_local_side`, #1433; a finished local op's `items_done` is the larger of the status
-  cache's and its terminal event's count, `local_start::CompletionTally`, since delete and trash move the cache only on
-  a throttled frame), `journal_search.rs`, `journal_landed.rs` (which node each landed item is, and a volume transfer's
-  landed dates, read for its rows; `crates/cmdr-operation-log/DETAILS.md` § "A landed item must still be the node that
-  landed"). The scratch dir archive edits stage local bytes in: `scratch_dir.rs` (the remote edit itself is
+  reply within the deadline, and the late settle, § "A slow instant mutation says it is still running"), `validation.rs`
+  (+ `validation_path_length.rs`, the path and name length limits), `leaf_validation.rs` (the one check of a transfer's
+  `TransferLeaves`, `src/transfer/DETAILS.md` § "Named destinations"), `free_space.rs` (the copy's free-space
+  pre-flight, § "The free-space pre-flight"), `eta.rs` (+ `eta_cost_model.rs`), `raised_totals.rs` (§ "A total never
+  sits below what's done"). Journaling: `journal.rs` (every row's ends stored as app text through `journal_split.rs`:
+  `journal_split` for a `std::path` end, `journal_split_app` for an end the volume engine joined typed, where a `\` is a
+  name character even on Windows; why in `crates/cmdr-operation-log/DETAILS.md`'s escape-mark notes; a test's `root`
+  that undoes is `host::testing::scratch_disk_root`, the drive on Windows, ❌ never a bare `/`; a both-local transfer
+  between two volumes journals each row under a volume that reaches it, `OpScope::local_ids_for`, since Windows' `root`
+  is the system drive alone, #1351; a local delete or trash outside `root`'s own root journals under the registered
+  volume holding it, `local_start::one_local_side`, #1433; a finished local op's `items_done` is the larger of the
+  status cache's and its terminal event's count, `local_start::CompletionTally`, since delete and trash move the cache
+  only on a throttled frame), `journal_search.rs`, `journal_landed.rs` (which node each landed item is, and a volume
+  transfer's landed dates, read for its rows; `crates/cmdr-operation-log/DETAILS.md` § "A landed item must still be the
+  node that landed"). The scratch dir archive edits stage local bytes in: `scratch_dir.rs` (the remote edit itself is
   `archive_edit/remote.rs`). Entry points: `create/` + `create.rs`, `rename/` + `rename.rs`, `create_numbered.rs`
   (paste-as-file's numbered create), `routing.rs` (the one routing every cross-volume transfer takes:
   `start_volume_{copy,move,compress}`, plus `start_rename_by_move`; `routing/retry.rs` is the Retry recipe a copy or
