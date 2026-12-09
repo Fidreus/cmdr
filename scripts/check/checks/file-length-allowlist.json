@@ -25,6 +25,10 @@
       "lines": 804,
       "reason": "TODO: address parsing (`parse_server_address`, `parse_smb_url`, `extract_protocol`, `validate_host`, `parse_port`, `is_ip_address`) is its own concern. Moved into `manual_server_address.rs`, this file keeps the store and the discovery wiring and falls well under 800."
     },
+    "apps/desktop/src-tauri/src/network/share_list_volume_test.rs": {
+      "lines": 1216,
+      "reason": "TODO: split by concern: the hidden-share listing cells (smb2 0.43.3 `include_hidden`) can move to a sibling `share_list_volume_hidden_test.rs` beside the existing listing, sign-in, and refresh cells"
+    },
     "apps/desktop/src-tauri/src/operations_host/backend_suites/copy_concurrency_bench.rs": {
       "lines": 823,
       "reason": "This is one `#[ignore]`d measurement harness with a single entry point, `concurrency_bench_sweep_window_against_wall_clock`, and the file-length check gives it the 800-line source budget only because its name ends in `_bench.rs` rather than `_tests.rs`. About 90 lines are the runbook module doc (how to run it against Docker or the NAS, the nine environment knobs, and why the numbers are shaped the way they are), and about 100 more are the `Volume` trait boilerplate for `FixedConcurrencySource`, the wrapper that sweeps the window by reporting a fixed `max_concurrent_ops`. The rest is fixtures nothing else uses (`Corpus`, `build_corpus`, `Shape`, `DestMode`, `bench_content`, `timed_copy`, `connect_target`, `serial_precheck_floor`, `median`), so splitting would scatter them for no reader's benefit."
@@ -53,9 +57,17 @@
       "lines": 925,
       "reason": "TODO: split out the stop ledger into `ask-cmdr-stops.svelte.ts`: `PendingStop`, `pendingStops`, `stopsAwaitingId`, `settledRuns`, `matchStopsToTerminals`, `findStopFor`, `withdrawStop`, `settlePendingStop`, and `applyToStoppedTurn` (~200 lines), which decide which turn a terminal or a late event belongs to after a Stop. It needs the reducer's `resolveRound` / `applyToolFinished` / `applyUserPersisted` / `stampAnswer`, so move those round helpers into an `ask-cmdr-rounds-live.ts` both import, leaving this file the send path and the reducer."
     },
+    "apps/desktop/src/lib/commands/sources/file-list.ts": {
+      "lines": 803,
+      "reason": "One `CommandSource` literal per file-list command, each a data row with its comment, no logic. Just over since Synchronize folders' opener (`file.synchronizeFolders`, ⌥⇧F5) joined Multi-rename's (⌃M) here: both are File-list scoped, so they belong in this list, not in their dialogs' key sources. TODO: split by family (selection, operations, openers) if it grows again."
+    },
     "apps/desktop/src/lib/dialog-gallery/gallery-registry.ts": {
       "lines": 890,
       "reason": "a flat registry: one row per soft dialog and its states, so its length tracks the dialog count rather than logic worth splitting"
+    },
+    "apps/desktop/src/lib/file-explorer/drag/drag-drop-controller.svelte.ts": {
+      "lines": 811,
+      "reason": "One factory whose handlers share the drag's live state (the drop-target highlight, the auto-scroll loop, the pushed self-drag op, the overlay, the recorded identity): `handleDragEnter`, `handleDragOver`, and `handleDrop` read and reset the same `$state` and closures, and the pure decisions already live beside it (`drop-operation.ts`, `drop-target-hit-testing.ts`, `drop-target-validation.ts`, `promise-drop-controller.ts`, `#lib/context-menu/drop-choice-menu.ts`). About a third of the lines are the doc comments that carry the hard-won macOS and Windows drag rules next to the code they guard, which a split would scatter."
     },
     "apps/desktop/src/lib/file-explorer/navigation/VolumeBreadcrumb.svelte.test.ts": {
       "lines": 1212,
@@ -76,10 +88,6 @@
     "apps/desktop/src/lib/file-explorer/pane/listing/listing-loader.ts": {
       "lines": 985,
       "reason": "TODO: the `onListingError` handler inside `loadDirectory` (the MTP fallback, the archive-password prompt, the not-connected refusal, and the deleted-path existence probe plus walk-up, about 110 lines) is one decision, what a failed listing turns into, and reads only the load's captured `volumeId` / `loadPath` plus a handful of deps. Move it to `listing-error-outcome.ts` as a function taking those, beside `listing-loader.outcomes.test.ts`, which already tests exactly that branch."
-    },
-    "apps/desktop/src/lib/file-explorer/drag/drag-drop-controller.svelte.ts": {
-      "lines": 811,
-      "reason": "One factory whose handlers share the drag's live state (the drop-target highlight, the auto-scroll loop, the pushed self-drag op, the overlay, the recorded identity): `handleDragEnter`, `handleDragOver`, and `handleDrop` read and reset the same `$state` and closures, and the pure decisions already live beside it (`drop-operation.ts`, `drop-target-hit-testing.ts`, `drop-target-validation.ts`, `promise-drop-controller.ts`, `#lib/context-menu/drop-choice-menu.ts`). About a third of the lines are the doc comments that carry the hard-won macOS and Windows drag rules next to the code they guard, which a split would scatter."
     },
     "apps/desktop/src/lib/file-explorer/views/BriefList.svelte": {
       "lines": 1539,
@@ -137,10 +145,6 @@
       "lines": 881,
       "reason": "TODO: two concerns share the file. Move `SettingsValues` (the stored-value map, one line per setting, about 370 lines) and the value unions it uses (`UiDensity` through `LanguageSetting`) into `settings-values.ts`, re-exported from here, so this file keeps only the registry's definition, constraint, and search shapes."
     },
-    "apps/desktop/src/lib/commands/sources/file-list.ts": {
-      "lines": 803,
-      "reason": "One `CommandSource` literal per file-list command, each a data row with its comment, no logic. Just over since Synchronize folders' opener (`file.synchronizeFolders`, ⌥⇧F5) joined Multi-rename's (⌃M) here: both are File-list scoped, so they belong in this list, not in their dialogs' key sources. TODO: split by family (selection, operations, openers) if it grows again."
-    },
     "apps/desktop/src/lib/tauri-commands/index.ts": {
       "lines": 1393,
       "reason": "A pure barrel: nothing but `export { … } from './x'` and `export type { … }` across about 40 domain sub-files, one line per re-exported symbol, with zero declarations, imports, or logic anywhere in it. `tauri-commands/CLAUDE.md` makes it the single stable import path precisely so sub-file layout can shift behind it, so its length tracks the IPC surface and cutting it would mean either fewer commands or breaking that contract."
@@ -189,13 +193,13 @@
       "lines": 1125,
       "reason": "the one egress projection: each output type sits beside the no-`..` destructuring that stops a new fact field from leaving unread, so splitting types from `for_model` would spread the egress line over files a reviewer has to hold together; its tests already live in `model_tests.rs`"
     },
-    "crates/cmdr-about/src/owner.rs": {
-      "lines": 810,
-      "reason": "TODO: move the standard-folder rules (`StandardFolder`, `DiskLayout`, `HomeFolders`, `standard_folder`, about 170 lines) into their own module beside `owner.rs`; they're one concern `OwnerQuestion::of` asks first"
-    },
     "crates/cmdr-about/src/model_tests.rs": {
       "lines": 1236,
       "reason": "the egress line's tests: `every_field_that_leaves_names_its_disclosure_item` must see every fixture card that reaches a key path, so the fixtures sit beside it; splitting the fixtures out would let a new projection field slip past the one test that files it under a consent line"
+    },
+    "crates/cmdr-about/src/owner.rs": {
+      "lines": 810,
+      "reason": "TODO: move the standard-folder rules (`StandardFolder`, `DiskLayout`, `HomeFolders`, `standard_folder`, about 170 lines) into their own module beside `owner.rs`; they're one concern `OwnerQuestion::of` asks first"
     },
     "crates/cmdr-archive/src/read/index.rs": {
       "lines": 961,
@@ -204,10 +208,6 @@
     "crates/cmdr-archive/src/volume.rs": {
       "lines": 930,
       "reason": "the archive's one `Volume` impl, one short method per trait call over the cached index; the stream adapters already live in `volume_streams.rs` and the AppleDouble pairing in `read/sidecars.rs`, so a further split would only scatter the trait impl The trait's flip to app paths added a two-line bridge prelude to most methods, which go once this crate speaks app paths internally."
-    },
-    "crates/cmdr-fs/src/volume/conformance.rs": {
-      "lines": 808,
-      "reason": "The cross-backend contract suite's shared cases; it crossed the line only through the `Volume` trait's flip to app paths, whose bridge calls (`AppPath::legacy_unchecked` at each `Volume` call) rustfmt spreads over more lines. Those go once `cmdr-fs` speaks app paths internally, which brings it back under."
     },
     "crates/cmdr-fs/src/volume/in_memory.rs": {
       "lines": 946,
@@ -297,21 +297,17 @@
       "lines": 894,
       "reason": "Just over: `ResolvedDestination` (what a conflict resolution answers) and the indexed-size lookup moved in from `overwrite.rs` and `durability.rs`, the local landing, so the browser build, which leaves those out, keeps them; the synchronize run's target-binding gate (`TargetChanged` skips) added a few arms. Everything here is one conflict's lifecycle (detect, prompt, apply), and no cut between functions reads better than one file: the one candidate, the apply-to-all latches (`ApplyToAll`, `ClashKind`, `LatchedResolution`), was tried and doesn't split, because `LatchedResolution::at` calls `resolution_for_clash` and `conflict.rs` reads its fields back, so the two modules would import each other."
     },
-    "crates/cmdr-operations/src/transfer/move_op/cross_fs.rs": {
-      "lines": 800,
-      "reason": "TODO: at the limit after #1225's typed crossings and 36d's same-file refusal met in one merge; move the post-move source sweep (the carried-link removal and its helpers) into a `cross_fs/sweep.rs` child next time this file grows"
-    },
     "crates/cmdr-operations/src/manager.rs": {
       "lines": 1108,
       "reason": "TODO: the admission state machine is still buried under code that never touches its lock (the wire types already live in `manager/wire.rs`, and reordering in `manager/reorder.rs`). Move the two RAII guards (`ManagedTaskGuard`, `InstantTaskGuard`, about 85 lines), the retained-failure block (`FAILURE_CAPACITY`, `record_failure`, `dismiss_failure`, `dismiss_all_failures`, about 110 lines, whose out-of-band lifetime is the one piece of manager state that outlives a record), and the thin free-function facade at the bottom (`list_operations` through `dismiss_all_failed_operations`, about 95 lines) into children of the existing `manager/` directory. That leaves roughly 750 lines: `ManagerInner`, `OpRecord`, and the `spawn_managed` / `run_admission_pass` / `on_settled` / `free_and_remove` / `cancel_if_queued` machinery that genuinely has to share one `Mutex`."
     },
-    "crates/cmdr-operations/src/routing.rs": {
-      "lines": 812,
-      "reason": "TODO: crossed 800 by the own-archive refusal both transfer routes ask. Move the free landing helpers at the top (`landing_parent`, `validate_leaves_for_route`, `transfer_would_land_on_its_source`, about 80 lines with their docs) into a `routing/landing.rs` child beside `destination.rs`, leaving the source-volume resolution and the three routed starts here."
-    },
     "crates/cmdr-operations/src/rename/bulk.rs": {
       "lines": 863,
       "reason": "Bulk rename's planner and executor; it crossed the line only through the `Volume` trait's flip to app paths, whose bridge calls (`AppPath::legacy_unchecked` at each `Volume` call) rustfmt spreads over more lines. Those go once `cmdr-operations` speaks app paths internally, which brings it back under."
+    },
+    "crates/cmdr-operations/src/routing.rs": {
+      "lines": 812,
+      "reason": "TODO: crossed 800 by the own-archive refusal both transfer routes ask. Move the free landing helpers at the top (`landing_parent`, `validate_leaves_for_route`, `transfer_would_land_on_its_source`, about 80 lines with their docs) into a `routing/landing.rs` child beside `destination.rs`, leaving the source-volume resolution and the three routed starts here."
     },
     "crates/cmdr-operations/src/state.rs": {
       "lines": 804,
@@ -320,6 +316,10 @@
     "crates/cmdr-operations/src/transfer/copy/mod.rs": {
       "lines": 802,
       "reason": "TODO: the local copy driver plus the helpers its terminal paths share (committing a transaction with its created dirs journaled, keeping a displaced original on stop or failure). Move `commit_journaling_created_dirs`, `stop_keeping_displaced_aside`, and `fail_keeping_displaced_aside` into `copy/settle.rs`, about 80 lines out."
+    },
+    "crates/cmdr-operations/src/transfer/move_op/cross_fs.rs": {
+      "lines": 800,
+      "reason": "TODO: at the limit after #1225's typed crossings and 36d's same-file refusal met in one merge; move the post-move source sweep (the carried-link removal and its helpers) into a `cross_fs/sweep.rs` child next time this file grows"
     },
     "crates/cmdr-operations/src/transfer/transfer_driver_async_tests.rs": {
       "lines": 1289,
@@ -388,10 +388,6 @@
     "scripts/check/checks/lock-poison.go": {
       "lines": 890,
       "reason": "TODO: split off the Rust lexer, which carries no lock-poison vocabulary at all. `findBraceBlock`, `nextMeaningful`, `blankLineComment`, `lineCommentStart`, `skipLiteral`, `opensCharLiteral`, `matchArm`, `lockMatchErrArm`, `splitMatchArms`, and the `matchArmSplitter` state machine are roughly 205 lines of generic brace, comment, literal, and match-arm scanning, and `DETAILS.md` already records another scanner modeled on this one and reusing its `#[cfg(test)]`-mod skip, so a sibling `rust-lex.go` gives that reuse a home. Moving the report builders (`appendNonEmpty`, `formatLockPoisonViolations`, `formatLockSwallows`, `formatLockPoisonStaleness`, roughly 90 lines) to `lock-poison-report.go` leaves the two lanes, their patterns, the classifier, and the allowlist at roughly 595 lines."
-    },
-    "apps/desktop/src-tauri/src/network/share_list_volume_test.rs": {
-      "lines": 1216,
-      "reason": "TODO: split by concern: the hidden-share listing cells (smb2 0.43.3 `include_hidden`) can move to a sibling `share_list_volume_hidden_test.rs` beside the existing listing, sign-in, and refresh cells"
     }
   }
 }
