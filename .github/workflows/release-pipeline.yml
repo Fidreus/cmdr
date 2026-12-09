@@ -2126,13 +2126,16 @@ jobs:
 
           VERSION="${TAG#v}"
 
-          # Compute the universal DMG's sha256 from the published release asset itself,
-          # not from any pre-existing checksum file (the pipeline ships none).
-          DMG="Cmdr_${VERSION}_universal.dmg"
+          # The cask downloads one DMG per arch, so it needs both sha256s. Computed from the
+          # published release assets themselves, not from any pre-existing checksum file (the
+          # pipeline ships none).
           # -R is required: this job has no checkout, so gh has no repo context to infer.
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$DMG" -D /tmp/tap-dmg
-          SHA256=$(shasum -a 256 "/tmp/tap-dmg/$DMG" | cut -d' ' -f1)
-          echo "Universal DMG sha256: $SHA256"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D /tmp/tap-dmg \
+            -p "Cmdr_${VERSION}_aarch64.dmg" -p "Cmdr_${VERSION}_x64.dmg"
+          SHA256_ARM=$(shasum -a 256 "/tmp/tap-dmg/Cmdr_${VERSION}_aarch64.dmg" | cut -d' ' -f1)
+          SHA256_INTEL=$(shasum -a 256 "/tmp/tap-dmg/Cmdr_${VERSION}_x64.dmg" | cut -d' ' -f1)
+          echo "Apple silicon DMG sha256: $SHA256_ARM"
+          echo "Intel DMG sha256: $SHA256_INTEL"
 
           # Clone the tap with the deploy key, copy the repo's cask over it, and fill in version and
           # sha256. Rewriting only those two lines in the tap's own copy let every other cask change
@@ -2150,7 +2153,11 @@ jobs:
 
           cp "$REPO_CASK" "$CASK"
           sed -i -E "s|^(  version \").*(\")|\1${VERSION}\2|" "$CASK"
-          sed -i -E "s|^(  sha256 \").*(\")|\1${SHA256}\2|" "$CASK"
+          sed -i -E "s|^(  sha256 arm: +\")[0-9a-f]*(\",)$|\1${SHA256_ARM}\2|" "$CASK"
+          sed -i -E "s|^( +intel: \")[0-9a-f]*(\")$|\1${SHA256_INTEL}\2|" "$CASK"
+          # A sed that matched nothing leaves the old hash in place and the cask broken, so check.
+          grep -q "\"${SHA256_ARM}\"" "$CASK" && grep -q "\"${SHA256_INTEL}\"" "$CASK" && grep -q "version \"${VERSION}\"" "$CASK" \
+            || { echo "::error::cask rewrite missed version or a sha256 line"; exit 1; }
 
           cd /tmp/homebrew-tap
           git config user.name "github-actions[bot]"

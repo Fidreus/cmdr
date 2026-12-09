@@ -1,8 +1,11 @@
 cask "cmdr" do
-  version "0.24.0"
-  sha256 "2838f14ac160252178e16fae984e00b21d0a20de092d0c6738b2225bab899837"
+  arch arm: "aarch64", intel: "x86_64"
 
-  url "https://license.getcmdr.com/download/#{version}/universal"
+  version "0.63.0"
+  sha256 arm:   "94b96beacbc4ad01cb00e508ccab27b50bbff23efe8d6e28f3f428d057ce7b55",
+         intel: "79e3690628cdb2b6663be749dd8a591edf4541ade7b35623f0fbe5eaac7ac5e0"
+
+  url "https://license.getcmdr.com/download/#{version}/#{arch}"
   name "Cmdr"
   desc "Keyboard-driven dual-pane file manager"
   homepage "https://getcmdr.com/"
@@ -15,7 +18,7 @@ cask "cmdr" do
   end
 
   auto_updates true
-  depends_on macos: :big_sur
+  depends_on :macos
 
   app "Cmdr.app"
   # The `cmdr <path>` terminal command, a script inside the bundle. Homebrew links it into its
@@ -49,12 +52,12 @@ cask "cmdr" do
   }
 
   zap trash: [
+    "~/Library/Application Scripts/com.veszelovszki.cmdr.finder-extension",
     "~/Library/Application Support/com.veszelovszki.cmdr",
     "~/Library/Caches/com.veszelovszki.cmdr",
-    "~/Library/HTTPStorages/com.veszelovszki.cmdr",
+    "~/Library/Containers/com.veszelovszki.cmdr.finder-extension",
     "~/Library/Logs/com.veszelovszki.cmdr",
     "~/Library/Preferences/com.veszelovszki.cmdr.plist",
-    "~/Library/Saved Application State/com.veszelovszki.cmdr.savedState",
     "~/Library/WebKit/com.veszelovszki.cmdr",
   ]
 end

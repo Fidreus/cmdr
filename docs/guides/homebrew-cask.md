@@ -24,17 +24,19 @@ tap, trust, install, and a follow-up `brew upgrade` all succeeded, 2026-10-16.)
   `brew install` auto-updates Homebrew before tapping, which moves those users past it.
 
 The cask file in this repo, `apps/desktop/packaging/homebrew/cmdr.rb`, is the source of truth for the cask's **shape**:
-the `url`, `livecheck`, `depends_on`, `app`, `binary`, `uninstall`, and `zap` blocks. Release CI rewrites only the tap's
-`version` and `sha256` lines, so a shape edit here reaches users only when you copy the file into the tap in the same
-effort, keeping the tap's `version` and `sha256`. Skipping that once left the tap on a Monterey floor and without the
-`uninstall` block for several releases. Let CI propagate version bumps.
+the `arch`, `url`, `livecheck`, `depends_on`, `app`, `binary`, `uninstall`, and `zap` blocks. Release CI rewrites only
+the `version` and the two `sha256` values, so a shape edit here reaches users at the next release, or sooner when you
+copy the file into the tap in the same effort, keeping the tap's `version` and `sha256` values. Skipping that once left
+the tap on a Monterey floor and without the `uninstall` block for several releases. Let CI propagate version bumps.
 
 ## Release automation: the tap bump
 
 The `bump-tap` job in `.github/workflows/release-pipeline.yml` runs after the release is published. It downloads the
-universal DMG release asset, computes its sha256, clones the tap, copies this repo's
-`apps/desktop/packaging/homebrew/cmdr.rb` (at the tagged commit) over `Casks/cmdr.rb`, fills in its `version` + `sha256`
-lines, and pushes a `cmdr <version>` commit. Releases need zero extra work for brew.
+`aarch64` and `x64` DMG release assets, computes their sha256s, clones the tap, copies this repo's
+`apps/desktop/packaging/homebrew/cmdr.rb` (at the tagged commit) over `Casks/cmdr.rb`, fills in its `version` and the
+`arm:` / `intel:` sha256s, fails if any of those three didn't land, and pushes a `cmdr <version>` commit. Releases need
+zero extra work for brew. ❗ Its `sed` patterns match the `sha256 arm:   "…",` / `intel: "…"` layout `brew style`
+produces, so reflowing those two lines means updating the job.
 
 ### `HOMEBREW_TAP_DEPLOY_KEY` setup
 
@@ -55,23 +57,22 @@ ever touch the tap.
 
 This shape also satisfies a future `Homebrew/homebrew-cask` resubmission, so keep it intact.
 
-- **`url` points at `license.getcmdr.com/download/#{version}/universal`, not GitHub.** The 302 behind it (to the EU
+- **`url` points at `license.getcmdr.com/download/#{version}/#{arch}`, not GitHub.** The 302 behind it (to the EU
   mirror, `download.getcmdr.com`, or GitHub for releases before 0.59.0) is fine: `brew audit` regex-matches only the
-  _declared_ `url`/`homepage` strings, and never follows redirects. A `github.com` URL in the cask would auto-fail the
-  notability audit (needs 75+ stars; 225+ for self-submissions). Keep `github.com` out of the cask file. Bonus: the
-  endpoint logs downloads to D1, so brew installs show up in our telemetry.
+  _declared_ `url`/`homepage` strings, and never follows redirects. Keeping `github.com` out of the cask also keeps it
+  clear of the automated notability audit. Bonus: the endpoint logs downloads to D1, so brew installs show up in our
+  telemetry.
+- **One DMG per arch (`arch arm: "aarch64", intel: "x86_64"`)**, ~70 MB each, where the universal one is ~130 MB. The
+  endpoint maps `x86_64` to the `_x64.dmg` asset. `BrewTestBot` bumps both sha256s from one `livecheck` version.
 - **`livecheck` reads `https://getcmdr.com/latest.json`**, the same Tauri updater manifest the app polls. The release
   flow already publishes it.
 - **`auto_updates true`**: Cmdr ships its own updater, so `brew upgrade` skips it unless `--greedy`.
-- **`depends_on macos: :big_sur`** means "Big Sur or later", and it sits one release ABOVE the app's own floor
-  (`minimumSystemVersion` is `10.15` in `tauri.macos.conf.json`). That gap is Homebrew's, not ours: `:catalina` is a
-  disabled call in current Homebrew and raises `Error: Calling depends_on macos: :catalina is disabled!` when the cask
-  loads, so the whole cask fails to parse and `brew install` dies. Catalina can no longer be expressed at all
-  (`MacOSVersion::SYMBOLS` starts at `:big_sur`, verified Homebrew 6.0.22, 2026-09-09), and Homebrew itself no longer
-  runs there, so nobody loses a working install path. ❗ Don't "correct" this back down to match `minimumSystemVersion`:
-  any symbol below `:big_sur` breaks every `brew install`. A Catalina user installs by downloading from the site, where
-  the app's own launch warning about old WebKit still applies. Everything up to Monterey stays best-effort. Floor
-  rationale: `../notes/system-requirements-and-es2025.md`.
+- **`depends_on :macos`, with no version.** Big Sur is Homebrew's own floor, so `brew style` flags
+  `depends_on macos: :big_sur` as a redundant minimum and asks for the bare form (verified Homebrew 7.0.20,
+  `brew style`, 2026-12-09). The app's own floor is lower (`minimumSystemVersion` `10.15` in `tauri.macos.conf.json`),
+  but nothing below `:big_sur` can be expressed (`MacOSVersion::SYMBOLS` ends at `:big_sur`; `:catalina` raises
+  `Calling depends_on macos: :catalina is disabled!` and breaks every `brew install`). Homebrew doesn't run on Catalina
+  anyway: those users download from the site. Floor rationale: `../notes/system-requirements-and-es2025.md`.
 - **`uninstall script:` hands "Show in Finder" back.** If the user switched on the reveal handler, Cmdr's bundle id sits
   in the machine-wide `NSFileViewer` preference, and macOS does NOT fall back to Finder when that id names an app that's
   gone: the command silently does nothing everywhere (`apps/desktop/src-tauri/src/reveal/DETAILS.md` § "The uninstall
@@ -92,8 +93,11 @@ This shape also satisfies a future `Homebrew/homebrew-cask` resubmission, so kee
   (`apps/desktop/src-tauri/src/cli/DETAILS.md` § "The menu item"). ❗ Copy this stanza into the tap only once a release
   that ships the script is out: against an older bundle, `brew install` fails on the missing link source. The script
   path is pinned in three places: here, `tauri.macos.conf.json` `bundle.macOS.files`, and `cli::install::BUNDLE_SCRIPT`.
-- **`zap` paths** were verified on a prod machine. `~/Library/HTTPStorages/` is deliberately absent (Cmdr doesn't create
-  it).
+- **`zap` paths** are what a long-running prod install holds (verified on macOS 27.2, 0.63.0, listing `~/Library`,
+  2026-12-09), including the Finder extension's `Application Scripts` and `Containers` folders
+  (`com.veszelovszki.cmdr.finder-extension`). `HTTPStorages` and `Saved Application State` are deliberately absent: Cmdr
+  doesn't create them, though "Delete all Cmdr data" still sweeps both in case macOS ever does
+  (`apps/desktop/src-tauri/src/data_wipe/plan.rs`). Keychain items are out of `zap`'s reach.
 
 ## Refresh and test locally
 
@@ -102,7 +106,7 @@ To refresh `version` and `sha256` by hand for a test (CI does this automatically
 
 ```bash
 VERSION=$(curl -s https://getcmdr.com/latest.json | jq -r .version)
-curl -sL "https://license.getcmdr.com/download/$VERSION/universal" | shasum -a 256
+for ARCH in aarch64 x86_64; do echo "$ARCH $(curl -sL "https://license.getcmdr.com/download/$VERSION/$ARCH" | shasum -a 256)"; done
 ```
 
 Then test in the throwaway tap:
@@ -120,35 +124,32 @@ brew audit --new --cask vdavid/localtest/cmdr && echo PASS
 brew untap vdavid/localtest          # cleanup
 ```
 
-Don't `brew install` the cask on a machine that already has Cmdr in `/Applications`; it'll conflict with the real
-install. Full install testing needs a clean machine or a VM.
+On a machine that already has Cmdr in `/Applications`, install into a separate folder so the real install stays put:
+`brew install --cask --appdir="$HOME/cask-test-apps" vdavid/localtest/cmdr`, then `brew uninstall --cask` it. ❗ The
+uninstall script reads the machine's real `NSFileViewer`, so run it where that key doesn't name Cmdr (or set it on
+purpose to test the clearing path), and never with `--zap`, which would take the real install's data.
+`HOMEBREW_NO_INSTALL_FROM_API=1` clones `homebrew/core` (~1.5 GB) as a side effect; `brew untap` refuses to remove it,
+so delete `"$(brew --repo homebrew/core)"` afterwards.
 
 ## Resubmitting to Homebrew/homebrew-cask
 
-The tap is the live channel until `getcmdr/cmdr` clears Homebrew's notability bar. Then the goal is a tap-free
-`brew install --cask cmdr` straight from `Homebrew/homebrew-cask`.
+The tap is the live channel until `Homebrew/homebrew-cask` accepts the cask. Then the goal is a tap-free
+`brew install --cask cmdr`.
 
-The self-submission bar is 90 forks / 90 watchers / 225 stars; for a non-owner submitter it's 30 forks / 30 watchers /
-75 stars. The audit fails only when the repo is under ALL three thresholds (`&&`-chained in brew's
-`Library/Homebrew/utils/shared_audits.rb`; verified reading the source, 2026-07-05), so clearing stars alone passes the
-automated check — watchers and forks don't need to move. PR
-[#268854](https://github.com/Homebrew/homebrew-cask/pull/268854) was rejected at ~15 stars under that bar. The cask
-points at a domain-served download URL rather than a `github.com` one, which avoids only the **automated** notability
-check, not the maintainer's human "is this repo notable?" judgment. So a domain URL alone doesn't clear the bar.
+- **Notability bar**: a self-submission needs 90 forks, 90 watchers, OR 225 stars; anyone else 30 / 30 / 75
+  (`docs.brew.sh/Package-Acceptance-Policy#notability`, read 2026-12-09). The bar is also a maintainer's judgment call
+  on top of the automated audit: a friend's PR at 102 stars (#292784) passed the non-owner number but was closed with
+  "custom tap for now". So the owner's own PR, past 225, is the path. #268854 was the first try, closed at ~15 stars.
+- **The PR copy is this file minus its comments.** Homebrew's style guide allows no extra comments in a cask, so the
+  "why" for the `uninstall script` goes in the PR description instead. Everything else is identical, so the tap and the
+  upstream cask stay one shape.
+- **The PR is opened by David, never an agent.** Homebrew requires the human to disclose AI use, review the result
+  (including `zap` paths), tick only checks they performed, and answer review comments without AI. An agent preps the
+  branch on `vdavid/homebrew-cask` (one commit, `cmdr <version> (new cask)`, authored by David) and fills the PR form in
+  David's browser, unsubmitted. The PR template is mandatory: a bot closes PRs that skip it.
 
-Resubmit when the repo clears ~225 stars — or already at 75+ stars if a community member (not David) opens the PR, since
-the lower non-owner bar applies to the PR author. The cask file needs no changes for that: its shape already passes
-`brew audit` and `brew style`. The submission PR is opened by a human, never an agent (`no-external-actions`). Steps for
-the human:
-
-1. Fork `Homebrew/homebrew-cask`, add the cask as `Casks/c/cmdr.rb`, one commit named `cmdr <version> (new cask)` (their
-   convention: `token version (new cask)`).
-2. Open the PR with their template. Be upfront about affiliation with Cmdr; reviewers ask, and honesty reads far better
-   than a discovered connection.
-
-If a reviewer asks to swap the `url` for the final GitHub asset URL (a common simplification request), don't: that
-resurfaces the automated star check. Instead offer the fallback: serve the DMG bytes directly (200) from the API Worker
-backed by an R2 bucket, keeping the D1 logging, and point the cask at that.
+If a reviewer asks to swap the `url` for the GitHub asset URL (a common simplification request), that's fine now that
+the repo clears the star bar. Keeping our URL is still nicer for the D1 download stats, so offer it but don't insist.
 
 Once accepted, `Homebrew/homebrew-cask` becomes the canonical home, `BrewTestBot` auto-bumps the cask from `latest.json`
-via the `livecheck` block, and the `bump-tap` CI job + the tap repo can retire.
+via the `livecheck` block, and the `bump-tap` CI job and the tap repo can retire.
