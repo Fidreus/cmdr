@@ -15,6 +15,7 @@
 //! starter file, and the built-in themes. Pure and app-free; the app's `themes/` module
 //! hosts it. Why it's shaped this way: `DETAILS.md`.
 
+mod anchors;
 mod builtin;
 mod color;
 mod complete;

@@ -370,9 +370,9 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   and `[data-look='windows']` light and dark plus Mica for every token both a theme and those sheets set (decide per
   token: a Windows-look control token stays the Windows look's; a surface or text token takes the theme). Wire the Go
   parity test: M0b's layering API, seeded from `builtin-themes.resolved.json`'s house entry, reproduces the golden
-  within a per-token tolerance (start at 3 RGB steps per channel; tune mix percentages, not the tolerance), for every
-  variant including the Windows look and Mica. Cross-test that M2's Rust mix constants equal the CSS percentages. Add
-  `app-theme.css` to the Svelte check inputs.
+  EXACTLY, for every variant including the Windows look and Mica: a formula that misses its hand-tuned house value is
+  wrapped in a house anchor (lead decision below). Cross-test that M2's Rust mix constants equal the CSS percentages.
+  Add `app-theme.css` to the Svelte check inputs.
 - **Intentions**: the formulas are readable CSS next to the house values; a one-line theme shifts nothing else, on macOS
   or Windows.
 - **Landmines**: the specificity traps above, per variant block. `--glass-rgb` is a triplet, not a color: under a theme
@@ -380,7 +380,7 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   re-points must stay `var()`s. Don't theme the not-themeable list (tags, volume tint swatches, `apple-*`, `cmdr-gold`,
   checkerboard, shadows, native controls, menus). Diff tokens must not go near red. Size rainbow under a theme uses the
   dark recipe in both modes. No transitions may animate a theme switch (M5 suppresses them while applying). If a token
-  can't meet the tolerance with any sane mix, stop and report it to the lead: ❌ no per-token exception.
+  can't land on the house value, anchor it: ❌ no tolerance, ❌ no per-token exception.
 - **Test plan**: parity test (Go) green for every variant; the existing gate green; stylelint (undefined `var()`s fail);
   a Vitest that `app-theme.css` declares a token for every COLOR key in `theme-keys.generated.json` that maps to a CSS
   token (fonts excluded, never a TS list, never a file from another app); the Rust/CSS mix cross-test.
@@ -388,7 +388,13 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   blocks, how to add a themeable token), `apps/desktop/src/DETAILS.md` (global CSS load order).
 - **Checks**: `pnpm check desktop-svelte-a11y-contrast scripts-go-tests desktop-svelte-stylelint`, `--fast`,
   `svelte-tests-related`.
-- **DONE**: parity green within tolerance across all variants; golden unchanged.
+- **House anchors (lead decision, M3b)**: completion writes a token's house value as its `--theme-house-<id>` input
+  while every input the token's formula reads equals the house's; the sheet reads `var(--theme-house-<id>, <formula>)`.
+  Why: the house hexes are hand-tuned (status texts, toasts, the Rainbow and Wilting light palettes, increase-contrast
+  diff hexes, `highlight-active`), no sane mix reproduces them, and anchoring makes parity exact while a one-line theme
+  moves only what reads that line. The table is generated from the sheet and the house snapshot by the contrast checker,
+  never hand-kept (`crates/cmdr-theme/DETAILS.md` § House anchors).
+- **DONE**: parity exact across all variants; golden unchanged.
 
 ### M4a: the Rust host: reading, last good, commands, event
 
@@ -681,7 +687,8 @@ Each names the milestone whose test proves it.
 3. Only `--theme-*` inputs, the font tokens, and `data-theme` are ever written inline by the theme module (M5 Vitest).
 4. Every `app-theme.css` token has a variant block for each house variant that touches it (increase contrast,
    differentiate without color, reduce transparency, size and date palettes, the Windows look, Mica), at a specificity
-   and source order that reproduce the house cascade (M3b parity).
+   and source order that reproduce the house cascade; fed the house inputs, the sheet reproduces the house snapshot
+   exactly, through house anchors generated from the sheet and the snapshot, never a hand-kept list (M3b parity).
 5. Below-16.4 WebKit → no theme applied in the module or the preboot, and no watcher (`set_theme_support`). Forced
    colors → no theme applied, decided live in the frontend, reported to Rust so native fills stop too; the watcher keeps
    running and the cache stays. Support starts unknown: no watcher and no fill until the first report (M5, M4a, M4b). A

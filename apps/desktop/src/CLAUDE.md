@@ -9,8 +9,9 @@ colocated `CLAUDE.md`s; the map is `docs/architecture.md`.
 - Use the CSS variables in `app.css` (stylelint rejects undefined ones). Don't hardcode a `px` value that has a matching
   `--spacing-*` / `--font-size-*` / `--radius-*` token, a `z-index` ≥ 10, or a non-token `font-family` (stylelint flags
   them). Token-less values (1px borders, negative nudges) may stay raw, with a `stylelint-disable` + `-- reason`.
-- Global CSS is `app.css` (tokens, base) plus `app-field` / `app-utilities` / `app-tooltip` / `app-file-list`, loaded
-  AFTER it by `routes/+layout.svelte`. Never `@import` those four: that hoists and inverts the cascade.
+- Global CSS is `app.css` (tokens, base) plus `app-field` / `app-utilities` / `app-tooltip` / `app-file-list` /
+  `app-theme`, loaded AFTER it by `routes/+layout.svelte`. Never `@import` those five: that hoists and inverts the
+  cascade.
 - Text takes a `.type-*` class (`app-utilities.css`), ❌ never its own `font-size` (`pnpm check typography`).
   `docs/design-system.md` § Named text styles.
 - ❌ Never write a raw `line-height` number (stylelint rejects all but `0`). Leading comes from the

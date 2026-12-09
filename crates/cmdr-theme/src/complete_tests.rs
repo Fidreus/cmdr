@@ -25,10 +25,15 @@ fn an_empty_theme_fills_every_plain_core_input_with_the_house_value() {
         for key in HOUSE_FILLED_CORE {
             assert_eq!(done.set.get(key).copied(), house_color(key, mode), "{key}");
         }
-        // The pane aliases copy background and text; the cursor stays the CSS's.
-        assert_eq!(done.derived.get("pane-background"), done.set.get("background"));
-        assert_eq!(done.derived.get("pane-text"), done.set.get("text"));
+        // The identity hues get their house hues, as derived inputs.
+        for key in HOUSE_FILLED_HUES {
+            assert_eq!(done.derived.get(key).copied(), house_color(key, mode), "{key}");
+        }
+        // The pane aliases follow the background and text tokens in the sheet (so increase
+        // contrast still lifts the pane text), and the cursor stays the CSS's.
         for absent in [
+            "pane-background",
+            "pane-text",
             "cursor",
             "cursor-text",
             "selection-cursor-text",
@@ -126,46 +131,92 @@ fn the_window_fill_is_the_pane_composited_over_the_background() {
 }
 
 #[test]
-fn every_derived_input_completion_writes_is_named_in_the_table() {
-    let done = complete_mode(&values(&[("cursor", hex(0x000080))]), Mode::Light);
-    for key in done.derived.keys() {
-        let public = theme_key(key).is_some();
-        let derived = DERIVED_INPUTS.iter().any(|input| input.name == *key);
-        assert!(
-            public ^ derived,
-            "{key} must be a public key or a derived input, not both or neither"
-        );
+fn every_input_completion_writes_is_a_key_a_derived_input_or_an_anchor() {
+    for theme in [ThemeValues::new(), values(&[("cursor", hex(0x000080))])] {
+        let done = complete_mode(&theme, Mode::Light);
+        for key in done.derived.keys() {
+            let public = theme_key(key).is_some();
+            let derived = DERIVED_INPUTS.iter().any(|input| input.name == *key);
+            let anchor = HOUSE_ANCHORS.iter().any(|anchor| anchor.name == *key);
+            assert_eq!(
+                u8::from(public) + u8::from(derived) + u8::from(anchor),
+                1,
+                "{key} must be exactly one of a public key, a derived input, or an anchor"
+            );
+        }
     }
 }
 
-/// Completes `theme` in `mode` and asserts every computed pick reaches its target on what
-/// it really sits on. A pick whose inputs are all the house's is the house's hand-tuned
-/// value, which the contrast checker gates on the real house tokens instead.
+#[test]
+fn the_house_inputs_write_every_anchor_at_its_house_value() {
+    for mode in Mode::BOTH {
+        let house = complete_mode(&ThemeValues::new(), mode);
+        for anchor in HOUSE_ANCHORS.iter() {
+            let want = anchor.half(mode).map(|half| half.value);
+            assert_eq!(house.derived.get(anchor.name.as_str()).copied(), want, "{}", anchor.name);
+        }
+        // Setting an input to its own house value changes nothing.
+        let same = values(&[("danger", house_color("danger", mode).expect("a house danger"))]);
+        assert_eq!(complete_mode(&same, mode), house);
+    }
+}
+
+#[test]
+fn changing_one_input_drops_exactly_the_anchors_that_read_it() {
+    let theme = values(&[("danger", hex(0xff0000))]);
+    let house = complete_mode(&ThemeValues::new(), Mode::Light);
+    let done = complete_mode(&theme, Mode::Light);
+    let mut dropped = 0;
+    for anchor in HOUSE_ANCHORS.iter() {
+        let Some(half) = anchor.half(Mode::Light) else {
+            continue;
+        };
+        // `danger-text` is a pick that reads `danger`, so it counts too.
+        let reads_danger = half
+            .reads
+            .iter()
+            .any(|read| read == "danger" || derived_input(read).is_some_and(|input| input.reads.contains(&"danger")));
+        let kept = done.derived.contains_key(anchor.name.as_str());
+        assert_eq!(kept, !reads_danger, "{}", anchor.name);
+        dropped += usize::from(reads_danger);
+    }
+    assert!(dropped > 0, "some anchor reads danger");
+    // The picks computed either way; only the anchors moved.
+    assert_ne!(done.derived["danger-text"], house.derived["danger-text"]);
+    assert_eq!(done.derived["warning-text"], house.derived["warning-text"]);
+}
+
+#[test]
+fn a_derived_input_is_the_houses_while_every_input_its_pick_reads_is() {
+    let house = complete_mode(&ThemeValues::new(), Mode::Dark);
+    assert!(house.is_house("danger-text", Mode::Dark));
+    let theme = values(&[("text", hex(0x00ff00))]);
+    let done = complete_mode(&theme, Mode::Dark);
+    assert!(!done.is_house("danger-text", Mode::Dark));
+    // The toast glyph doesn't read the text, and the filled portal hue is the house's.
+    assert!(done.is_house("toast-glyph", Mode::Dark));
+    assert!(done.is_house("portal", Mode::Dark));
+    assert!(!done.is_house("text", Mode::Dark));
+}
+
+/// Completes `theme` in `mode` and asserts every pick reaches its target on what it really
+/// sits on. (A token the house anchors hold is the house's hand-tuned value, which the
+/// contrast checker gates on the real house tokens instead.)
 fn assert_targets(theme: &ThemeValues, mode: Mode) {
     let done = complete_mode(theme, mode);
     let all: BTreeMap<_, _> = done.inputs().collect();
     let background = all["background"];
     assert!(background.is_opaque() && done.window_fill.is_opaque());
-    let computed = |name: &str| {
-        let changed = |key: &&str| match theme.get(*key) {
-            Some(ThemeValue::Color(color)) => Some(*color) != house_color(key, mode),
-            _ => false,
-        };
-        derived_input(name).reads.iter().any(changed)
-    };
 
-    for tint in mixes::STATUS_TINTS.into_iter().filter(|tint| computed(tint.text_input)) {
+    for tint in mixes::STATUS_TINTS {
         let hue = over(all[tint.hue], background);
         let backdrop = mix(hue, background, tint.share.of(mode));
         let ratio = contrast(all[tint.text_input], backdrop);
         assert!(ratio >= TEXT_TARGET, "{} at {ratio:.2}", tint.text_input);
     }
-    if computed("portal-text") {
-        let portal = all.get("portal").copied().or_else(|| house_color("portal", mode));
-        let portal = over(portal.expect("portal has a house value"), background);
-        let portal_tint = mix(portal, background, mixes::PORTAL_TINT.of(mode));
-        assert!(contrast(all["portal-text"], portal_tint) >= TEXT_TARGET);
-    }
+    let portal = over(all["portal"], background);
+    let portal_tint = mix(portal, background, mixes::PORTAL_TINT.of(mode));
+    assert!(contrast(all["portal-text"], portal_tint) >= TEXT_TARGET);
 
     if !theme.contains_key("control-border") {
         let effective = all.get("control-border").copied().unwrap_or_else(|| {
@@ -187,36 +238,10 @@ fn assert_targets(theme: &ThemeValues, mode: Mode) {
         }
     }
 
-    if computed("toast-warning-glyph") {
-        let surface = over(all["surface"], background);
-        let warning = all["warning"];
-        let fill = over(mix(warning, surface, mixes::TOAST_TINT.of(mode)), background);
-        assert!(contrast(all["toast-warning-glyph"], over(warning, fill)) >= TEXT_TARGET);
-    }
-}
-
-#[test]
-fn the_house_inputs_pick_the_house_values_and_any_change_computes() {
-    for mode in Mode::BOTH {
-        let house = complete_mode(&ThemeValues::new(), mode);
-        for input in DERIVED_INPUTS {
-            assert_eq!(house.derived[input.name], input.house(mode), "{}", input.name);
-        }
-        // Setting an input to its own house value changes nothing.
-        let same = values(&[("danger", house_color("danger", mode).unwrap())]);
-        assert_eq!(complete_mode(&same, mode).derived, house.derived);
-    }
-    // A new danger computes the danger text, and leaves the other picks at the house's.
-    let theme = values(&[("danger", hex(0xff0000))]);
-    let done = complete_mode(&theme, Mode::Light);
-    assert_ne!(
-        done.derived["danger-text"],
-        derived_input("danger-text").house(Mode::Light)
-    );
-    assert_eq!(
-        done.derived["warning-text"],
-        derived_input("warning-text").house(Mode::Light)
-    );
+    let surface = over(all["surface"], background);
+    let warning = all["warning"];
+    let fill = over(mix(warning, surface, mixes::TOAST_TINT.of(mode)), background);
+    assert!(contrast(all["toast-warning-glyph"], over(warning, fill)) >= TEXT_TARGET);
 }
 
 fn any_color() -> impl Strategy<Value = Rgba> {

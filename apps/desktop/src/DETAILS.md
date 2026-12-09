@@ -298,7 +298,7 @@ its first two options landed under the strip and couldn't be picked. Anything a 
 
 ## Global stylesheets
 
-Six sheets, all global (no Svelte scoping). Who owns what:
+Seven sheets, all global (no Svelte scoping). Who owns what:
 
 - `app.css`: the design tokens (`:root`, plus the dark-mode, Increase contrast, reduced-transparency, and old-WebKit
   override blocks), then the base element styles (focus ring, typography layer, `html` / `body`, `#app-root`).
@@ -313,16 +313,19 @@ Six sheets, all global (no Svelte scoping). Who owns what:
   pane's dashed cursor outline) and the lists' always-visible classic scrollbars. Only rules that were identical in both
   views live here; see `lib/file-explorer/views/DETAILS.md` for what stayed per-view and why. Also `.pane-footer-edge`,
   the top edge every pane footer shares (`lib/file-explorer/pane/DETAILS.md`, "One footer height everywhere").
+- `app-theme.css`: the theme layer, every themeable token as a formula of the `--theme-*` inputs, gated on
+  `:root[data-theme]` so nothing in it matches without a theme. `docs/design-system.md` § The theme layer.
 
 ### Cascade order is load order, and it's manual
 
-`app.css` `@import`s its order-independent partials (the reset among them) at its top. The other four are imported from
-`routes/+layout.svelte`, in a fixed order, AFTER `app.css`.
+`app.css` `@import`s its order-independent partials (the reset among them) at its top. The other five are imported from
+`routes/+layout.svelte`, in a fixed order, AFTER `app.css`, with `app-theme.css` last: its `:root[data-theme]` blocks
+tie the Windows look's `(0,2,0)` and must win that tie on source order.
 
 **Why:** a CSS `@import` must sit at the top of its sheet, so `@import`-ing a sheet whose rules belong at the END would
 put them BEFORE everything that precedes them today. Wherever specificity ties, the winner flips, and the regression is
 invisible until someone notices a wrong border weeks later. Importing from the layout is what reproduces the original
-single-file order exactly. So: don't convert those four to `@import`s, and don't reorder the imports in the layout.
+single-file order exactly. So: don't convert those five to `@import`s, and don't reorder the imports in the layout.
 
 ### Moving a rule out of a component costs a class of specificity
 

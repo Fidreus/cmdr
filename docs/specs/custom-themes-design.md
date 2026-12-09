@@ -243,8 +243,9 @@ Without that, Rust's width cache serves the system font's widths for a monospace
 1. **Built-in themes gated in CI**: the a11y-contrast checker (`scripts/check-a11y-contrast/`) gains a theme tier. For
    each built-in TOML it seeds `--theme-*`, resolves `app-theme.css`, and runs the same pair matrix as the house look
    (`row_state_matrix.go`, `non_text_states.go`, the accent matrix), in both modes and under Increase contrast.
-2. **House parity test**: `app-theme.css` fed the house core resolves within a small tolerance of `app.css`'s values,
-   per token, so a one-line theme doesn't shift the rest of the look.
+2. **House parity test**: `app-theme.css` fed the house core resolves to `app.css`'s values exactly, per token, so a
+   one-line theme doesn't shift the rest of the look. Formulas that miss a hand-tuned house value are held by house
+   anchors (plan § M3b, lead decision).
 3. **Edge sweep**: synthetic themes (pure black and white, saturated navy, light text on a dark canvas in light mode)
    through the formulas; Rust's completed values are property-tested to always reach their target ratio.
 4. **User themes warn, never block**: after applying, the theme module probes the critical pairs (pane text, muted text,

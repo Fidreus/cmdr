@@ -244,6 +244,29 @@ house sheets first, the theme sheet last, and the theme's `--theme-*` inputs inl
 - **Fixtures**: `testdata/theme-layer/house.css` (one block per house variant shape) and `theme.css` (one per theme
   grammar shape).
 
+### The real sheet: anchors, parity, and the mix cross-test
+
+`theme_parity_test.go` layers the real `apps/desktop/src/app-theme.css` over the real house, seeded from
+`testdata/builtin-themes.resolved.json` (which `cmdr-theme` generates: the house, each built-in, and the edge themes).
+
+- **House anchors** (`theme_anchors.go`, `BuildHouseAnchors`): a sheet declaration whose value is
+  `var(--theme-house-<id>, <formula>)` (past any explicit key in front) is an anchor. Across every look and mode where
+  it wins, its value per mode comes from the house snapshot, and its reads are the `--theme-*` inputs the formula names,
+  through any sheet token it names. It fails on an anchor holding two values in one mode (split the block), one formula
+  already landing on the house value everywhere (unneeded), one reading a house token the sheet doesn't set (the live
+  accent has no single house value), one anchor on two tokens, or one anywhere but a whole value.
+  `TestHouseAnchorsMatchTheSheetAndTheGolden` keeps `crates/cmdr-theme/house-anchors.generated.json`, which completion
+  embeds, in step. After a sheet change: `CMDR_BLESS_GOLDEN=1 go test -run TestHouseAnchorsMatchTheSheetAndTheGolden .`
+  here, then `CMDR_BLESS_GOLDEN=1 cargo nextest run -p cmdr-theme` (its house entry carries the anchors).
+- **House parity** (`TestThemeSheetFedTheHouseInputsReproducesTheHouseLook`): the house inputs, anchors included, land
+  on the snapshot EXACTLY for every themeable token in every look and mode. A miss is a formula to fix or an anchor to
+  add; there's no tolerance and no per-token exception.
+- **Every completed theme resolves** every themeable token in every look it paints
+  (`TestEveryCompletedThemeResolvesEveryToken`): completion fills every input the sheet reads without a fallback.
+- **The mix cross-test** (`TestCompletionTintsMatchTheSheet`): each mix a Rust contrast pick targets (`tints` in the
+  generated file: the status tints, the portal tint, the toast fills, the unbumped control border) paints the same color
+  through the sheet's formula, anchors left out, within one step of 8-bit rounding, for every completed theme.
+
 ## House snapshot
 
 `testdata/house-snapshot.golden.json` pins every **themeable** color token in every look and mode, resolved to RGBA
@@ -340,12 +363,15 @@ cascade.go           The house token cascade: root token blocks from app.css and
 class_looks.go       `VarTable.WithLook` and the class-look shortcuts.
 theme_layer.go       A theme stylesheet and its `--theme-*` inputs layered over
                      the house cascade (see "Theme layer").
+theme_anchors.go     The house anchor table, derived from the theme sheet and
+                     the house snapshot (see "Theme layer").
 imports.go           `LoadVarTable`: app.css + imports to the house table.
 house_snapshot.go    The themeable-token golden (see "House snapshot").
 parser.go            `VarTable`, `ParseAppCSS`, and the Svelte <style> parser
                      (Rule structs).
 resolver.go          Resolves a CSS value string (literal / var() / color-mix()
-                     / rgb() over vars with a calc() alpha) to RGBA per mode.
+                     with a plain or calc() share / rgb() over vars with a
+                     calc() alpha) to RGBA per mode.
                      Tracks visited var names in `Deps` so callers can decide
                      whether to sweep the accent matrix.
 contrast.go          sRGB parsing, hex/rgb()/named literals, sRGB + OKLCH mixing
@@ -389,13 +415,16 @@ opacity_check.go     Detects (doesn't compute) a static `opacity: N < 1` the
 Tests:
 
 - `contrast_test.go`: WCAG math, color-mix, OKLCH round-trip, compositing.
-- `resolver_test.go`: var() fallbacks, nested color-mix, dark overrides, rgb() over vars with a calc() alpha.
+- `resolver_test.go`: var() fallbacks, nested color-mix, dark overrides, rgb() over vars with a calc() alpha, a calc()
+  share in color-mix.
 - `cascade_test.go`: each modeled block shape (scoped palettes, dark-nested variants, the Windows look and Mica against
   the class blocks, source-order ties), the blocks no look applies (forced colors, old WebKit, component rules), and the
   loud failure on an unmodeled color block. `imports_test.go`: imports at their place in the source order.
 - `theme_layer_test.go`: each theme grammar shape on the fixtures, the Windows-look, increase-contrast, and Mica
   precedence traps, a mode without inputs resolving as the house (fixtures and the real app.css), inputs outranking the
   sheet, and every selector, at-rule, or input outside the grammar failing.
+- `theme_anchors_test.go`: anchor parsing past explicit keys, values and reads on a fixture, and each refusal.
+  `theme_parity_test.go`: the real sheet (see "Theme layer").
 - `house_snapshot_test.go`: the golden diff, the themeable set, and the variant looks reaching it.
 - `size_tiers_test.go`: the finding count, and every palette and look swept (with `app` measured).
 - `parser_test.go`: app.css + Svelte parsing, selector extraction.

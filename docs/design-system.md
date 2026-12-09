@@ -266,6 +266,35 @@ contrast, the Windows look) with no entry of its own. A new pane surface reads t
 icon fills with. The contrast checker's house snapshot pins each alias equal to its source in every look
 (`scripts/check-a11y-contrast/README.md` § House snapshot).
 
+### The theme layer
+
+A custom theme ([#1632](https://github.com/getcmdr/cmdr/issues/1632)) recolors the app through three pieces; the house
+look in `app.css` never moves.
+
+- **Inputs**: one `--theme-<key>` per theme key, written inline on `<html>` by the theme module with `data-theme`, plus
+  completion's derived inputs (contrast picks like `--theme-danger-text`) and house anchors (`--theme-house-*`). Names
+  come only from `lib/theme/theme-keys.generated.json`, which `cmdr-theme`'s key table generates.
+- **The derived sheet**, `apps/desktop/src/app-theme.css`: every themeable token as a formula of the inputs, scoped to
+  `:root[data-theme]`, so with no theme nothing in it matches. An explicit key wins first
+  (`var(--theme-surface-raised, <formula>)`).
+- **House anchors**: a formula that misses its hand-tuned house value is wrapped as
+  `var(--theme-house-<id>, <formula>)`, and completion writes the house value while every input the formula reads is the
+  house's. So the house inputs reproduce the house look exactly, and a one-line theme moves only what reads that line.
+  The anchor table is generated from the sheet and the house snapshot (`crates/cmdr-theme/DETAILS.md` § House anchors).
+- **Variant blocks**: the sheet's blocks are `(0,2,0)` and up, so they beat `html.increase-contrast` and tie the Windows
+  look, winning on source order (the sheet loads last). So the sheet carries its own block for each house variant that
+  touches one of its tokens: dark, Increase contrast (both modes), Differentiate without color, Reduce transparency
+  (re-pointing with `var()`s, like the house), the Rainbow sizes and Wilting dates, and the Windows look. Mica's
+  `(0,3,0)` blocks still win: Mica is the OS material. Not themed: Finder tag dots, volume tint swatches, the reference
+  accents, the checkerboard, shadows and scrims, the black or white overlays, and the native controls (which still
+  follow the theme's accent through `--color-accent`).
+
+Adding a themeable token: give it a key in `cmdr-theme`'s table (or derive it from existing inputs), declare it in
+`app-theme.css` in every block whose house variant touches it, then run the contrast checker's Go tests. Its parity test
+names any look where the formula misses the house value: tune the formula, or wrap it in an anchor and re-bless the
+anchor table, then `cmdr-theme`'s generated files (`scripts/check-a11y-contrast/README.md` § Theme layer). A Vitest
+(`app-theme.test.ts`) fails on a key whose token the sheet doesn't declare or whose input it doesn't read.
+
 ## Typography
 
 ### App

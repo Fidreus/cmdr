@@ -242,6 +242,12 @@ func (r *Resolver) resolveColorMix(value string) (RGBA, error) {
 		return RGBA{}, err
 	}
 
+	if args.a, err = r.evalShareCalc(args.a); err != nil {
+		return RGBA{}, err
+	}
+	if args.b, err = r.evalShareCalc(args.b); err != nil {
+		return RGBA{}, err
+	}
 	aColor, aPct, aErr := parseColorStopWithPercent(strings.TrimSpace(args.a))
 	if aErr != nil {
 		return RGBA{}, fmt.Errorf("color-mix arg A: %w", aErr)
@@ -266,6 +272,33 @@ func (r *Resolver) resolveColorMix(value string) (RGBA, error) {
 	}
 
 	return r.applyMix(args.space, aRGBA, bRGBA, bw)
+}
+
+// evalShareCalc turns a color stop's trailing `calc()` share into a plain
+// percentage (`#fff calc(45% + 47% * var(--glass-tint))` → `#fff 68.5%`):
+// its vars substituted, every term a percentage or a unitless factor.
+func (r *Resolver) evalShareCalc(stop string) (string, error) {
+	stop = strings.TrimSpace(stop)
+	if !strings.HasSuffix(stop, ")") {
+		return stop, nil
+	}
+	fields := splitBySpaceTopLevel(stop)
+	last := fields[len(fields)-1]
+	if len(fields) < 2 || !strings.HasPrefix(last, "calc(") {
+		return stop, nil
+	}
+	expr, err := r.substituteVars(last[len("calc(") : len(last)-1])
+	if err != nil {
+		return "", err
+	}
+	if !strings.Contains(expr, "%") {
+		return "", fmt.Errorf("color-mix share %s isn't a percentage", last)
+	}
+	v, err := evalArithmetic(strings.ReplaceAll(expr, "%", ""))
+	if err != nil {
+		return "", fmt.Errorf("color-mix share %s: %w", last, err)
+	}
+	return strings.Join(fields[:len(fields)-1], " ") + " " + strconv.FormatFloat(v, 'f', -1, 64) + "%", nil
 }
 
 type colorMixArgs struct {

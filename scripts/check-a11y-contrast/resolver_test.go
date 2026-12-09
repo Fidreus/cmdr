@@ -138,6 +138,24 @@ func TestResolveRGBOverCustomProperties(t *testing.T) {
 	}
 }
 
+// The themed glass fill scales a color by a calc() share driven by the
+// Liquid Glass tint, so the share must evaluate before the mix.
+func TestResolveColorMixWithACalcShare(t *testing.T) {
+	v := NewVarTable()
+	v.Light["glass-tint"] = "0.5"
+	v.Light["color-bg-glass"] = "color-mix(in srgb, #f5f5f5 calc(45% + 47% * var(--glass-tint)), transparent)"
+	c, err := NewResolver(v, ModeLight).Resolve("var(--color-bg-glass)")
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if c.R != 245 || c.G != 245 || c.B != 245 || math.Abs(c.A-0.685) > 1e-9 {
+		t.Errorf("glass = %+v, want rgb(245 245 245 / 0.685)", c)
+	}
+	if _, err := NewResolver(v, ModeLight).Resolve("color-mix(in srgb, #fff calc(10px + 2%), transparent)"); err == nil {
+		t.Error("want an error for a share that isn't a percentage")
+	}
+}
+
 func TestEvalArithmetic(t *testing.T) {
 	for expr, want := range map[string]float64{
 		"0.45 + 0.47 * 0.5": 0.685,

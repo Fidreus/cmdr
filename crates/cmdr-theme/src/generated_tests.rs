@@ -8,13 +8,19 @@
 //! - `apps/desktop/src/lib/theme/theme-keys.generated.json`: the frontend's only list of
 //!   key names.
 //! - `scripts/check-a11y-contrast/testdata/builtin-themes.resolved.json`: the completed
-//!   inputs the contrast checker seeds (the house, the built-ins, and the edge themes).
+//!   inputs the contrast checker seeds (the house, the built-ins, and the edge themes), and
+//!   the mixes completion targets, which the checker holds `app-theme.css` to.
+//!
+//! The crate also READS one generated file it doesn't write: `house-anchors.generated.json`,
+//! which the contrast checker derives from `app-theme.css` and the house snapshot
+//! (`anchors.rs`). After a sheet change, bless the checker first, then this crate.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
-use crate::complete::DERIVED_INPUTS;
+use crate::anchors::HOUSE_ANCHORS;
+use crate::complete::{DERIVED_INPUTS, Mode, complete_mode};
 use crate::keys::RESERVED_FILE_TYPE_PREFIX;
 use crate::{BuiltInTheme, HouseDefault, KeyGroup, THEME_KEYS, ThemeKey, ThemePayload, ValueKind, parse_theme};
 
@@ -286,7 +292,17 @@ fn desktop_keys() -> Value {
             "public": false,
         })
     });
-    json!({ "$comment": GENERATED_NOTE, "keys": public.chain(derived).collect::<Vec<_>>() })
+    let anchors = HOUSE_ANCHORS.iter().map(|anchor| {
+        json!({
+            "key": anchor.name,
+            "input": format!("--theme-{}", anchor.name),
+            "cssToken": anchor.token,
+            "type": "color",
+            "valueKind": kind_name(ValueKind::Color),
+            "public": false,
+        })
+    });
+    json!({ "$comment": GENERATED_NOTE, "keys": public.chain(derived).chain(anchors).collect::<Vec<_>>() })
 }
 
 #[test]
@@ -296,14 +312,26 @@ fn the_desktop_key_file_matches_the_key_table() {
 
 // ── The contrast checker's seeded inputs ──
 
-fn resolved_entry(payload: &ThemePayload) -> Value {
-    let mut inputs = Map::new();
-    for (mode, half) in [("light", &payload.light), ("dark", &payload.dark)] {
-        if let Some(half) = half {
-            inputs.insert(mode.to_owned(), json!(half.inputs));
+/// One theme's entry: per mode, the completed inputs (the payload's) and the mixes
+/// completion targets (`tints`, by token without `--`).
+fn resolved_entry(theme: &crate::ResolvedTheme) -> Value {
+    let payload = ThemePayload::from(theme);
+    let (mut inputs, mut tints) = (Map::new(), Map::new());
+    for (name, mode, half, values) in [
+        ("light", Mode::Light, &payload.light, &theme.light),
+        ("dark", Mode::Dark, &payload.dark, &theme.dark),
+    ] {
+        if let (Some(half), Some(values)) = (half, values) {
+            inputs.insert(name.to_owned(), json!(half.inputs));
+            let mixes: Map<String, Value> = complete_mode(values, mode)
+                .tints
+                .iter()
+                .map(|(token, color)| (token.trim_start_matches("--").to_owned(), Value::from(color.to_hex())))
+                .collect();
+            tints.insert(name.to_owned(), Value::Object(mixes));
         }
     }
-    json!({ "appearance": payload.appearance, "inputs": inputs })
+    json!({ "appearance": payload.appearance, "inputs": inputs, "tints": tints })
 }
 
 fn resolved_themes() -> Value {
@@ -313,15 +341,15 @@ fn resolved_themes() -> Value {
         dark: Some(crate::ThemeValues::new()),
         ..crate::ResolvedTheme::default()
     };
-    themes.insert("house".to_owned(), resolved_entry(&ThemePayload::from(&house)));
+    themes.insert("house".to_owned(), resolved_entry(&house));
     for theme in BuiltInTheme::ALL {
-        let payload = ThemePayload::from(&parse_theme(theme.source()));
-        themes.insert(theme.id().to_owned(), resolved_entry(&payload));
+        let parsed = parse_theme(theme.source());
+        themes.insert(theme.id().to_owned(), resolved_entry(&crate::ResolvedTheme::from(&parsed)));
     }
     for (id, source) in EDGE_THEMES {
-        let payload = ThemePayload::from(&parse_theme(source));
-        assert!(payload.problems.is_empty(), "{id}: {:?}", payload.problems);
-        themes.insert(id.to_owned(), resolved_entry(&payload));
+        let parsed = parse_theme(source);
+        assert!(parsed.problems.is_empty(), "{id}: {:?}", parsed.problems);
+        themes.insert(id.to_owned(), resolved_entry(&crate::ResolvedTheme::from(&parsed)));
     }
     json!({ "$comment": GENERATED_NOTE, "themes": themes })
 }
@@ -353,16 +381,6 @@ fn every_house_color_in_the_table_equals_the_house_snapshot() {
         checked += 1;
     }
     assert_eq!(checked, 35, "the table's `Colors` keys");
-}
-
-#[test]
-fn every_derived_inputs_house_value_equals_the_house_snapshot() {
-    let golden = house_snapshot();
-    for input in DERIVED_INPUTS {
-        let values = &golden["tokens"][input.css_token.trim_start_matches("--")]["values"];
-        assert_eq!(values["light"], input.house[0].to_hex(), "{}, light", input.name);
-        assert_eq!(values["dark"], input.house[1].to_hex(), "{}, dark", input.name);
-    }
 }
 
 fn house_snapshot() -> Value {

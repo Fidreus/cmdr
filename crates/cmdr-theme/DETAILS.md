@@ -134,7 +134,11 @@ without a round trip.
   `text-muted`, `border`, `selection-text`, the four status hues, `highlight`) takes the house value, so a one-line
   theme derives the rest from house values. The core keys with a "defaults to" of their own aren't filled: `accent` (the
   App color setting decides), `cursor` (the accent at 20%), `cursor-unfocused` (raised surface at 40%), `cursor-text`
-  (unset). `pane-background` and `pane-text` copy the completed `background` and `text`.
+  (unset). Nor are `pane-background` and `pane-text`: the sheet follows them to the background and text TOKENS, so
+  increase contrast still lifts the pane text (a copied `pane-text` input would pin it at the unlifted text).
+- **Hue fill**: the identity hues the sheet reads with no fallback (`HOUSE_FILLED_HUES`: `portal`, the three diff hues,
+  the size and age hues) take their house hue as derived inputs, so a starter file keeps them commented. A size or age
+  hue is the hue before the sheet's 70% mix (`HouseDefault::Hue`).
 - **Picks**, each measured on COMPOSITED colors (a translucent color over what it sits on) and each reaching its target
   by construction (`contrast::step_until` walks from the hue toward the target color in 1% steps, then on to black or
   white, one of which always reaches 4.58:1; property-tested on random palettes):
@@ -146,30 +150,49 @@ without a round trip.
   - `control-border`, only when the CSS formula falls short of 3:1 on `background`: bumped toward `text`.
   - Toast glyphs: black or white on the icon fill. Four levels share `toast-glyph` (the better worst case);
     `toast-warning-glyph` is the warning level's.
-  - A key the theme sets is never picked over.
-- **Mix constants**: `complete::mixes` (status tints, the portal tint, the control border's text share, the toast fill)
-  is THE list `app-theme.css` mirrors (cross-tested against the sheet once it exists). Tune a share there, then
-  re-bless.
+  - A key the theme sets is never picked over. Every other pick always computes, house inputs included (the house
+    anchors, below, hold the house's own hand-tuned values), so the property test checks every pick.
+- **Mix constants**: `complete::mixes` (status tints, the portal tint, the control border's text share, the toast fills,
+  each with the token that paints it) is THE list `app-theme.css` mirrors. Completion records each mix as it computes it
+  (`CompletedMode::tints`); the generated `builtin-themes.resolved.json` carries them, and the contrast checker's
+  `TestCompletionTintsMatchTheSheet` holds the sheet's formulas to them for every completed theme. Tune a share in both,
+  then re-bless.
 - **Derived inputs** (`DERIVED_INPUTS`): the picks that aren't public keys (`danger-text`, the toast glyphs, …), each
-  with the house token it stands in for. The user can't set them; the payload carries them, and the desktop key file
-  lists them with `"public": false`.
-- **House inputs pick the house values**: each derived input names the inputs it reads (`reads`) and its house token's
-  hand-tuned value (`house`, held to the house snapshot by a test). While every input it reads is the house's, the pick
-  IS that value; change any one and it computes. Why: the house status texts are deeper hand-tuned hexes
-  (`--color-error-text` `#b91c1c`) than the nearest passing step (`#d32f2f` already passes on its light tint), and the
-  house toast glyphs sit on a hand-picked icon palette, so computing them would move the house look under a one-line
-  theme. The property test checks computed picks only; the house values are gated by the contrast checker on the real
-  house tokens.
+  with the house token it stands in for and the public inputs its pick reads (`reads`). The user can't set them; the
+  payload carries them, and the desktop key file lists them with `"public": false`.
+
+## House anchors
+
+The house look's values are hand-tuned hexes, and a formula fed the house inputs lands near them, not on them (the house
+error text is `#b91c1c`, deeper than the nearest passing step; the house toasts sit on a hand-picked palette; the
+Rainbow light sizes are saturated hexes no mix of the muted text reproduces). So each token whose formula misses is
+wrapped in the sheet as `var(--theme-house-<id>, <formula>)`, and completion writes `house-<id>` with the house value
+while every input the formula reads is the house's (`CompletedMode::is_house`: a public key absent or at its house
+value, a derived input whose `reads` all are). Change any one and the anchor drops, so the formula takes over.
+
+- **Why**: the house inputs then reproduce the house look EXACTLY (parity without a tolerance or a per-token exception),
+  and a one-line theme moves only the tokens that read that line. The alternative, tuning every formula toward the
+  house, can't land on hexes like the Rainbow light palette and would trade sane formulas for curve-fitting.
+- **Generated, never hand-kept** (`anchors.rs`, `house-anchors.generated.json` beside `Cargo.toml`): the contrast
+  checker derives the table from the sheet and its house snapshot (`scripts/check-a11y-contrast/README.md` § Theme
+  layer): which declarations are anchors and what each formula reads come from the sheet, and each value per mode from
+  the snapshot, wherever its declaration wins. It refuses an anchor holding two values in one mode and one whose formula
+  already lands on the house value. The crate embeds the file and parses it once (`HOUSE_ANCHORS`); a test parses it and
+  checks every read names an input.
+- **Naming**: `house-<token without color->`, plus `-ic` / `-windows` for a variant block's own anchor. Light and dark
+  share a name: each mode's payload carries its own value.
+- **Order of blessing**: a sheet change re-blesses the checker's anchor table first, then this crate's generated files
+  (the house entry carries the anchors, the desktop key file lists them as `"public": false`).
 
 ## The payload
 
 `ThemePayload` (`payload.rs`), the wire shape (serde camelCase, `specta::Type`): `appearance`; `light` / `dark`, each
 `Option<ModePayload>` (`None` is "no theme" in that mode); `fonts` by key as CSS values (stacks re-quoted, numbers in
 decimal); `statuses` and `problems` from the parse. A `ModePayload` holds `inputs` (every input by name, `#rrggbbaa`:
-the theme's colors, the house fill, and the picks; `accent` only when the theme names a color), `systemAccent`
-(`accent = "system"`), and `windowFill` (`pane-background` over `background`, opaque, for native fills).
-`From<&ParsedTheme>` merges, completes, and carries the parse's statuses and problems; `From<&ResolvedTheme>` completes
-a merge the host built itself (the last good values put back under failed keys).
+the theme's colors, the house and hue fills, the picks, and the house anchors in force; `accent` only when the theme
+names a color), `systemAccent` (`accent = "system"`), and `windowFill` (`pane-background` over `background`, opaque, for
+native fills). `From<&ParsedTheme>` merges, completes, and carries the parse's statuses and problems;
+`From<&ResolvedTheme>` completes a merge the host built itself (the last good values put back under failed keys).
 
 ## The starter file
 
@@ -194,10 +217,12 @@ back clean to the same payload.
 - `apps/website/src/lib/theme-reference.generated.json`: the website reference page's data (every key's group, kind,
   default, range, and doc; the built-ins with their sources).
 - `apps/desktop/src/lib/theme/theme-keys.generated.json`: the frontend's only list of input names (key, `--theme-*`
-  input, CSS token, color or font, public or derived). The desktop gets its own copy: no app reads another app's files.
+  input, CSS token, color or font, public or not: derived inputs and house anchors). The desktop gets its own copy: no
+  app reads another app's files.
 - `scripts/check-a11y-contrast/testdata/builtin-themes.resolved.json`: the completed inputs per mode for the house, each
   built-in, and three synthetic edge themes (black and white, saturated navy, a dark canvas in light mode), keyed like
-  the checker's `ThemeInputs` (public key, no `--theme-`).
+  the checker's `ThemeInputs` (public key, no `--theme-`), plus each mode's `tints` (the mix cross-test's side).
+- Read, not written: `house-anchors.generated.json`, which the contrast checker generates (§ House anchors).
 - The defaults test holds every `Colors` house value in the table equal to the checker's house snapshot
   (`house-snapshot.golden.json`) for its token.
 

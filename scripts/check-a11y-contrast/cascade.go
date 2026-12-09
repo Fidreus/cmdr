@@ -281,6 +281,7 @@ type cascadeDecl struct {
 	order int  // source order across every file
 	file  string
 	line  int
+	theme bool // from a theme sheet (Cascade.WithTheme)
 }
 
 // Cascade is the parsed house token cascade, optionally with a theme sheet
@@ -489,7 +490,7 @@ func (p *cascadeParser) ruleBlock(file, s, prelude string, open, close int, ctx 
 		for _, d := range decls {
 			p.out.decls = append(p.out.decls, cascadeDecl{
 				name: d[0], value: d[1], sel: parsed, dark: ctx.dark,
-				order: p.order, file: file, line: line,
+				order: p.order, file: file, line: line, theme: p.theme,
 			})
 			p.order++
 		}
@@ -569,30 +570,33 @@ func lineAt(s string, offset int) int {
 	return 1 + strings.Count(s[:offset], "\n")
 }
 
-// values returns every custom property's winning value in one look and mode:
-// among the declarations whose selector matches, the highest specificity
-// wins, then the latest in source order. A layered cascade sets `data-theme`
-// in a mode with theme inputs and adds the inputs on top.
-func (c *Cascade) values(l Look, mode Mode) map[string]string {
-	type winner struct {
-		spec  specificity
-		value string
-	}
-	modeInputs, themed := c.inputs[mode]
-	l.theme = themed
-	won := make(map[string]winner)
+// winners returns every custom property's winning declaration in one look
+// and mode: among the declarations whose selector matches, the highest
+// specificity wins, then the latest in source order. A layered cascade sets
+// `data-theme` in a mode with theme inputs.
+func (c *Cascade) winners(l Look, mode Mode) map[string]cascadeDecl {
+	_, l.theme = c.inputs[mode]
+	won := make(map[string]cascadeDecl)
 	for _, d := range c.decls {
 		if (d.dark && mode != ModeDark) || !d.sel.matches(l) {
 			continue
 		}
-		if w, ok := won[d.name]; ok && d.sel.spec.less(w.spec) {
+		if w, ok := won[d.name]; ok && d.sel.spec.less(w.sel.spec) {
 			continue
 		}
-		won[d.name] = winner{d.sel.spec, d.value}
+		won[d.name] = d
 	}
+	return won
+}
+
+// values returns every custom property's winning value in one look and mode
+// (winners), plus a layered cascade's theme inputs for that mode.
+func (c *Cascade) values(l Look, mode Mode) map[string]string {
+	won := c.winners(l, mode)
+	modeInputs := c.inputs[mode]
 	out := make(map[string]string, len(won)+len(modeInputs))
-	for name, w := range won {
-		out[name] = w.value
+	for name, d := range won {
+		out[name] = d.value
 	}
 	// The theme module writes the inputs inline on the root, which outranks
 	// every selector.

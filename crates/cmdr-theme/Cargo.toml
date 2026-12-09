@@ -26,9 +26,10 @@ specta = { version = "=2.0.0-rc.24", features = ["derive"] }
 # re-resolve the lockfile, swapping `windows-sys` and `syn` majors under unrelated
 # crates. Renovate moves the one shared `toml` for every user.
 toml = { version = "1.1.2", default-features = false, features = ["std", "parse"] }
+# The house anchor table (`house-anchors.generated.json`), which the contrast
+# checker generates and the crate embeds, parsed once.
+serde_json = "1"
 
 [dev-dependencies]
 # Parsing never panics, on any input (`parse::proptests`).
 proptest = "1.12.0"
-# The wire-word tests read each problem's serialized form.
-serde_json = "1"
