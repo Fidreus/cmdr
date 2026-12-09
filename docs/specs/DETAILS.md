@@ -49,7 +49,7 @@ Read this before adding, wiping, or reorganizing a spec.
   build log in `docs/notes/windows-port/`. Issue: [#942](https://github.com/getcmdr/cmdr/issues/942).
 - `custom-themes-design.md`: **Users can't recolor Cmdr or change its fonts; Total and Double Commander users expect
   to.** A ~17-color core layer the semantic tokens derive from, the public TOML theme keys, accent precedence, fonts,
-  and two retro built-ins as test cases, with decision points for David. Issues:
+  and two retro built-ins as test cases; decided by David on 2026-12-09. Issues:
   [#1632](https://github.com/getcmdr/cmdr/issues/1632), [#1857](https://github.com/getcmdr/cmdr/issues/1857).
 - `dropbox-sync-status-linux.md`: **Cloud badges on Linux, which today are simply absent.** Holds the Dropbox socket
   protocol research and what a Linux arm needs. Issue: [#288](https://github.com/getcmdr/cmdr/issues/288).

@@ -1,10 +1,10 @@
 # Custom themes: core color layer and public theme keys
 
-Design proposal for [#1632](https://github.com/getcmdr/cmdr/issues/1632) (custom color theme and fonts from a file),
-leaving room for [#1857](https://github.com/getcmdr/cmdr/issues/1857) (per-type row colors). No app code yet: this is
-what David decides from. Decision points with recommendations are at the end (§ "Decision points").
+Design spec for [#1632](https://github.com/getcmdr/cmdr/issues/1632) (custom color theme and fonts from a file), leaving
+room for [#1857](https://github.com/getcmdr/cmdr/issues/1857) (per-type row colors). Settled: David's decisions are in §
+"Decisions" at the end.
 
-Already agreed (not re-argued here): TOML with flat keys and `[light]` / `[dark]` sections, a published JSON Schema
+Also settled earlier: TOML with flat keys and `[light]` / `[dark]` sections, a published JSON Schema
 (`#:schema https://getcmdr.com/theme.schema.json`), Rust parses and validates (strict color grammar, no `url()`, no raw
 CSS), one frontend module applies the result in every window and follows `theme-changed` (pattern:
 `apps/desktop/src/lib/accent-color.ts`), a watcher reloads on save, problems show with line numbers, the last good theme
@@ -92,7 +92,7 @@ Two findings while reading:
 Why this shape over Rust resolving every token to concrete hex: the derivations stay readable CSS next to the house
 values, the live macOS accent keeps flowing without re-resolving, the existing Go contrast checker already resolves
 `color-mix()` chains, and the house look can't drift because nothing about it moves. Cost: themes need `color-mix()`
-(Safari 16.2; `in oklch` 16.4), so an un-updated macOS 12 gets "Themes need a newer Safari" in Settings (decision 3).
+(Safari 16.2; `in oklch` 16.4), so themes are off below Safari 16.4, with a note in Settings (decision 3).
 
 ### The core set (17 colors)
 
@@ -253,7 +253,7 @@ Without that, Rust's width cache serves the system font's widths for a monospace
 
 Names: trademarks on both products (Norton Commander is Gen Digital's; Total Commander is Christian Ghisler's registered
 mark), so descriptive names with "Inspired by …" in the description only, no logos, no claim of affiliation, and no
-bundled DOS font. Proposals: **Retro blue** and **Classic gray** (avoid "Midnight …": GNU Midnight Commander is a third
+bundled DOS font. The names: **Retro blue** and **Classic gray** (avoid "Midnight …": GNU Midnight Commander is a third
 product). Not legal advice: worth a quick check before the website markets them.
 
 ### Retro blue (Norton Commander style)
@@ -328,36 +328,42 @@ selection-text = "#ff8080"
 Both sketches stay under 25 keys and cover the panes, chrome, dialogs, and every derived group, which is the test the
 key set had to pass. Ratios above are hand-computed; the CI tier is what confirms them.
 
-## Decision points
+## Decisions
 
-1. **Where derivations live.** (a) Theme inputs as `--theme-*` plus a static `app-theme.css` of `color-mix()` formulas,
-   house `app.css` untouched, Rust only completes contrast-picked values. (b) Rust resolves all ~150 tokens to concrete
-   hex and injects a generated sheet. (c) Rewrite `app.css` itself as formulas over core. **Recommend (a)**: the house
-   look can't drift, derivations stay readable CSS where agents already look, live accent changes keep flowing, and the
-   existing contrast checker resolves it. (b) duplicates every variant block in Rust; (c) moves hand-tuned house values
-   for no user gain.
-2. **Core set size.** **Recommend the 17 above** plus advanced and pane-chrome keys. `text-muted` stays core because its
-   light/dark asymmetry is deliberate; `pane-background` / `pane-text` are core because both retro themes needed them.
-3. **Old WebKit (Safari below 16.4).** (a) Disable themes there with a clear note in Settings. (b) Rust also resolves
-   concrete values as a fallback path. **Recommend (a)**: macOS 12 gets Safari updates, so it's an un-updated corner,
-   and (b) is a second formula source.
-4. **Key naming.** (a) Friendly kebab-case keys mapped by a Rust table to today's CSS names. (b) Rename the CSS tokens
-   to the public names. **Recommend (a) now**: one table (key, CSS token, default, schema doc) generates the JSON Schema
-   and the docs; renaming ~150 tokens across the app is churn with no user effect.
-5. **Shared colors.** **Recommend top-level keys apply to both modes, `[light]` / `[dark]` override.** A one-mode
-   palette (Retro blue) is then just flat keys. A theme with only `[light]` falls back to the house dark look in dark
-   mode, and Settings says so.
-6. **`extends`.** **Recommend yes, built-in ids only** (no chains of user files): "Retro blue, but green selection" is
-   then a three-line file, and the built-ins become the starting point users copy.
-7. **Fonts per mode.** **Recommend top level only**: a font that changes with dark mode is surprising, and it doubles
-   the metric caches.
-8. **Accent precedence.** (a) Theme accent wins, App color disabled with a note. (b) App color gains a "Theme" option
-   the user can switch away from. **Recommend (a)**, with `accent = "system"` for themes that want the macOS accent.
-9. **Dialog-scoped text colors** (Norton's gray dialogs). **Recommend no** for v1: native controls follow the app's
-   light/dark scheme, so a dialog with its own text scheme breaks them. `dialog-background` alone covers the rest.
-10. **Built-in themes at AA.** **Recommend strict AA**, gated in CI, even where it costs authenticity (Retro blue's
-    selected-under-cursor text). User themes only warn.
-11. **Names.** **Recommend "Retro blue" and "Classic gray"**, with "inspired by Norton Commander" / "inspired by Total
-    Commander" in the description only.
-12. **Unfocused pane look.** A `pane-background-unfocused` (dim the inactive pane) would be a new feature, not a theme
-    key for today's UI. **Recommend leaving it out** of v1 and filing it if David wants it.
+Decided (David, 2026-12-09):
+
+1. **Where derivations live**: theme inputs as `--theme-*`, a static `app-theme.css` of `color-mix()` formulas, and
+   house `app.css` untouched; Rust only completes the contrast-picked values. Why: the house look can't drift, the
+   formulas stay readable CSS, live accent changes keep flowing, and the existing contrast checker resolves them.
+   Rejected: Rust resolving all ~150 tokens to hex (duplicates every variant block), and rewriting `app.css` as formulas
+   (moves hand-tuned values for no user gain).
+2. **Core set**: the 17 colors above, plus the advanced and pane-chrome keys. Why: `text-muted` has a deliberate
+   light/dark asymmetry no mix reproduces, and both retro themes needed `pane-background` / `pane-text`.
+3. **Old WebKit**: themes are off below Safari 16.4, with a note in Settings ("Themes need macOS 11 or later"). In
+   practice that's Catalina only (its newest Safari is 15.6; Big Sur updates past 16.4), where the built-in look stays
+   as today through the existing old-WebKit fallbacks. Why: a Rust fallback resolver would be a second formula source.
+   Follow-up if Catalina users ask: generate both `app-theme.css` and a Rust concrete-hex resolver from one formula
+   table.
+4. **Key naming**: friendly kebab-case keys, mapped to today's CSS token names by one Rust table (key, CSS token,
+   default, schema doc) that also generates the JSON Schema and the docs. Why: renaming ~150 CSS tokens is churn with no
+   user effect.
+5. **Shared colors**: top-level keys apply to both modes, and `[light]` / `[dark]` override them. A theme with only
+   `[light]` falls back to the house dark look in dark mode, and Settings says so. Why: a one-mode palette (Retro blue)
+   is then just flat keys.
+6. **`extends`**: yes, built-in ids only, no chains of user files. Why: "Retro blue, but green selection" becomes a
+   three-line file, and the built-ins are the starting point users copy.
+7. **Fonts**: top level only, never per mode. Why: a font that changes with dark mode is surprising, and it doubles the
+   metric caches.
+8. **Accent precedence**: a theme's `accent` wins and the App color picker is disabled with a note; `accent = "system"`
+   follows the macOS accent. Why: a palette is designed around its accent, and a silent override of the user's pick
+   would confuse.
+9. **No per-dialog or per-control colors**: primary buttons, checkboxes, switches, and focus rings follow `accent`,
+   which is how a theme gets green buttons. Why: native controls follow the app's light/dark scheme, so a dialog with
+   its own text scheme would break them; `dialog-background` covers the rest.
+10. **Built-in themes at strict AA**, gated in CI, even where it costs authenticity (Retro blue's selected-under-cursor
+    text). User themes only warn. Why: AA is a house principle, and the mark bar plus faux bold still carry selection.
+11. **Names**: "Retro blue" and "Classic gray", with "inspired by Norton Commander" / "inspired by Total Commander" in
+    the description only. Why: both product names are trademarks.
+12. **Unfocused pane look** (`pane-background-unfocused`, dimming the inactive pane): out of v1, filed as
+    [#1861](https://github.com/getcmdr/cmdr/issues/1861). Per-type row colors are
+    [#1857](https://github.com/getcmdr/cmdr/issues/1857).
