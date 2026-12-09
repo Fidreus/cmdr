@@ -347,6 +347,20 @@ instead: extract every `(selector, property, value)` triple from the before and 
 `.svelte-<hash>` classes and the added container prefix, and diff the sets. Anything that shows up on one side only is a
 rule you changed, not moved.
 
+### A color used by one component still lives in the token files
+
+About 200 `--color-*` tokens (palette aside) have a single `var()` reference, which reads like component-private styling
+in the global namespace. An audit (2026-12-09) found almost none can move, so don't re-run it expecting a cleanup:
+
+- **Look tokens** (`--color-button-*`, `-checkbox-*`, `-menu-*`, `-select-*`, …, 135 of them) are the per-OS control and
+  menu API: `app-controls-windows*.css`, `app-menu.css`, and `app-forced-colors.css` redefine them.
+- **Dynamic and pinned names**: `--color-tint-*` / `--color-tag-*` / `--color-disk-*` are built in TS; the contrast
+  checker reads `--color-selection-*`, `--color-toast-<level>-bg`, and the size and age tiers from the global var table;
+  `--color-apple-*` mirrors the checker's accent matrix.
+- **Why the rest stays**: `color-no-hex` and the `rgb()` ban hold everywhere but the token files, the contrast checker
+  resolves only global tokens (a localized text or fill color drops out of the gate silently), and a `color-mix()`
+  token's old-WebKit fallback lives in `app.css`'s fallback blocks.
+
 ### Stylelint covers the global sheets too
 
 `.stylelintrc.mjs` sets `customSyntax: 'postcss-html'` ONLY for `**/*.svelte` (it's what reaches a component's style
@@ -354,8 +368,8 @@ block). Set config-wide, it once parsed every plain `.css` as HTML, found no sty
 silently: 300 findings had piled up behind it (#1056). `runStylelintCheck` probes for it every run (a known-bad `.css`
 on stdin must report `declaration-no-important`), so the gap fails the lane instead of reopening quietly.
 
-- The rules apply here as in components; `app.css` alone may write hex and `rgb()` (the `**/app.css` override), since
-  it's where the tokens are defined.
+- The rules apply here as in components; only the token files (`app.css`, `app-menu.css`, `app-controls*.css`,
+  `app-window-material.css`) may write hex and `rgb()`, since they're where the colors are defined.
 - `--pane-tint-*-pct` sits in the `pane-` custom-property namespace: mix percentages, no color or spacing token.
 - `font-weight` takes only the three `--font-weight-*` tokens (and `inherit`). `app-reset.css` keeps the UA's
   `font-weight: bolder` / `700` with a disable each: it's a reset, not a design decision.

@@ -242,12 +242,8 @@ name, size, and date. The None palette flattens every selected tier to `--color-
 
 ### Header background
 
-| Token               | Light     | Dark      | Role                        |
-| ------------------- | --------- | --------- | --------------------------- |
-| `--color-bg-header` | `#f0f0f0` | `#252525` | Column headers in file list |
-
-Intentionally slightly darker than `--color-bg-secondary` (`#f5f5f5` / `#2a2a2a`). Column headers need visual weight to
-anchor the file list below them. Kept as a separate token rather than reusing `--color-bg-secondary`.
+The file list's column header (`FullListHeader.svelte`) sits on `--color-bg-secondary` (`#f5f5f5` / `#2a2a2a`), the same
+tone as other headers and sidebars. It has no token of its own.
 
 ## Typography
 
