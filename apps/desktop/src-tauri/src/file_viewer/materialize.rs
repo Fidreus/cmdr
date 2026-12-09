@@ -227,7 +227,9 @@ pub(super) fn extract_routed_into(
     spot: TempSpot<'_>,
     cap: u64,
 ) -> Result<Option<MaterializedFile>, RoutedPullFailure> {
-    let Some(route) = resolve_route(&requested_on_volume(requested), volume_id) else {
+    // Open-with still hands a `std::path` value: crossed here once through the bridge, byte for
+    // byte, until it hands an app path (the close's wave 4).
+    let Some(route) = resolve_route(&AppPath::legacy_unchecked(requested), volume_id) else {
         return Ok(None);
     };
     let routed = route.kind;
@@ -487,16 +489,6 @@ fn resolve_route(requested: &AppPath, volume_id: &str) -> Option<Route> {
         entry_path: resolved.path,
         kind,
     })
-}
-
-/// `requested` as the routing seam and the pull's two volume calls read it, for the
-/// caller that still hands a `std::path` value (open-with), crossed here once through the bridge, byte for byte (an escape-range code
-/// point decodes and re-escapes, as it always did). The viewer core's `pulls` seam,
-/// `inspect_file`, Quick Look, and a Markdown document's picture hand an app path and skip
-/// it. Goes when open-with hands one.
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
-fn requested_on_volume(requested: &Path) -> AppPathBuf {
-    AppPath::legacy_unchecked(requested).into_owned()
 }
 
 /// Streams one file to a fresh temp subdir in `spot`, refusing an oversize file
