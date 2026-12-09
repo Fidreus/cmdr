@@ -437,7 +437,7 @@ async fn an_archive_edit_announces_its_temp_then_the_archive_it_replaces() {
 
     let events = Arc::new(CollectorEventSink::new());
     let request = ArchiveEditRequest {
-        archive_path: archive.clone(),
+        archive_path: crate::testing::app_path_of(&archive),
         // A unique parent keeps the op off every shared lane.
         parent_volume_id: format!("announce-archive-{}", uuid::Uuid::new_v4()),
         changeset: Changeset {

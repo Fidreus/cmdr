@@ -11,7 +11,14 @@ fn local() -> Arc<dyn Volume> {
 
 async fn validate(sources: &[PathBuf], archive: &Path) -> Result<(), WriteOperationError> {
     let local = local();
-    validate_aliases(&Handle::current(), &local, sources, &local, archive).await
+    validate_aliases(
+        &Handle::current(),
+        &local,
+        &crate::testing::app_paths_of(sources),
+        &local,
+        &crate::testing::app_path_of(archive),
+    )
+    .await
 }
 
 #[tokio::test]

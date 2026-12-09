@@ -27,6 +27,7 @@ use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::{InMemoryVolume, UnwritableReason, WriteAccess};
 use cmdr_local::LocalPosixVolume;
 use std::path::Path;
+use std::path::PathBuf;
 
 /// Happy path: every source lands at dest and is gone from source. Completion
 /// event reports the right totals.

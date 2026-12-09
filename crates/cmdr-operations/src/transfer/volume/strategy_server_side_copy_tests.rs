@@ -733,9 +733,12 @@ async fn a_server_side_copy_names_its_own_phase_in_the_probe() {
         Arc::clone(&state),
         Arc::new(crate::event_sinks::CollectorEventSink::new()),
     );
-    let task_probe = op_probe
-        .probe()
-        .begin_task(TaskRow::source(0), TaskRole::File, "a.bin", "b.bin");
+    let task_probe = op_probe.probe().begin_task(
+        TaskRow::source(0),
+        TaskRole::File,
+        &crate::testing::app_path_of(Path::new("a.bin")),
+        &crate::testing::app_path_of(Path::new("b.bin")),
+    );
     // Parked at the copy's checkpoint, so the dump is read mid-copy.
     state.pause_gate.pause();
 

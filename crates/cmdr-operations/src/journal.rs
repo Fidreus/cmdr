@@ -763,12 +763,12 @@ fn open_archive_op_between(
 pub(super) fn record_compress_archive(
     scope: &OpScope,
     parent_volume_id: &str,
-    archive: &Path,
+    archive: &AppPath,
     size: Option<i64>,
     mtime: Option<i64>,
     net_new: bool,
 ) {
-    let (dir, name) = journal_split(archive);
+    let (dir, name) = journal_split_app(archive);
     journal_record_items(
         scope,
         vec![JournalItem {

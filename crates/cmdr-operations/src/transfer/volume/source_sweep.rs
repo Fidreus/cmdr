@@ -24,17 +24,16 @@
 //! reason a share that drops under the sweep re-runs it whole once it's back
 //! ([`sweep_carried_source`]), ❌ never one delete blind.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::super::super::locked_sources::{LockedPlan, Unlocked};
 use super::super::super::state::WriteOperationState;
 use super::super::left_in_source::junk_volume_delete_refused;
 use super::super::volume_outage::through_outages;
-use super::listed_name::{listed_path, on_volume, std_of};
-use super::transfer_error::{AtPath, PathedVolumeError, failed_native};
+use super::listed_name::{label_of, listed_path};
+use super::transfer_error::{AtPath, PathedVolumeError, failed_path_text};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -141,7 +140,7 @@ pub(crate) struct FolderLeftovers {
 /// so it clears what it can.
 async fn sweep_moved_folder(
     volume: &Arc<dyn Volume>,
-    folder: &Path,
+    folder: &AppPath,
     ledger: &SourceLedger,
     skipped: &HashSet<AppPathBuf>,
     locked: &LockedPlan,
@@ -157,11 +156,9 @@ async fn sweep_moved_folder(
     // here, on the heap, ❌ never in nested futures, which overflowed a copy
     // worker's stack on a deep enough tree (#1541).
     let mut inside: Vec<SweepLevel> = Vec::new();
-    // The folder in the volume's spelling, made once; every folder below it is
-    // its listing row's own path, typed.
+    // Every folder below it is its listing row's own path, typed.
     let mut opening = Some(SweptFolder {
-        dir: folder.to_path_buf(),
-        dir_app: AppPath::legacy_unchecked(folder).into_owned(),
+        dir_app: folder.to_owned(),
     });
     loop {
         // `Ok(true)`: something stays under the folder that just ended, so the
@@ -203,17 +200,14 @@ struct Sweep<'s> {
     locked: &'s LockedPlan,
 }
 
-/// A folder the sweep is about to open, in both spellings: `std::path` for the
-/// Locked plan and the reports, the volume's for its listing and its delete.
+/// A folder the sweep is about to open.
 struct SweptFolder {
-    dir: PathBuf,
     dir_app: AppPathBuf,
 }
 
 /// One folder the sweep is inside: its listing, how far through it the sweep
 /// is, and what it has decided about the entries so far.
 struct SweepLevel {
-    dir: PathBuf,
     dir_app: AppPathBuf,
     /// Back on (by `Drop`) unless the folder empties and goes.
     opened: Unlocked,
@@ -224,13 +218,9 @@ struct SweepLevel {
     first_failure: Option<PathedVolumeError>,
     /// The files this level clears, deleted together once the level is read:
     /// one request per thousand on an object store (`Volume::delete_files`).
-    /// Each beside its volume spelling (`doomed_app`, `husk_app`), which the
-    /// batch delete takes as one slice.
-    doomed: Vec<PathBuf>,
     doomed_app: Vec<AppPathBuf>,
     /// OS junk files the move left out: removed only once everything else here
     /// went, so a folder that stays keeps the metadata describing it.
-    husk: Vec<PathBuf>,
     husk_app: Vec<AppPathBuf>,
 }
 
@@ -241,8 +231,8 @@ impl Sweep<'_> {
         folder: SweptFolder,
         left: &mut FolderLeftovers,
     ) -> Result<Option<SweepLevel>, PathedVolumeError> {
-        let SweptFolder { dir, dir_app } = folder;
-        let opened = self.locked.unlock(&dir);
+        let SweptFolder { dir_app } = folder;
+        let opened = self.locked.unlock_at(&dir_app);
         // As the copy walk listed it: a sidecar it left behind travels with its
         // owner, which the kernel removes with the owner.
         let entries = match self.volume.list_directory_as_source(&dir_app).await {
@@ -251,19 +241,16 @@ impl Sweep<'_> {
                 left.read_gone = true;
                 return Ok(None);
             }
-            Err(e) => return Err(e).at_source(&*dir),
+            Err(e) => return Err(e).at_source(&*dir_app),
         };
         Ok(Some(SweepLevel {
-            dir,
             dir_app,
             opened,
             entries,
             next: 0,
             remains: false,
             first_failure: None,
-            doomed: Vec::new(),
             doomed_app: Vec::new(),
-            husk: Vec::new(),
             husk_app: Vec::new(),
         }))
     }
@@ -273,14 +260,12 @@ impl Sweep<'_> {
     /// entry is decided.
     async fn advance(&self, level: &mut SweepLevel, left: &mut FolderLeftovers) -> Option<SweptFolder> {
         let SweepLevel {
-            dir,
+            dir_app: dir,
             entries,
             next,
             remains,
             first_failure,
-            doomed,
             doomed_app,
-            husk,
             husk_app,
             ..
         } = level;
@@ -295,15 +280,13 @@ impl Sweep<'_> {
                 Err(e) => {
                     log::warn!(
                         "move sweep: kept a listed entry whose path climbs, under {}: {}",
-                        LogPrivate::path(&**dir),
+                        LogPrivate::path(&*dir),
                         LogError(&e)
                     );
                     *remains = true;
                     continue;
                 }
             };
-            // The same entry for the ledgers, which key on `std::path`.
-            let path = std_of(&path_app).into_owned();
             let outcome = if self.skipped.contains(&*path_app) {
                 Ok(true)
             } else {
@@ -311,7 +294,6 @@ impl Sweep<'_> {
                     Err(e) => Err(e),
                     Ok(EntryKind::Directory) if self.ledger.walked_dirs.contains(&*path_app) => {
                         return Some(SweptFolder {
-                            dir: path,
                             dir_app: path_app.into_owned(),
                         });
                     }
@@ -333,7 +315,6 @@ impl Sweep<'_> {
                         // own metadata, so it goes if the folder does.
                         None if self.ledger.os_junk.leaves_out_str(&entry.name.wire(), false) => {
                             husk_app.push(path_app.into_owned());
-                            husk.push(path);
                             Ok(false)
                         }
                         None => {
@@ -346,7 +327,6 @@ impl Sweep<'_> {
                         }
                         Some(_) => {
                             doomed_app.push(path_app.into_owned());
-                            doomed.push(path);
                             Ok(false)
                         }
                     },
@@ -362,21 +342,18 @@ impl Sweep<'_> {
     /// it, so the folder above keeps it.
     async fn finish(&self, level: SweepLevel, left: &mut FolderLeftovers) -> Result<bool, PathedVolumeError> {
         let SweepLevel {
-            dir,
             dir_app,
             opened,
             mut remains,
             mut first_failure,
-            doomed,
             doomed_app,
-            husk,
             husk_app,
             ..
         } = level;
         let volume = self.volume;
-        let unlocked: Vec<Unlocked> = doomed.iter().map(|path| self.locked.unlock(path)).collect();
+        let unlocked: Vec<Unlocked> = doomed_app.iter().map(|path| self.locked.unlock_at(path)).collect();
         let results = volume.delete_files(&doomed_app).await;
-        for ((path, result), unlocked) in doomed.iter().zip(results).zip(unlocked) {
+        for ((path, result), unlocked) in doomed_app.iter().zip(results).zip(unlocked) {
             if result.is_ok() {
                 unlocked.gone();
             }
@@ -394,9 +371,9 @@ impl Sweep<'_> {
         // A junk file the source won't let go of (`junk_volume_delete_refused`:
         // Explorer holding `Thumbs.db`, an open `.nfs*`, a share's sharing
         // violation) stays, and so does its folder, with no error (#1305).
-        if !husk.is_empty() {
+        if !husk_app.is_empty() {
             let mut held = false;
-            for (path, result) in husk.iter().zip(volume.delete_files(&husk_app).await) {
+            for (path, result) in husk_app.iter().zip(volume.delete_files(&husk_app).await) {
                 match result {
                     Ok(()) => {}
                     Err(VolumeError::NotFound(_)) => left.read_gone = true,
@@ -430,7 +407,7 @@ impl Sweep<'_> {
                 opened.gone();
                 Ok(false)
             }
-            Err(e) => Err(e).at_source(&*dir),
+            Err(e) => Err(e).at_source(&*dir_app),
         }
     }
 }
@@ -448,7 +425,7 @@ fn note_outcome(
             log::warn!(
                 target: "move",
                 "source sweep: couldn't remove {}: {}",
-                LogPrivate::path(&*failed_native(&e.path)),
+                LogPrivate::path(&e.path),
                 LogError(&e.error)
             );
             *remains = true;
@@ -476,15 +453,16 @@ pub(crate) enum CarriedSource {
 /// Anything that turns up between this walk and the read goes into the move but
 /// not into the ledger, so it stays in the source too: a duplicate, never a
 /// loss.
-pub(crate) async fn stamp_source(volume: &Arc<dyn Volume>, source: &Path) -> Result<CarriedSource, PathedVolumeError> {
-    // The source in the volume's spelling, once; every folder below it is
-    // walked typed, each child as its own listing row names it.
-    let source_app = on_volume(source);
-    if volume.entry_kind(&source_app).await.at_source(source)? != EntryKind::Directory {
+pub(crate) async fn stamp_source(
+    volume: &Arc<dyn Volume>,
+    source: &AppPath,
+) -> Result<CarriedSource, PathedVolumeError> {
+    // Every folder below it is walked typed, each child as its own listing row names it.
+    if volume.entry_kind(source).await.at_source(source)? != EntryKind::Directory {
         return Ok(CarriedSource::File(stamp_file(volume, source).await));
     }
     let mut ledger = SourceLedger::default();
-    let mut pending: Vec<AppPathBuf> = vec![source_app.into_owned()];
+    let mut pending: Vec<AppPathBuf> = vec![source.to_owned()];
     while let Some(dir) = pending.pop() {
         for entry in volume.list_directory_as_source(&dir).await.at_source(&*dir)? {
             let path = listed_path(&entry).at_source(&*dir)?.into_owned();
@@ -515,7 +493,7 @@ pub(crate) async fn stamp_source(volume: &Arc<dyn Volume>, source: &Path) -> Res
 pub(crate) async fn sweep_carried_source(
     state: &Arc<WriteOperationState>,
     volume: &Arc<dyn Volume>,
-    source: &Path,
+    source: &AppPath,
     carried: &CarriedSource,
     skipped: &HashSet<AppPathBuf>,
     locked: &LockedPlan,
@@ -533,16 +511,14 @@ pub(crate) async fn sweep_carried_source(
 /// outage, so a top-level item already gone may be that run's own delete.
 async fn sweep_once(
     volume: &Arc<dyn Volume>,
-    source: &Path,
+    source: &AppPath,
     carried: &CarriedSource,
     skipped: &HashSet<AppPathBuf>,
     locked: &LockedPlan,
     after_a_wait: bool,
 ) -> Result<FolderLeftovers, PathedVolumeError> {
-    // The source in the volume's spelling, made once for its stat and its delete.
-    let source_app = AppPath::legacy_unchecked(source);
     let delete_top_level = || async {
-        match volume.delete(&source_app).await {
+        match volume.delete(source).await {
             Err(VolumeError::NotFound(_)) if after_a_wait => Ok(FolderLeftovers {
                 read_gone: true,
                 ..FolderLeftovers::default()
@@ -551,15 +527,15 @@ async fn sweep_once(
         }
     };
     match carried {
-        CarriedSource::Folder(ledger) => match volume.entry_kind(&source_app).await {
+        CarriedSource::Folder(ledger) => match volume.entry_kind(source).await {
             // A selected link the walk followed: the link goes, its target stays.
             Ok(EntryKind::Symlink) => delete_top_level().await,
             Ok(_) | Err(VolumeError::NotFound(_)) => sweep_moved_folder(volume, source, ledger, skipped, locked).await,
             Err(e) => Err(e).at_source(source),
         },
         CarriedSource::File(before) => {
-            if file_is_unchanged(volume, &source_app, *before).await? {
-                let unlocked = locked.unlock(source);
+            if file_is_unchanged(volume, source, *before).await? {
+                let unlocked = locked.unlock_at(source);
                 let left = delete_top_level().await?;
                 unlocked.gone();
                 Ok(left)
@@ -575,9 +551,9 @@ async fn sweep_once(
 
 /// The stamp of one top-level source FILE, read right before its copy so a save
 /// during the copy counts as a change too. `None` when the stat fails.
-pub(super) async fn stamp_file(volume: &Arc<dyn Volume>, file: &Path) -> Option<SourceStamp> {
+pub(super) async fn stamp_file(volume: &Arc<dyn Volume>, file: &AppPath) -> Option<SourceStamp> {
     volume
-        .get_metadata(&AppPath::legacy_unchecked(file))
+        .get_metadata(file)
         .await
         .ok()
         .map(|entry| SourceStamp::of(&entry))
@@ -596,6 +572,19 @@ async fn file_is_unchanged(
         Err(VolumeError::NotFound(_)) => Ok(true),
         Err(e) => Err(e).at_source(file),
     }
+}
+
+/// The name of the folder a moved source's leftovers sit in, for the completion sentence
+/// (`LeftInSource::note_named`): the source itself when it's a folder, the folder holding it
+/// when it's a file, by its last name as a progress row shows it, or its whole text at a
+/// root with none (`/`), as `Path::file_name` and `display` read them.
+pub(crate) fn leftover_folder_name(source: &AppPath, source_is_dir: bool) -> String {
+    let folder = if source_is_dir {
+        source
+    } else {
+        source.parent().unwrap_or(source)
+    };
+    label_of(folder).unwrap_or_else(|| failed_path_text(folder))
 }
 
 /// What a listed entry is. A plain file is taken at the listing's word; anything

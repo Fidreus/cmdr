@@ -9,13 +9,12 @@
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use std::borrow::Cow;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::super::super::look_alike::{LookAlike, look_alike_in};
 use super::super::super::unique_name::AppNameCandidates;
 use super::super::super::unique_name::ClaimedNames;
-use super::listed_name::std_of;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::Volume;
@@ -125,7 +124,11 @@ pub(super) async fn find_unique_volume_name(
         if let Some(root) = &local_root {
             // Local-FS dest: reserve the name with an O_CREAT|O_EXCL placeholder
             // so no concurrent writer can sneak a file in before our write lands.
-            let local_path = resolve_local_path(&root.as_std_legacy(), &std_of(&new_path));
+            // A pick with no native place has nothing to reserve: it leaks to the write
+            // attempt, as a reservation that failed does.
+            let Some(local_path) = resolve_local_path(root, &new_path) else {
+                return ClaimedName::probed(new_path);
+            };
             match std::fs::OpenOptions::new()
                 .write(true)
                 .create_new(true)
@@ -194,18 +197,22 @@ async fn holds_a_look_alike(dest_volume: &Arc<dyn Volume>, path: &AppPath) -> bo
         return false;
     };
     matches!(
-        look_alike_in(dest_volume.as_ref(), &std_of(parent), &name.wire()).await,
+        look_alike_in(dest_volume.as_ref(), parent, &name.wire()).await,
         Ok(LookAlike::One(_) | LookAlike::Several)
     )
 }
 
 /// Resolves a destination-volume path against a local-FS volume root, so the
 /// O_EXCL reservation lands at the same local path the volume's streaming
-/// writer will later resolve `new_path` to. The rule itself is
-/// `cmdr_fs::volume::root_anchored`, which `LocalPosixVolume::resolve` uses too:
-/// that shared rule IS the guarantee the two paths agree.
-fn resolve_local_path(root: &Path, path: &Path) -> PathBuf {
-    cmdr_fs::volume::root_anchored(root, path)
+/// writer will later resolve `new_path` to: the local volume's own rule for a canonical
+/// path (`LocalPosixVolume::located`), its native path anchored under the native root
+/// (`cmdr_fs::volume::root_anchored`). That shared rule IS the guarantee the two paths
+/// agree. `None` for a path or root with no native spelling.
+fn resolve_local_path(root: &AppPath, path: &AppPath) -> Option<PathBuf> {
+    Some(cmdr_fs::volume::root_anchored(
+        &root.to_canonical().ok()?.native_if_any()?,
+        &path.native_if_any()?,
+    ))
 }
 
 /// Removes the `O_EXCL` placeholder a `Rename` resolution reserved for a write

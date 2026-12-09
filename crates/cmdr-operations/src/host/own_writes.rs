@@ -59,7 +59,7 @@ impl<'a> Announced<'a> {
 
 /// [`Announced`] for a path a volume addresses, held as the app path the volume
 /// engine's writers take (`StagedWrite::begin`). Only
-/// [`EngineHost::announce_spelled_on`](super::EngineHost::announce_spelled_on)
+/// [`EngineHost::announce_app_on`](super::EngineHost::announce_app_on)
 /// makes one.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct AnnouncedOnVolume<'a>(&'a AppPath);

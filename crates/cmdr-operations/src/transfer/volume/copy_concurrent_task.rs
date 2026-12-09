@@ -12,7 +12,6 @@
 //! being asked about. Pinned by
 //! `copy_concurrent_tests.rs::a_top_level_conflict_prompt_holds_back_its_source_and_every_later_one`.
 
-use super::listed_name::std_of;
 use crate::rt::Instant;
 use cmdr_fs::app_path::AppPathBuf;
 use std::collections::HashMap;
@@ -302,8 +301,8 @@ pub(super) async fn run_copy_task(task: CopyTask) -> Result<CopyTaskEnd, Box<Cop
         }
         Err(e) if created_files.is_empty() => {
             let subject = RefusalSubject {
-                source: &std_of(&source_path),
-                dest: &std_of(&dest_path),
+                source: &source_path,
+                dest: &dest_path,
                 source_size: source_facts_size,
                 source_is_directory: source_is_dir,
             };

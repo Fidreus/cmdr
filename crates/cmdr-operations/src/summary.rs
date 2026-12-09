@@ -9,7 +9,7 @@
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 use super::manager::{OperationItems, OperationSummaryText};
 use super::types::ItemKinds;
@@ -95,6 +95,27 @@ pub(crate) fn local_location(path: &Path) -> String {
 /// or [`local_location`] on the Mac's own disk, where the volume name
 /// ("Macintosh HD") says nothing a path doesn't. A volume standing in for that
 /// disk (the browser demo's) reads the same, against the home it names.
+/// [`volume_items`] for sources and a destination held as app paths: each read through the
+/// summary's own crossing (`as_shown_path`), so the text comes out as `Path::display` made it.
+pub(crate) fn volume_items_at(
+    source_volume: &dyn cmdr_fs::volume::Volume,
+    sources: &[AppPathBuf],
+    kinds: Option<ItemKinds>,
+    destination: Option<(&dyn cmdr_fs::volume::Volume, &AppPath)>,
+) -> OperationItems {
+    let sources: Vec<PathBuf> = sources
+        .iter()
+        .map(|source| as_shown_path(source).into_owned())
+        .collect();
+    let destination = destination.map(|(volume, path)| (volume, as_shown_path(path)));
+    volume_items(
+        source_volume,
+        &sources,
+        kinds,
+        destination.as_ref().map(|(volume, path)| (*volume, path.as_ref())),
+    )
+}
+
 pub(crate) fn volume_location(volume: &dyn cmdr_fs::volume::Volume, path: &Path) -> String {
     if volume
         .local_path()

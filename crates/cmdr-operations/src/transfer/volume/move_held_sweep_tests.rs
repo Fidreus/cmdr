@@ -9,6 +9,7 @@
 
 use cmdr_fs::app_path;
 use std::path::Path;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use super::super::faulty_volume::{FaultyOp, FaultyVolume};

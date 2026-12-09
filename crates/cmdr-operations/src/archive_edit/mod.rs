@@ -68,7 +68,7 @@ mod routing;
 pub use driver::ArchiveEditRequest;
 pub(crate) use own_archive::refuse_landing_on_its_own_archive;
 pub use routing::archive_inner_exists;
-pub(crate) use routing::{ensure_zip_writable, join_inner_path, normalize_inner_path};
+pub(crate) use routing::{archive_and_inner, ensure_zip_writable, join_inner_path, normalize_inner_path};
 // The remote edit, exposed for the live-SMB / MTP integration suites one level up.
 #[cfg(any(test, feature = "testing"))]
 pub use {edit_error::EditError, remote::pull_apply_upload_swap};

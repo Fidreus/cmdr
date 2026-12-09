@@ -98,11 +98,10 @@ pub(super) fn native_spelling(path: &AppPath) -> Cow<'_, Path> {
 }
 
 /// Tells the host the engine is about to write `path` on `volume`
-/// (`EngineHost::announce_spelled_on`), handing it the `std::path` spelling its
-/// local twin is anchored from: the volume engine's one way to announce a write
-/// it holds as an app path.
+/// (`EngineHost::announce_app_on`): the volume engine's one way to announce a write it holds
+/// as an app path.
 pub(crate) fn announce_app_on<'a>(host: &EngineHost, volume: &dyn Volume, path: &'a AppPath) -> AnnouncedOnVolume<'a> {
-    host.announce_spelled_on(volume, path, &native_text(path))
+    host.announce_app_on(volume, path)
 }
 
 /// An app path in the `std::path` spelling the ledgers and logs read: the

@@ -1,15 +1,15 @@
 //! One listed name on its way into a destination path ([`ListedName`], the app path's
-//! own typed join), and the walk's crossings back to `std::path` ([`on_volume`],
-//! [`std_of`], [`into_std`]) for the bodies that still take it. A leaf: it depends on
-//! nothing in the transfer engine, so the stale-temp reaps (`cleanup.rs`, the remote zip
+//! own typed join), and the last name a top-level source lands under. A leaf: it depends
+//! on nothing in the transfer engine, so the stale-temp reaps (`cleanup.rs`, the remote zip
 //! edit's) join through it without closing a module cycle through `landing.rs`.
 //! `DETAILS.md` § "Listed names are untrusted".
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic, is_escape, unescape_bytes};
+use cmdr_fs::app_path::{
+    AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic, PathFlavor, PathKind, is_escape, unescape_bytes,
+};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{NotAChildName, VolumeError};
 use std::borrow::Cow;
-use std::path::{Path, PathBuf};
 
 /// One listed name, checked as one plain name before anything joins it: the
 /// text its listing spelled (what the destination's name index and the
@@ -116,12 +116,24 @@ pub(crate) fn own_name(path: &AppPath) -> Option<OwnName<'_>> {
     if !path.is_root() {
         return None;
     }
-    let native = std_of(path);
-    let name = native.file_name()?.to_str()?;
-    Some(match AppName::from_app_spelling(name) {
+    let name = root_name(path)?;
+    Some(match AppName::from_app_spelling(&name) {
         Ok(typed) => OwnName::Name(Cow::Owned(typed.to_owned())),
-        Err(_) => OwnName::Unholdable(name.to_owned()),
+        Err(_) => OwnName::Unholdable(name),
     })
+}
+
+/// The name `Path::file_name` read for `root` on this host: its text's last name, which a
+/// Windows host reads as part of a drive's or a UNC share's prefix (so none there), and `/`
+/// has none anywhere.
+fn root_name(root: &AppPath) -> Option<String> {
+    let windows_prefix = matches!(root.kind(), PathKind::Drive | PathKind::Unc);
+    if windows_prefix && PathFlavor::HOST == PathFlavor::Windows {
+        return None;
+    }
+    let text = root.wire();
+    let name = text.trim_end_matches('/').rsplit('/').next()?;
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 /// `name` in `dir`. The join refuses only on Windows: a drive or UNC folder
@@ -181,8 +193,12 @@ fn landing(dest_root: &AppPath, name: Option<&AppName>, shown: &str) -> TopLevel
 
 /// `name` under `dir` as display text only, for the question about a name `dir`
 /// can't hold: the folder's text and the name as listed. ❌ Never written to.
+///
+/// The text reads at the listed-row door, which keeps it as spelled; one that climbs (a
+/// picked `..`, which the leaf check refuses before any start) shows as the folder itself.
 pub(crate) fn shown_under(dir: &AppPath, name: &str) -> AppPathBuf {
-    on_volume(Path::new(&format!("{}/{name}", dir.wire().trim_end_matches('/')))).into_owned()
+    let text = format!("{}/{name}", dir.wire().trim_end_matches('/'));
+    AppPath::from_listed_row(&text).map_or_else(|_| dir.to_owned(), Cow::into_owned)
 }
 
 /// A listed child's own path (`FileEntry.path`, which the backend that listed it
@@ -198,30 +214,6 @@ pub(crate) fn shown_under(dir: &AppPath, name: &str) -> AppPathBuf {
 /// outside the listed folder passes as it always did (#1444).
 pub(crate) fn listed_path(entry: &FileEntry) -> Result<Cow<'_, AppPath>, VolumeError> {
     Ok(Cow::Borrowed(entry.path.as_app_path()))
-}
-
-/// A `std::path` value the driver hands in, in the volume's spelling: the
-/// bridge's lossless door in, ONE named crossing for this module and the walk.
-pub(crate) fn on_volume(path: &Path) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(path)
-}
-
-/// An app path in the `std::path` spelling the engine's bodies still take (the
-/// exact native bytes back, the bridge's way out): ONE named crossing for this
-/// module and the walk, until those bodies take app paths.
-pub(crate) fn std_of(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
-}
-
-/// [`std_of`], owned, reusing the app path's buffer when the two spellings are
-/// one (every name that's valid UTF-8 text holding no escape-range code
-/// point), so a child's path costs the one allocation its join already made.
-pub(crate) fn into_std(path: AppPathBuf) -> PathBuf {
-    let respelled = match std_of(&path) {
-        Cow::Borrowed(_) => None,
-        Cow::Owned(native) => Some(native),
-    };
-    respelled.unwrap_or_else(|| PathBuf::from(path.wire().into_owned()))
 }
 
 #[cfg(test)]

@@ -53,7 +53,7 @@ use super::super::super::ledger::WrittenFile;
 use super::cleanup::volume_rollback_with_progress;
 use super::displaced_destination::DisplacedLedger;
 use super::item_identity::is_the_same_item;
-use super::listed_name::{TopLevel, std_of, top_level};
+use super::listed_name::{TopLevel, top_level};
 use super::transfer_error::{PathRole, WriteFailure, failed_path_text, write_error_event_from};
 
 /// How long a cancelled or rolled-back operation waits for its in-flight copy
@@ -264,7 +264,7 @@ impl crate::Operations {
         // first refused every local copy there.
         if !source_volume.supports_export() {
             return Err(WriteOperationError::IoError {
-                path: source_volume.root().as_std_legacy().display().to_string(),
+                path: failed_path_text(source_volume.root()),
                 message: format!("Source volume '{}' does not support export", source_volume.name()).into(),
             });
         }
@@ -700,7 +700,7 @@ pub async fn copy_volumes_with_progress(
     // held to them before its write (`landing.rs::name_at_destination`, the walk).
     state
         .destination_names
-        .resolve_on(state.scope().host(), &dest_volume, &std_of(dest_path))
+        .resolve_on(state.scope().host(), &dest_volume, dest_path)
         .await;
 
     // Phase 0.5: Ensure the destination directory exists, creating it and any
@@ -762,19 +762,7 @@ pub async fn copy_volumes_with_progress(
 
     // Which links land as links here, read before the scan so it counts each
     // selected one as the leaf it is (`link_carry.rs`).
-    let links = Arc::new(
-        LinkCarry::for_copy(
-            state,
-            &source_volume,
-            &source_paths
-                .iter()
-                .map(|path| std_of(path).into_owned())
-                .collect::<Vec<_>>(),
-            &dest_volume,
-            &std_of(dest_path),
-        )
-        .await,
-    );
+    let links = Arc::new(LinkCarry::for_copy(state, &source_volume, source_paths, &dest_volume, dest_path).await);
 
     // Phase 1: Preflight scan (reuses the dialog's cached preview when one is
     // available). Populates `total_files`, `total_bytes`, and per-source
@@ -1427,12 +1415,15 @@ mod tree_rows_tests;
 pub(super) mod wedge_test_support;
 /// Whether `dest` is `source` or sits under it, for the same-volume
 /// dest-inside-source guard (`preflight::refuse_destination_inside_source`), shared by
-/// copy and the same-volume move. Compared as `Path` compares them: a guard refuses at
-/// least what it did, a volume-relative bridge value (a share suite's `A/sub`)
-/// included, which the app path's own `starts_with` places under nothing.
+/// copy and the same-volume move. Compared name by name under one root, as `Path` compares
+/// components: a guard refuses at least what it did, a volume-relative bridge value (a share
+/// suite's `A/sub`) included, which the app path's own `starts_with` places under nothing.
 pub(super) fn at_or_under(dest: &AppPath, source: &AppPath) -> bool {
-    let (dest, source) = (std_of(dest), std_of(source));
-    *dest == *source || dest.starts_with(&*source)
+    if dest.root() != source.root() {
+        return false;
+    }
+    let mut under = dest.names();
+    source.names().all(|name| under.next() == Some(name))
 }
 
 /// The name `source` lands as when its caller chose one (`TransferLeaves`, keyed by the

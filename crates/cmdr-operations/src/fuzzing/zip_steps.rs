@@ -5,7 +5,6 @@
 //! each one the archive gets a fresh `ArchiveVolume` and route, since the
 //! test registry forgets no index and a stale one reads entries that are gone.
 
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_archive::mutator::Changeset;
@@ -289,11 +288,10 @@ impl StepContext<'_> {
         let sink = self.sink(step);
         let events = Arc::clone(&sink) as Arc<dyn OperationEventSink>;
         let started = if let ZipEditKind::Delete = step.zip_edit {
-            let sources: Vec<PathBuf> = picked.iter().map(super::native).collect();
-            crate::testing::route_archive_delete(self.engine, events, &sources, volume, 0, None).await
+            crate::testing::route_archive_delete(self.engine, events, &picked, volume, 0, None).await
         } else {
             let request = ArchiveEditRequest {
-                archive_path: PathBuf::from(ZIP),
+                archive_path: app(ZIP).to_owned(),
                 parent_volume_id: volume.to_owned(),
                 changeset,
                 summary: OperationSummaryText::default(),

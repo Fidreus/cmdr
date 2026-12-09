@@ -199,7 +199,7 @@ pub async fn archive_edit_start(
 pub async fn route_archive_delete(
     engine: &Operations,
     events: Arc<dyn OperationEventSink>,
-    sources: &[PathBuf],
+    sources: &[cmdr_fs::app_path::AppPathBuf],
     parent_volume_id: &str,
     progress_interval_ms: u64,
     preview_id: Option<String>,

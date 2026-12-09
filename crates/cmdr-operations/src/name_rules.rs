@@ -32,6 +32,8 @@ enum Probe {
     Known(FilesystemKind),
     /// The host's mount table names the format at this path.
     LocalPath(PathBuf),
+    /// A local disk's folder with no native spelling: the floor a probe that can't answer gets.
+    Unanswerable,
 }
 
 /// Which question answers for `dir` on `volume_id`. No I/O.
@@ -55,12 +57,17 @@ fn probe_for(host: &EngineHost, volume_id: &str, dir: &Path) -> Probe {
 }
 
 /// Which question answers for `dir` on `volume`, for a caller holding the volume
-/// itself (a transfer's destination) rather than its id. No I/O.
-fn probe_for_volume(volume: &dyn Volume, dir: &Path) -> Probe {
+/// itself (a transfer's destination) rather than its id. No I/O. A local disk's folder is
+/// probed at its native spelling (`AppPath::native_if_any`); one with none (the browser
+/// build) answers as a probe that can't.
+fn probe_for_volume(volume: &dyn Volume, dir: &AppPath) -> Probe {
     match volume.backend_kind() {
         BackendKind::Smb => Probe::Known(FilesystemKind::Smb),
         BackendKind::Mtp => Probe::Known(FilesystemKind::Mtp),
-        BackendKind::Local if volume.local_path().is_some() => Probe::LocalPath(dir.to_path_buf()),
+        BackendKind::Local if volume.local_path().is_some() => match dir.native_if_any() {
+            Some(native) => Probe::LocalPath(native),
+            None => Probe::Unanswerable,
+        },
         _ => Probe::Known(FilesystemKind::Other),
     }
 }
@@ -107,12 +114,17 @@ pub(crate) async fn name_rules_at(host: &EngineHost, volume_id: &str, dir: &Path
             .runtime()
             .spawn_blocking(move || probe_local(&path))
             .await
-            .unwrap_or_else(|_| {
-                NameRules::POSIX
-                    .for_host_local_disk()
-                    .with_path_limit(Some(HOST_PATH_LIMIT))
-            }),
+            .unwrap_or_else(|_| unprobed_local_rules()),
+        Probe::Unanswerable => unprobed_local_rules(),
     }
+}
+
+/// What a local folder no probe answers for gets: [`NameRules::POSIX`]'s characters raised
+/// to the host's own refusals, and the host's path limit.
+fn unprobed_local_rules() -> NameRules {
+    NameRules::POSIX
+        .for_host_local_disk()
+        .with_path_limit(Some(HOST_PATH_LIMIT))
 }
 
 /// [`name_rules_at`] for a folder the caller holds as an app path. A local disk's folder
@@ -132,9 +144,7 @@ pub(crate) async fn name_rules_in(host: &EngineHost, volume_id: &str, dir: &AppP
 fn rules_with_no_native_folder(host: &EngineHost, volume_id: &str) -> NameRules {
     match probe_for(host, volume_id, Path::new("")) {
         Probe::Known(kind) => backend_rules(kind),
-        Probe::LocalPath(_) => NameRules::POSIX
-            .for_host_local_disk()
-            .with_path_limit(Some(HOST_PATH_LIMIT)),
+        Probe::LocalPath(_) | Probe::Unanswerable => unprobed_local_rules(),
     }
 }
 
@@ -147,10 +157,11 @@ pub(crate) fn local_rules_at(dir: &Path) -> NameRules {
 /// The name rules of `dir` on `volume`, [`name_rules_at`] for a caller holding
 /// the volume. ❗ Blocks for one local mount probe: an async caller runs it on
 /// the blocking pool.
-pub(crate) fn name_rules_on(volume: &dyn Volume, dir: &Path) -> NameRules {
+pub(crate) fn name_rules_on(volume: &dyn Volume, dir: &AppPath) -> NameRules {
     match probe_for_volume(volume, dir) {
         Probe::Known(kind) => backend_rules(kind),
         Probe::LocalPath(path) => probe_local(&path),
+        Probe::Unanswerable => unprobed_local_rules(),
     }
 }
 
@@ -185,12 +196,12 @@ impl DestinationNames {
     /// [`Self::resolve`] for a destination volume, its local probe on the
     /// blocking pool. A probe that can't finish refuses nothing more than POSIX
     /// (the floor a local disk gets on its host still applies).
-    pub(crate) async fn resolve_on(&self, host: &EngineHost, volume: &std::sync::Arc<dyn Volume>, dir: &Path) {
+    pub(crate) async fn resolve_on(&self, host: &EngineHost, volume: &std::sync::Arc<dyn Volume>, dir: &AppPath) {
         if self.rules.get().is_some() {
             return;
         }
         let volume = std::sync::Arc::clone(volume);
-        let dir = dir.to_path_buf();
+        let dir = dir.to_owned();
         let rules = host
             .runtime()
             .spawn_blocking(move || name_rules_on(volume.as_ref(), &dir))
@@ -295,6 +306,7 @@ impl crate::Operations {
         match probe_for(self.host(), volume_id, &native) {
             Probe::Known(kind) => backend_rules(kind),
             Probe::LocalPath(path) => probe_local(&path),
+            Probe::Unanswerable => unprobed_local_rules(),
         }
     }
 }

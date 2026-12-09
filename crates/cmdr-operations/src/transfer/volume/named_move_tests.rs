@@ -6,6 +6,7 @@ use crate::testing::TestOperations;
 use crate::types::ConflictResolution;
 use cmdr_fs::app_path;
 use std::path::Path;
+use std::path::PathBuf;
 
 #[tokio::test]
 async fn named_volume_moves_honor_skip_and_overwrite_at_the_requested_leaf() {

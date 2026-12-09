@@ -194,11 +194,11 @@ impl crate::Operations {
             }
         };
 
-        // The look-alike check, the local disk's stats, and the length rule still take
-        // `std::path` values: the start's crossing, made once (`wire_paths::engine_paths`).
-        let [dir_path, new_path, old_path] = crate::wire_paths::engine_paths(&[dir, new_app.clone(), old_app.clone()])
+        // The local disk's stats and the length rule still take `std::path` values: the
+        // start's crossing, made once (`wire_paths::engine_paths`).
+        let [new_path, old_path] = crate::wire_paths::engine_paths(&[new_app.clone(), old_app.clone()])
             .try_into()
-            .expect("three paths in, three out");
+            .expect("two paths in, two out");
 
         // Validate resulting path length
         if let Err(error) = validate_path_length(&new_path, rules) {
@@ -218,7 +218,7 @@ impl crate::Operations {
             let ends = RenameEnds {
                 old: (&old_app, &old_path),
                 new: (&new_app, &new_path),
-                dir: &dir_path,
+                dir: &dir,
             };
             let conflict_info = check_sibling_conflict_via_volume(self.host(), &volume_id, &ends).await;
             let (by_move, move_to_price) = match rename_by_move(self.host(), &volume_id, &old_app).await {
@@ -334,7 +334,7 @@ fn check_sibling_conflict(old_path: &Path, new_path: &Path) -> (bool, bool, Opti
 struct RenameEnds<'a> {
     old: (&'a AppPath, &'a Path),
     new: (&'a AppPath, &'a Path),
-    dir: &'a Path,
+    dir: &'a AppPath,
 }
 
 /// Whether two `symlink_metadata` results name one local file (same device and

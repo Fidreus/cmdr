@@ -26,9 +26,9 @@ async fn distinct_handles_for_one_remote_resource_still_reject_containment() {
         validate_aliases(
             &Handle::current(),
             &source,
-            &[PathBuf::from("/folder")],
+            &[crate::testing::app_path_buf("/folder")],
             &destination,
-            Path::new("/folder/archive.zip"),
+            cmdr_fs::app_path!("/folder/archive.zip"),
         )
         .await,
         Err(WriteOperationError::DestinationInsideSource { .. })
@@ -61,9 +61,9 @@ async fn a_source_stat_that_fails_refuses_a_compress_into_its_folder() {
     let result = validate_aliases(
         &Handle::current(),
         &volume,
-        &[PathBuf::from("/folder")],
+        &[crate::testing::app_path_buf("/folder")],
         &volume,
-        Path::new("/folder/archive.zip"),
+        cmdr_fs::app_path!("/folder/archive.zip"),
     )
     .await;
 
@@ -121,7 +121,7 @@ async fn planning_a_remote_tree_stats_only_the_selected_items() {
 
     let plan = plan_sources_with_context(
         &as_volume,
-        &[PathBuf::from("/tree")],
+        &[crate::testing::app_path_buf("/tree")],
         ConflictResolution::Stop,
         &state,
         None,
@@ -212,7 +212,7 @@ async fn a_selected_symlink_is_skipped_even_where_stat_follows_links() {
 
     let plan = plan_sources_with_context(
         &source,
-        &[PathBuf::from("/link")],
+        &[crate::testing::app_path_buf("/link")],
         ConflictResolution::Stop,
         &state,
         None,
@@ -243,7 +243,7 @@ async fn planning_skips_local_symlinks_and_special_files_without_a_stat_each() {
 
     let plan = plan_sources_with_context(
         &source,
-        &[PathBuf::from("tree")],
+        &[crate::testing::app_path_of(Path::new("tree"))],
         ConflictResolution::Stop,
         &state,
         None,
@@ -272,7 +272,10 @@ async fn duplicate_top_names_honor_rename_and_skip_policies() {
         temp.path().to_path_buf(),
         crate::host::testing::pane_order_host(),
     ));
-    let paths = [PathBuf::from("a/report.txt"), PathBuf::from("b/report.txt")];
+    let paths = [
+        crate::testing::app_path_of(Path::new("a/report.txt")),
+        crate::testing::app_path_of(Path::new("b/report.txt")),
+    ];
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
 
     let renamed = plan_sources_with_context(&source, &paths, ConflictResolution::Rename, &state, None, None)
@@ -315,7 +318,10 @@ async fn a_selected_macosx_folder_is_skipped_and_a_local_folder_is_its_own_sourc
 
     let plan = plan_sources_with_context(
         &source,
-        &[PathBuf::from("__MACOSX"), PathBuf::from("docs")],
+        &[
+            crate::testing::app_path_of(Path::new("__MACOSX")),
+            crate::testing::app_path_of(Path::new("docs")),
+        ],
         ConflictResolution::Stop,
         &state,
         None,
@@ -362,7 +368,7 @@ async fn a_compress_skipping_os_junk_files_packs_neither_them_nor_sidecars() {
 
     let plan = plan_sources_with_context(
         &source,
-        &[PathBuf::from("docs")],
+        &[crate::testing::app_path_of(Path::new("docs"))],
         ConflictResolution::Stop,
         &state,
         None,
@@ -439,7 +445,7 @@ async fn the_plan_lists_the_selection_in_tree_order() {
     }
     let source: Arc<dyn Volume> = Arc::new(ReversedListing { inner });
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
-    let selection = ["/src/z.txt", "/src/b", "/src/Y.txt", "/src/a"].map(crate::testing::engine_path_text);
+    let selection = ["/src/z.txt", "/src/b", "/src/Y.txt", "/src/a"].map(crate::testing::app_path_buf);
 
     let plan = plan_sources_with_context(&source, &selection, ConflictResolution::Stop, &state, None, None)
         .await

@@ -23,7 +23,6 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
-use std::path::Path;
 use std::sync::Arc;
 
 use super::super::super::conflict::{
@@ -31,7 +30,7 @@ use super::super::super::conflict::{
     resolution_for_clash, resolution_onto_own_landing,
 };
 use super::super::super::event_sinks::OperationEventSink;
-use super::super::super::look_alike::is_look_alike_clash;
+use super::super::super::look_alike::is_look_alike_clash_at;
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{
     ConflictResolution, KnownSize, VolumeCopyConfig, WriteConflictEvent, WriteConflictResolvedEvent,
@@ -40,7 +39,6 @@ use super::super::staged_write::Replaces;
 use super::super::volume_outage::through_outages;
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::item_identity::is_the_same_item;
-use super::listed_name::std_of;
 use super::naming::find_unique_volume_name;
 use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -121,12 +119,6 @@ pub(super) async fn resolve_volume_conflict(
     // recursively deletes the user's destination folder. A guessed `false` on
     // the DESTINATION reaches the same arm's bare `delete`. An unanswerable
     // stat fails the item instead.
-    //
-    // Both sides as the volume spells them, and in the `std::path` spelling the
-    // conflict event's text, the identity checks, and the aside still take (a
-    // borrow for UTF-8).
-    let (source_std, dest_std) = (std_of(source_app), std_of(dest_app));
-    let (source_path, dest_path): (&Path, &Path) = (&source_std, &dest_std);
     let source_is_directory = match source_is_directory_hint {
         Some(is_dir) => is_dir,
         None => source_volume.is_directory(source_app).await.at_source(source_app)?,
@@ -150,7 +142,7 @@ pub(super) async fn resolve_volume_conflict(
         };
         log::info!(
             "resolve_volume_conflict: {} is already in the destination, duplicating it as {}",
-            LogPrivate::new(kind, source_path),
+            LogPrivate::new(kind, source_app),
             LogPrivate::new(kind, &*unique.path.wire())
         );
         return Ok(Some(ResolvedConflict {
@@ -193,11 +185,11 @@ pub(super) async fn resolve_volume_conflict(
     // replaces a folder with a file or a file with a folder; a plain Overwrite
     // answered for this very shape does. `resolution_for_clash` holds the why.
     let latched = apply_to_all_effective(&apply_to_all.lock_ignore_poison(), kind);
-    let resolution = resolution_for_clash(latched, config.conflict_resolution, kind, LogPrivate::path(dest_path));
+    let resolution = resolution_for_clash(latched, config.conflict_resolution, kind, LogPrivate::path(dest_app));
     // An entry this operation placed itself is never replaced by a later item of
     // it, and nobody is asked (`resolution_onto_own_landing`, #1691).
     let resolution = if state.placed.holds_app(dest_app) {
-        resolution_onto_own_landing(resolution, LogPrivate::path(dest_path))
+        resolution_onto_own_landing(resolution, LogPrivate::path(dest_app))
     } else {
         resolution
     };
@@ -242,14 +234,14 @@ pub(super) async fn resolve_volume_conflict(
                 // shape, refused when it is a same-kind policy reaching over.
                 // `Skip` needs no reduction, but running it through keeps the
                 // one path.
-                let saved = saved.at(kind, LogPrivate::path(dest_path));
+                let saved = saved.at(kind, LogPrivate::path(dest_app));
                 let effective = reduce_volume_conditional_resolution(
                     state,
                     saved,
                     source_volume,
                     source_app,
                     dest_volume,
-                    (dest_path, dest_app),
+                    dest_app,
                     source_size_hint,
                     dest_size_hint,
                 )
@@ -334,8 +326,8 @@ pub(super) async fn resolve_volume_conflict(
             let event = state.conflict_slot.arm(tx, |conflict_id| WriteConflictEvent {
                 operation_id: operation_id.to_string(),
                 conflict_id,
-                source_path: source_path.display().to_string(),
-                destination_path: dest_path.display().to_string(),
+                source_path: failed_path_text(source_app),
+                destination_path: failed_path_text(dest_app),
                 source_size: source_size.map(|bytes| KnownSize::Exact { bytes }),
                 destination_size: dest_size.map(|bytes| KnownSize::Exact { bytes }),
                 source_modified,
@@ -344,7 +336,7 @@ pub(super) async fn resolve_volume_conflict(
                 size_difference,
                 source_is_directory,
                 destination_is_directory,
-                destination_is_look_alike: is_look_alike_clash(source_path, dest_path),
+                destination_is_look_alike: is_look_alike_clash_at(source_app, dest_app),
                 refused_name: None,
             });
 
@@ -388,15 +380,14 @@ pub(super) async fn resolve_volume_conflict(
                     // before the conditional reduction, which across types
                     // would be comparing against a directory. Local twin:
                     // `../../conflict.rs`.
-                    let answered =
-                        answered_resolution_for_clash(response.resolution, kind, LogPrivate::path(dest_path));
+                    let answered = answered_resolution_for_clash(response.resolution, kind, LogPrivate::path(dest_app));
                     let effective = reduce_volume_conditional_resolution(
                         state,
                         answered,
                         source_volume,
                         source_app,
                         dest_volume,
-                        (dest_path, dest_app),
+                        dest_app,
                         source_size,
                         dest_size,
                     )
@@ -450,7 +441,7 @@ pub(super) async fn resolve_volume_conflict(
                 source_volume,
                 source_app,
                 dest_volume,
-                (dest_path, dest_app),
+                dest_app,
                 source_size_hint,
                 dest_size_hint,
             )
@@ -485,9 +476,6 @@ pub(super) async fn resolve_volume_conflict(
 /// the item on its side, so the person's conditional is reported as not done
 /// rather than skipped with no word. Only `NotFound` is an answer (nothing to
 /// compare, so it skips).
-///
-/// `dest` is the destination twice: the engine's path the logs name, and the
-/// same path in the volume's spelling for its stats (the caller made it once).
 #[allow(
     clippy::too_many_arguments,
     reason = "both sides' volume, path, and size hint, plus the operation for the outage wait"
@@ -498,7 +486,7 @@ async fn reduce_volume_conditional_resolution(
     source_volume: &Arc<dyn Volume>,
     source_app: &AppPath,
     dest_volume: &Arc<dyn Volume>,
-    (dest_path, dest_app): (&Path, &AppPath),
+    dest_app: &AppPath,
     source_size_hint: Option<u64>,
     dest_size_hint: Option<u64>,
 ) -> Result<ConflictResolution, PathedVolumeError> {
@@ -529,7 +517,7 @@ async fn reduce_volume_conditional_resolution(
                         target: "conflict_resolution",
                         // allowed-log-private: `src` and `dst` are byte sizes
                         "OverwriteSmaller (volume): skipping {} — destination not strictly smaller (src={src}, dst={dst})",
-                        LogPrivate::path(dest_path)
+                        LogPrivate::path(dest_app)
                     );
                     ConflictResolution::Skip
                 }
@@ -537,7 +525,7 @@ async fn reduce_volume_conditional_resolution(
                     log::info!(
                         target: "conflict_resolution",
                         "OverwriteSmaller (volume): skipping {} — size unknown for source or destination (the volume backend may not surface it)",
-                        LogPrivate::path(dest_path)
+                        LogPrivate::path(dest_app)
                     );
                     ConflictResolution::Skip
                 }
@@ -552,7 +540,7 @@ async fn reduce_volume_conditional_resolution(
                     log::info!(
                         target: "conflict_resolution",
                         "OverwriteOlder (volume): skipping {} — destination not strictly older than source",
-                        LogPrivate::path(dest_path)
+                        LogPrivate::path(dest_app)
                     );
                     ConflictResolution::Skip
                 }
@@ -560,7 +548,7 @@ async fn reduce_volume_conditional_resolution(
                     log::info!(
                         target: "conflict_resolution",
                         "OverwriteOlder (volume): skipping {} — modified time unknown for source or destination (some SMB servers don't surface it)",
-                        LogPrivate::path(dest_path)
+                        LogPrivate::path(dest_app)
                     );
                     ConflictResolution::Skip
                 }

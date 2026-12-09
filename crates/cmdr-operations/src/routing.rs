@@ -394,8 +394,8 @@ impl crate::Operations {
                 .route_archive_copy_into_with_provenance(
                     events,
                     source_volume,
-                    source_paths,
-                    dest_path,
+                    typed_sources,
+                    dest_app,
                     dest_volume_id,
                     config.conflict_resolution,
                     config.progress_interval_ms,
@@ -512,10 +512,10 @@ impl crate::Operations {
                     events,
                     source_volume_id,
                     source_volume,
-                    source_paths,
+                    typed_sources,
                     dest_volume_id,
                     dest_volume,
-                    dest_path,
+                    dest_app,
                     config,
                 )
                 .await;
@@ -526,8 +526,8 @@ impl crate::Operations {
                 .route_archive_copy_into_with_provenance(
                     events,
                     source_volume,
-                    source_paths,
-                    dest_path,
+                    typed_sources,
+                    dest_app,
                     dest_volume_id,
                     config.conflict_resolution,
                     config.progress_interval_ms,
@@ -781,15 +781,15 @@ impl crate::Operations {
             return Err(dest_volume_missing(self.host(), &dest_volume_id, &dest_zip_path).await);
         };
 
-        let dest_zip_path = resolve_dest_path(&dest_volume, &anchored.wire())
-            .map(|anchored| engine_path(&anchored))
-            .map_err(|_| no_such_destination(&dest_zip_path))?;
+        let dest_zip_path =
+            resolve_dest_path(&dest_volume, &anchored.wire()).map_err(|_| no_such_destination(&dest_zip_path))?;
 
         self.compress_start_leaving_out(
             events,
             source_volume,
-            // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
-            engine_paths(&source_paths),
+            // `x/link/` names the link, ❌ never its target (`wire_paths.rs`): each at its
+            // canonical twin, which drops the trailing `/`.
+            source_paths.iter().map(|path| start_key(path)).collect(),
             dest_zip_path,
             dest_volume_id,
             config.conflict_resolution,

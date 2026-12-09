@@ -4,10 +4,9 @@
 //! oracle the create/rename pre-check consults. The per-flow routes (`copy_into`,
 //! `move_out`, `driver`) layer their planning and drivers on top of these.
 
-use cmdr_fs::app_path::{AppName, AppPath};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPath, RelativeAppPathBuf};
 use std::borrow::Cow;
 use std::ffi::OsStr;
-use std::path::Path;
 use std::sync::Arc;
 
 use super::super::host::EngineHost;
@@ -39,10 +38,17 @@ pub(crate) fn app_entry_name_text(name: &AppName) -> Option<Cow<'_, str>> {
     name.native_text()
 }
 
+/// The archive `path` is inside (the path up to and including its first name carrying an
+/// archive extension) and the names below it, by the app path's own split
+/// (`archive_boundary_candidate_at`). `None` when no name carries one.
+pub(crate) fn archive_and_inner(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+    cmdr_fs::archive_format::archive_boundary_candidate_at(path)
+}
+
 /// Joins an archive-inner parent path and a new child name into a single
 /// `/`-separated inner path (root-relative, no surrounding slashes). `None` for a parent
 /// that isn't Unicode text: no entry of a zip is named that ([`entry_name_text`]).
-pub(crate) fn join_inner_path(inner_parent: &Path, name: &str) -> Option<String> {
+pub(crate) fn join_inner_path(inner_parent: &RelativeAppPath, name: &str) -> Option<String> {
     let parent = normalize_inner_path(inner_parent)?;
     if parent.is_empty() {
         Some(name.to_string())
@@ -51,12 +57,16 @@ pub(crate) fn join_inner_path(inner_parent: &Path, name: &str) -> Option<String>
     }
 }
 
-/// Normalizes an archive-inner path (from `archive_boundary_candidate`) to the
-/// `/`-separated, surrounding-slash-free form the changeset uses. `None` for a path that
-/// isn't Unicode text: it names no entry ([`entry_name_text`]).
-pub(crate) fn normalize_inner_path(inner: &Path) -> Option<String> {
-    let text = entry_name_text(inner.as_os_str())?;
-    Some(text.replace('\\', "/").trim_matches('/').to_string())
+/// An archive-inner path (from [`archive_and_inner`]) in the `/`-separated,
+/// surrounding-slash-free form the changeset uses, each name its own text
+/// ([`app_entry_name_text`]), a `\\` read as a separator as zip writers on Windows spell one.
+/// `None` for a name that isn't Unicode text: it names no entry ([`entry_name_text`]).
+pub(crate) fn normalize_inner_path(inner: &RelativeAppPath) -> Option<String> {
+    let mut names = Vec::new();
+    for name in inner.names() {
+        names.push(app_entry_name_text(AppName::from_app_spelling(name).ok()?)?.into_owned());
+    }
+    Some(names.join("/").replace('\\', "/").trim_matches('/').to_string())
 }
 
 /// The read-only refusal for a path that should have crossed an archive boundary
@@ -66,9 +76,9 @@ pub(crate) fn normalize_inner_path(inner: &Path) -> Option<String> {
 /// the SOURCE can't give up its files, while a copy in or a delete inside is the
 /// DESTINATION refusing a write. Getting it wrong sends the user to fix the half
 /// that was fine.
-pub(super) fn read_only_error(path: &Path, side: ReadOnlySide) -> WriteOperationError {
+pub(super) fn read_only_error(path: &AppPath, side: ReadOnlySide) -> WriteOperationError {
     WriteOperationError::ReadOnlyDevice {
-        path: path.display().to_string(),
+        path: crate::transfer::volume::failed_path_text(path),
         device_name: None,
         side,
     }
@@ -80,8 +90,8 @@ pub(super) fn read_only_error(path: &Path, side: ReadOnlySide) -> WriteOperation
 /// target returns the typed read-only refusal, leaving the archive untouched. The
 /// routing predicates stay format-agnostic (they also gate reads and navigation);
 /// this is the single write-side chokepoint.
-pub(crate) fn ensure_zip_writable(archive_path: &Path, side: ReadOnlySide) -> Result<(), WriteOperationError> {
-    match cmdr_archive::format_for_path(archive_path) {
+pub(crate) fn ensure_zip_writable(archive_path: &AppPath, side: ReadOnlySide) -> Result<(), WriteOperationError> {
+    match format_of(archive_path) {
         Some(ArchiveFormat::Zip) => Ok(()),
         _ => Err(read_only_error(archive_path, side)),
     }
@@ -91,12 +101,19 @@ pub(crate) fn ensure_zip_writable(archive_path: &Path, side: ReadOnlySide) -> Re
 /// zip, or 7z (written whole, never edited in place). Every other suffix, a
 /// document container included, gets the typed read-only refusal before anything
 /// is registered or written.
-pub(crate) fn creatable_format(archive_path: &Path) -> Result<CompressFormat, WriteOperationError> {
-    match cmdr_archive::format_for_path(archive_path) {
+pub(crate) fn creatable_format(archive_path: &AppPath) -> Result<CompressFormat, WriteOperationError> {
+    match format_of(archive_path) {
         Some(ArchiveFormat::Zip) => Ok(CompressFormat::Zip),
         Some(ArchiveFormat::SevenZ) => Ok(CompressFormat::SevenZ),
         _ => Err(read_only_error(archive_path, ReadOnlySide::Destination)),
     }
+}
+
+/// The archive format `path`'s last name denotes, read as its native text, as
+/// `cmdr_archive::format_for_path` reads a `std::path` name.
+fn format_of(path: &AppPath) -> Option<ArchiveFormat> {
+    let name = path.file_name()?.native_text()?;
+    cmdr_fs::archive_format::format_for_name(&name)
 }
 
 /// Whether `inner_path` already exists in the archive at `archive_path` (on its
@@ -117,7 +134,7 @@ pub(crate) fn creatable_format(archive_path: &Path) -> Result<CompressFormat, Wr
 pub async fn archive_inner_exists(
     host: &EngineHost,
     parent_volume_id: &str,
-    archive_path: &Path,
+    archive_path: &AppPath,
     inner_path: &str,
 ) -> bool {
     // Plain `get`: only whether the parent drive is remote; the inner read below resolves.
@@ -129,7 +146,7 @@ pub async fn archive_inner_exists(
         // remote archive (`/share/a.zip\dir/x.txt`), a name no route serves, so a
         // duplicate went unseen until the edit itself failed. An inner path no typed
         // join takes (a `..`) isn't a known duplicate.
-        let archive = AppPath::legacy_unchecked(archive_path);
+        let archive = archive_path;
         // The index's normalization: a trailing `/`, a `//`, or a `.` name the same entry,
         // so the friendly "already exists" still answers for them.
         let inner: Vec<&str> = inner_path
@@ -138,9 +155,9 @@ pub async fn archive_inner_exists(
             .collect();
         let inner_path = inner.join("/");
         let full_path = if inner_path.is_empty() {
-            archive.into_owned()
+            archive.to_owned()
         } else {
-            let Some(joined) = cmdr_fs::app_path::RelativeAppPath::new(&inner_path)
+            let Some(joined) = RelativeAppPath::new(&inner_path)
                 .ok()
                 .and_then(|inner| archive.join_relative(inner).ok())
             else {
@@ -155,7 +172,10 @@ pub async fn archive_inner_exists(
         };
     }
 
-    let archive_path = archive_path.to_path_buf();
+    // The local file as the OS spells it; one with no native spelling is no known duplicate.
+    let Some(archive_path) = archive_path.native_if_any() else {
+        return false;
+    };
     let inner_path = inner_path.to_string();
     host.runtime()
         .spawn_blocking(move || {

@@ -15,7 +15,7 @@ use super::super::scan_cache::ScanOutcome;
 use super::super::scan_oracle::{SubtreeTotals, scan_subtree_with_oracle};
 use super::super::scan_watchdog::{ScanTally, ScanWatchdog};
 use super::super::state::{CachedScanResult, ScanPreviewState};
-use super::super::transfer::volume::{PathRole, label_of, listed_path, map_volume_error, on_volume};
+use super::super::transfer::volume::{PathRole, label_of, listed_path, map_volume_error};
 use super::super::transfer_tree::{TreeOrder, TreeRecorder};
 use super::super::types::{
     ScanPreviewCancelledEvent, ScanPreviewCompleteEvent, ScanPreviewProgressEvent, ScanPreviewPurpose,
@@ -23,6 +23,7 @@ use super::super::types::{
 };
 use super::name_tally::NameTally;
 use super::settle_failed_preview;
+use crate::wire_paths::seam_path;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
@@ -586,9 +587,9 @@ fn kind_in_parent_listing(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
     volume_id: &str,
-    source: &Path,
+    source: &AppPath,
 ) -> Option<EntryKind> {
-    entry_in_parent_listing(listings, volume, volume_id, source).map(|entry| EntryKind::of(&entry))
+    entry_in_parent_listing_at(listings, volume, volume_id, source).map(|entry| EntryKind::of(&entry))
 }
 
 /// `source`'s whole entry in a pane's watcher-fresh listing of its parent, for
@@ -602,9 +603,18 @@ pub(crate) fn entry_in_parent_listing(
     volume_id: &str,
     source: &Path,
 ) -> Option<FileEntry> {
-    // The app path's split: on Windows `Path` read a POSIX volume's `/share/a\b.txt` as
-    // `b.txt` in `/share/a`, and a listed `/share/x\b.txt` as `b.txt` too.
-    let source = on_volume(source);
+    entry_in_parent_listing_at(listings, volume, volume_id, &seam_path(source))
+}
+
+/// [`entry_in_parent_listing`] for a source the caller holds as an app path, split the app
+/// path's way: on Windows `Path` read a POSIX volume's `/share/a\b.txt` as `b.txt` in
+/// `/share/a`, and a listed `/share/x\b.txt` as `b.txt` too.
+pub(crate) fn entry_in_parent_listing_at(
+    listings: &dyn ListingHost,
+    volume: &dyn Volume,
+    volume_id: &str,
+    source: &AppPath,
+) -> Option<FileEntry> {
     let entries = listings.authoritative_listing(volume_id, source.parent()?)?;
     let name = source.file_name()?;
     entries
@@ -630,7 +640,7 @@ pub(crate) async fn count_selected_links_as_links(
         if !scan.top_level_is_directory {
             continue;
         }
-        let kind = match kind_in_parent_listing(listings, volume, volume_id, &source.as_std_legacy()) {
+        let kind = match kind_in_parent_listing(listings, volume, volume_id, source) {
             Some(kind) => Some(kind),
             None => volume.entry_kind(source).await.ok(),
         };

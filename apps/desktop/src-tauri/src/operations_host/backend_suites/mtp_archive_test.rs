@@ -152,7 +152,7 @@ async fn virtual_mtp_remote_zip_edit_deletes_an_entry_through_the_device() {
     let result = pull_apply_upload_swap(
         Arc::clone(&vol) as Arc<dyn Volume>,
         "virtual-mtp",
-        archive_path.clone(),
+        cmdr_operations::testing::app_path_of(&archive_path),
         state,
         None,
         move |working: &Path| -> Result<(), EditError> {

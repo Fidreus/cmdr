@@ -346,11 +346,23 @@ async fn archive_inner_exists_detects_a_duplicate_in_a_remote_archive() {
     let engine = super::test_engine();
 
     assert!(
-        archive_inner_exists(engine.host(), &parent_id, &archive_path, "existing.txt").await,
+        archive_inner_exists(
+            engine.host(),
+            &parent_id,
+            cmdr_fs::app_path!("/device/bundle.zip"),
+            "existing.txt"
+        )
+        .await,
         "a duplicate inside a remote archive must be detected"
     );
     assert!(
-        !archive_inner_exists(engine.host(), &parent_id, &archive_path, "not_there.txt").await,
+        !archive_inner_exists(
+            engine.host(),
+            &parent_id,
+            cmdr_fs::app_path!("/device/bundle.zip"),
+            "not_there.txt"
+        )
+        .await,
         "a non-existent inner path reports absent"
     );
 
@@ -447,7 +459,7 @@ mod an_open_listing_inside_the_zip {
         let zip = OpenZip::new(&engine, "archive-edit-refresh-add", &[("keep.txt", b"keep")]).await;
         let events = Arc::new(CollectorEventSink::new());
         let request = ArchiveEditRequest {
-            archive_path: zip.path.clone(),
+            archive_path: cmdr_operations::testing::app_path_of(&zip.path),
             parent_volume_id: zip.parent.clone(),
             changeset: Changeset {
                 adds: vec![AddEntry {
@@ -489,7 +501,7 @@ mod an_open_listing_inside_the_zip {
         cmdr_operations::testing::route_archive_delete(
             &engine,
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            &[zip.path.join("drop.txt")],
+            &[cmdr_operations::testing::app_path_of(&zip.path.join("drop.txt"))],
             &zip.parent,
             0,
             None,

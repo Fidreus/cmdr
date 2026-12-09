@@ -37,9 +37,9 @@
 //! intact (the local temp and any partial remote temp are cleaned up). Pinned by
 //! `remote_tests` and `remote_outage_tests`.
 
-use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use std::ops::ControlFlow;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -54,7 +54,7 @@ use super::super::transfer::StagedWrite;
 use super::super::transfer::retry::after_a_cut_off_landing_wait;
 use super::super::transfer::staged_write::announce_app_on;
 use super::super::transfer::staged_write::{LandingError, LandingSource, Resumed};
-use super::super::transfer::volume::{ListedName, PathRole, label_of, on_volume, std_of};
+use super::super::transfer::volume::{ListedName, PathRole, label_of};
 use super::super::transfer::volume_outage::{OutageEnd, StartedOn, lost_connection, wait_after_failure};
 use super::super::types::WriteOperationError;
 use super::edit_error::EditError;
@@ -111,7 +111,7 @@ const REMOTE_TEMP_REAP_MIN_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 pub async fn pull_apply_upload_swap<T, F>(
     parent: Arc<dyn Volume>,
     parent_volume_id: &str,
-    archive_path: PathBuf,
+    archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
     progress: Option<RemoteProgressObserver>,
     plan_and_apply: F,
@@ -190,13 +190,21 @@ async fn place_local_file(
     parent: &Arc<dyn Volume>,
     parent_volume_id: &str,
     local_file: &Path,
-    remote_path: &Path,
+    remote_path: &AppPath,
     state: &Arc<WriteOperationState>,
     progress: Option<&RemoteProgressObserver>,
 ) -> Result<(), EditError> {
     let size = std::fs::metadata(local_file)
         .map_err(|e| io_op(&local_file.display().to_string(), &e.to_string()))?
         .len();
+    // The working copy as the local volume below addresses it: its native path, read at
+    // the native row door (the OS spelled it, so its text is kept as given).
+    let local_app = AppPathBuf::from_native_row(local_file).map_err(|_| {
+        io_op(
+            &local_file.display().to_string(),
+            "the working copy has no path the local disk reads",
+        )
+    })?;
     // A `LocalVolume` gives us a streaming reader over the local working file
     // (the same primitive the cross-volume copy engine uses for a local source),
     // and is what a settled swap compares the remote archive against.
@@ -210,12 +218,20 @@ async fn place_local_file(
         }
         // A fresh uuid each attempt, so a leftover from a crashed prior edit (an
         // abandoned upload; the original is intact) is never mistaken for this one.
-        let remote_app = on_volume(remote_path);
-        let target = announce_app_on(state.scope().host(), parent.as_ref(), &remote_app);
+        let target = announce_app_on(state.scope().host(), parent.as_ref(), remote_path);
         let staged = StagedWrite::begin_over_original(state, parent.as_ref(), target, parent_volume_id);
         let started_on = StartedOn::now(&volumes);
-        if let Err(failed) =
-            upload_archive(parent, &local, local_file, size, &staged, remote_path, state, progress).await
+        if let Err(failed) = upload_archive(
+            parent,
+            &local,
+            (local_file, &local_app),
+            size,
+            &staged,
+            remote_path,
+            state,
+            progress,
+        )
+        .await
         {
             let next = wait_out(state, failed, &volumes, &started_on, &mut outages, remote_path).await;
             // The partial upload goes once the share can take the delete, so
@@ -240,7 +256,7 @@ async fn place_local_file(
         journal::note_not_rollbackable(state.scope(), NotRollbackableReason::ZipEditUnsupported);
         let source = LandingSource {
             volume: &local,
-            path: local_file,
+            path: &local_app,
         };
         match swap_into_place(parent, staged, size, source, remote_path, state, &mut outages).await {
             Swapped::Landed => return Ok(()),
@@ -257,16 +273,13 @@ async fn place_local_file(
 #[cfg(not(target_family = "wasm"))]
 async fn pull_archive(
     parent: &dyn Volume,
-    remote_path: &Path,
+    remote_path: &AppPath,
     local_working: &Path,
     state: &WriteOperationState,
 ) -> Result<(), StepError> {
     let local_error = |e: std::io::Error| StepError::Ended(io_op(&local_working.display().to_string(), &e.to_string()));
     let remote_error = |e: VolumeError| StepError::at(remote_path, PathRole::Source, e);
-    let mut stream = parent
-        .open_read_stream(&AppPath::legacy_unchecked(remote_path))
-        .await
-        .map_err(remote_error)?;
+    let mut stream = parent.open_read_stream(remote_path).await.map_err(remote_error)?;
     let mut file = tokio::fs::File::create(local_working).await.map_err(local_error)?;
 
     while let Some(chunk) = stream.next_chunk().await {
@@ -286,7 +299,7 @@ async fn pull_archive(
 #[cfg(target_family = "wasm")]
 async fn pull_archive(
     _parent: &dyn Volume,
-    _remote_path: &Path,
+    _remote_path: &AppPath,
     local_working: &Path,
     _state: &WriteOperationState,
 ) -> Result<(), StepError> {
@@ -306,15 +319,15 @@ async fn pull_archive(
 async fn upload_archive(
     parent: &Arc<dyn Volume>,
     local: &Arc<dyn Volume>,
-    local_working: &Path,
+    (local_working, local_app): (&Path, &AppPath),
     size: u64,
     staged: &StagedWrite,
-    remote_path: &Path,
+    remote_path: &AppPath,
     state: &WriteOperationState,
     progress_observer: Option<&RemoteProgressObserver>,
 ) -> Result<(), StepError> {
     let stream = local
-        .open_read_stream(&AppPath::legacy_unchecked(local_working))
+        .open_read_stream(local_app)
         .await
         .map_err(|e| StepError::Ended(io_op(&local_working.display().to_string(), &e.to_string())))?;
 
@@ -396,7 +409,7 @@ async fn swap_into_place(
     staged: StagedWrite,
     size: u64,
     source: LandingSource<'_>,
-    archive_path: &Path,
+    archive_path: &AppPath,
     state: &Arc<WriteOperationState>,
     outages: &mut u32,
 ) -> Swapped {
@@ -456,23 +469,20 @@ async fn reap_remote_temps(
     state: &WriteOperationState,
     parent: &dyn Volume,
     parent_volume_id: &str,
-    archive_path: &Path,
+    archive_path: &AppPath,
 ) {
     // Split by the app path: on Windows `Path` read a POSIX server's `a\b.zip` as `b.zip`
     // in `a`, so the reap listed that other folder and swept another archive's temps.
-    let archive_app = on_volume(archive_path);
-    let (Some(dir_app), Some(file_name)) = (archive_app.parent(), label_of(&archive_app)) else {
+    let (Some(dir_app), Some(file_name)) = (archive_path.parent(), label_of(archive_path)) else {
         return;
     };
     // The mint's own prefix, so a temp shortened to fit is matched too.
     let prefix = temp_sibling_prefix(&file_name);
 
-    let dir = std_of(dir_app);
-    let dir = dir.as_ref();
     let entries = match parent.list_directory(dir_app, None).await {
         Ok(entries) => entries,
         Err(err) => {
-            log::debug!(target: "archive_remote_edit", "skipping remote temp reap ({}): {err}", LogPrivate::dir_path(dir), err = LogError(&err));
+            log::debug!(target: "archive_remote_edit", "skipping remote temp reap ({}): {err}", LogPrivate::dir_path(dir_app), err = LogError(&err));
             return;
         }
     };

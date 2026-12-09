@@ -259,17 +259,21 @@ impl EngineHost {
         Announced::new(path)
     }
 
-    /// [`Self::announce_on`] for `path` as `volume` addresses it, whose
-    /// `std::path` spelling (`AppPath::as_std_legacy`, byte for byte) the caller
-    /// already holds as `native`: the host hears the same local twin, and the
-    /// answer vouches for the app path the volume engine's writers take.
-    pub(crate) fn announce_spelled_on<'a>(
-        &self,
-        volume: &dyn Volume,
-        path: &'a AppPath,
-        native: &Path,
-    ) -> AnnouncedOnVolume<'a> {
-        self.announce_on(volume, native);
+    /// [`Self::announce_on`] for `path` as `volume` addresses it: the host hears its local
+    /// twin, the native path anchored under the native root as the local volume resolves a
+    /// canonical path (`LocalPosixVolume::located`), and the answer vouches for the app path
+    /// the volume engine's writers take. A path or root with no native spelling has no local
+    /// twin to hear.
+    pub(crate) fn announce_app_on<'a>(&self, volume: &dyn Volume, path: &'a AppPath) -> AnnouncedOnVolume<'a> {
+        if let Some(root) = volume.local_path()
+            && let (Some(root), Some(native)) = (
+                root.to_canonical().ok().and_then(|root| root.native_if_any()),
+                path.native_if_any(),
+            )
+        {
+            self.own_writes
+                .announce(&cmdr_fs::volume::root_anchored(&root, &native));
+        }
         AnnouncedOnVolume::new(path)
     }
 

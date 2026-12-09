@@ -29,8 +29,8 @@ use std::path::{Path, PathBuf};
 use super::super::state::WriteOperationState;
 use super::super::types::{RecoveredOriginal, StagedLeftoverFate, StagedLeftovers, WriteOperationError};
 use super::super::unique_name::{AppNameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling_app};
+use super::staged_paths::native_spelling;
 use super::staged_paths::{Spelled, Temp};
-use super::volume::into_std;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -103,7 +103,7 @@ pub(crate) async fn rescue_out_of_temp_space(dest_volume: &dyn Volume, temp: &Pa
         return keeps_its_temp_name(temp);
     };
     match dest_volume.rename(&temp_app, &recovered, false).await {
-        Ok(()) => return into_std(recovered),
+        Ok(()) => return native_spelling(&recovered).into_owned(),
         Err(VolumeError::AlreadyExists(_)) => {}
         Err(_) => return keeps_its_temp_name(temp),
     }
@@ -115,7 +115,7 @@ pub(crate) async fn rescue_out_of_temp_space(dest_volume: &dyn Volume, temp: &Pa
             break;
         };
         match dest_volume.rename(&temp_app, &candidate, false).await {
-            Ok(()) => return into_std(candidate),
+            Ok(()) => return native_spelling(&candidate).into_owned(),
             Err(VolumeError::AlreadyExists(_)) => candidates.advance(),
             Err(_) => return keeps_its_temp_name(temp),
         }

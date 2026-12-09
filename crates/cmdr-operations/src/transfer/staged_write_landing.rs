@@ -304,7 +304,7 @@ impl std::fmt::Debug for CutOffLanding {
 #[derive(Clone, Copy)]
 pub(crate) struct LandingSource<'a> {
     pub(crate) volume: &'a Arc<dyn Volume>,
-    pub(crate) path: &'a Path,
+    pub(crate) path: &'a AppPath,
 }
 
 /// What resuming a cut-off landing came to.

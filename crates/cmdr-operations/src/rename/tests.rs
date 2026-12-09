@@ -365,9 +365,14 @@ async fn route_archive_rename_onto_an_existing_name_errors_without_building_a_te
 
     let from = zip.join("old.txt");
     let to = zip.join("taken.txt");
-    let err = route_archive_rename(&engine, &from, &to, "root")
-        .await
-        .expect_err("renaming onto an existing name must be refused");
+    let err = route_archive_rename(
+        &engine,
+        &crate::testing::app_path_of(&from),
+        &crate::testing::app_path_of(&to),
+        "root",
+    )
+    .await
+    .expect_err("renaming onto an existing name must be refused");
     assert!(
         matches!(&err, MutationError::AlreadyExists { name } if name == "taken.txt"),
         "got: {err:?}",

@@ -27,7 +27,6 @@
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -42,9 +41,10 @@ use super::super::super::types::{
 use super::super::volume_outage::{OutageAnnounce, OutageEnd, through_outages, wait_while_out};
 use super::folder_metadata::SourceFolderDates;
 use super::link_carry::LinkCarry;
-use super::listed_name::{on_volume, std_of};
 use super::scan_wait::ScanWait;
-use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure, failed_path_text, map_failure_after_wait};
+use super::transfer_error::{
+    PathRole, PathedVolumeError, WriteFailure, failed_path_text, map_failure_after_wait, map_volume_error,
+};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
     EntryKind, ListingProgress, ScanBoundary, ScanRecorder, ScanStop, ScanStopSignal, Volume, VolumeError,
@@ -239,11 +239,6 @@ pub(super) async fn scan_volume_sources(
     if state.work_stopped() {
         return Err(cancelled_failure(events, operation_id, operation_type));
     }
-    // The links key the sources as `std::path` values (with the local walk's file list they
-    // compare against), made once here.
-    let std_sources: Vec<PathBuf> = source_paths.iter().map(|path| std_of(path).into_owned()).collect();
-    let source_paths_std = std_sources.as_slice();
-
     // Cached preview from the TransferDialog: same scan results, no second
     // walk over the device. Unless it describes a different transfer: the local
     // preview walks with the local engines' stance, where a selected link is a
@@ -258,7 +253,7 @@ pub(super) async fn scan_volume_sources(
         .as_deref()
         .and_then(|preview_id| previews.take_cached_transfer_scan_at(preview_id, source_paths, config.os_junk_files))
         .filter(|cached| {
-            let describes_another_transfer = links.disagrees_with_preview(cached, source_paths_std);
+            let describes_another_transfer = links.disagrees_with_preview(cached, source_paths);
             if describes_another_transfer {
                 log::debug!(
                     "scan_volume_sources: op={} rescans: its preview counted a selected link differently from how this transfer takes it",
@@ -384,7 +379,7 @@ pub(super) async fn scan_volume_sources(
     // it points at would count (and reserve room for) a tree this copy never writes.
     let to_walk: Vec<AppPathBuf> = source_paths
         .iter()
-        .filter(|path| links.selected_target(&std_of(path)).is_none())
+        .filter(|path| links.selected_target(path).is_none())
         .cloned()
         .collect();
     let batch = volume
@@ -403,12 +398,14 @@ pub(super) async fn scan_volume_sources(
             if let Some((path, lost)) = outages.lost_connection() {
                 return WriteFailure::synthetic(map_failure_after_wait(&path, PathRole::Source, e, Some(lost)));
             }
-            let path = std_sources.first().cloned().unwrap_or_default();
-            WriteFailure::from_volume(&path, PathRole::Source, e)
+            match source_paths.first() {
+                Some(path) => WriteFailure::from_volume(path, PathRole::Source, e),
+                None => WriteFailure::synthetic(map_volume_error("", PathRole::Source, e)),
+            }
         })?;
 
     for link in links.selected() {
-        recorder.file(&on_volume(link), 0);
+        recorder.file(link, 0);
     }
     let total_files = batch.aggregate.file_count + links.selected().count();
 
@@ -500,7 +497,7 @@ async fn unsize_unknown_lengths(
 fn note_carried_links(source_hints: &mut HashMap<AppPathBuf, SourceHint>, links: &LinkCarry) {
     for link in links.selected() {
         source_hints.insert(
-            on_volume(link).into_owned(),
+            link.clone(),
             SourceHint {
                 is_directory: false,
                 size: Some(0),

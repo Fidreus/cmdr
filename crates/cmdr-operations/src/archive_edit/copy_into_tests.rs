@@ -828,8 +828,8 @@ async fn a_named_copy_into_zip_uses_the_requested_leaf_and_preserves_existing_en
             .route_archive_copy_into_with_provenance(
                 events.clone(),
                 source,
-                vec![PathBuf::from("original.txt")],
-                archive.join("folder"),
+                vec![crate::testing::app_path_of(Path::new("original.txt"))],
+                crate::testing::app_path_of(&archive.join("folder")),
                 unique_lane_id(),
                 policy,
                 0,
@@ -884,8 +884,8 @@ async fn a_named_move_into_zip_deletes_only_the_source_that_landed() {
             .route_archive_copy_into_with_provenance(
                 events.clone(),
                 source,
-                vec![PathBuf::from("original.txt")],
-                archive.clone(),
+                vec![crate::testing::app_path_of(Path::new("original.txt"))],
+                crate::testing::app_path_of(&archive),
                 unique_lane_id(),
                 policy,
                 0,

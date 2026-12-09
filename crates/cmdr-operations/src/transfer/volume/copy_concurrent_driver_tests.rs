@@ -32,7 +32,6 @@ use crate::event_sinks::CollectorEventSink;
 use crate::ledger::{WrittenFile, WrittenIdentity};
 use crate::testing::TestOperations;
 use crate::transfer::transfer_driver::LeafProgressLedger;
-use crate::transfer::volume::into_std;
 use crate::types::{ConflictResolution, WriteOperationError, WriteOperationType};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -233,7 +232,7 @@ impl Harness {
                 .created_dirs
                 .lock_ignore_poison()
                 .iter()
-                .map(|dir| into_std(dir.clone()))
+                .map(|dir| crate::wire_paths::engine_path(dir))
                 .collect(),
         }
     }
@@ -283,7 +282,10 @@ impl DriverRun {
     /// Just the paths of the rollback ledger, for the assertions that are about
     /// WHICH destinations were recorded.
     fn copied_paths(&self) -> Vec<PathBuf> {
-        self.copied.iter().map(|entry| into_std(entry.path.clone())).collect()
+        self.copied
+            .iter()
+            .map(|entry| crate::wire_paths::engine_path(&entry.path))
+            .collect()
     }
 }
 

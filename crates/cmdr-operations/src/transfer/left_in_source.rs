@@ -38,9 +38,18 @@ impl LeftInSource {
         if appeared == 0 && changed == 0 {
             return;
         }
+        self.note_named(folder_holding(source, source_is_dir), appeared, changed);
+    }
+
+    /// [`Self::note`] for a caller that names the folder holding the leftovers itself (the
+    /// volume engines, by their app paths: `volume::leftover_folder_name`).
+    pub(crate) fn note_named(&mut self, folder: String, appeared: u32, changed: u32) {
+        if appeared == 0 && changed == 0 {
+            return;
+        }
         self.appeared += appeared;
         self.changed += changed;
-        self.folders.push(folder_holding(source, source_is_dir));
+        self.folders.push(folder);
     }
 
     /// The completion event's typed field, or `None` when the move took

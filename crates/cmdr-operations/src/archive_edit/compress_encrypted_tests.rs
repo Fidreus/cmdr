@@ -37,8 +37,8 @@ async fn compress_with(src_root: &Path, selection: Vec<PathBuf>, dest: &Path, se
         .compress_start_leaving_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            selection,
-            dest.to_path_buf(),
+            crate::testing::app_paths_of(&selection),
+            crate::testing::app_path_of(dest),
             unique_lane_id(),
             ConflictResolution::Overwrite,
             0,

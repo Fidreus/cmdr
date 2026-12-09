@@ -31,7 +31,6 @@
 //! item is left at the destination (the failed landing's temp is cleaned up by
 //! the write that made it), so a Skip leaves nothing behind.
 
-use std::path::Path;
 use std::sync::Arc;
 
 use tokio::sync::oneshot;
@@ -67,12 +66,14 @@ pub(crate) enum RefusedNameAnswer {
     Cancelled,
 }
 
-/// The item a destination refused, as the prompt names it.
+/// The item a destination refused, as the prompt names it: each path as the text the prompt
+/// shows (a native path's `display()`, a volume path's `failed_path_text`), so the local
+/// and the volume engines ask in one shape.
 pub(crate) struct RefusedItem<'a> {
     pub operation_id: &'a str,
-    pub source_path: &'a Path,
+    pub source_path: String,
     /// Where the item was meant to land, under the name that was refused.
-    pub dest_path: &'a Path,
+    pub dest_path: String,
     /// The source's size when known (a file's; a folder's recursive one is
     /// never walked for a prompt).
     pub source_size: Option<u64>,
@@ -85,8 +86,8 @@ impl RefusedItem<'_> {
         WriteConflictEvent {
             operation_id: self.operation_id.to_string(),
             conflict_id,
-            source_path: self.source_path.display().to_string(),
-            destination_path: self.dest_path.display().to_string(),
+            source_path: self.source_path.clone(),
+            destination_path: self.dest_path.clone(),
             source_size: self.source_size.map(|bytes| KnownSize::Exact { bytes }),
             // Nothing is at the destination: the name is what it refused.
             destination_size: None,
@@ -153,7 +154,7 @@ fn decided_without_asking(state: &WriteOperationState, item: &RefusedItem<'_>) -
     if state.refused_names.skips_all() {
         log::info!(
             "refused name: skipping {} under an earlier \"Skip all\"",
-            LogPrivate::path(item.dest_path)
+            LogPrivate::path(&item.dest_path)
         );
         return Some(RefusedNameAnswer::Skip);
     }
@@ -174,7 +175,7 @@ fn arm_and_emit(
     let conflict_id = event.conflict_id;
     log::info!(
         "refused name: {} can't be stored at the destination ({:?}); asking",
-        LogPrivate::path(item.dest_path),
+        LogPrivate::path(&item.dest_path),
         // allowed-log-private: a `RefusedNameReason`, a closed enum of our own
         item.reason
     );
@@ -214,7 +215,7 @@ fn settle(
             log::info!(
                 "refused name: {:?} can't apply to {}, so the operation stops",
                 other,
-                LogPrivate::path(item.dest_path)
+                LogPrivate::path(&item.dest_path)
             );
             RefusedNameAnswer::Stop
         }

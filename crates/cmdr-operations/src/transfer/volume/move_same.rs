@@ -39,11 +39,12 @@ use super::conflict::resolve_volume_conflict;
 use super::cut_off_rename::{moved_source_is_a_folder, name_an_item_already_moved, rename_riding_out_drops};
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::item_identity::is_the_same_volume_path;
-use super::listed_name::{TopLevel, std_of, top_level};
+use super::listed_name::{TopLevel, top_level};
 use super::preflight::{SourceHint, entry_kind_through_outages, sources_in_tree_order, top_level_move_hints};
 use super::rename_merge::{RenameMergeCtx, rename_merge_directory};
 use super::strategy::Replaces;
 use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure};
+use crate::wire_paths::engine_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError};
@@ -63,13 +64,7 @@ fn landed_whole(
 ) {
     let tree = state.transfer_tree.reporter();
     tree.complete_whole(tree.source(source));
-    emit_source_outcome(
-        events,
-        operation_id,
-        &std_of(source),
-        SourceItemOutcome::Done,
-        source_removed,
-    );
+    emit_source_outcome(events, operation_id, source, SourceItemOutcome::Done, source_removed);
 }
 
 impl crate::Operations {
@@ -698,15 +693,15 @@ pub async fn move_within_same_volume_with_progress(
                     let journal_volumes = journal_volumes.clone();
                     let overwritten_sources = Arc::clone(&overwritten_sources);
                     let displaced_dests = Arc::clone(&displaced_dests);
-                    // Both item paths as the driver hands them, and as the tree, the journal's
-                    // search leaves, and the host's announce still take them.
+                    // Both item paths as the driver hands them, and as the drive index's
+                    // search seam takes them (`journal_search`, keyed by `std::path` until the
+                    // host's index speaks app paths).
                     let source_app = ctx.source_path.to_owned();
                     let dest_item_app = ctx
                         .dest_path
                         .expect("async driver always supplies dest_path")
                         .to_owned();
-                    let (source_std, dest_item_std) =
-                        (std_of(&source_app).into_owned(), std_of(&dest_item_app).into_owned());
+                    let (source_std, dest_item_std) = (engine_path(&source_app), engine_path(&dest_item_app));
                     // A same-volume name always joins (a drive volume lists no `\`); failed, never written, if not.
                     let dest_name_refused = ctx.dest_name_refused;
                     Box::pin(async move {
@@ -787,8 +782,8 @@ pub async fn move_within_same_volume_with_progress(
                             // the downloads watcher's ignore set. No-ops on
                             // non-local volumes.
                             let note = |from: &AppPath, to: &AppPath| {
-                                state.scope().host().announce_on(&*volume, &std_of(from));
-                                state.scope().host().announce_on(&*volume, &std_of(to));
+                                state.scope().host().announce_app_on(&*volume, from);
+                                state.scope().host().announce_app_on(&*volume, to);
                             };
                             rename_merge_directory(&merge_ctx, &source_app, &dest_item_app, &note).await?;
                             // The row below names the PRE-EXISTING destination folder,
@@ -832,8 +827,8 @@ pub async fn move_within_same_volume_with_progress(
                         // ignore set when the volume is local-FS-backed.
                         // No-ops otherwise. Same rationale as `commands/rename.rs`:
                         // suppress both the arrival and the move-out.
-                        state.scope().host().announce_on(&*volume, &source_std);
-                        state.scope().host().announce_on(&*volume, &dest_item_std);
+                        state.scope().host().announce_app_on(&*volume, &source_app);
+                        state.scope().host().announce_app_on(&*volume, &dest_item_app);
 
                         // The file this rename is replacing, if any, is sitting
                         // under its `.cmdr-temp-<uuid>` aside waiting to hear whether

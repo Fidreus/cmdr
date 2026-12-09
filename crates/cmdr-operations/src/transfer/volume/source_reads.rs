@@ -22,13 +22,13 @@
 //! sits in the stream rather than after the write so it reaches a SINGLE-SHOT
 //! write too, which drains its source before anything touches the real name.
 
+use cmdr_fs::app_path::AppPath;
 use std::future::Future;
-use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use super::transfer_error::{PathRole, PathedVolumeError};
+use super::transfer_error::{PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::metadata::{CarriedMetadata, MetadataClasses};
 use cmdr_fs::pluralize::pluralize_grouped;
 use cmdr_fs::volume::{ScanStop, StoredProgress, StreamLength, VolumeError, VolumeReadStream};
@@ -71,7 +71,7 @@ impl SourceReads {
     /// Labels a failed `write_from_stream` with the side that broke: the source,
     /// at `source_path`, when one of its reads failed, else the destination, at
     /// `dest_path`.
-    pub(super) fn label(&self, error: VolumeError, source_path: &Path, dest_path: &Path) -> PathedVolumeError {
+    pub(super) fn label(&self, error: VolumeError, source_path: &AppPath, dest_path: &AppPath) -> PathedVolumeError {
         if self.failed.load(Ordering::Acquire) {
             PathedVolumeError::new(PathRole::Source, source_path, error)
         } else {
@@ -85,7 +85,7 @@ impl SourceReads {
 /// untouched (a wrapper stream forwards its inner stream's answers).
 pub(super) fn watch(
     stream: Box<dyn VolumeReadStream>,
-    source_path: &Path,
+    source_path: &AppPath,
     declared: StreamLength,
 ) -> (Box<dyn VolumeReadStream>, SourceReads) {
     let reads = SourceReads::new(false);
@@ -93,7 +93,7 @@ pub(super) fn watch(
         inner: stream,
         failed: Arc::clone(&reads.failed),
         stored_read: Arc::clone(&reads.stored_read),
-        source_path: source_path.display().to_string(),
+        source_path: failed_path_text(source_path),
         declared,
         delivered: 0,
     });

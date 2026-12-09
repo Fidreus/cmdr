@@ -33,7 +33,6 @@ use super::super::transfer_driver::{
 };
 use super::super::transfer_probe::{DriverPhase, OperationProbe, TaskRole, TaskRow};
 use super::copy::CopyCells;
-use super::listed_name::std_of;
 use super::preflight::SourceFileFacts;
 use super::preflight::SourceHint;
 use super::refused_item::{RefusalSubject, has_no_content, name_refused_at, skip_if_refused};
@@ -295,10 +294,6 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                         LogPrivate::path(&source_path),
                         LogPrivate::path(&dest_item_path)
                     );
-                    // The seams still keyed by `std::path` (the tree, the probe, the
-                    // sink, the refusal question) read these, a borrow for UTF-8.
-                    let (source_std, dest_std) = (std_of(&source_path), std_of(&dest_item_path));
-
                     // No hint means UNKNOWN, not "file": a local scan preview
                     // completes with an empty `per_path`, so this map can be
                     // empty for a real directory source. Resolve it ONCE here —
@@ -379,7 +374,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                     // them. It stays set through the whole of `copy_single_path`
                     // — which for a directory source is the entire subtree.
                     if let Some(probe) = op_probe_serial.as_ref() {
-                        probe.set_driver_phase_at(DriverPhase::TransferringSource, Some(source_row), &source_std);
+                        probe.set_driver_phase_at(DriverPhase::TransferringSource, Some(source_row), &source_path);
                     }
                     // Held for this source's whole transfer; dropping it
                     // clears the row. Mirrors the concurrent path.
@@ -393,8 +388,8 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                             } else {
                                 TaskRole::File
                             },
-                            &*source_std,
-                            &*dest_std,
+                            &source_path,
+                            &dest_item_path,
                         )
                     });
                     let probe_handle = task_probe
@@ -451,7 +446,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                             // A carried link joined the ledger like a walked leaf.
                             let by_leaves = source_is_dir || !created.files.lock_ignore_poison().is_empty();
                             // Whatever this source set aside is now fully replaced.
-                            displaced.landed_under(&dest_std);
+                            displaced.landed_under(&dest_item_path);
                             // For a DIRECTORY source, record the individual
                             // files and newly-created subdirs the op wrote —
                             // never the directory root — so rollback can't
@@ -522,10 +517,10 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                             deep_skipped_files.fetch_add(source_skipped, Ordering::Relaxed);
                             deep_skipped_bytes.fetch_add(created.skipped_byte_count(), Ordering::Relaxed);
                             if source_skipped == 0 {
-                                events.note_source_landed_clean(&source_std);
+                                events.note_source_landed_clean(&source_path);
                             }
                             // A copy leaves its source exactly where it was.
-                            emit_source_outcome(&*events, &operation_id, &source_std, verdict, false);
+                            emit_source_outcome(&*events, &operation_id, &source_path, verdict, false);
                             Ok(TransferOutcome::Transferred { bytes: bytes_copied })
                         }
                         Err(e) => {
@@ -541,8 +536,8 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                             }
                             let e = if created.files.lock_ignore_poison().is_empty() {
                                 let subject = RefusalSubject {
-                                    source: &source_std,
-                                    dest: &dest_std,
+                                    source: &source_path,
+                                    dest: &dest_item_path,
                                     source_size,
                                     source_is_directory: source_is_dir,
                                 };

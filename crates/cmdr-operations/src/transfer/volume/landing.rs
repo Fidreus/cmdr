@@ -22,7 +22,7 @@
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use std::sync::Arc;
 
-use super::listed_name::{ListedName, join_under, std_of};
+use super::listed_name::{ListedName, join_under};
 use std::borrow::Cow;
 
 use super::super::super::look_alike::{LookAlike, look_alike_in};
@@ -32,7 +32,7 @@ use super::super::dest_name_index::{DestLookup, DestNameIndex};
 use super::super::transfer_driver::{FetchFut, NameAtDest};
 use super::super::transfer_probe::{DriverPhase, OperationProbe};
 use super::super::volume_outage::through_outages;
-use super::transfer_error::{AtPath, WriteFailure};
+use super::transfer_error::{AtPath, WriteFailure, failed_path_text};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{Volume, VolumeError};
 
@@ -99,7 +99,7 @@ pub(super) fn top_level_precheck(
         let probe = probe.clone();
         Box::pin(async move {
             if let Some(probe) = probe {
-                probe.set_driver_phase_at(DriverPhase::PreparingNext, None, &std_of(dest));
+                probe.set_driver_phase_at(DriverPhase::PreparingNext, None, dest);
             }
             name_at_destination(&state, &dest_volume, dest, new_name).await
         })
@@ -240,7 +240,7 @@ pub(super) async fn where_it_lands(
             entry,
         })
     };
-    let ambiguous = |asked: &AppPath| VolumeError::AmbiguousName(std_of(asked).display().to_string());
+    let ambiguous = |asked: &AppPath| VolumeError::AmbiguousName(failed_path_text(asked));
 
     let may_be_a_look_alike = match folder {
         DestFolder::CreatedByUs => return free(asked),
@@ -265,7 +265,7 @@ pub(super) async fn where_it_lands(
             let Some(text) = name.text.as_deref().filter(|_| may_be_a_look_alike) else {
                 return free(asked);
             };
-            match look_alike_in(dest_volume.as_ref(), &std_of(dest_dir), text).await? {
+            match look_alike_in(dest_volume.as_ref(), dest_dir, text).await? {
                 LookAlike::None => free(asked),
                 LookAlike::One(entry) => look_alike_at(entry),
                 LookAlike::Several => Err(ambiguous(&asked)),

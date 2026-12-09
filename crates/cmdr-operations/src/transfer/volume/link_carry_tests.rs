@@ -368,7 +368,14 @@ async fn a_copy_inside_one_volume_carries_nothing() {
     volume.plant_symlink(Path::new("/alone"), Path::new("/real"));
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let as_dyn: Arc<dyn Volume> = volume;
-    let carry = super::LinkCarry::for_copy(&state, &as_dyn, &[PathBuf::from("/alone")], &as_dyn, Path::new("/")).await;
+    let carry = super::LinkCarry::for_copy(
+        &state,
+        &as_dyn,
+        &[crate::testing::app_path_buf("/alone")],
+        &as_dyn,
+        cmdr_fs::app_path!("/"),
+    )
+    .await;
     assert_eq!(carry.selected().count(), 0);
 }
 

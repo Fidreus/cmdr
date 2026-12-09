@@ -10,9 +10,8 @@
 //! exactly what it would have seen without an approval behind it.
 
 use std::collections::HashMap;
-use std::path::Path;
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::{Arc, Mutex};
 
 use rusqlite::Connection;
@@ -190,7 +189,7 @@ impl OperationEventSink for ProposalReportingSink {
     fn emit_dry_run_complete(&self, result: DryRunResult) {
         self.inner.emit_dry_run_complete(result);
     }
-    fn note_source_landed_clean(&self, source: &Path) {
+    fn note_source_landed_clean(&self, source: &AppPath) {
         self.inner.note_source_landed_clean(source);
     }
 }

@@ -6,7 +6,7 @@
 //! settled once the share is back before anything acts on a guess
 //! (`CutOffLanding` for a new archive, `CutOffPublish` for a replace).
 
-use std::path::{Path, PathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::Arc;
 
 use super::super::state::WriteOperationState;
@@ -25,7 +25,7 @@ use cmdr_fs::volume::{Volume, VolumeError};
 /// Where the archive goes.
 pub(super) struct Target {
     pub(super) volume: Arc<dyn Volume>,
-    pub(super) archive_path: PathBuf,
+    pub(super) archive_path: AppPathBuf,
     /// The compress replaces an archive already at the name.
     pub(super) replace_existing: bool,
 }
@@ -100,7 +100,7 @@ enum Settled {
 }
 
 impl Settled {
-    fn of_landing(landed: Result<(), LandingError>, archive_path: &Path) -> Self {
+    fn of_landing(landed: Result<(), LandingError>, archive_path: &AppPath) -> Self {
         match landed {
             Ok(()) => Self::Done(Published::Yes),
             Err(LandingError::Failed(failure)) => {
@@ -110,7 +110,7 @@ impl Settled {
         }
     }
 
-    fn of_publish(published: Result<(), PublishError>, archive_path: &Path) -> Self {
+    fn of_publish(published: Result<(), PublishError>, archive_path: &AppPath) -> Self {
         match published {
             Ok(()) => Self::Done(Published::Yes),
             Err(PublishError::Failed(failure)) => {
@@ -132,7 +132,7 @@ impl CutOff {
     /// The share is back: settle what the cut-off step did. A new archive's
     /// landing is rename-first, so its proof needs no source to compare
     /// against (`CutOffLanding::resume`).
-    async fn resume(self, dest_volume: &Arc<dyn Volume>, archive_path: &Path) -> Settled {
+    async fn resume(self, dest_volume: &Arc<dyn Volume>, archive_path: &AppPath) -> Settled {
         match self {
             Self::Landing(cut_off) => match cut_off.resume(dest_volume, None).await {
                 Resumed::Landed => Settled::Done(Published::Yes),
@@ -161,7 +161,7 @@ impl CutOff {
     async fn give_up(
         self,
         dest_volume: &Arc<dyn Volume>,
-        archive_path: &Path,
+        archive_path: &AppPath,
         cancelled: bool,
         lost: Option<LostConnection>,
     ) -> Published {

@@ -184,7 +184,7 @@ async fn run_on(cut: Cut, meanwhile: Meanwhile, replace: Replace) -> Ran {
         pull_apply_upload_swap(
             Arc::clone(&nas) as Arc<dyn Volume>,
             NAS_ID,
-            PathBuf::from(ARCHIVE),
+            crate::testing::app_path_buf(ARCHIVE),
             Arc::clone(&state),
             None,
             |working: &Path| -> Result<(), EditError> {
@@ -520,7 +520,7 @@ async fn a_refused_upload_fails_at_once() {
     let result = pull_apply_upload_swap(
         Arc::clone(&faulty) as Arc<dyn Volume>,
         NAS_ID,
-        PathBuf::from(ARCHIVE),
+        crate::testing::app_path_buf(ARCHIVE),
         state,
         None,
         |working: &Path| -> Result<(), EditError> {

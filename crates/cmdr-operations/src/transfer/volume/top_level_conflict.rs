@@ -18,7 +18,6 @@ use super::super::transfer_driver::{ConflictDecision, ConflictDecisionInput, Res
 use super::super::transfer_probe::{DriverPhase, OperationProbe};
 use super::conflict::resolve_volume_conflict;
 use super::displaced_destination::DisplacedLedger;
-use super::listed_name::std_of;
 use super::preflight::SourceHint;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::Volume;
@@ -79,13 +78,11 @@ impl TopLevelConflicts {
             LogPrivate::path(&initial_dest),
             source_is_directory_hint,
         );
-        // The probe's step text still takes a `std::path` value.
-        let initial_std = std_of(&initial_dest);
         // Parked on a PERSON, unbounded by design and with nothing else
         // running. A dump that names it has explained the whole stall;
         // `paused=` covers the pause gate and nothing else covered this.
         if let Some(probe) = self.op_probe.as_ref() {
-            probe.set_driver_phase_at(DriverPhase::ResolvingConflict, None, &initial_std);
+            probe.set_driver_phase_at(DriverPhase::ResolvingConflict, None, &initial_dest);
         }
         let resolved = resolve_volume_conflict(
             &self.source_volume,

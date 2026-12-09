@@ -25,6 +25,7 @@ use crate::types::ConflictResolution;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
+use std::path::PathBuf;
 
 /// A folder move that MERGES must keep the source of every child it skipped.
 ///

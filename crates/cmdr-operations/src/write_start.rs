@@ -137,7 +137,7 @@ impl Operations {
             return self
                 .route_archive_delete(
                     events,
-                    &sources,
+                    &typed_sources,
                     &volume_id_str,
                     config.progress_interval_ms,
                     config.preview_id.clone(),

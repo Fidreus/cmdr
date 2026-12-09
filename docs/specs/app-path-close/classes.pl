@@ -8,6 +8,15 @@ use warnings;
 our $classify = sub {
     my ($before, $after) = @_;
     my @rules = (
+        # Wave 3c, the archive edit.
+        [qr/archive_and_inner|archive_path|archive_landing|ArchiveEditRequest|route_archive|pull_apply_upload_swap|normalize_inner_path|join_inner_path|ensure_zip_writable|creatable_format|read_only_error|spool_path|stage_path|validate_stage|validate_aliases|PlanProgress|plan_sources|settle_tops|produce_into|pipeline_failure|volume_write_error|io_write_error|volume_read_error|run_managed_edit|show_the_edit|archive_app_path|notified_parent|record_compress_archive|materialize_sources|pull_one_source|delete_originals|inner_by_source|compress_start|local_app|reap_remote_temps|place_local_file|upload_archive|StepError::at|wait_out|landing_failure|publish_failure|read_through_outages|rerun_through_outages|zip_path|archive_inner_exists/,
+            'C13-archive-typed', 'the archive edit holds its archive and sources as app paths from the start; a local working copy crosses at the start\'s `engine_path` (item 6)'],
+        # Wave 3c, shared callees' typed doors.
+        [qr/skips_at|unlock_at|anchored_on|native_key|announce_app_on|record_named|note_named|leftover_folder_name|volume_items_at|_at\(|spelled_new_path|folder_and_name|ListedFolders|entries_in|entry_in_parent_listing|resolve_on|probe_for_volume|name_rules_on|Unanswerable|unprobed_local_rules|mount|RefusedItem|on_local_disk|find_on_disk/,
+            'C12-typed-doors', 'a shared callee gains an app-path door beside its native one; the app path crosses to the OS once, at `native_if_any`'],
+        # Wave 3c, the volume transfer engine.
+        [qr/std_of|into_std|on_volume|_std\b|failed_native|failed_path_text|RefusalSubject|begin_task|set_driver_phase_at|LinkCarry|selected_target|target_of_listed|disagrees_with_preview|dest_root|stamp_source|stamp_file|sweep_carried_source|sweep_moved_folder|SweptFolder|SweepLevel|doomed|husk|source_not_removed|LandingSource|holds_the_source|landed_at_final_name|put_on|source_reads|watch\(|label\(|move_file_across_volumes|pull_path_to_local|note_source_landed_clean|emit_source_outcome|landed_under|own_name|root_name|shown_under|at_or_under|hard_abort_error|from_landing|map_finalize_failure|leaf_bytes|leaf_of|delete_clearing_blockers|recheck_volume|remove_unstaged_partial|FileRun|source_app|dest_app|resolve_local_path|look_alike_in|is_look_alike_clash|landed_clean/,
+            'C11-volume-engine-typed', 'the volume engine holds its app paths end to end: a text exit reads `failed_path_text`, a log the app path, an OS call `native_if_any`'],
         # Wave 3b, the preview store's typed keys.
         [qr/take_cached_transfer_scan_at|take_cached_scan_result|take_cached_delete_scan|take_cached_transfer_scan|from_volume_batch|from_local_walk|per_path|seed_incoherent|same_path_set|by_path|one_photo|fn typed|fn native|stored_key|take_native|ScanResult<|disagrees_with_preview|from_listed_row\("(?:dir|src)|from_native\(&link\)/,
             'C10-preview-keys-typed', 'the preview store keys a preview typed, as the start held its sources; a native engine reads its `std::path` sources back through `seam_path`'],

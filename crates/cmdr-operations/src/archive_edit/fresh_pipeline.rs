@@ -3,9 +3,10 @@
 //! each participant ended. Plus what every run of one compress shares
 //! ([`ProducerRuns`]), and how a run that didn't finish is named.
 
-use cmdr_fs::app_path::AppPath;
+use crate::transfer::volume::failed_path_text;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::ops::ControlFlow;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_archive::mutator::{MutationHooks, MutationProgress};
@@ -43,7 +44,7 @@ pub(super) async fn produce_into(
     runtime: &Handle,
     plan: &FreshPlan,
     dest_volume: Arc<dyn Volume>,
-    dest_path: PathBuf,
+    dest_path: AppPathBuf,
     settings: &CompressSettings,
     progress: FreshZipProgressObserver,
     cancellation: FreshZipCancellation,
@@ -65,7 +66,7 @@ pub(super) async fn produce_into(
     let callback = |_tick: StreamWriteProgress| continue_unless(&cancellation);
     let written = dest_volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(&dest_path),
+            &dest_path,
             WriteMode::CreateNew,
             StreamLength::Unknown,
             Box::new(stream),
@@ -327,7 +328,12 @@ impl ProducerRuns {
     }
 
     /// One producer run over `plan` into `path` on `volume`.
-    pub(super) async fn produce_into(&self, plan: &FreshPlan, volume: Arc<dyn Volume>, path: PathBuf) -> PipelineEnd {
+    pub(super) async fn produce_into(
+        &self,
+        plan: &FreshPlan,
+        volume: Arc<dyn Volume>,
+        path: AppPathBuf,
+    ) -> PipelineEnd {
         let (cancellation, progress) = self.controls();
         produce_into(
             &self.state.scope().host().runtime(),
@@ -346,7 +352,7 @@ impl ProducerRuns {
 /// (`prefer_pipeline_error`), carrying the volume error behind it when there
 /// is one, the remote source's own or the destination write's, for the
 /// compress's outage wait.
-pub(super) fn pipeline_failure(end: PipelineEnd, path: &Path, state: &WriteOperationState) -> StepError {
+pub(super) fn pipeline_failure(end: PipelineEnd, path: &AppPath, state: &WriteOperationState) -> StepError {
     let PipelineEnd {
         written,
         produced,
@@ -378,7 +384,7 @@ pub(super) fn operation_cancelled(state: &WriteOperationState) -> bool {
 fn prefer_pipeline_error(
     writer: Result<u64, VolumeError>,
     producer: Result<u64, FreshZipError>,
-    path: &Path,
+    path: &AppPath,
     operation_cancelled: bool,
 ) -> EditError {
     match (writer, producer) {
@@ -386,7 +392,7 @@ fn prefer_pipeline_error(
         (Err(error), _) if !matches!(error, VolumeError::Cancelled(_)) => volume_write_error(path, error),
         _ if operation_cancelled => EditError::Cancelled,
         _ => EditError::Op(WriteOperationError::WriteError {
-            path: path.display().to_string(),
+            path: failed_path_text(path),
             message: "the ZIP pipeline stopped before the archive was complete".into(),
         }),
     }
@@ -397,22 +403,22 @@ fn is_derivative(error: &FreshZipError) -> bool {
     matches!(error, FreshZipError::Cancelled | FreshZipError::OutputClosed)
 }
 
-fn fresh_error(path: &Path, error: FreshZipError) -> EditError {
+fn fresh_error(path: &AppPath, error: FreshZipError) -> EditError {
     match error {
         FreshZipError::Source { entry, message } => EditError::Op(WriteOperationError::ReadError {
             path: entry,
             message: message.into(),
         }),
         other => EditError::Op(WriteOperationError::WriteError {
-            path: path.display().to_string(),
+            path: failed_path_text(path),
             message: format!("{other:?}").into(),
         }),
     }
 }
 
-pub(super) fn volume_write_error(path: &Path, error: VolumeError) -> EditError {
+pub(super) fn volume_write_error(path: &AppPath, error: VolumeError) -> EditError {
     EditError::Op(WriteOperationError::WriteError {
-        path: path.display().to_string(),
+        path: failed_path_text(path),
         message: cmdr_fs::error_detail::ErrorDetail::of(error),
     })
 }

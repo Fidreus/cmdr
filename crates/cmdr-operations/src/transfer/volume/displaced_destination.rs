@@ -106,16 +106,13 @@ pub(crate) async fn displace_destination(
     original_app: &AppPath,
     is_directory: bool,
 ) -> Result<Option<DisplacedDestination>, PathedVolumeError> {
-    // The mount check and the logs read the `std::path` spelling.
-    let original_std = native_spelling(original_app);
-    let original: &Path = &original_std;
     // A folder aside goes as a tree once its replacement lands
     // ([`DisplacedDestination::discard`]), so one with a drive mounted inside it
     // is refused before it's set aside.
     if is_directory {
-        super::super::super::mount_boundary::refuse_a_volume_mount_inside(&**volume, original, state)
+        super::super::super::mount_boundary::refuse_a_volume_mount_inside(&**volume, original_app, state)
             .await
-            .map_err(|refusal| PathedVolumeError::refused(original, refusal))?;
+            .map_err(|refusal| PathedVolumeError::refused(original_app, refusal))?;
     }
     let (aside, aside_app) = mint_aside(original_app, state);
     // On disk before the rename below puts the original here (`track_in`). The
@@ -151,7 +148,7 @@ pub(crate) async fn displace_destination(
             }
             Err(refused) if refused.transport_fault().is_none() => {
                 displaced.forget();
-                return Err(PathedVolumeError::new(PathRole::Destination, original, refused));
+                return Err(PathedVolumeError::new(PathRole::Destination, original_app, refused));
             }
             Err(cut_off) => cut_off,
         };
@@ -180,7 +177,7 @@ pub(crate) async fn displace_destination(
             continue;
         }
         settle_unfinished_aside(displaced, volume).await;
-        let failure = PathedVolumeError::new(PathRole::Destination, original, error);
+        let failure = PathedVolumeError::new(PathRole::Destination, original_app, error);
         return Err(match ended {
             OutageEnd::Cancelled => failure.into_cancelled(),
             _ => {
@@ -517,9 +514,9 @@ impl DisplacedLedger {
 
     /// The top-level source that landed at `dest_root` finished in full, so every
     /// aside at or under it was replaced by something complete.
-    pub(super) fn landed_under(&self, dest_root: &Path) {
+    pub(super) fn landed_under(&self, dest_root: &AppPath) {
         for held in self.held.lock_ignore_poison().iter_mut() {
-            if held.displaced.original.starts_with(dest_root) {
+            if super::copy::at_or_under(&held.displaced.original_app, dest_root) {
                 held.landed = true;
             }
         }

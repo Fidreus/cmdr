@@ -180,7 +180,7 @@ async fn rename_managed_inner(
         || manager.path_is_inside_archive(&volume_id, &typed.to).await
     {
         return (
-            route_archive_rename(engine, &from, &to, &volume_id).await,
+            route_archive_rename(engine, &typed.from, &typed.to, &volume_id).await,
             InstantTarget::Archive,
         );
     }
@@ -454,7 +454,7 @@ async fn start_rename_as_move(
             log::info!(
                 target: "volume",
                 "rename of {} runs as move {} on '{volume_id}'",
-                LogPrivate::path(&*crate::transfer::volume::failed_native(from)),
+                LogPrivate::path(from),
                 started.operation_id
             );
         })
@@ -499,18 +499,16 @@ async fn rename_target(
 /// completes inline. The op id rides on the `operations-changed` queue snapshot.
 async fn route_archive_rename(
     engine: &super::Operations,
-    from: &Path,
-    to: &Path,
+    from: &AppPath,
+    to: &AppPath,
     volume_id: &str,
 ) -> Result<(), MutationError> {
     // Confirmation happened at the routing site (parent-aware `path_is_inside_archive`),
     // so a pure string split suffices — and it works for a REMOTE zip, where the
     // `std::fs` confirm would wrongly fail. A `to` with no archive component means a
     // rename OUT of the archive (a move), which is refused here.
-    let (from_archive, from_inner) =
-        cmdr_fs::archive_format::archive_boundary_candidate(from).ok_or(MutationError::ArchiveNotEditable)?;
-    let (to_archive, to_inner) =
-        cmdr_fs::archive_format::archive_boundary_candidate(to).ok_or(MutationError::RenameOutOfArchive)?;
+    let (from_archive, from_inner) = archive_edit::archive_and_inner(from).ok_or(MutationError::ArchiveNotEditable)?;
+    let (to_archive, to_inner) = archive_edit::archive_and_inner(to).ok_or(MutationError::RenameOutOfArchive)?;
     if from_archive != to_archive {
         return Err(MutationError::RenameAcrossArchives);
     }
@@ -521,10 +519,10 @@ async fn route_archive_rename(
     // An entry name is text: a `from` whose name isn't names no entry, and a typed new name
     // always is (the crossing decodes it to its own text).
     let from_inner = archive_edit::normalize_inner_path(&from_inner).ok_or_else(|| MutationError::NotFound {
-        path: from.display().to_string(),
+        path: crate::transfer::volume::failed_path_text(from),
     })?;
     let to_inner = archive_edit::normalize_inner_path(&to_inner).ok_or_else(|| MutationError::NotFound {
-        path: to.display().to_string(),
+        path: crate::transfer::volume::failed_path_text(to),
     })?;
     if from_inner.is_empty() || to_inner.is_empty() {
         return Err(MutationError::ArchiveNotEditable);

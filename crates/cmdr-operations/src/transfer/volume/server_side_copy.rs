@@ -5,7 +5,6 @@
 
 use cmdr_fs::app_path::AppPath;
 use std::ops::ControlFlow;
-use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -16,7 +15,6 @@ use super::super::staged_write::{CutOffLanding, LandingError, StagedWrite, Write
 use super::super::transfer_driver::FileProgress;
 use super::super::transfer_probe::{TaskPhase, set_task_bytes, set_task_phase};
 use super::super::volume_outage::StartedOn;
-use super::listed_name::std_of;
 use super::piped_file::{PipedFile, landed_at_final_name};
 use super::transfer_error::hard_abort_error;
 use cmdr_fs::log_error::LogError;
@@ -75,11 +73,7 @@ pub(super) async fn try_server_side_copy(
     on_file_progress: &(dyn Fn(FileProgress) -> ControlFlow<()> + Sync),
     staging: WriteStaging,
 ) -> Result<ServerSideCopy, FinalizeFailure> {
-    // The text exits (the logs, a hard abort's error) read the `std::path`
-    // spellings: a borrow for UTF-8.
-    let source_std = std_of(source_path);
-    let dest_std = std_of(announced_dest.path());
-    let dest_path: &Path = &dest_std;
+    let dest_path = announced_dest.path();
     if !dest_volume.may_copy_on_server_from(source_volume.as_ref()) {
         return Ok(ServerSideCopy::Streams);
     }
@@ -95,7 +89,7 @@ pub(super) async fn try_server_side_copy(
         target: "copy",
         "try_server_side_copy: asking {} to copy {} on the server, into {}",
         LogPrivate::volume(dest_volume.name()),
-        LogPrivate::file_path(&*source_std),
+        LogPrivate::file_path(source_path),
         LogPrivate::file_path(staged.target()),
     );
     let progress = EngineCopyProgress {
@@ -143,7 +137,7 @@ pub(super) async fn try_server_side_copy(
             let bytes = written.bytes;
             let piped = PipedFile {
                 bytes,
-                landed: landed_at_final_name(&written, staged.target(), dest_path),
+                landed: landed_at_final_name(&written, staged.target_app(), dest_path),
             };
             let started_on = StartedOn::now(&[source_volume, dest_volume]);
             match staged.commit(dest_volume, bytes).await {

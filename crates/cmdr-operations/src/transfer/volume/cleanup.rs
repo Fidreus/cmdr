@@ -11,7 +11,6 @@
 //! scope. `DETAILS.md` § "Three ways to delete, and who may use each".
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf};
-use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -27,8 +26,8 @@ use super::super::super::types::{
 use super::super::super::unblocked_removal::{NodeKind, RemovalRefused, delete_clearing_blockers};
 use super::super::leftover_cleanup::{LeftBehind, finish_in_background};
 use super::super::recovered_name::KeptNewData;
-use super::listed_name::{ListedName, listed_path, std_of};
-use super::transfer_error::{PathRole, PathedVolumeError, failed_native};
+use super::listed_name::{ListedName, label_of, listed_path};
+use super::transfer_error::{PathRole, PathedVolumeError};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
@@ -130,17 +129,14 @@ pub(super) async fn volume_rollback_with_progress(
         // Rechecked here, one item before the act — ❌ never in a batch, where a
         // verification would age while other items were processed.
         let result = reverse_written_file(&runtime, volume, &entry).await;
-        tally.record(result, &std_of(&entry.path));
+        tally.record_named(result, || label_of(&entry.path).unwrap_or_default());
 
         // Throttled progress events with decreasing values. The counters advance
         // for every entry the reversal walked past, removed or not.
         if crate::rt::since(last_progress_time) >= wind_down.progress_interval() {
             let (files_left, bytes_left) =
                 drained(files_at_cancel, bytes_at_cancel, tally.processed(), paths_to_process);
-            let current_file_name = std_of(&entry.path)
-                .file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_default();
+            let current_file_name = label_of(&entry.path).unwrap_or_default();
             emit(Some(current_file_name), files_left, bytes_left);
             last_progress_time = crate::rt::now();
         }
@@ -159,7 +155,9 @@ pub(super) async fn volume_rollback_with_progress(
             tally.mark_canceled();
             return tally;
         }
-        tally.record(prune_created_dir_if_empty(&runtime, volume, dir).await, &std_of(dir));
+        tally.record_named(prune_created_dir_if_empty(&runtime, volume, dir).await, || {
+            label_of(dir).unwrap_or_default()
+        });
     }
 
     // The frame that lands on zero, so a run whose last items fell inside the
@@ -175,16 +173,13 @@ async fn reverse_written_file(
     volume: &Arc<dyn Volume>,
     entry: &WrittenFile<AppPathBuf>,
 ) -> ItemResult {
-    // The text exits (the logs, the tally, the blocker-clearing delete) read the
-    // `std::path` spelling, a borrow for UTF-8.
-    let entry_std = std_of(&entry.path);
     let couldnt_recheck = |e: &VolumeError| match e {
         // Already gone ⇒ the end state we wanted already holds.
         VolumeError::NotFound(_) => ItemResult::Skipped(SkipReason::AlreadyGone),
         e => {
             log::warn!(
                 "volume_rollback_with_progress: couldn't recheck {}: {e}",
-                LogPrivate::file_path(&*entry_std),
+                LogPrivate::file_path(&entry.path),
                 e = LogError(e)
             );
             ItemResult::Skipped(SkipReason::UnverifiablePrecondition)
@@ -198,7 +193,7 @@ async fn reverse_written_file(
         }
     } else {
         match volume.get_metadata(written_at).await {
-            Ok(live) => recheck_volume(&entry.identity, live.size, &entry_std),
+            Ok(live) => recheck_volume(&entry.identity, live.size, &entry.path),
             Err(e) => return couldnt_recheck(&e),
         }
     };
@@ -207,7 +202,7 @@ async fn reverse_written_file(
         PresentRecheck::Skip(reason) => {
             log::info!(
                 "volume_rollback_with_progress: leaving {} alone ({reason:?})",
-                LogPrivate::file_path(&*entry_std)
+                LogPrivate::file_path(&entry.path)
             );
             return ItemResult::Skipped(reason);
         }
@@ -215,13 +210,13 @@ async fn reverse_written_file(
     // One node each: these are the FILES this operation wrote, verified just
     // above, so a Locked one is ours to unlock (invariant 9).
     removal_result(
-        &entry_std,
-        delete_clearing_blockers(runtime, volume, &entry_std, NodeKind::File).await,
+        &entry.path,
+        delete_clearing_blockers(runtime, volume, &entry.path, NodeKind::File).await,
     )
 }
 
 /// What one verified removal came to, as a rollback item.
-fn removal_result(path: &Path, removed: Result<(), RemovalRefused>) -> ItemResult {
+fn removal_result(path: &AppPath, removed: Result<(), RemovalRefused>) -> ItemResult {
     match removed {
         Ok(()) | Err(RemovalRefused::Volume(VolumeError::NotFound(_))) => ItemResult::Reversed,
         Err(RemovalRefused::Locked) => {
@@ -477,20 +472,17 @@ pub(super) async fn reap_stale_transfer_temps(
 /// Best-effort and quiet — a directory kept because it still holds something is
 /// the normal outcome, not a failure.
 async fn prune_created_dir_if_empty(runtime: &Handle, volume: &Arc<dyn Volume>, dir_app: &AppPath) -> ItemResult {
-    // The text exits read the `std::path` spelling, a borrow for UTF-8.
-    let dir_std = std_of(dir_app);
-    let dir: &Path = &dir_std;
     match volume.list_directory(dir_app, None).await {
         // Verified empty and ours, so a Locked one is ours to unlock (invariant 9).
         Ok(entries) if entries.is_empty() => {
-            match delete_clearing_blockers(runtime, volume, dir, NodeKind::Directory).await {
+            match delete_clearing_blockers(runtime, volume, dir_app, NodeKind::Directory).await {
                 Ok(()) => ItemResult::Reversed,
                 Err(RemovalRefused::Volume(VolumeError::NotFound(_))) => ItemResult::Skipped(SkipReason::AlreadyGone),
                 Err(RemovalRefused::Locked) => ItemResult::Skipped(SkipReason::Locked),
                 Err(RemovalRefused::Volume(e)) => {
                     log::debug!(
                         "prune_created_dir_if_empty: couldn't remove empty created dir {}: {}",
-                        LogPrivate::dir_path(dir),
+                        LogPrivate::dir_path(dir_app),
                         LogError(&e)
                     );
                     ItemResult::Skipped(SkipReason::Failed)
@@ -500,7 +492,7 @@ async fn prune_created_dir_if_empty(runtime: &Handle, volume: &Arc<dyn Volume>, 
         Ok(entries) => {
             log::debug!(
                 "prune_created_dir_if_empty: keeping created dir {}, it still holds {} entr{}",
-                LogPrivate::dir_path(dir),
+                LogPrivate::dir_path(dir_app),
                 entries.len(),
                 if entries.len() == 1 { "y" } else { "ies" }
             );
@@ -509,7 +501,7 @@ async fn prune_created_dir_if_empty(runtime: &Handle, volume: &Arc<dyn Volume>, 
         Err(e) => {
             log::debug!(
                 "prune_created_dir_if_empty: keeping created dir {}, couldn't list it: {}",
-                LogPrivate::dir_path(dir),
+                LogPrivate::dir_path(dir_app),
                 LogError(&e)
             );
             ItemResult::Skipped(SkipReason::Failed)
@@ -574,7 +566,7 @@ pub(super) async fn remove_tree(
     path: &AppPath,
     why: TreeRemoval,
 ) -> Result<(), PathedVolumeError> {
-    log::debug!(target: "delete", "remove_tree: {} ({why:?})", LogPrivate::path(&*failed_native(path)));
+    log::debug!(target: "delete", "remove_tree: {} ({why:?})", LogPrivate::path(path));
     remove_tree_inner(volume, path, why.side()).await.map(|_| ())
 }
 
@@ -740,7 +732,7 @@ impl RemovalLevel {
                 log::warn!(
                     target: "delete",
                     "remove_tree: couldn't delete {}: {}",
-                    LogPrivate::path(&*failed_native(&e.path)),
+                    LogPrivate::path(&e.path),
                     LogError(&e.error)
                 );
                 // The child is still there, so this directory isn't empty either.

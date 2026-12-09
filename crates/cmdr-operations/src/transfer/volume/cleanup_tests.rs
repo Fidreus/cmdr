@@ -18,6 +18,7 @@ use crate::types::{CancelRollback, CancelRollbackOutcome, StagedLeftoverFate, St
 use cmdr_fs::app_path;
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::InMemoryVolume;
+use std::path::Path;
 use std::path::PathBuf;
 
 /// A stop's background cleanup at a test's pace: a dial that gives up fast, and

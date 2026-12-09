@@ -205,7 +205,7 @@ pub(super) async fn a_remote_zip_edit_deletes_an_entry_on_the_server(remote: Arc
     let result = pull_apply_upload_swap(
         Arc::clone(&remote),
         "zip-edit",
-        zip_path.clone(),
+        cmdr_operations::testing::app_path_of(&zip_path),
         state,
         None,
         |working: &Path| {
@@ -242,7 +242,7 @@ pub(super) async fn a_cancel_before_the_swap_keeps_the_original_zip(remote: Arc<
     let result = pull_apply_upload_swap(
         Arc::clone(&remote),
         "zip-edit",
-        zip_path.clone(),
+        cmdr_operations::testing::app_path_of(&zip_path),
         state,
         None,
         move |working: &Path| {

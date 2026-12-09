@@ -4,6 +4,7 @@
 use cmdr_fs::app_path;
 use cmdr_local::LocalPosixVolume;
 use std::ops::ControlFlow;
+use std::path::Path;
 
 use super::*;
 use crate::archive_edit::fresh_pipeline::produce_into;
@@ -131,7 +132,7 @@ async fn backend_refusal_unblocks_a_producer_parked_by_pause() {
             &state.scope().host().runtime(),
             &plan,
             destination,
-            PathBuf::from("archive.zip"),
+            crate::testing::app_path_of(Path::new("archive.zip")),
             &CompressSettings::default(),
             progress,
             cancellation,
@@ -851,7 +852,7 @@ async fn validation_rejects_byte_count_drift_before_parsing() {
     assert!(
         validate_stage(
             &volume,
-            Path::new("archive.zip"),
+            &crate::testing::app_path_of(Path::new("archive.zip")),
             9,
             8,
             &ExpectedIndex::of_names([]),
@@ -875,7 +876,7 @@ async fn validation_rejects_corrupt_zip_bytes_even_when_counts_agree() {
     assert!(
         validate_stage(
             &volume,
-            Path::new("archive.zip"),
+            &crate::testing::app_path_of(Path::new("archive.zip")),
             size,
             size,
             &ExpectedIndex::of_names([]),

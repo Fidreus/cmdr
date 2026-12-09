@@ -86,7 +86,10 @@ impl From<(VolumeError, PathBuf)> for WriteFailure {
 /// record couldn't reach the disk is `LandingNotRecorded`. Any other landing
 /// that cleared nothing rescued nothing and lost nothing, so it maps like any
 /// other destination failure.
-pub(crate) fn map_finalize_failure(dest_path: &Path, failure: FinalizeFailure) -> WriteOperationError {
+pub(crate) fn map_finalize_failure(
+    dest_path: &(impl FailedAt + ?Sized),
+    failure: FinalizeFailure,
+) -> WriteOperationError {
     WriteFailure::from(PathedVolumeError::from_landing(failure, dest_path)).error
 }
 
@@ -271,12 +274,11 @@ impl FailedAt for AppPathBuf {
 
 /// ❗ A failure's one exit back to `std::path`: the exact bytes the error held when its path
 /// was a `std::path` (the bridge's round trip is lossless, a Linux name that isn't UTF-8
-/// included). Every text exit of a failure's path goes through here: the log's `LogPrivate`,
-/// a `Path ==` comparison that must keep `std::path`'s component rules, and
-/// [`failed_path_text`]. ❌ Never `as_str()` or `shown()` for those: an escaped name would
-/// read as its escape text, or with another count of U+FFFD. It goes at milestone 11 of the
-/// app-path plan, with the bridge.
-pub(crate) fn failed_native(path: &AppPath) -> Cow<'_, Path> {
+/// included), read only by [`failed_path_text`]. ❌ Never `as_str()` or `shown()` for that text:
+/// an escaped name would read as its escape text, or with another count of U+FFFD. It goes at
+/// milestone 11 of the app-path plan, with the bridge (item 6 of `docs/specs/app-path-close.md`
+/// decides the exits' spelling).
+fn failed_native(path: &AppPath) -> Cow<'_, Path> {
     path.as_std_legacy()
 }
 
@@ -315,11 +317,12 @@ impl PathedVolumeError {
     /// carries [`FailureCause::NameTooLong`]: the temp sat in the same folder
     /// under a name of at most `MAX_SCRATCH_NAME_BYTES`, so the length is what
     /// the destination refused.
-    pub(super) fn from_landing(failure: FinalizeFailure, dest_path: &Path) -> Self {
+    pub(super) fn from_landing(failure: FinalizeFailure, dest_path: &(impl FailedAt + ?Sized)) -> Self {
+        let path = dest_path.failed_at();
         let too_long = matches!(failure.error, VolumeError::InvalidName(_))
-            && leaf_bytes(dest_path) > cmdr_fs::staging::MAX_SCRATCH_NAME_BYTES;
+            && leaf_bytes(&path) > cmdr_fs::staging::MAX_SCRATCH_NAME_BYTES;
         Self {
-            path: dest_path.failed_at(),
+            path,
             role: PathRole::Destination,
             error: failure.error,
             aftermath: failure.aftermath.map(Box::new),
@@ -438,10 +441,10 @@ impl crate::Operations {
 /// move: the item is now in both places, and the bare refusal ("you don't have permission to
 /// move files here") made a user conclude nothing had happened (cmdr-reports#17). The refusal
 /// rides along as `cause` for its own advice.
-pub(crate) fn source_not_removed(refused: &Path, landed_at: &Path, e: VolumeError) -> WriteOperationError {
-    let path = refused.display().to_string();
+pub(crate) fn source_not_removed(refused: &AppPath, landed_at: &AppPath, e: VolumeError) -> WriteOperationError {
+    let path = failed_path_text(refused);
     WriteOperationError::SourceNotRemoved {
-        landed_at: landed_at.display().to_string(),
+        landed_at: failed_path_text(landed_at),
         cause: Box::new(map_volume_error(&path, PathRole::Source, e)),
         path,
     }
@@ -745,24 +748,19 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
     }
 }
 
-/// `path`'s last name as the native bytes it spells, split by the app path: a POSIX
+/// `app`'s last name as the native bytes it spells, split by the app path: a POSIX
 /// volume's `a\b.txt` is one name on every host, where Windows' `Path` measured `b.txt`
 /// and missed a name the share refused for its length. Byte for byte `Path`'s name on
 /// macOS and Linux, a name that isn't UTF-8 included.
-fn leaf(path: &Path) -> Option<Vec<u8>> {
-    leaf_of(&super::listed_name::on_volume(path))
-}
-
-/// [`leaf`] of an app path.
 fn leaf_of(app: &AppPath) -> Option<Vec<u8>> {
     let name = cmdr_fs::app_path::PathArithmetic::file_name(app)?;
     // An escape that isn't bytes (a Windows unpaired surrogate) counts as its app text.
     Some(name.native_bytes().into_owned())
 }
 
-/// The UTF-8 byte length of `path`'s last component.
-fn leaf_bytes(path: &Path) -> usize {
-    leaf(path).map_or(0, |name| name.len())
+/// The byte length of `path`'s last name as the native bytes it spells.
+fn leaf_bytes(path: &AppPath) -> usize {
+    leaf_of(path).map_or(0, |name| name.len())
 }
 
 /// Whether `path`'s last component is longer than any filesystem Cmdr writes
@@ -784,10 +782,10 @@ fn over_every_name_limit(path: &str) -> bool {
 /// `Cancelled`-shaped error (so an abort closes the dialog instead of logging a
 /// failed transfer), and no caller mistakes it for a transport fault worth
 /// reporting to the user.
-pub(super) fn hard_abort_error(path: &Path) -> VolumeError {
+pub(super) fn hard_abort_error(path: &AppPath) -> VolumeError {
     VolumeError::Cancelled(ErrorDetail::around(
         "stopped waiting for ",
-        path.to_string_lossy(),
+        failed_path_text(path),
         " so the app can quit",
     ))
 }

@@ -48,7 +48,6 @@ mod platform;
 use cmdr_fs::volume::ScanStop;
 
 use super::super::super::state::WriteOperationState;
-use super::listed_name::std_of;
 use cmdr_fs::volume::{StreamLength, Volume, VolumeError, VolumeReadStream};
 
 /// Wraps `stream` so its xattrs carry the archive's quarantine, when
@@ -98,7 +97,7 @@ pub(super) async fn quarantine_created_folder(
         log::debug!(
             target: "copy",
             "extract quarantine: couldn't set it on {}; the folder is there either way",
-            LogPrivate::dir_path(&*std_of(created)),
+            LogPrivate::dir_path(created),
         );
     }
 }
@@ -189,8 +188,12 @@ const QUARANTINE_XATTR: &str = platform::MARK_XATTR;
 /// an operation that somehow read from a second archive asks that one itself
 /// instead of inheriting the first one's answer.
 fn archive_quarantine(state: &WriteOperationState, source_volume: &Arc<dyn Volume>) -> Option<Vec<u8>> {
-    // The local archive file, crossed to `std::path` once: the mark's read is native.
-    let archive = source_volume.local_backing_file()?.as_std_legacy().into_owned();
+    // The local archive file as the OS spells it: the mark's read is native.
+    let archive = source_volume
+        .local_backing_file()?
+        .to_canonical()
+        .ok()?
+        .native_if_any()?;
     let (read_for, value) = state
         .extract_quarantine
         .get_or_init(|| (archive.clone(), platform::read_archive_mark(&archive)));

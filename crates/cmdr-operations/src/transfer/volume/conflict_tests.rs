@@ -16,6 +16,7 @@ use crate::testing::TestOperations;
 use crate::types::WriteOperationError;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::InMemoryVolume;
+use std::path::Path;
 use std::sync::Arc;
 
 /// The recursive-delete double lives in `strategy_test_support.rs`: the cleanup

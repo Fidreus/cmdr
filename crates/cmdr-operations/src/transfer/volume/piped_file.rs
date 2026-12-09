@@ -3,7 +3,7 @@
 //! `stream_pipe.rs` and `server_side_copy.rs` speak, so neither imports the
 //! other for it; `sequential_extract.rs` asks [`landed_at_final_name`] too.
 
-use std::path::Path;
+use cmdr_fs::app_path::AppPath;
 
 use cmdr_fs::volume::{LandedModified, StreamWritten};
 
@@ -32,7 +32,11 @@ impl PipedFile {
 /// The landed time `written` reported, for the file at `final_name`: it holds
 /// only when the write went to that name. A staged write's time is its temp's,
 /// and the landing rename after it isn't promised to keep it.
-pub(super) fn landed_at_final_name(written: &StreamWritten, wrote_to: &Path, final_name: &Path) -> LandedModified {
+pub(super) fn landed_at_final_name(
+    written: &StreamWritten,
+    wrote_to: &AppPath,
+    final_name: &AppPath,
+) -> LandedModified {
     if wrote_to == final_name {
         written.landed_modified()
     } else {

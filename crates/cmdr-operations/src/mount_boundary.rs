@@ -14,6 +14,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::Volume;
 
 use super::state::WriteOperationState;
@@ -137,10 +138,10 @@ pub(crate) async fn refuse_a_volume_mount_point(
 /// aside and remove.
 pub(crate) async fn refuse_a_volume_mount_inside(
     volume: &dyn Volume,
-    path: &Path,
+    path: &AppPath,
     state: &Arc<WriteOperationState>,
 ) -> Result<(), WriteOperationError> {
-    let found = on_local_disk(volume, &[path.to_path_buf()], state, |on_disk| {
+    let found = on_local_disk_at(volume, &[path.to_owned()], state, |on_disk| {
         mount_at_or_under(on_disk.iter().map(PathBuf::as_path))
     })
     .await?;
@@ -150,10 +151,10 @@ pub(crate) async fn refuse_a_volume_mount_inside(
 /// [`refuse_moving_a_mount`] for a move off a volume.
 pub(crate) async fn refuse_moving_a_volume_mount(
     volume: &dyn Volume,
-    sources: &[PathBuf],
+    sources: &[AppPathBuf],
     state: &Arc<WriteOperationState>,
 ) -> Result<(), WriteOperationError> {
-    let found = on_local_disk(volume, sources, state, |on_disk| {
+    let found = on_local_disk_at(volume, sources, state, |on_disk| {
         mount_at_or_under(on_disk.iter().map(PathBuf::as_path))
     })
     .await?;
@@ -178,6 +179,41 @@ async fn on_local_disk(
         .iter()
         .map(|path| cmdr_fs::volume::root_anchored(&root.as_std_legacy(), path))
         .collect();
+    find_on_disk(state, on_disk, first.display().to_string(), find_mount).await
+}
+
+/// [`on_local_disk`] for a volume engine's app paths: each anchored under the volume's root by
+/// the app path's rules (`anchor_at_root`: the root's aliases, a path on the volume, else its
+/// names under the root), at its native spelling. A path with no place on the disk (a `..`,
+/// or no native spelling) holds no mount to find; the volume refuses it at its first read.
+async fn on_local_disk_at(
+    volume: &dyn Volume,
+    paths: &[AppPathBuf],
+    state: &Arc<WriteOperationState>,
+    find_mount: fn(Vec<PathBuf>) -> Option<PathBuf>,
+) -> Result<Option<PathBuf>, WriteOperationError> {
+    let (Some(root), Some(first)) = (volume.local_path(), paths.first()) else {
+        return Ok(None);
+    };
+    let on_disk: Vec<PathBuf> = paths
+        .iter()
+        .filter_map(|path| {
+            cmdr_fs::volume::anchor_at_root(&root, &path.wire())
+                .ok()?
+                .native_if_any()
+        })
+        .collect();
+    find_on_disk(state, on_disk, first.wire().into_owned(), find_mount).await
+}
+
+/// Runs `find_mount` over `on_disk` on the blocking pool; `first` names the check in the
+/// error a pool that couldn't finish it answers.
+async fn find_on_disk(
+    state: &Arc<WriteOperationState>,
+    on_disk: Vec<PathBuf>,
+    first: String,
+    find_mount: fn(Vec<PathBuf>) -> Option<PathBuf>,
+) -> Result<Option<PathBuf>, WriteOperationError> {
     state
         .scope()
         .host()
@@ -185,7 +221,7 @@ async fn on_local_disk(
         .spawn_blocking(move || find_mount(on_disk))
         .await
         .map_err(|e| WriteOperationError::IoError {
-            path: first.display().to_string(),
+            path: first,
             message: format!("the mount check didn't finish: {e}").into(),
         })
 }

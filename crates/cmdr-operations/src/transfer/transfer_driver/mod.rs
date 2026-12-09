@@ -471,13 +471,13 @@ pub(super) struct DriverConfig {
 pub(super) fn emit_source_outcome(
     events: &dyn OperationEventSink,
     operation_id: &str,
-    source: &Path,
+    source: &AppPath,
     outcome: SourceItemOutcome,
     source_removed: bool,
 ) {
     events.emit_source_item_done(WriteSourceItemDoneEvent {
         operation_id: operation_id.to_string(),
-        source_path: source.display().to_string(),
+        source_path: super::volume::failed_path_text(source),
         source_removed,
         outcome,
         skip_reason: None,

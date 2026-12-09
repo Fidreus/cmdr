@@ -20,6 +20,7 @@ use crate::types::TransferWaitReason;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
+use std::path::PathBuf;
 
 /// Cross-volume move emits `bytes_total > 0` on every Copying-phase progress
 /// event. Without this, the FE's `TransferProgressDialog` hides the Size

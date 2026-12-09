@@ -144,7 +144,7 @@ async fn run_add_edit(parent: Arc<dyn Volume>, archive_path: PathBuf) -> bool {
     pull_apply_upload_swap(
         parent,
         "remote",
-        archive_path,
+        crate::testing::app_path_of(&archive_path),
         running_state(),
         None,
         move |working: &Path| -> Result<(), super::EditError> {
@@ -408,7 +408,7 @@ async fn remote_edit_reap_spares_a_temp_the_ledger_records() {
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
         "remote",
-        archive_path.clone(),
+        crate::testing::app_path_of(&archive_path),
         state,
         None,
         move |working: &Path| -> Result<(), super::EditError> {
@@ -443,7 +443,7 @@ async fn remote_edit_adds_an_entry_and_swaps_it_into_place() {
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
         "remote",
-        archive_path.clone(),
+        crate::testing::app_path_of(&archive_path),
         state,
         None,
         move |working: &Path| -> Result<(), super::EditError> {
@@ -489,7 +489,7 @@ async fn remote_edit_cancel_before_swap_leaves_the_original_intact() {
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
         "remote",
-        archive_path.clone(),
+        crate::testing::app_path_of(&archive_path),
         state,
         None,
         move |working: &Path| -> Result<(), super::EditError> {
@@ -539,7 +539,7 @@ async fn remote_edit_swaps_via_delete_then_rename_on_a_sibling_allowing_backend(
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
         "remote",
-        archive_path.clone(),
+        crate::testing::app_path_of(&archive_path),
         state,
         None,
         move |working: &Path| -> Result<(), super::EditError> {
@@ -598,7 +598,7 @@ async fn a_remote_edit_journals_as_a_zip_edit_never_as_an_overwrite() {
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
         "remote",
-        archive_path.clone(),
+        crate::testing::app_path_of(&archive_path),
         Arc::clone(&state),
         None,
         move |working: &Path| -> Result<(), super::EditError> {
@@ -653,7 +653,7 @@ async fn add_edit_on(
     pull_apply_upload_swap(
         parent,
         SWAP_VOLUME_ID,
-        archive_path,
+        crate::testing::app_path_of(&archive_path),
         state,
         None,
         move |working: &Path| -> Result<(), super::EditError> {

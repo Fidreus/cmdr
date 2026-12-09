@@ -198,14 +198,48 @@ out of `validation.rs` for its length; `validate_path_length_text` beside them).
 - Test fallout: the volume-batch fixtures name their sources typed (`testing::app_path_buf`, `from_native`, or
   `AppPath::from_listed_row` for a relative bridge source), with no wrapper.
 
+## Wave 3c (the volume engine and the archive edit): decided, validated
+
+`app-path-close/wave3c-decisions.tsv`, cut and replayed byte for byte against step 3's merge (`7645b76955`). Classes
+C11–C13 in `classes.pl`. One group: the archive edit was the volume engine's last caller, and typing it in the same pass
+cost no throwaway scaffolding (the lead's call, 2026-12-09).
+
+- **C11 volume-engine-typed**: `listed_name.rs`' `std_of`, `into_std`, and `on_volume` go, and every callee that took
+  their `std::path` twin takes the app path (`RefusalSubject`, the transfer probe, `LinkCarry`, the source sweep, the
+  landing helpers, `source_reads`, `move_file_across_volumes`, `pull_path_to_local`, `source_not_removed`,
+  `OperationEventSink::note_source_landed_clean`). A text exit reads `failed_path_text` (byte for byte what `display()`
+  showed), a log the app path, an OS call `native_if_any` (a volume's root at its canonical twin: a `local_folder` root
+  keeps its trailing `/`). A root's landing name (`own_name`) reads the root's text by `Path::file_name`'s rule, per
+  host.
+- **C12 typed-doors**: shared callees grow an app-path door beside the native one: `LockedPlan::skips_at` / `unlock_at`
+  (anchored by `anchor_at_root`), `EngineHost::announce_app_on`, `ReversalTally::record_named`,
+  `LeftInSource::note_named`, `summary::volume_items_at`, `look_alike`'s `_at` forms (`ListedFolders` keys folders
+  typed), `entry_in_parent_listing_at`, `DestinationNames::resolve_on`, the volume-transfer mount checks. `RefusedItem`
+  carries the prompt's text.
+- **C13 archive-typed**: the archive is an `AppPathBuf` from the start (`ArchiveEditRequest.archive_path`, the routes,
+  `pull_apply_upload_swap`, the outage wait, fresh compression); it splits by `routing::archive_and_inner`
+  (`archive_boundary_candidate_at`), its inner path by `normalize_inner_path` over the names' own text (a `\` still a
+  separator, as zip writers on Windows spell one). The remote working copy and the spool read at the native row door;
+  `fresh_validate` reads the stage back through `ArchiveVolume::new_at`.
+- **Kept, named**: item 6's local crossings (a local zip's working copy at `engine_path` in `engine.rs`, a local
+  source's native walk in `copy_into.rs` and `fresh_plan.rs`, `native_roots`, `local_mounts`); the staged-write layer's
+  aside mint fallback (`displaced_destination.rs`) and `staged_paths::native_text`; `journal_search`'s `std::path` keys
+  (the index host seam, wave 4; `engine_path` in `move_same.rs`); `impl FailedAt for Path` and `failed_native` (the
+  delete walker still hands `std::path` failures, (e)).
+- Pins: none flipped. Test inputs moved to typed paths (`testing::app_path_of` / `app_path_buf` / `app_path!`); a
+  non-canonical pin (`fresh_plan_walk_tests`' `/src//sub`) builds at the row door. `engine.rs`' `archive_app_path` cell
+  goes with the function.
+- Validated: workspace `cargo check --all-targets` (the app's three features), `pnpm check pre-land --with-fixtures`,
+  nextest over the workspace but the app (11,670) and the whole app suite (7,787).
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.
 
 **Wave 3 (`cmdr-operations`), in this order**, each sub-wave led by its own decided typing commit:
 
-1. **(a) The scan seam**: done (§ "Wave 3a"). Left: `LinkCarry`'s `std::path` keys (wave (c))
-   (`recorder.file(&on_volume(link), 0)`), and the local preview's watchdog target.
+1. **(a) The scan seam**: done (§ "Wave 3a"; `LinkCarry`'s keys went in § "Wave 3c"). Left: the local preview's watchdog
+   target.
 2. **(b) `wire_paths`** (`engine_path`, `seam_path`, `distinct_sources`) and the starts that cross through them.
    Surveyed by wave 3a's decider (2026-12-09), not decided: about 110 production calls of the six wrappers
    (`engine_path` 52, `engine_paths` 19, `seam_path` 16, `engine_twin` 14, `seam_child` 8, `seam_native_child` 2) across
@@ -219,13 +253,17 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
    (`copy_between_volumes(typed_sources, dest_app)`). Step 1 is done (§ "Wave 3b, step 1": `engine_twin` is the typed
    `start_key`), steps 2 and 3 too (§ "Wave 3b, step 2", § "Wave 3b, step 3"). Step 4, the local crossing, goes AFTER
    (c)–(e) (the lead's call, 2026-12-09); its scope is item 6 below.
-3. **(c) The volume transfer engine**: `transfer/volume/listed_name.rs`' `std_of` / `into_std` / `on_volume` (about 110
-   calls across `copy*.rs`, `merge*.rs`, `move_*.rs`, `landing.rs`, `naming.rs`, `cleanup.rs`, `source_sweep.rs`).
-4. **(d) The archive edit** (`archive_edit/`) with `cmdr-archive`'s `ArchiveVolume::new(std)` constructor (fold into
-   `new_at`; about 30 `cmdr-operations` test sites) and `std_view` / `from_std_view` (`volume_paths.rs`' Windows native
-   shapes).
+3. **(c) The volume transfer engine**: done (§ "Wave 3c").
+4. **(d) The archive edit**: done (§ "Wave 3c"), but for `cmdr-archive`'s `ArchiveVolume::new(std)` (no production
+   caller left; fold into `new_at` with its about 30 test sites in (g)) and `std_view` / `from_std_view`
+   (`volume_paths.rs`' non-canonical branch, which only `new` and a relative caller feed: it goes with `new` and (f)).
 5. **(e) The delete walker and rollback** (`delete/volume_scan.rs`, `volume_walker.rs`, `outage.rs`,
-   `rollback.rs::std_seam_path`, `unblocked_removal.rs`).
+   `rollback.rs::std_seam_path` (two calls left: the trash bookkeeping and the listings seam)).
+   `unblocked_removal::delete_clearing_blockers` is typed already (§ "Wave 3c"). The delete still hands `std::path`
+   failures in (`impl FailedAt for Path`, `failed_native`), and calls the std forms of `entry_in_parent_listing` and the
+   mount checks (`refuse_deleting_a_volume_mount`, `refuse_a_volume_mount_point`); their typed doors exist
+   (`entry_in_parent_listing_at`, `on_local_disk_at`). Also the staged-write layer: `staged_paths::native_text`,
+   `Temp::adopt`, the aside mint's `std::path` fallback, and `recovered_name`'s rescue (`native_spelling`).
 6. **Step 4 of (b), the local crossing, after (e)**: `engine_path` crosses a path this host spells at `to_native` (else
    the bridge), and `seam_path` reads `from_native` first, so the native engines hold `C:\x` on Windows. Tried and
    reverted (2026-12-09): byte-identical on macOS and Linux (3,100 cells green), but every text exit that `display()`s a
@@ -269,6 +307,11 @@ ban, `app-path-native-crossing`, the `#1225` ignores, the docs, the spec wipe.
 
 **Gotchas**
 
+- **(wave 3c) `native_if_any` refuses a non-canonical value**, and a volume's root may be one
+  (`local_folder(".., dir/")` keeps its trailing `/`): cross a root at its canonical twin (`to_canonical()` first), or a
+  Locked plan, a reservation, or a quarantine read silently finds nothing (two locked-move cells caught it).
+- **(wave 3c) A typed archive route refuses a relative zip path** (no canonical twin to split): the app's share suites
+  hand one through the `route_archive_copy_into` test seam, which anchors it under the parent volume's root.
 - **(wave 3a) A generic lookup across two path spaces answers `None` silently** when an engine asks in the wrong one;
   split it into typed methods so the compiler checks each call (`transfer_tree/keys.rs`, `TreeReporter::source` /
   `native_source`). The same pattern (`TreePath`, a trait over `Path` and `AppPath`) serves any model both engines feed.

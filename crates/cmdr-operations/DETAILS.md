@@ -754,12 +754,14 @@ branch.
 **All blocking work in `spawn_blocking`.** Never call blocking I/O on the async executor.
 
 **App paths meet `std::path` at one named helper per module** (#1225, while the starts and the landed paths still carry
-`PathBuf`s). A module that reads a `PathBuf` it was handed as the app path a volume takes does it through one documented
-helper (`on_volume`), and one that hands a volume's root or an app path to `std::path` code, a native check, or a
-`Path::display` text does it through another (`std_root`, `in_ledger`, `shown_root`, `std_seam_path`), never an ad hoc
-bridge call per site. Each goes when its module's inputs become app paths. The rollback executor's `InverseAct` already
-carries the planner's app paths, so `rollback.rs` crosses only for the callees that still speak `std::path` (the blocker
-clearing, the staged cross-volume move, the listings seam, which keeps `Path::parent` as its key).
+`PathBuf`s). A module that hands a volume's root or an app path to `std::path` code, a native check, or a
+`Path::display` text does it through one documented helper (`std_root`, `in_ledger`, `shown_root`, `std_seam_path`),
+never an ad hoc bridge call per site. Each goes when its module's inputs become app paths. The volume transfer engine
+and the archive edit hold app paths end to end: a text exit reads `transfer::volume::failed_path_text`, an OS call
+`AppPath::native_if_any` (or `to_native`), and a local archive's working copy crosses at the start's
+`wire_paths::engine_path` until item 6 of `docs/specs/app-path-close.md`. The rollback executor's `InverseAct` carries
+the planner's app paths, so `rollback.rs` crosses only for the callees that still speak `std::path` (the trash
+bookkeeping, the listings seam, which keeps `Path::parent` as its key).
 
 **`OperationIntent` state machine.** Replaces the old `cancelled: AtomicBool` + `skip_rollback: AtomicBool` pair with a
 single atomic-backed enum, held in an `IntentCell`: `Running → RollingBack` (user clicks Rollback), `Running → Stopped`
@@ -1295,7 +1297,7 @@ identical-looking twin beside the user's entry.
   `AppNameBuf::from_edit` over the source's own name), so a pasted escape-range character lands as that character, ❌
   never a live escape naming another byte (`app_child` is the door for a name a LISTING spelled). The create keeps that
   typed path, ❌ never the look-alike check's `std::path` one read back, and a respell (`look_alike::spelled_new_path`,
-  the bulk plan's `spelled_new`) re-enters its native text through the native door (`wire_paths::seam_native_child`,
+  the bulk plan's `spelled_new`) re-enters its native text through the native door (`look_alike::spelled_new_path_at`,
   `from_native_text` in the host's alphabet): read as app spelling, `x\u{10FEE9}` became `x\xE9`. Pinned by
   `typed_new_name_tests.rs`.
 - **A local rename hands the pane its names in app spelling** (`rename.rs::notify_rename_in_listing`, the single and the

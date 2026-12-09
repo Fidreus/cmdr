@@ -22,6 +22,7 @@ use crate::types::WriteOperationError;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
+use std::path::PathBuf;
 
 fn store() -> Arc<InMemoryVolume> {
     Arc::new(

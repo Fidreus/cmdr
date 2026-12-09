@@ -14,7 +14,7 @@ use cmdr_fs::app_path::AppPath;
 use std::future::Future;
 use std::io::Cursor;
 use std::ops::ControlFlow;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -241,9 +241,9 @@ async fn compress(direct: bool, atomic: bool, replace: bool, cut: Cut, meanwhile
         Duration::from_secs(30),
         run(
             source,
-            vec![PathBuf::from("photo.jpg")],
+            vec![crate::testing::app_path_of(Path::new("photo.jpg"))],
             dest,
-            PathBuf::from(ARCHIVE),
+            crate::testing::app_path_buf(ARCHIVE),
             replace,
             ConflictResolution::Stop,
             Arc::clone(&state),
@@ -424,9 +424,9 @@ async fn a_refused_upload_fails_at_once() {
     ));
     let result = run(
         source,
-        vec![PathBuf::from("photo.jpg")],
+        vec![crate::testing::app_path_of(Path::new("photo.jpg"))],
         Arc::clone(&faulty) as Arc<dyn Volume>,
-        PathBuf::from(ARCHIVE),
+        crate::testing::app_path_buf(ARCHIVE),
         false,
         ConflictResolution::Stop,
         state,

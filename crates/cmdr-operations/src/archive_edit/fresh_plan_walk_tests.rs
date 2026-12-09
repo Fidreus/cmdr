@@ -42,7 +42,8 @@ async fn plan_of(source: RecordingListing, top: &str) -> (Arc<RecordingListing>,
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     let plan = plan_sources_with_context(
         &as_volume,
-        &[PathBuf::from(top)],
+        // The selection as spelled, a non-canonical one included (the row door keeps it).
+        &[AppPath::from_listed_row(top).expect("a row").into_owned()],
         ConflictResolution::Stop,
         &state,
         None,

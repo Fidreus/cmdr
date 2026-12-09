@@ -244,16 +244,11 @@ impl RollbackRunner for ReversalRunner {
                             self.frame(progress.written, false);
                             ControlFlow::Continue(())
                         };
-                        Ok(move_file_across_volumes(
-                            from,
-                            &std_seam_path(from_path),
-                            to,
-                            &std_seam_path(to_path),
-                            &self.state,
-                            &on_progress,
+                        Ok(
+                            move_file_across_volumes(from, from_path, to, to_path, &self.state, &on_progress)
+                                .await
+                                .map(|_bytes| ())?,
                         )
-                        .await
-                        .map(|_bytes| ())?)
                     }
                 }
                 // A tag write's undo: one attribute, atomic per attribute on every
@@ -325,7 +320,7 @@ async fn delete_clearing_blockers(
     path: &AppPath,
     kind: NodeKind,
 ) -> Result<(), ActRefusal> {
-    super::unblocked_removal::delete_clearing_blockers(runtime, volume, &std_seam_path(path), kind)
+    super::unblocked_removal::delete_clearing_blockers(runtime, volume, path, kind)
         .await
         .map_err(|refused| match refused {
             RemovalRefused::Volume(e) => ActRefusal::Volume(e),

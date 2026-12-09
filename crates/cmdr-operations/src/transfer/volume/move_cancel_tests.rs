@@ -20,6 +20,7 @@ use crate::types::CancelRollbackOutcome;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
+use std::path::PathBuf;
 
 /// Cancellation between sources stops further transfers and emits `write-cancelled`.
 /// This was a latent bug pre-M1-step-4: the cancel path returned `Err(Cancelled)`

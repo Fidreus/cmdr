@@ -484,13 +484,13 @@ async fn stamp_then_sweep_spares_a_link_target(source: Arc<dyn Volume>, root: &P
     write_file(root, "src/album/plain.txt", b"PLAIN");
     link(root, "src/album/link", "outside/target");
 
-    let album = Path::new("src/album");
+    let album = crate::testing::app_path_of(Path::new("src/album"));
     let state = make_state(&TestOperations::new());
-    let carried = super::source_sweep::stamp_source(&source, album).await.expect("stamp");
+    let carried = super::source_sweep::stamp_source(&source, &album).await.expect("stamp");
     let left = super::source_sweep::sweep_carried_source(
         &state,
         &source,
-        album,
+        &album,
         &carried,
         &Default::default(),
         &crate::locked_sources::LockedPlan::none(),
@@ -796,10 +796,10 @@ async fn a_policy_free_pull_refuses_a_deep_dest_link_instead_of_walking_through_
 
     let result = super::strategy::pull_path_to_local(
         &source,
-        Path::new("/album"),
+        app_path!("/album"),
         true,
         &dest,
-        Path::new("scratch/album"),
+        &crate::testing::app_path_of(Path::new("scratch/album")),
         &make_state(&engine),
     )
     .await;

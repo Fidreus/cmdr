@@ -112,20 +112,6 @@ pub(crate) fn seam_child(dir: &Path, name: &str) -> Result<PathBuf, cmdr_fs::val
     )
 }
 
-/// [`seam_child`] for a name held as NATIVE text (a `std::path` value's own name, respelled):
-/// read through the native door (`AppNameBuf::from_native_text` in this host's alphabet), so a literal escape-range
-/// character stays literal, ❌ never the live escape of another byte a listed name's door
-/// would make of it.
-///
-/// # Errors
-///
-/// As [`seam_child`].
-pub(crate) fn seam_native_child(dir: &Path, name: &str) -> Result<PathBuf, cmdr_fs::validation::ValidationError> {
-    let name = cmdr_fs::app_path::AppNameBuf::from_native_text(name, cmdr_fs::app_path::Namer::HOST)
-        .map_err(|_| name_refusal(name))?;
-    seam_join(dir, &name)
-}
-
 /// `name` in the `std::path` folder `dir`, joined typed and handed back as the body holds paths.
 fn seam_join(dir: &Path, name: &cmdr_fs::app_path::AppName) -> Result<PathBuf, cmdr_fs::validation::ValidationError> {
     Ok(engine_path(&named_child(&seam_path(dir), name)?))

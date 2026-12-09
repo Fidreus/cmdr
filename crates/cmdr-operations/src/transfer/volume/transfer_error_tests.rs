@@ -653,7 +653,7 @@ fn a_hard_abort_marks_the_path_it_stopped_waiting_for() {
     use cmdr_fs::log_private::LogPrivate;
 
     let path = Path::new("Trips/Lake House/IMG 0001.jpg");
-    let error = hard_abort_error(path);
+    let error = hard_abort_error(&crate::testing::app_path_of(path));
     let logged = LogError(&error).to_string();
     assert!(logged.contains(&LogPrivate::path(path).to_string()), "{logged:?}");
     assert_eq!(

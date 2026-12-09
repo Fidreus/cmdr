@@ -8,7 +8,6 @@
 //! between files. Per-file transfers go through `stream_pipe.rs`.
 
 use cmdr_fs::app_path::AppPath;
-use std::path::Path;
 use std::sync::Arc;
 
 use super::super::super::state::WriteOperationState;
@@ -16,7 +15,6 @@ use super::super::super::state::WriteOperationState;
 // this module's API) name the staging choice without a second import path.
 pub(super) use super::super::staged_write::{LandingName, Replaces, WriteStaging, resolve_staging, staging_for};
 use super::super::transfer_driver::{FileProgress, LeafProgressLedger, SourceProgress};
-use super::listed_name::{on_volume, std_of};
 use super::merge::copy_directory_streaming;
 use super::merge_ctx::{CreatedPaths, MergeCtx};
 use super::preflight::SourceFileFacts;
@@ -109,7 +107,7 @@ pub(super) async fn copy_single_path(
     // its target, ❌ never a byte count.
     if let Some(target) = merge
         .and_then(|ctx| ctx.links)
-        .and_then(|links| links.selected_target(&std_of(source_path)))
+        .and_then(|links| links.selected_target(source_path))
     {
         let leaf = progress.begin_leaf(progress.node());
         land_link(
@@ -206,10 +204,10 @@ pub(super) async fn copy_single_path(
 /// engine without exposing the conflict machinery. Returns bytes transferred.
 pub(crate) async fn pull_path_to_local(
     source_volume: &Arc<dyn Volume>,
-    source_path: &Path,
+    source_path: &AppPath,
     source_is_directory: bool,
     dest_volume: &Arc<dyn Volume>,
-    dest_path: &Path,
+    dest_path: &AppPath,
     state: &Arc<WriteOperationState>,
 ) -> Result<u64, VolumeError> {
     // A throwaway rollback ledger: on any failure the caller discards the whole
@@ -220,7 +218,7 @@ pub(crate) async fn pull_path_to_local(
     let progress = LeafProgressLedger::silent_source(Arc::clone(state));
     copy_single_path(
         source_volume,
-        &on_volume(source_path),
+        source_path,
         // The caller probed the source itself, so this is a known answer.
         Some(source_is_directory),
         // Nothing known about the file: the stream reports the REAL length, so a
@@ -229,7 +227,7 @@ pub(crate) async fn pull_path_to_local(
         // anyone, so its modes carry nothing.
         SourceFileFacts::default(),
         dest_volume,
-        &on_volume(dest_path),
+        dest_path,
         state,
         &created,
         &progress,

@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 use super::super::staged_write::Replaces;
-use super::super::volume::{TopLevel, label_of, std_of, top_level};
+use super::super::volume::{TopLevel, label_of, top_level};
 use crate::rt::Instant;
 use std::sync::Arc;
 
@@ -104,9 +104,8 @@ where
             ledger.source_ended(source);
         }
         tree.skip_whole(tree.source(source));
-        let source = std_of(source);
         if config.report_source_outcomes {
-            emit_source_outcome(events, operation_id, &source, SourceItemOutcome::Skipped, false);
+            emit_source_outcome(events, operation_id, source, SourceItemOutcome::Skipped, false);
         }
     };
     // A cancel decided nothing about the source in hand, so it gets no verdict.
@@ -118,7 +117,7 @@ where
             WriteOperationError::Cancelled { .. } | WriteOperationError::SourceNotRemoved { .. }
         );
         if config.report_source_outcomes && failed_the_item {
-            emit_source_outcome(events, operation_id, &std_of(source), SourceItemOutcome::Failed, false);
+            emit_source_outcome(events, operation_id, source, SourceItemOutcome::Failed, false);
         }
     };
 

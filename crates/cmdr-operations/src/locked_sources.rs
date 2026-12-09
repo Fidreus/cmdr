@@ -36,8 +36,9 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::metadata::{LandedMetadata, RemovalLock, Unblock, apply_landed, clear_blockers};
-use cmdr_fs::volume::{Volume, root_anchored};
+use cmdr_fs::volume::{Volume, anchor_at_root, root_anchored};
 use tokio::sync::oneshot;
 
 use super::Operations;
@@ -218,6 +219,9 @@ pub(crate) struct LockedPlan {
     /// volume engine can ask about the paths it lists. `None`: paths are already
     /// absolute local ones.
     root: Option<PathBuf>,
+    /// The same root as the volume's app path, which anchors a volume engine's app paths
+    /// ([`Self::skips_at`], [`Self::unlock_at`]).
+    root_app: Option<AppPathBuf>,
 }
 
 impl LockedPlan {
@@ -230,6 +234,38 @@ impl LockedPlan {
     pub(crate) fn anchored_at(mut self, root: PathBuf) -> Self {
         self.root = Some(root);
         self
+    }
+
+    /// [`Self::anchored_at`] for a volume engine, which asks with app paths: the volume's
+    /// root both as the OS spells it and as the volume does.
+    pub(crate) fn anchored_on(mut self, root: PathBuf, root_app: AppPathBuf) -> Self {
+        self.root_app = Some(root_app);
+        self.anchored_at(root)
+    }
+
+    /// A volume engine's app path as the local item the plan keys: anchored under the
+    /// volume's root by the app path's rules (`anchor_at_root`: the root's aliases, a path
+    /// on the volume, else its names under the root), at its native spelling. `None` for one
+    /// with no local place (a `..`, or no native spelling at all), which no plan covers.
+    fn native_key(&self, path: &AppPath) -> Option<PathBuf> {
+        match &self.root_app {
+            Some(root) => anchor_at_root(root, &path.wire()).ok()?.native_if_any(),
+            None => path.native_if_any(),
+        }
+    }
+
+    /// [`Self::skips`] for a volume engine's app path.
+    pub(crate) fn skips_at(&self, path: &AppPath) -> bool {
+        !self.skip.is_empty() && self.native_key(path).is_some_and(|key| self.skip.contains(&key))
+    }
+
+    /// [`Self::unlock`] for a volume engine's app path.
+    pub(crate) fn unlock_at(&self, path: &AppPath) -> Unlocked {
+        if self.unlock.is_empty() {
+            return Unlocked::nothing();
+        }
+        self.native_key(path)
+            .map_or_else(Unlocked::nothing, |key| self.unlock(&key))
     }
 
     fn key<'a>(&self, path: &'a Path) -> std::borrow::Cow<'a, Path> {
@@ -384,14 +420,22 @@ pub(crate) async fn plan_locked_on_volume(
     operation_id: &str,
     state: &Arc<WriteOperationState>,
     source_volume: &Arc<dyn Volume>,
-    sources: &[PathBuf],
+    sources: &[AppPathBuf],
 ) -> Option<LockedPlan> {
-    let Some(root) = source_volume.local_path() else {
+    let Some(root_app) = source_volume.local_path() else {
         return Some(LockedPlan::none());
     };
-    // The local walk and the plan speak `std::path`: the root crosses once, natively.
-    let root = root.as_std_legacy().into_owned();
-    let roots: Vec<PathBuf> = sources.iter().map(|source| root_anchored(&root, source)).collect();
+    // The local walk and the plan speak the OS's paths: the root and each source cross
+    // once, natively. A root with no native spelling (the browser build) holds nothing
+    // Locked.
+    let Some(root) = root_app.to_canonical().ok().and_then(|root| root.native_if_any()) else {
+        return Some(LockedPlan::none());
+    };
+    let anchored = LockedPlan::default().anchored_on(root.clone(), root_app.clone());
+    let roots: Vec<PathBuf> = sources
+        .iter()
+        .filter_map(|source| anchored.native_key(source))
+        .collect();
     let walking = Arc::clone(state);
     let scan = state
         .scope()
@@ -402,7 +446,7 @@ pub(crate) async fn plan_locked_on_volume(
         .unwrap_or_default();
     plan_locked_async(events, operation_id, WriteOperationType::Move, state, scan)
         .await
-        .map(|plan| plan.anchored_at(root))
+        .map(|plan| plan.anchored_on(root, root_app))
 }
 
 enum Asked {
@@ -497,6 +541,7 @@ fn settle(scan: LockedScan, answer: Option<LockedSourcesAnswer>) -> LockedPlan {
         skip,
         kept,
         root: None,
+        root_app: None,
     }
 }
 

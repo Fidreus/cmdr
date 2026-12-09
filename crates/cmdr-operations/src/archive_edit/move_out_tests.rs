@@ -132,10 +132,10 @@ async fn move_out_lands_files_at_dest_deletes_entries_and_keeps_the_remainder() 
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             source_volume,
-            vec![archive.join("move_me.txt")],
+            crate::testing::app_paths_of([archive.join("move_me.txt")]),
             "dest".to_string(),
             dest_volume,
-            dest_dir.clone(),
+            crate::testing::app_path_of(&dest_dir),
             move_out_config(),
         )
         .await
@@ -197,10 +197,10 @@ async fn move_out_dest_failure_deletes_nothing_and_leaves_the_archive_readable()
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             source_volume,
-            vec![archive.join("move_me.txt")],
+            crate::testing::app_paths_of([archive.join("move_me.txt")]),
             "dest".to_string(),
             dest_volume,
-            PathBuf::from("/out"),
+            crate::testing::app_path_buf("/out"),
             move_out_config(),
         )
         .await
@@ -257,10 +257,10 @@ async fn move_out_a_lone_skipped_source_stays_in_the_archive() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             source_volume,
-            vec![archive.join("move_me.txt")],
+            crate::testing::app_paths_of([archive.join("move_me.txt")]),
             "dest".to_string(),
             dest_volume,
-            dest_dir.clone(),
+            crate::testing::app_path_of(&dest_dir),
             config,
         )
         .await
@@ -310,10 +310,10 @@ async fn move_out_cancel_leaves_the_archive_untouched() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             source_volume,
-            vec![archive.join("move_me.txt")],
+            crate::testing::app_paths_of([archive.join("move_me.txt")]),
             "dest".to_string(),
             dest_volume,
-            dest_dir.clone(),
+            crate::testing::app_path_of(&dest_dir),
             move_out_config(),
         )
         .await
@@ -380,10 +380,10 @@ async fn move_out_dir_with_a_deep_skipped_child_keeps_that_child_in_the_archive(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             source_volume,
-            vec![archive.join("dir")],
+            crate::testing::app_paths_of([archive.join("dir")]),
             "dest".to_string(),
             dest_volume,
-            dest_dir.clone(),
+            crate::testing::app_path_of(&dest_dir),
             config,
         )
         .await
@@ -530,10 +530,10 @@ async fn move_out_partial_skip_converges_deletes_landed_keeps_skipped() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             source_volume,
-            vec![archive.join("a.txt"), archive.join("b.txt")],
+            crate::testing::app_paths_of([archive.join("a.txt"), archive.join("b.txt")]),
             "dest".to_string(),
             dest_volume,
-            dest_dir.clone(),
+            crate::testing::app_path_of(&dest_dir),
             config,
         )
         .await
@@ -593,10 +593,10 @@ async fn move_out_error_mid_tree_deletes_only_the_durable_prefix() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             source_volume,
-            vec![archive.join("a.txt"), archive.join("b.txt")],
+            crate::testing::app_paths_of([archive.join("a.txt"), archive.join("b.txt")]),
             "dest".to_string(),
             dest_volume,
-            PathBuf::from("/out"),
+            crate::testing::app_path_buf("/out"),
             move_out_config(),
         )
         .await
@@ -648,10 +648,10 @@ async fn move_out_rollback_deletes_nothing_from_the_archive() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             source_volume,
-            vec![archive.join("move_me.txt")],
+            crate::testing::app_paths_of([archive.join("move_me.txt")]),
             "dest".to_string(),
             dest_volume,
-            dest_dir.clone(),
+            crate::testing::app_path_of(&dest_dir),
             move_out_config(),
         )
         .await
@@ -702,10 +702,10 @@ async fn move_out_lands_tags_and_leaves_no_orphan_sidecar() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             archive_source_volume(&archive),
-            vec![archive.join("tagged.txt"), archive.join("tagged-dir")],
+            crate::testing::app_paths_of([archive.join("tagged.txt"), archive.join("tagged-dir")]),
             "dest".to_string(),
             dest_volume,
-            dest_dir.clone(),
+            crate::testing::app_path_of(&dest_dir),
             move_out_config(),
         )
         .await
@@ -766,10 +766,10 @@ async fn move_out_of_a_folder_keeps_the_entries_the_reader_hid_under_it() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             archive_source_volume(&archive),
-            vec![archive.join("dir")],
+            crate::testing::app_paths_of([archive.join("dir")]),
             "dest".to_string(),
             dest_volume,
-            dest_dir.clone(),
+            crate::testing::app_path_of(&dest_dir),
             move_out_config(),
         )
         .await
@@ -885,10 +885,10 @@ async fn move_out_whose_rewrite_is_refused_reports_the_sources_not_removed() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             "root".to_string(),
             archive_source_volume(&archive),
-            vec![archive.join("move_me.txt")],
+            crate::testing::app_paths_of([archive.join("move_me.txt")]),
             "dest".to_string(),
             dest_volume,
-            dest_dir.clone(),
+            crate::testing::app_path_of(&dest_dir),
             move_out_config(),
         )
         .await
@@ -967,10 +967,10 @@ async fn move_out_whose_rewrite_stops_names_the_temp_it_left() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             NAS_ID.to_string(),
             source_volume,
-            vec![archive.join("move_me.txt")],
+            crate::testing::app_paths_of([archive.join("move_me.txt")]),
             "dest".to_string(),
             dest,
-            PathBuf::from("/out"),
+            crate::testing::app_path_buf("/out"),
             move_out_config(),
         )
         .await

@@ -1,10 +1,10 @@
 //! Managed fresh-archive creation: plan source entries, stream one seedless ZIP
 //! producer into a tracked destination stage, validate it, then publish it.
 
-use cmdr_fs::app_path::{AppPath, PathArithmetic};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic, PathKind};
 use std::borrow::Cow;
 use std::future::Future;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,9 +16,10 @@ use super::super::Operations;
 use super::super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
 use super::super::scratch_dir::ScratchDir;
 use super::super::state::{WriteOperationState, WriteSettledGuard};
-use super::super::summary::volume_items;
+use super::super::summary::volume_items_at;
 use super::super::transfer::StagedWrite;
 use super::super::transfer::staged_write::announce_app_on;
+use super::super::transfer::volume::{failed_path_text, label_of};
 use super::super::transfer::volume_outage::StartedOn;
 use super::super::transfer_tree::{TreeLanding, TreeOrder, from_archive_plan};
 use super::super::types::{
@@ -86,8 +87,8 @@ pub(super) async fn start(
     engine: &Operations,
     events: Arc<dyn OperationEventSink>,
     source_volume: Arc<dyn Volume>,
-    source_paths: Vec<PathBuf>,
-    archive_path: PathBuf,
+    source_paths: Vec<AppPathBuf>,
+    archive_path: AppPathBuf,
     parent_volume_id: String,
     conflict: ConflictResolution,
     progress_interval_ms: u64,
@@ -111,7 +112,7 @@ pub(super) async fn start(
     };
     if !dest_volume.is_writable() {
         return Err(WriteOperationError::ReadOnlyDevice {
-            path: archive_path.display().to_string(),
+            path: failed_path_text(&archive_path),
             device_name: Some(dest_volume.name().to_string()),
             side: super::super::types::ReadOnlySide::Destination,
         });
@@ -150,10 +151,7 @@ pub(super) async fn start(
     }
     volume_ids.sort();
     volume_ids.dedup();
-    let summary_source = source_paths
-        .first()
-        .and_then(|path| path.file_name())
-        .map(|name| name.to_string_lossy().into_owned());
+    let summary_source = source_paths.first().and_then(|path| label_of(path));
     let descriptor = OperationDescriptor {
         operation_id: operation_id.clone(),
         operation_type: WriteOperationType::Compress,
@@ -161,13 +159,13 @@ pub(super) async fn start(
         volume_ids,
         summary: OperationSummaryText {
             source: summary_source,
-            destination: Some(archive_path.display().to_string()),
+            destination: Some(failed_path_text(&archive_path)),
             // The archive is where the items go, so the row reads "→ ~/x.zip".
-            items: Some(volume_items(
+            items: Some(volume_items_at(
                 &*source_volume,
                 &source_paths,
                 None,
-                Some((&*dest_volume, &archive_path)),
+                Some((&*dest_volume, &*archive_path)),
             )),
         },
         // A new archive is this op's own file, so a rollback removes it; compressing
@@ -254,16 +252,10 @@ pub(super) async fn start(
             let final_progress = hooks.latest_progress();
             if execution_status == ExecutionStatus::Done {
                 // Split by the app path: Windows' `Path` read a POSIX server's `a\\b.zip` as
-                // `b.zip` in a folder `a`. A root parent keeps the `std::path` spelling the
-                // panes were always told (`sftp://h`, where the app path's is `sftp://h/`).
-                let archive_app = AppPath::legacy_unchecked(&archive_path);
-                let parent = match archive_app.parent() {
-                    Some(parent) if !parent.is_root() => Some(Cow::Borrowed(parent)),
-                    _ => archive_path
-                        .parent()
-                        .map(|native| Cow::Owned(AppPath::legacy_unchecked(native).into_owned())),
-                };
-                if let (Some(parent), Some(name)) = (parent, crate::transfer::volume::label_of(&archive_app)) {
+                // `b.zip` in a folder `a`.
+                let archive_app: &AppPath = &archive_path;
+                let parent = archive_app.parent().map(notified_parent);
+                if let (Some(parent), Some(name)) = (parent, label_of(archive_app)) {
                     dest_volume
                         .notify_mutation(
                             &parent_volume_id,
@@ -276,7 +268,7 @@ pub(super) async fn start(
                         )
                         .await;
                 }
-                let meta = dest_volume.get_metadata(&archive_app).await.ok();
+                let meta = dest_volume.get_metadata(archive_app).await.ok();
                 super::super::journal::record_compress_archive(
                     state.scope(),
                     &parent_volume_id,
@@ -327,9 +319,9 @@ pub(super) async fn start(
 )]
 async fn run(
     source_volume: Arc<dyn Volume>,
-    source_paths: Vec<PathBuf>,
+    source_paths: Vec<AppPathBuf>,
     dest_volume: Arc<dyn Volume>,
-    archive_path: PathBuf,
+    archive_path: AppPathBuf,
     replace_existing: bool,
     conflict: ConflictResolution,
     state: Arc<WriteOperationState>,
@@ -450,7 +442,7 @@ async fn produce_direct(
             &target.archive_path,
             target.replace_existing,
         );
-        let stage_path = stage.target().to_path_buf();
+        let stage_path = stage.target_app().to_owned();
         let end = runs
             .produce_into(plan, Arc::clone(dest_volume), stage_path.clone())
             .await;
@@ -513,9 +505,16 @@ async fn produce_via_spool(
     let archive_path = &target.archive_path;
     let seven_z = runs.format() == CompressFormat::SevenZ;
     let scratch = ScratchDir::new("cmdr-fresh-zip").map_err(|error| io_write_error(archive_path, error))?;
-    let spool_path = PathBuf::from(if seven_z { "archive.7z" } else { "archive.zip" });
     // allowed-std-join: the local scratch dir
-    let spool_full = scratch.path().join(&spool_path);
+    let spool_full = scratch.path().join(if seven_z { "archive.7z" } else { "archive.zip" });
+    // The spool as the spool volume addresses it: the OS spelled it, so it reads at the
+    // native row door, its text kept as given.
+    let spool_path = AppPathBuf::from_native_row(&spool_full).map_err(|_| {
+        io_write_error(
+            archive_path,
+            std::io::Error::other("the scratch folder has no path the local disk reads"),
+        )
+    })?;
     let spool_volume: Arc<dyn Volume> = crate::local_disk::folder_volume(
         "fresh-zip-spool",
         scratch.path().to_path_buf(),
@@ -530,7 +529,7 @@ async fn produce_via_spool(
         if let Err(error) = std::fs::remove_file(&spool_full)
             && error.kind() != std::io::ErrorKind::NotFound
         {
-            return Err(io_write_error(&spool_full, error));
+            return Err(io_write_error(&spool_path, error));
         }
         let end = if seven_z {
             runs.produce_7z_into(plan, spool_full.clone()).await
@@ -554,7 +553,7 @@ async fn produce_via_spool(
                     Err(failed) => failed,
                 }
             }
-            _ => pipeline_failure(end, &spool_full, state),
+            _ => pipeline_failure(end, &spool_path, state),
         };
         match wait_out(state, failed, &source_volumes, &started_on, &mut outages, archive_path).await {
             Next::Again => {}
@@ -567,10 +566,9 @@ async fn produce_via_spool(
     loop {
         let started_on = StartedOn::now(&dest_volumes);
         let stage = begin_stage(state, dest_volume.as_ref(), archive_path, target.replace_existing);
-        let stage_path = stage.target().to_path_buf();
+        let stage_path = stage.target_app().to_owned();
         let checked = match upload_spool(
             &spool_volume,
-            &spool_full,
             &spool_path,
             &stage,
             dest_volume,
@@ -623,8 +621,7 @@ async fn produce_via_spool(
 )]
 async fn upload_spool(
     spool_volume: &Arc<dyn Volume>,
-    spool_full: &Path,
-    spool_path: &Path,
+    spool_path: &AppPath,
     stage: &StagedWrite,
     dest_volume: &Arc<dyn Volume>,
     produced: u64,
@@ -633,9 +630,9 @@ async fn upload_spool(
     runs: &ProducerRuns,
 ) -> Result<u64, StepError> {
     let stream = spool_volume
-        .open_read_stream(&AppPath::legacy_unchecked(spool_path))
+        .open_read_stream(spool_path)
         .await
-        .map_err(|error| StepError::Ended(volume_read_error(spool_full, error)))?;
+        .map_err(|error| StepError::Ended(volume_read_error(spool_path, error)))?;
     let stream: Box<dyn VolumeReadStream> = Box::new(PausableSpoolStream {
         inner: stream,
         state: Arc::clone(state),
@@ -657,10 +654,10 @@ async fn upload_spool(
         }
         continue_unless(&cancellation)
     };
-    let stage_path = stage.target();
+    let stage_path = stage.target_app();
     let written = match dest_volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(stage_path),
+            stage_path,
             WriteMode::CreateNew,
             StreamLength::Known(produced),
             stream,
@@ -690,26 +687,39 @@ async fn upload_spool(
 fn begin_stage(
     state: &Arc<WriteOperationState>,
     dest_volume: &dyn Volume,
-    archive_path: &Path,
+    archive_path: &AppPath,
     replace_existing: bool,
 ) -> StagedWrite {
-    let archive_app = crate::transfer::volume::on_volume(archive_path);
-    let archive = announce_app_on(state.scope().host(), dest_volume, &archive_app);
+    let archive = announce_app_on(state.scope().host(), dest_volume, archive_path);
     StagedWrite::begin_generated(state, dest_volume, archive, replace_existing)
 }
 
-fn volume_read_error(path: &Path, error: VolumeError) -> EditError {
+fn volume_read_error(path: &AppPath, error: VolumeError) -> EditError {
     EditError::Op(WriteOperationError::ReadError {
-        path: path.display().to_string(),
+        path: failed_path_text(path),
         message: cmdr_fs::error_detail::ErrorDetail::of(error),
     })
 }
 
-fn io_write_error(path: &Path, error: std::io::Error) -> EditError {
+fn io_write_error(path: &AppPath, error: std::io::Error) -> EditError {
     EditError::Op(super::super::error_classification::classify_io_error(
         &error,
-        path.display().to_string(),
+        failed_path_text(path),
     ))
+}
+
+/// The folder a new archive's change is told to: its parent, or for an archive at a scheme
+/// root the root without its trailing `/` (`sftp://h`, the spelling the panes were always
+/// told, read at the listed-row door, which keeps it as given).
+fn notified_parent(parent: &AppPath) -> Cow<'_, AppPath> {
+    if !(parent.is_root() && parent.kind() == PathKind::Scheme) {
+        return Cow::Borrowed(parent);
+    }
+    let text = parent.wire();
+    match AppPath::from_listed_row(text.trim_end_matches('/')) {
+        Ok(trimmed) => Cow::Owned(trimmed.into_owned()),
+        Err(_) => Cow::Borrowed(parent),
+    }
 }
 
 #[cfg(test)]

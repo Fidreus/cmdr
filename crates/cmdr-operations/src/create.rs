@@ -288,11 +288,9 @@ async fn route_archive_create(
 ) -> Result<String, MutationError> {
     // Confirmation happened at the routing site (parent-aware
     // `path_crosses_archive_boundary`), so a pure string split suffices — and it
-    // works for a REMOTE zip, where the `std::fs` confirm would wrongly fail. The
-    // archive-edit driver takes the archive as a `std::path` value: the one crossing.
+    // works for a REMOTE zip, where the `std::fs` confirm would wrongly fail.
     let (archive_path, inner_parent) =
-        cmdr_fs::archive_format::archive_boundary_candidate(&crate::wire_paths::engine_path(parent))
-            .ok_or(MutationError::ArchiveNotEditable)?;
+        archive_edit::archive_and_inner(parent).ok_or(MutationError::ArchiveNotEditable)?;
     // Only zip archives are writable; tar and 7z are browse + extract only.
     archive_edit::ensure_zip_writable(&archive_path, ReadOnlySide::Destination)
         .map_err(|_| MutationError::ArchiveReadOnly)?;

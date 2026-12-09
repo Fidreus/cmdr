@@ -22,13 +22,12 @@ use super::super::transfer_probe::{TaskPhase, note_task_retry, set_task_phase};
 use super::super::volume_outage::{
     self, LostConnection, OutageEnd, OutageFailure, StartedOn, lost_connection, wait_after_failure,
 };
-use super::listed_name::std_of;
 use super::piped_file::PipedFile;
 use super::preflight::SourceFileFacts;
 use super::sequential_batch::SequentialBatch;
 use super::server_side_copy::{ServerSideCopy, try_server_side_copy};
 use super::source_reads::SourceReads;
-use super::transfer_error::{AtPath, PathRole, PathedVolumeError};
+use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{CarriedMetadata, MetadataClasses};
@@ -185,11 +184,7 @@ pub(super) async fn stream_pipe_source(
         facts: source_facts,
         batch,
     } = source;
-    // Every volume call addresses the app paths; the text exits (the logs, a
-    // failure's path, the claimed-name ledger) read their `std::path`
-    // spellings, a borrow for UTF-8.
-    let (source_std, dest_std) = (std_of(source_app), std_of(dest_app));
-    let (source_path, dest_path): (&Path, &Path) = (&source_std, &dest_std);
+    let (source_path, dest_path) = (source_app, dest_app);
     log::debug!(
         "stream_pipe_file: {} -> {}",
         LogPrivate::file_path(source_path),
@@ -240,13 +235,11 @@ pub(super) async fn stream_pipe_source(
 
     let mut run = FileRun {
         source_volume,
-        source_path,
         source_app,
         source_facts,
         batch,
         link_target: None,
         dest_volume,
-        dest_path,
         dest_app,
         announced_dest,
         state,
@@ -283,21 +276,18 @@ pub(super) async fn land_link(
     state: &Arc<WriteOperationState>,
     staging: WriteStaging,
 ) -> Result<(), PathedVolumeError> {
-    let (source_std, dest_std) = (std_of(source_app), std_of(dest_app));
-    let (source_path, dest_path): (&Path, &Path) = (&source_std, &dest_std);
+    let source_path = source_app;
     if state.work_stopped() {
         return Err(volume_outage::cancelled()).at_source(source_path);
     }
     let no_progress = |_: FileProgress| ControlFlow::Continue(());
     let mut run = FileRun {
         source_volume,
-        source_path,
         source_app,
         source_facts: SourceFileFacts::default(),
         batch: None,
         link_target: Some(target),
         dest_volume,
-        dest_path,
         dest_app,
         announced_dest: announce_app_on(state.scope().host(), &**dest_volume, dest_app),
         state,
@@ -317,7 +307,7 @@ pub(super) async fn land_link(
             error: VolumeError::NotSupported,
             role: PathRole::Destination,
             ..
-        }) => Err(VolumeError::NoContent(source_path.display().to_string())).at_source(source_path),
+        }) => Err(VolumeError::NoContent(failed_path_text(source_path))).at_source(source_path),
         // A landing the transport cut off that did reach the server: the run
         // came back to its own link at the name.
         Err(PathedVolumeError {
@@ -337,9 +327,6 @@ pub(super) async fn land_link(
 /// reads, and what a file carries from one pass to the next.
 struct FileRun<'a> {
     source_volume: &'a Arc<dyn Volume>,
-    /// The source in its `std::path` spelling, for the text exits (logs, a
-    /// failure's path); every volume call addresses [`Self::source_app`].
-    source_path: &'a Path,
     source_app: &'a AppPath,
     source_facts: SourceFileFacts,
     /// The one pass this file's first open reads from, when it's one of several
@@ -350,8 +337,6 @@ struct FileRun<'a> {
     /// open, no bytes to stream.
     link_target: Option<&'a Path>,
     dest_volume: &'a Arc<dyn Volume>,
-    /// The destination in its `std::path` spelling, as [`Self::source_path`].
-    dest_path: &'a Path,
     dest_app: &'a AppPath,
     announced_dest: AnnouncedOnVolume<'a>,
     state: &'a Arc<WriteOperationState>,
@@ -549,9 +534,9 @@ impl FileRun<'_> {
                     self.attempt = 1;
                     ControlFlow::Continue(())
                 }
-                OutageEnd::Cancelled => ControlFlow::Break(Err(volume_outage::cancelled()).at_source(self.source_path)),
+                OutageEnd::Cancelled => ControlFlow::Break(Err(volume_outage::cancelled()).at_source(self.source_app)),
                 OutageEnd::GaveUp { .. } | OutageEnd::NotWaitable => {
-                    ControlFlow::Break(Err(PathedVolumeError::new(PathRole::Source, self.source_path, error)
+                    ControlFlow::Break(Err(PathedVolumeError::new(PathRole::Source, self.source_app, error)
                         .with_lost_connection(connection_lost)))
                 }
             },
@@ -576,13 +561,13 @@ impl FileRun<'_> {
                         log::info!(
                             target: "copy",
                             "stream_pipe_file: carrying {} on now that its volume is back",
-                            LogPrivate::file_path(self.dest_path),
+                            LogPrivate::file_path(self.dest_app),
                         );
                     } else {
                         log::info!(
                             target: "copy",
                             "stream_pipe_file: running {} again now that its volume is back",
-                            LogPrivate::file_path(self.dest_path),
+                            LogPrivate::file_path(self.dest_app),
                         );
                     }
                     ControlFlow::Continue(())
@@ -656,9 +641,9 @@ impl FileRun<'_> {
             Ok(()) => ControlFlow::Break(Ok(self
                 .landed(PipedFile::unreported(bytes), lost_metadata, &after_landing)
                 .await)),
-            Err(_) if stopped => ControlFlow::Break(Err(volume_outage::cancelled()).at_destination(self.dest_path)),
+            Err(_) if stopped => ControlFlow::Break(Err(volume_outage::cancelled()).at_destination(self.dest_app)),
             Err(failure) => ControlFlow::Break(Err(
-                PathedVolumeError::from_landing(failure, self.dest_path).with_lost_connection(lost)
+                PathedVolumeError::from_landing(failure, self.dest_app).with_lost_connection(lost)
             )),
         }
     }
@@ -675,7 +660,7 @@ impl FileRun<'_> {
         carry: Option<Box<steps::CarryOn>>,
         lost: Option<LostConnection>,
     ) -> ControlFlow<Result<PipedFile, PathedVolumeError>> {
-        let (dest_volume, dest_path, attempt) = (self.dest_volume, self.dest_path, self.attempt);
+        let (dest_volume, dest_path, attempt) = (self.dest_volume, self.dest_app, self.attempt);
         if retry::resends_without_an_attempt(&error, self.state) {
             // The server dropped the upload during the person's pause, and the
             // volume has waited for the resume: run the file again, attempt
@@ -719,7 +704,7 @@ impl FileRun<'_> {
         // The staged bytes are a partial (a mid-stream failure, or the cancel
         // the backend turned into `Cancelled`); drop them.
         staged.abandon(dest_volume).await;
-        remove_unstaged_partial(self.writing_at_the_final_name, dest_volume, self.dest_app, dest_path).await;
+        remove_unstaged_partial(self.writing_at_the_final_name, dest_volume, dest_path).await;
         // A cancel landed while an attempt was failing on something we WOULD
         // have run again. The cancel is the reason this file stops here, so
         // report it as one: the post-loop keys `write-cancelled` off a
@@ -738,7 +723,7 @@ impl FileRun<'_> {
             );
         }
         ControlFlow::Break(Err(source_reads
-            .label(error, self.source_path, dest_path)
+            .label(error, self.source_app, dest_path)
             .with_lost_connection(lost)))
     }
 
@@ -764,12 +749,7 @@ impl FileRun<'_> {
 /// after a destination that can't land a staged write sent the file back to be
 /// written there unstaged. Best-effort: the write's own error is the one to
 /// report.
-async fn remove_unstaged_partial(
-    writing_at_the_final_name: bool,
-    dest_volume: &Arc<dyn Volume>,
-    dest_app: &AppPath,
-    dest_path: &Path,
-) {
+async fn remove_unstaged_partial(writing_at_the_final_name: bool, dest_volume: &Arc<dyn Volume>, dest_app: &AppPath) {
     if !writing_at_the_final_name {
         return;
     }
@@ -777,7 +757,7 @@ async fn remove_unstaged_partial(
         log::debug!(
             target: "copy",
             "stream_pipe_file: couldn't remove the unstaged partial {}: {e}",
-            LogPrivate::file_path(dest_path), e = LogError(&e)
+            LogPrivate::file_path(dest_app), e = LogError(&e)
         );
     }
 }
