@@ -232,7 +232,9 @@ Without that, Rust's width cache serves the system font's widths for a monospace
   semantic token is ever inline, so the variant blocks keep their cascade), sets `data-theme`, and re-picks per mode on
   a scheme flip with no IPC, like `accent-color.ts`.
 - `appearance = "dark"` forces the app's appearance (`AppHandle::set_theme`, to verify in Tauri 2), so native controls,
-  menus, and scrollbars match a dark palette in light mode.
+  menus, and scrollbars match a dark palette in light mode. Superseded on the mechanism: the app already sets its
+  appearance through `setTheme` for the `theme.mode` setting, so one frontend applier decides from both (and a managed
+  policy beats the theme); see `docs/specs/custom-themes-plan.md` § Decisions on the gaps, 1, and § Round 3 decisions.
 - Rust also sets each window's native background color to `background` on apply, so a resize or a new window doesn't
   flash the house color (`src/DETAILS.md` notes the creation-time fill).
 
