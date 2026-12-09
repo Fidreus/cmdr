@@ -115,12 +115,12 @@ async fn walk_item(
             inside.pop();
             continue;
         };
-        // ❗ The phone or server named this child: it's checked as one name before it joins.
-        let name = AppName::from_listed_text(&child.name).map_err(|_| LeftOut::Unofferable)?;
+        // The listing already checked the phone or server's name as one name (`FileEntry.name` is typed).
+        let name: &AppName = &child.name;
         let source = ListedFolder::new(&folder.source)
-            .join(&name)
+            .join(name)
             .map_err(|_| LeftOut::Unofferable)?;
-        let relative = descriptor_path(&folder.relative, &native_units(&name)?).ok_or(LeftOut::Unofferable)?;
+        let relative = descriptor_path(&folder.relative, &native_units(name)?).ok_or(LeftOut::Unofferable)?;
         if !child.is_directory {
             entries.push(OfferedEntry {
                 relative,
