@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "Hoàn tác",
+  "@commands.editUndo.label": {
+    "sourceHash": "a8283ad"
+  },
+  "commands.editUndo.description": "Mở nhật ký thao tác để bạn chọn nội dung cần hoàn tác. Trong ô văn bản, hoàn tác những gì bạn đã nhập.",
+  "@commands.editUndo.description": {
+    "sourceHash": "892adef"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",

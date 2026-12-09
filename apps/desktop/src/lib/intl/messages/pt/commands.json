@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "Desfazer",
+  "@commands.editUndo.label": {
+    "sourceHash": "a8283ad"
+  },
+  "commands.editUndo.description": "Abre o registro de operações para você escolher o que reverter. Em um campo de texto, desfaz o que você digitou.",
+  "@commands.editUndo.description": {
+    "sourceHash": "892adef"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",

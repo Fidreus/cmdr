@@ -8,6 +8,10 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 
 ## Open
 
+- `commands.editUndo.label` is a plain value, but its description asks for each OS's own word for Undo, and the OSes
+  split in cs (Odvolat akci / Vrátit zpět), de (Widerrufen / Rückgängig machen), and nl (Herstel / Ongedaan maken). The
+  translations took the macOS word; make it per-OS like `menu.edit.undo`. (cs, de, nl)
+
 - Synchronize folders batch (#1721), English side: `sync.guard.emptySideWouldMirror` says "Check that the right drive is
   connected", where "right" reads as the right side (hu, cs); `commands.synchronizeFoldersSkip.label` "Skip or plan
   again" is unclear (hu, cs, nl); `sync.timeOffset` "Right clock offset" reads as "correct" too (cs). David reviews the
