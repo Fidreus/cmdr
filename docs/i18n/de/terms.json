@@ -932,7 +932,8 @@
     "confidence": "high",
     "exceptions": {
       "licensing.dialog.retryExhausted": "drop us a message → the email ruling's Schreib uns.",
-      "settings.askCmdr.wakeToast.description": "The message is a toast here, so Meldung."
+      "settings.askCmdr.wakeToast.description": "The message is a toast here, so Meldung.",
+      "settings.theme.problem.lowContrast": "“problem messages” are the app's notices in its danger color, not chat messages: Problemmeldungen."
     },
     "forms": "Apple’s app Messages → Nachrichten",
     "sources": "MS terminology (message → Nachricht); catalog (ai.cloudConsent.askCmdr.item.memory); Messages.app InfoPlist.loctable CFBundleDisplayName (live macOS, 2026-11-02)"
@@ -2310,7 +2311,8 @@
       "operationLog.tree.statusMovedBack": "moved back where it came from is zurücklegen (style digest): Zurückgelegt",
       "suggestedOps.reversible.moveBack": "putting files back where they were is zurücklegen (style digest), like the trash undo's Zurücklegen",
       "stateRecovery.credentials.body": "Moving to a new PC is relocating to new hardware (Umzug), not the F6 move.",
-      "fileOperations.transferProgress.scanTitleTrash": "Windows branch counts items headed for the Recycle Bin (für den Papierkorb); German Windows names the action Löschen, so no move verb fits."
+      "fileOperations.transferProgress.scanTitleTrash": "Windows branch counts items headed for the Recycle Bin (für den Papierkorb); German Windows names the action Löschen, so no move verb fits.",
+      "settings.theme.problem.notAllowedInSection": "Moving a key within a text file, not relocating files: setzen."
     },
     "forms": "button Bewegen; progress Wird bewegt; the one move as a noun → die Bewegung, the act → das Bewegen; moves as an enumerated noun has no German noun, so enumerate verbs (umzubenennen, zu bewegen und aufzuräumen)",
     "note": "Don't use bewegen for a message that also covers copying and deleting: say Vorgang there.",
@@ -2335,7 +2337,8 @@
     "chosen": "Name",
     "confidence": "high",
     "exceptions": {
-      "errors.write.duplicateSourceNames.title": "have the same name → heißen gleich"
+      "errors.write.duplicateSourceNames.title": "have the same name → heißen gleich",
+      "settings.theme.problem.fontNotInstalled": "“names fonts” is the verb to name (nennt), not a file name."
     },
     "sources": "macOS Finder (N220 Name); NetAuthAgent (Name:)"
   },
@@ -3198,7 +3201,8 @@
     "decision": "Die Einführungs-Checkliste, der Schritt-Tooltip und die vier Kurzfazits",
     "exceptions": {
       "errors.write.moveNotConfirmed.message.named": "saved on a volume means written to disk: geschrieben; Sichern is the Save button",
-      "errors.write.moveNotConfirmed.message.unnamed": "saved on a volume means written to disk: geschrieben; Sichern is the Save button"
+      "errors.write.moveNotConfirmed.message.unnamed": "saved on a volume means written to disk: geschrieben; Sichern is the Save button",
+      "settings.theme.problem.reservedKey": "“saved for” means reserved for: reserviert."
     },
     "forms": "the Save button → Sichern, and a participle right next to it → gesichert; merely storing data → gespeichert (Anmeldedaten gespeichert, Gespeichert as a server state)",
     "sources": "macOS Finder (Sichern, Sichern unter …); AppKit Document/SavePanel"
@@ -4840,5 +4844,18 @@
     "forms": "the submenu → Cmdr-Regel für .{ext}-Dateien; Remove the rule → Regel entfernen; Add a rule … → Regel hinzufügen …",
     "confidence": "high",
     "sources": "Microsoft TBX rule (condition-action pair) → Regel; catalog mtp.permissionDialog udev-Regeln"
+  },
+  "theme": {
+    "chosen": "Design",
+    "accept": ["Designs", "Designdatei", "Designordner", "Designvorlage", "Erscheinungsbild"],
+    "forms": "a color theme → Design (n.), compounds close up: Designdatei, Designordner, Designvorlage; the light/dark/system switch (Theme mode) → Erscheinungsbild, like macOS de; in light mode → im hellen Erscheinungsbild; Cmdr's own look → sein eigenes Design",
+    "confidence": "high",
+    "sources": "de/microsoft-terminology/GERMAN.tbx (theme, desktop theme → Design); de/kde-desktop/plasma-desktop._json_.po (splash screen theme → Startbildschirm-Design); macOS de names the light/dark switch Erscheinungsbild (catalog settings.theme.mode.label)",
+    "note": "The Theme card (settings.appearance.card.theme) holds the Design picker, so it reads Design too; its Theme mode row stays Erscheinungsbild.",
+    "exceptions": {
+      "settings.appearance.appColor.opt.system": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe.",
+      "settings.appearance.appColorHintPrefix": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe.",
+      "settings.appearance.themeColorSwatchAria": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe."
+    }
   }
 }
