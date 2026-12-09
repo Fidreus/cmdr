@@ -8,7 +8,7 @@ import { cmdOrCtrl, macOnly, sameOnAll } from '../platform-shortcuts'
 import type { CliCommandState } from '#lib/ipc/bindings.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { getBadgeStatus } from '#lib/feature-status.js'
-import { BLOCKED_BY_DIALOGS, runsOverDialogs } from '../while-dialog-open'
+import { BLOCKED_BY_DIALOGS, IN_TEXT_INPUTS_ONLY, runsOverDialogs } from '../while-dialog-open'
 
 // The Hide trio exists only where AppKit runs it from the app menu, so it never reaches the
 // dispatch core and is inert to whatever's up in the main window.
@@ -264,17 +264,31 @@ export const appCommands: CommandSource[] = [
     // (for "log") is the mnemonic. Modifier order is Command-then-Option (⌘⌥) because
     // that's what `formatKeyCombo` emits; Apple's ⌥⌘ display order would be dead on
     // the keyboard. Pinned by `shortcuts/shortcut-vocabulary.test.ts`.
-    // Off macOS also `Ctrl+Z`: Undo OPENS the log, newest operation first, and never undoes by
-    // itself (a sudden undo is worse than one more click). A focused text field keeps it as its own
-    // text undo (`native-text-keys.ts`, `fieldOwned`). macOS has no `⌘Z` here: the Edit menu's
-    // predefined Undo owns it (`docs/notes/windows-port/keymap-decisions.md` § Changed commands).
+    // `⌘Z` / `Ctrl+Z` reach it too, through `edit.undo` below.
     id: 'log.operationLog',
     nameKey: 'commands.logOperationLog.label',
     scope: 'App',
     showInPalette: true,
-    shortcuts: { macos: ['⌘⌥L'], windows: ['Ctrl+Shift+L', 'Ctrl+Z'], linux: ['Ctrl+Shift+L', 'Ctrl+Z'] },
+    shortcuts: { macos: ['⌘⌥L'], windows: ['Ctrl+Shift+L'], linux: ['Ctrl+Shift+L'] },
     whileDialogOpen: BLOCKED_BY_DIALOGS,
     descriptionKey: 'commands.logOperationLog.description',
+  },
+  {
+    // Undo OPENS the operation log, newest operation first, and ❌ never undoes a file operation by
+    // itself: "a sudden undo is a lot worse than having to click one more" (David, 2026-12-09). A
+    // focused text field keeps the key as its own text undo: off macOS the keydown leaves it to the
+    // field (`native-text-keys.ts`, `fieldOwned`); on macOS Edit > Undo, a Custom item, fires first
+    // and the handler undoes the field's text. Runs over a dialog only from a text field, so with the
+    // log (or anything) open, the key outside a field does nothing. Out of the palette: its input
+    // holds focus as a pick runs, and Operation log is there already.
+    // `docs/notes/windows-port/keymap-decisions.md` § Changed commands.
+    id: 'edit.undo',
+    nameKey: 'commands.editUndo.label',
+    scope: 'App',
+    showInPalette: false,
+    shortcuts: { macos: ['⌘Z'], windows: ['Ctrl+Z'], linux: ['Ctrl+Z'] },
+    whileDialogOpen: IN_TEXT_INPUTS_ONLY,
+    descriptionKey: 'commands.editUndo.description',
   },
   {
     // No default shortcut. The indicator in the status corner is the everyday way in, and the

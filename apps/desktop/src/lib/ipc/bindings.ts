@@ -19014,7 +19014,7 @@ export type OwnerPlace =
  *  A text edit a page runs on its focused field. The wire words are the frontend's `TextFieldEdit`
  *  (`#lib/context-menu/text-field-menu.ts`).
  */
-export type PageTextEdit = 'cut' | 'copy' | 'paste' | 'selectAll'
+export type PageTextEdit = 'undo' | 'cut' | 'copy' | 'paste' | 'selectAll'
 
 /**
  *  What the PANE contributes to a file context menu, as opposed to the file that
@@ -21496,7 +21496,7 @@ export type Row =
       label: RowLabel
     }
   /**
-   *  An item the OS wires (Hide, Quit, Services, Undo, Minimize: macOS's bar only). A page has
+   *  An item the OS wires (Hide, Quit, Services, Redo, Minimize: macOS's bar only). A page has
    *  no OS action behind it.
    */
   | {

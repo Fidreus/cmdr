@@ -270,7 +270,13 @@ const RUNS_OVER_DIALOGS: readonly CommandId[] = [
   'dialog.confirm',
 ]
 
-const IN_TEXT_INPUTS_ONLY_IDS: readonly CommandId[] = ['edit.cut', 'edit.copy', 'edit.paste', 'selection.selectAll']
+const IN_TEXT_INPUTS_ONLY_IDS: readonly CommandId[] = [
+  'edit.undo',
+  'edit.cut',
+  'edit.copy',
+  'edit.paste',
+  'selection.selectAll',
+]
 
 describe('whileDialogOpen', () => {
   const idsWhere = (runs: string): string[] =>

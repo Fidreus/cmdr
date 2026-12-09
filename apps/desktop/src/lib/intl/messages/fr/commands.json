@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "Annuler",
+  "@commands.editUndo.label": {
+    "sourceHash": "a8283ad"
+  },
+  "commands.editUndo.description": "Ouvre l’historique des opérations pour choisir sur quoi revenir en arrière. Dans un champ de texte, annule votre saisie.",
+  "@commands.editUndo.description": {
+    "sourceHash": "892adef"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",

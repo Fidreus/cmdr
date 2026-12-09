@@ -6,7 +6,8 @@
 
 use crate::bar::spec_entry;
 use crate::ids::{
-    CLOSE_TAB_ID, CommandScope, EDIT_COPY_ID, EDIT_CUT_ID, EDIT_PASTE_ID, SELECT_ALL_ID, menu_id_to_command,
+    CLOSE_TAB_ID, CommandScope, EDIT_COPY_ID, EDIT_CUT_ID, EDIT_PASTE_ID, EDIT_UNDO_ID, SELECT_ALL_ID,
+    menu_id_to_command,
 };
 use crate::spec::{CheckRole, EntryKind, Pane, Platform, SortCheck, ViewMode};
 
@@ -28,8 +29,9 @@ pub enum BarClick {
     /// A View > Sort by row: `menu-sort` ([`SortCheck::wire`]), with every check put back on the
     /// requested sort first. The check moves when the frontend's sort lands and re-pushes.
     Sort(SortCheck),
-    /// Cut, Copy, Paste, or Select all: `execute-command` with `command_id` in the main window,
-    /// where the frontend picks file or text semantics, and the native selector anywhere else.
+    /// Undo, Cut, Copy, Paste, or Select all: `execute-command` with `command_id` in the main
+    /// window, where the frontend picks file or text semantics (Undo: the field's text, else the
+    /// operation log), and the native selector anywhere else.
     Edit { command_id: &'static str },
     /// Close tab: `execute-command` `tab.close` in the main window, and closing the focused window
     /// anywhere else (⌘W's standard meaning).
@@ -55,7 +57,9 @@ pub fn bar_click(menu_id: &str, platform: Platform) -> Option<BarClick> {
             let (command_id, scope) = menu_id_to_command(item.id)?;
             Some(match item.id {
                 CLOSE_TAB_ID => BarClick::CloseTab,
-                EDIT_CUT_ID | EDIT_COPY_ID | EDIT_PASTE_ID | SELECT_ALL_ID => BarClick::Edit { command_id },
+                EDIT_UNDO_ID | EDIT_CUT_ID | EDIT_COPY_ID | EDIT_PASTE_ID | SELECT_ALL_ID => {
+                    BarClick::Edit { command_id }
+                }
                 _ => BarClick::Command { command_id, scope },
             })
         }
@@ -123,6 +127,14 @@ mod tests {
             })
         );
         assert_eq!(bar_click(CLOSE_TAB_ID, mac), Some(BarClick::CloseTab));
+        // Never AppKit's text-only Undo: ⌘Z reaches the main window, which opens the operation log
+        // outside a text field.
+        assert_eq!(
+            bar_click(EDIT_UNDO_ID, mac),
+            Some(BarClick::Edit {
+                command_id: "edit.undo"
+            })
+        );
         assert_eq!(
             bar_click(VIEW_ZOOM_IN_ID, mac),
             Some(BarClick::Command {

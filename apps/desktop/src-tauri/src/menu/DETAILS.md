@@ -856,8 +856,8 @@ localizes them to the system language, so an English title match strips nothing 
 every injected item survives. Two of the four identifiers are private (`_NS…`), which is the price.
 
 Measured on macOS 26.5.2 (2026-08-19), reading every Edit item at startup: our own items carry
-AppKit's default identifier, the action selector name (`customAction:` for muda 0.20 items, `undo:`
-/ `redo:` for the predefined pair), so nothing of ours collides. macOS injects duplicates (two "Start
+AppKit's default identifier, the action selector name (`customAction:` for muda 0.20 items, `redo:`
+for the predefined Redo), so nothing of ours collides. macOS injects duplicates (two "Start
 Dictation…", three "Emoji & Symbols"), which is why the removal loop takes every match rather than
 the first.
 
@@ -1244,7 +1244,7 @@ The Windows bar has the Linux bar's rows and keys until the Windows menu model i
 
 - **App menu**: macOS has a dedicated "cmdr" menu with About, License, and Settings. Linux has none: About sits under
   Help, Settings and License under Edit.
-- **Predefined items**: macOS has Hide, Hide Others, Show All, Quit, the Window items, and Undo/Redo. Linux has none (GTK
+- **Predefined items**: macOS has Hide, Hide Others, Show All, Quit, the Window items, and Redo. Linux has none (GTK
   has no equivalent). Quit is a Cmdr row at the end of File there ("Quit Cmdr", "Exit Cmdr" on Windows, `QUIT_ID`), with
   no key shown or registered; a click emits `app.quit` to the main window, whose handler asks the backend's `quit_app`,
   so a Settings or queue window wearing the bar quits the whole app through the gate, never only itself.
@@ -1471,8 +1471,12 @@ class of bug.
   `copy:`/`cut:`/`paste:`/`selectAll:` selector through the responder chain via `NSApplication.sendAction:to:from:`
   (`focused_field_edit/`), replicating what PredefinedMenuItems do internally. Off macOS no native bar takes a key, so
   the browser edits a field itself, and a page bar's pick of an Edit row comes back as `BarPickOutcome::TextEdit` for
-  the page to run (WebView2 has no editing command a host can send). Undo and Redo remain
-  PredefinedMenuItems since they only apply to text fields. ❗ In practice the native branch serves Settings and the
+  the page to run (WebView2 has no editing command a host can send). Undo (`edit_undo`) is Custom on the same road: in the main window `edit.undo` undoes a focused field's text, else opens the operation log and ❌ never
+  undoes a file operation by itself; elsewhere `undo:` goes to the focused field. ❌ Never `undo:` into the main window
+  from Rust: WebKit's undo stack is the document's, so outside a field it could revert a field that has since lost
+  focus. Redo stays a PredefinedMenuItem: there's no file redo, so `⌘⇧Z` only ever means text. Off macOS the page bar
+  draws Undo too, its `Ctrl+Z` shown only (a field's own key): a pick from a menu opened over a field undoes that
+  field's text, and the main window's keydown runs the key. ❗ In practice the native branch serves Settings and the
   other main-bar windows: a focused VIEWER has swapped the viewer bar in, and all four of its items carry their own ids
   and their own lanes (§ "Per-window menu activation"). The viewer's Cut / Paste take the same field
   road, unconditionally: `native_edit_selector_for` maps both bars' ids,

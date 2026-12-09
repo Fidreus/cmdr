@@ -54,6 +54,7 @@ const EXPECTED = {
       '⌘⌥Backspace',
       '⌘Delete',
       '⌥Delete',
+      '⌘Z',
     ],
     bailInField: ['⌘⇧N'],
   },

@@ -10,6 +10,8 @@
  * - The viewer draws its own bar: Ctrl+W (File > Close) closes it, Edit > Cut and Paste stay live
  *   while the menu is open over a focused search box, and View > Word wrap's check follows a pick.
  * - The main bar's View > Show hidden files check follows a pick.
+ * - The main bar's Edit > Undo undoes a rename field's typing from over it, and elsewhere opens the
+ *   operation log, never a file undo by itself.
  * - The viewer's View > Show menu bar hides its bar, and its main-menu button brings it back.
  * - A real Ctrl+V in Settings, the queue, or the viewer never sends a paste to the main window: a
  *   page's pick names its window (`menu_handlers::PickWindow`).
@@ -18,7 +20,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test, expect } from './fixtures.js'
-import { dispatchMenuCommand, ensureAppReady, moveCursorToFile, type PageLike } from './helpers.js'
+import { dismissOverlay, dispatchMenuCommand, ensureAppReady, moveCursorToFile, type PageLike } from './helpers.js'
 import {
   clickRealAt,
   focusMainWindow,
@@ -416,6 +418,56 @@ test.describe('The bar in the other windows (Linux)', () => {
       ).toBe(true)
     } finally {
       if (await tauriPage.isVisible('.rename-input')) await tauriPage.press('.rename-input', 'Escape')
+    }
+  })
+
+  // Edit > Undo over a text field is that field's own text undo (`page_bar::page_text_edit`).
+  test('the main bar’s Edit > Undo undoes the inline rename’s typing, which stays open', async ({ tauriPage }) => {
+    await ensureAppReady(tauriPage)
+    focusMainWindow()
+    const main = mainWindowId()
+    await tauriPage.click('.file-pane.is-focused')
+    expect(await moveCursorToFile(tauriPage, 'file-a.txt')).toBe(true)
+    await tauriPage.keyboard.press('F2')
+    await tauriPage.waitForSelector('.rename-input', waitBudget(5000))
+    const value = () =>
+      tauriPage.evaluate<string>(`(function(){
+          var input = document.querySelector('.rename-input');
+          return input ? input.value : 'gone';
+      })()`)
+    try {
+      const before = await value()
+      await tauriPage.evaluate(`(function(){
+          var input = document.querySelector('.rename-input');
+          input.focus();
+          input.setSelectionRange(input.value.length, input.value.length);
+          document.execCommand('insertText', false, '-typed');
+      })()`)
+      expect(await value()).toBe(`${before}-typed`)
+      await pickRow(tauriPage, main, 'edit_undo')
+      await expect.poll(value, { timeout: waitBudget(3000) }).toBe(before)
+      expect(await tauriPage.isVisible('#operation-log-body')).toBe(false)
+      expect(
+        await tauriPage.evaluate<boolean>(`document.activeElement === document.querySelector('.rename-input')`),
+      ).toBe(true)
+    } finally {
+      if (await tauriPage.isVisible('.rename-input')) await tauriPage.press('.rename-input', 'Escape')
+    }
+  })
+
+  // Outside a text field, Undo opens the operation log and ❌ never undoes a file operation by itself.
+  test('the main bar’s Edit > Undo opens the operation log outside a text field', async ({ tauriPage }) => {
+    await ensureAppReady(tauriPage)
+    focusMainWindow()
+    const main = mainWindowId()
+    await tauriPage.click('.file-pane.is-focused')
+    const logOpen = () => tauriPage.evaluate<boolean>(`document.querySelector('#operation-log-body') !== null`)
+    try {
+      await pickRow(tauriPage, main, 'edit_undo')
+      await expect.poll(logOpen, { timeout: waitBudget(3000) }).toBe(true)
+    } finally {
+      await dismissOverlay(tauriPage)
+      await expect.poll(logOpen, { timeout: waitBudget(3000) }).toBe(false)
     }
   })
 

@@ -18,9 +18,9 @@ use std::collections::HashMap;
 use super::{RowKey, every_entry, rebound_row_key, registered_accelerators};
 use crate::accelerators::{same_chord, to_menu_text};
 use crate::ids::{
-    EDIT_COPY_ID, EDIT_PASTE_MOVE_ID, FILE_COPY_ID, FILE_MOVE_ID, GO_BACK_ID, GO_PARENT_ID, QUICK_LOOK_ID,
-    SELECT_SAME_KIND_ID, SWITCH_PANE_ID, VIEW_MODE_BRIEF_LEFT_ID, VIEW_MODE_FULL_LEFT_ID, VIEW_ZOOM_IN_ID,
-    menu_id_to_command,
+    EDIT_COPY_ID, EDIT_PASTE_MOVE_ID, EDIT_UNDO_ID, FILE_COPY_ID, FILE_MOVE_ID, GO_BACK_ID, GO_PARENT_ID,
+    QUICK_LOOK_ID, SELECT_SAME_KIND_ID, SWITCH_PANE_ID, VIEW_MODE_BRIEF_LEFT_ID, VIEW_MODE_FULL_LEFT_ID,
+    VIEW_ZOOM_IN_ID, menu_id_to_command,
 };
 use crate::spec::{EntryKind, Platform};
 
@@ -57,12 +57,20 @@ const EXCEPTIONS: &[Exception] = &[
 ];
 
 /// macOS rows whose built accelerator is a key the page owns, on purpose.
-const PAGE_OWNED_BY_DESIGN: &[(&[Platform], &str, &str)] = &[(
-    MACOS,
-    EDIT_COPY_ID,
-    "Copy routes through `execute-command`, and the frontend copies the selected text when a field or a text \
-     selection has it (`handleTextRegionShortcut`), so the key stays the field's",
-)];
+const PAGE_OWNED_BY_DESIGN: &[(&[Platform], &str, &str)] = &[
+    (
+        MACOS,
+        EDIT_COPY_ID,
+        "Copy routes through `execute-command`, and the frontend copies the selected text when a field or a text \
+         selection has it (`handleTextRegionShortcut`), so the key stays the field's",
+    ),
+    (
+        MACOS,
+        EDIT_UNDO_ID,
+        "Undo routes through `execute-command`, and the frontend undoes a focused field's text before it would \
+         open the operation log (`edit.undo`), so the key stays the field's",
+    ),
+];
 
 /// The platforms whose bar is native, so its accelerators register and fire before the page.
 const NATIVE_BAR: &[Platform] = MACOS;

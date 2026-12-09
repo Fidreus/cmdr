@@ -63,12 +63,20 @@ Registry order, primary key first. W = Windows, L = Linux. Only commands that ex
   hint (the Windows menu model is task 63's). `Ctrl+Q` stays free for a future quick view (TC).
 - `queue.show` (Operation queue): macOS `⌘⌥Q`; W `Ctrl+Shift+Q`; L `Ctrl+Shift+Q`. No Ctrl+Alt letter. Note: TC 11.57
   uses `Ctrl+Shift+Q` for its separate quick-view window, so Preview off macOS can't take it later.
-- `log.operationLog` (Operation log): macOS `⌘⌥L`; W `Ctrl+Shift+L`, `Ctrl+Z`; L `Ctrl+Shift+L`, `Ctrl+Z`. No Ctrl+Alt
-  letter (also Cinnamon's lock key). Undo OPENS the log on its newest operation and never undoes by itself: "a sudden
-  undo is a lot worse than having to click one more" (David, 2026-12-08). A focused text field keeps `Ctrl+Z` as its own
-  text undo (§ Native text keys); with the log already open the key does nothing (the command is blocked by dialogs, and
-  opening is idempotent). macOS gets no `⌘Z` yet: Edit > Undo, a predefined AppKit item, owns it and fires before the
-  webview's keydown, so binding it means replacing that item first (open, David's call).
+- `log.operationLog` (Operation log): macOS `⌘⌥L`; W `Ctrl+Shift+L`; L `Ctrl+Shift+L`. No Ctrl+Alt letter (also
+  Cinnamon's lock key).
+- `edit.undo` (Undo): macOS `⌘Z`; W `Ctrl+Z`; L `Ctrl+Z`. Undo OPENS the operation log on its newest operation and never
+  undoes a file operation by itself: "a sudden undo is a lot worse than having to click one more" (David, 2026-12-08,
+  and for macOS 2026-12-09). A focused text field keeps the key as its own text undo (§ Native text keys); over a dialog
+  it runs only from a text field (`IN_TEXT_INPUTS_ONLY`), so with the log already open the key outside a field does
+  nothing. Windows' and Linux's page-drawn bars show Edit > Undo with `Ctrl+Z` display-only (a field's own key), and a
+  pick from a menu opened over a field undoes that field's text. On macOS, Edit > Undo is a Custom item (`edit_undo`) in
+  place of AppKit's predefined one, which owned `⌘Z` and fired before the webview's keydown: in the main window it asks
+  the frontend (the field's text undo, else the log), elsewhere it sends `undo:` to the focused field. Its label stays
+  the OS's "Undo": a label that tracks focus would need a push on every focus move, and the log is where Cmdr's undo
+  lives. Redo stays predefined, since there's no file redo. Its own command (not a second key on Operation log) because
+  the menu row and the key must tell "undo here" from "open the log", which one command id can't. Out of the palette,
+  where its input would take the text undo.
 - `askCmdr.toggle` (Ask Cmdr): macOS `⌘⌥A`; W `Ctrl+Shift+K`; L `Ctrl+Shift+K`. No Ctrl+Alt letter.
 - `view.briefMode` (Switch to Brief view): macOS `⌘2`; W `Ctrl+F1`, `Ctrl+2`; L `Ctrl+2`, `Ctrl+F1`. TC's key; Linux
   keeps `Ctrl+2` first because KDE and Xfce take `Ctrl+F1`.
@@ -197,15 +205,16 @@ writes the table to `crates/cmdr-menu/src/page_owned_keys.tsv`, where `rebound_r
 and `bar_parity_test.rs` holds every built accelerator to it.
 
 - macOS: `⌘C` with a selection, `⌘←`/`⌘→`, `⌥←`/`⌥→`, `⌘↑`/`⌘↓` (the field's start and end), and their `⇧` forms; `⌘⌫`
-  (delete to the line start), `⌥⌫` (delete the word before), `⌘⌥⌫`, `⌘⌦`, and `⌥⌦`. The bound ones: `⌘↑` (Go to parent,
-  which the macOS bar now only shows), `⌘⌫` (Move to trash), and `⌘⌥⌫` (Delete permanently), which deleted files from
-  inside a field until 2026-11-12.
+  (delete to the line start), `⌥⌫` (delete the word before), `⌘⌥⌫`, `⌘⌦`, `⌥⌦`, and `⌘Z` (text undo). The bound ones:
+  `⌘↑` (Go to parent, which the macOS bar now only shows), `⌘⌫` (Move to trash), and `⌘⌥⌫` (Delete permanently), which
+  deleted files from inside a field until 2026-11-12, and `⌘Z` (Undo, whose Edit menu row fires first and leaves the
+  field's text to the field itself).
 - Windows and Linux: `Ctrl+C` with a selection, `Ctrl+Insert`, `Ctrl+←`/`Ctrl+→`, `Ctrl+Shift+←`/`Ctrl+Shift+→`,
   `Home`/`End` with their Shift and Ctrl forms, `Ctrl+Z` (text undo), `Ctrl+Backspace`/`Ctrl+Delete` (word delete),
   `Shift+Delete` (cut), `Ctrl+Shift+V` (paste as plain text), and `Shift+F10` and `ContextMenu` (the Menu key; both open
   the field's own context menu). The bound ones today: `Ctrl+←/→` (copy path between panes), `Shift+Delete` (Delete
   permanently), `Ctrl+Shift+V` (Move here), `Shift+F10` and `ContextMenu` (Open context menu), `Home`/`End` (first and
-  last file), `Ctrl+Z` (Operation log).
+  last file), `Ctrl+Z` (Undo, which opens the operation log).
 - Not native, but worth a bail: `Ctrl+I` (Switch pane) fires from a rename editor and blurs it; `Ctrl+Shift+N` (New
   folder) and `Alt+Enter` (Tell me about) would open over the field, and so would macOS's `⌘⇧N` (New folder).
 - Beyond the table, by command: a command that moves or removes files (`FILE_MOVING_COMMAND_IDS` in

@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "Visszavonás",
+  "@commands.editUndo.label": {
+    "sourceHash": "a8283ad"
+  },
+  "commands.editUndo.description": "Megnyitja a műveletnaplót, hogy kiválaszthasd, mit szeretnél visszagörgetni. Szövegmezőben visszavonja a beírt szöveget.",
+  "@commands.editUndo.description": {
+    "sourceHash": "892adef"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",

@@ -446,13 +446,10 @@ describe('resolveGlobalKeyAction', () => {
       })
     })
 
-    it('opens the operation log with Ctrl+Z outside a text field, and never over an open dialog', () => {
+    it('runs Undo (which opens the operation log) with Ctrl+Z outside a text field, and never over an open dialog', () => {
       const undo = ctrl('z')
-      expect(resolveGlobalKeyAction(undo, NOTHING_OPEN)).toEqual({ kind: 'dispatch', commandId: 'log.operationLog' })
-      expect(resolveGlobalKeyAction(undo, DIALOG_OPEN)).not.toEqual({
-        kind: 'dispatch',
-        commandId: 'log.operationLog',
-      })
+      expect(resolveGlobalKeyAction(undo, NOTHING_OPEN)).toEqual({ kind: 'dispatch', commandId: 'edit.undo' })
+      expect(resolveGlobalKeyAction(undo, DIALOG_OPEN)).not.toEqual({ kind: 'dispatch', commandId: 'edit.undo' })
     })
   })
 

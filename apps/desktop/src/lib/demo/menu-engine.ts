@@ -23,7 +23,7 @@ export type BarMenu = BarMenuView
 export type MenuClick =
   | { kind: 'emit'; event: string; payload: unknown; to: string }
   | { kind: 'invoke'; command: string; args: Payload }
-  | { kind: 'nativeEdit'; action: 'cut' | 'copy' | 'paste' | 'selectAll' }
+  | { kind: 'nativeEdit'; action: 'undo' | 'cut' | 'copy' | 'paste' | 'selectAll' }
   | { kind: 'closeFocusedWindow' }
   | { kind: 'nothing' }
 

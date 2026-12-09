@@ -120,6 +120,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "Herstel",
+  "@commands.editUndo.label": {
+    "sourceHash": "a8283ad"
+  },
+  "commands.editUndo.description": "Opent het bewerkingenlogboek, zodat je kunt kiezen wat je wilt terugdraaien. In een tekstveld maakt het ongedaan wat je typte.",
+  "@commands.editUndo.description": {
+    "sourceHash": "892adef"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",

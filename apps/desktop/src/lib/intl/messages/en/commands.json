@@ -142,6 +142,14 @@
   "@commands.logOperationLog.description": {
     "description": "Longer help text for the \"Operation log\" command, shown as a secondary line in the command palette."
   },
+  "commands.editUndo.label": "Undo",
+  "@commands.editUndo.label": {
+    "description": "Command name for the standard Undo key (Cmd+Z on Mac, Ctrl+Z elsewhere). Outside a text field it opens the Operation log, where the user picks what to roll back; it never undoes a file operation by itself. Use the OS's own word for Undo, as in the Edit menu. Appears in the keyboard shortcuts settings."
+  },
+  "commands.editUndo.description": "Opens the operation log so you can pick what to roll back. In a text field, undoes your typing.",
+  "@commands.editUndo.description": {
+    "description": "Longer help text for the \"Undo\" command, shown in the keyboard shortcuts settings. \"Operation log\" is the name of the dialog that lists recent file operations."
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "description": "Command name that opens or closes the Ask Cmdr chat rail, where the user chats with an AI about their files. Appears in the command palette and the View menu. \"Ask Cmdr\" is the product name; keep it as-is.",
