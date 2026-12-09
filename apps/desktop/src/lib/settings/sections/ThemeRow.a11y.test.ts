@@ -21,12 +21,21 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   listThemes: () =>
     Promise.resolve({
       entries: [
-        { value: 'cmdr', source: 'house', name: null, fileName: null, showFileName: false, status: 'clean' },
+        {
+          value: 'cmdr',
+          source: 'house',
+          name: null,
+          fileName: null,
+          builtIn: null,
+          showFileName: false,
+          status: 'clean',
+        },
         {
           value: 'retro-blue',
           source: 'builtIn',
           name: 'Retro blue',
           fileName: null,
+          builtIn: 'retro-blue',
           showFileName: false,
           status: 'clean',
         },

@@ -72,7 +72,8 @@ is the startup read; a later missing file is `FileMissing`.
   `problems` are the latest parse's.
 - `ThemeList` (`list_themes`): the house look, the built-ins, then up to 200 `*.toml` files sorted by name ignoring case
   (dotfiles skipped), each with its TOML `name`, its file name, `showFileName` when another entry shares the name (a
-  built-in included), and `clean` / `problems` / `unreadable` (a reserved-key note doesn't count). Past 200:
+  built-in included), a built-in's typed id (`builtIn`, so the frontend names it in the user's language), and `clean`
+  / `problems` / `unreadable` (a reserved-key note doesn't count). Past 200:
   `TooManyFiles`. A missing folder lists nothing: it's created on demand.
 - `create_starter_theme` → `{ path, selection }`: `my-theme.toml`, then `my-theme-2.toml`, …, at the painting theme's
   values. Written to a temp sibling, then claimed with a hard link (fails rather than replace); a file system without

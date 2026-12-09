@@ -80,7 +80,17 @@ export function withAlpha(hex: string, alpha: number): string {
  * because the Go check has no JS dependency).
  */
 export function relativeLuminance(hex: string): number {
-  const { r, g, b } = parseHex(hex)
+  return luminanceOf(parseHex(hex))
+}
+
+/** An opaque sRGB color as 0–255 channels, fractional allowed (a computed style's exact value). */
+export interface Rgb {
+  r: number
+  g: number
+  b: number
+}
+
+function luminanceOf({ r, g, b }: Rgb): number {
   const channel = (c: number) => {
     const v = c / 255
     return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
@@ -92,8 +102,13 @@ export function relativeLuminance(hex: string): number {
  * WCAG contrast ratio between two opaque sRGB hex colors, in [1, 21].
  */
 export function contrastRatio(a: string, b: string): number {
-  const la = relativeLuminance(a)
-  const lb = relativeLuminance(b)
+  return contrastRatioRgb(parseHex(a), parseHex(b))
+}
+
+/** `contrastRatio` on unrounded channels, so a ratio near its target isn't moved by rounding to hex. */
+export function contrastRatioRgb(a: Rgb, b: Rgb): number {
+  const la = luminanceOf(a)
+  const lb = luminanceOf(b)
   const [light, dark] = la >= lb ? [la, lb] : [lb, la]
   return (light + 0.05) / (dark + 0.05)
 }

@@ -9059,6 +9059,16 @@ export type BriefColumnsIpcError = {
   message: string
 }
 
+/**
+ *  A theme that ships with the app. On the wire by its id (`retro-blue`), so the frontend can
+ *  name each one in the user's language (its TOML `name` is English).
+ */
+export type BuiltInTheme =
+  // Blue panels and cyan text (`retro-blue`).
+  | 'retro-blue'
+  // White panes in gray chrome with a navy cursor bar (`classic-gray`).
+  | 'classic-gray'
+
 export type BulkRenameBlockReason =
   | 'unknownRow'
   | 'duplicateDestination'
@@ -14517,6 +14527,11 @@ export type KeyStatus = {
   section: ThemeSection
   // What became of it.
   outcome: KeyOutcome
+  /**
+   *  Where the key is (its first character): the contrast probe points a pair at the keys
+   *  that feed it.
+   */
+  at: TextPosition
 }
 
 // Error types for Keychain operations.
@@ -26247,6 +26262,11 @@ export type ThemeListEntry = {
   name: string | null
   // The file's name, for a file theme.
   fileName: string | null
+  /**
+   *  Which built-in it is, so the frontend names it in the user's language. `None` for the
+   *  house look and files.
+   */
+  builtIn: BuiltInTheme | null
   // Another entry has the same `name`, so show the file name beside it.
   showFileName: boolean
   status: ThemeFileStatus

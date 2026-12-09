@@ -70,7 +70,17 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   openAppearanceSettings: vi.fn(() => Promise.resolve()),
   listThemes: vi.fn(() =>
     Promise.resolve({
-      entries: [{ value: 'cmdr', source: 'house', name: null, fileName: null, showFileName: false, status: 'clean' }],
+      entries: [
+        {
+          value: 'cmdr',
+          source: 'house',
+          name: null,
+          fileName: null,
+          builtIn: null,
+          showFileName: false,
+          status: 'clean',
+        },
+      ],
       problems: [],
     }),
   ),

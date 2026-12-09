@@ -5,15 +5,28 @@
  * without a DOM.
  */
 
-import type { ThemeList, ThemeListEntry } from '#lib/ipc/bindings.js'
+import type { BuiltInTheme, ThemeList, ThemeListEntry } from '#lib/ipc/bindings.js'
+import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type { SelectItem } from '#lib/ui/Select.svelte'
 
 /** The action row's value. Never a `theme.active` value: those are `cmdr`, an id, or `file:…`. */
 export const OPEN_THEMES_FOLDER_VALUE = 'action:open-themes-folder'
 
+/**
+ * Each built-in's name in the user's language: its TOML `name` is English, and a user file's name
+ * is the author's to choose, so only the built-ins are translated. A new built-in is a compile
+ * error here until it has one.
+ */
+export const BUILT_IN_NAME_KEYS: Record<BuiltInTheme, MessageKey> = {
+  'retro-blue': 'settings.theme.option.builtIn.retroBlue',
+  'classic-gray': 'settings.theme.option.builtIn.classicGray',
+}
+
 export interface ThemeOptionLabels {
   /** The house look's row ("Cmdr"). */
   house: string
+  /** A built-in's row, by its id. */
+  builtIn: (theme: BuiltInTheme) => string
   /** A row whose name another row shares: the name plus the file name. */
   withFileName: (name: string, fileName: string) => string
   /** The action row. */
@@ -22,6 +35,7 @@ export interface ThemeOptionLabels {
 
 function entryLabel(entry: ThemeListEntry, labels: ThemeOptionLabels): string {
   if (entry.source === 'house') return labels.house
+  if (entry.builtIn !== null) return labels.builtIn(entry.builtIn)
   const name = entry.name ?? entry.fileName ?? entry.value
   return entry.showFileName && entry.fileName !== null && entry.name !== null
     ? labels.withFileName(name, entry.fileName)

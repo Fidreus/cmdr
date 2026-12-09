@@ -6007,6 +6007,8 @@ export type MessageKey =
   | 'settings.theme.mode.opt.dark'
   | 'settings.theme.mode.opt.light'
   | 'settings.theme.mode.opt.system'
+  | 'settings.theme.option.builtIn.classicGray'
+  | 'settings.theme.option.builtIn.retroBlue'
   | 'settings.theme.option.house'
   | 'settings.theme.option.openFolder'
   | 'settings.theme.option.withFileName'

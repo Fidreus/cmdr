@@ -62,6 +62,14 @@
   "@settings.theme.option.house": {
     "description": "The first row of the “Theme” dropdown: Cmdr’s own look, the default. “Cmdr” is the app’s name; keep it as is."
   },
+  "settings.theme.option.builtIn.retroBlue": "Retro blue",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "description": "A row of the “Theme” dropdown: the name of a built-in theme with blue panes and cyan text, in the style of classic DOS file managers. A descriptive name, not a brand: translate it as a short, plain description (“retro” plus the color). Sentence case."
+  },
+  "settings.theme.option.builtIn.classicGray": "Classic gray",
+  "@settings.theme.option.builtIn.classicGray": {
+    "description": "A row of the “Theme” dropdown: the name of a built-in theme with white panes in gray window chrome, in the style of classic Windows file managers. A descriptive name, not a brand: translate it as a short, plain description (“classic” plus the color). Sentence case."
+  },
   "settings.theme.option.withFileName": "{name} ({fileName})",
   "@settings.theme.option.withFileName": {
     "description": "A row of the “Theme” dropdown when two themes share a name, so the person can tell them apart. {name} is the theme’s name as its file states it; {fileName} is the theme file’s name (like my-theme.toml). Keep both placeholders; use your language’s usual way of adding a short aside."

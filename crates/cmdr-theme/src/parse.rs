@@ -16,7 +16,7 @@ use crate::color::{Rgba, parse_color};
 use crate::font::{FontStack, parse_font_stack};
 use crate::keys::{ThemeKey, ValueKind, is_reserved_file_type_key, theme_key};
 use crate::position::LineIndex;
-use crate::problem::{ThemeProblem, ThemeProblemKind, ThemeSection};
+use crate::problem::{TextPosition, ThemeProblem, ThemeProblemKind, ThemeSection};
 use crate::suggest::suggest_key;
 
 /// Most problems one parse reports; past it, one `TooManyProblems` says how many more.
@@ -71,6 +71,9 @@ pub struct KeyStatus {
     pub section: ThemeSection,
     /// What became of it.
     pub outcome: KeyOutcome,
+    /// Where the key is (its first character): the contrast probe points a pair at the keys
+    /// that feed it.
+    pub at: TextPosition,
 }
 
 /// The metadata keys a file set (all top level).
@@ -188,7 +191,7 @@ impl Parser<'_, '_> {
             if is_reserved_file_type_key(name) {
                 match self.color(name, ValueKind::Color, value) {
                     Ok(_) => {
-                        self.status(name, section, KeyOutcome::Reserved);
+                        self.status(name, key_at, section, KeyOutcome::Reserved);
                         self.problem(key_at, ThemeProblemKind::ReservedKey { key: echo(name) });
                     }
                     Err(problem) => self.fail(key, section, value_at, problem),
@@ -222,7 +225,7 @@ impl Parser<'_, '_> {
 
         match self.value(theme_key, value) {
             Ok(parsed) => {
-                self.status(name, section, KeyOutcome::Applied);
+                self.status(name, key_at, section, KeyOutcome::Applied);
                 self.store(theme_key, section, parsed);
             }
             Err(problem) => self.fail(key, section, value_at, problem),
@@ -333,15 +336,16 @@ impl Parser<'_, '_> {
     }
 
     fn fail(&mut self, key: &Key<'_>, section: ThemeSection, at: usize, problem: ThemeProblemKind) {
-        self.status(key.get_ref(), section, KeyOutcome::Failed);
+        self.status(key.get_ref(), key.span().start, section, KeyOutcome::Failed);
         self.problem(at, problem);
     }
 
-    fn status(&mut self, key: &str, section: ThemeSection, outcome: KeyOutcome) {
+    fn status(&mut self, key: &str, key_at: usize, section: ThemeSection, outcome: KeyOutcome) {
         self.theme.statuses.push(KeyStatus {
             key: echo(key),
             section,
             outcome,
+            at: self.lines.position(key_at),
         });
     }
 

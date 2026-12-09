@@ -7,6 +7,8 @@
  * 2. The author's loop with Settings CLOSED: a theme file in the instance's themes folder, selected;
  *    a save with a typo raises the toast with line, column, and did-you-mean while the last good
  *    colors stay painted; the fix clears it. Rust's watcher carries each save (`src-tauri/src/themes/`).
+ * 3. The contrast probe on the real cascade: Retro blue lists no faint pair, and a file theme with
+ *    pale muted text lists it on Settings' status line, at the key's line (`lib/theme/DETAILS.md`).
  *
  * Selection goes through MCP's `set_setting` (direct mode in E2E, so no question). The global
  * teardown (`theme-reset.ts`) puts the house look back and empties the themes folder.
@@ -51,6 +53,18 @@ function toastTexts(page: TauriPage): Promise<string[]> {
   return page.evaluate<string[]>(`Array.prototype.map.call(document.querySelectorAll('.toast'), function (t) {
       return (t.textContent || '').replace(/\\s+/g, ' ').trim();
   })`)
+}
+
+/**
+ * The contrast probe's list for `selection` (`lib/theme/theme-notes.ts`'s shared copy), or `null`
+ * until the probe has published for it.
+ */
+function contrastNotes(page: TauriPage, selection: string): Promise<unknown[] | null> {
+  return page.evaluate<unknown[] | null>(`(function () {
+      var stored = JSON.parse(localStorage.getItem('cmdr.themeNotes.v1') || 'null');
+      if (!stored || stored.selection !== ${JSON.stringify(selection)}) return null;
+      return stored.bySource.contrast || null;
+  })()`)
 }
 
 async function selectTheme(page: TauriPage, value: string): Promise<void> {
@@ -137,6 +151,32 @@ test.describe('Custom themes', () => {
       })
       .toBe(false)
     await expect.poll(() => bgPrimary(tauriPage), { timeout: waitBudget(5000) }).toBe('rgb(32, 48, 64)')
+  })
+
+  test('a low-contrast theme lists its faint pair on the status line, and a built-in lists none', async ({
+    tauriPage,
+  }) => {
+    // A built-in passes AA in CI, so the probe on the real cascade must agree: an empty list.
+    await selectTheme(tauriPage, 'retro-blue')
+    await expect.poll(() => contrastNotes(tauriPage, 'retro-blue'), { timeout: waitBudget(10000) }).toEqual([])
+
+    // Sizes and dates in a pale gray on white: well under 4.5:1, set on line 3.
+    saveTheme('e2e-faint.toml', 'name = "E2E faint"\nbackground = "#ffffff"\ntext-muted = "#dddddd"\n')
+    await selectTheme(tauriPage, 'file:e2e-faint.toml')
+    const settings = await openSettingsWindowViaProd(tauriPage)
+    try {
+      await expect
+        .poll(
+          () =>
+            settings.evaluate<string>(
+              `(document.querySelector('[data-testid="theme-status"]') || {}).textContent || ''`,
+            ),
+          { timeout: waitBudget(10000) },
+        )
+        .toContain('Line 3, column 1: Sizes and dates reach a contrast of 1.3:1')
+    } finally {
+      await closeScopedWindow(tauriPage, settings, 'settings')
+    }
   })
 
   test('"Reload theme" says so when no theme file is selected', async ({ tauriPage }) => {

@@ -37,6 +37,9 @@ pub struct ThemeListEntry {
     pub name: Option<String>,
     /// The file's name, for a file theme.
     pub file_name: Option<String>,
+    /// Which built-in it is, so the frontend names it in the user's language. `None` for the
+    /// house look and files.
+    pub built_in: Option<BuiltInTheme>,
     /// Another entry has the same `name`, so show the file name beside it.
     pub show_file_name: bool,
     pub status: ThemeFileStatus,
@@ -71,6 +74,7 @@ pub fn list_themes(data_dir: Option<&Path>) -> ThemeList {
         source: ThemeSource::House,
         name: None,
         file_name: None,
+        built_in: None,
         show_file_name: false,
         status: ThemeFileStatus::Clean,
     }];
@@ -81,6 +85,7 @@ pub fn list_themes(data_dir: Option<&Path>) -> ThemeList {
             source: ThemeSource::BuiltIn,
             name: parsed.metadata.name.clone(),
             file_name: None,
+            built_in: Some(theme),
             show_file_name: false,
             status: status_of(&parsed.problems),
         }
@@ -115,6 +120,7 @@ pub fn list_themes(data_dir: Option<&Path>) -> ThemeList {
             source: ThemeSource::File,
             name,
             file_name: Some(file_name),
+            built_in: None,
             show_file_name: false,
             status,
         }
@@ -193,6 +199,11 @@ mod tests {
         let values: Vec<_> = list.entries.iter().map(|entry| entry.value.as_str()).collect();
         assert_eq!(values, ["cmdr", "retro-blue", "classic-gray"]);
         assert_eq!(list.entries[1].name.as_deref(), Some("Retro blue"));
+        let built_ins: Vec<_> = list.entries.iter().map(|entry| entry.built_in).collect();
+        assert_eq!(
+            built_ins,
+            [None, Some(BuiltInTheme::RetroBlue), Some(BuiltInTheme::ClassicGray)]
+        );
         assert!(list.entries.iter().all(|entry| entry.status == ThemeFileStatus::Clean));
         assert!(list.problems.is_empty());
     }

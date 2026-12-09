@@ -62,8 +62,9 @@ and recovers past syntax slips. Each slip becomes `SyntaxProblem` at the spot th
 message is English), and every key it recovered still goes through validation. That's what lets a half-broken save still
 apply its good keys over the last good theme.
 
-- **Per key** a `KeyStatus` (key, section, `Applied` / `Failed` / `Reserved`), in file order. A failed key is absent
-  from `ParsedTheme`'s maps; the host keeps its last good value, or lets it derive when there's none.
+- **Per key** a `KeyStatus` (key, section, `Applied` / `Failed` / `Reserved`, and the key's position), in file order. A
+  failed key is absent from `ParsedTheme`'s maps; the host keeps its last good value, or lets it derive when there's
+  none. The position lets the frontend's contrast probe point a faint pair at the line of a key that feeds it.
 - **Positions** (`position.rs`): byte offsets to 1-based line and character column, clamped to a character boundary so a
   ragged recovered span can't panic. A bad value points at the value; an unknown, misplaced, or reserved key at the key.
 - **Did-you-mean** (`suggest.rs`): Levenshtein over characters up to two edits (earliest table key on a tie), then the

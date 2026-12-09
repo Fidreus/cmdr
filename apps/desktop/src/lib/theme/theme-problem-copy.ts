@@ -20,9 +20,12 @@ export interface ProblemMessage {
   params: TranslationParams
 }
 
-/** A contrast ratio as people read it: one decimal (`3.2`). */
+/**
+ * A contrast ratio as people read it: one decimal (`3.2`), rounded DOWN, so a pair at 4.47
+ * reads "4.4:1, under 4.5:1" rather than "4.5:1, under 4.5:1".
+ */
 function formatRatio(ratio: number): string {
-  return getNumberFormatter({ minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ratio)
+  return getNumberFormatter({ minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.floor(ratio * 10) / 10)
 }
 
 /** The message and params for one problem. Exhaustive over Rust's closed enum and the frontend union. */

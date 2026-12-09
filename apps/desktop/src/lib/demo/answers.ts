@@ -169,7 +169,17 @@ export const appAnswers = {
   getActiveTheme: houseTheme,
   reloadTheme: houseTheme,
   listThemes: () => ({
-    entries: [{ value: 'cmdr', source: 'house', name: null, fileName: null, showFileName: false, status: 'clean' }],
+    entries: [
+      {
+        value: 'cmdr',
+        source: 'house',
+        name: null,
+        fileName: null,
+        builtIn: null,
+        showFileName: false,
+        status: 'clean',
+      },
+    ],
     problems: [],
   }),
   takeStateRecoveries: empty,
