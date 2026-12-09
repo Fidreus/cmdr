@@ -16,6 +16,13 @@
     import { systemStrings } from '#lib/system-strings.svelte.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { trackLanguageChanged } from '#lib/intl/language-analytics.js'
+    import { disabledNoteId } from '#lib/settings/settings-window.js'
+    import { isSettingLocked } from '#lib/managed-policy/managed-policy.svelte.js'
+    import { hasColorMix } from '#lib/utils/webkit-compat.js'
+    import { useThemeAnswers } from '#lib/theme/theme-state.svelte.js'
+    import type { ThemeProblem } from '#lib/ipc/bindings.js'
+    import ThemeSelect from './ThemeSelect.svelte'
+    import ThemeStatusLine from './ThemeStatusLine.svelte'
 
     interface Props {
         searchQuery: string
@@ -28,6 +35,7 @@
     // Definitions for rendering (with fallbacks for type safety)
     const languageDef = getSettingDefinition('appearance.language') ?? { label: '', description: '' }
     const themeModeDef = getSettingDefinition('theme.mode') ?? { label: '', description: '' }
+    const themeActiveDef = getSettingDefinition('theme.active') ?? { label: '', description: '' }
     const appColorDef = getSettingDefinition('appearance.appColor') ?? { label: '', description: '' }
     const sizeColorsDef = getSettingDefinition('appearance.sizeColors') ?? { label: '', description: '' }
     const dateColorsDef = getSettingDefinition('appearance.dateColors') ?? { label: '', description: '' }
@@ -45,6 +53,21 @@
             appColorValue = newValue
         })
     })
+
+    // The theme. Below Safari 16.4 themes can't apply, so the row turns off with a note naming
+    // the update. A theme that sets `accent` or forces `appearance` locks those rows with "Set by
+    // your theme"; a managed policy's own lock (and note) wins in `SettingRow`, and the theme
+    // module already answers `null` under a policy pin, a missing mode, or forced colors.
+    const themeAnswers = useThemeAnswers()
+    let themeListProblems = $state<ThemeProblem[]>([])
+    const setByTheme = tString('settings.theme.setByTheme')
+    const modeSetByTheme = $derived(themeAnswers.forcedAppearance !== null && !isSettingLocked('theme.mode'))
+    const accentSetByTheme = $derived(themeAnswers.accent !== null && !isSettingLocked('appearance.appColor'))
+    const themeAccentHex = $derived(themeAnswers.accent?.kind === 'color' ? themeAnswers.accent.hex : null)
+    // What the App color radios show as picked: the theme's choice while it sets one.
+    const shownAppColor = $derived(
+        themeAnswers.accent === null ? appColorValue : themeAnswers.accent.kind === 'system' ? 'system' : 'theme',
+    )
 
     // Fixed date-format token example, locale-independent (matches the registry
     // default). Not user copy, so it isn't catalogued.
@@ -104,21 +127,63 @@
         </SectionCard>
     {/if}
 
-    {#if anyVisible(shouldShow, 'theme.mode', 'appearance.appColor')}
+    {#if anyVisible(shouldShow, 'theme.active', 'theme.mode', 'appearance.appColor')}
         <SectionCard label={tString('settings.appearance.card.theme')}>
+            {#if shouldShow('theme.active')}
+                <SettingRow
+                    id="theme.active"
+                    label={themeActiveDef.label}
+                    description={themeActiveDef.description}
+                    disabled={!hasColorMix}
+                    disabledNote={tString('settings.theme.unsupported')}
+                    {searchQuery}
+                >
+                    <ThemeSelect
+                        ariaLabel={themeActiveDef.label}
+                        disabled={!hasColorMix || isSettingLocked('theme.active')}
+                        ariaDescribedBy={!hasColorMix || isSettingLocked('theme.active')
+                            ? disabledNoteId('theme.active')
+                            : undefined}
+                        onList={(list) => {
+                            themeListProblems = list.problems
+                        }}
+                    />
+                </SettingRow>
+                {#if hasColorMix}
+                    <ThemeStatusLine
+                        theme={themeAnswers.theme}
+                        notes={themeAnswers.notes}
+                        listProblems={themeListProblems}
+                    />
+                {/if}
+            {/if}
+
             {#if shouldShow('theme.mode')}
                 <SettingRow
                     id="theme.mode"
                     label={themeModeDef.label}
                     description={themeModeDef.description}
+                    disabled={modeSetByTheme}
+                    disabledNote={setByTheme}
                     {searchQuery}
                 >
-                    <SettingToggleGroup id="theme.mode" />
+                    <SettingToggleGroup
+                        id="theme.mode"
+                        disabled={modeSetByTheme}
+                        ariaDescribedBy={modeSetByTheme ? disabledNoteId('theme.mode') : undefined}
+                    />
                 </SettingRow>
             {/if}
 
             {#if shouldShow('appearance.appColor')}
-                <SettingRow id="appearance.appColor" label={appColorDef.label} description="" {searchQuery}>
+                <SettingRow
+                    id="appearance.appColor"
+                    label={appColorDef.label}
+                    description=""
+                    disabled={accentSetByTheme}
+                    disabledNote={setByTheme}
+                    {searchQuery}
+                >
             {#snippet descriptionContent()}
                 {tString('settings.appearance.appColorHintPrefix')}
                 <LinkButton onclick={() => void openAppearanceSettings()}
@@ -128,7 +193,13 @@
                     })}</LinkButton
                 >.
             {/snippet}
-            <div class="app-color-options" role="radiogroup" aria-label={appColorDef.label}>
+            <div
+                class="app-color-options"
+                role="radiogroup"
+                aria-label={appColorDef.label}
+                aria-disabled={accentSetByTheme || undefined}
+                aria-describedby={accentSetByTheme ? disabledNoteId('appearance.appColor') : undefined}
+            >
                 <label class="app-color-option">
                     <!-- eslint-disable-next-line cmdr/prefer-ui-primitive -- Bespoke color-swatch picker: each option is a visual swatch (with the system one a click-through to System Settings), which a plain RadioGroup option list can't express; already keyboard-accessible via the labelled radios. -->
                     <input
@@ -136,7 +207,8 @@
                         class="focus-ring"
                         name="appColor"
                         value="system"
-                        checked={appColorValue === 'system'}
+                        disabled={accentSetByTheme}
+                        checked={shownAppColor === 'system'}
                         onchange={() => {
                             appColorValue = 'system'
                             setSetting('appearance.appColor', 'system')
@@ -169,7 +241,8 @@
                         class="focus-ring"
                         name="appColor"
                         value="cmdr-gold"
-                        checked={appColorValue === 'cmdr-gold'}
+                        disabled={accentSetByTheme}
+                        checked={shownAppColor === 'cmdr-gold'}
                         onchange={() => {
                             appColorValue = 'cmdr-gold'
                             setSetting('appearance.appColor', 'cmdr-gold')
@@ -178,6 +251,14 @@
                     <span class="color-swatch gold-swatch"></span>
                     <span>{tString('settings.appearance.appColor.opt.cmdrGold')}</span>
                 </label>
+                {#if themeAccentHex !== null}
+                    <label class="app-color-option">
+                        <!-- eslint-disable-next-line cmdr/prefer-ui-primitive -- The same bespoke swatch picker as its siblings: this read-only option shows the theme's accent while the theme sets it. -->
+                        <input type="radio" class="focus-ring" name="appColor" value="theme" disabled checked />
+                        <span class="color-swatch" style:background-color={themeAccentHex}></span>
+                        <span>{tString('settings.theme.accentFromTheme')}</span>
+                    </label>
+                {/if}
             </div>
                 </SettingRow>
             {/if}

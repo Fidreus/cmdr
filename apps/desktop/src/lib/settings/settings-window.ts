@@ -26,7 +26,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { decorateChildWindowTitle, isE2eRun, orderChildWindowToBackInE2e } from '#lib/app-mode.js'
 import { readMainRect, readMonitors, readSavedRect, resolveChildPosition } from '#lib/window-positioning.js'
 import { scheduleShowFallback } from '#lib/child-window-show.js'
-import { childWindowEffects, childWindowMaterial } from '#lib/child-window-material.js'
+import { childWindowEffects, childWindowMaterial, reportWindowMaterial } from '#lib/child-window-material.js'
 import type { SettingId } from './types'
 
 const log = getAppLogger('settings')
@@ -108,6 +108,8 @@ export type SettingsSurface =
   | 'open-terminal-toast'
   /** Any text-editor toast (F4), deep-linking to the text editor row. */
   | 'text-editor-toast'
+  /** The theme-problem toast's "Show all", deep-linking to the theme picker and its status line. */
+  | 'theme-toast'
   /** The "this rule's app isn't on this Mac" toast's "Edit rules", deep-linking to the open-with rules card. */
   | 'open-rules-toast'
   /** The "From now on, Cmdr opens .flac files with …" toast after the menu's "Always open with", deep-linking to the open-with rules card. */
@@ -253,6 +255,8 @@ export async function openSettingsWindow(surface: SettingsSurface, section?: str
     hiddenTitle: true,
     trafficLightPosition: new LogicalPosition(20, 29),
   })
+  // Rust repaints an opaque one's fill on later theme changes, and never touches a glass one.
+  reportWindowMaterial('settings', !glass)
 
   // Apply the `NSVisualEffectView` Sidebar material **after** creation — only
   // when transparency is allowed (skipped under reduce-transparency so the

@@ -1,0 +1,473 @@
+{
+  "$comment": "Generated from cmdr-theme's key table by its drift tests; rewrite with CMDR_BLESS_GOLDEN=1. Don't edit by hand.",
+  "$defs": {
+    "color": {
+      "description": "A color: #rgb, #rrggbb, #rrggbbaa, rgb(r, g, b), rgba(r, g, b, a), or transparent.",
+      "pattern": "^\\s*(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[tT][rR][aA][nN][sS][pP][aA][rR][eE][nN][tT]|[rR][gG][bB]\\(\\s*[0-9]{1,3}\\s*,\\s*[0-9]{1,3}\\s*,\\s*[0-9]{1,3}\\s*\\)|[rR][gG][bB][aA]\\(\\s*[0-9]{1,3}\\s*,\\s*[0-9]{1,3}\\s*,\\s*[0-9]{1,3}\\s*,\\s*(0?\\.[0-9]+|0(\\.[0-9]*)?|1(\\.0*)?)\\s*\\))\\s*$",
+      "type": "string"
+    },
+    "modeSection": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^file-type-[a-z0-9]+(-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/color",
+          "description": "Saved for per-type file colors, which come later. Cmdr checks the color but doesn't use it yet."
+        }
+      },
+      "properties": {
+        "accent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/color"
+            },
+            {
+              "const": "system"
+            }
+          ],
+          "description": "The app color: buttons, focus, and the cursor. \"system\" follows the system accent color. Leave it out to keep the App color setting."
+        },
+        "age-aging": {
+          "$ref": "#/$defs/color",
+          "description": "Older dates, with the Wilting date colors."
+        },
+        "age-fresh": {
+          "$ref": "#/$defs/color",
+          "description": "The newest dates, with the Wilting date colors."
+        },
+        "age-old": {
+          "$ref": "#/$defs/color",
+          "description": "The oldest dates, with the Wilting date colors."
+        },
+        "age-recent": {
+          "$ref": "#/$defs/color",
+          "description": "Recent dates, with the Wilting date colors."
+        },
+        "background": {
+          "$ref": "#/$defs/color",
+          "description": "The window canvas: content areas, the viewer, and the compare window. Must be opaque."
+        },
+        "border": {
+          "$ref": "#/$defs/color",
+          "description": "Lines between areas."
+        },
+        "border-strong": {
+          "$ref": "#/$defs/color",
+          "description": "Lines that need to stand out. Derived from border and text."
+        },
+        "border-subtle": {
+          "$ref": "#/$defs/color",
+          "description": "Faint dividers. Derived from border and background."
+        },
+        "control-border": {
+          "$ref": "#/$defs/color",
+          "description": "Outlines of fields, checkboxes, and buttons. Kept at 3:1 against the background."
+        },
+        "cursor": {
+          "$ref": "#/$defs/color",
+          "description": "The cursor bar in the focused pane. Defaults to the accent at 20%. An opaque color makes a solid bar."
+        },
+        "cursor-outline": {
+          "$ref": "#/$defs/color",
+          "description": "The thin line around the cursor bar. Derived from cursor."
+        },
+        "cursor-text": {
+          "$ref": "#/$defs/color",
+          "description": "Text on the cursor row. Leave it out to keep each column's own color."
+        },
+        "cursor-unfocused": {
+          "$ref": "#/$defs/color",
+          "description": "The cursor bar in the other pane. \"transparent\" is fine: a thin outline still marks the spot."
+        },
+        "danger": {
+          "$ref": "#/$defs/color",
+          "description": "Problems and destructive actions."
+        },
+        "dialog-background": {
+          "$ref": "#/$defs/color",
+          "description": "Dialog backgrounds. Derived from surface."
+        },
+        "diff-deleted": {
+          "$ref": "#/$defs/color",
+          "description": "Removed lines when comparing files."
+        },
+        "diff-inserted": {
+          "$ref": "#/$defs/color",
+          "description": "Added lines when comparing files."
+        },
+        "diff-modified": {
+          "$ref": "#/$defs/color",
+          "description": "Changed lines when comparing files."
+        },
+        "function-keys-background": {
+          "$ref": "#/$defs/color",
+          "description": "The function-key bar. Defaults to surface."
+        },
+        "function-keys-text": {
+          "$ref": "#/$defs/color",
+          "description": "Labels on the function-key bar. Defaults to text."
+        },
+        "highlight": {
+          "$ref": "#/$defs/color",
+          "description": "Search matches."
+        },
+        "highlight-current": {
+          "$ref": "#/$defs/color",
+          "description": "The search match you're on. Derived from highlight and warning."
+        },
+        "info": {
+          "$ref": "#/$defs/color",
+          "description": "Neutral notes and tips."
+        },
+        "pane-background": {
+          "$ref": "#/$defs/color",
+          "description": "The file list's canvas. Defaults to background."
+        },
+        "pane-footer-background": {
+          "$ref": "#/$defs/color",
+          "description": "The selection summary under each pane. Defaults to surface."
+        },
+        "pane-footer-text": {
+          "$ref": "#/$defs/color",
+          "description": "Text in the selection summary. Defaults to text-muted."
+        },
+        "pane-header-background": {
+          "$ref": "#/$defs/color",
+          "description": "Column headers. Defaults to surface."
+        },
+        "pane-header-text": {
+          "$ref": "#/$defs/color",
+          "description": "Column header labels. Defaults to text-muted."
+        },
+        "pane-text": {
+          "$ref": "#/$defs/color",
+          "description": "File names. Defaults to text."
+        },
+        "portal": {
+          "$ref": "#/$defs/color",
+          "description": "Git history views."
+        },
+        "selection-cursor-text": {
+          "$ref": "#/$defs/color",
+          "description": "A selected file's name under the cursor. Derived from selection-text."
+        },
+        "selection-text": {
+          "$ref": "#/$defs/color",
+          "description": "Names of selected files."
+        },
+        "size-bytes": {
+          "$ref": "#/$defs/color",
+          "description": "Sizes under 1 KB, with the Rainbow size colors."
+        },
+        "size-gb": {
+          "$ref": "#/$defs/color",
+          "description": "Sizes in GB, with the Rainbow size colors."
+        },
+        "size-kb": {
+          "$ref": "#/$defs/color",
+          "description": "Sizes in KB, with the Rainbow size colors."
+        },
+        "size-mb": {
+          "$ref": "#/$defs/color",
+          "description": "Sizes in MB, with the Rainbow size colors."
+        },
+        "size-tb": {
+          "$ref": "#/$defs/color",
+          "description": "Sizes in TB, with the Rainbow size colors."
+        },
+        "success": {
+          "$ref": "#/$defs/color",
+          "description": "Good news: done, allowed, added."
+        },
+        "surface": {
+          "$ref": "#/$defs/color",
+          "description": "Chrome around the content: the title bar, tab bar, column headers, footers, and cards."
+        },
+        "surface-raised": {
+          "$ref": "#/$defs/color",
+          "description": "Raised surfaces like hovered buttons. Derived from surface and text."
+        },
+        "tab-inactive": {
+          "$ref": "#/$defs/color",
+          "description": "Tabs that aren't selected. Derived from surface."
+        },
+        "text": {
+          "$ref": "#/$defs/color",
+          "description": "Main text."
+        },
+        "text-faint": {
+          "$ref": "#/$defs/color",
+          "description": "The quietest text: hints and placeholders. Derived from text-muted."
+        },
+        "text-muted": {
+          "$ref": "#/$defs/color",
+          "description": "Quieter text: labels, sizes, and dates."
+        },
+        "warning": {
+          "$ref": "#/$defs/color",
+          "description": "Heads-up messages."
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$id": "https://getcmdr.com/theme.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A color theme for Cmdr. Keys you leave out follow the ones you set.",
+  "patternProperties": {
+    "^file-type-[a-z0-9]+(-[a-z0-9]+)*$": {
+      "$ref": "#/$defs/color",
+      "description": "Saved for per-type file colors, which come later. Cmdr checks the color but doesn't use it yet."
+    }
+  },
+  "properties": {
+    "accent": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/color"
+        },
+        {
+          "const": "system"
+        }
+      ],
+      "description": "The app color: buttons, focus, and the cursor. \"system\" follows the system accent color. Leave it out to keep the App color setting."
+    },
+    "age-aging": {
+      "$ref": "#/$defs/color",
+      "description": "Older dates, with the Wilting date colors."
+    },
+    "age-fresh": {
+      "$ref": "#/$defs/color",
+      "description": "The newest dates, with the Wilting date colors."
+    },
+    "age-old": {
+      "$ref": "#/$defs/color",
+      "description": "The oldest dates, with the Wilting date colors."
+    },
+    "age-recent": {
+      "$ref": "#/$defs/color",
+      "description": "Recent dates, with the Wilting date colors."
+    },
+    "appearance": {
+      "description": "\"light\" or \"dark\" sets the app's appearance while the theme is on; \"system\" (the default) follows the system setting. A theme with a dark background should set \"dark\", so menus and native controls match it.",
+      "enum": ["light", "dark", "system"]
+    },
+    "author": {
+      "description": "Who made the theme.",
+      "type": "string"
+    },
+    "background": {
+      "$ref": "#/$defs/color",
+      "description": "The window canvas: content areas, the viewer, and the compare window. Must be opaque."
+    },
+    "border": {
+      "$ref": "#/$defs/color",
+      "description": "Lines between areas."
+    },
+    "border-strong": {
+      "$ref": "#/$defs/color",
+      "description": "Lines that need to stand out. Derived from border and text."
+    },
+    "border-subtle": {
+      "$ref": "#/$defs/color",
+      "description": "Faint dividers. Derived from border and background."
+    },
+    "control-border": {
+      "$ref": "#/$defs/color",
+      "description": "Outlines of fields, checkboxes, and buttons. Kept at 3:1 against the background."
+    },
+    "cursor": {
+      "$ref": "#/$defs/color",
+      "description": "The cursor bar in the focused pane. Defaults to the accent at 20%. An opaque color makes a solid bar."
+    },
+    "cursor-outline": {
+      "$ref": "#/$defs/color",
+      "description": "The thin line around the cursor bar. Derived from cursor."
+    },
+    "cursor-text": {
+      "$ref": "#/$defs/color",
+      "description": "Text on the cursor row. Leave it out to keep each column's own color."
+    },
+    "cursor-unfocused": {
+      "$ref": "#/$defs/color",
+      "description": "The cursor bar in the other pane. \"transparent\" is fine: a thin outline still marks the spot."
+    },
+    "danger": {
+      "$ref": "#/$defs/color",
+      "description": "Problems and destructive actions."
+    },
+    "dark": {
+      "$ref": "#/$defs/modeSection",
+      "description": "Colors for dark mode only. They override the same keys above."
+    },
+    "description": {
+      "description": "A sentence about the theme.",
+      "type": "string"
+    },
+    "dialog-background": {
+      "$ref": "#/$defs/color",
+      "description": "Dialog backgrounds. Derived from surface."
+    },
+    "diff-deleted": {
+      "$ref": "#/$defs/color",
+      "description": "Removed lines when comparing files."
+    },
+    "diff-inserted": {
+      "$ref": "#/$defs/color",
+      "description": "Added lines when comparing files."
+    },
+    "diff-modified": {
+      "$ref": "#/$defs/color",
+      "description": "Changed lines when comparing files."
+    },
+    "extends": {
+      "description": "A built-in theme to start from (\"retro-blue\" or \"classic-gray\"). Your keys go on top.",
+      "enum": ["retro-blue", "classic-gray"]
+    },
+    "font": {
+      "description": "The app's font, as a list like \"'Inter', sans-serif\". Dialogs, Settings, and menus use it.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "function-keys-background": {
+      "$ref": "#/$defs/color",
+      "description": "The function-key bar. Defaults to surface."
+    },
+    "function-keys-text": {
+      "$ref": "#/$defs/color",
+      "description": "Labels on the function-key bar. Defaults to text."
+    },
+    "highlight": {
+      "$ref": "#/$defs/color",
+      "description": "Search matches."
+    },
+    "highlight-current": {
+      "$ref": "#/$defs/color",
+      "description": "The search match you're on. Derived from highlight and warning."
+    },
+    "info": {
+      "$ref": "#/$defs/color",
+      "description": "Neutral notes and tips."
+    },
+    "light": {
+      "$ref": "#/$defs/modeSection",
+      "description": "Colors for light mode only. They override the same keys above."
+    },
+    "mono-font": {
+      "description": "The monospace font for the viewer, code, and paths.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "name": {
+      "description": "The theme's name, as the theme list shows it.",
+      "type": "string"
+    },
+    "pane-background": {
+      "$ref": "#/$defs/color",
+      "description": "The file list's canvas. Defaults to background."
+    },
+    "pane-font": {
+      "description": "The file list's font. Defaults to font.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "pane-font-size": {
+      "description": "The file list's text size in pixels at 100% text size, 9 to 24. The Text size setting still scales it.",
+      "maximum": 24,
+      "minimum": 9,
+      "type": "integer"
+    },
+    "pane-font-weight": {
+      "description": "The file list's font weight, 100 to 900. 400 is regular, 700 is bold.",
+      "maximum": 900,
+      "minimum": 100,
+      "type": "integer"
+    },
+    "pane-footer-background": {
+      "$ref": "#/$defs/color",
+      "description": "The selection summary under each pane. Defaults to surface."
+    },
+    "pane-footer-text": {
+      "$ref": "#/$defs/color",
+      "description": "Text in the selection summary. Defaults to text-muted."
+    },
+    "pane-header-background": {
+      "$ref": "#/$defs/color",
+      "description": "Column headers. Defaults to surface."
+    },
+    "pane-header-text": {
+      "$ref": "#/$defs/color",
+      "description": "Column header labels. Defaults to text-muted."
+    },
+    "pane-text": {
+      "$ref": "#/$defs/color",
+      "description": "File names. Defaults to text."
+    },
+    "portal": {
+      "$ref": "#/$defs/color",
+      "description": "Git history views."
+    },
+    "selection-cursor-text": {
+      "$ref": "#/$defs/color",
+      "description": "A selected file's name under the cursor. Derived from selection-text."
+    },
+    "selection-text": {
+      "$ref": "#/$defs/color",
+      "description": "Names of selected files."
+    },
+    "size-bytes": {
+      "$ref": "#/$defs/color",
+      "description": "Sizes under 1 KB, with the Rainbow size colors."
+    },
+    "size-gb": {
+      "$ref": "#/$defs/color",
+      "description": "Sizes in GB, with the Rainbow size colors."
+    },
+    "size-kb": {
+      "$ref": "#/$defs/color",
+      "description": "Sizes in KB, with the Rainbow size colors."
+    },
+    "size-mb": {
+      "$ref": "#/$defs/color",
+      "description": "Sizes in MB, with the Rainbow size colors."
+    },
+    "size-tb": {
+      "$ref": "#/$defs/color",
+      "description": "Sizes in TB, with the Rainbow size colors."
+    },
+    "success": {
+      "$ref": "#/$defs/color",
+      "description": "Good news: done, allowed, added."
+    },
+    "surface": {
+      "$ref": "#/$defs/color",
+      "description": "Chrome around the content: the title bar, tab bar, column headers, footers, and cards."
+    },
+    "surface-raised": {
+      "$ref": "#/$defs/color",
+      "description": "Raised surfaces like hovered buttons. Derived from surface and text."
+    },
+    "tab-inactive": {
+      "$ref": "#/$defs/color",
+      "description": "Tabs that aren't selected. Derived from surface."
+    },
+    "text": {
+      "$ref": "#/$defs/color",
+      "description": "Main text."
+    },
+    "text-faint": {
+      "$ref": "#/$defs/color",
+      "description": "The quietest text: hints and placeholders. Derived from text-muted."
+    },
+    "text-muted": {
+      "$ref": "#/$defs/color",
+      "description": "Quieter text: labels, sizes, and dates."
+    },
+    "warning": {
+      "$ref": "#/$defs/color",
+      "description": "Heads-up messages."
+    }
+  },
+  "title": "Cmdr theme",
+  "type": "object"
+}

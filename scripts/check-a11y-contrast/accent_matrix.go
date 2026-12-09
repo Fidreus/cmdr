@@ -1,9 +1,6 @@
 package main
 
-import (
-	"maps"
-	"math"
-)
+import "math"
 
 // Accent matrix: the runtime value of `--color-accent` is overridden by
 // `apps/desktop/src/lib/accent-color.ts:applyAccentForCurrentSetting` to one
@@ -50,6 +47,17 @@ var AccentVariants = []AccentVariant{
 	{Name: "yellow", Light: "#ffc601", Dark: "#ffc601"},
 	{Name: "green", Light: "#61bb46", Dark: "#61bb46"},
 	{Name: "graphite", Light: "#8b8c8c", Dark: "#8b8c8c"},
+}
+
+// defaultAccent is Cmdr gold, the App color's default.
+var defaultAccent = AccentVariants[0]
+
+// hex returns the variant's color in one mode.
+func (v AccentVariant) hex(mode Mode) string {
+	if mode == ModeDark {
+		return v.Dark
+	}
+	return v.Light
 }
 
 // accentSeedVars are the leaf tokens accent-color.ts rewrites on `:root` at
@@ -116,59 +124,59 @@ func dependsOnAccent(deps map[string]bool) bool {
 // this the matrix would always test the static app.css fallback `#1a1a1a`
 // and re-flag the Apple-Blue/Purple issues that the JS pick fixes.
 func withAccentOverride(v *VarTable, variant AccentVariant) *VarTable {
-	out := NewVarTable()
-	maps.Copy(out.Light, v.Light)
-	maps.Copy(out.Dark, v.Dark)
-	for _, name := range accentSeedVars {
-		out.Light[name] = variant.Light
-		out.Dark[name] = variant.Dark
-	}
-	// Mirror `accent-color.ts:applyDerivedAccentTokens` exactly, per mode.
-	// We can't rely on the parsed app.css formulas (`color-mix(...)`) for
-	// these tokens because the table also picks up the `@supports not (...)`
-	// fallback values (the old-WebKit hex literals) which overwrite the
-	// formulas at parse time. Computing the values here matches what the
-	// JS actually writes onto `:root` at runtime, regardless of how the
-	// parser folded the fallbacks.
-	for _, mode := range []Mode{ModeLight, ModeDark} {
-		accentHex := variant.Light
-		if mode == ModeDark {
-			accentHex = variant.Dark
-		}
-		bucket := out.Light
-		if mode == ModeDark {
-			bucket = out.Dark
-		}
-		fg := readableFgOn(accentHex)
-		bucket["color-accent-fg"] = fg
-		bucket["color-accent-subtle"] = withAlphaHex(accentHex, 0.15)
-		// Hover: shift AWAY from the readable-fg color so contrast holds.
-		// 15% in light, 10% in dark. See the JS analog in
-		// accent-color.ts:applyDerivedAccentTokens for the rationale.
-		hoverPct := 0.15
-		if mode == ModeDark {
-			hoverPct = 0.10
-		}
-		hoverTowards := "#ffffff"
-		if fg == "#ffffff" {
-			hoverTowards = "#000000"
-		}
-		bucket["color-accent-hover"] = mixSrgbHex(accentHex, hoverTowards, hoverPct)
-		// Text-on-bg: light mixes 65% black; dark lightens dark accents by
-		// 45% toward white so Apple Purple (the dimmest system accent)
-		// clears WCAG AA and the APCA Lc-45 floor for accent-text.
-		if mode == ModeDark {
-			bucket["color-accent-text"] = mixSrgbHex(accentHex, "#ffffff", 0.45)
-		} else {
-			bucket["color-accent-text"] = mixSrgbHex(accentHex, "#000000", 0.65)
-		}
-		field, okField := resolveVar(out, mode, "color-bg-primary")
-		text, okText := resolveVar(out, mode, "color-text-on-selection")
-		if okField && okText {
-			bucket["color-accent-selection"] = textSelectionFillHex(accentHex, field, text)
-		}
-	}
+	out := v.withValues()
+	setRuntimeAccent(out, ModeLight, variant.Light)
+	setRuntimeAccent(out, ModeDark, variant.Dark)
 	return out
+}
+
+// setRuntimeAccent writes, in place, what `accent-color.ts` writes on `:root`
+// for one mode's accent: the seed tokens, and the derived ones as concrete
+// hex, which override app.css's `color-mix(...)` formulas, so computing them
+// here matches what the app paints. A custom theme's own accent takes the
+// same path (`Cascade.Table`), since the module takes the theme as its first
+// source.
+func setRuntimeAccent(out *VarTable, mode Mode, accentHex string) {
+	bucket := out.Light
+	if mode == ModeDark {
+		bucket = out.Dark
+	}
+	for _, name := range accentSeedVars {
+		bucket[name] = accentHex
+	}
+	fg := readableFgOn(accentHex)
+	bucket["color-accent-fg"] = fg
+	bucket["color-accent-subtle"] = withAlphaHex(accentHex, 0.15)
+	// Hover: shift AWAY from the readable-fg color so contrast holds.
+	// 15% in light, 10% in dark. See the JS analog in
+	// accent-color.ts:applyDerivedAccentTokens for the rationale.
+	hoverPct := 0.15
+	if mode == ModeDark {
+		hoverPct = 0.10
+	}
+	hoverTowards := "#ffffff"
+	if fg == "#ffffff" {
+		hoverTowards = "#000000"
+	}
+	bucket["color-accent-hover"] = mixSrgbHex(accentHex, hoverTowards, hoverPct)
+	// Text-on-bg, by the canvas it sits on (a theme can paint a dark canvas
+	// in light mode): a light canvas mixes 65% black; a dark one lightens
+	// the accent by 45% toward white so Apple Purple (the dimmest system
+	// accent) clears WCAG AA and the APCA Lc-45 floor for accent-text.
+	field, okField := resolveVar(out, mode, "color-bg-primary")
+	darkCanvas := mode == ModeDark
+	if okField {
+		darkCanvas = readableFgOn(field.Hex()) == "#ffffff"
+	}
+	if darkCanvas {
+		bucket["color-accent-text"] = mixSrgbHex(accentHex, "#ffffff", 0.45)
+	} else {
+		bucket["color-accent-text"] = mixSrgbHex(accentHex, "#000000", 0.65)
+	}
+	text, okText := resolveVar(out, mode, "color-text-on-selection")
+	if okField && okText {
+		bucket["color-accent-selection"] = textSelectionFillHex(accentHex, field, text)
+	}
 }
 
 // Mirrors `srgb-mix.ts:textSelectionFill`'s targets and margin; keep the two in sync.

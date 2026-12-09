@@ -58,6 +58,7 @@ import { pushLowDiskSpaceConfigToBackend } from '#lib/low-disk-space/notificatio
 import { cancelScheduledAdbConfigPush, pushAdbConfigToBackend, scheduleAdbConfigPush } from '#lib/adb/adb-settings.js'
 import { applyAutoCheckEnabled } from '#lib/updates/updater.svelte.js'
 import { hasCapability, platformConventions } from '#lib/platform/index.js'
+import { onThemePainted, themeForcedAppearance } from '#lib/theme/theme.js'
 import { menuBarShown, type MenuBarChoice } from '#lib/ui/command-menu/menu-layout.js'
 
 const log = getAppLogger('settings-applier')
@@ -65,6 +66,7 @@ const log = getAppLogger('settings-applier')
 let initialized = false
 let unsubscribe: (() => void) | undefined
 let unlistenOsLocale: (() => void) | undefined
+let unlistenThemePainted: (() => void) | undefined
 
 /**
  * Applies the size-tier color palette by setting `data-size-colors` on the
@@ -161,21 +163,29 @@ async function applyBackendSettings(): Promise<void> {
   })
 }
 
+/** The app appearance last sent to Tauri, so a repaint that changes nothing sends nothing. */
+let appliedAppearance: ThemeMode | undefined
+
 /**
- * Applies the persisted `theme.mode` setting via Tauri's per-app theme API.
- * Loaded dynamically so we don't pay the import cost on every startup of
- * non-Tauri contexts (tests, SSR) where the API isn't available.
+ * The ONE place the app's light / dark appearance is decided, from the `theme.mode` setting and
+ * the custom theme: a painting theme's forcing `appearance` wins (`themeForcedAppearance` already
+ * yields to a managed policy pinning `theme.mode`, and to no theme painting), else `theme.mode`.
+ * Switching away from a forcing theme so lands back on `theme.mode`'s choice. Applied through
+ * Tauri's per-app theme API, loaded dynamically so non-Tauri contexts (tests, SSR) don't pay for it.
  *
- * `'system'` is signaled by passing `null`, which tells Tauri to follow the
- * OS appearance.
+ * `'system'` is signaled by passing `null`, which tells Tauri to follow the OS appearance.
  */
-async function applyTheme(mode: ThemeMode): Promise<void> {
+async function applyAppearance(setting: ThemeMode = getSetting('theme.mode')): Promise<void> {
+  const mode: ThemeMode = themeForcedAppearance() ?? setting
+  if (mode === appliedAppearance) return
+  appliedAppearance = mode
   try {
     const { setTheme } = await import('@tauri-apps/api/app')
     await setTheme(mode === 'system' ? null : mode)
-    log.debug('Applied theme: {mode}', { mode })
+    log.debug('Applied appearance: {mode}', { mode })
   } catch (error) {
-    log.error('Failed to apply theme: {error}', { error })
+    appliedAppearance = undefined
+    log.error('Failed to apply appearance: {error}', { error })
   }
 }
 
@@ -198,9 +208,9 @@ function applyAllSettings(): void {
   // Date age color palette
   applyDateColors(getSetting('appearance.dateColors'))
 
-  // Theme (light / dark / system). Must run at startup or windows that open
-  // before the user touches Settings will flash the wrong theme.
-  void applyTheme(getSetting('theme.mode'))
+  // Appearance (light / dark / system). Must run at startup or windows that open
+  // before the user touches Settings will flash the wrong appearance.
+  void applyAppearance()
 
   // View > Show menu bar's check, where a page draws the bar: the backend starts it checked.
   if (hasCapability('hideableMenuBar')) {
@@ -353,7 +363,7 @@ function handleSettingChange(id: string, value: unknown): void {
     return
   }
   if (id === 'theme.mode') {
-    void applyTheme(value as ThemeMode)
+    void applyAppearance(value as ThemeMode)
     return
   }
   const handler = passthroughBackendHandlers[id]
@@ -399,6 +409,10 @@ export async function initSettingsApplier(): Promise<void> {
     unsubscribe = onSettingChange(({ id, value }) => {
       handleSettingChange(id, value)
     })
+    // A theme that forces an appearance, or stops forcing one, re-decides it.
+    unlistenThemePainted = onThemePainted(() => {
+      void applyAppearance()
+    })
 
     // Follow the OS while we run: `'system'` means the language the user reads
     // NOW, and the formatters follow the region they set NOW, so re-applying the
@@ -436,6 +450,9 @@ export function cleanupSettingsApplier(): void {
     unlistenOsLocale()
     unlistenOsLocale = undefined
   }
+  unlistenThemePainted?.()
+  unlistenThemePainted = undefined
+  appliedAppearance = undefined
   cancelScheduledAdbConfigPush()
   initialized = false
   log.debug('Settings applier cleaned up')

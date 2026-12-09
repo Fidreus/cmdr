@@ -82,7 +82,49 @@ frame. The same work on the old code held the main thread for its entire duratio
 four CJK/Hangul/Ethiopic/Myanmar code points took 1 ms, and `system-400-12.bin` landed at 41 KB against the ~426 KB the
 old full sweep produced.
 
+## Theme fonts and the font ID
+
+A custom theme can set the pane's family (`pane-font`, or `font`, which `--font-pane` defaults to), size, and weight
+(`lib/theme/CLAUDE.md`). The rows render in `--font-pane` / `--font-size-pane` / `--font-weight-pane`, and every
+measurer reads the same three tokens (`paneCanvasFont`), so a measurement can't drift from what draws.
+
+```
+theme paint (main window) ──► syncPaneFont()
+  ├─ forget the family memo (re-probe: a font installed since the last paint changes the ID)
+  ├─ family-weight unchanged? ──► stop (a scheme flip repaints with the same font)
+  ├─ notifyPaneFontChanged() ──► Full's and Brief's measurers drop their fonts, the lists re-measure
+  ├─ ensureFontMetricsLoaded() ──► the new ID's eager set, once
+  └─ prune_font_metrics(keep = current family + any still measuring)
+```
+
+- **The family part**: `system` when the resolved `--font-pane` equals the active look's `--font-system`
+  (`houseFontSystem`, by `data-look`; both stacks are pinned to their stylesheets by `pane-font-size.test.ts`), else
+  `shortHash(fontFingerprint(stack))`: FNV-1a of the normalized stack plus the Canvas width of a probe string at 72 px.
+  The widths are what make it RESOLVED: the same stack on a machine that gained or lost one of its fonts draws another
+  face, hashes differently, and gets its own widths. The first sync after launch always counts as a change, since a list
+  may have measured before the theme painted.
+- **A hash can't name a stack**, so `stackByFamilyId` remembers the stack each family ID was made for, for the session,
+  and `specFor` measures an ID in it: a fill-in for an ID the theme already moved past still measures that ID's face.
+- **Pruning** keeps the house (Rust refuses to drop `system` whatever it's sent), the current family, and any family
+  with a measurement in flight (that one goes at the next sync), so it never races a measure. Without it, every theme
+  tried would leave a family's files on disk and its widths in Rust's memory for good.
+
 ## Decisions
+
+**Decision**: eager measurements queue one at a time, and a size the zoom moved past is skipped at its turn. **Why**:
+each slider pause used to queue a full ~3 s pass, and the landed size waited behind them all (~20 s). Three callers can
+land at once (`DualPaneExplorer` mount, the text-size debounce, `BriefList`'s not-ready retry), which is also why the
+in-flight entry registers in the same tick as the lookup. `store_font_metrics` replaces a font's entry;
+`extend_font_metrics` merges the fill-in.
+
+**Decision**: the font ID's family part is a hash of a resolved fingerprint, with `system` for the look's own stack.
+**Why**: a readable family (`SF Mono-400-14`) can't round-trip a stack (commas, quotes, a `-` is the ID's separator),
+and a hash of the stack alone serves stale widths after a font install. `system` keeps the house IDs every install
+already has on disk, so no house user re-measures.
+
+**Decision**: the pane-font signal (`onPaneFontChanged`) is separate from the text scale's (`onDebouncedScaleChange`).
+**Why**: the scale's is debounced for a slider drag; a theme change is one discrete event the lists should follow at
+once, and the viewer's scroll math listens to the scale but has nothing to do with the pane font.
 
 **Decision**: an explicit `initTextSize({ measuresFontMetrics })` opt-in rather than a window-label check. **Why**: a
 label check (`getCurrentWindow().label === 'main'`) is one line but invisible from the call site, and it silently

@@ -19,7 +19,9 @@ use cmdr_fs::deadline::blocking_typed_result_with_timeout;
 const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Runs one metrics write under the shared deadline, in this family's vocabulary.
-async fn persist_metrics(f: impl FnOnce() -> Result<(), String> + Send + 'static) -> Result<(), FontMetricsError> {
+async fn persist_metrics<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, FontMetricsError> {
     blocking_typed_result_with_timeout(
         WRITE_TIMEOUT,
         || FontMetricsError::TimedOut,
@@ -70,6 +72,21 @@ pub async fn extend_font_metrics<R: tauri::Runtime>(
     let widths = widths_from_parallel(code_points, widths)?;
 
     persist_metrics(move || font_metrics::extend_and_persist(&app, &font_id, widths)).await
+}
+
+/// Drops every custom theme font's widths, in memory and on disk, whose family (the ID's first
+/// part, a hash of the theme's stack) isn't in `keep_families`. The house family (`system`) always
+/// stays. Answers how many files went.
+///
+/// The frontend calls it when the pane font changes, keeping the current family and any still
+/// measuring, so a theme switch doesn't leave the last theme's widths behind for good.
+#[tauri::command]
+#[specta::specta]
+pub async fn prune_font_metrics(app: tauri::AppHandle, keep_families: Vec<String>) -> Result<u32, FontMetricsError> {
+    persist_metrics(move || {
+        font_metrics::prune(&app, &keep_families).map(|count| u32::try_from(count).unwrap_or(u32::MAX))
+    })
+    .await
 }
 
 /// Checks if font metrics are available for a font ID.

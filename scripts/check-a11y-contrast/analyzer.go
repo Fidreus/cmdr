@@ -27,6 +27,10 @@ type Finding struct {
 	// "blue"). Empty when the pair was evaluated with the static app.css
 	// fallback only.
 	AccentVariant string
+	// Theme names the custom theme (and any non-default platform look) the
+	// theme tier found this under, like `retro-blue` or
+	// `classic-gray, look=windows`. Empty for the house look.
+	Theme string
 }
 
 // Analyzer runs per-file: for each rule that sets both color and background
@@ -41,11 +45,38 @@ type Analyzer struct {
 	// across every file this analyzer saw. Read back by
 	// `StaleOpacityExemptions` after a full walk (opacity_check.go).
 	opacityExemptionsUsed map[string]bool
+
+	// modes and accents narrow what every pass sweeps (theme_tier.go): a
+	// theme paints only some modes, and one that sets its own accent leaves
+	// the App color nothing to pick. Nil means both modes and every
+	// AccentVariant, the house look's sweep.
+	modes   []Mode
+	accents []AccentVariant
+	// themed marks the theme tier's analyzers, which also run the passes
+	// gated for custom themes only (rowRoleGroup.themesOnly).
+	themed bool
 }
 
 // NewAnalyzer creates an Analyzer bound to a variable table.
 func NewAnalyzer(vars *VarTable) *Analyzer {
 	return &Analyzer{Vars: vars}
+}
+
+// Modes returns the modes every pass evaluates.
+func (a *Analyzer) Modes() []Mode {
+	if a.modes != nil {
+		return a.modes
+	}
+	return []Mode{ModeLight, ModeDark}
+}
+
+// Accents returns the accents every accent-sensitive pass sweeps; the
+// IsDefault one evaluates the table as is.
+func (a *Analyzer) Accents() []AccentVariant {
+	if a.accents != nil {
+		return a.accents
+	}
+	return AccentVariants
 }
 
 // AnalyzeFile returns contrast findings for one parsed Svelte file.
@@ -59,7 +90,7 @@ func (a *Analyzer) AnalyzeFile(pf *ParsedFile) []Finding {
 	}
 
 	var findings []Finding
-	for _, mode := range []Mode{ModeLight, ModeDark} {
+	for _, mode := range a.Modes() {
 		findings = append(findings, a.analyzeFileForMode(pf, mode)...)
 	}
 	a.RulesEvaluated += len(pf.Rules)
@@ -240,7 +271,12 @@ func applyRule(rule *Rule, st *classState) {
 }
 
 func (a *Analyzer) evaluate(file string, line int, selector, colorExpr, bgExpr string, fontPx float64, fontWeight int, isPlaceholder bool, mode Mode) (Finding, bool) {
-	base, accentDep, ok := a.evaluateAt(a.Vars, file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
+	return a.evaluateIn(a.Vars, file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
+}
+
+// evaluateIn is evaluate against another look's table.
+func (a *Analyzer) evaluateIn(vars *VarTable, file string, line int, selector, colorExpr, bgExpr string, fontPx float64, fontWeight int, isPlaceholder bool, mode Mode) (Finding, bool) {
+	base, accentDep, ok := a.evaluateAt(vars, file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
 	if !ok {
 		return Finding{}, false
 	}
@@ -252,12 +288,11 @@ func (a *Analyzer) evaluate(file string, line int, selector, colorExpr, bgExpr s
 	// Sweep the accent matrix and keep the worst-case finding. We use the
 	// base finding (default accent) as the starting worst.
 	worst := base
-	for _, variant := range AccentVariants {
+	for _, variant := range a.Accents() {
 		if variant.IsDefault {
 			continue
 		}
-		vars := withAccentOverride(a.Vars, variant)
-		alt, _, altOk := a.evaluateAt(vars, file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
+		alt, _, altOk := a.evaluateAt(withAccentOverride(vars, variant), file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
 		if !altOk {
 			continue
 		}
@@ -286,20 +321,12 @@ func (a *Analyzer) evaluateAt(vars *VarTable, file string, line int, selector, c
 		return Finding{}, false, false
 	}
 
-	// Composite bg over `--color-bg-primary` if translucent. Same for fg
+	// Composite bg over what it sits on if translucent: `--color-bg-primary`,
+	// or the file's own surface (translucentBackdrops). Same for fg
 	// (fg-on-translucent-bg is rare but can happen when color-mix uses
 	// `transparent` on the fg side).
 	if !bg.Opaque() {
-		primaryRes := NewResolver(vars, mode)
-		if raw, ok := vars.Raw("color-bg-primary", mode); ok {
-			if solid, err := primaryRes.Resolve(raw); err == nil {
-				bg = CompositeOver(bg, solid)
-			} else {
-				bg.A = 1
-			}
-		} else {
-			bg.A = 1
-		}
+		bg = compositeOverBackdrop(vars, mode, file, bg)
 	}
 	if !fg.Opaque() {
 		fg = CompositeOver(fg, bg)

@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // TestSizeTiersAnalyzerEmitsAllCombos guards the synthetic finding count so
 // adding/removing a context or tier surfaces as a test failure (and forces a
@@ -25,12 +28,13 @@ func TestSizeTiersAnalyzerEmitsAllCombos(t *testing.T) {
 	}
 
 	a := NewAnalyzer(vars)
-	findings := a.AnalyzeSizeTiers()
+	gated, measured := a.AnalyzeSizeTiers()
+	findings := append(gated, measured...)
 
-	wantCount := len(sizeBackgrounds) * len(sizeTiers) * 2 // ×2 for light + dark
+	wantCount := len(sizeTierLooks()) * len(sizeBackgrounds) * len(sizeTiers) * 2 // ×2 for light + dark
 	if len(findings) != wantCount {
-		t.Fatalf("emitted %d findings, want %d (backgrounds=%d × tiers=%d × modes=2)",
-			len(findings), wantCount, len(sizeBackgrounds), len(sizeTiers))
+		t.Fatalf("emitted %d findings, want %d (looks=%d × backgrounds=%d × tiers=%d × modes=2)",
+			len(findings), wantCount, len(sizeTierLooks()), len(sizeBackgrounds), len(sizeTiers))
 	}
 
 	// Every finding must have both fg and bg resolved (non-zero).
@@ -41,6 +45,44 @@ func TestSizeTiersAnalyzerEmitsAllCombos(t *testing.T) {
 		if f.Threshold != 4.5 {
 			t.Errorf("size tiers should use 4.5 threshold (normal body text), got %.1f for %s", f.Threshold, f.Selector)
 		}
+	}
+}
+
+// TestSizeTiersSweepEveryPalette: every size palette is checked, each under
+// both platform looks. A `none` palette that falls under AA fails the gate, so
+// does a Windows-look dialog surface, and the `app` palette is measured, not
+// gated.
+func TestSizeTiersSweepEveryPalette(t *testing.T) {
+	css := ":root {\n  --color-accent: #ffc601;\n"
+	for _, bg := range sizeBackgrounds {
+		css += "  --" + bg.VarName + ": #ffffff;\n"
+	}
+	for _, tier := range sizeTiers {
+		css += "  --" + tier.VarName + ": #595959;\n"
+	}
+	css += "}\n" +
+		":root[data-size-colors='none'] { --color-size-kb: #bbbbbb; }\n" +
+		":root[data-size-colors='app'] { --color-size-tb: var(--color-accent); }\n" +
+		":root[data-look='windows'] { --color-bg-dialog: #000000; }\n"
+	gated, measured := NewAnalyzer(mustParseAppCSS(t, css)).AnalyzeSizeTiers()
+
+	failing := map[string]bool{}
+	for _, f := range FilterViolations(gated) {
+		failing[f.Selector] = true
+		if strings.Contains(f.Selector, "size-colors=app") {
+			t.Errorf("the app palette is gated: %s", f.Selector)
+		}
+	}
+	for _, want := range []string{
+		".size-kb on --color-bg-primary (page bg (file list, query results well, viewer)) [size-colors=none]",
+		".size-bytes on --color-bg-dialog (dialog panel (transfer, delete, transfer-error)) [look=windows]",
+	} {
+		if !failing[want] {
+			t.Errorf("not flagged: %s", want)
+		}
+	}
+	if len(FilterViolations(measured)) == 0 {
+		t.Error("the app palette's raw-accent tier wasn't measured")
 	}
 }
 
@@ -56,7 +98,7 @@ func TestSizeTiersAnalyzerMissingVarWarns(t *testing.T) {
 	vars.Dark["color-size-bytes"] = "#a8c4a8"
 
 	a := NewAnalyzer(vars)
-	_ = a.AnalyzeSizeTiers()
+	_, _ = a.AnalyzeSizeTiers()
 	if len(a.Warnings) == 0 {
 		t.Fatalf("expected warnings for undefined size/bg vars, got none")
 	}

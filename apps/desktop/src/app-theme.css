@@ -1,0 +1,606 @@
+/* The theme layer (custom themes, #1632): every themeable token as a formula of the
+   `--theme-*` inputs, which the theme module writes inline on the root along with
+   `data-theme`. With no theme, `data-theme` is absent, nothing here matches, and the
+   house look in `app.css` shows as is.
+
+   - An explicit key comes first: `var(--theme-surface-raised, <formula>)`.
+   - A house anchor, `var(--theme-house-<id>, <formula>)`, holds a token whose formula
+     misses its hand-tuned house value: completion writes the house value while every
+     input the formula reads is the house's, so a one-line theme moves only what reads
+     that line. The contrast checker generates the anchor table from this sheet and the
+     house snapshot, and its parity test holds the house inputs to the house look,
+     exactly, in every look.
+   - A pane twin (`--color-pane-*`, the tokens that paint the file pane) is its window
+     token's formula with `--theme-text` read as `var(--theme-pane-text, var(--theme-text))`
+     and `--theme-background` as `var(--theme-pane-background, var(--theme-background))`.
+     Where the formula reads a token, both sides fall back to it
+     (`color-mix(in srgb, var(--theme-pane-background, var(--color-bg-tertiary)),
+     var(--theme-pane-text, var(--color-bg-tertiary)) 6%)`), a mix of one color with itself
+     while neither pane key is set. Either way a theme without pane keys paints exactly the
+     window token.
+   - Every block is `(0,2,0)` or more, so it beats house `html.increase-contrast`
+     `(0,1,1)` and ties the Windows look `(0,2,0)`, winning on source order: each house
+     variant that touches a token here needs its own block below. Mica's `(0,3,0)`
+     blocks still win, on purpose: Mica is the OS material.
+   - Loaded after `app.css` and the sheets after it by `routes/+layout.svelte`, never
+     `@import`ed. How to add a themeable token: `docs/design-system.md` § The theme
+     layer. */
+
+:root[data-theme] {
+  /* Surfaces */
+  --color-bg-primary: var(--theme-background);
+  --color-bg-secondary: var(--theme-surface);
+  --color-bg-tertiary: var(
+    --theme-surface-raised,
+    var(--theme-house-bg-tertiary, color-mix(in srgb, var(--theme-surface), var(--theme-text) 6%))
+  );
+  --color-bg-dialog: var(
+    --theme-dialog-background,
+    var(--theme-house-bg-dialog, color-mix(in srgb, var(--theme-surface), var(--theme-text) 4%))
+  );
+  --color-bg-tab-inactive: var(
+    --theme-tab-inactive,
+    var(--theme-house-bg-tab-inactive, color-mix(in srgb, var(--theme-surface), var(--theme-text) 7%))
+  );
+  --color-pane-base-bg: var(--theme-pane-background, var(--color-bg-primary));
+  --color-pane-fg: var(--theme-pane-text, var(--color-text-primary));
+  /* The pane's muted text: completion's step from the pane text toward the pane canvas,
+     sized by how dark that canvas reads. A theme that colors neither keeps the window's
+     muted text, which increase contrast lifts. */
+  --color-pane-text-muted: var(--theme-pane-text-muted, var(--color-text-secondary));
+  /* Pane twins: the window token's formula on the pane's text and canvas (see the header) */
+  --color-pane-text-quiet: color-mix(
+    in srgb,
+    var(--theme-pane-text, var(--theme-text)),
+    var(--theme-pane-background, var(--theme-background)) 18%
+  );
+  /* The raised surface's 6% on the pane: a mix of one color with itself while neither
+     pane key is set, so exactly the window's cursor fill */
+  --color-pane-cursor-inactive: var(
+    --theme-cursor-unfocused,
+    color-mix(
+      in srgb,
+      color-mix(
+        in srgb,
+        var(--theme-pane-background, var(--color-bg-tertiary)),
+        var(--theme-pane-text, var(--color-bg-tertiary)) 6%
+      ),
+      transparent 60%
+    )
+  );
+  --color-pane-stripe: var(
+    --theme-house-pane-stripe,
+    color-mix(in srgb, var(--theme-pane-text, var(--theme-text)) 4%, transparent)
+  );
+  --color-pane-header-bg: var(--theme-pane-header-background, var(--color-bg-secondary));
+  --color-pane-header-fg: var(--theme-pane-header-text, var(--color-text-secondary));
+  --color-pane-footer-bg: var(--theme-pane-footer-background, var(--color-bg-secondary));
+  --color-pane-footer-fg: var(--theme-pane-footer-text, var(--color-text-secondary));
+  --color-function-keys-bg: var(--theme-function-keys-background, var(--color-bg-secondary));
+  --color-function-keys-fg: var(--theme-function-keys-text, var(--color-text-primary));
+
+  /* Overlays that lift on any canvas: the text color, not black or white */
+  --color-tab-separator: var(--theme-house-tab-separator, color-mix(in srgb, var(--theme-text) 12%, transparent));
+  --color-bg-stripe: var(--theme-house-bg-stripe, color-mix(in srgb, var(--theme-text) 4%, transparent));
+
+  /* Materials: the glass is the surface at the Liquid Glass tint's alpha (the house's
+     `--glass-rgb` triplet can't carry a theme color); the settings backdrop and
+     sidebar are the background at their house alphas */
+  --color-bg-glass: color-mix(in srgb, var(--theme-surface) calc(45% + 47% * var(--glass-tint)), transparent);
+  --color-bg-glass-steady: color-mix(in srgb, var(--theme-surface) 72%, transparent);
+  --color-bg-settings-primary: color-mix(in srgb, var(--theme-background) 60%, transparent);
+  --color-bg-sidebar-from: color-mix(in srgb, var(--theme-background) 90%, transparent);
+  --color-bg-sidebar-to: color-mix(in srgb, var(--theme-background) 96%, transparent);
+  --color-sidebar-border: color-mix(in srgb, var(--theme-background) 95%, transparent);
+
+  /* Borders */
+  --color-border: var(--theme-border);
+  --color-border-strong: var(
+    --theme-border-strong,
+    var(--theme-house-border-strong, color-mix(in srgb, var(--theme-border), var(--theme-text) 18%))
+  );
+  --color-border-subtle: var(
+    --theme-border-subtle,
+    color-mix(in srgb, var(--theme-border), var(--theme-background) 32%)
+  );
+  --color-control-border: var(
+    --theme-control-border,
+    color-mix(in srgb, var(--theme-text) 56%, var(--theme-background))
+  );
+  --color-pane-control-border: var(
+    --theme-control-border,
+    color-mix(
+      in srgb,
+      var(--theme-pane-text, var(--theme-text)) 56%,
+      var(--theme-pane-background, var(--theme-background))
+    )
+  );
+
+  /* Text */
+  --color-text-primary: var(--theme-text);
+  --color-text-secondary: var(--theme-text-muted);
+  --color-text-tertiary: var(--theme-text-faint, var(--theme-text-muted));
+  --color-text-quiet: color-mix(in srgb, var(--theme-text), var(--theme-background) 18%);
+  --color-text-selection-inactive: var(
+    --theme-house-text-selection-inactive,
+    color-mix(in srgb, var(--theme-text), var(--theme-background) 83%)
+  );
+  /* Text selected in a field: completion's ink, which leaves the accent a fill that clears
+     both the field and the ink */
+  --color-text-on-selection: var(--theme-house-text-on-selection, var(--theme-field-selection-text));
+
+  /* The accent's stronger step, away from the canvas: completion's black or white */
+  --color-accent-pop: color-mix(in oklch, var(--color-accent), var(--theme-contrast-ink) 40%);
+  /* The same step on the pane, away from its canvas: the stronger cursor hairline */
+  --color-pane-accent-pop: color-mix(in oklch, var(--color-accent), var(--theme-pane-contrast-ink) 40%);
+
+  /* Cursor and selection */
+  --color-cursor-active: var(--theme-cursor, color-mix(in oklch, var(--color-accent), transparent 80%));
+  --color-cursor-inactive: var(--theme-cursor-unfocused, color-mix(in srgb, var(--color-bg-tertiary), transparent 60%));
+  --color-cursor-outline: var(--theme-cursor-outline, color-mix(in oklch, var(--color-accent), transparent 65%));
+  --color-cursor-outline-unfocused: color-mix(in srgb, var(--color-pane-control-border), transparent 65%);
+  --color-cursor-fg: var(--theme-cursor-text);
+  --color-selection-fg-primary: var(--theme-selection-text);
+  /* The marked red a step toward the text: darker on a light canvas, lighter on a dark one */
+  --color-selection-fg-cursor: var(
+    --theme-selection-cursor-text,
+    var(
+      --theme-house-selection-fg-cursor,
+      color-mix(in srgb, var(--theme-selection-text), var(--theme-pane-text, var(--theme-text)) 40%)
+    )
+  );
+  /* The unfocused cursor fill is the canvas's kin (or the author's own), so the plain red */
+  --color-selection-fg-cursor-unfocused: var(--theme-house-selection-fg-cursor-unfocused, var(--theme-selection-text));
+  /* Where the house drops the red (dark, Increase contrast, a tinted pane, the focused
+     cursor), the cursor row's own text */
+  --color-selection-fg-fallback: var(--theme-selection-cursor-text, var(--color-pane-fg));
+  /* The viewer's selected text sits on the window, so it takes completion's window red: the
+     marked red where it reads there, else a step toward the text */
+  --color-viewer-selection-fg: var(--theme-window-selection-text);
+  /* The size tiers on a marked row: each step mixes the pane's muted text into the red */
+  --color-size-bytes-selected: color-mix(in srgb, var(--color-pane-text-muted) 40%, var(--color-selection-fg));
+  --color-size-kb-selected: color-mix(in srgb, var(--color-pane-text-muted) 25%, var(--color-selection-fg));
+  --color-size-mb-selected: color-mix(in srgb, var(--color-pane-text-muted) 15%, var(--color-selection-fg));
+  --color-size-gb-selected: color-mix(in srgb, var(--color-pane-text-muted) 5%, var(--color-selection-fg));
+  --color-size-tb-selected: var(--color-selection-fg);
+
+  /* Status: tints of each hue on the background, and the AA text steps completion picks */
+  --color-allow: var(--theme-success);
+  --color-error: var(--theme-danger);
+  --color-error-bg: var(--theme-house-error-bg, color-mix(in srgb, var(--theme-danger) 6%, var(--theme-background)));
+  --color-error-border: var(
+    --theme-house-error-border,
+    color-mix(in srgb, var(--theme-danger) 25%, var(--theme-background))
+  );
+  --color-error-text: var(--theme-house-error-text, var(--theme-danger-text));
+  --color-warning: var(--theme-warning);
+  --color-warning-bg: var(--theme-house-warning-bg, color-mix(in srgb, var(--theme-warning) 10%, transparent));
+  --color-warning-text: var(--theme-house-warning-text, var(--theme-warning-text));
+  --color-info: var(--theme-info);
+  --color-info-bg: var(--theme-house-info-bg, color-mix(in srgb, var(--theme-info) 8%, var(--theme-background)));
+  --color-info-border: var(
+    --theme-house-info-border,
+    color-mix(in srgb, var(--theme-info) 25%, var(--theme-background))
+  );
+  --color-shortcut-added: var(--theme-house-shortcut-added, var(--theme-success-text));
+  --color-sync-to-right: var(--theme-house-sync-to-right, var(--theme-success-text));
+  --color-sync-to-left: var(--theme-house-sync-to-left, var(--theme-info-text));
+
+  /* Toasts: each level's hue, its fill and border on the surface, and completion's glyph */
+  --color-toast-default-bg: var(
+    --theme-house-toast-default-bg,
+    color-mix(in srgb, var(--theme-text-muted) 5%, var(--theme-surface))
+  );
+  --color-toast-default-border: var(
+    --theme-house-toast-default-border,
+    color-mix(in srgb, var(--theme-text-muted) 12%, var(--theme-surface))
+  );
+  --color-toast-default-icon: var(--theme-house-toast-default-icon, var(--theme-text-muted));
+  --color-toast-info-bg: var(
+    --theme-house-toast-info-bg,
+    color-mix(in srgb, var(--theme-info) 5%, var(--theme-surface))
+  );
+  --color-toast-info-border: var(
+    --theme-house-toast-info-border,
+    color-mix(in srgb, var(--theme-info) 12%, var(--theme-surface))
+  );
+  --color-toast-info-icon: var(--theme-info);
+  --color-toast-success-bg: var(
+    --theme-house-toast-success-bg,
+    color-mix(in srgb, var(--theme-success) 5%, var(--theme-surface))
+  );
+  --color-toast-success-border: var(
+    --theme-house-toast-success-border,
+    color-mix(in srgb, var(--theme-success) 12%, var(--theme-surface))
+  );
+  --color-toast-success-icon: var(--theme-house-toast-success-icon, var(--theme-success));
+  --color-toast-success-stripe: var(--theme-house-toast-success-stripe, var(--theme-success));
+  --color-toast-warn-bg: var(
+    --theme-house-toast-warn-bg,
+    color-mix(in srgb, var(--theme-warning) 5%, var(--theme-surface))
+  );
+  --color-toast-warn-border: var(
+    --theme-house-toast-warn-border,
+    color-mix(in srgb, var(--theme-warning) 12%, var(--theme-surface))
+  );
+  --color-toast-warn-icon: var(--theme-house-toast-warn-icon, var(--theme-warning));
+  --color-toast-error-bg: var(
+    --theme-house-toast-error-bg,
+    color-mix(in srgb, var(--theme-danger) 5%, var(--theme-surface))
+  );
+  --color-toast-error-border: var(
+    --theme-house-toast-error-border,
+    color-mix(in srgb, var(--theme-danger) 12%, var(--theme-surface))
+  );
+  --color-toast-error-icon: var(--theme-house-toast-error-icon, var(--theme-danger));
+  --color-toast-icon-glyph: var(--theme-house-toast-icon-glyph, var(--theme-toast-glyph));
+  --color-toast-warn-icon-glyph: var(--theme-house-toast-warn-icon-glyph, var(--theme-toast-warning-glyph));
+
+  /* Identity hues: the git portal, search matches, and the diff's three hues (never red) */
+  --color-git-portal: var(--theme-portal);
+  --color-git-portal-text: var(--theme-house-git-portal-text, var(--theme-portal-text));
+  --color-highlight: var(--theme-highlight);
+  --color-highlight-active: var(
+    --theme-highlight-current,
+    var(--theme-house-highlight-active, color-mix(in srgb, var(--theme-highlight), var(--theme-warning) 50%))
+  );
+  --color-diff-modified-border: var(--theme-diff-modified);
+  --color-diff-inserted-border: var(--theme-diff-inserted);
+  --color-diff-deleted-border: var(--theme-diff-deleted);
+  --color-diff-modified-bg: var(
+    --theme-house-diff-modified-bg,
+    color-mix(in srgb, var(--theme-diff-modified) 22%, var(--theme-background))
+  );
+  --color-diff-inserted-bg: var(
+    --theme-house-diff-inserted-bg,
+    color-mix(in srgb, var(--theme-diff-inserted) 22%, var(--theme-background))
+  );
+  --color-diff-deleted-bg: var(
+    --theme-house-diff-deleted-bg,
+    color-mix(in srgb, var(--theme-diff-deleted) 22%, var(--theme-background))
+  );
+  --color-diff-modified-inline-bg: var(
+    --theme-house-diff-modified-inline-bg,
+    color-mix(in srgb, var(--theme-diff-modified) 40%, var(--theme-background))
+  );
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme] {
+    --color-bg-tertiary: var(--theme-surface-raised, color-mix(in srgb, var(--theme-surface), var(--theme-text) 5%));
+    --color-bg-dialog: var(
+      --theme-dialog-background,
+      color-mix(in srgb, var(--theme-background), var(--theme-surface) 42%)
+    );
+    --color-bg-tab-inactive: var(--theme-tab-inactive, var(--theme-background));
+    --color-bg-glass: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--theme-surface), var(--theme-text) 2%) calc(45% + 47% * var(--glass-tint)),
+      transparent
+    );
+    --color-bg-glass-steady: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--theme-surface), var(--theme-text) 2%) 72%,
+      transparent
+    );
+    --color-bg-settings-primary: color-mix(in srgb, var(--theme-background) 70%, transparent);
+    --color-bg-sidebar-from: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--theme-background), black 40%) 78%,
+      transparent
+    );
+    --color-bg-sidebar-to: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--theme-background), var(--theme-text) 4%) 72%,
+      transparent
+    );
+    --color-sidebar-border: var(--color-border);
+    --color-border-strong: var(--theme-border-strong, color-mix(in srgb, var(--theme-border), var(--theme-text) 11%));
+    --color-border-subtle: var(
+      --theme-border-subtle,
+      color-mix(in srgb, var(--theme-border), var(--theme-background) 45%)
+    );
+    --color-control-border: var(
+      --theme-control-border,
+      var(--theme-house-control-border, color-mix(in srgb, var(--theme-text) 51%, var(--theme-background)))
+    );
+    --color-pane-control-border: var(
+      --theme-control-border,
+      var(
+        --theme-house-pane-control-border,
+        color-mix(
+          in srgb,
+          var(--theme-pane-text, var(--theme-text)) 51%,
+          var(--theme-pane-background, var(--theme-background))
+        )
+      )
+    );
+    --color-text-tertiary: var(
+      --theme-text-faint,
+      var(--theme-house-text-tertiary, color-mix(in srgb, var(--theme-text-muted), var(--theme-background) 16%))
+    );
+    --color-text-quiet: var(
+      --theme-house-text-quiet,
+      color-mix(in srgb, var(--theme-text), var(--theme-background) 16%)
+    );
+    --color-text-selection-inactive: color-mix(in srgb, var(--theme-text), var(--theme-background) 79%);
+    --color-pane-text-quiet: var(
+      --theme-house-pane-text-quiet,
+      color-mix(
+        in srgb,
+        var(--theme-pane-text, var(--theme-text)),
+        var(--theme-pane-background, var(--theme-background)) 16%
+      )
+    );
+    --color-pane-cursor-inactive: var(
+      --theme-cursor-unfocused,
+      color-mix(
+        in srgb,
+        color-mix(
+          in srgb,
+          var(--theme-pane-background, var(--color-bg-tertiary)),
+          var(--theme-pane-text, var(--color-bg-tertiary)) 5%
+        ),
+        transparent 60%
+      )
+    );
+    --color-error-bg: var(--theme-house-error-bg, color-mix(in srgb, var(--theme-danger) 18%, var(--theme-background)));
+    --color-error-border: var(
+      --theme-house-error-border,
+      color-mix(in srgb, var(--theme-danger) 40%, var(--theme-background))
+    );
+    --color-warning-bg: color-mix(in srgb, var(--theme-warning) 15%, transparent);
+    --color-info-bg: var(--theme-house-info-bg, color-mix(in srgb, var(--theme-info) 12%, var(--theme-background)));
+    --color-info-border: var(
+      --theme-house-info-border,
+      color-mix(in srgb, var(--theme-info) 30%, var(--theme-background))
+    );
+  }
+}
+
+/* Reduce transparency: the house re-points, kept as `var()`s so they follow the theme */
+:root[data-theme].reduce-transparency {
+  --color-bg-glass: var(--color-bg-secondary);
+  --color-bg-glass-steady: var(--color-bg-secondary);
+  --color-bg-settings-primary: var(--color-bg-primary);
+  --color-bg-sidebar-from: var(--color-bg-secondary);
+  --color-bg-sidebar-to: var(--color-bg-secondary);
+  --color-sidebar-border: var(--color-border);
+}
+
+/* Increase contrast: borders and secondary text step toward the text, the selection
+   red deepens, and the cursor outline turns solid */
+:root[data-theme].increase-contrast {
+  --color-border: var(--theme-house-border-ic, color-mix(in srgb, var(--theme-border), var(--theme-text) 45%));
+  --color-border-strong: var(
+    --theme-border-strong,
+    var(--theme-house-border-strong-ic, color-mix(in srgb, var(--theme-border), var(--theme-text) 61%))
+  );
+  --color-border-subtle: var(
+    --theme-border-subtle,
+    var(--theme-house-border-subtle-ic, color-mix(in srgb, var(--theme-border), var(--theme-text) 25%))
+  );
+  --color-control-border: var(
+    --theme-control-border,
+    color-mix(in srgb, var(--theme-text) 68%, var(--theme-background))
+  );
+  --color-pane-control-border: var(
+    --theme-control-border,
+    color-mix(
+      in srgb,
+      var(--theme-pane-text, var(--theme-text)) 68%,
+      var(--theme-pane-background, var(--theme-background))
+    )
+  );
+  --color-text-secondary: color-mix(in srgb, var(--theme-text-muted), var(--theme-text) 36%);
+  /* The same lift on the pane. Without pane keys both sides are the window's (lifted) muted
+     text, so that's what shows; a pane with no text of its own lifts nothing. */
+  --color-pane-text-muted: color-mix(
+    in srgb,
+    var(--theme-pane-text-muted, var(--color-text-secondary)),
+    var(--theme-pane-text, var(--theme-pane-text-muted, var(--color-text-secondary))) 36%
+  );
+  --color-text-tertiary: var(--theme-text-faint, color-mix(in srgb, var(--theme-text-muted), var(--theme-text) 36%));
+  --color-cursor-outline: var(--theme-cursor-outline, var(--color-pane-accent-pop));
+  --color-cursor-outline-unfocused: var(--color-pane-control-border);
+  --color-selection-fg-primary: var(
+    --theme-house-selection-fg-primary-ic,
+    color-mix(in srgb, var(--theme-selection-text), var(--theme-pane-text, var(--theme-text)) 18%)
+  );
+  --color-selection-fg-cursor: var(
+    --theme-selection-cursor-text,
+    var(
+      --theme-house-selection-fg-cursor-ic,
+      color-mix(in srgb, var(--theme-selection-text), var(--theme-pane-text, var(--theme-text)) 50%)
+    )
+  );
+  --color-viewer-selection-fg: var(
+    --theme-house-viewer-selection-fg-ic,
+    color-mix(in srgb, var(--theme-window-selection-text), var(--theme-text) 18%)
+  );
+  --color-selection-fg-cursor-unfocused: var(
+    --theme-house-selection-fg-cursor-unfocused-ic,
+    var(--color-selection-fg-primary)
+  );
+  --color-diff-modified-border: var(
+    --theme-house-diff-modified-border-ic,
+    color-mix(in srgb, var(--theme-diff-modified), var(--theme-text) 25%)
+  );
+  --color-diff-inserted-border: var(
+    --theme-house-diff-inserted-border-ic,
+    color-mix(in srgb, var(--theme-diff-inserted), var(--theme-text) 25%)
+  );
+  --color-diff-deleted-border: var(
+    --theme-house-diff-deleted-border-ic,
+    color-mix(in srgb, var(--theme-diff-deleted), var(--theme-text) 25%)
+  );
+  --color-diff-modified-bg: var(
+    --theme-house-diff-modified-bg-ic,
+    color-mix(in srgb, var(--theme-diff-modified) 30%, var(--theme-background))
+  );
+  --color-diff-inserted-bg: var(
+    --theme-house-diff-inserted-bg-ic,
+    color-mix(in srgb, var(--theme-diff-inserted) 30%, var(--theme-background))
+  );
+  --color-diff-deleted-bg: var(
+    --theme-house-diff-deleted-bg-ic,
+    color-mix(in srgb, var(--theme-diff-deleted) 30%, var(--theme-background))
+  );
+  --color-diff-modified-inline-bg: var(
+    --theme-house-diff-modified-inline-bg-ic,
+    color-mix(in srgb, var(--theme-diff-modified) 50%, var(--theme-background))
+  );
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme].increase-contrast {
+    --color-border: color-mix(in srgb, var(--theme-border), var(--theme-text) 39%);
+    --color-border-strong: var(--theme-border-strong, color-mix(in srgb, var(--theme-border), var(--theme-text) 60%));
+    --color-border-subtle: var(--theme-border-subtle, color-mix(in srgb, var(--theme-border), var(--theme-text) 16%));
+    --color-control-border: var(
+      --theme-control-border,
+      color-mix(in srgb, var(--theme-text) 68%, var(--theme-background))
+    );
+    --color-pane-control-border: var(
+      --theme-control-border,
+      color-mix(
+        in srgb,
+        var(--theme-pane-text, var(--theme-text)) 68%,
+        var(--theme-pane-background, var(--theme-background))
+      )
+    );
+    --color-text-primary: color-mix(in srgb, var(--theme-text), white 32%);
+    --color-text-secondary: color-mix(in srgb, var(--theme-text-muted), var(--theme-text) 84%);
+    --color-pane-text-muted: color-mix(
+      in srgb,
+      var(--theme-pane-text-muted, var(--color-text-secondary)),
+      var(--theme-pane-text, var(--theme-pane-text-muted, var(--color-text-secondary))) 84%
+    );
+    --color-text-tertiary: var(--theme-text-faint, color-mix(in srgb, var(--theme-text-muted), var(--theme-text) 16%));
+    /* No dim: a 25% tint lifts a saturated dark canvas (Retro blue's) so far that only the
+       lifted text still reads on it */
+    --color-text-quiet: var(--theme-house-text-quiet-ic, var(--color-text-primary));
+    --color-pane-text-quiet: var(--theme-house-pane-text-quiet-ic, var(--color-pane-fg));
+    --color-selection-fg-primary: var(--theme-selection-text);
+    --color-selection-fg-cursor: var(
+      --theme-selection-cursor-text,
+      var(
+        --theme-house-selection-fg-cursor,
+        color-mix(in srgb, var(--theme-selection-text), var(--theme-pane-text, var(--theme-text)) 40%)
+      )
+    );
+    --color-viewer-selection-fg: var(--theme-window-selection-text);
+    --color-selection-fg-cursor-unfocused: var(
+      --theme-house-selection-fg-cursor-unfocused-ic,
+      var(--color-selection-fg-primary)
+    );
+  }
+}
+
+/* Differentiate without color: the cursor outline turns solid */
+:root[data-theme].differentiate-without-color {
+  --color-cursor-outline: var(--theme-cursor-outline, var(--color-pane-accent-pop));
+  --color-cursor-outline-unfocused: var(--color-pane-control-border);
+}
+
+/* Size colors, Rainbow: each hue under the muted pane text at 70%, so the tiers track the
+   canvas in both modes. `size-bytes` … `size-tb` set the hues. The App and None palettes
+   already derive from the accent and the muted text. */
+:root[data-theme][data-size-colors='rainbow'] {
+  --color-size-bytes: var(
+    --theme-house-size-bytes,
+    color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-bytes))
+  );
+  --color-size-kb: var(
+    --theme-house-size-kb,
+    color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-kb))
+  );
+  --color-size-mb: var(
+    --theme-house-size-mb,
+    color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-mb))
+  );
+  --color-size-gb: var(
+    --theme-house-size-gb,
+    color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-gb))
+  );
+  --color-size-tb: var(
+    --theme-house-size-tb,
+    color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-tb))
+  );
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme][data-size-colors='rainbow'] {
+    --color-size-bytes: color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-bytes));
+    --color-size-kb: color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-kb));
+    --color-size-mb: color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-mb));
+    --color-size-gb: color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-gb));
+    --color-size-tb: color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-size-tb));
+  }
+}
+
+/* Size colors, None: a marked row's tiers collapse to the red, as the house's do. Its own
+   block, since the base block's tiers would tie the house's None block and win on source
+   order. */
+:root[data-theme][data-size-colors='none'] {
+  --color-size-bytes-selected: var(--color-selection-fg);
+  --color-size-kb-selected: var(--color-selection-fg);
+  --color-size-mb-selected: var(--color-selection-fg);
+  --color-size-gb-selected: var(--color-selection-fg);
+  --color-size-tb-selected: var(--color-selection-fg);
+}
+
+/* Date colors, Wilting: the same 70% recipe, with `age-fresh` … `age-old` as the hues */
+:root[data-theme][data-date-colors='wilting'] {
+  --color-age-fresh: var(
+    --theme-house-age-fresh,
+    color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-age-fresh))
+  );
+  --color-age-recent: var(
+    --theme-house-age-recent,
+    color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-age-recent))
+  );
+  --color-age-aging: var(
+    --theme-house-age-aging,
+    color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-age-aging))
+  );
+  --color-age-old: var(
+    --theme-house-age-old,
+    color-mix(in srgb, var(--color-text-secondary) 70%, var(--theme-age-old))
+  );
+}
+
+/* The Windows look: dialogs sit on the background in light mode and the surface in dark,
+   as WinUI's do. Its control tokens stay the Windows look's own, which WinUI fixes per OS
+   mode, except where one paints text or a fill straight on a themed surface: there the
+   theme's own tokens take over, so a dark canvas in light mode still reads. That drifts a
+   little from pure WinUI under a theme, on purpose: the menu bar's titles and their fills
+   (the bar is transparent over the window) and the danger button (WinUI's red is tuned for
+   its light fill), which takes the house look's tokens. A theme with a dark canvas should
+   still set `appearance = "dark"`, so the native controls match it. */
+:root[data-theme][data-look='windows'] {
+  --color-bg-dialog: var(--theme-dialog-background, var(--theme-background));
+  --color-menu-bar-item-fg: var(--color-text-primary);
+  --color-menu-bar-item-bg-hover: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  --color-menu-bar-item-bg-pressed: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  --color-menu-bar-item-bg-open: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  --color-button-danger-bg: transparent;
+  --color-button-danger-bg-hover: color-mix(in srgb, var(--color-error), transparent 90%);
+  --color-button-danger-bg-pressed: color-mix(in srgb, var(--color-error), transparent 90%);
+  --color-button-danger-fg: var(--color-error-text);
+  --color-button-danger-fg-pressed: var(--color-error-text);
+  --color-button-danger-border: var(--color-error);
+  --color-button-danger-border-top: var(--color-error);
+  --color-button-danger-border-bottom: var(--color-error);
+  --color-button-danger-border-hover: var(--color-error);
+  --color-button-danger-border-pressed: var(--color-error);
+  --color-button-danger-bg-disabled: transparent;
+  --color-button-danger-fg-disabled: var(--color-error-text);
+  --color-button-danger-border-disabled: var(--color-error);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme][data-look='windows'] {
+    --color-bg-dialog: var(--theme-dialog-background, var(--theme-house-bg-dialog-windows, var(--theme-surface)));
+  }
+}

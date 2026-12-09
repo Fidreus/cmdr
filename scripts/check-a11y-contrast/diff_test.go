@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -19,10 +18,7 @@ func TestSelectionDiff(t *testing.T) {
 	if os.Getenv("CMDR_PRINT_SELECTION_DIFF") == "" {
 		t.Skip("set CMDR_PRINT_SELECTION_DIFF=1 to print the table")
 	}
-	rootDir, _ := findRootDir()
-	cssPath := filepath.Join(rootDir, "apps", "desktop", "src", "app.css")
-	bytesCSS, _ := os.ReadFile(cssPath)
-	currentVars := ParseAppCSS(string(bytesCSS))
+	currentVars := loadAppCSSVars(t)
 	beforeVars := pinPreFixSelectionFg(currentVars)
 
 	fmt.Println()

@@ -315,6 +315,22 @@
   "@commands.viewToggleMenuBar.label": {
     "description": "Command name that shows or hides the menu bar (File, Edit, View, …) at the top of the window, on Windows and Linux. Hidden, a \"Main menu\" button (ui.mainMenu.label) holds the same menus. Appears in the command palette and the keyboard-shortcuts list. \"Toggle\" matches the other on/off commands such as commands.viewShowHidden.label."
   },
+  "commands.viewReloadTheme.label": "Reload theme",
+  "@commands.viewReloadTheme.label": {
+    "description": "Command name (palette, Settings > Keyboard shortcuts): re-reads the selected color theme file from disk right now and applies it. Cmdr already follows each save on its own; this is for when it seems stuck. Verb phrase, short."
+  },
+  "commands.viewReloadTheme.description": "Read your theme file again and apply it.",
+  "@commands.viewReloadTheme.description": {
+    "description": "Description of the “Reload theme” command (commands.viewReloadTheme.label) in the command palette: re-reads the selected color theme file from disk and applies it."
+  },
+  "commands.handler.themeReloadNoFile": "No theme file is selected, so there’s nothing to reload. Pick one in Settings › Appearance.",
+  "@commands.handler.themeReloadNoFile": {
+    "description": "A toast after the “Reload theme” command when the active theme is Cmdr’s own look or a built-in theme, not a file the person wrote. “Settings › Appearance” names the Settings page with the Theme picker; keep the › separator style."
+  },
+  "commands.handler.themeReloaded": "Reloaded your theme file. No problems.",
+  "@commands.handler.themeReloaded": {
+    "description": "A short toast after the “Reload theme” command re-read the person’s theme file and found nothing wrong."
+  },
   "commands.sortByName.label": "Sort by name",
   "@commands.sortByName.label": {
     "description": "Command name that sorts the file list by filename. Appears in the command palette.",

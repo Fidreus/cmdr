@@ -3084,6 +3084,16 @@ export const commands = {
    */
   hasFontMetrics: (fontId: string) => __TAURI_INVOKE<boolean>('has_font_metrics', { fontId }),
   /**
+   *  Drops every custom theme font's widths, in memory and on disk, whose family (the ID's first
+   *  part, a hash of the theme's stack) isn't in `keep_families`. The house family (`system`) always
+   *  stays. Answers how many files went.
+   *
+   *  The frontend calls it when the pane font changes, keeping the current family and any still
+   *  measuring, so a theme switch doesn't leave the last theme's widths behind for good.
+   */
+  pruneFontMetrics: (keepFamilies: string[]) =>
+    typedError<number, FontMetricsError>(__TAURI_INVOKE('prune_font_metrics', { keepFamilies })),
+  /**
    *  Gets icon data URLs for the requested icon IDs.
    *  Returns a map of icon_id -> base64 WebP data URL.
    *  Only fetches icons not already cached; clients should cache returned icons.
@@ -7124,6 +7134,33 @@ export const commands = {
   installUpdate: () => typedError<UpdateInstalled, UpdateInstallError>(__TAURI_INVOKE('install_update')),
   // The organization's policy as the UI shows it. Reads the cache, never CFPreferences.
   getManagedPolicy: () => __TAURI_INVOKE<ManagedPolicyView>('get_managed_policy'),
+  // The theme every window applies: the payload, the host's problems, and the policy's marks.
+  getActiveTheme: () => __TAURI_INVOKE<ActiveTheme>('get_active_theme'),
+  // The themes to pick from: the house look, the built-ins, and the files in the themes folder.
+  listThemes: () => __TAURI_INVOKE<ThemeList>('list_themes'),
+  // Re-reads the selected theme now ("Reload theme") and publishes it.
+  reloadTheme: () => __TAURI_INVOKE<ActiveTheme>('reload_theme'),
+  /**
+   *  Writes a starter theme at the painting theme's values (the house look's when none) into the
+   *  themes folder, creating it if needed. Selecting it is the caller's move.
+   */
+  createStarterTheme: () => typedError<StarterTheme, ThemeFolderError>(__TAURI_INVOKE('create_starter_theme')),
+  /**
+   *  Makes sure the themes folder exists and returns its path, for the caller to show (in a pane,
+   *  like the agent's memory folder). The folder is created here and by the starter theme only.
+   */
+  openThemesFolder: () => typedError<string, ThemeFolderError>(__TAURI_INVOKE('open_themes_folder')),
+  /**
+   *  The main window's report of what the webview can do: `color-mix()` and forced colors. Sent
+   *  at launch and again whenever forced colors toggle. Until the first report, Rust paints no
+   *  fill (and runs no watcher).
+   */
+  setThemeSupport: (support: ThemeSupport) => __TAURI_INVOKE<void>('set_theme_support', { support }),
+  /**
+   *  A window opener's report: the window `label` opened `opaque` (and with the creation fill the
+   *  same payload gives), or as glass. From here on, the window's fill is Rust's.
+   */
+  setWindowMaterial: (label: string, opaque: boolean) => __TAURI_INVOKE<void>('set_window_material', { label, opaque }),
   /**
    *  Debug-only: makes sure the dialog gallery's throwaway fixture directory
    *  exists under the app data dir, and returns its path plus the landmarks inside
@@ -7172,6 +7209,7 @@ export const events = {
   closeConfirmation: makeEvent<CloseConfirmation>('close-confirmation'),
   closeFileViewer: makeEvent<CloseFileViewer>('close-file-viewer'),
   cloudAiConsentChanged: makeEvent<CloudAiConsentChanged>('cloud-ai-consent-changed'),
+  cmdrThemeChanged: makeEvent<CmdrThemeChanged>('cmdr-theme-changed'),
   compareOpenProgress: makeEvent<CompareProgress>('compare-open-progress'),
   dateSortMenuPick: makeEvent<DateSortMenuPick>('date-sort-menu-pick'),
   directoryDeleted: makeEvent<DirectoryDeletedEvent>('directory-deleted'),
@@ -7746,6 +7784,36 @@ export type ActiveSettings = {
   aiProvider: string | null
   mcpEnabled: boolean | null
   verboseLogging: boolean | null
+}
+
+/**
+ *  The theme every window applies: `get_active_theme` returns it and `cmdr-theme-changed`
+ *  carries it.
+ */
+export type ActiveTheme = {
+  // The `theme.active` value this answers (`cmdr`, `retro-blue`, `file:blue.toml`).
+  selection: string
+  /**
+   *  What paints, completed. `None` is the house look. For a file that can't be read right
+   *  now, this is its last good theme. Its `statuses` and `problems` are the latest parse's
+   *  (empty when the file didn't read).
+   */
+  payload: ThemePayload | null
+  /**
+   *  What the host found reading the selection (the file-level problems: a missing file, an
+   *  unknown built-in, a file too large), beside the payload's parse problems.
+   */
+  problems: ThemeProblem[]
+  /**
+   *  The theme sets `accent`, and the organization's policy pins `appearance.appColor`: the
+   *  policy wins.
+   */
+  accentOverridden: boolean
+  /**
+   *  The theme forces `appearance`, and the organization's policy pins `theme.mode`: the
+   *  policy wins.
+   */
+  appearanceOverridden: boolean
 }
 
 /**
@@ -8357,6 +8425,15 @@ export type AppStatus =
   | { type: 'commercial'; licenseType: LicenseType; organizationName: string | null; expiresAt: string | null }
   // Expired commercial license - reverted to personal.
   | { type: 'expired'; organizationName: string | null; expiredAt: string; showModal: boolean }
+
+// The app's light or dark appearance a theme asks for.
+export type Appearance =
+  // Force light.
+  | 'light'
+  // Force dark.
+  | 'dark'
+  // Follow the `theme.mode` setting (the default).
+  | 'system'
 
 /**
  *  What a move's source sweep left in place because the move didn't carry it:
@@ -8991,6 +9068,16 @@ export type BriefColumnsIpcError = {
   // Diagnostic text, for logs only.
   message: string
 }
+
+/**
+ *  A theme that ships with the app. On the wire by its id (`retro-blue`), so the frontend can
+ *  name each one in the user's language (its TOML `name` is English).
+ */
+export type BuiltInTheme =
+  // Blue panels and cyan text (`retro-blue`).
+  | 'retro-blue'
+  // White panes in gray chrome with a navy cursor bar (`classic-gray`).
+  | 'classic-gray'
 
 export type BulkRenameBlockReason =
   | 'unknownRow'
@@ -9671,6 +9758,14 @@ export type CmdrOperation = {
    *  changed; it stays the card's (the model's projection leaves it out).
    */
   datesChanged: boolean
+}
+
+/**
+ *  The active theme changed (a new selection, a save, a policy change). Same payload as
+ *  `get_active_theme`.
+ */
+export type CmdrThemeChanged = {
+  theme: ActiveTheme
 }
 
 /**
@@ -12707,6 +12802,45 @@ export type FolderSizes = {
 }
 
 /**
+ *  Why a metrics write (`store_font_metrics`, `extend_font_metrics`, the app's
+ *  `prune_font_metrics`) didn't land.
+ *
+ *  ❌ Not prose: the frontend logs the variant and re-measures next time. A
+ *  pane whose widths didn't persist renders at its provisional width, so
+ *  nothing here has ever needed words.
+ */
+export type FontMetricsError =
+  /**
+   *  The two parallel arrays didn't line up, which means a caller bug rather
+   *  than anything about the user's data. Carries both lengths so the log
+   *  says which side is short.
+   */
+  | {
+      type: 'mismatchedWidths'
+      // How many code points arrived.
+      codePoints: number
+      // How many widths arrived.
+      widths: number
+    }
+  /**
+   *  Serializing or writing the metrics file didn't work (or, for an extend,
+   *  the font isn't stored).
+   */
+  | {
+      type: 'couldntPersist'
+      // What the store reported, for the log.
+      detail: string
+    }
+  // The write didn't finish inside the command's wait.
+  | { type: 'timedOut' }
+  // The blocking task panicked, so no answer is coming.
+  | {
+      type: 'unexpected'
+      // What the runtime reported, for the log.
+      detail: string
+    }
+
+/**
  *  `foreground-operation`: the operation queue asks the main window to show one
  *  operation in its progress dialog (the row's Foreground button). Carries only
  *  the id: the registry snapshot both windows already receive is the single
@@ -14424,6 +14558,30 @@ export type KeptLeftover =
       // The name it's kept under now (`notes (recovered).txt`).
       keptName: string
     }
+
+// What became of one key the file wrote.
+export type KeyOutcome =
+  // Valid; it's in the parsed theme.
+  | 'applied'
+  // Not valid (a problem says why); the host keeps its last good value.
+  | 'failed'
+  // A reserved `file-type-*` key: checked, not applied.
+  | 'reserved'
+
+// One key the file wrote, where, and what became of it.
+export type KeyStatus = {
+  // The key as written.
+  key: string
+  // The section it's in.
+  section: ThemeSection
+  // What became of it.
+  outcome: KeyOutcome
+  /**
+   *  Where the key is (its first character): the contrast probe points a pair at the keys
+   *  that feed it.
+   */
+  at: TextPosition
+}
 
 // Error types for Keychain operations.
 export type KeychainError =
@@ -16837,6 +16995,20 @@ export type ModeDeviation = {
    *  a delete of an entry the left has.
    */
   unmirrored: number
+}
+
+// One mode of a completed theme.
+export type ModePayload = {
+  /**
+   *  Every input by name (`text-muted`, `danger-text`), each `#rrggbbaa`: the theme's
+   *  colors, the house core it left out, and completion's picks. The frontend writes
+   *  each as `--theme-<name>`. `accent` is here only when the theme names a color.
+   */
+  inputs: { [key in string]: string }
+  // `accent = "system"`: follow the OS accent whatever the App color setting says.
+  systemAccent: boolean
+  // The opaque native window fill, `#rrggbbaa`: `pane-background` over `background`.
+  windowFill: string
 }
 
 /**
@@ -24957,6 +25129,14 @@ export type StartedBy =
   // Another AI client driving Cmdr.
   | 'aiClient'
 
+// A new starter theme file.
+export type StarterTheme = {
+  // Its path, to open in the text editor.
+  path: string
+  // The `theme.active` value that selects it.
+  selection: string
+}
+
 /**
  *  One of Cmdr's own state files in the app data dir. Also crosses IPC in the recovery notice
  *  (`crate::state_recovery::StateRecovery`), where it rides the same tokens.
@@ -26082,6 +26262,258 @@ export type TextEditorList = {
    *  without writing anything.
    */
   chosenId: string | null
+}
+
+/**
+ *  Where in the file a problem points: 1-based line and column, the column counted in
+ *  characters (not bytes), so a key after an emoji comment doesn't drift.
+ */
+export type TextPosition = {
+  // 1-based line.
+  line: number
+  // 1-based column, in characters.
+  column: number
+}
+
+// Whether a theme reads and parses clean.
+export type ThemeFileStatus =
+  // No problems (informational notes, like a reserved key, don't count).
+  | 'clean'
+  // It parses, with problems: picking it shows them.
+  | 'problems'
+  // It doesn't read (empty, too large, not text, …).
+  | 'unreadable'
+
+// Why the themes folder couldn't be used.
+export type ThemeFolderError =
+  // The folder or a file in it couldn't be created or written.
+  | { type: 'unwritable' }
+  // The disk didn't answer in time.
+  | { type: 'timedOut' }
+
+// The theme list.
+export type ThemeList = {
+  // The house look, then the built-ins, then the files sorted by file name.
+  entries: ThemeListEntry[]
+  // About the folder as a whole (`TooManyFiles`).
+  problems: ThemeProblem[]
+}
+
+// One theme to pick.
+export type ThemeListEntry = {
+  // The `theme.active` value that selects it.
+  value: string
+  source: ThemeSource
+  /**
+   *  The theme's `name`, as its file wrote it. `None` for the house look and for a file with
+   *  no `name` (show its file name).
+   */
+  name: string | null
+  // The file's name, for a file theme.
+  fileName: string | null
+  /**
+   *  Which built-in it is, so the frontend names it in the user's language. `None` for the
+   *  house look and files.
+   */
+  builtIn: BuiltInTheme | null
+  // Another entry has the same `name`, so show the file name beside it.
+  showFileName: boolean
+  status: ThemeFileStatus
+}
+
+// A theme, completed and ready to paint.
+export type ThemePayload = {
+  /**
+   *  The appearance the theme asks for. `light` / `dark` also decide which mode's
+   *  payload applies, whatever the system scheme says.
+   */
+  appearance: Appearance
+  /**
+   *  Light mode. `None` when the theme has no light payload: that mode shows the house
+   *  look, exactly as with no theme.
+   */
+  light: ModePayload | null
+  // Dark mode, as `light`.
+  dark: ModePayload | null
+  /**
+   *  Font keys the theme set, by key (`pane-font`), as CSS values: stacks re-quoted
+   *  (`"SF Mono", monospace`), numbers in decimal (`pane-font-size` in px at 100%).
+   */
+  fonts: { [key in string]: string }
+  // Every key the file wrote and what became of it, in file order.
+  statuses: KeyStatus[]
+  // Every problem, in file order.
+  problems: ThemeProblem[]
+}
+
+// One problem with a theme, and where it is when it has a place in the file.
+export type ThemeProblem = {
+  // Where it points. `None` for whole-file problems the host reports.
+  at: TextPosition | null
+  // What's wrong.
+  kind: ThemeProblemKind
+}
+
+/**
+ *  What's wrong. The parser emits the first group; the host (reading, watching, listing
+ *  the themes folder) emits the rest. Closed: a new variant is a wire change.
+ */
+export type ThemeProblemKind =
+  /**
+   *  The file isn't valid TOML here (an unclosed string, a duplicate key, …). Points at
+   *  the spot the TOML parser gave up on.
+   */
+  | { type: 'syntaxProblem' }
+  /**
+   *  No such key. Points at the key. `suggestion` is the nearest real key valid in the
+   *  same section (edit distance ≤ 2, or a prefix), if any.
+   */
+  | {
+      type: 'unknownKey'
+      // The key as written.
+      key: string
+      // The key the user probably meant.
+      suggestion: string | null
+    }
+  // The value isn't a color the grammar takes. Points at the value.
+  | {
+      type: 'badColor'
+      // The key.
+      key: string
+      // The value as written.
+      value: string
+    }
+  /**
+   *  A translucent color where only an opaque one works (`background`). Points at the
+   *  value.
+   */
+  | {
+      type: 'mustBeOpaque'
+      // The key.
+      key: string
+    }
+  // The value isn't a font stack the grammar takes. Points at the value.
+  | {
+      type: 'badFontStack'
+      // The key.
+      key: string
+      // The value as written.
+      value: string
+    }
+  // A number outside the key's range. Points at the value.
+  | {
+      type: 'outOfRange'
+      // The key.
+      key: string
+      // Smallest allowed.
+      min: number
+      // Largest allowed.
+      max: number
+    }
+  /**
+   *  The value has the wrong type for its key (`name = 5`, `appearance = "blue"`, a
+   *  table where a value goes). Points at the value.
+   */
+  | {
+      type: 'badValue'
+      // The key.
+      key: string
+      // What the key takes.
+      expected: ValueKind
+    }
+  /**
+   *  A key that may only appear at the top level (fonts, metadata, or a nested section)
+   *  inside `[light]` / `[dark]`. Points at the key.
+   */
+  | {
+      type: 'notAllowedInSection'
+      // The key.
+      key: string
+      // The section it's in.
+      section: ThemeSection
+    }
+  // `extends` (or the selected theme) names a built-in theme that doesn't exist.
+  | {
+      type: 'unknownBuiltIn'
+      // The id as written.
+      id: string
+    }
+  /**
+   *  A `file-type-*` key: reserved for per-type row colors, checked but not applied
+   *  yet. Informational. Points at the key.
+   */
+  | {
+      type: 'reservedKey'
+      // The key.
+      key: string
+    }
+  // More problems than one list shows; the rest are left out.
+  | {
+      type: 'tooManyProblems'
+      // How many were left out.
+      omitted: number
+    }
+  // The selected file is empty.
+  | { type: 'emptyFile' }
+  // The selected file is bigger than a theme can be.
+  | {
+      type: 'tooLarge'
+      // The cap, in bytes.
+      maxBytes: number
+    }
+  // The selected file isn't UTF-8 text.
+  | { type: 'notText' }
+  // The selected name isn't a regular file (a folder, a device, …).
+  | { type: 'notAFile' }
+  // The selected file exists but can't be read (permissions, a lock).
+  | { type: 'unreadable' }
+  // The selected file went away while it was in use.
+  | { type: 'fileMissing' }
+  // The selected file was renamed; the theme doesn't follow it.
+  | {
+      type: 'fileRenamed'
+      // The name it has now.
+      newName: string
+    }
+  // The selected file wasn't there when the app started.
+  | { type: 'missingAtStartup' }
+  // The themes folder doesn't exist.
+  | { type: 'folderMissing' }
+  // The themes folder holds more theme files than the list shows.
+  | {
+      type: 'tooManyFiles'
+      // How many the list shows.
+      maxFiles: number
+    }
+
+/**
+ *  Which part of a theme file a key sits in. `Theme`-prefixed because the app's `bindings.ts` is
+ *  one flat namespace that already holds `cmdr-about`'s `Section` (specta names a type by its
+ *  Rust ident; a serde container rename doesn't reach the export).
+ */
+export type ThemeSection =
+  // The top level: applies to both modes.
+  | 'top'
+  // `[light]`.
+  | 'light'
+  // `[dark]`.
+  | 'dark'
+
+// Where a theme comes from.
+export type ThemeSource = 'house' | 'builtIn' | 'file'
+
+/**
+ *  What the frontend can do, reported by the main window: `color-mix()` support (Safari 16.4's
+ *  `in oklch`), and whether forced colors are on. Unknown until the first report.
+ */
+export type ThemeSupport = {
+  // The webview resolves `color-mix(in oklch, …)`; without it, themes are off.
+  colorMix: boolean
+  /**
+   *  The OS forces its own colors; the frontend drops the theme while they're on, so fills
+   *  follow the house look too.
+   */
+  forcedColors: boolean
 }
 
 /**
@@ -27641,6 +28073,27 @@ export type ValidationError =
    *  driver refuses or strips one.
    */
   | { kind: 'endsWithSpaceOrPeriod' }
+
+// The shape a key's value must have. Also what a `BadValue` problem says was expected.
+export type ValueKind =
+  // Free text (`name`, `description`, `author`).
+  | 'text'
+  // `"light"`, `"dark"`, or `"system"`.
+  | 'appearance'
+  // A built-in theme id (`extends`).
+  | 'builtInId'
+  // A color under the strict grammar.
+  | 'color'
+  // A color, or `"system"` to follow the OS accent (`accent` only).
+  | 'accentColor'
+  // A color with alpha 1 (`background`, the native window fill).
+  | 'opaqueColor'
+  // A font stack.
+  | 'fontStack'
+  // A whole number within the key's range.
+  | 'integer'
+  // A table (`[light]`, `[dark]`).
+  | 'table'
 
 /**
  *  What a pair of same-named entries is, per [`CompareOptions`]. A row's arrow and

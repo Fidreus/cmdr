@@ -121,9 +121,10 @@ refs, and the row template). Four siblings hold the rest, each with its own suit
 
 The row chrome that is IDENTICAL in both views lives in `src/app-file-list.css`: the `.is-striped` fill, the
 `.is-selected` fill, the `--color-selection-fg` swap for a cursor-on-selected row, the hairline between consecutive
-selected rows, and the `.is-under-cursor` fill + outline + radius. One copy, so the two views can't drift apart on how a
-selected or cursor row looks. The restricted marker beside a row's name is `#lib/ui/StatusGlyph.svelte`, which carries
-its own chrome and inherits the row's color, so it brightens along with a selected or cursor row.
+selected rows, the `.is-under-cursor` fill + outline + radius, and the focused cursor row's text color. One copy, so the
+two views can't drift apart on how a selected or cursor row looks. The restricted marker beside a row's name is
+`#lib/ui/StatusGlyph.svelte`, which carries its own chrome and inherits the row's color, so it brightens along with a
+selected or cursor row.
 
 Every selector there is prefixed with `.full-list-container` / `.brief-list-container`. That's mandatory, not stylistic:
 a lifted rule loses the class of specificity Svelte's scoping gave it, and a bare `.file-entry.is-selected` would tie
@@ -141,6 +142,18 @@ Everything else stays per-view, deliberately:
   the rule also carries each view's `display` (grid vs flex), FullList's `transition` and `.is-compact` padding
   override, and BriefList's `overflow`. Splitting four declarations out would leave a husk in each component and put the
   base padding a file away from the override that adjusts it, so the rule stays whole in both.
+
+**Theme cursor text** (`--color-cursor-fg`, a custom theme's `cursor-text`): on the FOCUSED, unselected cursor row every
+text cell takes it, the way the selection red takes over a selected row, so a solid cursor bar keeps its text readable.
+The house look leaves the token unset, and each rule reads `var(--color-cursor-fg, <the cell's own color>)`, so the
+house paints exactly as before. That fallback is the mechanism, so those declarations disable stylelint's no-fallback
+rule with a reason. The row's own color (names) is the shared rule in `src/app-file-list.css`; FullList points
+`.col-ext`, `.size-dir`, the `≥` prefix, `.col-git`, and the five size tiers at it, and the existing "full-strength
+under the cursor" rules (restricted cells, age-tinted dates) fall back to `--color-pane-fg`. A new colored cell on the
+row needs the same fallback rule, or a theme's cursor bar shows it in its own color. Full's muted cells (extension,
+folder size, `≥`, date) read `--color-pane-text-muted`, and its container re-points the size and date tiers to it under
+the None palettes, so a theme's panes keep their own muted text (`docs/design-system.md` § Pane surfaces). Status glyphs
+(paused, mismatch, the accent indicator) keep their meaning colors. Token map: `docs/design-system.md` § Pane surfaces.
 
 Don't move the per-view cascade into a row component either: that's ~50 component instances per frame on the app's
 hottest render path.
@@ -162,21 +175,21 @@ belongs to no set dims too, accepted. Enter on one opens the set from its first 
 (`pane/opening/entry-activation.ts`).
 
 The one answer drives two treatments, which is why the predicate is named for the ROW rather than the name: the name
-(and Ext) cell renders in the quiet `--color-text-quiet` tone (`app.css`), and `FileIcon.svelte`'s whole glyph stack
-renders at `opacity: 0.5` via its `dimmed` prop. **Why both**: the text tone alone reads too close to an ordinary row,
-especially in light mode, and it can't go further — `--color-text-quiet` is already near the APCA Lc-45 floor in dark
-mode (about 5 Lc of slack). The icon carries no text, so it's free of that ceiling and can take the weight the text
+(and Ext) cell renders in the quiet `--color-pane-text-quiet` tone (`app.css`), and `FileIcon.svelte`'s whole glyph
+stack renders at `opacity: 0.5` via its `dimmed` prop. **Why both**: the text tone alone reads too close to an ordinary
+row, especially in light mode, and it can't go further — `--color-text-quiet` is already near the APCA Lc-45 floor in
+dark mode (about 5 Lc of slack). The icon carries no text, so it's free of that ceiling and can take the weight the text
 can't. `FileIcon` never reads `file.isHidden` itself; the caller owns the decision, so the two treatments can't
 disagree.
 
 - A selected row or the cursor row always renders at full strength: the row the user is standing on (or has selected)
   stays maximally legible, and dimming it would drag the nine-accent selection matrix into the contrast budget for no
   benefit.
-- A TCC-restricted row (`.is-restricted`, italic + `--color-text-quiet`) is NOT also dimmed: restricted wins, though
-  since both treatments resolve to the same token this only matters for the italic. Hidden rows and restricted rows
-  share one quiet-text token rather than each getting their own: in dark mode there's no room for two dim levels above
-  the enforced APCA Lc-45 floor (the floor bites around `#9e9e9e`), so italic is the sole differentiator between the two
-  row kinds.
+- A TCC-restricted row (`.is-restricted`, italic + `--color-pane-text-quiet`) is NOT also dimmed: restricted wins,
+  though since both treatments resolve to the same token this only matters for the italic. Hidden rows and restricted
+  rows share one quiet-text token rather than each getting their own: in dark mode there's no room for two dim levels
+  above the enforced APCA Lc-45 floor (the floor bites around `#9e9e9e`), so italic is the sole differentiator between
+  the two row kinds.
 - `--color-text-quiet` (light `#4d4d4d`, dark `#aaaaaa`) is its own token, not `--color-text-secondary`: that pair steps
   34 L* down from `--color-text-primary` in light but only 13 L* in dark, so reusing it would dim hard in light and
   barely at all in dark. Both values here step ~22 L* down instead, so the cue reads the same weight in both modes. Dark
@@ -191,14 +204,14 @@ disagree.
   enforced Lc-45 floor in dark mode (about Lc 44 on `#1e1e1e`, Lc 41 on `#333333`, composited to roughly `#979797`). The
   row-state matrix (`row_state_matrix.go`, unselected roles) is what caught this; see its own doc for the unselected-row
   bg composition.
-- A restricted row under an ACTIVE cursor (pane focused) reverts `--color-text-quiet` back to `--color-text-primary`
-  (italic stays) via `.file-entry.is-under-cursor.is-restricted` in each view. This isn't cosmetic: the row-state
-  matrix's unselected-role sweep found `--color-text-quiet` composited against the accent-tinted cursor-active overlay
-  drops below both WCAG AA and the Lc-45 floor for several tint combinations under the Apple Yellow system accent.
-  `rowUnselectedVariants` in `row_state_matrix.go` excludes "cursor-active" from the sweep to match: extend both the CSS
-  exclusion and that variant list together if a future unselected-row role needs to render there. Cursor-INACTIVE (pane
-  unfocused) isn't affected — its bg is dark enough that the quiet token clears both bars — so only that one variant is
-  excluded.
+- A restricted row under an ACTIVE cursor (pane focused) reverts `--color-text-quiet` back to the pane's full text
+  (`--color-pane-fg`, the house `--color-text-primary`, or a theme's cursor text) (italic stays) via
+  `.file-entry.is-under-cursor.is-restricted` in each view. This isn't cosmetic: the row-state matrix's unselected-role
+  sweep found `--color-text-quiet` composited against the accent-tinted cursor-active overlay drops below both WCAG AA
+  and the Lc-45 floor for several tint combinations under the Apple Yellow system accent. `rowUnselectedVariants` in
+  `row_state_matrix.go` excludes "cursor-active" from the sweep to match: extend both the CSS exclusion and that variant
+  list together if a future unselected-row role needs to render there. Cursor-INACTIVE (pane unfocused) isn't affected —
+  its bg is dark enough that the quiet token clears both bars — so only that one variant is excluded.
 
 ### Data flow
 

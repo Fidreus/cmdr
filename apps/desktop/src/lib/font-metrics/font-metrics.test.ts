@@ -11,7 +11,10 @@ import {
   getCurrentFontId,
   setMeasuresFontMetrics,
   resetFontMetricsStateForTests,
+  syncPaneFont,
 } from './index'
+import { onPaneFontChanged, resetPaneFontForTests } from './pane-font'
+import { WINDOWS_FONT_SYSTEM } from './pane-font-size'
 import type { FontSpec } from './measure'
 import type { MeasureResult } from './worker-client'
 
@@ -29,6 +32,7 @@ interface FontMetricsWritePayload {
 const hasFontMetrics = vi.fn<(fontId: string) => Promise<boolean>>()
 const storeFontMetrics = vi.fn<(payload: FontMetricsWritePayload) => Promise<void>>()
 const extendFontMetrics = vi.fn<(payload: FontMetricsWritePayload) => Promise<void>>()
+const pruneFontMetrics = vi.fn<(keepFamilies: string[]) => Promise<number>>()
 const measureOffMainThread = vi.fn<(spec: FontSpec, codePoints: Uint32Array) => Promise<MeasureResult>>()
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
@@ -37,6 +41,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
     storeFontMetrics({ fontId, codePoints, widths }),
   extendFontMetrics: (fontId: string, codePoints: number[], widths: number[]) =>
     extendFontMetrics({ fontId, codePoints, widths }),
+  pruneFontMetrics: (keepFamilies: string[]) => pruneFontMetrics(keepFamilies),
 }))
 
 vi.mock('./worker-client', () => ({
@@ -70,6 +75,12 @@ beforeEach(() => {
   hasFontMetrics.mockResolvedValue(false)
   storeFontMetrics.mockResolvedValue(undefined)
   extendFontMetrics.mockResolvedValue(undefined)
+  pruneFontMetrics.mockResolvedValue(0)
+  resetPaneFontForTests()
+  for (const name of ['--font-pane', '--font-weight-pane', '--font-size-pane']) {
+    document.documentElement.style.removeProperty(name)
+  }
+  document.documentElement.removeAttribute('data-look')
   measureOffMainThread.mockImplementation((_spec, codePoints) =>
     Promise.resolve({ widths: new Float32Array(codePoints.length).fill(7), via: 'worker' as const }),
   )
@@ -255,5 +266,122 @@ describe('getCurrentFontId', () => {
 
   it('stays a stable key at the default scale', () => {
     expect(getCurrentFontId()).toBe('system-400-13')
+  })
+
+  it("is `system` for the active look's own stack, Segoe UI under the Windows look", () => {
+    const root = document.documentElement
+    root.setAttribute('data-look', 'windows')
+    root.style.setProperty('--font-pane', WINDOWS_FONT_SYSTEM)
+    root.style.setProperty('--font-size-pane', '0.75rem')
+    expect(getCurrentFontId()).toBe('system-400-12')
+  })
+
+  it("hashes any other stack, the other look's house stack included", () => {
+    const root = document.documentElement
+    root.style.setProperty('--font-pane', WINDOWS_FONT_SYSTEM)
+    expect(getCurrentFontId()).toMatch(/^[0-9a-f]{8}-400-13$/)
+    root.style.setProperty('--font-pane', '"SF Mono", "Menlo", monospace')
+    const theme = getCurrentFontId()
+    expect(theme).toMatch(/^[0-9a-f]{8}-400-13$/)
+    expect(theme).not.toBe(getCurrentFontIdFor(WINDOWS_FONT_SYSTEM))
+  })
+
+  it("reads its weight part from the pane's weight", () => {
+    const root = document.documentElement
+    root.style.setProperty('--font-weight-pane', '600')
+    expect(getCurrentFontId()).toBe('system-600-13')
+  })
+})
+
+/** The ID with `--font-pane` set to `stack` for one read. */
+function getCurrentFontIdFor(stack: string): string {
+  const root = document.documentElement
+  const before = root.style.getPropertyValue('--font-pane')
+  root.style.setProperty('--font-pane', stack)
+  try {
+    return getCurrentFontId()
+  } finally {
+    root.style.setProperty('--font-pane', before)
+  }
+}
+
+describe('syncPaneFont', () => {
+  const root = document.documentElement
+
+  function watchChanges(): { count: () => number; stop: () => void } {
+    let changes = 0
+    const stop = onPaneFontChanged(() => {
+      changes++
+    })
+    return { count: () => changes, stop }
+  }
+
+  it('does nothing in a window that does not measure', () => {
+    const changes = watchChanges()
+    syncPaneFont()
+    expect(changes.count()).toBe(0)
+    expect(pruneFontMetrics).not.toHaveBeenCalled()
+    changes.stop()
+  })
+
+  it('counts the first sync as a change, then re-measures once per pane font change, not per paint', async () => {
+    setMeasuresFontMetrics(true)
+    const changes = watchChanges()
+    syncPaneFont()
+    syncPaneFont() // a scheme flip repaints with the same font
+    expect(changes.count()).toBe(1)
+
+    root.style.setProperty('--font-pane', '"Menlo", monospace')
+    syncPaneFont()
+    syncPaneFont()
+    expect(changes.count()).toBe(2)
+    await vi.waitFor(() => {
+      expect(storeFontMetrics).toHaveBeenCalledTimes(2)
+    })
+    const stored = storeFontMetrics.mock.calls.map(([payload]) => payload.fontId)
+    expect(stored[0]).toBe('system-400-13')
+    expect(stored[1]).toMatch(/^[0-9a-f]{8}-400-13$/)
+    // The hashed family measures in the stack it was made for.
+    expect(measureOffMainThread.mock.calls[1][0].fontFamily).toBe('"Menlo", monospace')
+    changes.stop()
+  })
+
+  it('prunes every theme family but the current one, and the house never travels', async () => {
+    setMeasuresFontMetrics(true)
+    root.style.setProperty('--font-pane', '"Menlo", monospace')
+    syncPaneFont()
+    const family = getCurrentFontId().split('-')[0]
+    await vi.waitFor(() => {
+      expect(pruneFontMetrics).toHaveBeenCalledWith([family])
+    })
+    // Let its measurement land, or the next prune keeps it as still measuring.
+    await vi.waitFor(() => {
+      expect(storeFontMetrics).toHaveBeenCalled()
+    })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    root.style.removeProperty('--font-pane')
+    syncPaneFont()
+    await vi.waitFor(() => {
+      expect(pruneFontMetrics).toHaveBeenLastCalledWith(expect.not.arrayContaining([family]))
+    })
+    expect(pruneFontMetrics.mock.calls.flat(2)).not.toContain('system')
+  })
+
+  it('keeps a family still measuring out of the prune', async () => {
+    setMeasuresFontMetrics(true)
+    const gate = deferredMeasurement()
+    root.style.setProperty('--font-pane', '"Menlo", monospace')
+    syncPaneFont()
+    const measuring = getCurrentFontId().split('-')[0]
+
+    root.style.setProperty('--font-pane', '"Fira Code", monospace')
+    syncPaneFont()
+    const current = getCurrentFontId().split('-')[0]
+    await vi.waitFor(() => {
+      expect(pruneFontMetrics).toHaveBeenCalledTimes(2)
+    })
+    expect(pruneFontMetrics.mock.calls[1][0]).toEqual(expect.arrayContaining([current, measuring]))
+    gate.release()
   })
 })

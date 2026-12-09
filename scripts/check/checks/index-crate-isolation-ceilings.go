@@ -438,13 +438,15 @@ var surfaceGuardedCrates = []struct {
 		// zip and its error (`widths_from_parallel`, `FontMetricsError`), and the Brief
 		// query (`BriefColumnsQuery`, `compute_brief_column_text_widths`) with its
 		// answer and three error types. The handle is `FontMetricsStore`: `new`,
-		// `insert`, `extend_with`, `contains`. No public module. Item-by-item:
+		// `insert`, `extend_with`, `contains`, and `retain` (raised 2026-12-09 for
+		// custom themes: the app prunes a stale theme font's widths from memory as
+		// well as disk). No public module. Item-by-item:
 		// `crates/cmdr-brief-columns/DETAILS.md` § "The public surface is capped".
 		Name:       "cmdr-brief-columns",
 		HandleType: "FontMetricsStore",
 		Ceilings: surfaceCeilings{
 			RootPromises:   10,
-			HandleMethods:  4,
+			HandleMethods:  5,
 			PublicModules:  0,
 			SubsystemItems: 0,
 		},
@@ -975,6 +977,26 @@ var surfaceGuardedCrates = []struct {
 			RootPromises:   13,
 			PublicModules:  13,
 			SubsystemItems: 158,
+		},
+	},
+	{
+		// Measured 2026-12-09, at the crate's creation (#1632), and set to exactly
+		// what it exposes, with no headroom. Argued item by item in
+		// `crates/cmdr-theme/DETAILS.md` § "The public surface".
+		//
+		// 26 root promises, all flat re-exports (every module is private): the key
+		// table (`THEME_KEYS`, `theme_key`, `ThemeKey`, `KeyGroup`, `ValueKind`,
+		// `HouseDefault`), the value vocabulary (`Rgba`, `FontStack`, `FontFamily`,
+		// `ThemeValue`, `ThemeValues`, `Appearance`), the parse (`parse_theme`,
+		// `ParsedTheme`, `ThemeMetadata`, `KeyStatus`, `KeyOutcome`), the problems
+		// (`ThemeProblem`, `ThemeProblemKind`, `TextPosition`, `Section`), the merge
+		// (`ResolvedTheme`), `BuiltInTheme`, the completed payload (`ThemePayload`,
+		// `ModePayload`), and the starter file (`starter_theme`).
+		Name: "cmdr-theme",
+		Ceilings: surfaceCeilings{
+			RootPromises:   26,
+			PublicModules:  0,
+			SubsystemItems: 0,
 		},
 	},
 }

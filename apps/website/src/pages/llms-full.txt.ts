@@ -45,6 +45,7 @@ Release date: ${latestRelease.pub_date.split('T')[0]}
 - [Download (Universal)](${dmgUrls.universal}): DMG installer that works on both architectures${otherOsDownloadLines}
 - [Live demo](${site}/demo/): The real app running in the browser on a sample drive, nothing to install
 - [Pricing](${site}/pricing/): Free for personal use, $59 once for commercial use
+- [Custom themes](${site}/themes/): How to write a theme file (TOML) that sets Cmdr's colors and fonts, every key with its default, and the built-in themes; the JSON Schema for editor autocompletion is at ${site}/theme.schema.json
 - [Blog](${site}/blog/): Updates and news
 - [Changelog](${site}/changelog/): Release notes
 - [Roadmap](${site}/roadmap/): What's coming next

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"path/filepath"
 	"sort"
 	"testing"
 )
@@ -43,16 +42,7 @@ func TestBeforeAfterTable(t *testing.T) {
 		t.Skip("set CMDR_PRINT_BEFORE_AFTER=1 to print the table")
 	}
 
-	rootDir, err := findRootDir()
-	if err != nil {
-		t.Fatalf("findRootDir: %v", err)
-	}
-	cssPath := filepath.Join(rootDir, "apps", "desktop", "src", "app.css")
-	bytesCSS, err := os.ReadFile(cssPath)
-	if err != nil {
-		t.Fatalf("read app.css: %v", err)
-	}
-	currentVars := ParseAppCSS(string(bytesCSS))
+	currentVars := loadAppCSSVars(t)
 	beforeVars := pinPreFixSelectionFg(currentVars)
 
 	rows := collectBeforeAfterRows(beforeVars, currentVars, buildBeforeAfterScenarios())

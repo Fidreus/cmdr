@@ -39,9 +39,9 @@ func Report(violations []Finding, warnings []string, rootDir string, verbose boo
 			if v.Placeholder {
 				tag = " [placeholder]"
 			}
-			accent := ""
+			accent := themeTag(v)
 			if v.AccentVariant != "" {
-				accent = fmt.Sprintf("  accent=%s", v.AccentVariant)
+				accent += fmt.Sprintf("  accent=%s", v.AccentVariant)
 			}
 			fmt.Printf(
 				"  %s%s:%d%s  %s%s%s  mode=%s%s  fg=%s  bg=%s  ratio=%.2f  need=%.1f  delta=-%.2f%s\n",
@@ -162,13 +162,46 @@ func ReportMeasuredMarks(measured []Finding, verbose bool) {
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Ratio < sorted[j].Ratio })
 	fmt.Printf("%s=== Non-text cues, measured not gated ===%s\n", colorYellow, colorReset)
 	for _, f := range sorted {
-		accent := ""
+		accent := themeTag(f)
 		if f.AccentVariant != "" {
-			accent = "  accent=" + f.AccentVariant
+			accent += "  accent=" + f.AccentVariant
 		}
 		fmt.Printf("  %s  mode=%s%s  ratio=%.2f\n", f.Selector, f.Mode, accent, f.Ratio)
 	}
 	fmt.Println()
+}
+
+// ReportMeasuredSizeTiers prints the measured-only size palettes
+// (`sizePaletteMeasured`): one line with the count under AA whenever there is
+// one, so the gap stays visible, and each failing pair under -verbose.
+func ReportMeasuredSizeTiers(measured []Finding, verbose bool) {
+	failing := FilterViolations(measured)
+	if len(failing) == 0 {
+		return
+	}
+	fmt.Printf("%s⚠️  Size palettes, measured not gated: %d of %d %s under AA (see README § Size tiers)%s\n",
+		colorYellow, len(failing), len(measured), plural(len(measured), "pair", "pairs"), colorReset)
+	if !verbose {
+		return
+	}
+	sort.SliceStable(failing, func(i, j int) bool { return failing[i].Ratio < failing[j].Ratio })
+	for _, f := range failing {
+		accent := themeTag(f)
+		if f.AccentVariant != "" {
+			accent += "  accent=" + f.AccentVariant
+		}
+		fmt.Printf("  %s  mode=%s%s  ratio=%.2f\n", f.Selector, f.Mode, accent, f.Ratio)
+	}
+	fmt.Println()
+}
+
+// themeTag names the custom theme a finding came from, for its report line
+// (`  theme=retro-blue`), or nothing for the house look.
+func themeTag(f Finding) string {
+	if f.Theme == "" {
+		return ""
+	}
+	return "  theme=" + f.Theme
 }
 
 func plural(n int, s, p string) string {

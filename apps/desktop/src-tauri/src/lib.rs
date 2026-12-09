@@ -206,6 +206,8 @@ pub mod test_mode;
 /// The sanctioned way to wait for background work in a Rust test. See `docs/testing.md`.
 #[cfg(test)]
 pub(crate) mod test_support;
+// Custom themes: the themes folder, safe reads, the last good theme, the commands, the event.
+mod themes;
 // The exact timestamp bytes Cmdr writes (RFC 3339, the log stamp) and the one RFC 3339 parser.
 mod timestamps;
 pub mod tools;
@@ -394,6 +396,9 @@ pub fn run() {
             // reporter's next-launch path below is the first. The read is lazy anyway (no caller
             // can see an unloaded policy); this puts its one main-thread `cfprefsd` trip here.
             managed_policy::init(app.handle());
+            // The selected theme, read off the main thread (it goes through the policy above).
+            // Windows ask for it over IPC; fills wait for the main window's support report.
+            themes::init(app.handle());
 
             // Initialize crash reporter early, before anything that might crash
             crash_reporter::init(app.handle());
@@ -876,7 +881,10 @@ pub fn run() {
                 Ok(data_dir) => settings::store_watch::watch(
                     app.handle(),
                     data_dir.join("settings.json"),
-                    agent::follow_settings_move,
+                    |app, moved| match moved {
+                        settings::store_watch::FreshKeyMove::ActiveTheme => themes::follow_selection(app),
+                        _ => agent::follow_settings_move(app, moved),
+                    },
                 ),
                 Err(e) => log::warn!("the settings store watcher isn't wired: {e}"),
             }

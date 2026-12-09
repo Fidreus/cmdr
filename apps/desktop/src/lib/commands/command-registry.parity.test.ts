@@ -112,6 +112,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'view.zoom.out': 'Zoom out',
   'view.toggleFullScreen': 'Toggle full screen',
   'view.toggleMenuBar': 'Toggle menu bar',
+  'view.reloadTheme': 'Reload theme',
   'sort.byName': 'Sort by name',
   'sort.byExtension': 'Sort by extension',
   'sort.byModified': 'Sort by date modified',
@@ -310,6 +311,7 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
     'Steps inside the archive, document, or app bundle under the cursor, whatever Enter is set to do. Opens anything else like Enter.',
   'nav.openInDefaultApp':
     'Opens the item under the cursor in the app your rules pick for it, else in its default app, whatever Enter is set to do.',
+  'view.reloadTheme': 'Read your theme file again and apply it.',
   'view.calculateFolderSizes':
     'Shows the size of every folder in this pane that doesn’t have one yet. Esc stops the calculation.',
   'file.multiRename':
