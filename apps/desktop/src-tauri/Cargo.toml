@@ -168,6 +168,11 @@ tauri-plugin-opener = "2"
 tauri-plugin-mcp-bridge = "0.13"
 tauri-plugin-store = "2"
 tauri-plugin-dialog = "2.6"
+# Only for `rfd::take_panel_refused` (our vendored patch, `vendor/rfd/CMDR-PATCH.md` Change 3):
+# telling a file picker macOS refused to make from a cancel (`native_picker.rs`); `false` on the
+# other OSes. The plugin's own backend, so already in the tree; no default features, so it adds
+# none to what the plugin enables.
+rfd = { version = "0.18", default-features = false }
 tauri-plugin-notification = "2.8.1"
 # Global system-wide keyboard shortcut (default ⌃⌥⌘J for "reveal latest download"). On
 # macOS, the plugin uses Carbon's `RegisterEventHotKey` so it needs no extra TCC grant

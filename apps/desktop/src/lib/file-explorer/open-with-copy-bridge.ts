@@ -44,8 +44,10 @@ import {
   onOpenWithCopyRefused,
   onOpenWithNoPlainPath,
   onOpenWithNotOnThisMac,
+  onNativePickerRefused,
   retryOpenWith,
 } from '#lib/tauri-commands/index.js'
+import { showPickerRefusedToast } from '#lib/updates/picker-refused.js'
 import type {
   OpenWithCopyLaunched,
   OpenWithCopyRefusal,
@@ -79,12 +81,15 @@ export async function startOpenWithCopyBridge(getExplorer: () => ExplorerAPI | u
   const unlistenLaunched = await onOpenWithCopyLaunched(raiseLaunchedNotice)
   const unlistenNotOnThisMac = await onOpenWithNotOnThisMac(raiseNotOnThisMacNotice)
   const unlistenNoPlainPath = await onOpenWithNoPlainPath(raiseNoPlainPathNotice)
+  // "Other…"'s picker never appeared: a restart onto the installed update fixes it.
+  const unlistenPickerRefused = await onNativePickerRefused(showPickerRefusedToast)
   log.debug('Open-with copy notice bridge mounted')
   return () => {
     unlistenRefused()
     unlistenLaunched()
     unlistenNotOnThisMac()
     unlistenNoPlainPath()
+    unlistenPickerRefused()
   }
 }
 

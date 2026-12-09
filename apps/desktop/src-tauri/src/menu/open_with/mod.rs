@@ -83,7 +83,10 @@ pub(crate) fn handle_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool {
         }
         (None, _) => match platform::other_target(app) {
             Some(target) => target,
-            None => return true,
+            None => {
+                crate::native_picker::announce_if_refused(app);
+                return true;
+            }
         },
     };
     launch_with(app, &rows, target, &listing_id);

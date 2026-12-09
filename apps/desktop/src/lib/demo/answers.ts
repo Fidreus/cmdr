@@ -114,6 +114,8 @@ export const appAnswers = {
   getHomeFolder: () => DEMO_HOME,
   // The demo is POSIX: a native path is its own app text, as on macOS.
   appPathsFromNative: (payload) => (payload.paths as string[]).map((path) => ({ kind: 'app' as const, path })),
+  // No macOS panel in a page to refuse: an empty pick is always the person's cancel.
+  takeEmptyPickReason: () => 'cancelled',
   // The demo has one disk per volume: its own key, read at its root.
   watchVolumeSpace: (payload) => ({ key: payload.volumeId as string, root: payload.volumeRoot as string }),
   getPathLimits: () => ({ name: { max: 255, unit: 'utf16Units' }, path: { max: 1023, unit: 'bytes' } }),

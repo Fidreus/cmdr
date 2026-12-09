@@ -4851,6 +4851,12 @@ export const commands = {
    */
   relaunchApp: () => __TAURI_INVOKE<void>('relaunch_app'),
   /**
+   *  Why the picker this window just opened answered nothing. The webview calls it right
+   *  after a `null` from `@tauri-apps/plugin-dialog`'s `open` / `save`, or from a Cmdr command
+   *  that shows a picker.
+   */
+  takeEmptyPickReason: () => __TAURI_INVOKE<EmptyPickReason>('take_empty_pick_reason'),
+  /**
    *  The recent-operations feed (newest first), paged — the alpha UI's "last 50 +
    *  load 50 more" and the Debug panel's list.
    */
@@ -7236,6 +7242,7 @@ export const events = {
   multiRenameMediaProgress: makeEvent<MultiRenameMediaProgress>('multi-rename-media-progress'),
   mutationSettled: makeEvent<MutationSettled>('mutation-settled'),
   nativeDragDrop: makeEvent<NativeDragDrop>('native-drag-drop'),
+  nativePickerRefused: makeEvent<NativePickerRefused>('native-picker-refused'),
   networkDiscoveryStateChanged: makeEvent<NetworkDiscoveryStateChanged>('network-discovery-state-changed'),
   networkHostFound: makeEvent<NetworkHostFound>('network-host-found'),
   networkHostLost: makeEvent<NetworkHostLost>('network-host-lost'),
@@ -11813,6 +11820,16 @@ export type EjectStep =
   | 'diskResolve'
   // Stopping the drive's index, which must finish before any unmount runs.
   | 'indexStop'
+
+// Why the last picker answered nothing.
+export type EmptyPickReason =
+  // The person closed the picker without choosing.
+  | 'cancelled'
+  /**
+   *  macOS returned no panel, so no picker appeared. Seen after a silent update replaced
+   *  the app bundle; restarting the app fixes it.
+   */
+  | 'panel_refused'
 
 /**
  *  The outcome of a per-drive "Turn on indexing" request.
@@ -17903,6 +17920,13 @@ export type NativePathCrossing =
    *  and says so; ❌ it never sends the native text on as if it were app text.
    */
   | { kind: 'refused' }
+
+/**
+ *  `native-picker-refused`: a picker the MENU opened ("Open with > Other…") never appeared,
+ *  because macOS returned no panel. The main window says a restart fixes it. A picker the
+ *  webview opened asks [`take_empty_pick_reason`] instead and says it in its own window.
+ */
+export type NativePickerRefused = null
 
 export type NegotiatedSummaryDto = {
   dialect: string

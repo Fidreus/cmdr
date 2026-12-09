@@ -15,6 +15,7 @@ import type { UnlistenFn } from '@tauri-apps/api/event'
 import { commands, events, type NativeDragDrop } from '#lib/ipc/bindings.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { getPlatform } from '#lib/platform/index.js'
+import { forwardIpc } from './ipc-types'
 
 const log = getAppLogger('nativePaths')
 
@@ -163,17 +164,26 @@ async function crossOrRefuseAll(paths: string[]): Promise<AppPathsFromNative> {
 
 /**
  * `@tauri-apps/plugin-dialog`'s `open` for ONE file or folder, answered as an app path: `null`
- * when the person cancelled, or when no app path names the pick.
+ * when the person cancelled, macOS refused the picker, or no app path names the pick. A caller
+ * hands a `null` to `noticeIfPickerRefused` (`#lib/updates/picker-refused.ts`).
  */
 export async function pickOneAsAppPath(options: Omit<OpenDialogOptions, 'multiple'>): Promise<string | null> {
   const picked = await open({ ...options, multiple: false })
   return typeof picked === 'string' ? appPathFromNative(picked) : null
 }
 
+/**
+ * Why the picker this window just opened answered nothing: `cancelled`, or `panel_refused` when
+ * macOS wouldn't make its panel (after a silent update replaced the bundle). Reading it clears it,
+ * so ask right after the empty answer. `#lib/updates/picker-refused.ts` is the one caller.
+ */
+export const takeEmptyPickReason = forwardIpc(() => commands.takeEmptyPickReason)
+
 /** What the Save panel answered: cancelled, an app path, or a place no app path names. */
 type SaveTarget = { kind: 'cancelled' } | { kind: 'chosen'; path: string } | { kind: 'refused' }
 
-/** `@tauri-apps/plugin-dialog`'s `save`, answered as an app path. */
+/** `@tauri-apps/plugin-dialog`'s `save`, answered as an app path. A Save panel macOS refused
+ *  reads as `cancelled` too; the caller hands that to `noticeIfPickerRefused`. */
 export async function chooseSaveTarget(options: SaveDialogOptions): Promise<SaveTarget> {
   const chosen = await save(options)
   if (chosen === null) return { kind: 'cancelled' }

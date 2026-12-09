@@ -533,6 +533,8 @@ macro_rules! ipc_command_manifest {
                     crate::quit::commands::quit_cancel,
                     crate::quit::commands::quit_app,
                     crate::quit::commands::relaunch_app,
+                    // Whether a picker that answered nothing was refused by macOS (native_picker.rs).
+                    crate::native_picker::take_empty_pick_reason,
                     crate::commands::operation_log::get_recent_operation_log_entries,
                     crate::commands::operation_log::get_operation_log_detail,
                     crate::commands::operation_log::start_operation_log_tree_backfill,
@@ -1163,6 +1165,9 @@ pub fn builder() -> Builder<tauri::Wry> {
             // its paths, so no app launched (file_system/default_app.rs).
             crate::file_system::default_app::OpenWithNotOnThisMac,
             crate::file_system::default_app::OpenWithNoPlainPath,
+            // "Open with > Other…"'s picker never appeared: macOS refused its panel
+            // (native_picker.rs).
+            crate::native_picker::NativePickerRefused,
             // Cmdr's own open rules changed: Settings and the menu read the new list
             // (file_system/open_rules/).
             crate::file_system::open_rules::OpenRulesChanged,

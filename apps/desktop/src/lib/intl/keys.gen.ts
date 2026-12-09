@@ -6576,6 +6576,7 @@ export type MessageKey =
   | 'updates.moveToApplicationsDialog.readOnlyVolume'
   | 'updates.moveToApplicationsDialog.title'
   | 'updates.moveToApplicationsDialog.translocated'
+  | 'updates.pickerRefused.message'
   | 'updates.status.checking'
   | 'updates.status.downloading'
   | 'updates.status.heldByPolicy'
