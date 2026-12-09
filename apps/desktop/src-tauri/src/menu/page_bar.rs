@@ -380,6 +380,30 @@ mod tests {
         assert_eq!(page_text_edit(EDIT_CUT_ID, main, from_field, true), None);
     }
 
+    /// Edit > Undo on the page bar: over a text field it undoes that field's text in any window;
+    /// from the main window elsewhere it goes to `edit.undo`, which opens the operation log and ❌
+    /// never undoes a file operation by itself; any other window has only text to undo.
+    #[test]
+    fn undo_edits_a_field_and_leaves_the_main_window_to_its_command() {
+        use cmdr_menu::ids::EDIT_UNDO_ID;
+        let main = windows_of_page("main");
+        assert_eq!(
+            page_text_edit(EDIT_UNDO_ID, main, BarPickOrigin::TextField, false),
+            Some(PageTextEdit::Undo)
+        );
+        assert_eq!(
+            page_text_edit(EDIT_UNDO_ID, main, BarPickOrigin::Elsewhere, false),
+            None
+        );
+        for label in ["queue", "settings"] {
+            assert_eq!(
+                page_text_edit(EDIT_UNDO_ID, windows_of_page(label), BarPickOrigin::Elsewhere, false),
+                Some(PageTextEdit::Undo),
+                "{label}"
+            );
+        }
+    }
+
     #[test]
     fn origin_wire_words_are_the_frontends() {
         assert_eq!(

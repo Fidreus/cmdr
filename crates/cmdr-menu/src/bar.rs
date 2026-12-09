@@ -370,8 +370,11 @@ pub const MENU_BAR: &[BarMenu] = &[
             // field's text, else opens the operation log, ❌ never undoing a file operation by itself
             // ("a sudden undo is a lot worse than having to click one more", David, 2026-12-09);
             // elsewhere it sends `undo:` to the focused field. Redo stays predefined: there is no file
-            // redo, so ⌘⇧Z only ever means text.
-            macos_only(item(EDIT_UNDO_ID, "menu.edit.undo", macos("Cmd+Z"))),
+            // redo, so ⌘⇧Z only ever means text. On Windows and Linux `Ctrl+Z` is a text field's own
+            // undo, and a page bar fires its row keys, so there it's shown and keydown dispatch runs
+            // it, which leaves it to a focused field (`page_owned_keys.tsv`); a pick from a menu opened
+            // over a field undoes that field's text (`page_bar::page_text_edit`).
+            item(EDIT_UNDO_ID, "menu.edit.undo", macos("Cmd+Z")).shown(shown_off_macos("Ctrl+Z")),
             macos_only(predefined(Predefined::Redo, "menu.edit.redo")),
             // Files, unlike the text Undo above: the trash toast's Undo, for keyboard users and
             // for after the toast has gone. Starts disabled; `update_undo_trash_menu` turns it on

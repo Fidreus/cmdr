@@ -69,12 +69,14 @@ Registry order, primary key first. W = Windows, L = Linux. Only commands that ex
   undoes a file operation by itself: "a sudden undo is a lot worse than having to click one more" (David, 2026-12-08,
   and for macOS 2026-12-09). A focused text field keeps the key as its own text undo (§ Native text keys); over a dialog
   it runs only from a text field (`IN_TEXT_INPUTS_ONLY`), so with the log already open the key outside a field does
-  nothing. On macOS, Edit > Undo is a Custom item (`edit_undo`) in place of AppKit's predefined one, which owned `⌘Z`
-  and fired before the webview's keydown: in the main window it asks the frontend (the field's text undo, else the log),
-  elsewhere it sends `undo:` to the focused field. Its label stays the OS's "Undo": a label that tracks focus would need
-  a push on every focus move, and the log is where Cmdr's undo lives. Redo stays predefined, since there's no file redo.
-  Its own command (not a second key on Operation log) because the menu row and the key must tell "undo here" from "open
-  the log", which one command id can't. Out of the palette, where its input would take the text undo.
+  nothing. Windows' and Linux's page-drawn bars show Edit > Undo with `Ctrl+Z` display-only (a field's own key), and a
+  pick from a menu opened over a field undoes that field's text. On macOS, Edit > Undo is a Custom item (`edit_undo`) in
+  place of AppKit's predefined one, which owned `⌘Z` and fired before the webview's keydown: in the main window it asks
+  the frontend (the field's text undo, else the log), elsewhere it sends `undo:` to the focused field. Its label stays
+  the OS's "Undo": a label that tracks focus would need a push on every focus move, and the log is where Cmdr's undo
+  lives. Redo stays predefined, since there's no file redo. Its own command (not a second key on Operation log) because
+  the menu row and the key must tell "undo here" from "open the log", which one command id can't. Out of the palette,
+  where its input would take the text undo.
 - `askCmdr.toggle` (Ask Cmdr): macOS `⌘⌥A`; W `Ctrl+Shift+K`; L `Ctrl+Shift+K`. No Ctrl+Alt letter.
 - `view.briefMode` (Switch to Brief view): macOS `⌘2`; W `Ctrl+F1`, `Ctrl+2`; L `Ctrl+2`, `Ctrl+F1`. TC's key; Linux
   keeps `Ctrl+2` first because KDE and Xfce take `Ctrl+F1`.

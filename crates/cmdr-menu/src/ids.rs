@@ -176,7 +176,7 @@ pub const MEDIA_INDEX_REMOVE_FOLDER_ID: &str = "media_index_remove_folder";
 #[cfg(target_os = "macos")]
 pub const TAG_COLOR_ID_PREFIX: &str = "tag-color:";
 
-/// Edit > Undo (macOS): a focused text field's own text undo, else the operation log, ❌ never a file
+/// Edit > Undo: a focused text field's own text undo, else the operation log, ❌ never a file
 /// undo by itself (`edit.undo`). Custom, not AppKit's predefined Undo, so ⌘Z can reach the log.
 pub const EDIT_UNDO_ID: &str = "edit_undo";
 

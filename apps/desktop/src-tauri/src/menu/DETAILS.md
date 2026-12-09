@@ -1471,11 +1471,12 @@ class of bug.
   `copy:`/`cut:`/`paste:`/`selectAll:` selector through the responder chain via `NSApplication.sendAction:to:from:`
   (`focused_field_edit/`), replicating what PredefinedMenuItems do internally. Off macOS no native bar takes a key, so
   the browser edits a field itself, and a page bar's pick of an Edit row comes back as `BarPickOutcome::TextEdit` for
-  the page to run (WebView2 has no editing command a host can send). Undo (`edit_undo`, macOS only) is Custom on the
-  same road: in the main window `edit.undo` undoes a focused field's text, else opens the operation log and ❌ never
+  the page to run (WebView2 has no editing command a host can send). Undo (`edit_undo`) is Custom on the same road: in the main window `edit.undo` undoes a focused field's text, else opens the operation log and ❌ never
   undoes a file operation by itself; elsewhere `undo:` goes to the focused field. ❌ Never `undo:` into the main window
   from Rust: WebKit's undo stack is the document's, so outside a field it could revert a field that has since lost
-  focus. Redo stays a PredefinedMenuItem: there's no file redo, so `⌘⇧Z` only ever means text. ❗ In practice the native branch serves Settings and the
+  focus. Redo stays a PredefinedMenuItem: there's no file redo, so `⌘⇧Z` only ever means text. Off macOS the page bar
+  draws Undo too, its `Ctrl+Z` shown only (a field's own key): a pick from a menu opened over a field undoes that
+  field's text, and the main window's keydown runs the key. ❗ In practice the native branch serves Settings and the
   other main-bar windows: a focused VIEWER has swapped the viewer bar in, and all four of its items carry their own ids
   and their own lanes (§ "Per-window menu activation"). The viewer's Cut / Paste take the same field
   road, unconditionally: `native_edit_selector_for` maps both bars' ids,

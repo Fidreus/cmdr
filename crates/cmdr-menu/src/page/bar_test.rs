@@ -34,6 +34,7 @@ menu menu_file menu.bar.file
   separator
   item quit menu.file.quit
 menu menu_edit menu.bar.edit
+  item edit_undo menu.edit.undo [Ctrl+Z|Control+Z]
   item undo_trash menu.edit.undoTrash disabled
   separator
   item edit_cut menu.edit.cut [Ctrl+X|Control+X]

@@ -50,6 +50,7 @@ function shownKeys(): ShownKey[] {
 
 /** The rows whose keys the browser or the page's own handler runs, and who. */
 const LEFT_TO_THE_PAGE: Record<string, string> = {
+  edit_undo: 'a field undoes its own typing; outside one, the main window’s keydown opens the operation log',
   edit_cut: 'a field cuts its own text',
   edit_copy: 'a field or the page selection copies its own text',
   edit_paste: 'a field pastes into itself',
