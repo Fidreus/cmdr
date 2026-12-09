@@ -220,11 +220,15 @@ export function themeForcedAppearance(): 'light' | 'dark' | null {
   return appearance === 'system' ? null : appearance
 }
 
-/** The concrete field and text colors under a painting theme (its `background` and `text`), as `#rrggbb`. */
+/**
+ * The concrete field and ink colors a text selection sits between under a painting theme, as
+ * `#rrggbb`: its `background`, and completion's `field-selection-text` (the theme's `text` where a
+ * fill fits between the two, else black or white), which `app-theme.css` paints the selected text in.
+ */
 export function themeFieldColors(): ThemeFieldColors | null {
   const mode = paintingMode()
   const field = mode?.inputs.background
-  const text = mode?.inputs.text
+  const text = mode?.inputs['field-selection-text'] ?? mode?.inputs.text
   return field && text ? { field: field.slice(0, 7), text: text.slice(0, 7) } : null
 }
 

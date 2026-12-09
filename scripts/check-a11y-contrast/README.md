@@ -267,6 +267,37 @@ house sheets first, the theme sheet last, and the theme's `--theme-*` inputs inl
   generated file: the status tints, the portal tint, the toast fills, the unbumped control border) paints the same color
   through the sheet's formula, anchors left out, within one step of 8-bit rounding, for every completed theme.
 
+## Theme tier
+
+`theme_tier.go` gates the custom themes (#1632) at WCAG AA in the main run, beside the house look. Every theme in
+`testdata/builtin-themes.resolved.json` but the house entry (the built-ins and the synthetic edge themes, all completed
+by `cmdr-theme`) is layered over the real house through the real `app-theme.css`, and the run:
+
+- **Proves its inputs first** (`checkThemeTierInputs`): the house entry's anchors are the ones the sheet and the live
+  house imply (`BuildHouseSnapshot`, `BuildHouseAnchors`), and house parity holds in every look. Either failing means an
+  unblessed sheet or app.css change, and stops the run with the bless steps.
+- **Runs the synthesizers per theme**: the row-state matrix, row marks, non-text marks, toasts, the dropdown and query
+  dialog pairs, and every size palette, in each mode the theme paints (a forcing `appearance` paints one: Retro blue is
+  checked dark only, and the summary line says so), on macOS and under the Windows look (`themeTierLooks`). Increase
+  contrast and Differentiate without color ride along as each pass sweeps them. The surface marks skip the Windows look,
+  as for the house: its field edge is WinUI's hairline, with the 3:1 on a bottom stroke they don't model.
+- **Paints the accent as the app does** (`Cascade.WithRuntimeAccent`): a theme's own accent writes the accent tokens the
+  way `accent-color.ts` does, and no accent matrix runs; without one, the App color's matrix runs from Cmdr gold.
+  app.css's static accent tokens are the house's first paint only. Parity and the anchors leave this off.
+- **Names the theme** in each line (`theme=retro-blue`, `theme=classic-gray, look=windows`).
+
+Gated at AA; the APCA floor stays the house look's (spec decision 10 asks AA of the built-ins). The rule walker's
+component pairs under each theme are **measured, not gated**: one line with the count under AA, each pair under
+`-verbose`. A component rule can pair tokens the theme layer leaves at house values, so gating them is component work of
+its own. A failure is fixed in the built-in's TOML, a sheet formula, or completion, never by an exemption.
+
+Two model details the tier needed, both pinned by tests:
+
+- A cascade table holds each mode whole (`VarTable.perMode`), so a theme input set in one mode only (an anchor that
+  holds in light and drops in dark) never leaks into the other through the hand-built tables' light fallback.
+- A cursor hairline on an opaque cursor fill (a theme's solid bar) is measured with the bar against the pane, the better
+  of the two (`hairlineOnOpaqueFill`): the bar is the cue, and the inset hairline sits between it and the pane.
+
 ## House snapshot
 
 `testdata/house-snapshot.golden.json` pins every **themeable** color token in every look and mode, resolved to RGBA
@@ -349,7 +380,8 @@ matrix), resolved fg hex, resolved bg hex, actual ratio, required threshold, and
   evaluation.
 - **Looks**: the cascade models every root switch (see "The house cascade"), but the checks sweep only some: the row
   matrix and the non-text pass add Increase contrast and Differentiate without color, and the size tiers add every
-  palette and the Windows look. The rule walker and the other synthesizers evaluate the house look.
+  palette and the Windows look. The rule walker and the other synthesizers evaluate the house look. The theme tier runs
+  its own sweep per theme (see "Theme tier").
 
 ## Architecture
 
@@ -365,9 +397,11 @@ theme_layer.go       A theme stylesheet and its `--theme-*` inputs layered over
                      the house cascade (see "Theme layer").
 theme_anchors.go     The house anchor table, derived from the theme sheet and
                      the house snapshot (see "Theme layer").
-imports.go           `LoadVarTable`: app.css + imports to the house table.
+theme_tier.go        The custom themes through every synthesizer, gated at AA
+                     (see "Theme tier").
+imports.go           `mustLoadCascade`: app.css + imports to the house cascade.
 house_snapshot.go    The themeable-token golden (see "House snapshot").
-parser.go            `VarTable`, `ParseAppCSS`, and the Svelte <style> parser
+parser.go            `VarTable` and the Svelte <style> parser
                      (Rule structs).
 resolver.go          Resolves a CSS value string (literal / var() / color-mix()
                      with a plain or calc() share / rgb() over vars with a
@@ -424,7 +458,10 @@ Tests:
   precedence traps, a mode without inputs resolving as the house (fixtures and the real app.css), inputs outranking the
   sheet, and every selector, at-rule, or input outside the grammar failing.
 - `theme_anchors_test.go`: anchor parsing past explicit keys, values and reads on a fixture, and each refusal.
-  `theme_parity_test.go`: the real sheet (see "Theme layer").
+  `theme_parity_test.go`: the real sheet (see "Theme layer"). `theme_tier_test.go`: every completed theme passing, a
+  failing theme caught and named on both platform looks, a forcing `appearance` checked in its mode only, a stale anchor
+  failing the inputs check, and per-mode tables keeping inputs apart. `fixtures_test.go`: the test-only constructors
+  (`ParseCascade`, `ParseAppCSS`, `LoadVarTable`) and the bless writer.
 - `house_snapshot_test.go`: the golden diff, the themeable set, and the variant looks reaching it.
 - `size_tiers_test.go`: the finding count, and every palette and look swept (with `app` measured).
 - `parser_test.go`: app.css + Svelte parsing, selector extraction.

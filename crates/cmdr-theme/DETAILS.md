@@ -118,7 +118,10 @@ today's table and grammars (`apps/desktop/src-tauri/src/themes/DETAILS.md` § Th
 `themes/retro-blue.toml` and `themes/classic-gray.toml`, embedded with `include_str!` and parsed by the same parser
 (tested clean). Ids `retro-blue` and `classic-gray`. Retro blue's `pane-font` lists `Consolas`, `'Cascadia Mono'`, and
 `'DejaVu Sans Mono'` before `monospace`, beyond the spec's sketch, so Windows and Linux get a real monospace face too.
-Names say "inspired by" only, in the description (trademarks, spec decision 11).
+Names say "inspired by" only, in the description (trademarks, spec decision 11). Both pass WCAG AA in every pass the
+contrast checker's theme tier runs (`scripts/check-a11y-contrast/README.md` § Theme tier), which cost some authenticity:
+Retro blue's chrome is navy (Norton's cyan bars can't carry cyan text) and its box edges and cursor outline cyan;
+Classic gray's light unfocused cursor is a pale `#e4e4e4` (the marked red must read on it).
 
 ## Dependencies
 
@@ -144,6 +147,14 @@ without a round trip.
 - **Hue fill**: the identity hues the sheet reads with no fallback (`HOUSE_FILLED_HUES`: `portal`, the three diff hues,
   the size and age hues) take their house hue as derived inputs, so a starter file keeps them commented. A size or age
   hue is the hue before the sheet's 70% mix (`HouseDefault::Hue`).
+- **Hues follow the canvas, not the mode**: the canvas keys (`HOUSE_CANVAS_CORE`: `background`, `surface`, `text`,
+  `text-muted`, `border`) fill from the mode, and every other house-filled color from the mode the canvas reads as
+  (`canvas_mode`: dark where white beats black on `background`). The house hues are tuned per canvas, so a dark canvas
+  in light mode takes the dark-mode reds, greens, and size hues. Why: the contrast checker's edge sweep
+  (`edge-dark-canvas-in-light-mode`) failed every light hue on its canvas.
+- **Fitted marked red**: a house-filled `selection-text` that misses 4.5:1 on the pane steps toward the pane text until
+  6:1 (`SELECTION_FIT_TARGET`, the house red's own headroom on white for the stripe, volume tints, and cursor fills). A
+  red that reads is left alone, so the house keeps its own.
 - **Picks**, each measured on COMPOSITED colors (a translucent color over what it sits on) and each reaching its target
   by construction (`contrast::step_until` walks from the hue toward the target color in 1% steps, then on to black or
   white, one of which always reaches 4.58:1; property-tested on random palettes):
@@ -155,6 +166,11 @@ without a round trip.
   - `control-border`, only when the CSS formula falls short of 3:1 on `background`: bumped toward `text`.
   - Toast glyphs: black or white on the icon fill. Four levels share `toast-glyph` (the better worst case);
     `toast-warning-glyph` is the warning level's.
+  - `field-selection-text`, the ink of text selected in a field (`--color-text-on-selection`): the theme's `text` where
+    some accent fill clears 3:1 on `background` and 4.5:1 under it, else black, else white. `accent-color.ts` shades the
+    fill against this same ink (`lib/theme/DETAILS.md`). Why: Retro blue's cyan on blue leaves no such fill.
+  - `contrast-ink`: black or white on `background`, what the sheet's `accent-pop` mixes toward (the house mixes toward
+    black in light mode and white in dark, which a dark canvas in light mode inverts).
   - A key the theme sets is never picked over. Every other pick always computes, house inputs included (the house
     anchors, below, hold the house's own hand-tuned values), so the property test checks every pick.
 - **Mix constants**: `complete::mixes` (status tints, the portal tint, the control border's text share, the toast fills,

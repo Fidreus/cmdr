@@ -21,8 +21,9 @@
  * the setting says, unless a managed policy pins `appearance.appColor`. Under a
  * theme the scheme is the theme's (a forcing `appearance` decides), and the
  * field selection fill is picked against the theme's concrete `background` and
- * `text`. The theme module paints first and then calls back here, on its first
- * apply and on every scheme flip, so these reads always see the new theme.
+ * the selection ink completion picked (`themeFieldColors`). The theme module
+ * paints first and then calls back here, on its first apply and on every
+ * scheme flip, so these reads always see the new theme.
  */
 
 import { type UnlistenFn } from '@tauri-apps/api/event'

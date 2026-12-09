@@ -130,20 +130,21 @@ Note: blog code blocks use a dark syntax theme regardless of page mode; they kee
 
 ### Semantic colors
 
-| Token                           | Light                   | Dark                       | Role                                                                                |
-| ------------------------------- | ----------------------- | -------------------------- | ----------------------------------------------------------------------------------- |
-| `--color-allow`                 | `#2e7d32`               | `#66bb6a`                  | Success, granted                                                                    |
-| `--color-error`                 | `#d32f2f`               | `#f44336`                  | Error, destructive (for borders, badges, icons)                                     |
-| `--color-error-text`            | `#b91c1c`               | `#fca5a5`                  | Error text, dark/light enough to meet 4.5:1 on `--color-error-bg` and similar tints |
-| `--color-error-bg`              | `#fef2f2`               | `#450a0a`                  | Error background fill                                                               |
-| `--color-error-border`          | `#fecaca`               | `#7f1d1d`                  | Error container border                                                              |
-| `--color-warning`               | `#e65100`               | `#f5a623`                  | Caution (for borders, badges, icons)                                                |
-| `--color-warning-text`          | `#9a3412`               | `#fdba74`                  | Warning text (see `--color-error-text` rationale)                                   |
-| `--color-warning-bg`            | `rgba(230, 81, 0, 0.1)` | `rgba(245, 166, 35, 0.15)` | Warning background fill                                                             |
-| `--color-selection-fg-primary`  | `#cc0000`               | `#ffa0a0`                  | Selected (marked) file text                                                         |
-| `--color-selection-fg-cursor`   | `#a30000`               | `#ffb3b3`                  | Selected file text on the cursor row                                                |
-| `--color-selection-fg-fallback` | `--color-text-primary`  | `--color-text-primary`     | Selected cursor row in the one corner no red clears AA (see below)                  |
-| `--color-selection-bg`          | `rgba(0, 0, 0, 0.05)`   | `rgba(0, 0, 0, 0.33)`      | Selected-row darkening, translucent so a pane tint shows through                    |
+| Token                                   | Light                         | Dark                          | Role                                                                                |
+| --------------------------------------- | ----------------------------- | ----------------------------- | ----------------------------------------------------------------------------------- |
+| `--color-allow`                         | `#2e7d32`                     | `#66bb6a`                     | Success, granted                                                                    |
+| `--color-error`                         | `#d32f2f`                     | `#f44336`                     | Error, destructive (for borders, badges, icons)                                     |
+| `--color-error-text`                    | `#b91c1c`                     | `#fca5a5`                     | Error text, dark/light enough to meet 4.5:1 on `--color-error-bg` and similar tints |
+| `--color-error-bg`                      | `#fef2f2`                     | `#450a0a`                     | Error background fill                                                               |
+| `--color-error-border`                  | `#fecaca`                     | `#7f1d1d`                     | Error container border                                                              |
+| `--color-warning`                       | `#e65100`                     | `#f5a623`                     | Caution (for borders, badges, icons)                                                |
+| `--color-warning-text`                  | `#9a3412`                     | `#fdba74`                     | Warning text (see `--color-error-text` rationale)                                   |
+| `--color-warning-bg`                    | `rgba(230, 81, 0, 0.1)`       | `rgba(245, 166, 35, 0.15)`    | Warning background fill                                                             |
+| `--color-selection-fg-primary`          | `#cc0000`                     | `#ffa0a0`                     | Selected (marked) file text                                                         |
+| `--color-selection-fg-cursor`           | `#a30000`                     | `#ffb3b3`                     | Selected file text on the cursor row                                                |
+| `--color-selection-fg-cursor-unfocused` | `--color-selection-fg-cursor` | `--color-selection-fg-cursor` | Selected file text under the other pane's cursor (a theme's own red)                |
+| `--color-selection-fg-fallback`         | `--color-text-primary`        | `--color-text-primary`        | Selected cursor row in the one corner no red clears AA (see below)                  |
+| `--color-selection-bg`                  | `rgba(0, 0, 0, 0.05)`         | `rgba(0, 0, 0, 0.33)`         | Selected-row darkening, translucent so a pane tint shows through                    |
 
 **When to use the `-text` variants:** use `--color-error-text` / `--color-warning-text` for `color:` on text rendered on
 a same-hue tinted bg (or any bg where 4.5:1 isn't guaranteed). Use `--color-error` / `--color-warning` for

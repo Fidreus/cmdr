@@ -25,8 +25,10 @@ The payload is the truth; the cache only avoids a flash, and a stale one is corr
 - `accent-color.ts`: `themeAccent()` is its FIRST source (the theme's color, or `system` to follow the OS whatever the
   App color setting says; `null` under a policy pin on `appearance.appColor`), `paintsDarkNow()` its scheme, and
   `themeFieldColors()` the concrete `#rrggbb` pair `textSelectionFill` needs (its `fieldColors()` can't read a
-  `color-mix()` string and would silently pick house values). It recomputes in `onThemePainted`, so the theme writes
-  first.
+  `color-mix()` string and would silently pick house values): the `background` and completion's `field-selection-text`,
+  the ink `app-theme.css` paints selected field text in (`--color-text-on-selection`). That ink is the theme's `text`
+  where some fill clears 3:1 on the field and 4.5:1 under it, else black or white (Retro blue's cyan on blue leaves
+  none), so the two never disagree. It recomputes in `onThemePainted`, so the theme writes first.
 - `settings-applier.ts`: the ONE appearance decision. `themeForcedAppearance() ?? theme.mode`, re-decided on every paint
   and every `theme.mode` change, deduplicated so a repaint that changes nothing sends no `setTheme`. Switching away from
   a forcing theme lands back on `theme.mode`.

@@ -373,6 +373,13 @@ describe('what other modules read', () => {
     expect(themeFieldColors()).toBeNull()
   })
 
+  it("takes the field selection's ink from completion's pick when the payload carries one", async () => {
+    // Retro blue's cyan text leaves no fill between it and the blue field; completion picks black.
+    const light = mode({ background: '#0000aaff', text: '#55ffffff', 'field-selection-text': '#000000ff' })
+    await start(theme(payload({ light })))
+    expect(themeFieldColors()).toEqual({ field: '#0000aa', text: '#000000' })
+  })
+
   it("gives an opener the painting mode's opaque fill", async () => {
     await start(theme(payload()))
     flip('dark', true)
