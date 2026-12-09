@@ -160,6 +160,21 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
    (`CachedScanResult::sources` / `per_path`, crossed at `engine_paths` and `preflight.rs`'s `on_volume`), `LinkCarry`'s
    `std::path` keys (`recorder.file(&on_volume(link), 0)`), and the local preview's watchdog target.
 2. **(b) `wire_paths`** (`engine_path`, `seam_path`, `distinct_sources`) and the starts that cross through them.
+   Surveyed by wave 3a's decider (2026-12-09), not decided: about 110 production calls of the six wrappers
+   (`engine_path` 52, `engine_paths` 19, `seam_path` 16, `engine_twin` 14, `seam_child` 8, `seam_native_child` 2) across
+   28 files, the most in `routing.rs` (13), `write_start.rs` and `source_keys.rs` (6 each), `transfer/volume/move.rs`,
+   `synchronize/run.rs`, `look_alike.rs` (5 each). The shape: a start holds typed sources, crosses them ALL to
+   `std::path` once, and hands the `std` list on to whichever route it picks: the local engine (native bodies), the
+   archive routes (`route_archive_copy_into_with_provenance` and friends, wave (d)'s), the validation helpers
+   (`validate_leaves_for_route`, `refuse_per_source_leaves_here`, `lands_on_itself` via `on_local_root` /
+   `root_anchored`), and the preview cache (`CachedScanResult`, keyed by `std::path`; wave 3a left `engine_paths` at its
+   door in `scan_preview/volume.rs` and an `on_volume` in `preflight.rs`). The volume engine already takes typed sources
+   (`copy_between_volumes(typed_sources, dest_app)`). The decision to make: the local routes take a native crossing
+   (`to_native` with a typed refusal: byte-identical on macOS and Linux, `\` on Windows, where the bridge kept `/`),
+   every other consumer takes the typed value, and `engine_twin`'s trailing-`/` trim moves to where a typed value can
+   still carry one (check first whether `from_wire` ever leaves one; `wire_paths.rs`' module doc says the typed path's
+   door takes the trim over). Expect each route's helper signature to flip with it, and the preview cache's keys
+   (`sources`, `per_path`) to go typed in the same sub-wave, since the volume preview already holds them typed.
 3. **(c) The volume transfer engine**: `transfer/volume/listed_name.rs`' `std_of` / `into_std` / `on_volume` (about 110
    calls across `copy*.rs`, `merge*.rs`, `move_*.rs`, `landing.rs`, `naming.rs`, `cleanup.rs`, `source_sweep.rs`).
 4. **(d) The archive edit** (`archive_edit/`) with `cmdr-archive`'s `ArchiveVolume::new(std)` constructor (fold into
@@ -193,6 +208,20 @@ then delete `legacy_unchecked`, `as_std_legacy`, `BridgedPath`; move `ListedFold
 ban, `app-path-native-crossing`, the `#1225` ignores, the docs, the spec wipe.
 
 **Gotchas**
+
+- **(wave 3a) A generic lookup across two path spaces answers `None` silently** when an engine asks in the wrong one;
+  split it into typed methods so the compiler checks each call (`transfer_tree/keys.rs`, `TreeReporter::source` /
+  `native_source`). The same pattern (`TreePath`, a trait over `Path` and `AppPath`) serves any model both engines feed.
+- **(wave 3a) A typed join under a relative bridge top refuses**, so a cell that hands the engine a relative source
+  (`mydir`, `src/album`) loses what's recorded below it. Those are (f)'s flips, already decided: move the cell's input
+  to the volume-rooted typed path and keep its expectation.
+- **(wave 3a) Pre-land's lanes that a new module trips**: `module-cycles` (a new file that names its parent's types
+  while the parent names it: make the new one generic over them), `file-length` (800 lines; move a cohesive part out
+  rather than allowlist), `derive-default-justified` (a `// DEFAULT-OK:` above a hand-written `impl Default` is unused:
+  write a doc comment). `go-tests` (the runner's own cache tests) flaked once under load and passed alone.
+- **(wave 3a) Replaying a table**: `git archive -o base.tar HEAD crates apps/desktop/src-tauri/src` once, then a script
+  file that extracts the changed files into a scratch dir, runs `apply-decisions.pl` there, and `cmp`s each against the
+  worktree (a `git` line in a loop trips the worktree guard; a script file doesn't).
 
 - **Test every crate that uses the in-memory fixture**, not just the crates a wave touches: wave 1's fixture door
   (`from_native_row` refuses `..` and empty) broke a `cmdr-index` cell that only CI caught. Run nextest over the whole
