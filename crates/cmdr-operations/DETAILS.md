@@ -228,15 +228,18 @@ The full top-level inventory is here:
 - Scan and preview: `scan.rs`, `scan_preview.rs` (the lifecycle API, with its two workers in `scan_preview/local.rs` and
   `scan_preview/volume.rs`, and `src/scan_preview/name_tally.rs`, a transfer walk's count of the names Windows can't
   use, § "Names the destination takes"), `scan_cache.rs` (the carriers a walk produces; the engine's preview store is
-  its child `scan_cache_previews.rs`), `scan_bridge.rs` (the scan-progress seam the drivers feed, and `ScanPause`, the
-  park that lets a walk honor its owner's Pause), `scan_watchdog.rs` (the inactivity bound on a preview),
-  `compress_estimate.rs`. A preview walks for a `ScanPreviewPurpose`: a `Transfer` walk also builds the operation's live
-  tree and `CachedScanResult` carries it to the operation the way it carries `per_path`, a `Compress` walk samples the
-  size estimate, and a `Delete` walk keeps totals only. `transfer_tree/` is that tree (its own `CLAUDE.md`), installed
-  on `WriteOperationState::transfer_tree` once a copy's, move's, or compress's scan is done; `tree_view.rs` answers
-  `get_transfer_tree_view` from it, and from `finished_trees.rs` once the operation settled (kept until its dialog
-  releases it, or a TTL). Conflicts and overwrite: `conflict.rs` (policy), `conflict_preflight.rs` (the transfer
-  dialog's BEFORE-the-write check, § "The pre-flight conflict check"), `unique_name.rs` (the ` (N)` namer),
+  its child `scan_cache_previews.rs`, which keys a preview's sources and `per_path` typed, as the start held them: a
+  volume engine asks `take_cached_transfer_scan_at`, a native one its `std::path` doors, which read the sources back
+  once (`stored_key`, the store's one crossing) and hand `per_path` back keyed by the caller's own values, by position;
+  so a local walk's preview still serves a volume copy off the local disk), `scan_bridge.rs` (the scan-progress seam the
+  drivers feed, and `ScanPause`, the park that lets a walk honor its owner's Pause), `scan_watchdog.rs` (the inactivity
+  bound on a preview), `compress_estimate.rs`. A preview walks for a `ScanPreviewPurpose`: a `Transfer` walk also builds
+  the operation's live tree and `CachedScanResult` carries it to the operation the way it carries `per_path`, a
+  `Compress` walk samples the size estimate, and a `Delete` walk keeps totals only. `transfer_tree/` is that tree (its
+  own `CLAUDE.md`), installed on `WriteOperationState::transfer_tree` once a copy's, move's, or compress's scan is done;
+  `tree_view.rs` answers `get_transfer_tree_view` from it, and from `finished_trees.rs` once the operation settled (kept
+  until its dialog releases it, or a TTL). Conflicts and overwrite: `conflict.rs` (policy), `conflict_preflight.rs` (the
+  transfer dialog's BEFORE-the-write check, § "The pre-flight conflict check"), `unique_name.rs` (the ` (N)` namer),
   `placed_entries.rs` (what the operation placed itself, which no later item of it replaces: `src/transfer/DETAILS.md` §
   "An item the batch itself placed"), `conflict_slot.rs` (the one-answer-wins slot behind `resolve_write_conflict`),
   `conflict_policy_cell.rs` (the policy a running copy or move reports, § "The live policy and the start time a row

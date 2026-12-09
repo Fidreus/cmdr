@@ -179,15 +179,33 @@ out of `validation.rs` for its length; `validate_path_length_text` beside them).
   the text join named a subfolder. The public `check_landings` / `check_own_names` keep their `Path` form for the app's
   AI proposal (wave 4).
 
+## Wave 3b, step 3 (the preview store's keys): decided, validated
+
+`app-path-close/wave3b3-decisions.tsv`, cut and replayed byte for byte against step 2's merge. Class C10.
+
+- **C10 preview-keys-typed**: `CachedScanResult::sources` / `per_path` hold `AppPathBuf`, as the start held them, and
+  `ScanResult<K = PathBuf>` answers in the asker's space. Not split by space: a local walk's preview also serves a
+  volume copy off the local disk (the volume pre-flight takes it), so one typed key space has two doors. The volume
+  pre-flight asks `take_cached_transfer_scan_at` (its `std_sources`, `on_volume` map, and by-position filing go:
+  `preflight.rs` 6 → 4 wrapper calls); the volume batch scan settles its typed values as they are
+  (`scan_preview/volume.rs` 2 → 1). The native doors keep their `std::path` signatures: they read the sources back once
+  and hand `per_path` back keyed by the caller's own values, by position, so the volume delete walker (wave (e)) is
+  untouched.
+- **The store's one crossing**: `scan_cache_previews.rs::stored_key` (`seam_path`), shared by the native doors, the
+  local walk's settle (`from_local_walk`), and the test seeds. A new `wrapperCalls` entry (1), the lead's call for David
+  (2026-12-09); the allowlist has no per-entry `reason` field, so its why sits on the function's doc: it goes at step
+  11's close, once the native engines hand over the typed sources their start held.
+- Test fallout: the volume-batch fixtures name their sources typed (`testing::app_path_buf`, `from_native`, or
+  `AppPath::from_listed_row` for a relative bridge source), with no wrapper.
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.
 
 **Wave 3 (`cmdr-operations`), in this order**, each sub-wave led by its own decided typing commit:
 
-1. **(a) The scan seam**: done (§ "Wave 3a"). Left for (b): the preview cache's `std::path` keys
-   (`CachedScanResult::sources` / `per_path`, crossed at `engine_paths` and `preflight.rs`'s `on_volume`), `LinkCarry`'s
-   `std::path` keys (`recorder.file(&on_volume(link), 0)`), and the local preview's watchdog target.
+1. **(a) The scan seam**: done (§ "Wave 3a"). Left: `LinkCarry`'s `std::path` keys (wave (c))
+   (`recorder.file(&on_volume(link), 0)`), and the local preview's watchdog target.
 2. **(b) `wire_paths`** (`engine_path`, `seam_path`, `distinct_sources`) and the starts that cross through them.
    Surveyed by wave 3a's decider (2026-12-09), not decided: about 110 production calls of the six wrappers
    (`engine_path` 52, `engine_paths` 19, `seam_path` 16, `engine_twin` 14, `seam_child` 8, `seam_native_child` 2) across
@@ -199,25 +217,8 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
    `root_anchored`), and the preview cache (`CachedScanResult`, keyed by `std::path`; wave 3a left `engine_paths` at its
    door in `scan_preview/volume.rs` and an `on_volume` in `preflight.rs`). The volume engine already takes typed sources
    (`copy_between_volumes(typed_sources, dest_app)`). Step 1 is done (§ "Wave 3b, step 1": `engine_twin` is the typed
-   `start_key`), step 2 too (§ "Wave 3b, step 2": the leaf check). Left, in this order:
-   - **Type the consumers first**: the preview cache's keys (`CachedScanResult::sources` / `per_path`). ❗ Not a clean
-     split by space: a local walk's preview also serves a volume copy off the local disk (the volume pre-flight takes
-     it), so the store keys typed and keeps a `std::path` door for the native engines. Tried (2026-12-09, branch
-     `wip-3b-step3-preview-keys`, 63 rows, `cmdr-operations` green): the volume side's crossings go (`preflight.rs` 6 →
-     4, `scan_preview/volume.rs` 2 → 1), but the native doors' read-back moves them into files with no wrapper budget
-     (`scan_cache.rs`, `scan_cache_previews.rs`, `delete/volume_walker.rs`, `testing/mod.rs`), and `app-path-std-bridge`
-     refuses a moved crossing per file (loosening needs David's OK). To land it without a budget move: hand
-     `from_local_walk` the start's typed sources and file the walk's `per_path` by position (no read-back), build test
-     fixtures through `from_native` / `AppPath::from_listed_row` (no wrapper), and leave the volume delete walker's
-     lookup to wave (e), which types its sources. The native doors' compare stays the one open crossing: ask the lead
-     whether it may move into `scan_cache_previews.rs`.
-   - **Then the local crossing, LAST, with its exits**: tried and reverted (2026-12-09): `engine_path` as `to_native`
-     where the host spells the path (else the bridge) is byte-identical on macOS and Linux (3,100 cells green), but on
-     Windows the local bodies then hold `C:\x`, and every text exit that `display()`s a body's `std` value shows `\`
-     where the app spells `/`: create's returned path (pinned by
-     `create/tests.rs::a_create_under_a_drive_folder_answers_the_path_the_listing_spells`, the row the cursor lands on),
-     error and event paths. So the local bodies' exits go through `seam_path(…).wire()` (with `seam_path` reading
-     `from_native` first, the exact way back) BEFORE the crossing flips, or the Windows known-failures list grows.
+   `start_key`), steps 2 and 3 too (§ "Wave 3b, step 2", § "Wave 3b, step 3"). Step 4, the local crossing, goes AFTER
+   (c)–(e) (the lead's call, 2026-12-09); its scope is item 6 below.
 3. **(c) The volume transfer engine**: `transfer/volume/listed_name.rs`' `std_of` / `into_std` / `on_volume` (about 110
    calls across `copy*.rs`, `merge*.rs`, `move_*.rs`, `landing.rs`, `naming.rs`, `cleanup.rs`, `source_sweep.rs`).
 4. **(d) The archive edit** (`archive_edit/`) with `cmdr-archive`'s `ArchiveVolume::new(std)` constructor (fold into
@@ -225,7 +226,23 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
    shapes).
 5. **(e) The delete walker and rollback** (`delete/volume_scan.rs`, `volume_walker.rs`, `outage.rs`,
    `rollback.rs::std_seam_path`, `unblocked_removal.rs`).
-6. **(f) The WAIT that flips right after (c)**: `cmdr-local`'s non-canonical branch (`local_posix.rs`' `located`,
+6. **Step 4 of (b), the local crossing, after (e)**: `engine_path` crosses a path this host spells at `to_native` (else
+   the bridge), and `seam_path` reads `from_native` first, so the native engines hold `C:\x` on Windows. Tried and
+   reverted (2026-12-09): byte-identical on macOS and Linux (3,100 cells green), but every text exit that `display()`s a
+   native body's `std` value would show `\` on Windows where the app spells `/` (create's returned path, pinned by
+   `create/tests.rs::a_create_under_a_drive_folder_answers_the_path_the_listing_spells`, the row the cursor lands on;
+   error and event paths). So:
+   - **First the exits**: about 279 production `display().to_string()` / `to_string_lossy()` sites in `cmdr-operations`
+     (the most in `validation.rs`, `archive_edit/`, `overwrite.rs`, `rename.rs`, `conflict.rs`, `transfer/move_op/`,
+     `summary.rs`, `error_classification.rs`); each one a native body's value takes `seam_path(…).wire()`.
+   - **The lead's decision (2026-12-09)**: a native engine's text exit carries the app's wire spelling, escapes and all,
+     like every other carrier since the flip. That's no visible change as long as each frontend sink renders names
+     through `shownName` / `displayPath` (U+FFFD on screen). The decider verifies each affected sink and fixes any that
+     would show a raw escape.
+   - **Then the flip**, with `wire_paths.rs`' two functions and the native doors' read-back (`stored_key`,
+     `source_keys::native_key`) going `from_native`; watch the Windows known-failures list (ratchet any cell that starts
+     passing).
+7. **(f) The WAIT that flips right after (c)**: `cmdr-local`'s non-canonical branch (`local_posix.rs`' `located`,
    `os_of`, the mutation patch's `Ok((_, None))` arm) and its old constructors' root (`on_mount`, Windows' `root_app`
    fallback). The roots can't take `from_native_row` before then: the app's `volume/manager/roots_tests.rs` builds local
    volumes on `/Volumes/..` and pins that a root keeps its spelling, `..` and all (wave 2 tried it; CI caught the
@@ -236,7 +253,7 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
    relative path refused, the off-root `/subdir/file.txt` still anchors, the batch scan records under `at(&volume, …)`),
    and `local_windows_test.rs` (relative paths via `from_listed_row`). Validate with the whole `cmdr-operations` suite:
    the engine sending relative values is what failed 142 cells when this went in early.
-7. **(g) Its tests** (about 270 sites, mostly `T3` / `T4`).
+8. **(g) Its tests** (about 270 sites, mostly `T3` / `T4`).
 
 **Wave 4 (the app)**: production sites; then `operations_host/backend_suites/` (its harness `run_copy` and friends take
 `std::path`); `cmdr-media-meta`'s `VolumeByteSource` with `cmdr-multi-rename`'s `session_dir` and the app's routing seam

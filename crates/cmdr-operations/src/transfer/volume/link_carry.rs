@@ -131,7 +131,7 @@ impl LinkCarry {
     /// a selected link counted as one leaf that this copy follows, or one this
     /// copy lands as a link counted as what it points at. Either way the source
     /// is scanned afresh (`preflight.rs`).
-    pub(super) fn disagrees_with_preview(&self, cached: &ScanResult, source_paths: &[PathBuf]) -> bool {
+    pub(super) fn disagrees_with_preview<K>(&self, cached: &ScanResult<K>, source_paths: &[PathBuf]) -> bool {
         let selected: HashSet<&Path> = source_paths.iter().map(PathBuf::as_path).collect();
         let counted_as_links: HashSet<&Path> = cached
             .files

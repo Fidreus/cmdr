@@ -29,19 +29,24 @@ fn cached_for(sources: &[&str]) -> CachedScanResult {
     let bytes = 10 * sources.len() as u64;
     CachedScanResult::from_volume_batch(
         ScanPreviewPurpose::Transfer,
-        paths(sources),
+        typed(sources),
         sources.len(),
         bytes,
         bytes,
         sources
             .iter()
-            .map(|s| (crate::testing::engine_path_text(s), one_file(10)))
+            .map(|s| (crate::testing::app_path_buf(s), one_file(10)))
             .collect(),
     )
 }
 
 fn paths(list: &[&str]) -> Vec<PathBuf> {
     list.iter().map(|text| crate::testing::engine_path_text(text)).collect()
+}
+
+/// `list` as the store keys a preview's sources: typed.
+fn typed(list: &[&str]) -> Vec<AppPathBuf> {
+    crate::testing::app_path_bufs(list.iter().copied())
 }
 
 fn unique_preview(tag: &str) -> String {
@@ -242,7 +247,7 @@ fn inserting_a_completed_walk_with_no_per_source_results_trips_the_canary() {
     let preview_id = unique_preview("canary");
     engine.stores().previews().insert_scan_result(
         preview_id,
-        CachedScanResult::from_volume_batch(ScanPreviewPurpose::Transfer, paths(&["/a"]), 3, 30, 30, Vec::new()),
+        CachedScanResult::from_volume_batch(ScanPreviewPurpose::Transfer, typed(&["/a"]), 3, 30, 30, Vec::new()),
     );
 }
 
@@ -351,11 +356,11 @@ fn from_local_walk_refuses_to_build_a_walk_that_found_files_but_no_sources() {
 fn from_volume_batch_carries_no_file_list_and_no_estimate() {
     let cached = CachedScanResult::from_volume_batch(
         ScanPreviewPurpose::Transfer,
-        paths(&["/a"]),
+        typed(&["/a"]),
         4,
         40,
         40,
-        vec![(PathBuf::from("/a"), one_file(40))],
+        vec![(crate::testing::app_path_buf("/a"), one_file(40))],
     );
 
     assert!(cached.files.is_empty());
@@ -396,11 +401,11 @@ fn cost_facts_carry_a_volume_scans_kept_files_and_its_folder_count() {
     ];
     let cached = CachedScanResult::from_volume_batch(
         ScanPreviewPurpose::Transfer,
-        paths(&["/a"]),
+        typed(&["/a"]),
         2,
         40,
         40,
-        vec![(PathBuf::from("/a"), folder(2, 3, 40))],
+        vec![(crate::testing::app_path_buf("/a"), folder(2, 3, 40))],
     )
     .keeping_files(Some(kept.clone()));
     engine

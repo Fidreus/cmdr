@@ -158,10 +158,7 @@ fn seed_cache(
         CacheState::Miss => None,
         CacheState::HitWithPerPath => {
             let id = preview_id_for(cell);
-            let paths: Vec<PathBuf> = sources
-                .iter()
-                .map(|text| crate::testing::engine_path_text(text))
-                .collect();
+            let paths = crate::testing::app_path_bufs(sources.iter().copied());
             let per_path = paths
                 .iter()
                 .map(|p| {

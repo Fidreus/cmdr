@@ -466,15 +466,15 @@ async fn a_top_level_dir_link_is_not_merged_when_a_preview_scanned_it_as_a_folde
         preview_id.clone(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Transfer,
-            sources.clone(),
+            vec![
+                AppPath::from_listed_row("src/album")
+                    .expect("a relative row")
+                    .into_owned(),
+            ],
             batch.aggregate.file_count,
             batch.aggregate.total_bytes,
             batch.aggregate.dedup_bytes,
-            batch
-                .per_path
-                .into_iter()
-                .map(|(path, scan)| (path.as_std_legacy().into_owned(), scan))
-                .collect(),
+            batch.per_path,
         ),
     );
 

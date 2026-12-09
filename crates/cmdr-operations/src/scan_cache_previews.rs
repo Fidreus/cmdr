@@ -10,6 +10,8 @@ use crate::rt::Instant;
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::Duration;
@@ -347,12 +349,18 @@ impl ScanPreviews {
     /// literal: if the frontend can hand back a path that differs only by a
     /// trailing separator, that belongs fixed at the IPC edge, not softened here
     /// into another belief.
+    ///
+    /// The store keys its entries typed, as the start that asked for the preview
+    /// holds its sources. This door is a native engine's: it holds its sources as the
+    /// `std::path` values the start crossed them to, read back once ([`stored_keys`]),
+    /// and the answer's `per_path` comes back keyed by those same values, by position. A
+    /// volume engine's pre-flight asks [`Self::take_cached_transfer_scan_at`].
     pub(crate) fn take_cached_scan_result(
         &self,
         preview_id: &str,
         requested_sources: &[PathBuf],
     ) -> Option<ScanResult> {
-        self.take_settled(preview_id, requested_sources, None, OsJunkFiles::Include)
+        self.take_native(preview_id, requested_sources, None, OsJunkFiles::Include)
     }
 
     /// [`Self::take_cached_scan_result`] for a caller that DELETES the cached
@@ -366,7 +374,7 @@ impl ScanPreviews {
         preview_id: &str,
         requested_sources: &[PathBuf],
     ) -> Option<ScanResult> {
-        self.take_settled(
+        self.take_native(
             preview_id,
             requested_sources,
             Some(ScanPreviewPurpose::Delete),
@@ -384,16 +392,58 @@ impl ScanPreviews {
         requested_sources: &[PathBuf],
         os_junk: OsJunkFiles,
     ) -> Option<ScanResult> {
+        self.take_native(preview_id, requested_sources, None, os_junk)
+    }
+
+    /// [`Self::take_cached_transfer_scan`] for a caller holding its sources typed (the
+    /// volume engines' pre-flight).
+    pub(crate) fn take_cached_transfer_scan_at(
+        &self,
+        preview_id: &str,
+        requested_sources: &[AppPathBuf],
+        os_junk: OsJunkFiles,
+    ) -> Option<ScanResult<AppPathBuf>> {
         self.take_settled(preview_id, requested_sources, None, os_junk)
     }
 
-    fn take_settled(
+    /// A native door's take: `requested_sources` read back as the store keys them, and the
+    /// answer's `per_path` filed under the caller's own values, by position, so nothing
+    /// crosses back the other way.
+    fn take_native(
         &self,
         preview_id: &str,
         requested_sources: &[PathBuf],
         walked_for: Option<ScanPreviewPurpose>,
         leaving_out: OsJunkFiles,
     ) -> Option<ScanResult> {
+        let keys = stored_keys(requested_sources);
+        let typed = self.take_settled(preview_id, &keys, walked_for, leaving_out)?;
+        let per_path = typed
+            .per_path
+            .into_iter()
+            .filter_map(|(key, scan)| {
+                let at = keys.iter().position(|asked| *asked == key)?;
+                Some((requested_sources[at].clone(), scan))
+            })
+            .collect();
+        Some(ScanResult {
+            files: typed.files,
+            dirs: typed.dirs,
+            file_count: typed.file_count,
+            total_bytes: typed.total_bytes,
+            dedup_bytes: typed.dedup_bytes,
+            per_path,
+            tree: typed.tree,
+        })
+    }
+
+    fn take_settled(
+        &self,
+        preview_id: &str,
+        requested_sources: &[AppPathBuf],
+        walked_for: Option<ScanPreviewPurpose>,
+        leaving_out: OsJunkFiles,
+    ) -> Option<ScanResult<AppPathBuf>> {
         let mut previews = self.write();
         let entry = previews.remove(preview_id)?;
         let PreviewPhase::Settled {
@@ -456,10 +506,25 @@ impl ScanPreviews {
     }
 }
 
+/// A path a native engine holds as the store keys it: read back through
+/// `wire_paths::seam_path`, the way back from the start's `engine_path` crossing. The
+/// store's ONE crossing, for the native doors ([`ScanPreviews::take_cached_scan_result`]
+/// and friends), the local walk's settle (`CachedScanResult::from_local_walk`), and the
+/// test seeds. It goes with the bridge at step 11's close, once the native engines hand
+/// over the typed sources their start held.
+pub(in crate::scan_cache) fn stored_key(path: &Path) -> AppPathBuf {
+    crate::wire_paths::seam_path(path).into_owned()
+}
+
+/// [`stored_key`] over a list.
+pub(in crate::scan_cache) fn stored_keys(paths: &[PathBuf]) -> Vec<AppPathBuf> {
+    paths.iter().map(|path| stored_key(path)).collect()
+}
+
 /// Whether two path lists hold the same paths, ignoring order and duplicates.
-fn same_path_set(a: &[PathBuf], b: &[PathBuf]) -> bool {
-    let left: HashSet<&Path> = a.iter().map(PathBuf::as_path).collect();
-    let right: HashSet<&Path> = b.iter().map(PathBuf::as_path).collect();
+fn same_path_set(a: &[AppPathBuf], b: &[AppPathBuf]) -> bool {
+    let left: HashSet<&AppPath> = a.iter().map(|path| &**path).collect();
+    let right: HashSet<&AppPath> = b.iter().map(|path| &**path).collect();
     left == right
 }
 
@@ -546,7 +611,7 @@ impl ScanPreviews {
     ) {
         let result = CachedScanResult {
             purpose: ScanPreviewPurpose::Transfer,
-            sources,
+            sources: stored_keys(&sources),
             files: Vec::new(),
             dirs: Vec::new(),
             file_count,
@@ -591,6 +656,7 @@ impl ScanPreviews {
     /// for its old ones, and the store's lock is poisoned.
     #[cfg(test)]
     pub(crate) fn tear_mid_mutation_for_test(&self, preview_id: &str, torn_sources: Vec<PathBuf>) {
+        let torn_sources = stored_keys(&torn_sources);
         let torn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let mut previews = self.entries.write_ignore_poison();
             if let Some(PreviewEntry {

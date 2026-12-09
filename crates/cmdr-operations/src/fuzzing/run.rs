@@ -485,9 +485,8 @@ fn held_by_a_person(sides: &Sides) -> Vec<(Side, String, bool)> {
     held
 }
 
-/// `path` as the preview store keys it: the engine's spelling, as the volume
-/// scan preview keys its `per_path` (`scan_preview/volume.rs`). A harness name is
-/// a POSIX volume path, which `to_native` refuses on Windows.
+/// `path` as a `std::path` body takes it: the engine's spelling (`wire_paths::engine_path`). A
+/// harness name is a POSIX volume path, which `to_native` refuses on Windows.
 fn native(path: &AppPathBuf) -> std::path::PathBuf {
     crate::wire_paths::engine_path(path)
 }
@@ -507,7 +506,7 @@ fn seed_preview(
         return None;
     }
     let id = format!("test_preview_{at}");
-    let paths: Vec<std::path::PathBuf> = sources.iter().map(native).collect();
+    let paths: Vec<AppPathBuf> = sources.to_vec();
     let mut per_path = Vec::new();
     let (mut files, mut bytes) = (0, 0);
     for source in sources {
@@ -528,7 +527,7 @@ fn seed_preview(
         };
         files += result.file_count;
         bytes += result.total_bytes;
-        per_path.push((native(source), result));
+        per_path.push((source.clone(), result));
     }
     let previews = engine.stores().previews();
     match preview {
@@ -537,7 +536,12 @@ fn seed_preview(
             id.clone(),
             CachedScanResult::from_volume_batch(ScanPreviewPurpose::Transfer, paths, files, bytes, bytes, per_path),
         ),
-        Preview::HitWithoutPerPath => previews.seed_incoherent_scan_result_for_test(id.clone(), paths, files, bytes),
+        Preview::HitWithoutPerPath => previews.seed_incoherent_scan_result_for_test(
+            id.clone(),
+            sources.iter().map(native).collect(),
+            files,
+            bytes,
+        ),
     }
     Some(id)
 }

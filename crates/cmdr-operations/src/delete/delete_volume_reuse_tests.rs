@@ -227,13 +227,13 @@ async fn delete_consumes_preview_id_skips_rescan() {
         preview_id.clone(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Delete,
-            vec![PathBuf::from("/a.jpg"), PathBuf::from("/b.jpg")],
+            crate::testing::app_path_bufs(["/a.jpg", "/b.jpg"]),
             2,
             11,
             11,
             vec![
                 (
-                    PathBuf::from("/a.jpg"),
+                    crate::testing::app_path_buf("/a.jpg"),
                     CopyScanResult {
                         file_count: 1,
                         dir_count: 0,
@@ -245,7 +245,7 @@ async fn delete_consumes_preview_id_skips_rescan() {
                     },
                 ),
                 (
-                    PathBuf::from("/b.jpg"),
+                    crate::testing::app_path_buf("/b.jpg"),
                     CopyScanResult {
                         file_count: 1,
                         dir_count: 0,

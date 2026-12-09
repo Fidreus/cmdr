@@ -234,12 +234,12 @@ async fn a_volume_delete_stays_bound_to_its_own_sources() {
         preview_id.clone(),
         CachedScanResult::from_volume_batch(
             ScanPreviewPurpose::Delete,
-            vec![PathBuf::from("/foreign.txt")],
+            crate::testing::app_path_bufs(["/foreign.txt"]),
             1,
             7,
             7,
             vec![(
-                PathBuf::from("/foreign.txt"),
+                crate::testing::app_path_buf("/foreign.txt"),
                 CopyScanResult {
                     file_count: 1,
                     dir_count: 0,
