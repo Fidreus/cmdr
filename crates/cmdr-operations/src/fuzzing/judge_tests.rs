@@ -657,3 +657,27 @@ fn an_archive_entry_headed_onto_its_own_archive_is_refused_before_anything_moves
         );
     }
 }
+
+/// The nightly lane's clause-1 finding (run 48343301302), shrunk: step one's
+/// cancel leaves a file on SMB B at `/a (recovered)`, and step two moves it
+/// into A's `/inbox`, where it lands under that same name. Clause 1 counted a
+/// rescue name only at the very path the before snapshot held, so the user's
+/// own move read as a fresh rescue nothing accounted for.
+#[test]
+fn a_rescued_file_the_next_step_moves_keeps_its_name_and_its_bytes() {
+    let program = Program::decode(&[
+        0x01, 0x00, 0x00, 0x01, 0x00, 0x20, 0x2c, 0x2f, 0x01, 0x00, 0x00, 0x01, 0x05, 0x05, 0x31, 0x02, 0x1f, 0x02,
+        0x00, 0x00,
+    ]);
+    let ran = run_program(&program);
+    let Some(StepAct::Transfer(transfer)) = ran.steps[1].act.as_ref() else {
+        panic!("step two is a transfer: {:?}", ran.steps[1]);
+    };
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.sources, ["/a (recovered)"], "{transfer:?}");
+    assert!(
+        matches!(ran.steps[1].terminal, Some(super::Terminal::Complete(_))),
+        "the move completes: {:?}",
+        ran.steps[1].terminal
+    );
+}

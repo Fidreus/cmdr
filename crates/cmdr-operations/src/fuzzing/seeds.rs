@@ -620,6 +620,17 @@ pub(crate) const SEEDS: &[Seed] = &[
         routes: &[Route::StagedWrite, Route::ArchiveMoveInto],
         refused_at: Some(2),
     },
+    Seed {
+        name: "a rescued file the next step moves keeps its name and its bytes",
+        program: || {
+            Program::decode(&[
+                0x01, 0x00, 0x00, 0x01, 0x00, 0x20, 0x2c, 0x2f, 0x01, 0x00, 0x00, 0x01, 0x05, 0x05, 0x31, 0x02, 0x1f,
+                0x02, 0x00, 0x00,
+            ])
+        },
+        routes: &[Route::StagedWrite, Route::CrossVolumeSweep],
+        refused_at: None,
+    },
 ];
 
 #[cfg(test)]

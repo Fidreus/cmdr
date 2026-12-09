@@ -191,6 +191,62 @@ fn clause_1_a_rescue_name_counts_only_when_the_outcome_names_it() {
 }
 
 #[test]
+fn clause_1_a_rescue_named_source_carried_under_its_own_name_stays_the_users() {
+    // Regression: the `write_sequences` crash-852e3d45 (2026-12-09), a move of
+    // a file an earlier rescue left at `a (recovered)`, which lands at the
+    // destination under that same name, so no clause may read it as a new
+    // rescue.
+    let source = (A, "/src/one (recovered).txt", file(b"a005|kept"));
+    let move_it = |policy| {
+        StepAct::Transfer(Transfer {
+            is_move: true,
+            source_volume: A.to_owned(),
+            sources: vec!["/src/one (recovered).txt".to_owned()],
+            dest_volume: B.to_owned(),
+            dest_folder: "/dest".to_owned(),
+            policy,
+            answer: ConflictResolution::Skip,
+            rewrites: None,
+        })
+    };
+    let event = complete(WriteOperationType::Move);
+    let before = with(start(), std::slice::from_ref(&source));
+    let after = with(start(), &[(B, "/dest/one (recovered).txt", file(b"a005|kept"))]);
+    judge(
+        &before,
+        &after,
+        &move_it(ConflictResolution::Stop),
+        Outcome::Complete(&event),
+    );
+    // Renamed past a clash, a ` (N)` of its own name is still its own.
+    let taken = (B, "/dest/one (recovered).txt", file(b"b009|taken"));
+    let before_clash = with(start(), &[source.clone(), taken.clone()]);
+    let after_clash = with(
+        start(),
+        &[taken, (B, "/dest/one (recovered) (1).txt", file(b"a005|kept"))],
+    );
+    judge(
+        &before_clash,
+        &after_clash,
+        &move_it(ConflictResolution::Rename),
+        Outcome::Complete(&event),
+    );
+    // A fresh rescue of it, one more ` (recovered)` nothing names, is still
+    // the engine's.
+    let rescued = with(
+        start(),
+        &[(A, "/src/one (recovered) (recovered).txt", file(b"a005|kept"))],
+    );
+    let bystander = StepAct::Delete {
+        volume: B.to_owned(),
+        targets: vec!["/dest/keep.txt".to_owned()],
+    };
+    trips(USER_BYTES_LOST, || {
+        judge(&before, &rescued, &bystander, Outcome::NoOperation);
+    });
+}
+
+#[test]
 fn clause_2_a_dest_only_file_gone_trips_it() {
     let before = snapshot(&start());
     let after = with(

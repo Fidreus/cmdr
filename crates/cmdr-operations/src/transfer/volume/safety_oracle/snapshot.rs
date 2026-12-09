@@ -13,7 +13,7 @@ use cmdr_fs::staging::is_cmdr_scratch_name;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 
-use crate::unique_name::is_recovered_name;
+use crate::unique_name::{is_recovered_name, recovered_marks};
 
 /// Reads an archive file's entries for the snapshot (`archive::expand`).
 #[path = "archive_read.rs"]
@@ -117,6 +117,12 @@ pub(crate) fn name_class(path: &str) -> NameClass {
     } else {
         NameClass::User
     }
+}
+
+/// How many ` (recovered)` marks the leaf of `path` (its archive file's, for
+/// an entry) wears; see [`recovered_marks`].
+pub(crate) fn recovered_marks_of(path: &str) -> usize {
+    outer_file(path).rsplit('/').next().map_or(0, recovered_marks)
 }
 
 /// Whether `path` is `root` or inside it. An archive's expanded entries are

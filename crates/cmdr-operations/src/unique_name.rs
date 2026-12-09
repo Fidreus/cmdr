@@ -409,6 +409,14 @@ pub(crate) fn is_recovered_name(leaf: &str) -> bool {
     leaf.contains(RECOVERED_SUFFIX)
 }
 
+/// How many ` (recovered)` marks `leaf` wears. Each rescue adds one, and a
+/// conflict's ` (N)` adds none, so a rescue-named file carried under its own
+/// name (or a ` (N)` of it) keeps its count, while a fresh rescue of it doesn't.
+#[cfg(any(test, feature = "fuzzing"))]
+pub(crate) fn recovered_marks(leaf: &str) -> usize {
+    leaf.matches(RECOVERED_SUFFIX).count()
+}
+
 /// How many ` (N)` variants a rescue tries before giving up on a real filename.
 /// Deliberately small: a destination holding eight `notes (recovered) (N)` files
 /// is one where something else is very wrong.

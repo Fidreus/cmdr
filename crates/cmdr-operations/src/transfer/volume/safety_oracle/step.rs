@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_class, outer_file};
+use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_class, outer_file, recovered_marks_of};
 use crate::types::{
     CancelRollbackOutcome, ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
 };
@@ -654,10 +654,14 @@ fn assert_no_user_bytes_lost(
             .filter(|(_, _, held)| held == bytes)
             .map(|(volume, path, _)| (volume, path))
             .collect();
-        let at_user_name = now.iter().any(|(volume, path)| match name_class(path) {
+        let at_user_name = now.iter().any(|(_, path)| match name_class(path) {
             NameClass::User => true,
-            // A rescue name it already had is the user's by now.
-            NameClass::Rescue => before.get(volume, path).and_then(Node::bytes) == Some(*bytes),
+            // A rescue name it already had is the user's by now, wherever the
+            // step carried it: a move or copy keeps a source's own name (or a
+            // ` (N)` of it), and only a fresh rescue adds a ` (recovered)`.
+            NameClass::Rescue => held.iter().any(|(_, was)| {
+                name_class(was) == NameClass::Rescue && recovered_marks_of(was) == recovered_marks_of(path)
+            }),
             NameClass::Scratch => false,
         });
         if at_user_name {
