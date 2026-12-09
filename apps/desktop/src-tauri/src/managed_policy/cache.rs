@@ -133,6 +133,8 @@ fn apply_change(change: &Change) {
             log::warn!(target: "managed_policy", "Couldn't emit managed-policy-changed: {e}");
         }
         crate::ai::managed::apply_policy_change(app, &change.old, &change.new);
+        // A pin on `appearance.appColor` or `theme.mode` wins over the theme's own.
+        crate::themes::on_policy_applied(app);
     }
 }
 

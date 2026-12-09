@@ -17,10 +17,12 @@ pub struct TextPosition {
     pub column: u32,
 }
 
-/// Which part of a theme file a key sits in.
+/// Which part of a theme file a key sits in. `Theme`-prefixed because the app's `bindings.ts` is
+/// one flat namespace that already holds `cmdr-about`'s `Section` (specta names a type by its
+/// Rust ident; a serde container rename doesn't reach the export).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub enum Section {
+pub enum ThemeSection {
     /// The top level: applies to both modes.
     Top,
     /// `[light]`.
@@ -98,7 +100,7 @@ pub enum ThemeProblemKind {
         /// The key.
         key: String,
         /// The section it's in.
-        section: Section,
+        section: ThemeSection,
     },
     /// `extends` (or the selected theme) names a built-in theme that doesn't exist.
     UnknownBuiltIn {

@@ -40,6 +40,6 @@ pub use font::{FontFamily, FontStack};
 pub use keys::{HouseDefault, KeyGroup, THEME_KEYS, ThemeKey, ValueKind, theme_key};
 pub use parse::{Appearance, KeyOutcome, KeyStatus, ParsedTheme, ThemeMetadata, ThemeValue, ThemeValues, parse_theme};
 pub use payload::{ModePayload, ThemePayload};
-pub use problem::{Section, TextPosition, ThemeProblem, ThemeProblemKind};
+pub use problem::{TextPosition, ThemeProblem, ThemeProblemKind, ThemeSection};
 pub use resolve::ResolvedTheme;
 pub use starter::starter_theme;
