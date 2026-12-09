@@ -1614,8 +1614,7 @@
       "percentText": "how far the operation is, already formatted as a percentage in the reader’s language (e.g. 25%)"
     },
     "visibility": "screenReader",
-    "screenshot": "transfer-dialog.png",
-    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+    "screenshot": "toast-transfer-complete.png"
   },
   "fileOperations.transferProgress.sizeEstimateNote": "This is an estimate: we don’t know the exact size yet.",
   "@fileOperations.transferProgress.sizeEstimateNote": {

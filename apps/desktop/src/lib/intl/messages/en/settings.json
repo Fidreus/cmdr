@@ -733,12 +733,13 @@
   },
   "settings.openingFiles.card.enter": "What Enter does",
   "@settings.openingFiles.card.enter": {
-    "description": "Card title in Settings > Behavior > Opening files, above the rows that pick what pressing Enter does on each kind of archive (zip archives, documents and packages, app bundles): browse inside, open, or ask. \"Enter\" is the Return/Enter key; keep it as your locale's keyboards label it."
+    "description": "Card title in Settings > Behavior > Opening files, above the rows that pick what pressing Enter does on each kind of archive (zip archives, documents and packages, app bundles): browse inside, open, or ask. \"Enter\" is the Return/Enter key; keep it as your locale's keyboards label it.",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.zip.label": "Zip archives",
   "@settings.archives.zip.label": {
     "description": "Row label in Settings > Behavior > Opening files for the .zip format. \".zip\" is a file extension; do not translate it.",
-    "screenshot": "settings-behavior-archives.png"
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.behavior.archiveEnter.zip.keywords": "archive, browse, open, extract, enter, compressed",
   "@settings.behavior.archiveEnter.zip.keywords": {
@@ -749,12 +750,13 @@
     "description": "Help text under the “Zip archives” row (settings.archives.zip.label) in Settings > Behavior > Opening files. \"Enter\" is the Return/Enter key. The list after the colon is generated, so keep {extensions} last or wherever your grammar puts a closing list.",
     "placeholders": {
       "extensions": "the archive file extensions this row covers, comma-separated, never translated (for example “.zip, .7z, .rar, .tar, .tar.gz, …”, about 30 of them)"
-    }
+    },
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.ooxml.label": "Documents and packages",
   "@settings.archives.ooxml.label": {
     "description": "Row label in Settings > Behavior > Opening files for archive-based documents and app packages (.docx, .xlsx, .pptx, .jar, .apk, and comic books: .cbz, .cbr, .cb7, .cbt): files that are archives underneath, but that people think of as one document or one app.",
-    "screenshot": "settings-behavior-archives.png"
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.behavior.archiveEnter.ooxml.keywords": "document, package",
   "@settings.behavior.archiveEnter.ooxml.keywords": {
@@ -765,12 +767,13 @@
     "description": "Help text under the “Documents and packages” row (settings.archives.ooxml.label) in Settings > Behavior > Opening files: files that are archives underneath but that people think of as one document or app (Office files, e-books, comic books, phone apps, browser and editor extensions). \"Enter\" is the Return/Enter key. The list after the colon is generated.",
     "placeholders": {
       "extensions": "the file extensions this row covers, comma-separated, never translated (for example “.docx, .xlsx, .pptx, .epub, .cbz, …”)"
-    }
+    },
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.bundle.label": "App bundles",
   "@settings.archives.bundle.label": {
     "description": "Row label in Settings > Behavior > Opening files for macOS app bundles (.app, .bundle, .framework).",
-    "screenshot": "settings-behavior-archives.png"
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.behavior.archiveEnter.bundle.keywords": "bundle, app, application, framework, browse, open, enter, launch",
   "@settings.behavior.archiveEnter.bundle.keywords": {
@@ -781,7 +784,8 @@
     "description": "Help text under the “App bundles” row (settings.archives.bundle.label) in Settings > Behavior > Opening files. An app bundle is a macOS folder shown as one app. \"Enter\" is the Return/Enter key. The list after the colon is generated.",
     "placeholders": {
       "extensions": "the bundle extensions this row covers, comma-separated, never translated (“.app, .bundle, .framework”)"
-    }
+    },
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.hint.openInstead": "Press <openKey></openKey> to open one in its app instead.",
   "@settings.archives.hint.openInstead": {
@@ -791,27 +795,29 @@
   "settings.archives.hint.browseInstead": "Press <browseKey></browseKey> to browse inside one instead.",
   "@settings.archives.hint.browseInstead": {
     "description": "Small hint under an archive Enter row in Settings > Behavior > Opening files while that row is set to Open (or Ask, when only this key is bound): names the key that steps inside the file under the cursor like a folder regardless of the setting. The <browseKey></browseKey> tag is replaced by a key chip (⌘↓ by default); keep the empty tag where the key belongs. “one” means one such file.",
-    "placeholders": {}
+    "placeholders": {},
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.hint.both": "Press <openKey></openKey> to always open, or <browseKey></browseKey> to always browse inside.",
   "@settings.archives.hint.both": {
     "description": "Small hint under an archive Enter row in Settings > Behavior > Opening files while that row is set to Ask: names the two keys that skip the question, one opening the file in its usual app, one stepping inside it like a folder. Each empty tag is replaced by a key chip (⇧⏎ and ⌘↓ by default); keep both, in whatever order reads best.",
-    "placeholders": {}
+    "placeholders": {},
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.opt.browse": "Browse",
   "@settings.archives.opt.browse": {
     "description": "Toggle option in Settings > Behavior > Opening files: pressing Enter steps inside the archive or bundle like a folder. Keep it short (one segmented-control cell).",
-    "screenshot": "settings-behavior-archives.png"
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.opt.open": "Open",
   "@settings.archives.opt.open": {
     "description": "Toggle option in Settings > Behavior > Opening files: pressing Enter opens the archive or bundle in its default app instead of browsing it. Keep it short (one segmented-control cell).",
-    "screenshot": "settings-behavior-archives.png"
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.opt.ask": "Ask",
   "@settings.archives.opt.ask": {
     "description": "Toggle option in Settings > Behavior > Opening files: pressing Enter shows a small popup asking whether to browse or open. Keep it short (one segmented-control cell).",
-    "screenshot": "settings-behavior-archives.png"
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.compressionLevel.label": "Compression level",
   "@settings.archives.compressionLevel.label": {
@@ -831,7 +837,8 @@
   "settings.archives.compressionLevel.faster": "Faster",
   "@settings.archives.compressionLevel.faster": {
     "description": "End label on the LEFT (low) end of the compression-level slider, at level 1. It marks the tradeoff end where packing is quicker but the zip is larger. It describes packing speed, not the speed of the app. Keep it very short (one or two words).",
-    "screenshot": "settings-behavior-archives.png"
+    "screenshot": "settings-behavior-archives.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.archives.compressionLevel.smaller": "Smaller",
   "@settings.archives.compressionLevel.smaller": {
@@ -2533,19 +2540,24 @@
   },
   "settings.sync.noTrashTarget.label": "{platform, select, windows {When a synced folder has no Recycle Bin} other {When a synced folder has no trash}}",
   "@settings.sync.noTrashTarget.label": {
-    "description": "Label for a choice in Settings > Advanced > File operations about Synchronize folders (the ⌥⇧F5 tool that makes two folders match). Some places, like a network share or a phone, have no trash, so a file the sync removes there can't go to one. This picks what happens instead. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name)."
+    "description": "Label for a choice in Settings > Advanced > File operations about Synchronize folders (the ⌥⇧F5 tool that makes two folders match). Some places, like a network share or a phone, have no trash, so a file the sync removes there can't go to one. This picks what happens instead. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name).",
+    "screenshot": "settings-advanced-page-6.png"
   },
   "settings.sync.noTrashTarget.description": "{platform, select, windows {When Synchronize folders removes files on a drive, share, or phone that has no Recycle Bin, delete them for good, or keep them in a dated folder on that side so you can still get them back.} other {When Synchronize folders removes files on a drive, share, or phone that has no trash, delete them for good, or keep them in a dated folder on that side so you can still get them back.}}",
   "@settings.sync.noTrashTarget.description": {
-    "description": "Help text for the no-trash choice in Settings > Advanced > File operations. “Synchronize folders” is the name of the feature (the menu item “Synchronize folders…”); translate it the way the menu does. “A dated folder” is a folder named after the date and time of the sync, inside a hidden `.cmdr-sync` folder on that side. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name)."
+    "description": "Help text for the no-trash choice in Settings > Advanced > File operations. “Synchronize folders” is the name of the feature (the menu item “Synchronize folders…”); translate it the way the menu does. “A dated folder” is a folder named after the date and time of the sync, inside a hidden `.cmdr-sync` folder on that side. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name).",
+    "screenshot": "settings-advanced.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.sync.noTrashTarget.opt.deletePermanently": "Delete them for good",
   "@settings.sync.noTrashTarget.opt.deletePermanently": {
-    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash are deleted and can't be brought back. The default; the sync's confirmation lists them in a group of their own."
+    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash are deleted and can't be brought back. The default; the sync's confirmation lists them in a group of their own.",
+    "screenshot": "settings-advanced-page-6.png"
   },
   "settings.sync.noTrashTarget.opt.keepInDatedFolder": "Keep them in a dated folder",
   "@settings.sync.noTrashTarget.opt.keepInDatedFolder": {
-    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash move into a folder named after the sync's date and time, on the same drive, instead of being deleted."
+    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash move into a folder named after the sync's date and time, on the same drive, instead of being deleted.",
+    "screenshot": "settings-advanced-page-6.png"
   },
   "settings.sync.noTrashTarget.keywords": "sync, synchronize, mirror, delete, remove, bin, recycle, permanent, backup, keep",
   "@settings.sync.noTrashTarget.keywords": {
@@ -2553,11 +2565,14 @@
   },
   "settings.sync.maxRemovalPercent.label": "Most a sync may delete (%)",
   "@settings.sync.maxRemovalPercent.label": {
-    "description": "Label for a number field in Settings > Advanced > File operations: the largest share of a folder's items, in percent, that one run of Synchronize folders (the ⌥⇧F5 tool) may delete. “(%)” is the percent sign; keep it."
+    "description": "Label for a number field in Settings > Advanced > File operations: the largest share of a folder's items, in percent, that one run of Synchronize folders (the ⌥⇧F5 tool) may delete. “(%)” is the percent sign; keep it.",
+    "screenshot": "settings-advanced-page-6.png"
   },
   "settings.sync.maxRemovalPercent.description": "Synchronize folders won’t run when it would delete more than this share of the items on one side. It catches a mirror from an empty or wrong folder before it empties the other one. 100 turns the check off.",
   "@settings.sync.maxRemovalPercent.description": {
-    "description": "Help text for the removal limit in Settings > Advanced > File operations. “Synchronize folders” is the feature's name (the menu item “Synchronize folders…”). A “mirror” makes one folder an exact copy of the other, deleting what the source lacks; “an empty or wrong folder” is the classic accident of picking an unplugged drive or the wrong folder as the source."
+    "description": "Help text for the removal limit in Settings > Advanced > File operations. “Synchronize folders” is the feature's name (the menu item “Synchronize folders…”). A “mirror” makes one folder an exact copy of the other, deleting what the source lacks; “an empty or wrong folder” is the classic accident of picking an unplugged drive or the wrong folder as the source.",
+    "screenshot": "settings-advanced.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.sync.maxRemovalPercent.keywords": "sync, synchronize, mirror, delete, remove, limit, safety, guard, percent, protect",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2595,7 +2610,7 @@
   "settings.advanced.mountTimeout.label": "Mount timeout",
   "@settings.advanced.mountTimeout.label": {
     "description": "Advanced-section label for the network-share mount-timeout control. \"mount\" = attaching a network share to the system.",
-    "screenshot": "settings-advanced-page-6.png"
+    "screenshot": "settings-advanced-page-7.png"
   },
   "settings.advanced.mountTimeout.keywords": "mount, timeout, network, share",
   "@settings.advanced.mountTimeout.keywords": {
@@ -2750,7 +2765,8 @@
   "settings.tint.none": "No tint",
   "@settings.tint.none": {
     "description": "Volume-tint color-picker option meaning no tint. Also the aria-label for the no-tint swatch. \"tint\" = a faint background color.",
-    "screenshot": "settings-appearance-date-format-page-3.png"
+    "screenshot": "settings-appearance.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.tint.red": "Red",
   "@settings.tint.red": {
@@ -2922,19 +2938,23 @@
   },
   "settings.openRules.card.title": "Apps for file types",
   "@settings.openRules.card.title": {
-    "description": "Heading of the card in Settings > Behavior > Opening files that lists Cmdr's own \"open with\" rules: files with these extensions open in this app. A noun phrase, not a command. Sits under the \"What Enter does\" card (settings.openingFiles.card.enter). macOS only for now, so the card is absent on other platforms."
+    "description": "Heading of the card in Settings > Behavior > Opening files that lists Cmdr's own \"open with\" rules: files with these extensions open in this app. A noun phrase, not a command. Sits under the \"What Enter does\" card (settings.openingFiles.card.enter). macOS only for now, so the card is absent on other platforms.",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.openRules.intro": "{platform, select, macos {Pick the app some kinds of files open in. Your rules win over the app macOS picks.} windows {Pick the app some kinds of files open in. Your rules win over the app Windows picks.} other {Pick the app some kinds of files open in. Your rules win over the app your system picks.}}",
   "@settings.openRules.intro": {
-    "description": "Explanation at the top of the card of Cmdr's own \"open with\" rules (settings.openRules.card.title). A rule says: files with these extensions open in this app (on Enter, double-click, Open, and Open in app), whatever app the operating system would have picked. Where Enter browses inside a type instead, the rule's row says so (settings.openRules.enterBrowses)."
+    "description": "Explanation at the top of the card of Cmdr's own \"open with\" rules (settings.openRules.card.title). A rule says: files with these extensions open in this app (on Enter, double-click, Open, and Open in app), whatever app the operating system would have picked. Where Enter browses inside a type instead, the rule's row says so (settings.openRules.enterBrowses).",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.openRules.empty": "No rules yet, so every file opens in its usual app.",
   "@settings.openRules.empty": {
-    "description": "Shown in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title) instead of the list when the user has no rules. \"Its usual app\" means the app the operating system opens that kind of file with."
+    "description": "Shown in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title) instead of the list when the user has no rules. \"Its usual app\" means the app the operating system opens that kind of file with.",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.openRules.add": "Add a rule…",
   "@settings.openRules.add": {
-    "description": "Button under the rule list in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Opens a small form right below to type extensions and pick an app. The ellipsis says more input follows."
+    "description": "Button under the rule list in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Opens a small form right below to type extensions and pick an app. The ellipsis says more input follows.",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.openRules.edit": "Edit",
   "@settings.openRules.edit": {
@@ -3232,7 +3252,8 @@
   },
   "settings.section.openingFiles": "Opening files",
   "@settings.section.openingFiles": {
-    "description": "Settings subsection title under Behavior: Opening files. Covers what pressing Enter does on archives and app bundles, and Cmdr's own rules for which app opens each file type. Sidebar and page heading. A noun phrase about opening files, not a command."
+    "description": "Settings subsection title under Behavior: Opening files. Covers what pressing Enter does on archives and app bundles, and Cmdr's own rules for which app opens each file type. Sidebar and page heading. A noun phrase about opening files, not a command.",
+    "screenshot": "settings-appearance.png"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Double-click the pane background to go up a folder",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -3410,7 +3431,7 @@
   "settings.section.ai": "AI",
   "@settings.section.ai": {
     "description": "Top-level Settings section title: AI (artificial intelligence). Sidebar and page heading. Keep short.",
-    "screenshot": "settings-appearance-zoom.png"
+    "screenshot": "settings-appearance.png"
   },
   "settings.section.aiProvider": "Provider",
   "@settings.section.aiProvider": {
@@ -3689,7 +3710,7 @@
   "settings.section.smbNetworkShares": "SMB/Network shares",
   "@settings.section.smbNetworkShares": {
     "description": "Settings subsection title under File systems: SMB/Network shares. \"SMB\" is a protocol name; keep it. Sidebar and page heading.",
-    "screenshot": "settings-appearance.png"
+    "screenshot": "settings-file-systems-smb.png"
   },
   "settings.section.servers": "Servers (SFTP, WebDAV, NFS, S3)",
   "@settings.section.servers": {
@@ -3846,12 +3867,12 @@
   "settings.summary.archives": "Making zip and 7z archives: the format, and how hard to compress.",
   "@settings.summary.archives": {
     "description": "One-line summary shown under the \"Archives\" subsection heading: the settings for archives Cmdr makes (the Compress command). \"zip\" and \"7z\" are file formats; do not translate them.",
-    "screenshot": "settings-summary-behavior.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "screenshot": "settings-summary-behavior.png"
   },
   "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
   "@settings.summary.openingFiles": {
-    "description": "One-line summary shown under the \"Opening files\" subsection heading (settings.section.openingFiles). \"Enter\" is the Return/Enter key; \"app bundles\" are macOS .app/.bundle/.framework folders."
+    "description": "One-line summary shown under the \"Opening files\" subsection heading (settings.section.openingFiles). \"Enter\" is the Return/Enter key; \"app bundles\" are macOS .app/.bundle/.framework folders.",
+    "screenshot": "settings-summary-behavior.png"
   },
   "settings.summary.notifications": "Downloads notifications, the global go-to-latest-download shortcut, and low-disk-space warnings.",
   "@settings.summary.notifications": {
@@ -4415,7 +4436,7 @@
   "settings.askCmdr.toolGroupsOnAnswer.label": "Tool groups when the answer arrives",
   "@settings.askCmdr.toolGroupsOnAnswer.label": {
     "description": "Label for a choice in Settings > Advanced > Ask Cmdr. In the Ask Cmdr chat, the assistant’s requests to look at files show as a group of short lines that opens while it works; this picks what that group does once the answer is in.",
-    "screenshot": "settings-advanced-page-7.png"
+    "screenshot": "settings-advanced-page-8.png"
   },
   "settings.askCmdr.toolGroupsOnAnswer.description": "Ask Cmdr shows what the AI looks at while it works. Pick whether those lines fold away once the answer arrives.",
   "@settings.askCmdr.toolGroupsOnAnswer.description": {
@@ -4426,12 +4447,12 @@
   "settings.askCmdr.toolGroupsOnAnswer.opt.collapse": "Fold them away",
   "@settings.askCmdr.toolGroupsOnAnswer.opt.collapse": {
     "description": "Radio-button option for the tool-groups choice in Settings > Advanced > Ask Cmdr: when the answer arrives, every group of tool lines closes to a one-line summary.",
-    "screenshot": "settings-advanced-page-7.png"
+    "screenshot": "settings-advanced-page-8.png"
   },
   "settings.askCmdr.toolGroupsOnAnswer.opt.keep": "Leave them as I had them",
   "@settings.askCmdr.toolGroupsOnAnswer.opt.keep": {
     "description": "Radio-button option for the tool-groups choice in Settings > Advanced > Ask Cmdr: when the answer arrives, each group of tool lines stays open or closed, whichever the person left it.",
-    "screenshot": "settings-advanced-page-7.png"
+    "screenshot": "settings-advanced-page-8.png"
   },
   "settings.askCmdr.toolGroupsOnAnswer.keywords": "assistant, chat, collapse, expand, fold, tools, steps, answer",
   "@settings.askCmdr.toolGroupsOnAnswer.keywords": {

@@ -34,6 +34,7 @@
   "gallery-redundant:selection-add-empty-folder",
   "gallery-unavailable:rename",
   "gallery-unavailable:multi-rename",
+  "gallery-unavailable:synchronize-folders",
   "gallery-redundant:bulk-rename-review-long-names",
   "gallery-redundant:bulk-rename-review-spanning-folders",
   "gallery-unavailable:delete-ai-model",

@@ -88,7 +88,9 @@
   },
   "updates.pickerRefused.message": "Cmdr was updated in the background. Restart it to use this.",
   "@updates.pickerRefused.message": {
-    "description": "Toast shown when the person asked for a macOS file, folder, or app picker (for example \"Open with > Other…\", choosing a folder in Settings, or Save as) and it didn’t appear. This happens after Cmdr installed an update in the background while it kept running: macOS won’t show that picker until Cmdr restarts on the new version. “this” means the picker they just asked for. Paired with “Later” and “Restart now” buttons. \"Cmdr\" is the product name (do not translate). Avoid the words “error” and “failed”."
+    "description": "Toast shown when the person asked for a macOS file, folder, or app picker (for example \"Open with > Other…\", choosing a folder in Settings, or Save as) and it didn’t appear. This happens after Cmdr installed an update in the background while it kept running: macOS won’t show that picker until Cmdr restarts on the new version. “this” means the picker they just asked for. Paired with “Later” and “Restart now” buttons. \"Cmdr\" is the product name (do not translate). Avoid the words “error” and “failed”.",
+    "screenshot": "settings-updates.png",
+    "screenshotNote": "App-update messaging. The status line renders in the Settings > Updates & privacy panel pictured here, and the update toasts appear while that check runs. Version numbers are substituted, not translated."
   },
   "updates.toast.later": "Later",
   "@updates.toast.later": {
