@@ -141,3 +141,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   Open file command, so `Cách mở tệp` ("how files open") is coined. Confirm it reads as a card heading.
 - **`{appName} không được cài đặt`** (`settings.openRules.appMissing`): follows `aboutThis` precedent, but `không được`
   can also read "not allowed"; `chưa được cài đặt` implies "not yet". Confirm which a native reader prefers.
+- **`Lam hoài cổ` / `Xám cổ điển` / `Tạo chủ đề mẫu`** (`settings.theme.option.builtIn.*`,
+  `settings.theme.createStarter`): coined names for the built-in themes and the starter theme file; confirm `hoài cổ`
+  reads as "retro" and `mẫu` as a template to edit.
+- **`Chế độ sáng hoặc tối`** (`settings.theme.mode.label`): renamed from `Chế độ giao diện` so it reads apart from the
+  `Chủ đề` picker and the `Giao diện` section; confirm it reads as a settings row label.
