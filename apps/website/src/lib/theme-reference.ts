@@ -67,7 +67,7 @@ const groupWording: Record<GroupId, { anchor: string; title: string; intro: stri
   },
   paneChrome: {
     anchor: 'pane-chrome',
-    title: 'Pane chrome',
+    title: 'Pane headers and bars',
     intro: 'The column headers, the selection summary under each pane, and the function-key bar.',
   },
   font: {
@@ -83,7 +83,7 @@ const kindWording: Record<string, string> = {
   builtInId: 'Built-in theme id',
   color: 'Color',
   accentColor: 'Color, or "system"',
-  opaqueColor: 'Opaque color',
+  opaqueColor: 'Solid color',
   fontStack: 'Font list',
   integer: 'Whole number',
 }

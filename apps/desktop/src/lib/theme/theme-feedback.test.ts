@@ -155,7 +155,7 @@ describe('Reload theme', () => {
     await reloadSelectedTheme()
     expect(mocks.reloadTheme).not.toHaveBeenCalled()
     expect(mocks.addToast).toHaveBeenCalledWith(
-      'No theme file is selected, so there’s nothing to reload. Pick one in Settings › Appearance.',
+      'No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.',
       { id: THEME_TOAST_ID, level: 'info' },
     )
   })
@@ -164,7 +164,7 @@ describe('Reload theme', () => {
     mocks.current = answer()
     mocks.reloadTheme.mockResolvedValue(withParseProblems())
     await reloadSelectedTheme()
-    expect(mocks.addToast).toHaveBeenCalledWith('Reloaded your theme file. No problems.', {
+    expect(mocks.addToast).toHaveBeenCalledWith('Reloaded your theme file. Everything checks out.', {
       id: THEME_TOAST_ID,
       level: 'success',
     })

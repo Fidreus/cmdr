@@ -34,7 +34,7 @@ export const PROBLEM_SAMPLES = {
   },
   badFontStack: {
     problem: { at, kind: { type: 'badFontStack', key: 'pane-font', value: 'url(x)' } },
-    text: 'Line 12, column 5: pane-font takes font names in quotes and generic families, like "SF Mono", monospace. url(x) doesn’t fit that.',
+    text: 'Line 12, column 5: pane-font takes a list of font names in quotes, ending in a generic family like monospace. url(x) doesn’t fit that.',
   },
   outOfRange: {
     problem: { at, kind: { type: 'outOfRange', key: 'pane-font-size', min: 9, max: 24 } },
@@ -42,7 +42,7 @@ export const PROBLEM_SAMPLES = {
   },
   badValue: {
     problem: { at, kind: { type: 'badValue', key: 'appearance', expected: 'appearance' } },
-    text: 'Line 12, column 5: appearance takes "light", "dark", or "system".',
+    text: 'Line 12, column 5: appearance takes light, dark, or system, in quotes.',
   },
   notAllowedInSection: {
     problem: { at, kind: { type: 'notAllowedInSection', key: 'pane-font', section: 'dark' } },
@@ -86,7 +86,7 @@ export const PROBLEM_SAMPLES = {
   },
   fileRenamed: {
     problem: { at: null, kind: { type: 'fileRenamed', newName: 'ocean-2.toml' } },
-    text: 'The theme file is now called ocean-2.toml. Pick it again to keep following it.',
+    text: 'The theme file is now called ocean-2.toml. Pick it again in the Theme list to keep using it.',
   },
   missingAtStartup: {
     problem: { at: null, kind: { type: 'missingAtStartup' } },
@@ -98,17 +98,17 @@ export const PROBLEM_SAMPLES = {
   },
   tooManyFiles: {
     problem: { at: null, kind: { type: 'tooManyFiles', maxFiles: 200 } },
-    text: 'The themes folder holds more theme files than the list can show, so it shows the first 200.',
+    text: 'The themes folder holds more theme files than the list can show, so the list shows the first 200.',
   },
   fontNotInstalled: {
     problem: { at, kind: { type: 'fontNotInstalled', key: 'pane-font', stack: '"Fira Code", monospace' } },
-    text: 'Line 12, column 5: None of the fonts in pane-font are on this computer, so Cmdr uses a fallback for "Fira Code", monospace.',
+    text: 'Line 12, column 5: pane-font names fonts that aren’t installed ("Fira Code", monospace), so Cmdr uses a fallback font.',
   },
   lowContrast: {
     problem: {
       at,
       kind: { type: 'lowContrast', pair: 'mutedText', ratio: 3.21, minimum: 4.5, keys: ['text-muted', 'background'] },
     },
-    text: 'Line 12, column 5: Sizes and dates reach a contrast of 3.2:1, under the 4.5:1 that keeps them easy to read. Adjust text-muted and background.',
+    text: 'Line 12, column 5: Contrast for sizes and dates is 3.2:1, and 4.5:1 or more reads comfortably. Adjust text-muted and background.',
   },
 } satisfies Record<ProblemType, Sample>

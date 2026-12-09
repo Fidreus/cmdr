@@ -16,8 +16,8 @@ use crate::resolve::ResolvedTheme;
 const HEADER: &str = "\
 #:schema https://getcmdr.com/theme.schema.json
 # A Cmdr theme. Save the file and Cmdr repaints right away.
-# Lines starting with # are off. Remove the # to set a key; keys you leave out follow the ones you set.
-# Keys above [light] and [dark] apply to both modes; keys inside one apply to that mode only.
+# A line starting with # is off: remove the # to set that key. Keys you leave out derive from the ones you set.
+# Keys above [light] and [dark] apply in both modes; keys inside one apply in that mode only.
 ";
 
 /// The name a starter file gets. The theme list adds the file name when two share one.

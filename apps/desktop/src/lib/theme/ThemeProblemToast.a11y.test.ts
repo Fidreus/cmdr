@@ -32,7 +32,7 @@ describe('the theme toast body', () => {
     const text = target.textContent.replace(/\s+/g, ' ')
     expect(text).toContain('ocean.toml has 2 problems')
     expect(text).toContain('Line 12, column 5: Cmdr doesn’t know txet-muted. Did you mean text-muted?')
-    expect(text).toContain('One more in Settings.')
+    expect(text).toContain('And one more.')
   })
 
   it('offers its actions as keyboard-reachable buttons', async () => {

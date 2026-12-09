@@ -2,10 +2,10 @@
   "$comment": "Generated from cmdr-theme's key table by its drift tests; rewrite with CMDR_BLESS_GOLDEN=1. Don't edit by hand.",
   "builtIns": [
     {
-      "description": "Blue panels and cyan text, inspired by Norton Commander.",
+      "description": "Blue panes and cyan text, inspired by Norton Commander.",
       "id": "retro-blue",
       "name": "Retro blue",
-      "source": "#:schema https://getcmdr.com/theme.schema.json\nname = \"Retro blue\"\ndescription = \"Blue panels and cyan text, inspired by Norton Commander.\"\nappearance = \"dark\"\n\nbackground = \"#0000aa\" # also the viewer and dialogs\nsurface = \"#000080\" # tab bar, title bar, toasts: Norton's cyan bars can't carry the cyan text\ntext = \"#55ffff\" # 10.8:1 on the blue\ntext-muted = \"#00dcdc\"\nborder = \"#55ffff\"\ncontrol-border = \"#55ffff\" # cyan box edges, as Norton drew them\naccent = \"#00aaaa\"\ncursor = \"#00aaaa\" # a solid bar\ncursor-outline = \"#55ffff\" # lifts the bar off a tinted pane\ncursor-text = \"#000000\" # 7.3:1 on cyan\ncursor-unfocused = \"transparent\"\nselection-text = \"#ffff55\" # 12.4:1 on the blue\nselection-cursor-text = \"#000000\"\nhighlight = \"#aa5500\"\npane-header-background = \"#0000aa\"\npane-header-text = \"#ffff55\"\nfunction-keys-background = \"#000000\"\nfunction-keys-text = \"#55ffff\"\ndialog-background = \"#0000aa\"\n\n# Monospace faces for macOS first, then Windows and Linux, so every OS gets a real one.\npane-font = \"ui-monospace, 'SF Mono', Menlo, Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace\"\npane-font-size = 14\n"
+      "source": "#:schema https://getcmdr.com/theme.schema.json\nname = \"Retro blue\"\ndescription = \"Blue panes and cyan text, inspired by Norton Commander.\"\nappearance = \"dark\"\n\nbackground = \"#0000aa\" # also the viewer and dialogs\nsurface = \"#000080\" # tab bar, title bar, toasts: Norton's cyan bars can't carry the cyan text\ntext = \"#55ffff\" # 10.8:1 on the blue\ntext-muted = \"#00dcdc\"\nborder = \"#55ffff\"\ncontrol-border = \"#55ffff\" # cyan box edges, as Norton drew them\naccent = \"#00aaaa\"\ncursor = \"#00aaaa\" # a solid bar\ncursor-outline = \"#55ffff\" # lifts the bar off a tinted pane\ncursor-text = \"#000000\" # 7.3:1 on cyan\ncursor-unfocused = \"transparent\"\nselection-text = \"#ffff55\" # 12.4:1 on the blue\nselection-cursor-text = \"#000000\"\nhighlight = \"#aa5500\"\npane-header-background = \"#0000aa\"\npane-header-text = \"#ffff55\"\nfunction-keys-background = \"#000000\"\nfunction-keys-text = \"#55ffff\"\ndialog-background = \"#0000aa\"\n\n# Monospace faces for macOS first, then Windows and Linux, so every OS gets a real one.\npane-font = \"ui-monospace, 'SF Mono', Menlo, Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace\"\npane-font-size = 14\n"
     },
     {
       "description": "White panes in gray chrome with a navy cursor bar, inspired by Total Commander.",
@@ -66,7 +66,7 @@
         "light": "#ffffff",
         "type": "colors"
       },
-      "doc": "The window canvas: content areas, the viewer, and the compare window. Must be opaque.",
+      "doc": "The window canvas: content areas, the viewer, and the compare window. Needs a solid color, since it also fills the window.",
       "group": "core",
       "key": "background",
       "modeSections": true,
@@ -79,7 +79,7 @@
         "light": "#f5f5f5",
         "type": "colors"
       },
-      "doc": "Chrome around the content: the title bar, tab bar, column headers, footers, and cards.",
+      "doc": "The frame around the content: the title bar, tab bar, column headers, footers, and cards.",
       "group": "core",
       "key": "surface",
       "modeSections": true,
@@ -155,7 +155,7 @@
         "light": "#262626",
         "type": "colors"
       },
-      "doc": "File names. Defaults to text.",
+      "doc": "Item names in the file list. Defaults to text.",
       "group": "core",
       "key": "pane-text",
       "modeSections": true,
@@ -205,7 +205,7 @@
         "light": "#cc0000",
         "type": "colors"
       },
-      "doc": "Names of selected files.",
+      "doc": "Names of selected items.",
       "group": "core",
       "key": "selection-text",
       "modeSections": true,
@@ -374,7 +374,7 @@
         "light": "#a30000",
         "type": "colors"
       },
-      "doc": "A selected file's name under the cursor. Derived from selection-text.",
+      "doc": "A selected item's name under the cursor. Derived from selection-text.",
       "group": "advanced",
       "key": "selection-cursor-text",
       "modeSections": true,

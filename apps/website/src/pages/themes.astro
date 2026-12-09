@@ -48,21 +48,21 @@ const toc = [
     <h2 id="start">Make a theme</h2>
     <ul>
         <li>
-            <strong>Start from your current look</strong>: in Settings &gt; Appearance, choose Create starter theme. Cmdr
+            <strong>Start from your current look</strong>: in Settings &gt; Appearance, choose "Create starter theme". Cmdr
             writes a file with every key in it at your current colors, opens it in your text editor, and switches to
             it. The keys you're likely to change are on; the rest are there as comments, ready to turn on.
         </li>
         <li>
             <strong>Edit and save</strong>: Cmdr follows the file as you save it, even with Settings closed. To read it
-            again by hand, run Reload theme from the command palette.
+            again by hand, run "Reload theme" from the command palette.
         </li>
         <li>
-            <strong>Switch themes</strong>: the Theme list in Settings &gt; Appearance has Cmdr's own look, the
-            built-in themes, and every <code>.toml</code> file in your themes folder. Open themes folder, right there,
-            shows you where they live.
+            <strong>Switch themes</strong>: the "Theme" list in Settings &gt; Appearance has Cmdr's own look, the
+            built-in themes, and every <code>.toml</code> file in your themes folder. Its last row, "Open themes
+            folder", shows you where they live.
         </li>
         <li>
-            <strong>When a save has a problem</strong>: Cmdr keeps the last version that worked on screen, and tells you
+            <strong>When a save has a problem</strong>: Cmdr keeps the last version that worked on screen and tells you
             where to look, like "line 12, column 5". A misspelled key gets a suggestion, like "did you mean
             <code>text-muted</code>?". The keys that are fine still apply.
         </li>
@@ -109,7 +109,7 @@ const toc = [
     <h2 id="editor">Autocompletion in your editor</h2>
     <p>
         Start your theme with this line, and editors that use Taplo, like VS Code with the Even Better TOML extension,
-        complete every key, explain it, and flag typos as you type:
+        complete every key, explain each one, and flag typos as you type:
     </p>
     <pre tabindex="0"><code>#:schema {themeSchemaUrl}</code></pre>
     <p>The starter theme already has it. The schema itself is at <a href={themeSchemaUrl}>{themeSchemaUrl}</a>.</p>

@@ -1,6 +1,6 @@
 #:schema https://getcmdr.com/theme.schema.json
 name = "Retro blue"
-description = "Blue panels and cyan text, inspired by Norton Commander."
+description = "Blue panes and cyan text, inspired by Norton Commander."
 appearance = "dark"
 
 background = "#0000aa" # also the viewer and dialogs

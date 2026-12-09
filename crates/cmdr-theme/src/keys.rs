@@ -248,13 +248,13 @@ pub static THEME_KEYS: &[ThemeKey] = &[
         css_token: Some("--color-bg-primary"),
         house: colors(0xffffff, 0x1e1e1e),
         range: None,
-        doc: "The window canvas: content areas, the viewer, and the compare window. Must be opaque.",
+        doc: "The window canvas: content areas, the viewer, and the compare window. Needs a solid color, since it also fills the window.",
     },
     core(
         "surface",
         "--color-bg-secondary",
         colors(0xf5f5f5, 0x2a2a2a),
-        "Chrome around the content: the title bar, tab bar, column headers, footers, and cards.",
+        "The frame around the content: the title bar, tab bar, column headers, footers, and cards.",
     ),
     core("text", "--color-text-primary", colors(0x262626, 0xdddddd), "Main text."),
     core(
@@ -291,7 +291,7 @@ pub static THEME_KEYS: &[ThemeKey] = &[
         "pane-text",
         "--color-pane-fg",
         colors(0x262626, 0xdddddd),
-        "File names. Defaults to text.",
+        "Item names in the file list. Defaults to text.",
     ),
     core(
         "cursor",
@@ -318,7 +318,7 @@ pub static THEME_KEYS: &[ThemeKey] = &[
         "selection-text",
         "--color-selection-fg-primary",
         colors(0xcc0000, 0xffa0a0),
-        "Names of selected files.",
+        "Names of selected items.",
     ),
     core(
         "success",
@@ -397,7 +397,7 @@ pub static THEME_KEYS: &[ThemeKey] = &[
         "selection-cursor-text",
         "--color-selection-fg-cursor",
         colors(0xa30000, 0xffb3b3),
-        "A selected file's name under the cursor. Derived from selection-text.",
+        "A selected item's name under the cursor. Derived from selection-text.",
     ),
     advanced(
         "cursor-outline",

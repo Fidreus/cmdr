@@ -8,7 +8,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "kebab-case")]
 pub enum BuiltInTheme {
-    /// Blue panels and cyan text (`retro-blue`).
+    /// Blue panes and cyan text (`retro-blue`).
     RetroBlue,
     /// White panes in gray chrome with a navy cursor bar (`classic-gray`).
     ClassicGray,

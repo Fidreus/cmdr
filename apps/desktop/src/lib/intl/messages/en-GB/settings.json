@@ -27,9 +27,9 @@
   "@settings.theme.problem.mustBeOpaque": {
     "sourceHash": "77d81fd"
   },
-  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> takes text in quotes.} appearance {<code>{key}</code> takes \"light\", \"dark\", or \"system\".} builtInId {<code>{key}</code> takes a built-in theme’s id in quotes, like \"retro-blue\".} color {<code>{key}</code> takes a colour in quotes, like \"#4b8fe0\".} accentColor {<code>{key}</code> takes a colour in quotes, like \"#4b8fe0\", or \"system\".} opaqueColor {<code>{key}</code> takes a solid colour in quotes, like \"#4b8fe0\".} fontStack {<code>{key}</code> takes font names in quotes, like \"SF Mono\".} integer {<code>{key}</code> takes a whole number.} other {<code>{key}</code> takes a section of keys, not a single value.}}",
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> takes text in quotes.} appearance {<code>{key}</code> takes <code>light</code>, <code>dark</code>, or <code>system</code>, in quotes.} builtInId {<code>{key}</code> takes a built-in theme’s id in quotes, like <code>retro-blue</code>.} color {<code>{key}</code> takes a colour in quotes, like <code>#4b8fe0</code>.} accentColor {<code>{key}</code> takes a colour like <code>#4b8fe0</code>, or <code>system</code>, in quotes.} opaqueColor {<code>{key}</code> takes a solid colour in quotes, like <code>#4b8fe0</code>.} fontStack {<code>{key}</code> takes a list of font names in quotes, ending in a generic family like <code>monospace</code>.} integer {<code>{key}</code> takes a whole number.} other {<code>{key}</code> takes a section of keys, not a single value.}}",
   "@settings.theme.problem.badValue": {
-    "sourceHash": "afd00b9"
+    "sourceHash": "0048d42"
   },
   "settings.theme.problem.reservedKey": "<code>{key}</code> is saved for per-type colours, which a later version adds. Cmdr checks it but doesn’t use it yet.",
   "@settings.theme.problem.reservedKey": {

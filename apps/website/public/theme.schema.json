@@ -44,7 +44,7 @@
         },
         "background": {
           "$ref": "#/$defs/color",
-          "description": "The window canvas: content areas, the viewer, and the compare window. Must be opaque."
+          "description": "The window canvas: content areas, the viewer, and the compare window. Needs a solid color, since it also fills the window."
         },
         "border": {
           "$ref": "#/$defs/color",
@@ -140,7 +140,7 @@
         },
         "pane-text": {
           "$ref": "#/$defs/color",
-          "description": "File names. Defaults to text."
+          "description": "Item names in the file list. Defaults to text."
         },
         "portal": {
           "$ref": "#/$defs/color",
@@ -148,11 +148,11 @@
         },
         "selection-cursor-text": {
           "$ref": "#/$defs/color",
-          "description": "A selected file's name under the cursor. Derived from selection-text."
+          "description": "A selected item's name under the cursor. Derived from selection-text."
         },
         "selection-text": {
           "$ref": "#/$defs/color",
-          "description": "Names of selected files."
+          "description": "Names of selected items."
         },
         "size-bytes": {
           "$ref": "#/$defs/color",
@@ -180,7 +180,7 @@
         },
         "surface": {
           "$ref": "#/$defs/color",
-          "description": "Chrome around the content: the title bar, tab bar, column headers, footers, and cards."
+          "description": "The frame around the content: the title bar, tab bar, column headers, footers, and cards."
         },
         "surface-raised": {
           "$ref": "#/$defs/color",
@@ -258,7 +258,7 @@
     },
     "background": {
       "$ref": "#/$defs/color",
-      "description": "The window canvas: content areas, the viewer, and the compare window. Must be opaque."
+      "description": "The window canvas: content areas, the viewer, and the compare window. Needs a solid color, since it also fills the window."
     },
     "border": {
       "$ref": "#/$defs/color",
@@ -401,7 +401,7 @@
     },
     "pane-text": {
       "$ref": "#/$defs/color",
-      "description": "File names. Defaults to text."
+      "description": "Item names in the file list. Defaults to text."
     },
     "portal": {
       "$ref": "#/$defs/color",
@@ -409,11 +409,11 @@
     },
     "selection-cursor-text": {
       "$ref": "#/$defs/color",
-      "description": "A selected file's name under the cursor. Derived from selection-text."
+      "description": "A selected item's name under the cursor. Derived from selection-text."
     },
     "selection-text": {
       "$ref": "#/$defs/color",
-      "description": "Names of selected files."
+      "description": "Names of selected items."
     },
     "size-bytes": {
       "$ref": "#/$defs/color",
@@ -441,7 +441,7 @@
     },
     "surface": {
       "$ref": "#/$defs/color",
-      "description": "Chrome around the content: the title bar, tab bar, column headers, footers, and cards."
+      "description": "The frame around the content: the title bar, tab bar, column headers, footers, and cards."
     },
     "surface-raised": {
       "$ref": "#/$defs/color",
