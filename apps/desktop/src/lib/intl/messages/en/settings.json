@@ -210,9 +210,9 @@
   "@settings.theme.problem.missingAtStartup": {
     "description": "A note about the selected theme file: it didn’t exist when the app started (the settings may have come from another computer). Cmdr shows the theme’s last good colors if it has them, else its own look."
   },
-  "settings.theme.problem.folderMissing": "There’s no themes folder yet. Choose “Open themes folder”, add your file, then pick the theme again.",
+  "settings.theme.problem.folderMissing": "There’s no themes folder yet. Choose “Open themes folder”, add your file, then run “Reload theme”.",
   "@settings.theme.problem.folderMissing": {
-    "description": "A note about the selected theme: the folder that holds theme files doesn’t exist. “Open themes folder” is the last row of the Theme dropdown (settings.theme.option.openFolder); use the same words as that row."
+    "description": "A note about the selected theme: the folder that holds theme files doesn’t exist. “Open themes folder” is the last row of the Theme dropdown (settings.theme.option.openFolder); use the same words as that row. “Reload theme” is a command in the command palette (commands.viewReloadTheme.label); use the same words."
   },
   "settings.theme.problem.tooManyFiles": "The themes folder holds more theme files than the list can show, so it shows the first {maxText}.",
   "@settings.theme.problem.tooManyFiles": {

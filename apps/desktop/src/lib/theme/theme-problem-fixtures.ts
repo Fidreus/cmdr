@@ -94,7 +94,7 @@ export const PROBLEM_SAMPLES = {
   },
   folderMissing: {
     problem: { at: null, kind: { type: 'folderMissing' } },
-    text: 'There’s no themes folder yet. Choose “Open themes folder”, add your file, then pick the theme again.',
+    text: 'There’s no themes folder yet. Choose “Open themes folder”, add your file, then run “Reload theme”.',
   },
   tooManyFiles: {
     problem: { at: null, kind: { type: 'tooManyFiles', maxFiles: 200 } },
