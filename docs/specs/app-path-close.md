@@ -200,9 +200,9 @@ out of `validation.rs` for its length; `validate_path_length_text` beside them).
 
 ## Wave 3c (the volume engine and the archive edit): decided, validated
 
-`app-path-close/wave3c-decisions.tsv`, cut and replayed byte for byte against step 3's merge (`7645b76955`). Classes
-C11–C13 in `classes.pl`. One group: the archive edit was the volume engine's last caller, and typing it in the same pass
-cost no throwaway scaffolding (the lead's call, 2026-12-09).
+`app-path-close/wave3c-decisions.tsv`, cut and replayed byte for byte against `main` as it landed (`615877cd86`).
+Classes C11–C13 in `classes.pl`. One group: the archive edit was the volume engine's last caller, and typing it in the
+same pass cost no throwaway scaffolding (the lead's call, 2026-12-09).
 
 - **C11 volume-engine-typed**: `listed_name.rs`' `std_of`, `into_std`, and `on_volume` go, and every callee that took
   their `std::path` twin takes the app path (`RefusalSubject`, the transfer probe, `LinkCarry`, the source sweep, the
