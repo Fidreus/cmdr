@@ -9074,7 +9074,7 @@ export type BriefColumnsIpcError = {
  *  name each one in the user's language (its TOML `name` is English).
  */
 export type BuiltInTheme =
-  // Blue panels and cyan text (`retro-blue`).
+  // Blue panes and cyan text (`retro-blue`).
   | 'retro-blue'
   // White panes in gray chrome with a navy cursor bar (`classic-gray`).
   | 'classic-gray'

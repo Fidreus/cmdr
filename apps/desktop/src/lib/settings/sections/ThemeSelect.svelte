@@ -81,7 +81,7 @@
             : themeItems(list, selection, {
                   house: tString('settings.theme.option.house'),
                   builtIn: (theme) => tString(BUILT_IN_NAME_KEYS[theme]),
-                  withFileName: (name, fileName) => tString('settings.theme.option.withFileName', { name, fileName }),
+                  withFileName: ({ name, fileName }) => tString('settings.theme.option.withFileName', { name, fileName }),
                   openFolder: tString('settings.theme.option.openFolder'),
               }),
     )

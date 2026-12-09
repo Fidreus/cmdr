@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest'
-import { mount, tick } from 'svelte'
+import { mount, tick, type ComponentProps } from 'svelte'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import type { ThemeProblem } from '#lib/ipc/bindings.js'
 import ThemeProblemToast from './ThemeProblemToast.svelte'
@@ -13,10 +13,10 @@ import { PROBLEM_SAMPLES } from './theme-problem-fixtures'
 
 const problems = [PROBLEM_SAMPLES.unknownKey.problem, PROBLEM_SAMPLES.badColor.problem] as ThemeProblem[]
 
-async function render(props: Record<string, unknown>): Promise<HTMLElement> {
+async function render(props: Omit<ComponentProps<typeof ThemeProblemToast>, 'fileName'>): Promise<HTMLElement> {
   const target = document.createElement('div')
   document.body.appendChild(target)
-  mount(ThemeProblemToast, { target, props: { toastId: 'theme-feedback', fileName: 'ocean.toml', ...props } })
+  mount(ThemeProblemToast, { target, props: { fileName: 'ocean.toml', ...props } })
   await tick()
   return target
 }

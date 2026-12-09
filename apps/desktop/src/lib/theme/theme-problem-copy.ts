@@ -29,6 +29,7 @@ function formatRatio(ratio: number): string {
 }
 
 /** The message and params for one problem. Exhaustive over Rust's closed enum and the frontend union. */
+// eslint-disable-next-line complexity -- one exhaustive switch, a case per variant, which is its point
 export function problemMessage(problem: AnyThemeProblem): ProblemMessage {
   const kind = problem.kind
   switch (kind.type) {

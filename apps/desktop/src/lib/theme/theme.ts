@@ -78,6 +78,16 @@ function paintingMode(): ModePayload | null {
   return pickMode({ ...active.payload, appearance: effectiveAppearance(active) }, prefersDark())
 }
 
+/** The theme properties the last paint wrote inline that the next one doesn't write. */
+function staleThemeProperties(root: HTMLElement, next: Map<string, string>): string[] {
+  const stale: string[] = []
+  for (let i = 0; i < root.style.length; i++) {
+    const name = root.style.item(i)
+    if ((name.startsWith(THEME_PREFIX) || THEME_FONT_TOKENS.has(name)) && !next.has(name)) stale.push(name)
+  }
+  return stale
+}
+
 /**
  * Paints the current answer in ONE synchronous pass: every write first, with no style read in
  * between, then one computed-style read that settles them with transitions off, then the
@@ -89,11 +99,7 @@ function paint(): void {
   // Fonts are top level, but they paint only with a mode: no mode is no theme, fonts included.
   const fonts = mode && active?.payload ? themeFontProperties(active.payload.fonts) : []
   const next = new Map(mode ? [...themeProperties(mode.inputs), ...fonts] : [])
-  const stale: string[] = []
-  for (let i = 0; i < root.style.length; i++) {
-    const name = root.style.item(i)
-    if ((name.startsWith(THEME_PREFIX) || THEME_FONT_TOKENS.has(name)) && !next.has(name)) stale.push(name)
-  }
+  const stale = staleThemeProperties(root, next)
 
   root.setAttribute(THEME_SWITCHING_ATTRIBUTE, '')
   for (const name of stale) root.style.removeProperty(name)

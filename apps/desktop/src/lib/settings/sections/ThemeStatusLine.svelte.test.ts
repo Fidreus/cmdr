@@ -81,7 +81,7 @@ describe('ThemeStatusLine', () => {
         payload: payload({
           problems: [PROBLEM_SAMPLES.unknownKey.problem, PROBLEM_SAMPLES.reservedKey.problem] as ThemeProblem[],
         }),
-        problems: [PROBLEM_SAMPLES.emptyFile.problem as ThemeProblem],
+        problems: [PROBLEM_SAMPLES.emptyFile.problem],
       }),
     )
     expect(status.querySelector('p')?.textContent.trim()).toBe('2 things to fix in ocean.toml:')
@@ -96,11 +96,7 @@ describe('ThemeStatusLine', () => {
   })
 
   it("lists the theme list's own problems", async () => {
-    const status = await render(
-      theme({ selection: 'cmdr', payload: null }),
-      [],
-      [PROBLEM_SAMPLES.tooManyFiles.problem as ThemeProblem],
-    )
+    const status = await render(theme({ selection: 'cmdr', payload: null }), [], [PROBLEM_SAMPLES.tooManyFiles.problem])
     expect(items(status)).toEqual([PROBLEM_SAMPLES.tooManyFiles.text])
   })
 

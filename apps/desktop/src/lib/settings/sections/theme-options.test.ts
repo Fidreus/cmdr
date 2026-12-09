@@ -5,7 +5,7 @@ import { OPEN_THEMES_FOLDER_VALUE, themeItems, type ThemeOptionLabels } from './
 const labels: ThemeOptionLabels = {
   house: 'Cmdr',
   builtIn: (theme) => `translated ${theme}`,
-  withFileName: (name, fileName) => `${name} (${fileName})`,
+  withFileName: ({ name, fileName }) => `${name} (${fileName})`,
   openFolder: 'Open themes folder',
 }
 

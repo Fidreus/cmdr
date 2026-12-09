@@ -100,7 +100,7 @@ describe('the theme toast', () => {
 
   it('updates the same toast on the next save', () => {
     publish(withParseProblems(unknownKey))
-    publish(withParseProblems(unknownKey, PROBLEM_SAMPLES.badColor.problem as ThemeProblem))
+    publish(withParseProblems(unknownKey, PROBLEM_SAMPLES.badColor.problem))
     const ids = mocks.addToast.mock.calls.map((call) => (call[1] as { id: string }).id)
     expect(ids).toEqual([THEME_TOAST_ID, THEME_TOAST_ID])
   })
@@ -124,18 +124,18 @@ describe('the theme toast', () => {
   })
 
   it('raises it for a file gone mid-session, with no "Open file"', () => {
-    publish(answer({ problems: [PROBLEM_SAMPLES.fileMissing.problem as ThemeProblem] }))
+    publish(answer({ problems: [PROBLEM_SAMPLES.fileMissing.problem] }))
     expect(mocks.addToast).toHaveBeenCalledTimes(1)
     expect(lastToastProps().onOpenFile).toBeUndefined()
   })
 
   it.each(['fileRenamed', 'missingAtStartup', 'folderMissing'] as const)('leaves %s to the status line', (type) => {
-    publish(answer({ problems: [PROBLEM_SAMPLES[type].problem as ThemeProblem] }))
+    publish(answer({ problems: [PROBLEM_SAMPLES[type].problem] }))
     expect(mocks.addToast).not.toHaveBeenCalled()
   })
 
   it('never raises it for a built-in', () => {
-    publish(answer({ selection: 'neon', problems: [PROBLEM_SAMPLES.unknownBuiltIn.problem as ThemeProblem] }))
+    publish(answer({ selection: 'neon', problems: [PROBLEM_SAMPLES.unknownBuiltIn.problem] }))
     expect(mocks.addToast).not.toHaveBeenCalled()
   })
 

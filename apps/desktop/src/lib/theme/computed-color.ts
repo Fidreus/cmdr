@@ -33,10 +33,10 @@ function component(text: string, percentOf: number): number | null {
 
 /** Splits `a b c / d` or `a, b, c, d` into the three channels and the alpha (default 1). */
 function components(body: string): { channels: string[]; alpha: string | null } | null {
-  const [main, alpha, ...rest] = body.split('/')
-  if (rest.length > 0) return null
-  const channels = main.split(/[\s,]+/).filter((part) => part !== '')
-  if (alpha !== undefined) return channels.length === 3 ? { channels, alpha: alpha.trim() } : null
+  const halves = body.split('/')
+  if (halves.length > 2) return null
+  const channels = halves[0].split(/[\s,]+/).filter((part) => part !== '')
+  if (halves.length === 2) return channels.length === 3 ? { channels, alpha: halves[1].trim() } : null
   if (channels.length === 4) return { channels: channels.slice(0, 3), alpha: channels[3] }
   return channels.length === 3 ? { channels, alpha: null } : null
 }
@@ -64,7 +64,7 @@ function hexColor(text: string): Rgba | null {
   const match = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.exec(text)
   if (!match) return null
   let digits = match[1]
-  if (digits.length <= 4) digits = [...digits].map((digit) => digit + digit).join('')
+  if (digits.length <= 4) digits = digits.replace(/[\da-f]/gi, (digit) => digit + digit)
   const channel = (index: number) => parseInt(digits.slice(index * 2, index * 2 + 2), 16)
   return { r: channel(0), g: channel(1), b: channel(2), a: digits.length === 8 ? channel(3) / 255 : 1 }
 }
@@ -80,33 +80,42 @@ export function parseComputedColor(value: string): Rgba | null {
   const match = FUNCTION.exec(text)
   if (!match) return null
   const kind = match[1].toLowerCase()
-  let body = match[2]
-  if (kind === 'color') {
-    const space = /^srgb\s+/i.exec(body)
-    if (!space) return null
-    body = body.slice(space[0].length)
-  }
+  const body = kind === 'color' ? srgbBody(match[2]) : match[2]
+  if (body === null) return null
   const parts = components(body)
   if (!parts) return null
   const alpha = parts.alpha === null ? 1 : component(parts.alpha, 1)
   if (alpha === null) return null
+  const rgb =
+    kind === 'oklch' || kind === 'oklab' ? oklabChannels(kind, parts.channels) : rgbChannels(kind, parts.channels)
+  return rgb === null ? null : { ...rgb, a: clamp01(alpha) }
+}
 
-  if (kind === 'rgb' || kind === 'rgba' || kind === 'color') {
-    const scale = kind === 'color' ? 255 : 1
-    const percentOf = kind === 'color' ? 1 : 255
-    const [r, g, b] = parts.channels.map((part) => component(part, percentOf))
-    if (r === null || g === null || b === null) return null
-    return { r: r * scale, g: g * scale, b: b * scale, a: clamp01(alpha) }
-  }
+/** The channels of a `color(srgb …)` body, or `null` for any other color space. */
+function srgbBody(body: string): string | null {
+  const space = /^srgb\s+/i.exec(body)
+  return space ? body.slice(space[0].length) : null
+}
 
-  const lightness = component(parts.channels[0], 1)
+/** `rgb()`/`rgba()` channels (0–255, percent of 255) or `color(srgb …)` ones (0–1, percent of 1), as 0–255. */
+function rgbChannels(kind: string, channels: string[]): Rgb | null {
+  const scale = kind === 'color' ? 255 : 1
+  const percentOf = kind === 'color' ? 1 : 255
+  const [r, g, b] = channels.map((part) => component(part, percentOf))
+  if (r === null || g === null || b === null) return null
+  return { r: r * scale, g: g * scale, b: b * scale }
+}
+
+/** `oklab()` or `oklch()` channels, as sRGB. */
+function oklabChannels(kind: 'oklab' | 'oklch', channels: string[]): Rgb | null {
+  const lightness = component(channels[0], 1)
   // Chroma's and a/b's percentages are of 0.4 (CSS Color 4).
-  const second = component(parts.channels[1], 0.4)
-  const third = component(parts.channels[2].replace(/deg$/i, ''), kind === 'oklch' ? 360 : 0.4)
+  const second = component(channels[1], 0.4)
+  const third = component(channels[2].replace(/deg$/i, ''), kind === 'oklch' ? 360 : 0.4)
   if (lightness === null || second === null || third === null) return null
-  if (kind === 'oklab') return { ...oklabToRgb(lightness, second, third), a: clamp01(alpha) }
+  if (kind === 'oklab') return oklabToRgb(lightness, second, third)
   const hue = (third * Math.PI) / 180
-  return { ...oklabToRgb(lightness, second * Math.cos(hue), second * Math.sin(hue)), a: clamp01(alpha) }
+  return oklabToRgb(lightness, second * Math.cos(hue), second * Math.sin(hue))
 }
 
 /** `top` painted over `under` (opaque), as the screen shows it: an opaque result. */

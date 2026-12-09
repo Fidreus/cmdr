@@ -22,10 +22,12 @@
 
 {#snippet codeTag(children: Snippet)}<code class="theme-code">{@render children()}</code>{/snippet}
 
+<!-- eslint-disable svelte/no-useless-mustaches -- Svelte trims a bare space (even `&#32;`) at a block's edge, so the gap after "column 5:" needs the mustache -->
 <span
     >{#if position}<span class="theme-problem-position">{tString('settings.theme.status.position', position)}</span
         >{' '}{/if}<Trans key={message.key} params={message.params} snippets={{ code: codeTag }} /></span
 >
+<!-- eslint-enable svelte/no-useless-mustaches -->
 
 <style>
     .theme-problem-position {

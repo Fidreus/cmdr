@@ -43,8 +43,8 @@ export function namedFamilies(stack: string): string[] {
  */
 export function familyResolves(family: string, probe: TextWidthProbe): boolean {
   for (const fallback of FALLBACKS) {
-    const base = probe(`${String(PROBE_PX)}px ${fallback}`, PROBE_TEXT)
-    const named = probe(`${String(PROBE_PX)}px "${family}", ${fallback}`, PROBE_TEXT)
+    const base = probe({ font: `${String(PROBE_PX)}px ${fallback}`, text: PROBE_TEXT })
+    const named = probe({ font: `${String(PROBE_PX)}px "${family}", ${fallback}`, text: PROBE_TEXT })
     if (!Number.isFinite(base) || !Number.isFinite(named) || named !== base) return true
   }
   return false
