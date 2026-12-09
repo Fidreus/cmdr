@@ -28,7 +28,7 @@ pub(super) trait Surface {
     /// The path this surface takes.
     type Path: ?Sized;
     /// [`Self::Path`]'s text, as a log line marks it.
-    type LogText: AsRef<std::ffi::OsStr> + ?Sized;
+    type LogText: cmdr_fs::log_private::LogText + ?Sized;
     /// [`Self::Path`], owned.
     type Owned: Borrow<Self::Path> + Clone;
     /// The ` (N)` names a rescue tries after the bare ` (recovered)` one.
@@ -207,7 +207,7 @@ impl Surface for LocalSurface {
 
 impl Surface for VolumeSurface {
     type Path = AppPath;
-    type LogText = str;
+    type LogText = AppPath;
     type Owned = AppPathBuf;
     type Candidates<'a> = AppNameCandidates<'a>;
 
@@ -219,7 +219,7 @@ impl Surface for VolumeSurface {
             Ok(entry) => entry.size.map_or(Standing::Other, |size| Standing::File { size }),
             Err(VolumeError::NotFound(_)) => Standing::Missing,
             Err(e) => {
-                log::debug!(target: "copy", "couldn't read what's at {}: {e}", LogPrivate::path(path.as_str()), e = LogError(&e));
+                log::debug!(target: "copy", "couldn't read what's at {}: {e}", LogPrivate::path(path), e = LogError(&e));
                 Standing::Unknown
             }
         }
@@ -230,7 +230,7 @@ impl Surface for VolumeSurface {
             Ok(()) => Removal::Removed,
             Err(VolumeError::NotFound(_)) => Removal::AlreadyGone,
             Err(e) => {
-                log::debug!(target: "copy", "couldn't remove the leftover {}: {e}", LogPrivate::file_path(path.as_str()), e = LogError(&e));
+                log::debug!(target: "copy", "couldn't remove the leftover {}: {e}", LogPrivate::file_path(path), e = LogError(&e));
                 Removal::Refused
             }
         }
@@ -246,7 +246,7 @@ impl Surface for VolumeSurface {
         log::warn!(
             target: "copy",
             "leaving the staging folder {}: only the local filesystem can promise an empty-only removal",
-            LogPrivate::dir_path(path.as_str())
+            LogPrivate::dir_path(path)
         );
         Removal::Refused
     }
@@ -261,8 +261,8 @@ impl Surface for VolumeSurface {
                 log::debug!(
                     target: "copy",
                     "couldn't put {} at {}: {e}",
-                    LogPrivate::path(from.as_str()),
-                    LogPrivate::path(to.as_str()), e = LogError(&e)
+                    LogPrivate::path(from),
+                    LogPrivate::path(to), e = LogError(&e)
                 );
                 Renaming::Refused
             }
@@ -274,8 +274,8 @@ impl Surface for VolumeSurface {
         path.file_name().map(|name| listed_row_name(name).into_owned())
     }
 
-    fn log_text(path: &AppPath) -> &str {
-        path.as_str()
+    fn log_text(path: &AppPath) -> &AppPath {
+        path
     }
 
     fn recovered(destination: &AppPath) -> Option<AppPathBuf> {

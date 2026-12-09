@@ -151,7 +151,7 @@ pub(super) async fn resolve_volume_conflict(
         log::info!(
             "resolve_volume_conflict: {} is already in the destination, duplicating it as {}",
             LogPrivate::new(kind, source_path),
-            LogPrivate::new(kind, unique.path.as_str())
+            LogPrivate::new(kind, &*unique.path.wire())
         );
         return Ok(Some(ResolvedConflict {
             write_path: unique.path,

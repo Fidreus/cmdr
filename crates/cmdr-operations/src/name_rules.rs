@@ -251,7 +251,8 @@ pub(crate) async fn check_new_name(
 /// `foo\..` is the ONE name `foo\..`, which Windows' separator rule read as `..` and
 /// refused.
 pub(crate) fn ends_in_dot_name(path: &AppPath) -> bool {
-    let bytes = path.as_str().as_bytes();
+    let text = path.wire();
+    let bytes = text.as_bytes();
     let posix_or_scheme = (bytes.first() == Some(&b'/') && !matches!(bytes.get(1), Some(b'/' | b'\\')))
         || bytes.windows(3).any(|w| w == b"://");
     let backslash_separates = std::path::MAIN_SEPARATOR == '\\' && !posix_or_scheme;

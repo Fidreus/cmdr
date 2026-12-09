@@ -304,7 +304,7 @@ impl SourceFingerprint {
 /// text) keys by its own spelling, which is lossless where the lossy text let two
 /// such names share a key.
 pub(crate) fn normalized_path(path: &AppPath) -> String {
-    let text = path.to_text().unwrap_or(std::borrow::Cow::Borrowed(path.as_str()));
+    let text = path.wire();
     cmdr_fs::name_fold::normalize_for_comparison(&text)
 }
 

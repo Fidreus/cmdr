@@ -287,7 +287,7 @@ pub(super) fn track_temp(state: &WriteOperationState, home: Option<VolumeHome>, 
             log::debug!(
                 target: "copy",
                 "not persisting the in-flight temp {}: the operation didn't name the volume it writes to",
-                LogPrivate::file_path(temp.as_str())
+                LogPrivate::file_path(temp)
             );
         }
     }

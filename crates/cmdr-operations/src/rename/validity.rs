@@ -265,7 +265,7 @@ async fn rename_by_move(
     let tally = match volume.tally_subtree(old_path, SMALL_RENAME_FILES).await {
         Ok(tally) => Some(tally),
         Err(e) => {
-            log::debug!(target: "volume", "couldn't count what renaming {} carries: {e}", LogPrivate::path(old_path.as_str()), e = LogError(&e));
+            log::debug!(target: "volume", "couldn't count what renaming {} carries: {e}", LogPrivate::path(old_path), e = LogError(&e));
             None
         }
     };

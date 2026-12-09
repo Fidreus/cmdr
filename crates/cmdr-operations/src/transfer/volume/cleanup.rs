@@ -347,7 +347,7 @@ async fn remove_what_a_live_destination_takes(
                 log::warn!(
                     target: "copy",
                     "clean_abandoned_staged_writes: {} was refused ({error}); trying again in the background",
-                    LogPrivate::file_path(temp.as_str()),
+                    LogPrivate::file_path(&temp),
                     error = LogError(&error),
                 );
                 left.refused.push(temp);
@@ -403,7 +403,7 @@ pub(super) async fn reap_stale_transfer_temps(
     let entries = match volume.list_directory(dir_app, None).await {
         Ok(entries) => entries,
         Err(e) => {
-            log::debug!(target: "copy", "skipping stale-temp reap of {}: {e}", LogPrivate::dir_path(dir_app.as_str()), e = LogError(&e));
+            log::debug!(target: "copy", "skipping stale-temp reap of {}: {e}", LogPrivate::dir_path(dir_app), e = LogError(&e));
             return None;
         }
     };
@@ -456,10 +456,10 @@ pub(super) async fn reap_stale_transfer_temps(
         log::info!(
             target: "copy",
             "reap_stale_transfer_temps: removing a transfer partial left by an earlier run: {}",
-            LogPrivate::file_path(temp_app.as_str())
+            LogPrivate::file_path(&temp_app)
         );
         if let Err(e) = volume.delete(&temp_app).await {
-            log::debug!(target: "copy", "couldn't reap stale temp {}: {e}", LogPrivate::file_path(temp_app.as_str()), e = LogError(&e));
+            log::debug!(target: "copy", "couldn't reap stale temp {}: {e}", LogPrivate::file_path(&temp_app), e = LogError(&e));
         }
     }
     Some(survivors)

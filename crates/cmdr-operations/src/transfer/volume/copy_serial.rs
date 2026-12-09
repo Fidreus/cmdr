@@ -292,8 +292,8 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                 Box::pin(async move {
                     log::debug!(
                         "copy_volumes_with_progress: copying {} -> {}",
-                        LogPrivate::path(source_path.as_str()),
-                        LogPrivate::path(dest_item_path.as_str())
+                        LogPrivate::path(&source_path),
+                        LogPrivate::path(&dest_item_path)
                     );
                     // The seams still keyed by `std::path` (the tree, the probe, the
                     // sink, the refusal question) read these, a borrow for UTF-8.

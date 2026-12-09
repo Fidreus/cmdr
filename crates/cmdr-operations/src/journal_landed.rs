@@ -161,7 +161,7 @@ impl LandedReadBack {
             };
             for entry in &entries {
                 let listed = entry.name.as_app_name();
-                let Some(file) = wanted.get(listed.as_str()) else {
+                let Some(file) = wanted.get(&*listed.wire()) else {
                     continue;
                 };
                 // What landed has to be what's listed: a link for a link this

@@ -535,7 +535,7 @@ impl Operations {
 /// alone, and a trash on `D:` journaled under it filed `D:`'s rows under `C:` (#1433).
 pub(crate) fn one_local_side(volumes: &dyn OperationVolumes, source: &Path) -> Option<(String, PathBuf)> {
     let local_root = volumes.get(cmdr_fs::volume::DEFAULT_VOLUME_ID);
-    if local_root.is_some_and(|root| source.starts_with(root.root().as_str())) {
+    if local_root.is_some_and(|root| source.starts_with(&*root.root().wire())) {
         return None;
     }
     source.ancestors().find_map(|ancestor| {

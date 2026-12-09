@@ -356,7 +356,7 @@ async fn a_stopped_volume_reversal_leaves_the_ledger_claiming_what_is_still_ther
         assert!(
             vol.exists(&entry.path).await,
             "{} is still claimed, so it must still be on the volume",
-            entry.path
+            entry.path.wire()
         );
     }
 }

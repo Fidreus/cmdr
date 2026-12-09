@@ -232,13 +232,13 @@ pub(super) async fn take_back_reservation(
     match dest_volume.get_metadata(placeholder).await {
         Ok(entry) if !entry.is_directory && entry.size.unwrap_or(0) == 0 => {
             if let Err(e) = dest_volume.delete(placeholder).await {
-                log::debug!(target: "copy", "couldn't take back the reservation at {}: {e}", LogPrivate::file_path(placeholder.as_str()), e = LogError(&e));
+                log::debug!(target: "copy", "couldn't take back the reservation at {}: {e}", LogPrivate::file_path(placeholder), e = LogError(&e));
             }
         }
         Ok(_) => log::warn!(
             target: "copy",
             "the reservation at {} isn't an empty file any more, so it stays",
-            LogPrivate::path(placeholder.as_str())
+            LogPrivate::path(placeholder)
         ),
         Err(_) => {}
     }

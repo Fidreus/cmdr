@@ -51,11 +51,11 @@ pub(super) fn journal_split_app(path: &AppPath) -> (String, String) {
 fn journal_split_app_as(path: &AppPath, host: PathFlavor) -> (String, String) {
     // Canonical only: a bridge value still spelled natively (`C:\x\f.txt`, a Windows
     // suite's root) holds its `\` as separators, which `journal_split` reads as such.
-    if host == PathFlavor::Windows && path.as_str().contains('\\') && path.is_canonical() {
+    if host == PathFlavor::Windows && path.wire().contains('\\') && path.is_canonical() {
         let name = path.file_name().unwrap_or_default().to_owned();
         let dir = path
             .parent()
-            .map(|parent| parent.as_str().to_owned())
+            .map(|parent| parent.wire().into_owned())
             .unwrap_or_default();
         return (dir, name);
     }
@@ -96,10 +96,10 @@ fn native_split(_path: &Path) -> Option<(String, String)> {
 fn app_split(path: AppPathBuf) -> (String, String) {
     let name = path.file_name().unwrap_or_default().to_owned();
     let dir_len = path.parent().map(|parent| {
-        debug_assert!(path.as_str().starts_with(parent.as_str()), "a parent is a prefix");
-        parent.as_str().len()
+        debug_assert!(path.wire().starts_with(&*parent.wire()), "a parent is a prefix");
+        parent.wire().len()
     });
-    let mut dir = path.into_string();
+    let mut dir = path.wire().into_owned();
     dir.truncate(dir_len.unwrap_or(0));
     (dir, name)
 }

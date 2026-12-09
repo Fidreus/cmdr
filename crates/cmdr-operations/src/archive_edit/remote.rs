@@ -510,7 +510,7 @@ async fn reap_remote_temps(
             continue;
         }
         if let Err(err) = parent.delete(&temp_app).await {
-            log::debug!(target: "archive_remote_edit", "couldn't reap remote temp {}: {err}", LogPrivate::file_path(temp_app.as_str()), err = LogError(&err));
+            log::debug!(target: "archive_remote_edit", "couldn't reap remote temp {}: {err}", LogPrivate::file_path(&temp_app), err = LogError(&err));
         }
     }
 }

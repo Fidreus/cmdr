@@ -308,7 +308,7 @@ where
             NameAtDest::Taken { path: taken_path, size } => {
                 log::debug!(
                     "drive_transfer_serial_async: conflict detected at {}",
-                    LogPrivate::path(taken_path.as_str())
+                    LogPrivate::path(&taken_path)
                 );
                 let decision = conflict_resolver(ConflictDecisionInput {
                     source_path,

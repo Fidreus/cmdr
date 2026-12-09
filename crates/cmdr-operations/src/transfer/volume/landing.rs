@@ -165,7 +165,7 @@ pub(super) fn destination_refuses(state: &WriteOperationState, dest: &AppPath) -
 /// [`destination_refuses`] for one name: a listed child's, before anything is written for
 /// it (`merge.rs`).
 pub(super) fn destination_refuses_name(state: &WriteOperationState, name: &AppName) -> bool {
-    refuses_spelled(state, name.as_str())
+    refuses_spelled(state, &name.wire())
 }
 
 /// Whether the destination refuses the name `app` spells, read as the native text it spells.

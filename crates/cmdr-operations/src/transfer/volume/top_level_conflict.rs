@@ -76,7 +76,7 @@ impl TopLevelConflicts {
             "{}: conflict detected at {} (source_is_directory_hint={:?})",
             // allowed-log-private: `log_label` is the driver's own fixed name, not a user value
             self.log_label,
-            LogPrivate::path(initial_dest.as_str()),
+            LogPrivate::path(&initial_dest),
             source_is_directory_hint,
         );
         // The probe's step text still takes a `std::path` value.
@@ -109,7 +109,7 @@ impl TopLevelConflicts {
                     "{}: skipping {} due to conflict resolution",
                     // allowed-log-private: `log_label` is the driver's own fixed name, not a user value
                     self.log_label,
-                    LogPrivate::path(source_path.as_str())
+                    LogPrivate::path(&source_path)
                 );
                 // Credit the source's byte size so the size bar matches the
                 // file counter when every source is skipped. Dirs report 0 in

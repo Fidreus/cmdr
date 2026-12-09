@@ -59,7 +59,7 @@ fn landing_parent(
     if into_zip {
         return Ok(dest_path.to_owned());
     }
-    resolve_dest_path(dest_volume, dest_path.as_str()).map_err(|_| no_such_destination(dest_path.as_str()))
+    resolve_dest_path(dest_volume, &dest_path.wire()).map_err(|_| no_such_destination(&dest_path.wire()))
 }
 
 /// The routed start's one check of a transfer's leaves
@@ -777,7 +777,7 @@ impl crate::Operations {
             return Err(dest_volume_missing(self.host(), &dest_volume_id, &dest_zip_path).await);
         };
 
-        let dest_zip_path = resolve_dest_path(&dest_volume, anchored.as_str())
+        let dest_zip_path = resolve_dest_path(&dest_volume, &anchored.wire())
             .map(|anchored| engine_path(&anchored))
             .map_err(|_| no_such_destination(&dest_zip_path))?;
 

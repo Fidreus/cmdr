@@ -759,7 +759,7 @@ impl Settlements {
             target: "copy",
             "copy_volumes_with_progress: op={} copy task for {} panicked: {ended}",
             ctx.operation_id,
-            LogPrivate::path(unsettled.source_path.as_str()),
+            LogPrivate::path(&unsettled.source_path),
         );
         emit_source_outcome(
             &*ctx.events,

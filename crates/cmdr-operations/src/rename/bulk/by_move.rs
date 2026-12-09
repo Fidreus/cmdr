@@ -89,7 +89,10 @@ impl crate::Operations {
             let Some(volume) = self.host().volumes().get(&volume_id) else {
                 // Asked before anything runs, so a phone or server nobody connected is worded the way
                 // a clicked copy off it would be, ❌ never as a volume that vanished.
-                let first = rows.first().map(|row| row.source.to_string()).unwrap_or_default();
+                let first = rows
+                    .first()
+                    .map(|row| row.source.wire().into_owned())
+                    .unwrap_or_default();
                 return Err(RenameStartError::Engine {
                     error: unregistered_volume_error(self.host(), &volume_id, &first, PathRole::Source).await,
                 });
@@ -155,7 +158,7 @@ impl crate::Operations {
             log::warn!(
                 target: "volume",
                 "bulk rename on '{volume_id}': {} is part of a swap, which a move can't do without merging; it keeps its name",
-                LogPrivate::path(rows[index].source.as_str())
+                LogPrivate::path(&rows[index].source)
             );
         }
         // Keyed by each row's typed source, the path the move's start is given.
@@ -172,7 +175,7 @@ impl crate::Operations {
             events,
             volume_id,
             renames,
-            parent.to_string(),
+            parent.wire().into_owned(),
             config,
             initiator,
             Some(expected),

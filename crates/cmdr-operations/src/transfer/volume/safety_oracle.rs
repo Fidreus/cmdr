@@ -60,7 +60,7 @@ pub(super) async fn collect_paths(vol: &Arc<dyn Volume>, root: &str) -> Vec<Stri
         .into_iter()
         .map(|entry| {
             if entry.is_directory {
-                format!("{}/", entry.path)
+                format!("{}/", entry.path.wire())
             } else {
                 entry.path.wire().into_owned()
             }

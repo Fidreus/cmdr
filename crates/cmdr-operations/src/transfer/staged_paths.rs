@@ -10,7 +10,7 @@
 //! is derived once for the ledgers, the logs, and the errors, which only read it
 //! as text, ❌ never split it.
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, is_escape};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::staging::{StagingOwner, StagingTemp, aside_sibling_name_with_uuid, temp_sibling_name_with_uuid};
 use cmdr_fs::volume::Volume;
 use std::borrow::Cow;
@@ -83,7 +83,7 @@ pub(super) fn typed_aside(original: &AppPath, uuid: uuid::Uuid) -> Option<(AppPa
 /// The scratch sibling `scratch_name` names beside `final_path`, typed, for a
 /// canonical path holding no escape-range code point.
 fn typed_scratch(final_path: &AppPath, scratch_name: impl FnOnce(&str) -> String) -> Option<(AppPathBuf, String)> {
-    if !final_path.is_canonical() || final_path.as_str().chars().any(is_escape) {
+    if !final_path.is_canonical() || final_path.holds_escape() {
         return None;
     }
     let (folder, name) = (final_path.parent()?, final_path.file_name()?);

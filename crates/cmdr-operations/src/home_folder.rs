@@ -106,7 +106,7 @@ fn typed_home_hit(home: &AppPath, source: &AppPath) -> Option<HomeFolderHit> {
         return None;
     };
     Some(HomeFolderHit {
-        path: source.as_str().to_owned(),
+        path: source.wire().into_owned(),
         relation,
     })
 }

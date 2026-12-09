@@ -710,7 +710,7 @@ fn report_of<'a>(reports: &'a [WriteSourceItemDoneEvent], path: &AppPath) -> Opt
     reports
         .iter()
         .rev()
-        .find(|r| r.source_path == native || r.source_path == path.as_str())
+        .find(|r| r.source_path == native || r.source_path == path.wire())
 }
 
 /// [`report_of`]'s outcome.

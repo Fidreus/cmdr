@@ -78,7 +78,12 @@ fn a_temp_beside_a_backslash_name_is_its_sibling_on_every_host() {
         let final_path = AppPath::from_normalized_as(&text, PathFlavor::Posix).expect("a canonical path");
         let staged = StagedWrite::begin_unannounced(&state, final_path, WriteStaging::Stage);
         let temp = staged.target_app();
-        assert_eq!(temp.parent().map(AppPath::as_str), Some("/dst"), "{name:?}: {temp}");
+        assert_eq!(
+            temp.parent().map(AppPath::as_str),
+            Some("/dst"),
+            "{name:?}: {temp}",
+            temp = temp.wire()
+        );
         let temp_name = temp.file_name().expect("a temp has a name");
         assert!(
             temp_name.starts_with(&format!("{name}.cmdr-tmp-")),

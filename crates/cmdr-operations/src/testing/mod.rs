@@ -71,7 +71,7 @@ pub fn engine_path_of(path: &cmdr_fs::app_path::AppPath) -> PathBuf {
 /// Panics if the door refuses (a cell pinning a refusal calls `RenameTarget::read` itself).
 #[track_caller]
 pub fn rename_target(path: &cmdr_fs::app_path::AppPath) -> crate::RenameTarget {
-    crate::RenameTarget::read(path.as_str(), |_| Ok(path.to_owned())).expect("a typed path's last name is a real name")
+    crate::RenameTarget::read(&path.wire(), |_| Ok(path.to_owned())).expect("a typed path's last name is a real name")
 }
 
 /// [`app_path_of`] over a start's sources.

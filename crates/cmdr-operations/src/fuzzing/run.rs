@@ -4,6 +4,7 @@
 //! are done. What it returns ([`Ran`]) is everything a replay compares. Why each
 //! choice holds determinism: `DETAILS.md` § "Determinism".
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -263,7 +264,7 @@ async fn run(
                         let volume = sides.id(fired.side).to_owned();
                         step_leniency
                             .deletes_refused_at
-                            .push((volume, path.as_str().to_owned()));
+                            .push((volume, path.wire().into_owned()));
                     }
                     if step.interrupt.kind == InterruptKind::SessionGone {
                         // The session stayed away until the step settled; the
@@ -363,7 +364,7 @@ impl StepContext<'_> {
         let act = StepAct::Transfer(Transfer {
             is_move: step.kind == StepKind::Move,
             source_volume: self.sides.id(from).to_owned(),
-            sources: sources.iter().map(|path| path.as_str().to_owned()).collect(),
+            sources: sources.iter().map(|path| path.wire().into_owned()).collect(),
             dest_volume: self.sides.id(to).to_owned(),
             dest_folder: dest_folder.clone(),
             policy: step.policy,
@@ -405,7 +406,7 @@ impl StepContext<'_> {
         let outcome = settle(self.engine, &sink, started).await;
         let act = StepAct::Delete {
             volume: self.sides.id(side).to_owned(),
-            targets: sources.iter().map(|path| path.as_str().to_owned()).collect(),
+            targets: sources.iter().map(|path| path.wire().into_owned()).collect(),
         };
         ran(record(resolved, outcome), act, &sink)
     }
@@ -435,12 +436,12 @@ fn touch(sides: &Sides, world: &super::program::World, step: &Step, n: u8) -> St
     let (bytes, date) = world::touch(world, n);
     stack.store.replace_file_from_outside(path, bytes, date);
     let mut touched = record(
-        format!("Touch {} {}", sides.id(step.side), path.as_str()),
+        format!("Touch {} {}", sides.id(step.side), path.wire()),
         StepOutcome::Touched,
     );
     touched.act = Some(StepAct::Touch {
         volume: sides.id(step.side).to_owned(),
-        path: path.as_str().to_owned(),
+        path: path.wire().into_owned(),
     });
     touched
 }
@@ -510,12 +511,12 @@ fn seed_preview(
     let mut per_path = Vec::new();
     let (mut files, mut bytes) = (0, 0);
     for source in sources {
-        let inside = format!("{}/", source.as_str());
+        let inside = format!("{}/", source.wire());
         let under: Vec<_> = held
             .iter()
-            .filter(|entry| entry.path == source.as_str() || entry.path.wire().starts_with(&inside))
+            .filter(|entry| entry.path == source.wire() || entry.path.wire().starts_with(&inside))
             .collect();
-        let top = under.iter().find(|entry| entry.path == source.as_str());
+        let top = under.iter().find(|entry| entry.path == source.wire());
         let result = cmdr_fs::volume::CopyScanResult {
             file_count: under.iter().filter(|entry| !entry.is_directory).count(),
             dir_count: under.iter().filter(|entry| entry.is_directory).count(),
@@ -632,7 +633,7 @@ async fn transcript(calls: &[Call], log: &EventLog, sides: &Sides) -> Vec<String
     let mut uuids = Vec::new();
     let mut lines = Vec::new();
     for call in calls {
-        let paths: Vec<&str> = call.paths.iter().map(|path| path.as_str()).collect();
+        let paths: Vec<Cow<str>> = call.paths.iter().map(|path| path.wire()).collect();
         lines.push(canonical(
             &format!("call {:?} {} {paths:?}", call.side, call.method),
             &mut uuids,

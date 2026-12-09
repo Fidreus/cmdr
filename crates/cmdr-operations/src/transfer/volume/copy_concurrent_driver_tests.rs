@@ -413,7 +413,7 @@ async fn every_recorded_destination_carries_the_size_it_was_written_with() {
             entry.identity,
             WrittenIdentity::VolumeFile { size: 20_000 },
             "{} lost the size it was written with",
-            entry.path
+            entry.path.wire()
         );
     }
 }

@@ -376,7 +376,7 @@ pub(crate) async fn run_oracle_aware_batch_scan(
             files = None;
             log::debug!(
                 "scan-preview: oracle hit for parent {} ({} cached entries, {} selected children)",
-                LogPrivate::dir_path(parent.as_str()),
+                LogPrivate::dir_path(parent),
                 cached_entries.len(),
                 paths_in_group.len()
             );

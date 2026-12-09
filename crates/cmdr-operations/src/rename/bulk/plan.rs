@@ -45,7 +45,7 @@ fn spelled_new(volume: &dyn Volume, path: &AppPath) -> AppPathBuf {
 /// name (case on a case-insensitive host, Unicode form) are one entry, as the
 /// fingerprints' `normalized_path` folds them.
 fn key(path: &AppPath) -> String {
-    cmdr_fs::name_fold::normalize_for_comparison(path.as_str())
+    cmdr_fs::name_fold::normalize_for_comparison(&path.wire())
 }
 
 /// One collision-safe unit in a batch rename. Direct steps consume a free

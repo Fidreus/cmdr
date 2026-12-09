@@ -197,7 +197,7 @@ impl crate::Operations {
                 .get(&volume_id)
                 .ok_or_else(|| RenameStartError::Engine {
                     error: WriteOperationError::SourceNoLongerConnected {
-                        path: rows[0].source.to_string(),
+                        path: rows[0].source.wire().into_owned(),
                     },
                 })?;
             let rows = spelled_destinations(volume.as_ref(), rows);
@@ -872,7 +872,7 @@ fn emit_bulk_rename_progress(
         if *outcome == BulkRenameOutcome::Done {
             events.emit_source_item_done(WriteSourceItemDoneEvent {
                 operation_id: operation_id.to_string(),
-                source_path: row.source.to_string(),
+                source_path: row.source.wire().into_owned(),
                 // `Done` means the row landed at its new name, so nothing answers
                 // to the old path any more.
                 source_removed: true,

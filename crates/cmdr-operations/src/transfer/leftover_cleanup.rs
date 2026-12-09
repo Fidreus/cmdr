@@ -288,7 +288,7 @@ async fn delete_each(pass: &Pass, temps: Vec<AppPathBuf>) -> Deletes {
                 log::debug!(
                     target: "copy",
                     "leftover cleanup: {} is refused ({error})",
-                    LogPrivate::file_path(temp.as_str()), error = LogError(&error),
+                    LogPrivate::file_path(&temp), error = LogError(&error),
                 );
                 round.refused.push(temp);
             }

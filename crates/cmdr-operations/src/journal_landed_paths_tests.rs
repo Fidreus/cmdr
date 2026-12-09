@@ -76,7 +76,7 @@ fn assert_extracted(log: &TestOperationLog, archive: &Path, landed: &[PathBuf]) 
         assert!(
             unit.source_path.starts_with(&archive) && unit.source_path != archive,
             "the row's source is inside the archive: {}",
-            unit.source_path
+            unit.source_path.wire()
         );
     }
 }

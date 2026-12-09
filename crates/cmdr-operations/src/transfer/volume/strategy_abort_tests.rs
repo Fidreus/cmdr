@@ -199,7 +199,7 @@ async fn a_hard_abort_leaves_the_partial_for_the_sweep_rather_than_deleting_it_t
     assert!(
         temps[0].as_str().contains(".cmdr-tmp-"),
         "and it must wear the recoverable scratch marker, never a real name; got {}",
-        temps[0]
+        temps[0].wire()
     );
 }
 

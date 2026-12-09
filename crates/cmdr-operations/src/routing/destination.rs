@@ -68,6 +68,10 @@ pub(super) fn resolve_dest_path_as(
     } else {
         None
     };
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "own-spelling round trip: `anchor_at_root` reads its text as the app's own spelling (`from_wire`), so it gets `native`'s"
+    )]
     let typed = match native {
         Some(native) => match cmdr_fs::volume::anchor_at_root(root, native.as_str()) {
             Err(AnchorRefusal::OffVolume) => Ok(native),
@@ -103,6 +107,10 @@ fn literal_names(text: &str) -> Cow<'_, str> {
     let names: Vec<Cow<'_, str>> = text
         .split('/')
         .map(|name| match cmdr_fs::app_path::AppName::from_listed_text(name) {
+            #[expect(
+                clippy::disallowed_methods,
+                reason = "own-spelling round trip: the anchor reads this text as the app's own spelling (`from_wire`), so each name goes as the listed door spelled it"
+            )]
             Ok(Cow::Owned(spelled)) => Cow::Owned(spelled.into_string()),
             _ => Cow::Borrowed(name),
         })
@@ -150,7 +158,7 @@ impl crate::Operations {
         let path = resolve_dest_path(&drive, &dest_path).map_err(|_| no_such_destination(&dest_path))?;
         let resolved = volumes.resolve(dest_volume_id, &path).await;
         let Some(volume) = resolved.volume else {
-            return Err(dest_volume_missing(self.host(), dest_volume_id, path.as_str()).await);
+            return Err(dest_volume_missing(self.host(), dest_volume_id, &path.wire()).await);
         };
         if resolved.routed.is_some_and(|kind| !kind.takes_writes()) {
             return Err(destination_takes_no_writes(&volume));

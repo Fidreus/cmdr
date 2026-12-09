@@ -95,7 +95,7 @@ impl crate::Operations {
             operation_id,
             LogPrivate::volume(volume.name()),
             source_paths.len(),
-            LogPrivate::dir_path(dest_path.as_str())
+            LogPrivate::dir_path(&dest_path)
         );
 
         let progress_interval_ms = config.progress_interval_ms;
@@ -389,7 +389,7 @@ pub async fn move_within_same_volume_with_progress(
     for source in &already_in_place {
         log::info!(
             "move_within_same_volume: {} is already in the destination, nothing to do",
-            LogPrivate::path(source.as_str())
+            LogPrivate::path(source)
         );
         events.emit_source_item_done(WriteSourceItemDoneEvent {
             operation_id: operation_id.to_string(),
@@ -566,7 +566,7 @@ pub async fn move_within_same_volume_with_progress(
                     Box::pin(async move {
                         log::debug!(
                             "move_within_same_volume: conflict detected at {}",
-                            LogPrivate::path(initial_dest_app.as_str())
+                            LogPrivate::path(&initial_dest_app)
                         );
                         let source_hint = source_hints.get(&source_app).copied();
                         let source_size_hint = source_hint.and_then(|h| h.size);
@@ -599,7 +599,7 @@ pub async fn move_within_same_volume_with_progress(
                             None => {
                                 log::debug!(
                                     "move_within_same_volume: skipping {} due to conflict resolution",
-                                    LogPrivate::path(source_app.as_str())
+                                    LogPrivate::path(&source_app)
                                 );
                                 // A rename moves no bytes (the byte axis stays at 0),
                                 // so a skip credits 0 bytes — the file counter alone

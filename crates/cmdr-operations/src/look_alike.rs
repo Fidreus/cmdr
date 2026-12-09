@@ -237,7 +237,7 @@ impl<'v> ListedFolders<'v> {
         log::debug!(
             target: "look_alike",
             "answered from a pane's listing of {} ({} entries)",
-            LogPrivate::dir_path(dir.as_str()),
+            LogPrivate::dir_path(dir),
             entries.len()
         );
         Some(entries)
@@ -255,7 +255,7 @@ impl<'v> ListedFolders<'v> {
         log::debug!(
             target: "look_alike",
             "listed {} ({} entries) in {} ms",
-            LogPrivate::dir_path(dir.as_str()),
+            LogPrivate::dir_path(dir),
             entries.len(),
             crate::rt::since(start).as_millis()
         );

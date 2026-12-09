@@ -151,7 +151,7 @@ impl HeldSweeps {
                 target: "write_durability",
                 "move_between_volumes: {} sources stay, their copies aren't proven durable (first {}): {}",
                 batch.len(),
-                LogPrivate::path(first.source.as_str()),
+                LogPrivate::path(&first.source),
                 LogError(&e)
             );
             // The refusal is the DESTINATION's, so it's mapped as one.
@@ -176,7 +176,7 @@ impl HeldSweeps {
                 target: "write_durability",
                 "move_between_volumes: {} sources stay, a drive left the mount table (first {})",
                 batch.len(),
-                LogPrivate::path(first.source.as_str())
+                LogPrivate::path(&first.source)
             );
             self.put_back(batch);
             return Err(error);
@@ -218,7 +218,7 @@ impl HeldSweeps {
                 target: "move",
                 "move_between_volumes: source delete failed for {} (under {}) after successful copy: {}",
                 LogPrivate::path(&*failed_native(&e.path)),
-                LogPrivate::path(held.source.as_str()),
+                LogPrivate::path(&held.source),
                 LogError(&e.error)
             );
             // ❗ The copy LANDED, so the move didn't fail: say so.

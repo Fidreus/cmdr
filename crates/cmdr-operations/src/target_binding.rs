@@ -155,7 +155,7 @@ impl ExpectedTargets {
         log::info!(
             target: "target_binding",
             "skipping the item bound for {}: the destination isn't what was reviewed ({reason:?})",
-            LogPrivate::path(landing.as_str())
+            LogPrivate::path(landing)
         );
         self.skipped.lock_ignore_poison().insert(landing.to_owned(), reason);
         ConflictResolution::Skip

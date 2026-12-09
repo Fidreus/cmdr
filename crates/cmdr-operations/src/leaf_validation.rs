@@ -310,7 +310,7 @@ fn landing_at(destination: &Path, leaf: &OsStr) -> PathBuf {
 /// [`app_reading`].
 fn folded(path: &Path, identity: LeafIdentity) -> String {
     if let Some(app) = app_reading(path, identity) {
-        return fold_name(app.as_str()).into_owned();
+        return fold_name(&app.wire()).into_owned();
     }
     let normal: PathBuf = path.components().collect();
     fold_name(&normal.to_string_lossy()).into_owned()
@@ -342,7 +342,11 @@ fn own_leaf(path: &Path, identity: LeafIdentity) -> Option<&OsStr> {
 /// `path`'s folder, split as [`app_reading`] splits it.
 fn folder_of(path: &Path, identity: LeafIdentity) -> Option<&Path> {
     match app_reading(path, identity) {
-        Some(app) => app.parent().map(|parent| AsRef::<Path>::as_ref(parent.as_str())),
+        // `app` reads `path`'s own text, which holds no escape, so its folder is a prefix of it.
+        Some(app) => app
+            .parent()
+            .and_then(|parent| path.to_str()?.get(..parent.wire().len()))
+            .map(Path::new),
         None => path.parent(),
     }
 }

@@ -35,14 +35,14 @@ impl crate::Operations {
         // The home folder's refusal holds on every volume kind the guard covers,
         // so it comes before the reach check (`home_folder.rs`).
         if let Err(refusal) = self.home_folder_rename_guard(&volume_id, &path) {
-            log_rename_refusal(RenameStage::Preflight, path.as_str(), &volume_id, &refusal);
+            log_rename_refusal(RenameStage::Preflight, &*path.wire(), &volume_id, &refusal);
             return Err(refusal);
         }
         if !preflight_reaches(self.host(), &volume_id) {
             log::debug!(
                 target: "volume",
                 "rename pre-flight skipped on '{volume_id}': the volume serves its own I/O ({})",
-                LogPrivate::path(path.as_str())
+                LogPrivate::path(&path)
             );
             return Ok(());
         }
@@ -50,9 +50,9 @@ impl crate::Operations {
         // path with no native form here names nothing the local disk holds.
         let Some(native) = path.native_if_any() else {
             let refusal = MutationError::NotFound {
-                path: path.as_str().to_owned(),
+                path: path.wire().into_owned(),
             };
-            log_rename_refusal(RenameStage::Preflight, path.as_str(), &volume_id, &refusal);
+            log_rename_refusal(RenameStage::Preflight, &*path.wire(), &volume_id, &refusal);
             return Err(refusal);
         };
 

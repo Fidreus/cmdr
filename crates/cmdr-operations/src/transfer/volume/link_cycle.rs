@@ -38,7 +38,7 @@ pub(super) fn skip_link_back_up(
 ) {
     log::info!(
         "merge: leaving out {}, a link back to a folder this copy is already inside",
-        LogPrivate::path(link.as_str())
+        LogPrivate::path(&link)
     );
     let counted_bytes = entry.size.unwrap_or(0);
     created.record_skip(link, counted_bytes);

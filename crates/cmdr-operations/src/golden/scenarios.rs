@@ -334,7 +334,7 @@ async fn delete(world: &impl World) -> Value {
 
 /// A typed path as a rename target, through its one door.
 fn target(path: &AppPath) -> crate::RenameTarget {
-    crate::RenameTarget::read(path.as_str(), |_| Ok(path.to_owned())).expect("a real new name")
+    crate::RenameTarget::read(&path.wire(), |_| Ok(path.to_owned())).expect("a real new name")
 }
 
 async fn rename_and_mkdir(world: &impl World) -> Value {

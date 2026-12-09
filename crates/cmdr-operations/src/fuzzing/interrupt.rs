@@ -226,7 +226,7 @@ impl Fired {
         );
         let tree_sweep_probe = matches!(self.method, "entry_kind" | "list_directory")
             && self.paths.iter().all(|path| {
-                path.as_str()
+                path.wire()
                     .split('/')
                     .any(|name| name.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER))
             });
@@ -253,7 +253,7 @@ fn fault_error(fault: Fault, call: &Call) -> VolumeError {
             path: call
                 .paths
                 .first()
-                .map_or_else(|| "/".to_owned(), |path| path.as_str().to_owned()),
+                .map_or_else(|| "/".to_owned(), |path| path.wire().into_owned()),
             raw_os_error: None,
         },
         Fault::StorageFull => VolumeError::StorageFull {

@@ -805,8 +805,8 @@ fn copy_phase_failed(e: PathedVolumeError, source_path: &AppPath, dest_item_path
         "move_between_volumes: copy phase failed for {} on the {:?} (under {} -> {}): {}",
         LogPrivate::path(&*failed_native(&e.path)),
         e.role,
-        LogPrivate::path(source_path.as_str()),
-        LogPrivate::path(dest_item_path.as_str()),
+        LogPrivate::path(source_path),
+        LogPrivate::path(dest_item_path),
         LogError(&e.error)
     );
     WriteFailure::from(e).error

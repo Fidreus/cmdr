@@ -153,7 +153,7 @@ pub(crate) fn top_level(dest_root: &AppPath, source: &AppPath, chosen: Option<&s
 /// `name` under `dir` as display text only, for the question about a name `dir`
 /// can't hold: the folder's text and the name as listed. ❌ Never written to.
 pub(crate) fn shown_under(dir: &AppPath, name: &str) -> AppPathBuf {
-    on_volume(Path::new(&format!("{}/{name}", dir.as_str().trim_end_matches('/')))).into_owned()
+    on_volume(Path::new(&format!("{}/{name}", dir.wire().trim_end_matches('/')))).into_owned()
 }
 
 /// A listed child's own path (`FileEntry.path`, which the backend that listed it
@@ -192,7 +192,7 @@ pub(crate) fn into_std(path: AppPathBuf) -> PathBuf {
         Cow::Borrowed(_) => None,
         Cow::Owned(native) => Some(native),
     };
-    respelled.unwrap_or_else(|| PathBuf::from(path.into_string()))
+    respelled.unwrap_or_else(|| PathBuf::from(path.wire().into_owned()))
 }
 
 #[cfg(test)]

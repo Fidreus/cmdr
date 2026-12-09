@@ -115,7 +115,7 @@ impl ConcurrentCopy<'_> {
             // ~18 s for 1046 photos on a cold cache.
             log::debug!(
                 "copy_volumes_with_progress: conflict detected at {} (source_is_dir={}, dest_is_dir={})",
-                LogPrivate::path(dest_item_path.as_str()),
+                LogPrivate::path(&dest_item_path),
                 source_is_dir,
                 dest_meta.is_directory,
             );
@@ -132,7 +132,7 @@ impl ConcurrentCopy<'_> {
                 None => {
                     log::debug!(
                         "copy_volumes_with_progress: skipping {} due to conflict resolution",
-                        LogPrivate::path(source_path.as_str())
+                        LogPrivate::path(source_path)
                     );
                     self.account_skipped_file(source_path);
                     return Ok(None);
@@ -152,8 +152,8 @@ impl ConcurrentCopy<'_> {
 
         log::debug!(
             "copy_volumes_with_progress: spawning copy {} -> {}",
-            LogPrivate::path(source_path.as_str()),
-            LogPrivate::path(dest_item_path.as_str())
+            LogPrivate::path(source_path),
+            LogPrivate::path(&dest_item_path)
         );
 
         // Register before the task is pushed, so a task that never gets

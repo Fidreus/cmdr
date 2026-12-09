@@ -142,7 +142,7 @@ impl crate::Operations {
                     SyncSide::Left => PathRole::Source,
                     SyncSide::Right => PathRole::Destination,
                 };
-                Err(unregistered_volume_error(self.host(), volume_id, root_of(run, side).as_str(), role).await)
+                Err(unregistered_volume_error(self.host(), volume_id, &root_of(run, side).wire(), role).await)
             }
         }
     }
