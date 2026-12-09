@@ -156,7 +156,9 @@ pub fn start_drag(
                 .iter()
                 .map(|path| {
                     let is_directory = false; // Resolved at fulfillment time; UTI uses the leaf below.
-                    let leaf = path.file_name().unwrap_or("file").to_string();
+                    let leaf = path
+                        .file_name()
+                        .map_or_else(|| "file".to_string(), |name| name.wire().into_owned());
                     let uti = uti::uti_for_item(&leaf, is_directory);
                     promises::PromiseItem {
                         leaf,

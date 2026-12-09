@@ -615,17 +615,17 @@ fn inspect_materialized(
 /// name, and the extension the MIME guess reads, as `Path::extension` reads one).
 fn ok_row(path: String, at: &AppPath, size: Option<u64>, modified_secs: Option<u64>, content: Content) -> FileRow {
     let (modified, modified_human) = spoken_modified(modified_secs);
-    let extension = at.extension();
+    let extension = at.extension().map(|ext| ext.wire().to_lowercase());
     FileRow::Ok(Box::new(InspectedFile {
         path,
-        name: at.file_name().unwrap_or_default().to_owned(),
-        extension: extension.map(str::to_lowercase),
+        name: at.file_name().map(|name| name.wire().into_owned()).unwrap_or_default(),
+        extension: extension.clone(),
         size_bytes: size,
         size_human: size.map(format_size),
         modified,
         modified_human,
         mime: extension
-            .and_then(|ext| mime_guess::from_ext(ext).first())
+            .and_then(|ext| mime_guess::from_ext(&ext).first())
             .map(|m| m.essence_str().to_string()),
         content,
     }))

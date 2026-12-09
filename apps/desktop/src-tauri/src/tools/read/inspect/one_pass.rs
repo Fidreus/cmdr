@@ -22,7 +22,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use cmdr_archive::ArchiveNode;
-use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::archive_format::{ArchiveFormat, archive_boundary_candidate_at, format_for_name};
 
 use super::TextAsk;
@@ -100,7 +100,8 @@ pub(super) fn groups(paths: &[String]) -> Vec<Vec<usize>> {
 fn names_sequential(archive_path: &AppPath) -> bool {
     archive_path
         .file_name()
-        .and_then(format_for_name)
+        .and_then(AppName::native_text)
+        .and_then(|name| format_for_name(&name))
         .is_some_and(|f| f.is_sequential() && !matches!(f, ArchiveFormat::Compressed(_)))
 }
 

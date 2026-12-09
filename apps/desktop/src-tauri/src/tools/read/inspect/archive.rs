@@ -15,7 +15,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 
 use serde::Serialize;
 
@@ -169,7 +169,7 @@ pub(super) fn resolve_archive(path: &str, volume_id: &str) -> Option<ArchiveRout
         entry: resolved.path,
         requested: app_path,
         archive_path,
-        inner: inner.to_string(),
+        inner: inner.wire().into_owned(),
     };
     route.archive()?;
     Some(route)
@@ -223,7 +223,8 @@ fn inspect_archive_path(
         };
         let format = archive_path
             .file_name()
-            .and_then(format_for_name)
+            .and_then(AppName::native_text)
+            .and_then(|name| format_for_name(&name))
             .map_or("archive", |f| f.label());
         let children = index.list(inner).unwrap_or_default();
         let content = listing(
