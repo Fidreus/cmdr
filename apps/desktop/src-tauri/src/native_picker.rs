@@ -17,8 +17,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
-use tauri::AppHandle;
-use tauri_specta::Event;
 
 /// Set when Cmdr's own panel came back nil; `rfd` keeps its own flag for its panels.
 static OWN_PANEL_REFUSED: AtomicBool = AtomicBool::new(false);
@@ -64,7 +62,10 @@ pub(crate) fn take_reason() -> EmptyPickReason {
 
 /// For a picker the menu opened, which has no window waiting on its answer: tells the main
 /// window when the picker was refused. Call it right after the picker answered nothing.
-pub(crate) fn announce_if_refused(app: &AppHandle) {
+/// Gated like its only callers, the "Open with" menu (`menu::open_with`).
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(crate) fn announce_if_refused(app: &tauri::AppHandle) {
+    use tauri_specta::Event;
     if take_reason() == EmptyPickReason::PanelRefused
         && let Err(e) = NativePickerRefused.emit(app)
     {
