@@ -146,6 +146,20 @@ export const appearanceSettings: SettingDefinitionSource[] = [
     },
   },
   {
+    // The theme: `cmdr` (the house look), a built-in id, or `file:<name>.toml` in the themes
+    // folder. Rust reads it fresh from `settings.json` (`src-tauri/src/themes/`), so it applies
+    // live with no applier push. The options are whatever the themes folder holds right now, so
+    // they can't be registry constants.
+    id: 'theme.active',
+    section: ['Appearance', 'Colors and formats'],
+    labelKey: 'settings.theme.active.label',
+    descriptionKey: 'settings.theme.active.description',
+    cardKey: 'settings.appearance.card.theme',
+    type: 'string',
+    default: 'cmdr',
+    component: 'select',
+  },
+  {
     id: 'appearance.appColor',
     mcpAskFree: true,
     section: ['Appearance', 'Colors and formats'],

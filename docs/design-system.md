@@ -240,10 +240,31 @@ When a file is **selected**, the tiers mix `--color-text-secondary` toward `--co
 TB is the full selection red), and the date column turns `--color-selection-fg` too, so "selected = red" holds across
 name, size, and date. The None palette flattens every selected tier to `--color-selection-fg`.
 
-### Header background
+### Pane surfaces
 
-The file list's column header (`FullListHeader.svelte`) sits on `--color-bg-secondary` (`#f5f5f5` / `#2a2a2a`), the same
-tone as other headers and sidebars. It has no token of its own.
+The file pane paints its canvas, text, and chrome bands through its own tokens, so a custom theme
+([#1632](https://github.com/getcmdr/cmdr/issues/1632)) can color the panes apart from the rest of the window. In the
+house look each is a `var()` alias of the token it stands for, so it follows every variant block (dark, Increase
+contrast, the Windows look) with no entry of its own. A new pane surface reads these tokens.
+
+- `--color-pane-base-bg` (= `--color-bg-primary`): the pane canvas, the base the volume tint mixes into
+  (`volume-tint.svelte.ts`, `FilePane`'s `--color-pane-bg`).
+- `--color-pane-fg` (= `--color-text-primary`): file names and any default-colored text on the canvas (`FilePane`'s
+  `.content`), plus the full-strength text a cursor row returns to (restricted rows, age-tinted dates).
+- `--color-pane-header-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the column headers
+  (`FullListHeader`, `BriefList`'s header row, `SortableHeader`'s resting label, `DateSortChevron`). Hover and the
+  active sort column keep the shared hover fill and accent text.
+- `--color-pane-footer-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the selection summary
+  (`SelectionInfo`).
+- `--color-function-keys-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-primary`): the function-key bar.
+- `--color-cursor-fg`: the focused cursor row's text. It has NO house value: only a theme sets it (its `cursor-text`),
+  and the rows read it as `var(--color-cursor-fg, <the cell's own color>)`, so in the house look every cell keeps its
+  own color. That fallback is the mechanism, the one sanctioned exception to stylelint's no-fallback rule
+  (`app-file-list.css`, `FullList.svelte`). A selected row keeps the selection's cursor red.
+
+`--color-info` (= `--color-toast-info-icon`, `#3d77e4` / `#5782f0`) is the informational hue, which the info toast's
+icon fills with. The contrast checker's house snapshot pins each alias equal to its source in every look
+(`scripts/check-a11y-contrast/README.md` § House snapshot).
 
 ## Typography
 

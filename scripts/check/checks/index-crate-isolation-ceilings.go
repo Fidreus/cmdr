@@ -977,4 +977,24 @@ var surfaceGuardedCrates = []struct {
 			SubsystemItems: 158,
 		},
 	},
+	{
+		// Measured 2026-12-09, at the crate's creation (#1632), and set to exactly
+		// what it exposes, with no headroom. Argued item by item in
+		// `crates/cmdr-theme/DETAILS.md` § "The public surface".
+		//
+		// 26 root promises, all flat re-exports (every module is private): the key
+		// table (`THEME_KEYS`, `theme_key`, `ThemeKey`, `KeyGroup`, `ValueKind`,
+		// `HouseDefault`), the value vocabulary (`Rgba`, `FontStack`, `FontFamily`,
+		// `ThemeValue`, `ThemeValues`, `Appearance`), the parse (`parse_theme`,
+		// `ParsedTheme`, `ThemeMetadata`, `KeyStatus`, `KeyOutcome`), the problems
+		// (`ThemeProblem`, `ThemeProblemKind`, `TextPosition`, `Section`), the merge
+		// (`ResolvedTheme`), `BuiltInTheme`, the completed payload (`ThemePayload`,
+		// `ModePayload`), and the starter file (`starter_theme`).
+		Name: "cmdr-theme",
+		Ceilings: surfaceCeilings{
+			RootPromises:   26,
+			PublicModules:  0,
+			SubsystemItems: 0,
+		},
+	},
 }

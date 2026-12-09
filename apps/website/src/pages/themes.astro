@@ -1,0 +1,252 @@
+---
+// The custom themes reference: how a theme file works, every key it can set, and the built-in themes.
+// The key list and the built-ins render from `src/lib/theme-reference.ts`, which reads the data
+// `cmdr-theme` generates from the app's key table, so this page can't drift from what the app
+// accepts. Only the prose around them is hand-written here.
+import LegalLayout from '../layouts/LegalLayout.astro'
+import {
+    builtInThemes,
+    exampleTheme,
+    reservedKeyPrefix,
+    themeKeyCount,
+    themeKeyGroups,
+    themeSchemaUrl,
+} from '../lib/theme-reference'
+
+const toc = [
+    { id: 'start', label: 'Make a theme' },
+    { id: 'format', label: 'How a theme file works' },
+    { id: 'editor', label: 'Autocompletion in your editor' },
+    ...themeKeyGroups.map((group) => ({ id: group.anchor, label: group.title })),
+    { id: 'built-in', label: 'Built-in themes' },
+]
+---
+
+<LegalLayout
+    title="Custom themes"
+    description={`Make your own Cmdr theme: a short TOML file that sets colors and fonts. How the file works, all ${String(themeKeyCount)} keys with their defaults, and the built-in Retro blue and Classic gray themes.`}
+    lastUpdated="2026-12-09"
+>
+    <p>
+        A theme is a short TOML file that sets Cmdr's colors and fonts. Set one color, and everything else mixes from
+        Cmdr's own look; set the core colors, and the whole app follows: panes, dialogs, borders, and status colors.
+        Save the file and Cmdr repaints right away.
+    </p>
+
+    <nav aria-label="On this page">
+        <ul>
+            {
+                toc.map((item) => (
+                    <li>
+                        <a href={`#${item.id}`}>{item.label}</a>
+                    </li>
+                ))
+            }
+        </ul>
+    </nav>
+
+    <h2 id="start">Make a theme</h2>
+    <ul>
+        <li>
+            <strong>Start from your current look</strong>: in Settings &gt; Appearance, choose Create starter theme. Cmdr
+            writes a file with every key in it at your current colors, opens it in your text editor, and switches to
+            it. The keys you're likely to change are on; the rest are there as comments, ready to turn on.
+        </li>
+        <li>
+            <strong>Edit and save</strong>: Cmdr follows the file as you save it, even with Settings closed. To read it
+            again by hand, run Reload theme from the command palette.
+        </li>
+        <li>
+            <strong>Switch themes</strong>: the Theme list in Settings &gt; Appearance has Cmdr's own look, the
+            built-in themes, and every <code>.toml</code> file in your themes folder. Open themes folder, right there,
+            shows you where they live.
+        </li>
+        <li>
+            <strong>When a save has a problem</strong>: Cmdr keeps the last version that worked on screen, and tells you
+            where to look, like "line 12, column 5". A misspelled key gets a suggestion, like "did you mean
+            <code>text-muted</code>?". The keys that are fine still apply.
+        </li>
+    </ul>
+
+    <h2 id="format">How a theme file works</h2>
+    <p>A theme can be this short:</p>
+    <pre tabindex="0"><code>{exampleTheme}</code></pre>
+    <ul>
+        <li>
+            <strong>Both modes or one</strong>: keys at the top of the file apply in light and dark mode. Keys under
+            <code>[light]</code> or <code>[dark]</code> apply in that mode only, and win over the top. A theme with only
+            one of the two sections uses Cmdr's own look in the other mode.
+        </li>
+        <li>
+            <strong>Leave out what you don't need</strong>: every key is optional. A color you leave out derives from
+            the ones you set, so a theme that only sets <code>background</code> and <code>text</code> still gets
+            matching borders, tints, and dialogs.
+        </li>
+        <li>
+            <strong>Build on a built-in theme</strong>: <code>extends = "retro-blue"</code> starts from Retro blue, and
+            your keys go on top.
+        </li>
+        <li>
+            <strong>Colors</strong>: <code>#rgb</code>, <code>#rrggbb</code>, <code>#rrggbbaa</code>,
+            <code>rgb(r, g, b)</code>, <code>rgba(r, g, b, a)</code>, or <code>transparent</code>. Named colors like
+            <code>"navy"</code> aren't supported.
+        </li>
+        <li>
+            <strong>Fonts</strong>: a list of quoted font names, ending in a generic family like
+            <code>monospace</code> or <code>sans-serif</code>:
+            <code>"'JetBrains Mono', ui-monospace, monospace"</code>. Cmdr uses the first one that's installed.
+        </li>
+        <li>
+            <strong>Contrast</strong>: Cmdr checks your theme's text against its backgrounds and tells you about any
+            pair that's hard to read. The theme still applies; it's your call.
+        </li>
+        <li>
+            <strong>Reserved keys</strong>: keys starting with <code>{reservedKeyPrefix}</code> are saved for per-type
+            file colors, coming in a later version.
+        </li>
+    </ul>
+
+    <h2 id="editor">Autocompletion in your editor</h2>
+    <p>
+        Start your theme with this line, and editors that use Taplo, like VS Code with the Even Better TOML extension,
+        complete every key, explain it, and flag typos as you type:
+    </p>
+    <pre tabindex="0"><code>#:schema {themeSchemaUrl}</code></pre>
+    <p>The starter theme already has it. The schema itself is at <a href={themeSchemaUrl}>{themeSchemaUrl}</a>.</p>
+
+    {
+        themeKeyGroups.map((group) => (
+            <section aria-labelledby={group.anchor}>
+                <h2 id={group.anchor}>{group.title}</h2>
+                <p>{group.intro}</p>
+                {group.keys.map((entry) => (
+                    <div class="theme-key">
+                        <h3 id={`key-${entry.key}`}>
+                            <code>{entry.key}</code>
+                        </h3>
+                        <p>{entry.doc}</p>
+                        <dl>
+                            <div>
+                                <dt>Value</dt>
+                                <dd>
+                                    {entry.kind}
+                                    {entry.range && <>, {entry.range}</>}
+                                </dd>
+                            </div>
+                            {entry.default.type !== 'none' && (
+                                <div>
+                                    <dt>Without a theme</dt>
+                                    <dd>
+                                        {entry.default.type === 'text' && entry.default.text}
+                                        {entry.default.type === 'code' && <code>{entry.default.value}</code>}
+                                        {entry.default.type === 'colors' && (
+                                            <>
+                                                light
+                                                <span
+                                                    class="swatch"
+                                                    style={`background-color: ${entry.default.light}`}
+                                                    aria-hidden="true"
+                                                />
+                                                <code>{entry.default.light}</code>, dark
+                                                <span
+                                                    class="swatch"
+                                                    style={`background-color: ${entry.default.dark}`}
+                                                    aria-hidden="true"
+                                                />
+                                                <code>{entry.default.dark}</code>
+                                            </>
+                                        )}
+                                    </dd>
+                                </div>
+                            )}
+                            {entry.topLevelOnly && (
+                                <div>
+                                    <dt>Where</dt>
+                                    <dd>Top of the file only, not in [light] or [dark]</dd>
+                                </div>
+                            )}
+                        </dl>
+                    </div>
+                ))}
+            </section>
+        ))
+    }
+
+    <h2 id="built-in">Built-in themes</h2>
+    <p>
+        Cmdr comes with these themes. Pick one in Settings &gt; Appearance, or build your own on one with
+        <code>extends</code>. Each meets WCAG AA contrast in every mode it supports, checked on every build.
+    </p>
+    {
+        builtInThemes.map((theme) => (
+            <section aria-labelledby={`theme-${theme.id}`}>
+                <h3 id={`theme-${theme.id}`}>{theme.name}</h3>
+                <p>
+                    {theme.description} To build on it: <code>extends = "{theme.id}"</code>.
+                </p>
+                <pre tabindex="0" aria-label={`${theme.name} theme file`}><code>{theme.source}</code></pre>
+            </section>
+        ))
+    }
+</LegalLayout>
+
+<style>
+    pre {
+        margin-bottom: 1.25rem;
+        padding: 1rem 1.25rem;
+        overflow-x: auto;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        color: var(--color-text-primary);
+        background: var(--color-surface-elevated);
+        border-radius: 0.5rem;
+    }
+
+    /* The layout styles inline code with its own padding and background; inside a block it's plain. */
+    pre code {
+        padding: 0;
+        background: none;
+    }
+
+    .theme-key {
+        padding: 0.25rem 0 0.75rem;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .theme-key h3 {
+        margin-top: 1.25rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .theme-key p {
+        margin-bottom: 0.5rem;
+    }
+
+    dl {
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+        color: var(--color-text-secondary);
+    }
+
+    dl div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    dt {
+        min-width: 8rem;
+        font-weight: 600;
+        color: var(--color-text-primary);
+    }
+
+    .swatch {
+        display: inline-block;
+        width: 0.875rem;
+        height: 0.875rem;
+        margin: 0 0.25rem;
+        vertical-align: -0.125rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.25rem;
+    }
+</style>

@@ -53,7 +53,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	vars := loadVarTable(appCSSPath, string(cssContent))
+	vars := mustLoadVarTable(appCSSPath)
 	analyzer := NewAnalyzer(vars)
 
 	srcDir := filepath.Join(rootDir, "apps", "desktop", "src")
@@ -96,9 +96,11 @@ func main() {
 
 	// Size tier utility classes (`.size-bytes` .. `.size-tb`) declare only a
 	// `color:` and inherit the background of their container. The rule
-	// walker never pairs them with a bg. Cover every (tier × known bg × mode)
-	// combo explicitly. See `size_tiers.go` for the context list.
-	allFindings = append(allFindings, analyzer.AnalyzeSizeTiers()...)
+	// walker never pairs them with a bg. Cover every (palette × look × tier ×
+	// known bg × mode) combo explicitly; the palettes `sizePaletteMeasured`
+	// names are reported, not gated. See `size_tiers.go`.
+	sizeGated, sizeMeasured := analyzer.AnalyzeSizeTiers()
+	allFindings = append(allFindings, sizeGated...)
 
 	// File-list selected-row text colors (`--color-selection-fg` and the
 	// `--color-size-*-selected` tiers) are set on different selectors from
@@ -141,6 +143,7 @@ func main() {
 
 	hasViolations := Report(violations, warnings, rootDir, *verbose)
 	ReportMeasuredMarks(measuredMarks, *verbose)
+	ReportMeasuredSizeTiers(sizeMeasured, *verbose)
 
 	// APCA: print the perceptual second opinion (detail under -verbose) and
 	// enforce the Lc-45 floor alongside the WCAG gate. See apca.go.

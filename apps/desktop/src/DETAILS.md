@@ -202,9 +202,9 @@ tooltips, `ModalDialog`'s chrome, focus rings, and scrollbars. Same shape as the
 - **Gotcha: a house look with no border or edge** (the select trigger, the switch track) gets its Windows edge from an
   inset shadow or a whole `border` shorthand token (`none` in the house look), so the house computed style doesn't
   change at all.
-- The a11y-contrast check (`scripts/check-a11y-contrast`) inlines `app.css`'s local `@import`s before it builds its var
-  table, so it resolves these house tokens; it models the house look only, and the Windows contrast pairs are pinned by
-  `app-controls.test.ts`.
+- The a11y-contrast check (`scripts/check-a11y-contrast`) reads `app.css`'s local `@import`s in place, so it resolves
+  these house tokens, and it models the Windows look and Mica too (its README § The house cascade). Its gates sweep the
+  Windows look only for the size tiers; the Windows contrast pairs are pinned by `app-controls.test.ts`.
 
 Each Windows token's WinUI resource key and file, the elevation shadows, the computed-style proof that the house look
 didn't move, and what CSS can't express: `docs/notes/windows-port/control-look-tokens.md`.

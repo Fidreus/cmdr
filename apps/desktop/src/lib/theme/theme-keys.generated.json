@@ -1,0 +1,469 @@
+{
+  "$comment": "Generated from cmdr-theme's key table by its drift tests; rewrite with CMDR_BLESS_GOLDEN=1. Don't edit by hand.",
+  "keys": [
+    {
+      "cssToken": "--color-bg-primary",
+      "input": "--theme-background",
+      "key": "background",
+      "public": true,
+      "type": "color",
+      "valueKind": "opaqueColor"
+    },
+    {
+      "cssToken": "--color-bg-secondary",
+      "input": "--theme-surface",
+      "key": "surface",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-text-primary",
+      "input": "--theme-text",
+      "key": "text",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-text-secondary",
+      "input": "--theme-text-muted",
+      "key": "text-muted",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-border",
+      "input": "--theme-border",
+      "key": "border",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-accent",
+      "input": "--theme-accent",
+      "key": "accent",
+      "public": true,
+      "type": "color",
+      "valueKind": "accentColor"
+    },
+    {
+      "cssToken": "--color-pane-base-bg",
+      "input": "--theme-pane-background",
+      "key": "pane-background",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-fg",
+      "input": "--theme-pane-text",
+      "key": "pane-text",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-cursor-active",
+      "input": "--theme-cursor",
+      "key": "cursor",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-cursor-fg",
+      "input": "--theme-cursor-text",
+      "key": "cursor-text",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-cursor-inactive",
+      "input": "--theme-cursor-unfocused",
+      "key": "cursor-unfocused",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-selection-fg-primary",
+      "input": "--theme-selection-text",
+      "key": "selection-text",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-allow",
+      "input": "--theme-success",
+      "key": "success",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-warning",
+      "input": "--theme-warning",
+      "key": "warning",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-error",
+      "input": "--theme-danger",
+      "key": "danger",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-info",
+      "input": "--theme-info",
+      "key": "info",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-highlight",
+      "input": "--theme-highlight",
+      "key": "highlight",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-bg-tertiary",
+      "input": "--theme-surface-raised",
+      "key": "surface-raised",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-bg-dialog",
+      "input": "--theme-dialog-background",
+      "key": "dialog-background",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-bg-tab-inactive",
+      "input": "--theme-tab-inactive",
+      "key": "tab-inactive",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-text-tertiary",
+      "input": "--theme-text-faint",
+      "key": "text-faint",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-border-strong",
+      "input": "--theme-border-strong",
+      "key": "border-strong",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-border-subtle",
+      "input": "--theme-border-subtle",
+      "key": "border-subtle",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-control-border",
+      "input": "--theme-control-border",
+      "key": "control-border",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-selection-fg-cursor",
+      "input": "--theme-selection-cursor-text",
+      "key": "selection-cursor-text",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-cursor-outline",
+      "input": "--theme-cursor-outline",
+      "key": "cursor-outline",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-highlight-active",
+      "input": "--theme-highlight-current",
+      "key": "highlight-current",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-git-portal",
+      "input": "--theme-portal",
+      "key": "portal",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-diff-modified-border",
+      "input": "--theme-diff-modified",
+      "key": "diff-modified",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-diff-inserted-border",
+      "input": "--theme-diff-inserted",
+      "key": "diff-inserted",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-diff-deleted-border",
+      "input": "--theme-diff-deleted",
+      "key": "diff-deleted",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-size-bytes",
+      "input": "--theme-size-bytes",
+      "key": "size-bytes",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-size-kb",
+      "input": "--theme-size-kb",
+      "key": "size-kb",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-size-mb",
+      "input": "--theme-size-mb",
+      "key": "size-mb",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-size-gb",
+      "input": "--theme-size-gb",
+      "key": "size-gb",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-size-tb",
+      "input": "--theme-size-tb",
+      "key": "size-tb",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-age-fresh",
+      "input": "--theme-age-fresh",
+      "key": "age-fresh",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-age-recent",
+      "input": "--theme-age-recent",
+      "key": "age-recent",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-age-aging",
+      "input": "--theme-age-aging",
+      "key": "age-aging",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-age-old",
+      "input": "--theme-age-old",
+      "key": "age-old",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-header-bg",
+      "input": "--theme-pane-header-background",
+      "key": "pane-header-background",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-header-fg",
+      "input": "--theme-pane-header-text",
+      "key": "pane-header-text",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-footer-bg",
+      "input": "--theme-pane-footer-background",
+      "key": "pane-footer-background",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-footer-fg",
+      "input": "--theme-pane-footer-text",
+      "key": "pane-footer-text",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-function-keys-bg",
+      "input": "--theme-function-keys-background",
+      "key": "function-keys-background",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-function-keys-fg",
+      "input": "--theme-function-keys-text",
+      "key": "function-keys-text",
+      "public": true,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--font-system",
+      "input": null,
+      "key": "font",
+      "public": true,
+      "type": "font",
+      "valueKind": "fontStack"
+    },
+    {
+      "cssToken": "--font-pane",
+      "input": null,
+      "key": "pane-font",
+      "public": true,
+      "type": "font",
+      "valueKind": "fontStack"
+    },
+    {
+      "cssToken": "--font-size-pane",
+      "input": null,
+      "key": "pane-font-size",
+      "public": true,
+      "type": "font",
+      "valueKind": "integer"
+    },
+    {
+      "cssToken": "--font-weight-pane",
+      "input": null,
+      "key": "pane-font-weight",
+      "public": true,
+      "type": "font",
+      "valueKind": "integer"
+    },
+    {
+      "cssToken": "--font-mono",
+      "input": null,
+      "key": "mono-font",
+      "public": true,
+      "type": "font",
+      "valueKind": "fontStack"
+    },
+    {
+      "cssToken": "--color-error-text",
+      "input": "--theme-danger-text",
+      "key": "danger-text",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-warning-text",
+      "input": "--theme-warning-text",
+      "key": "warning-text",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-sync-to-left",
+      "input": "--theme-info-text",
+      "key": "info-text",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-shortcut-added",
+      "input": "--theme-success-text",
+      "key": "success-text",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-git-portal-text",
+      "input": "--theme-portal-text",
+      "key": "portal-text",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-toast-icon-glyph",
+      "input": "--theme-toast-glyph",
+      "key": "toast-glyph",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-toast-warn-icon-glyph",
+      "input": "--theme-toast-warning-glyph",
+      "key": "toast-warning-glyph",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    }
+  ]
+}
