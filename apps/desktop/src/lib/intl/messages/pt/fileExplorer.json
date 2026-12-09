@@ -145,6 +145,10 @@
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
   },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "O Cmdr não conseguiu encontrar {server} pelo nome, então este compartilhamento continua na conexão do sistema.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
+  },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Algo neste Mac está impedindo o Cmdr de se conectar diretamente a {server}, então este compartilhamento continua na conexão do sistema. Tente desativar e ativar o Cmdr de novo em {localNetwork} ou confira o seu app de firewall.} windows {Algo neste PC está impedindo o Cmdr de se conectar diretamente a {server}, então este compartilhamento continua na conexão do sistema. Confira as configurações do seu firewall.} other {Algo neste computador está impedindo o Cmdr de se conectar diretamente a {server}, então este compartilhamento continua na conexão do sistema. Confira os ajustes do seu firewall.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
     "sourceHash": "48523c1"

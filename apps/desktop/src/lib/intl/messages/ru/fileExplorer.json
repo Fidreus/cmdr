@@ -145,6 +145,10 @@
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
   },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr не удалось найти сервер {server} по имени, поэтому общая папка продолжает работать через системное подключение.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
+  },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Что-то на этом Mac не дает Cmdr подключиться к серверу {server} напрямую, поэтому общая папка продолжает работать через системное подключение. Выключите и снова включите Cmdr в разделе «{localNetwork}» или проверьте приложение-брандмауэр.} windows {Что-то на этом компьютере не дает Cmdr подключиться к серверу {server} напрямую, поэтому общая папка продолжает работать через системное подключение. Проверьте настройки брандмауэра.} other {Что-то на этом компьютере не дает Cmdr подключиться к серверу {server} напрямую, поэтому общая папка продолжает работать через системное подключение. Проверьте настройки брандмауэра.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
     "sourceHash": "48523c1"

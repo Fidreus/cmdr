@@ -145,6 +145,10 @@
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
   },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr kunde inte hitta {server} via namnet, så den här delade mappen ligger kvar på systemanslutningen.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
+  },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Något på den här Macen hindrar Cmdr från att ansluta direkt till {server}, så den här delade mappen ligger kvar på systemanslutningen. Prova att stänga av och slå på Cmdr igen under {localNetwork} eller kolla din brandväggsapp.} windows {Något på den här datorn hindrar Cmdr från att ansluta direkt till {server}, så den här delade mappen ligger kvar på systemanslutningen. Kontrollera dina brandväggsinställningar.} other {Något på den här datorn hindrar Cmdr från att ansluta direkt till {server}, så den här delade mappen ligger kvar på systemanslutningen. Kontrollera dina brandväggsinställningar.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
     "sourceHash": "48523c1"

@@ -141,6 +141,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   the key-scoped `system-drive` notMatch in `docs/i18n/concepts.json` and de's `drive` exception. (all)
 - `updates.pickerRefused.message`: "to use this" leaves "this" without an antecedent in the toast; several locales had
   to write "this feature". Name the thing ("to open this window") or say "to do that". (fr, vi, zh, zh-Hant)
+- `@fileExplorer.pane.directConnectionHostNotFoundToast` says `{server}` may be an IP address, but "couldn't find
+  {server} by its name" only fits a name; say a name-lookup miss never carries an IP. (all)
 
 ## For the next translator pass
 
@@ -302,3 +304,6 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   as parallel calls once reported sv `coverage` as "missing" for a key the catalog held; a lone rerun passed, so the
   checks likely race on a shared file. The brief could print the one-call `i18n:check-locale <13 tags> --keys-file`
   form. (all)
+- Host-not-found toast batch (`--lang all`): the brief's overlay block again omitted a fork pair (`no se ha podido` →
+  `no se pudo`), so es failed `i18n-es-overlay.test.ts` until a separate es-419 apply; `i18n:apply` could flag a
+  Spain-only form at write time. The es-419 values file still has no slot in a run directory. (es)

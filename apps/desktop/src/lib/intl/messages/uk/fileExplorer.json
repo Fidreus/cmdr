@@ -145,6 +145,10 @@
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
   },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr не вдалося знайти сервер «{server}» за імʼям, тому ця спільна папка залишається на системному підʼєднанні.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
+  },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Щось на цьому Mac не дає Cmdr підʼєднатися до сервера «{server}» напряму, тому ця спільна папка залишається на системному підʼєднанні. Спробуйте вимкнути й знову ввімкнути Cmdr у розділі «{localNetwork}» або перевірте свою програму-брандмауер.} windows {Щось на цьому ПК не дає Cmdr підʼєднатися до сервера «{server}» напряму, тому ця спільна папка залишається на системному підʼєднанні. Перевірте параметри брандмауера.} other {Щось на цьому компʼютері не дає Cmdr підʼєднатися до сервера «{server}» напряму, тому ця спільна папка залишається на системному підʼєднанні. Перевірте параметри брандмауера.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
     "sourceHash": "48523c1"

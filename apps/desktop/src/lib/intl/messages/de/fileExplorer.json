@@ -145,6 +145,10 @@
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
   },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr konnte {server} anhand des Namens nicht finden, daher bleibt diese Freigabe bei der Systemverbindung.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
+  },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Etwas auf diesem Mac hindert Cmdr daran, sich direkt mit {server} zu verbinden, daher bleibt diese Freigabe bei der Systemverbindung. Schalte Cmdr unter {localNetwork} einmal aus und wieder ein oder prüfe deine Firewall-App.} windows {Etwas auf diesem PC hindert Cmdr daran, sich direkt mit {server} zu verbinden, daher bleibt diese Freigabe bei der Systemverbindung. Prüfe deine Firewall-Einstellungen.} other {Etwas auf diesem Computer hindert Cmdr daran, sich direkt mit {server} zu verbinden, daher bleibt diese Freigabe bei der Systemverbindung. Prüfe deine Firewall-Einstellungen.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
     "sourceHash": "48523c1"

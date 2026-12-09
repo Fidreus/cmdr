@@ -143,6 +143,10 @@
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
   },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr 無法依名稱找到 {server}，所以這個共享資料夾會繼續使用系統連線。",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
+  },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {這部 Mac 上有東西讓 Cmdr 無法直接連上 {server}，所以這個共享資料夾會繼續使用系統連線。試試在「{localNetwork}」裡把 Cmdr 關掉再開啟，或檢查一下你的防火牆 App。} windows {這台電腦上有東西讓 Cmdr 無法直接連上 {server}，所以這個共享資料夾會繼續使用系統連線。請檢查一下你的防火牆設定。} other {這台電腦上有東西讓 Cmdr 無法直接連上 {server}，所以這個共享資料夾會繼續使用系統連線。請檢查一下你的防火牆設定。}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
     "sourceHash": "48523c1"

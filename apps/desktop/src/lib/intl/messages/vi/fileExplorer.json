@@ -145,6 +145,10 @@
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
   },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr không tìm được {server} theo tên, nên mục chia sẻ này vẫn dùng kết nối hệ thống.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
+  },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Có thứ gì đó trên máy Mac này đang ngăn Cmdr kết nối trực tiếp tới {server}, nên mục chia sẻ này vẫn dùng kết nối hệ thống. Hãy thử tắt rồi bật lại Cmdr trong {localNetwork} hoặc kiểm tra ứng dụng tường lửa của bạn.} windows {Có thứ gì đó trên PC này đang ngăn Cmdr kết nối trực tiếp tới {server}, nên mục chia sẻ này vẫn dùng kết nối hệ thống. Hãy kiểm tra cài đặt tường lửa của bạn.} other {Có thứ gì đó trên máy tính này đang ngăn Cmdr kết nối trực tiếp tới {server}, nên mục chia sẻ này vẫn dùng kết nối hệ thống. Hãy kiểm tra cài đặt tường lửa của bạn.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
     "sourceHash": "48523c1"
