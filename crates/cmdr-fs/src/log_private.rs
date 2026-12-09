@@ -18,8 +18,6 @@ use std::ffi::OsStr;
 use std::fmt::{self, Write as _};
 use std::ops::RangeInclusive;
 
-use crate::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf};
-
 /// A user-derived value in a log line, marked with what it is.
 ///
 /// `Display` writes the kind's opener, the value as the body of its `{:?}` (what `<str as Debug>`
@@ -102,8 +100,7 @@ impl<'a> LogPrivate<'a> {
     pub(crate) fn text(&self) -> Cow<'a, str> {
         match self.value.0 {
             Value::Native(native) => native.to_string_lossy(),
-            Value::AppPath(path) => path.wire(),
-            Value::AppName(name) => name.wire(),
+            Value::Wire(inner, render) => render(inner),
         }
     }
 }
@@ -111,7 +108,9 @@ impl<'a> LogPrivate<'a> {
 /// What a [`LogPrivate`] can mark: anything `AsRef<OsStr>` (a `str`, a `String`, a `Path`), and
 /// the app-path types, which log their wire text (`AppPath::wire`), the same bytes the `String`
 /// they replaced logged. So `LogPrivate::path(&entry.path)` reads the same whether the field is a
-/// `String` or an `AppPathBuf`.
+/// `String` or an `AppPathBuf`. The app-path impls live in `app_path/wire.rs`, so this module never
+/// imports `app_path`: `app_path` reaches here through `volume::child_name` and `log_error`, and an
+/// import back closes a module cycle.
 pub trait LogText {
     /// The value, borrowed.
     fn log_value(&self) -> LogValue<'_>;
@@ -121,40 +120,25 @@ pub trait LogText {
 #[derive(Clone, Copy)]
 pub struct LogValue<'a>(Value<'a>);
 
+/// Renders a typed value's inner spelling as its wire text (`app_path/wire.rs`).
+pub(crate) type WireRender = for<'b> fn(&'b str) -> Cow<'b, str>;
+
+impl<'a> LogValue<'a> {
+    /// A typed value that logs as its wire text: its inner spelling and how to render it.
+    pub(crate) fn wire(inner: &'a str, render: WireRender) -> Self {
+        LogValue(Value::Wire(inner, render))
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Value<'a> {
     Native(&'a OsStr),
-    AppPath(&'a AppPath),
-    AppName(&'a AppName),
+    Wire(&'a str, WireRender),
 }
 
 impl<T: AsRef<OsStr> + ?Sized> LogText for T {
     fn log_value(&self) -> LogValue<'_> {
         LogValue(Value::Native(self.as_ref()))
-    }
-}
-
-impl LogText for AppPath {
-    fn log_value(&self) -> LogValue<'_> {
-        LogValue(Value::AppPath(self))
-    }
-}
-
-impl LogText for AppPathBuf {
-    fn log_value(&self) -> LogValue<'_> {
-        LogValue(Value::AppPath(self))
-    }
-}
-
-impl LogText for AppName {
-    fn log_value(&self) -> LogValue<'_> {
-        LogValue(Value::AppName(self))
-    }
-}
-
-impl LogText for AppNameBuf {
-    fn log_value(&self) -> LogValue<'_> {
-        LogValue(Value::AppName(self))
     }
 }
 

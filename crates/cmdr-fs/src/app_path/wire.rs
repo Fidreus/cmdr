@@ -95,3 +95,38 @@ eq_by_wire_text!(AppPath, AppPathBuf, AppName, AppNameBuf);
 #[cfg(test)]
 #[path = "wire_test.rs"]
 mod tests;
+
+// A log line marks an app path or name by its wire text, the same bytes the `String` it replaced
+// logged (`LogPrivate::path(&entry.path)`). The impls live here, so `log_private` never imports
+// `app_path` (an import back closes a module cycle through `volume::child_name` and `log_error`).
+fn path_wire(inner: &str) -> Cow<'_, str> {
+    AppPath::new_unchecked(inner).wire()
+}
+
+fn name_wire(inner: &str) -> Cow<'_, str> {
+    AppName::new_unchecked(inner).wire()
+}
+
+impl crate::log_private::LogText for AppPath {
+    fn log_value(&self) -> crate::log_private::LogValue<'_> {
+        crate::log_private::LogValue::wire(&self.0, path_wire)
+    }
+}
+
+impl crate::log_private::LogText for AppPathBuf {
+    fn log_value(&self) -> crate::log_private::LogValue<'_> {
+        (**self).log_value()
+    }
+}
+
+impl crate::log_private::LogText for AppName {
+    fn log_value(&self) -> crate::log_private::LogValue<'_> {
+        crate::log_private::LogValue::wire(&self.0, name_wire)
+    }
+}
+
+impl crate::log_private::LogText for AppNameBuf {
+    fn log_value(&self) -> crate::log_private::LogValue<'_> {
+        (**self).log_value()
+    }
+}
