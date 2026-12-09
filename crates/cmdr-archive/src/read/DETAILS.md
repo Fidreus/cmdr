@@ -677,8 +677,11 @@ zstd (method 93: a big entry, several frames, a stray trailing byte, a bounded-c
 Deflate64 (method 9) from a 7-Zip fixture (plain, encrypted, corrupt, truncated), and PPMd (98) and xz (95) from a 7-Zip
 fixture (three model orders and both restore methods, WinZip AES over each, corrupt, truncated, hostile PPMd properties,
 an xz dictionary past the cap, data after the xz stream), plus a PPMd model that fills and restarts across many input
-refills and a bounded-chunk zero run for each. `name.rs` and `index.rs` carry pure unit tests for the sanitizer (incl.
-the depth cap) and the tree builder (incl. the node-count cap and the collision orders).
+refills and a bounded-chunk zero run for each. `zip_large_deflate_test.rs` round-trips a generated 512 MiB Deflate entry
+(word runs and noise, `zip`'s encoder against rc-zip's decoder), checked by CRC-32 and length without holding it whole;
+it ruled out a decoder bug for ERR-C48MB, and it's `#[ignore]`d (~75 s in a debug build), so run it by hand after
+touching rc-zip's Deflate path. `name.rs` and `index.rs` carry pure unit tests for the sanitizer (incl. the depth cap)
+and the tree builder (incl. the node-count cap and the collision orders).
 
 `multiformat_test.rs` builds tar and 7z fixtures in memory (dev-only encoders: `tar`/`flate2`/`bzip2` writers,
 `lzma-rust2`'s `XzWriter`, `zstd`, `lz4rip`'s frame encoder, `compcol`'s brotli and LZW encoders, and `sevenz-rust2`'s

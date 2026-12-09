@@ -147,6 +147,13 @@ filter = 'test(rar_oracle_regenerate)'
 slow-timeout = { period = "120s", terminate-after = 1 }
 
 [[profile.default.overrides]]
+# The 512 MiB Deflate round trip (`cmdr-archive`'s `read/zip_large_deflate_test.rs`,
+# `#[ignore]`d, run by hand via `--run-ignored`): ~75 s in a debug build (measured
+# 2026-12-09), all of it unoptimized `miniz_oxide` encoding and decoding. Never in CI.
+filter = 'test(reads_a_deflate_entry_of_several_hundred_mb_whole)'
+slow-timeout = { period = "300s", terminate-after = 1 }
+
+[[profile.default.overrides]]
 # The CLIP compute-unit measurement harness (`clip/macos/compute_units_bench.rs`,
 # macOS-only, `#[ignore]`d and env-gated: without `CMDR_CLIP_MODEL_DIR` it returns at
 # once). With it set, one arm decodes ~200 real images and runs ~600 serial predicts
