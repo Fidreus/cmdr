@@ -128,15 +128,15 @@
   },
   "settings.theme.toast.more": "{count, plural, one {And one more.} other {And {countText} more.}}",
   "@settings.theme.toast.more": {
-    "description": "A line in the theme-problem toast when the theme file has more problems than the toast shows. {countText} is how many more, already formatted. The “Show all” button beside it (settings.theme.toast.showAll) opens the full list in Cmdr’s settings window."
+    "description": "A line in the theme-problem toast when the theme file has more problems than the toast shows. {countText} is how many more, already formatted. The “Show all problems” button beside it (settings.theme.toast.showAll) opens the full list in Cmdr’s settings window."
   },
   "settings.theme.toast.openFile": "Open file",
   "@settings.theme.toast.openFile": {
     "description": "A button in the theme-problem toast: opens the person’s theme file in their text editor, so they can fix the mistake. Verb phrase, short."
   },
-  "settings.theme.toast.showAll": "Show all",
+  "settings.theme.toast.showAll": "Show all problems",
   "@settings.theme.toast.showAll": {
-    "description": "A button in the theme-problem toast: opens Settings at the Theme picker, which lists every problem in the file. Short."
+    "description": "A button in the theme-problem toast: opens Settings at the Theme picker, which lists every problem in the theme file. It names what it shows (the problems), so it reads apart from macOS’s app-menu “Show All”, which brings back hidden apps: don’t reuse that command’s wording here. Short, a verb phrase."
   },
   "settings.theme.problem.syntaxProblem": "This isn’t valid TOML. Check for a missing quote or bracket, or a key that appears twice.",
   "@settings.theme.problem.syntaxProblem": {
@@ -178,7 +178,7 @@
   "@settings.theme.problem.unknownBuiltIn": {
     "description": "A problem with the selected theme or a theme file’s “extends” line: it names a built-in theme that doesn’t exist (maybe from a newer Cmdr). {id} is the name as written, in monospace via <code>; never translate it."
   },
-  "settings.theme.problem.reservedKey": "<code>{key}</code> is saved for per-type colors, which a later version adds. Cmdr checks it but doesn’t use it yet.",
+  "settings.theme.problem.reservedKey": "<code>{key}</code> is reserved for per-type colors, which a later version adds. Cmdr checks it but doesn’t use it yet.",
   "@settings.theme.problem.reservedKey": {
     "description": "An informational note about a theme file: the key is reserved for a future feature (coloring files by type), so it’s accepted but has no effect yet. {key} is the setting name, in monospace via <code>; never translate it."
   },
@@ -4533,7 +4533,7 @@
   },
   "settings.appearance.card.theme": "Theme",
   "@settings.appearance.card.theme": {
-    "description": "Heading of the Theme card (theme mode + app accent color) in Settings > Appearance > Colors and formats.",
+    "description": "Heading of the Theme card in Settings > Appearance > Colors and formats. The card holds three rows: the Theme picker (a color theme: a built-in or custom file of colors and fonts, settings.theme.active.label), Theme mode (light, dark, or follow the system, settings.theme.mode.label), and App color. The heading names the color theme, so use the same word as the Theme picker’s label.",
     "screenshot": "settings-appearance.png"
   },
   "settings.appearance.card.listColoring": "List coloring",

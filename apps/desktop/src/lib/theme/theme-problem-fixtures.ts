@@ -54,7 +54,7 @@ export const PROBLEM_SAMPLES = {
   },
   reservedKey: {
     problem: { at, kind: { type: 'reservedKey', key: 'file-type-image' } },
-    text: 'Line 12, column 5: file-type-image is saved for per-type colors, which a later version adds. Cmdr checks it but doesn’t use it yet.',
+    text: 'Line 12, column 5: file-type-image is reserved for per-type colors, which a later version adds. Cmdr checks it but doesn’t use it yet.',
   },
   tooManyProblems: {
     problem: { at: null, kind: { type: 'tooManyProblems', omitted: 3 } },

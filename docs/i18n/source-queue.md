@@ -164,6 +164,11 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   and GNOME `撤消`). Decide per OS for `menu.edit.undo` and `commands.editUndo.*` together. (zh-Hant, uk, zh)
 - Linux Minimize and hu Windows `Kis méret` are tentative: the pile has no GTK, libadwaita, or KWin catalog; add them.
   Native look wanted: cs undo `Vrátit zpět`, uk `Відмінити`, zh `撤销`, zh-Hant `還原` on Windows. (cs, hu, uk, zh)
+- Custom themes (#1632): `theme` now means a color theme and `theme-mode` the light/dark switch, ruled in de only. Every
+  other locale's `settings.theme.mode.label` and `settings.appearance.card.theme` predate the split; recheck that they
+  read apart from the new Theme picker (ru `Тема оформления`, vi `Giao diện`) and record a `theme-mode` ruling. de:
+  `settings.summary.colorsAndFormats` still opens with `Erscheinungsbild`, but its "Theme" names the card, now `Design`.
+  (all, de)
 
 ## Process feedback
 
@@ -196,6 +201,10 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   same-English siblings are per-OS (`fileExplorer.open.ruleSet.settings`, fixed at the source); a brief warning for that
   shape would help (fr, pt). A ruling's `accept` can't express a form split around a placeholder (zh `用 * 打开`).
 
+- Custom themes pilot (#1632): `pnpm i18n:apply --help` fails ("Unknown option '--help'") while
+  `i18n:apply-terms --help` works; give both a help. `i18n:apply` silently writes a key outside the batch's `keys.txt`
+  (de wrote `settings.appearance.card.theme` on purpose), which could hide a typo; print a line naming each out-of-batch
+  key. (de)
 - Sync batch (#1721): no locale can clear a `term-consistency` split from a parallel run, since the allowlist is shared;
   a per-locale allowlist under `docs/i18n/<tag>/` would let each translator finish green (fr, es, cs, pt, ru, uk, vi).
   No tool edits `mechanics.json` (fr hand-edited its `!` pattern for glob negation). Briefs of 290–320 KB took seven or

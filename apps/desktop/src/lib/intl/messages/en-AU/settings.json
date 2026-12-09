@@ -31,9 +31,9 @@
   "@settings.theme.problem.badValue": {
     "sourceHash": "0048d42"
   },
-  "settings.theme.problem.reservedKey": "<code>{key}</code> is saved for per-type colours, which a later version adds. Cmdr checks it but doesn’t use it yet.",
+  "settings.theme.problem.reservedKey": "<code>{key}</code> is reserved for per-type colours, which a later version adds. Cmdr checks it but doesn’t use it yet.",
   "@settings.theme.problem.reservedKey": {
-    "sourceHash": "5b62c6c"
+    "sourceHash": "39cee56"
   },
   "settings.appearance.appColor.label": "App colour",
   "@settings.appearance.appColor.label": {

@@ -40,7 +40,7 @@ describe('the theme toast body', () => {
     const onShowAll = vi.fn()
     const target = await render({ problems, onOpenFile, onShowAll })
     const buttons = Array.from(target.querySelectorAll('button'))
-    expect(buttons.map((b) => b.textContent.trim())).toEqual(['Show all', 'Open file'])
+    expect(buttons.map((b) => b.textContent.trim())).toEqual(['Show all problems', 'Open file'])
     for (const button of buttons) expect(button.tabIndex).toBe(0)
     buttons[1].focus()
     expect(document.activeElement).toBe(buttons[1])

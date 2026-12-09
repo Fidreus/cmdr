@@ -63,8 +63,8 @@ An author edits the theme file in their own editor with Settings closed; Rust's 
 - **The toast** (`theme-feedback.ts`, started by the main layout): every answer for a `file:` selection whose
   `toastProblems` aren't empty raises or updates ONE persistent warn toast (`THEME_TOAST_ID`): the file's name, the
   first problem with its line, column, and did-you-mean, how many more Settings lists, "Open file" (the themes folder's
-  path from `open_themes_folder` plus the name, through `openFileInEditor`, so the user's editor wins), and "Show all"
-  (Settings at the theme row). A clean answer, or one for the house look or a built-in, clears it.
+  path from `open_themes_folder` plus the name, through `openFileInEditor`, so the user's editor wins), and "Show all
+  problems" (Settings at the theme row). A clean answer, or one for the house look or a built-in, clears it.
 - **What toasts**: every parse problem but a reserved-key note, and the host's read problems (`emptyFile`, `tooLarge`,
   `notText`, `notAFile`, `unreadable`, `fileMissing`): the latest save didn't fully apply. Status line only:
   `fileRenamed`, `missingAtStartup`, `folderMissing`, `tooManyFiles`, `unknownBuiltIn`: nothing the last save did. "Open
