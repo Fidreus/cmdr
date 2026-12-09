@@ -52,7 +52,10 @@
     "accept": ["adiciona", "adicione", "adicioná", "adicionou", "adição"],
     "forms": "button Adicionar; description Adiciona; imperative Adicione; ao relatório / aos favoritos / à fila; the date label Data da adição (Finder's Data da Adição, sentence-cased)",
     "confidence": "high",
-    "sources": "KDE Dolphin, Total Commander, Double Commander pt-BR (Adicionar ao/à …); macOS Finder pt_BR LocalizableMerged N169.38 / N230 (Data da Adição)"
+    "sources": "KDE Dolphin, Total Commander, Double Commander pt-BR (Adicionar ao/à …); macOS Finder pt_BR LocalizableMerged N169.38 / N230 (Data da Adição)",
+    "exceptions": {
+      "settings.theme.problem.reservedKey": "“a later version adds” means a future release brings the feature (uma versão futura vai trazer), not adding to a list"
+    }
   },
   "administrator": {
     "chosen": "administrador",
@@ -550,7 +553,10 @@
     ],
     "forms": "Cmdr checking on its own → verificar / Verificando; the user checking → conferir (Confira, Já conferi); Checking for changes → Verificação de mudanças; the AI tool status line → Conferindo / Conferiu; ticking a checkbox → marcar / desmarcar (Marcar todos os itens, Desmarcar tudo; Finder Get Info: desmarque Bloqueado)",
     "confidence": "high",
-    "sources": "macOS Finder pt-BR (Verificando os conteúdos…); SoftwareUpdate (Check Again → Verificar Novamente)"
+    "sources": "macOS Finder pt-BR (Verificando os conteúdos…); SoftwareUpdate (Check Again → Verificar Novamente)",
+    "exceptions": {
+      "commands.handler.themeReloaded": "“Everything checks out” is an idiom for “all is fine” (Está tudo certo), not a check anyone runs"
+    }
   },
   "checklist": {
     "chosen": "lista de verificação",
@@ -2953,7 +2959,10 @@
     "chosen": "Mostrar",
     "accept": ["mostr", "exib", "aparec"],
     "confidence": "confirmed",
-    "sources": "macOS Finder pt-BR MenuBar (Mostrar Opções de Visualização)"
+    "sources": "macOS Finder pt-BR MenuBar (Mostrar Opções de Visualização)",
+    "exceptions": {
+      "settings.theme.status.oneMode": "“Cmdr shows its own look” means it uses its built-in look in that mode (usa o próprio visual), not making something visible"
+    }
   },
   "show-in-finder": {
     "chosen": "Mostrar no Finder",
@@ -4105,7 +4114,10 @@
   "theme": {
     "chosen": "tema",
     "confidence": "high",
-    "sources": "MS terminology pt-BR (theme → tema); catalog settings.appearance.appColor.opt.system (Cor do tema do sistema)"
+    "sources": "Microsoft pt-BR TBX theme → tema; KDE Plasma pt-BR tema; catalog settings.appearance.appColor.opt.system (Cor do tema do sistema), settings.theme.active.label, settings.appearance.card.theme",
+    "accept": ["temas"],
+    "forms": "a color theme → tema (Recarregar tema, arquivo de tema, pasta de temas, tema integrado, Criar tema base); the Theme picker and the Theme card → Tema; the Theme list in prose → a lista Tema; system theme color (macOS) → Cor do tema do sistema",
+    "note": "The light/dark/system switch is theme-mode (Modo claro ou escuro), so tema always means the color theme. built-in theme → tema integrado (catalog's integrado, shortcuts.section.fixedTooltip)."
   },
   "accent": {
     "chosen": "acento",
@@ -4307,5 +4319,44 @@
     "forms": "feminine (a regra, outra regra); menu title Regra do Cmdr para arquivos .{ext}; Remove the rule → Remover a regra; Add a rule… → Adicionar regra…",
     "confidence": "high",
     "sources": "Microsoft pt-BR TBX rule → regra (condition-action pair); the pt catalog's regras udev / regras de NFS"
+  },
+  "theme-mode": {
+    "chosen": "Modo claro ou escuro",
+    "accept": ["modo claro", "modo escuro"],
+    "forms": "the settings row settings.theme.mode.label → Modo claro ou escuro; options Claro / Escuro / Sistema (agree with modo); in light mode → no modo claro",
+    "confidence": "tentative",
+    "sources": "Microsoft pt-BR TBX Light Mode / Dark Mode → Modo Claro / Modo Escuro (sentence-cased); macOS names the switch Aparência, but Aparência is Cmdr's own section (settings.section.appearance) holding this row; es / cs made the same move (Modo claro u oscuro, Světlý nebo tmavý režim)",
+    "avoid": [
+      {
+        "form": "Modo do tema",
+        "why": "reads as a mode of the color theme now that tema names the theme file"
+      }
+    ],
+    "note": "Over Modo do tema (tema now names the color theme file) and over Aparência (the section holding the row). The card heading settings.appearance.card.theme stays Tema: it holds the Theme picker, the mode, and the app color."
+  },
+  "dark-mode": {
+    "chosen": "modo escuro",
+    "accept": ["modo claro", "escuro", "claro"],
+    "forms": "light mode → modo claro; the appearance options → Claro / Escuro",
+    "confidence": "high",
+    "sources": "Microsoft pt-BR TBX dark mode → modo escuro, Light Mode → Modo Claro; Total Commander pt-BR Modo escuro; catalog settings.theme.mode.opt.dark / .light (Escuro / Claro)"
+  },
+  "font": {
+    "chosen": "fonte",
+    "accept": ["fontes"],
+    "forms": "fallback font → fonte alternativa; font family → família (genérica)",
+    "confidence": "high",
+    "sources": "macOS Finder GROUP_FONTS Fonts → Fontes; Microsoft pt-BR TBX font → fonte; Nautilus Font → Fonte; Dolphin Fonte do sistema; catalog aboutThis.kind.font (Fonte)",
+    "avoid": [
+      {
+        "form": "tipo de letra",
+        "why": "Double Commander's and pt-PT's habit; macOS and Microsoft pt-BR say fonte"
+      }
+    ]
+  },
+  "plain-text": {
+    "chosen": "texto simples",
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_4_1 Plain Text → Texto Simples (sentence-cased); Dolphin and Double Commander pt-BR Texto simples (Microsoft says texto sem formatação)"
   }
 }
