@@ -350,8 +350,11 @@ async fn list_authenticated(
             // the password in a 0o600 temp file). macOS's `smbutil view` can't (the URL is its
             // only channel, and it leaks the cleartext password into `ps`-readable argv), so
             // there the underlying smb2 failure is the answer; the user can still mount via
-            // the secure NetFS path.
+            // the secure NetFS path. A name that didn't resolve gets no turn: the CLI asks
+            // the same resolver.
+            let name_not_found = matches!(&inner, Err(e) if e.kind() == smb2::ErrorKind::HostLookupFailed);
             if cli_fallback_allowed()
+                && !name_not_found
                 && let Some(result) = list_shares_cli_with_password(hostname, ip_address, port, user, pass).await
             {
                 return match result {

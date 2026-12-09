@@ -11,6 +11,7 @@ import {
 
 const ALL_REASONS: UpgradeFailure[] = [
   'unreachable',
+  'hostNotFound',
   'tooSlow',
   'shareNotOnServer',
   'otherServerNotAllowed',

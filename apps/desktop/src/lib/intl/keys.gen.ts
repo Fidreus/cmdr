@@ -2919,6 +2919,7 @@ export type MessageKey =
   | 'fileExplorer.pane.directConnectionBlockedByThisMacToast'
   | 'fileExplorer.pane.directConnectionEncryptionRequiredToast'
   | 'fileExplorer.pane.directConnectionEncryptionUnavailableToast'
+  | 'fileExplorer.pane.directConnectionHostNotFoundToast'
   | 'fileExplorer.pane.directConnectionMountNotRespondingToast'
   | 'fileExplorer.pane.directConnectionNegotiationInvalidToast'
   | 'fileExplorer.pane.directConnectionNotNetworkShareToast'

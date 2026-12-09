@@ -129,6 +129,10 @@ pub enum UpgradeFailure {
     /// here too: the namespace is real, its storage isn't reachable, and both
     /// are worth another attempt once the network or the server changes.
     Unreachable,
+    /// The server's name didn't resolve to an address, so nothing was dialed (ERR-VPGWJ: a
+    /// saved `NUC8`). Not retried at once, but offered: the name may resolve again once the
+    /// server is back on the network.
+    HostNotFound,
     /// It answered, but the handshake ran out of time.
     TooSlow,
     /// The server has no share by that name, and no DFS namespace behind it
@@ -241,6 +245,10 @@ impl UpgradeFailure {
     /// message text.
     pub(crate) fn from_smb_error(err: &smb2::Error) -> Self {
         use std::io::ErrorKind as Io;
+        // A name that didn't resolve dialed nothing (smb2 0.44 types it; it was an `Io`).
+        if err.kind() == ErrorKind::HostLookupFailed {
+            return Self::HostNotFound;
+        }
         if let smb2::Error::Io(io_err) = err {
             return match io_err.kind() {
                 Io::HostUnreachable | Io::NetworkUnreachable | Io::ConnectionRefused | Io::NotConnected => {

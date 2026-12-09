@@ -145,6 +145,10 @@
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
   },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr nenašel server „{server}“ podle názvu, takže tato sdílená složka dál používá systémové připojení.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
+  },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Něco na tomto Macu brání Cmdru připojit se k serveru „{server}“ přímo, takže tato sdílená složka dál používá systémové připojení. Zkuste Cmdr v části {localNetwork} vypnout a znovu zapnout, nebo zkontrolujte svou aplikaci firewallu.} windows {Něco na tomto počítači brání Cmdru připojit se k serveru „{server}“ přímo, takže tato sdílená složka dál používá systémové připojení. Zkontrolujte nastavení brány firewall.} other {Něco na tomto počítači brání Cmdru připojit se k serveru „{server}“ přímo, takže tato sdílená složka dál používá systémové připojení. Zkontrolujte nastavení firewallu.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
     "sourceHash": "48523c1"

@@ -249,7 +249,9 @@ own priming dialog.
 
 ### smbutil / smbclient fallback
 
-`smb2` crate may fail on older Samba servers with RPC incompatibility. Classify error as `ProtocolError`, then try a platform-specific CLI fallback. Two error classes are NOT protocol errors and must not trigger the fallback (both kept the fallback warn crying wolf when they misclassified):
+`smb2` crate may fail on older Samba servers with RPC incompatibility. Classify error as `ProtocolError`, then try a platform-specific CLI fallback. Three error classes are NOT protocol errors and must not trigger the fallback (each kept the fallback warn crying wolf when misclassified):
+
+- A server name that doesn't resolve: smb2 (0.44+) answers `Error::HostLookupFailed`, which `classify_error` maps to `ShareListError::ResolutionFailed` ("couldn't find it on the network"), and the authenticated leg skips `smbclient -A` for it too: the CLI asks the same resolver. Before, it was an `Io` that read as "Something went wrong" (ERR-VPGWJ, a saved `NUC8`). The upgrade path reads it as `UpgradeFailure::HostNotFound`, a mounted volume's fresh dial as `DeviceDisconnected`. Pinned by `smb_client_test.rs::a_name_that_does_not_resolve_is_resolution_failed_without_a_cli_fallback`.
 
 - A refused/unreachable TCP connect: `cmdr_smb::classify_error` maps `smb2::Error::Io` with `ConnectionRefused` / `HostUnreachable` / `NetworkUnreachable` io kinds to `ShareListError::HostUnreachable`, so an offline server skips the fallback (the same dead port refuses any client).
 - A guest/anonymous SessionSetup the server rejects on auth grounds: macOS smbd answers with `STATUS_ACCOUNT_RESTRICTION` (0xC000006E), and smb2 ≥0.13.1 classifies the whole logon-rejection NTSTATUS family as `ErrorKind::AuthRequired`, so `is_auth_error` routes it to the credentials path (keychain → prompt) instead of the CLI fallback. Pinned by `crates/cmdr-smb/src/errors.rs::test_guest_rejection_status_is_auth_error`.

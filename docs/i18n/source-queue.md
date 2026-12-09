@@ -302,3 +302,6 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   as parallel calls once reported sv `coverage` as "missing" for a key the catalog held; a lone rerun passed, so the
   checks likely race on a shared file. The brief could print the one-call `i18n:check-locale <13 tags> --keys-file`
   form. (all)
+- Host-not-found toast batch (`--lang all`): the brief's overlay block again omitted a fork pair (`no se ha podido` →
+  `no se pudo`), so es failed `i18n-es-overlay.test.ts` until a separate es-419 apply; `i18n:apply` could flag a
+  Spain-only form at write time. The es-419 values file still has no slot in a run directory. (es)

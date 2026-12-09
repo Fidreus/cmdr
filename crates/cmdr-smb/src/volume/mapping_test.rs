@@ -239,6 +239,19 @@ fn map_smb_error_disconnected() {
     assert!(matches!(ve, VolumeError::DeviceDisconnected(_)));
 }
 
+/// A fresh dial (a scan or transfer session) to a server whose name stopped resolving
+/// reaches the server no more than a dropped connection does: the share went away, ❌ not
+/// the generic `IoError` (ERR-VPGWJ).
+#[test]
+fn map_smb_error_host_lookup_failed_is_the_share_going_away() {
+    let err = smb2::Error::HostLookupFailed {
+        host: "testnas.local:445".to_string(),
+        source: std::io::Error::from(std::io::ErrorKind::NotFound),
+    };
+    let ve = map_smb_error(err, "/Volumes/share/holiday.raw");
+    assert!(matches!(ve, VolumeError::DeviceDisconnected(_)));
+}
+
 #[test]
 fn map_smb_error_timeout() {
     let err = smb2::Error::Timeout;

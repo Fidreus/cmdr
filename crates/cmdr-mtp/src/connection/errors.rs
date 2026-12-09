@@ -170,8 +170,9 @@ pub enum MtpConnectionError {
         device_id: String,
     },
     /// The device took every byte of an upload, then didn't answer within
-    /// mtp-rs's wait, which already grows with the file (mtp-rs
-    /// `NoAnswerAfterData`; a GPS unit storing a big file, ERR-K5BBD). ❌ Never
+    /// mtp-rs's wait (mtp-rs `NoAnswerAfterData`; a GPS unit storing a big file,
+    /// ERR-K5BBD). Since mtp-rs 0.42 the default wait lasts while the device stays
+    /// connected, so this needs a deadline set through `answer_wait`. ❌ Never
     /// `Timeout`: a resend sends the whole file to the same stuck device.
     WriteNotConfirmed {
         /// The device this is about.
@@ -316,7 +317,7 @@ pub(super) fn map_mtp_error(e: mtp_rs::Error, device_id: &str) -> MtpConnectionE
         E::NoDevice => MtpConnectionError::DeviceNotFound { device_id },
         E::Disconnected => MtpConnectionError::Disconnected { device_id },
         E::Timeout => MtpConnectionError::Timeout { device_id },
-        // The data arrived and the device sat on it past a size-scaled wait:
+        // The data arrived and the device sat on it past mtp-rs's answer wait:
         // final, ❌ never the retryable `Timeout` (ERR-K5BBD).
         E::NoAnswerAfterData => MtpConnectionError::WriteNotConfirmed { device_id },
         E::Cancelled => MtpConnectionError::Cancelled {

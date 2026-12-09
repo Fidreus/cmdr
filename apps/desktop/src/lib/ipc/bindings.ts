@@ -17239,8 +17239,9 @@ export type MtpConnectionError =
     }
   /**
    *  The device took every byte of an upload, then didn't answer within
-   *  mtp-rs's wait, which already grows with the file (mtp-rs
-   *  `NoAnswerAfterData`; a GPS unit storing a big file, ERR-K5BBD). ❌ Never
+   *  mtp-rs's wait (mtp-rs `NoAnswerAfterData`; a GPS unit storing a big file,
+   *  ERR-K5BBD). Since mtp-rs 0.42 the default wait lasts while the device stays
+   *  connected, so this needs a deadline set through `answer_wait`. ❌ Never
    *  `Timeout`: a resend sends the whole file to the same stuck device.
    */
   | {
@@ -27471,6 +27472,12 @@ export type UpgradeFailure =
    *  are worth another attempt once the network or the server changes.
    */
   | 'unreachable'
+  /**
+   *  The server's name didn't resolve to an address, so nothing was dialed (ERR-VPGWJ: a
+   *  saved `NUC8`). Not retried at once, but offered: the name may resolve again once the
+   *  server is back on the network.
+   */
+  | 'hostNotFound'
   // It answered, but the handshake ran out of time.
   | 'tooSlow'
   /**

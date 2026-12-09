@@ -40,6 +40,33 @@ async fn a_host_that_wants_an_account_asks_for_one_instead_of_listing_as_guest()
     );
 }
 
+/// A server name that doesn't resolve (ERR-VPGWJ: a saved `NUC8`) answers "couldn't find
+/// it", as guest and with an account alike, ❌ never the `ProtocolError` that read as
+/// "Something went wrong" and sent the listing to a CLI that asks the same resolver.
+/// `host.invalid` never resolves (RFC 6761).
+#[tokio::test]
+async fn a_name_that_does_not_resolve_is_resolution_failed_without_a_cli_fallback() {
+    for credentials in [None, Some(("test_user_1", "12345678"))] {
+        let answer = list_shares(
+            "unresolvable-name",
+            "host.invalid",
+            None,
+            445,
+            credentials,
+            GuestAttempt::Try,
+            Some(5_000),
+            Some(0),
+        )
+        .await;
+
+        assert!(
+            matches!(answer, Err(ShareListError::ResolutionFailed { .. })),
+            "has_creds={}: got {answer:?}",
+            credentials.is_some()
+        );
+    }
+}
+
 /// A server that takes the TCP connection and closes it on the first bytes it reads,
 /// the way an SMB1-only server treats an SMB2 NEGOTIATE (ERR-BAJ53).
 async fn hang_up_server() -> (u16, tokio::task::JoinHandle<()>) {

@@ -267,19 +267,23 @@ dropped the file, and a root listing showed no temp left (ERR-K5BBD, 2026-12-01)
 ### Waiting for the device to store the file
 
 `upload_from_stream` uploads through `upload_with_progress`, and the volume hands its `on_progress` (the copy's tier-1
-cancel) to it rather than to the chunk stream. mtp-rs waits for the device's answer after the last byte for its bulk
-timeout plus 1 s per 4 MiB, and asks that callback about once a second meanwhile, so a cancel ends the wait in about two
-seconds. Why: a Garmin GPS unit took longer than 30 s to answer a 3.6 GB file, mtp-rs (0.38) gave up, and the copy
-resent the whole file twice more while the bar sat at 100% (ERR-K5BBD, ERR-2QTNG). The wait and its evidence are
-mtp-rs's (the "Streaming uploads" section of its own `AGENTS.md`). ❌ Don't go back to `Storage::upload` without a
-callback: the wait (up to ~15 minutes for a 3.6 GB file) would then ignore a cancel. Pinned by
-`a_cancel_while_the_device_stores_the_file_ends_the_wait`.
+cancel) to it rather than to the chunk stream. mtp-rs waits for the device's answer after the last byte for as long as
+the device stays connected (`AnswerWait::WhileConnected`, its default since 0.42), and asks that callback about once a
+second meanwhile, so a cancel ends the wait in about two seconds. On an Android phone the abandoned answer stays owed
+and the next operation (the partial's delete included) waits for it, since nothing stops a phone's work; elsewhere
+mtp-rs's recovery cancels the transaction (verified on mtp-rs 0.43.1,
+`a_cancel_while_the_device_stores_the_file_ends_the_wait` on a non-Android virtual device, 2026-12-09). Why: a Garmin
+GPS unit took longer than 30 s to answer a 3.6 GB file, mtp-rs (0.38) gave up, and the copy resent the whole file twice
+more while the bar sat at 100% (ERR-K5BBD, ERR-2QTNG). The wait and its evidence are mtp-rs's (the "Streaming uploads"
+section of its own `AGENTS.md`). ❌ Don't go back to `Storage::upload` without a callback: the wait (up to ~15 minutes
+for a 3.6 GB file) would then ignore a cancel. Pinned by `a_cancel_while_the_device_stores_the_file_ends_the_wait`.
 
-A device still silent at that deadline gets mtp-rs's `Error::NoAnswerAfterData`, which maps to
-`MtpConnectionError::WriteNotConfirmed`, then `VolumeError::WriteNotConfirmed` (`volume/mapping.rs`), which is no
-transport fault, so the copy engine reports it at once as `WriteOperationError::WriteNotConfirmed` and never resends. ❌
-Never fold it into `Timeout` / `ConnectionTimeout`: those are retried, and a resend sends the whole file to the same
-stuck device. The partial is deleted as for any failed upload. Pinned by `an_upload_the_device_never_answered_*` and
+With a deadline set (`MtpDeviceBuilder::answer_wait`, which Cmdr doesn't set), a device still silent at it gets mtp-rs's
+`Error::NoAnswerAfterData`, which maps to `MtpConnectionError::WriteNotConfirmed`, then `VolumeError::WriteNotConfirmed`
+(`volume/mapping.rs`), which is no transport fault, so the copy engine reports it at once as
+`WriteOperationError::WriteNotConfirmed` and never resends. ❌ Never fold it into `Timeout` / `ConnectionTimeout`: those
+are retried, and a resend sends the whole file to the same stuck device. The partial is deleted as for any failed
+upload. Pinned by `an_upload_the_device_never_answered_*` and
 `a_write_the_destination_never_confirmed_is_reported_at_once_and_never_resent`.
 
 ## Path → handle resolution heals a miss (`resolve_path_to_handle`)
