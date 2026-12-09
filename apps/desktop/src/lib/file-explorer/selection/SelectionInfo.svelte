@@ -472,10 +472,11 @@
         padding: var(--pane-footer-padding-block) var(--spacing-md);
         font-family: var(--font-system), sans-serif;
         font-size: var(--pane-footer-font-size); /* allowed-typography: main window: the footer band shares the pane-footer metrics */
-        color: var(--color-text-secondary); /* allowed-typography: pairs with the footer size above */
-        /* One surface for all three chrome bands: the volume strip above the list, this
-           readout, and the function-key bar below it. */
-        background-color: var(--color-bg-secondary);
+        color: var(--color-pane-footer-fg);
+        /* The house look paints all three chrome bands (the volume strip above the list, this
+           readout, and the function-key bar below it) in `--color-bg-secondary`; a theme can
+           color each band on its own through the pane tokens (`app.css` § Pane surfaces). */
+        background-color: var(--color-pane-footer-bg);
         min-height: var(--pane-footer-min-height);
     }
 

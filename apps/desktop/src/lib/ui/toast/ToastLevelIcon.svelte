@@ -77,7 +77,7 @@
     }
 
     .info .shape {
-        fill: var(--color-toast-info-icon);
+        fill: var(--color-info);
     }
 
     .success .shape {

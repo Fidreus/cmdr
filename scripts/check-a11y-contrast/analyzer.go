@@ -240,7 +240,12 @@ func applyRule(rule *Rule, st *classState) {
 }
 
 func (a *Analyzer) evaluate(file string, line int, selector, colorExpr, bgExpr string, fontPx float64, fontWeight int, isPlaceholder bool, mode Mode) (Finding, bool) {
-	base, accentDep, ok := a.evaluateAt(a.Vars, file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
+	return a.evaluateIn(a.Vars, file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
+}
+
+// evaluateIn is evaluate against another look's table.
+func (a *Analyzer) evaluateIn(vars *VarTable, file string, line int, selector, colorExpr, bgExpr string, fontPx float64, fontWeight int, isPlaceholder bool, mode Mode) (Finding, bool) {
+	base, accentDep, ok := a.evaluateAt(vars, file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
 	if !ok {
 		return Finding{}, false
 	}
@@ -256,8 +261,7 @@ func (a *Analyzer) evaluate(file string, line int, selector, colorExpr, bgExpr s
 		if variant.IsDefault {
 			continue
 		}
-		vars := withAccentOverride(a.Vars, variant)
-		alt, _, altOk := a.evaluateAt(vars, file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
+		alt, _, altOk := a.evaluateAt(withAccentOverride(vars, variant), file, line, selector, colorExpr, bgExpr, fontPx, fontWeight, isPlaceholder, mode)
 		if !altOk {
 			continue
 		}

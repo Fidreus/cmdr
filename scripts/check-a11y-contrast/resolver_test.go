@@ -119,6 +119,44 @@ func TestResolveLeadingPercent(t *testing.T) {
 	}
 }
 
+// The glass fill is an rgb() over a channel-triplet token with a calc()
+// alpha; the resolver substitutes and evaluates both.
+func TestResolveRGBOverCustomProperties(t *testing.T) {
+	v := NewVarTable()
+	v.Light["glass-rgb"] = "245 245 245"
+	v.Light["glass-tint"] = "0.5"
+	v.Light["color-bg-glass"] = "rgb(var(--glass-rgb) / calc(0.45 + 0.47 * var(--glass-tint)))"
+	c, err := NewResolver(v, ModeLight).Resolve("var(--color-bg-glass)")
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if c.R != 245 || c.G != 245 || c.B != 245 || math.Abs(c.A-0.685) > 1e-9 {
+		t.Errorf("glass = %+v, want rgb(245 245 245 / 0.685)", c)
+	}
+	if _, err := NewResolver(v, ModeLight).Resolve("rgb(var(--missing) / 0.5)"); err == nil {
+		t.Error("want an error for an undefined triplet")
+	}
+}
+
+func TestEvalArithmetic(t *testing.T) {
+	for expr, want := range map[string]float64{
+		"0.45 + 0.47 * 0.5": 0.685,
+		"1 - 0.25":          0.75,
+		"2 * 3 - 4 / 2":     4,
+		"0.7":               0.7,
+	} {
+		got, err := evalArithmetic(expr)
+		if err != nil || math.Abs(got-want) > 1e-9 {
+			t.Errorf("calc(%s) = %v, %v; want %v", expr, got, err, want)
+		}
+	}
+	for _, bad := range []string{"", "1 +", "1px + 2", "1 % 2"} {
+		if _, err := evalArithmetic(bad); err == nil {
+			t.Errorf("calc(%s) should be unsupported", bad)
+		}
+	}
+}
+
 func TestSplitTopLevelCommas(t *testing.T) {
 	got := splitTopLevelCommas("a, b(x, y), c")
 	want := []string{"a", " b(x, y)", " c"}
