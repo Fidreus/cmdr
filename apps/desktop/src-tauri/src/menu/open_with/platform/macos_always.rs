@@ -59,7 +59,7 @@ pub(crate) fn handle_always_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool 
         AlwaysPick::Other => match super::other_target(app).and_then(|target| target.app_path().map(Into::into)) {
             Some(app_path) => app_path,
             None => {
-                crate::native_picker::announce_if_refused(app);
+                crate::menu::open_with::announce_if_picker_refused(app);
                 return true;
             }
         },

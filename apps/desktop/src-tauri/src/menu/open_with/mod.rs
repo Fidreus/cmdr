@@ -84,13 +84,26 @@ pub(crate) fn handle_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool {
         (None, _) => match platform::other_target(app) {
             Some(target) => target,
             None => {
-                crate::native_picker::announce_if_refused(app);
+                announce_if_picker_refused(app);
                 return true;
             }
         },
     };
     launch_with(app, &rows, target, &listing_id);
     true
+}
+
+/// For "Other…", whose picker no window waits on: when it answered nothing because macOS
+/// refused the panel (a silent update replaced the bundle, CRASH-466RV), tells the main window,
+/// which says a restart fixes it (`NativePickerRefused`). Call it right after the empty answer.
+pub(crate) fn announce_if_picker_refused<R: Runtime>(app: &AppHandle<R>) {
+    use crate::native_picker::{EmptyPickReason, NativePickerRefused, take_reason};
+    use tauri_specta::Event;
+    if take_reason() == EmptyPickReason::PanelRefused
+        && let Err(e) = NativePickerRefused.emit(app)
+    {
+        log::warn!(target: "native_picker", "Couldn't tell the main window the picker was refused: {e}");
+    }
 }
 
 /// Launches `target` on the rows an "Open with" click acts on, for both the listed apps

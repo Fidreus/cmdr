@@ -60,19 +60,6 @@ pub(crate) fn take_reason() -> EmptyPickReason {
     }
 }
 
-/// For a picker the menu opened, which has no window waiting on its answer: tells the main
-/// window when the picker was refused. Call it right after the picker answered nothing.
-/// Gated like its only callers, the "Open with" menu (`menu::open_with`).
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(crate) fn announce_if_refused(app: &tauri::AppHandle) {
-    use tauri_specta::Event;
-    if take_reason() == EmptyPickReason::PanelRefused
-        && let Err(e) = NativePickerRefused.emit(app)
-    {
-        log::warn!(target: "native_picker", "Couldn't tell the main window the picker was refused: {e}");
-    }
-}
-
 /// Why the picker this window just opened answered nothing. The webview calls it right
 /// after a `null` from `@tauri-apps/plugin-dialog`'s `open` / `save`, or from a Cmdr command
 /// that shows a picker.
