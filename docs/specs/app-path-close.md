@@ -108,9 +108,8 @@ Docker suite (195).
   and crosses at `to_native` only to open a local file.
 - **C2 native root**: a root the OS or a minted prefix spelled is held at the native row door
   (`AppPathBuf::from_native_row`, the text kept as given) or the listed-row door (`from_listed_row`, ADB's bare
-  `adb://<serial>`): `cmdr-local`'s old constructors, its Windows fallback, the git portal's `.git` fallback, and SMB's
-  mount root (`MountRoot`, the native path plus that spelling, replacing `BridgedPath`). SMB's `rerooted` crosses the
-  registry's new root down at `to_native`.
+  `adb://<serial>`): the git portal's `.git` fallback and SMB's mount root (`MountRoot`, the native path plus that
+  spelling, replacing `BridgedPath`). SMB's `rerooted` crosses the registry's new root down at `to_native`.
 - **WAIT, `cmdr-local`'s non-canonical branch** (`located`, `os_of`, the mutation patch: 3 sites, plus its pins in
   `wire_path_shape_test.rs`, `local_posix_test.rs`, `local_windows_test.rs`): the lead's call is to refuse such a path
   typed, but `cmdr-operations` still hands the local volume relative and non-canonical values through its bridge
@@ -147,7 +146,10 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
 5. **(e) The delete walker and rollback** (`delete/volume_scan.rs`, `volume_walker.rs`, `outage.rs`,
    `rollback.rs::std_seam_path`, `unblocked_removal.rs`).
 6. **(f) The WAIT that flips right after (c)**: `cmdr-local`'s non-canonical branch (`local_posix.rs`' `located`,
-   `os_of`, the mutation patch's `Ok((_, None))` arm). The lead's call: cross a non-canonical path at its canonical twin
+   `os_of`, the mutation patch's `Ok((_, None))` arm) and its old constructors' root (`on_mount`, Windows' `root_app`
+   fallback). The roots can't take `from_native_row` before then: the app's `volume/manager/roots_tests.rs` builds local
+   volumes on `/Volumes/..` and pins that a root keeps its spelling, `..` and all (wave 2 tried it; CI caught the
+   panic), so that pin flips with the rest. The lead's call: cross a non-canonical path at its canonical twin
    (`to_canonical`) and refuse one with none (relative, a `..`) as `NativeRefusal::NotCanonical`. The pin flips, already
    worked out in wave 2's attempt: `wire_path_shape_test.rs` (the slashed stat now names the link, its path
    `wire("x/link")`; the `..` cells pin `AppPath::from_listed_row` refusing), `local_posix_test.rs` (`""` and `.` and a
@@ -170,8 +172,10 @@ ban, `app-path-native-crossing`, the `#1225` ignores, the docs, the spec wipe.
 
 - **Test every crate that uses the in-memory fixture**, not just the crates a wave touches: wave 1's fixture door
   (`from_native_row` refuses `..` and empty) broke a `cmdr-index` cell that only CI caught. Run nextest over the whole
-  workspace but the app (`cargo nextest run --workspace --exclude cmdr --features cmdr-fs/testing`, about a minute),
-  plus the app's touched cells. Fuzz cells can time out under full-workspace load; re-run them alone.
+  workspace but the app (`cargo nextest run --workspace --exclude cmdr --features cmdr-fs/testing`, about a minute), and
+  the WHOLE app suite (`cargo nextest run -p cmdr --features virtual-mtp`, under a minute warm): a filtered app run
+  missed wave 2's `roots_tests.rs` panic, which CI caught. Fuzz and Mach-O cells can time out under load; re-run them
+  alone.
 - **The row doors**: `AppPath::from_listed_row` / `AppPathBuf::from_native_row` keep non-canonical text as spelled and
   refuse only empty and `..`. They're the doors for a root spelled as the OS or a mint gave it, and for a cell pinning a
   non-canonical spelling; `app_path!` refuses non-canonical text.
