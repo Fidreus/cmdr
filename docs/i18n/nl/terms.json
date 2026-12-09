@@ -553,7 +553,10 @@
     "confidence": "high",
     "decision": "Schijfindex",
     "forms": "progress Controleren; Checking for changes → Controleren op wijzigingen; Re-check → Controleer opnieuw; noun controle (de volgende volledige controle)",
-    "sources": "Double Commander (Controleer …), Nautilus (controleren op), Mail/SoftwareUpdate (Check Again → Controleer opnieuw)"
+    "sources": "Double Commander (Controleer …), Nautilus (controleren op), Mail/SoftwareUpdate (Check Again → Controleer opnieuw)",
+    "exceptions": {
+      "commands.handler.themeReloaded": "“Everything checks out” is the idiom for ‘all is fine’, not an act of checking; Dutch says Alles klopt."
+    }
   },
   "checklist": {
     "avoid": [
@@ -3842,7 +3845,7 @@
     "sources": "catalog (errors.write.destinationNotFound.message.copy, errors.write.deviceDisconnected.sided.destination.copy); macOS AppKit Document (To keep the file unchanged…): het bestand ongewijzigd laten, the verb-side form"
   },
   "update": {
-    "accept": ["updates", "bijwerken", "bijgewerkt", "bij te werken", "werkt", "werk bij"],
+    "accept": ["updates", "bijwerken", "bijgewerkt", "bij te werken", "werkt", "werk bij", "werk"],
     "avoid": [
       {
         "form": "houdt … bij (for keeping the index current)",
@@ -4597,8 +4600,15 @@
   "theme": {
     "chosen": "thema",
     "confidence": "high",
-    "forms": "the Theme card → Thema; Theme mode → Themamodus; system theme color → systeemthemakleur; compounds close up",
-    "sources": "Microsoft terminology (theme → thema, NLD, BEL); Double Commander (Icon theme → Pictogramthema); shipped catalog (settings.theme.mode.label, settings.appearance.card.theme, settings.appearance.appColor.*)"
+    "forms": "the Theme card and picker → Thema; theme file → themabestand; themes folder → themamap; Reload theme → Laad thema opnieuw; Create starter theme → Maak startthema aan; system theme color → systeemthemakleur; compounds close up. The light/dark switch is theme-mode, never Themamodus.",
+    "sources": "Microsoft terminology (theme → thema, NLD, BEL); Double Commander (Icon theme → Pictogramthema); shipped catalog (settings.theme.active.label, settings.appearance.card.theme, settings.appearance.appColor.*)",
+    "accept": ["thema's", "themabestand", "themamap"],
+    "avoid": [
+      {
+        "form": "Themamodus",
+        "why": "reads as a mode of the color theme; the light/dark switch is theme-mode (Lichte of donkere modus)"
+      }
+    ]
   },
   "idle": {
     "chosen": "inactief",
@@ -4659,5 +4669,49 @@
     "confidence": "high",
     "sources": "Microsoft terminology (rule, condition-action pair → regel); Double Commander (More rules → Meer regels); catalog precedent udev-regels, NFS-regels",
     "note": "regel also means a line of text in this catalog (viewer, logregels); the open-rules strings always sit in the Opening files card or name Cmdr's rule, so context disambiguates."
+  },
+  "theme-mode": {
+    "chosen": "Lichte of donkere modus",
+    "accept": ["lichte modus", "donkere modus"],
+    "forms": "the Settings row → Lichte of donkere modus; options Licht / Donker / Systeem",
+    "avoid": [
+      {
+        "form": "Themamodus",
+        "why": "reads as a mode of the color theme"
+      },
+      {
+        "form": "Weergave",
+        "why": "macOS's own row name, but it is Cmdr's Appearance section name (settings.section.appearance)"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft terminology (dark mode → donkere modus, Light → lichte modus, NLD, BEL); shipped catalog (settings.theme.mode.opt.*)"
+  },
+  "dark-mode": {
+    "chosen": "donkere modus",
+    "accept": ["lichte modus", "donker", "licht"],
+    "forms": "in light mode → in de lichte modus; in dark mode → in de donkere modus",
+    "confidence": "high",
+    "sources": "Microsoft terminology (dark mode → donkere modus; Light → lichte modus, NLD, BEL)"
+  },
+  "appearance": {
+    "chosen": "Weergave",
+    "accept": ["weergave", "systeemweergave"],
+    "forms": "Settings > Appearance → Instellingen > Weergave; macOS System Settings > Appearance → Systeeminstellingen > Weergave",
+    "confidence": "high",
+    "sources": "GNOME Control Center (Appearance → Weergave); shipped catalog (settings.section.appearance, settings.appearance.appColor.description macos branch)"
+  },
+  "font": {
+    "chosen": "lettertype",
+    "accept": ["lettertypen", "lettertypes", "Lettertype"],
+    "forms": "pl. lettertypen; fallback font → vervangend lettertype",
+    "confidence": "high",
+    "sources": "macOS AppKit FontManager (Font → Lettertype); Microsoft terminology (font → lettertype); Nautilus, Dolphin, Double Commander (Lettertype)"
+  },
+  "plain-text": {
+    "chosen": "platte tekst",
+    "accept": ["Platte tekst"],
+    "confidence": "high",
+    "sources": "macOS Finder (Plain Text → Platte tekst); Dolphin, Double Commander (Platte tekst)"
   }
 }
