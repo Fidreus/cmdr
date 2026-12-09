@@ -602,7 +602,8 @@
       "errors.write.writeError.suggestion": "English-sense: check the technical details means read them (consultez).",
       "fileExplorer.navigation.driveIndex.tooltipCoalescedCheckRunning": "The drive-index check is the catalog's analyse (a full pass), as in the rest of the driveIndex family.",
       "errors.listing.storageFull.suggestion": "English-sense: check Settings to see how much space is left means look it up (consultez).",
-      "fileExplorer.navigation.driveIndex.tooltipCoalescedNoNextCheck": "The full check is the index’s scheduled scan, named analyse complète like its siblings tooltipCoalesced and its macOS branch."
+      "fileExplorer.navigation.driveIndex.tooltipCoalescedNoNextCheck": "The full check is the index’s scheduled scan, named analyse complète like its siblings tooltipCoalesced and its macOS branch.",
+      "commands.handler.themeReloaded": "English-sense: everything checks out means it's all fine (Tout est en ordre), not an inspection verb."
     },
     "forms": "Check that … → Vérifiez que …; Check for updates → Rechercher les mises à jour; Re-check (adb) → Rechercher à nouveau; checking (update check) → Recherche / vérification",
     "sources": "macOS AppKit (Review Changes… → Vérifier les modifications…); macOS Software Update (Check for Updates → Rechercher les mises à jour, macOS 26.6.2 build 25G83, 2026-08-30)"
@@ -4640,5 +4641,38 @@
     "forms": "the submenu → Règle de Cmdr pour les fichiers .{ext}; Remove the rule → Retirer la règle (remove ruling); Add a rule… → Ajouter une règle…; New rule → Nouvelle règle (feminine)",
     "confidence": "high",
     "sources": "Microsoft FRENCH.tbx rule (condition-action pair) → règle; catalog mtp.permissionDialog règles udev"
+  },
+  "theme-mode": {
+    "chosen": "Mode clair ou sombre",
+    "accept": ["mode clair", "mode sombre"],
+    "forms": "the Settings row (settings.theme.mode.label) → Mode clair ou sombre; options Clair / Sombre / Système; in light mode → en mode clair; in dark mode → en mode sombre",
+    "confidence": "tentative",
+    "sources": "fr/microsoft-terminology/FRENCH.tbx (dark mode → mode sombre); fr/double-commander/doublecmd.po (Dark mode → Mode Sombre); catalog settings.theme.mode.opt.light/dark (Clair / Sombre)",
+    "avoid": [
+      {
+        "form": "Mode de thème",
+        "why": "thème now names the color theme file (settings.theme.active.label), so Mode de thème reads as a setting of that theme"
+      },
+      {
+        "form": "Apparence",
+        "why": "macOS's word for the switch, but it's already the Settings section the row sits in (settings.section.appearance)"
+      }
+    ],
+    "note": "Names the two values it switches between, so it reads apart from the Thème picker in the same card.",
+    "decision": "Thèmes"
+  },
+  "dark-mode": {
+    "chosen": "mode sombre",
+    "accept": ["mode clair", "sombre", "clair"],
+    "forms": "in dark mode → en mode sombre; in light mode → en mode clair",
+    "confidence": "high",
+    "sources": "fr/microsoft-terminology/FRENCH.tbx (dark mode → mode sombre); fr/double-commander/doublecmd.po (Dark mode → Mode Sombre); catalog settings.theme.status.oneMode"
+  },
+  "plain-text": {
+    "chosen": "texte brut",
+    "forms": "isn’t plain text → n’est pas du texte brut",
+    "confidence": "high",
+    "sources": "fr/microsoft-terminology/FRENCH.tbx (plain text → texte brut); fr/kde-dolphin/dolphin.po (Plain Text → Texte brut); catalog settings.theme.problem.notText",
+    "note": "macOS’s Format texte is a file-kind label (Finder KIND_FORMATTER_4_1), not prose; texte brut reads naturally in a sentence."
   }
 }

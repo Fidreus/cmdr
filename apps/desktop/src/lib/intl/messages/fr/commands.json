@@ -260,19 +260,19 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
-  "commands.viewReloadTheme.label": "Reload theme",
+  "commands.viewReloadTheme.label": "Recharger le thème",
   "@commands.viewReloadTheme.label": {
     "sourceHash": "51f6bef"
   },
-  "commands.viewReloadTheme.description": "Reads your theme file again and applies it",
+  "commands.viewReloadTheme.description": "Relit votre fichier de thème et l’applique",
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.} linuxGnome {No theme file is selected, so there’s nothing to reload. Pick one in Preferences > Appearance.} linuxKde {No theme file is selected, so there’s nothing to reload. Pick one in Configure Cmdr > Appearance.} other {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans Paramètres > Apparence.} linuxGnome {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans Préférences > Apparence.} linuxKde {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans « Configurer Cmdr » > Apparence.} other {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans Réglages > Apparence.}}",
   "@commands.handler.themeReloadNoFile": {
     "sourceHash": "68d3afa"
   },
-  "commands.handler.themeReloaded": "Reloaded your theme file. Everything checks out.",
+  "commands.handler.themeReloaded": "Fichier de thème rechargé. Tout est en ordre.",
   "@commands.handler.themeReloaded": {
     "sourceHash": "5b534ee"
   },
