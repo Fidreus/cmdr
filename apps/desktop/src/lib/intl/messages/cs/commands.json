@@ -260,19 +260,19 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
-  "commands.viewReloadTheme.label": "Reload theme",
+  "commands.viewReloadTheme.label": "Znovu načíst motiv",
   "@commands.viewReloadTheme.label": {
     "sourceHash": "51f6bef"
   },
-  "commands.viewReloadTheme.description": "Reads your theme file again and applies it",
+  "commands.viewReloadTheme.description": "Znovu načte soubor motivu a použije ho",
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.} linuxGnome {No theme file is selected, so there’s nothing to reload. Pick one in Preferences > Appearance.} linuxKde {No theme file is selected, so there’s nothing to reload. Pick one in Configure Cmdr > Appearance.} other {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Nastavení > Vzhled.} linuxGnome {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Předvolbách > Vzhled.} linuxKde {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v okně Nastavit Cmdr > Vzhled.} other {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Nastavení > Vzhled.}}",
   "@commands.handler.themeReloadNoFile": {
     "sourceHash": "68d3afa"
   },
-  "commands.handler.themeReloaded": "Reloaded your theme file. Everything checks out.",
+  "commands.handler.themeReloaded": "Soubor motivu je znovu načtený. Všechno je v pořádku.",
   "@commands.handler.themeReloaded": {
     "sourceHash": "5b534ee"
   },
