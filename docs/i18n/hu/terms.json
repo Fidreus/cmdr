@@ -663,7 +663,10 @@
     ],
     "forms": "progress Ellenőrzés…; Checking for changes → Változások ellenőrzése; Checking for conflicts → Ütközések keresése; Re-check button → Újraellenőrzés; I've checked the key / the certificate → Ellenőriztem a kulcsot / Ellenőriztem a tanúsítványt",
     "confidence": "high",
-    "sources": "macOS Finder (BN9 „^0” tartalmának ellenőrzése); TextToSpeech VB_CHECK_AGAIN (Check Again = Újraellenőrzés)"
+    "sources": "macOS Finder (BN9 „^0” tartalmának ellenőrzése); TextToSpeech VB_CHECK_AGAIN (Check Again = Újraellenőrzés)",
+    "exceptions": {
+      "commands.handler.themeReloaded": "“Everything checks out” is an idiom for “all is fine” (Minden rendben van), not the act of checking."
+    }
   },
   "checklist": {
     "chosen": "ellenőrzőlista",
@@ -4786,9 +4789,16 @@
   "theme": {
     "chosen": "téma",
     "accept": ["téma", "témá"],
-    "forms": "Theme mode → Témamód; system theme color → a rendszer témaszíne",
+    "forms": "the color theme file → témafájl; the themes folder → témamappa; Reload theme → Téma újratöltése; starter theme → kiinduló téma; system theme color → a rendszer témaszíne",
     "confidence": "high",
-    "sources": "Microsoft TBX (theme → téma); Double Commander (Icon theme → Ikon téma); shipped catalog (settings.appearance.card.theme, settings.theme.mode.label, settings.appearance.appColor.*)"
+    "sources": "Microsoft TBX (theme → téma); Double Commander (Icon theme → Ikon téma); shipped catalog (settings.appearance.card.theme, settings.theme.active.label, settings.appearance.appColor.*)",
+    "avoid": [
+      {
+        "form": "Témamód",
+        "why": "téma is the color theme file now, so Témamód reads as a mode of that file; the light/dark switch is theme-mode (Világos vagy sötét mód)"
+      }
+    ],
+    "note": "The Theme card heading (settings.appearance.card.theme) and the Theme picker share Téma; the light/dark/system row is theme-mode."
   },
   "idle": {
     "chosen": "üresjárat",
@@ -4852,5 +4862,44 @@
     "forms": "the context submenu → Cmdr-szabály minden .{ext} fájlhoz (minden dodges the article before .{ext}); Add a rule… → Szabály hozzáadása…; Remove the rule → Szabály eltávolítása; Rule for {extensions} → Szabály: {extensions}",
     "confidence": "high",
     "sources": "Microsoft TBX rule (a condition-action pair) → szabály; catalog already says szabály for udev and NFS rules (12 hits)"
+  },
+  "theme-mode": {
+    "chosen": "világos vagy sötét mód",
+    "accept": ["mód"],
+    "forms": "the Settings row (settings.theme.mode.label) → Világos vagy sötét mód; options → Világos / Sötét / Rendszer; in light mode → világos módban",
+    "confidence": "tentative",
+    "sources": "MS TBX (dark mode → sötét mód, light mode → világos mód); Double Commander (Dark mode → Sötét mód); macOS Rendszerbeállítások > Megjelenés names the switch only by its options (Világos, Sötét)",
+    "avoid": [
+      {
+        "form": "Témamód",
+        "why": "téma is the color theme file, so Témamód reads as a mode of that file"
+      },
+      {
+        "form": "Megjelenés",
+        "why": "Megjelenés is the Settings section holding this row (settings.section.appearance); a Megjelenés row inside Megjelenés reads as a loop"
+      }
+    ],
+    "note": "Names both modes so it reads apart from the Téma picker in the same card."
+  },
+  "dark-mode": {
+    "chosen": "sötét mód",
+    "accept": ["sötét mód", "világos mód", "sötét módban", "világos módban"],
+    "forms": "in dark mode → sötét módban; in light mode → világos módban",
+    "confidence": "high",
+    "sources": "MS TBX (dark mode → sötét mód, light mode → világos mód); Double Commander (Dark mode → Sötét mód); catalog settings.theme.status.oneMode"
+  },
+  "appearance": {
+    "chosen": "Megjelenés",
+    "accept": ["megjelenés", "megjelenési"],
+    "forms": "a path → itt: Beállítások > Megjelenés; macOS pane → Rendszerbeállítások > Megjelenés",
+    "confidence": "high",
+    "sources": "GNOME Control Center (Appearance → Megjelenés); Double Commander (Appearance → Megjelenés); catalog settings.section.appearance, settings.appearance.appColor.description (macOS text)"
+  },
+  "plain-text": {
+    "chosen": "egyszerű szöveg",
+    "accept": ["egyszerű szöveg"],
+    "forms": "isn't plain text → nem egyszerű szöveg",
+    "confidence": "high",
+    "sources": "hu/macOS/Finder/LocalizableMerged.json (Plain Text → Egyszerű szöveg); MS TBX (plain text → egyszerű szöveg); Double Commander (Egyszerű szöveg); catalog settings.theme.problem.notText"
   }
 }
