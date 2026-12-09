@@ -2,7 +2,7 @@
 //! valid in the section it was written in.
 
 use crate::keys::THEME_KEYS;
-use crate::problem::Section;
+use crate::problem::ThemeSection;
 
 /// Furthest a suggestion may be, in single-character edits.
 const MAX_DISTANCE: usize = 2;
@@ -14,12 +14,12 @@ const MIN_PREFIX_CHARS: usize = 3;
 /// the longest real key the typed one starts with (`background-color` → `background`),
 /// then the first real key that starts with the typed one (`pane-header` →
 /// `pane-header-background`).
-pub(crate) fn suggest_key(typed: &str, section: Section) -> Option<&'static str> {
+pub(crate) fn suggest_key(typed: &str, section: ThemeSection) -> Option<&'static str> {
     let typed = typed.to_lowercase();
     let candidates = || {
         THEME_KEYS
             .iter()
-            .filter(move |key| section == Section::Top || key.allowed_in_mode_sections())
+            .filter(move |key| section == ThemeSection::Top || key.allowed_in_mode_sections())
             .map(|key| key.name)
     };
 
@@ -79,29 +79,32 @@ mod tests {
             ("pane-fnot", "pane-font"),
         ];
         for (typed, want) in cases {
-            assert_eq!(suggest_key(typed, Section::Top), Some(want), "{typed}");
+            assert_eq!(suggest_key(typed, ThemeSection::Top), Some(want), "{typed}");
         }
     }
 
     #[test]
     fn prefixes_suggest_in_both_directions() {
-        assert_eq!(suggest_key("background-color", Section::Top), Some("background"));
-        assert_eq!(suggest_key("pane-header", Section::Top), Some("pane-header-background"));
+        assert_eq!(suggest_key("background-color", ThemeSection::Top), Some("background"));
+        assert_eq!(
+            suggest_key("pane-header", ThemeSection::Top),
+            Some("pane-header-background")
+        );
     }
 
     #[test]
     fn nothing_close_suggests_nothing() {
-        assert_eq!(suggest_key("wallpaper", Section::Top), None);
-        assert_eq!(suggest_key("zz", Section::Top), None);
+        assert_eq!(suggest_key("wallpaper", ThemeSection::Top), None);
+        assert_eq!(suggest_key("zz", ThemeSection::Top), None);
     }
 
     #[test]
     fn a_key_invalid_in_the_section_is_never_suggested() {
         // `fnt` is one edit from `font`, but fonts are top level only.
-        assert_eq!(suggest_key("fnt", Section::Top), Some("font"));
-        assert_eq!(suggest_key("fnt", Section::Dark), None);
-        assert_eq!(suggest_key("nme", Section::Light), None);
-        assert_eq!(suggest_key("pane-fnot", Section::Light), None);
+        assert_eq!(suggest_key("fnt", ThemeSection::Top), Some("font"));
+        assert_eq!(suggest_key("fnt", ThemeSection::Dark), None);
+        assert_eq!(suggest_key("nme", ThemeSection::Light), None);
+        assert_eq!(suggest_key("pane-fnot", ThemeSection::Light), None);
     }
 
     #[test]

@@ -5,9 +5,11 @@
 //! Keys that failed aren't in the layers, so they're simply absent here; the host fills
 //! them from the last good theme.
 
+use std::fmt::Write as _;
+
 use crate::builtin::BuiltInTheme;
 use crate::keys::{KeyGroup, theme_key};
-use crate::parse::{Appearance, ParsedTheme, ThemeValues, parse_theme};
+use crate::parse::{Appearance, ParsedTheme, ThemeValue, ThemeValues, parse_theme};
 
 /// A theme flattened per mode, before completion fills in what it left out.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -42,6 +44,70 @@ impl From<&ParsedTheme> for ResolvedTheme {
             .map(|built_in| flatten(&parse_theme(built_in.source()), None));
         flatten(theme, base)
     }
+}
+
+impl ResolvedTheme {
+    /// The theme as a plain TOML file that `parse_theme` reads back to the same merge: the
+    /// metadata, the fonts, then a `[light]` and a `[dark]` section for each mode it has.
+    /// `extends` is already flattened in, so it isn't written. The host persists its last good
+    /// theme this way, and reading it back through the parser re-validates every value
+    /// against today's key table and grammars, dropping whatever no longer passes.
+    pub fn to_toml(&self) -> String {
+        let mut out = String::new();
+        for (key, value) in [
+            ("name", &self.name),
+            ("description", &self.description),
+            ("author", &self.author),
+        ] {
+            if let Some(value) = value {
+                let _ = writeln!(out, "{key} = {}", toml_string(value));
+            }
+        }
+        let appearance = match self.appearance {
+            Appearance::Light => "light",
+            Appearance::Dark => "dark",
+            Appearance::System => "system",
+        };
+        let _ = writeln!(out, "appearance = \"{appearance}\"");
+        write_values(&mut out, &self.fonts);
+        for (section, values) in [("light", &self.light), ("dark", &self.dark)] {
+            if let Some(values) = values {
+                let _ = writeln!(out, "\n[{section}]");
+                write_values(&mut out, values);
+            }
+        }
+        out
+    }
+}
+
+fn write_values(out: &mut String, values: &ThemeValues) {
+    for (key, value) in values {
+        let value = match value {
+            ThemeValue::Color(color) => toml_string(&color.to_hex()),
+            ThemeValue::SystemAccent => toml_string("system"),
+            ThemeValue::Font(stack) => toml_string(&stack.to_css()),
+            ThemeValue::Integer(number) => number.to_string(),
+        };
+        let _ = writeln!(out, "{key} = {value}");
+    }
+}
+
+/// A TOML basic string: quotes, backslashes, and control characters escaped.
+fn toml_string(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if c.is_control() => {
+                let _ = write!(out, "\\u{:04X}", u32::from(c));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
 fn flatten(theme: &ParsedTheme, base: Option<ResolvedTheme>) -> ResolvedTheme {
@@ -176,6 +242,34 @@ mod tests {
         let theme = resolved("extends = \"retro-blue\"\nappearance = \"light\"");
         assert_eq!(theme.appearance, Appearance::Light);
         assert_eq!(resolved("").appearance, Appearance::System);
+    }
+
+    /// `to_toml` reads back clean to the same merge, `extends` aside (it's flattened in).
+    fn round_trips(source: &str) {
+        let original = resolved(source);
+        let rendered = original.to_toml();
+        let reparsed = parse_theme(&rendered);
+        assert!(reparsed.problems.is_empty(), "{:?}\n{rendered}", reparsed.problems);
+        let expected = ResolvedTheme {
+            extends: None,
+            ..original
+        };
+        assert_eq!(ResolvedTheme::from(&reparsed), expected, "{rendered}");
+    }
+
+    #[test]
+    fn to_toml_round_trips_every_shape() {
+        round_trips("");
+        round_trips("accent = \"#4b8fe0\"");
+        round_trips("accent = \"system\"\ncursor = \"#00aaaa80\"");
+        round_trips("[light]\nbackground = \"#fafafa\"");
+        round_trips("[dark]\nbackground = \"#101010\"");
+        round_trips("pane-font = \"'SF Mono', Menlo, monospace\"\npane-font-size = 14\npane-font-weight = 500");
+        round_trips("name = \"Quote \\\" and \\\\ and \\t tab\"\nauthor = \"Ö 🎨\"\ndescription = \"x\"");
+        round_trips("extends = \"retro-blue\"\nselection-text = \"#00ff00\"");
+        for theme in BuiltInTheme::ALL {
+            round_trips(theme.source());
+        }
     }
 
     #[test]
