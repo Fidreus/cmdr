@@ -13,6 +13,7 @@
 @import './app-controls-windows-contrast.css';
 @import './app-forced-colors.css';
 @import './app-type-motion-windows.css';
+@import './app-window-material.css';
 @import './app-reset.css';
 
 :root {
@@ -51,7 +52,8 @@
      verified manually against busy wallpapers (the `a11y-contrast` matrix
      doesn't synthesize settings-window combos). When reduce-transparency is active
      these flip opaque and the window opens without the material — see the Reduced
-     transparency block near the end of this file. */
+     transparency block near the end of this file. Windows 11 Mica has its own values:
+     `app-window-material.css`. */
   /* Window backdrop tint */
   --color-bg-settings-primary: rgba(255, 255, 255, 0.6);
   /* Sidebar gradient (light): near-white "card" slightly *lighter* than

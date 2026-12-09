@@ -640,9 +640,10 @@ unverified: `docs/notes/windows-port/platform-conventions.md`):
     - **Windows status** (2026-12-08): pickers are the Common Item Dialog already (`tauri-plugin-dialog` through
       `vendor/rfd`'s `win_cid` backend). The dark title bar is tao's (`DWMWA_USE_IMMERSIVE_DARK_MODE`), following
       `setTheme` and, on System, `WM_SETTINGCHANGE` live. The AppUserModelID and toasts:
-      `apps/desktop/src-tauri/src/platform/windows_app_identity.rs`. Mica is wired behind `MICA_BACKDROP`
-      (`apps/desktop/src-tauri/src/platform/windows/mod.rs`), off until David's design pass over the glass tokens on
-      Windows 11. Left: the real-desktop QA pass.
+      `apps/desktop/src-tauri/src/platform/windows_app_identity.rs`. Mica is on for the glass child windows on Windows
+      11 (`MICA_BACKDROP`, `apps/desktop/src-tauri/src/platform/windows/mod.rs`), over Mica-tuned tokens
+      (`apps/desktop/src/DETAILS.md` § Glass material, 2026-12-09). Left: David's look at it on a real Windows 11
+      desktop, and the real-desktop QA pass.
 66. [S] Windows, David. A native-feel checklist for task 55: per surface, what "native" means on Windows with reference
     screenshots from Windows' own apps, so the QA pass has something to check against. An agent drafts it; David owns
     it. **Drafted** (2026-12-08): `docs/notes/windows-port/native-feel-checklist.md`, each line marked built, missing,

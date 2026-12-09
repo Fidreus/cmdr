@@ -114,7 +114,7 @@ export const CAPABILITIES_POSSIBLE_ON: Readonly<Record<Platform, readonly Capabi
     'hideableMenuBar',
     'globalShortcuts',
     'cpuDiagnostics',
-    // Mica on Windows 11, once its switch (`MICA_BACKDROP`) is on.
+    // Mica on Windows 11 (`MICA_BACKDROP`); Windows 10 answers no.
     'windowMaterial',
   ],
   // `imageIndexing` follows the `playwright-e2e` feature, `globalShortcuts` an X11 session.

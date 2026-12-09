@@ -4,63 +4,16 @@
  * system colors; and the Windows text tokens clear WCAG AA on the flyout, both on acrylic's solid
  * fallback and on acrylic over the worst backdrop. Sources: `docs/notes/windows-port/menu-look-tokens.md`.
  */
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { contrastRatio, parseHex, toHex } from '#lib/utils/srgb-mix.js'
 import { findCssBeyondSafari15 } from '../scripts/vite-webkit-css-floor.ts'
+import { findBlock, parseBlocks, readTokenCss } from './css-token-blocks.ts'
 
-// Read from disk: Vitest hands a `.css?raw` import back empty (it skips CSS by default).
-const menuCss = readFileSync(path.join(import.meta.dirname, 'app-menu.css'), 'utf8')
-
-interface Block {
-  /** The enclosing at-rule preludes, outermost first, like `@media (prefers-color-scheme: dark)`. */
-  atRules: string[]
-  selector: string
-  decls: Map<string, string>
-}
-
-/** A small brace walker: enough for a file of custom-property blocks. */
-function parseBlocks(css: string): Block[] {
-  const source = css.replace(/\/\*[\s\S]*?\*\//g, '')
-  const blocks: Block[] = []
-  const stack: string[] = []
-  let cursor = 0
-  let pending = ''
-  while (cursor < source.length) {
-    const ch = source[cursor]
-    if (ch === '{') {
-      const prelude = pending.trim().replace(/\s+/g, ' ')
-      pending = ''
-      if (prelude.startsWith('@')) {
-        stack.push(prelude)
-      } else {
-        const end = source.indexOf('}', cursor)
-        const decls = new Map<string, string>()
-        for (const part of source.slice(cursor + 1, end).split(';')) {
-          const colon = part.indexOf(':')
-          if (colon > 0) decls.set(part.slice(0, colon).trim(), part.slice(colon + 1).trim())
-        }
-        blocks.push({ atRules: [...stack], selector: prelude, decls })
-        cursor = end
-      }
-    } else if (ch === '}') {
-      stack.pop()
-      pending = ''
-    } else {
-      pending += ch
-    }
-    cursor++
-  }
-  return blocks
-}
-
+const menuCss = readTokenCss('app-menu.css')
 const blocks = parseBlocks(menuCss)
 
 function block(selector: string, atRules: string[] = []): Map<string, string> {
-  const found = blocks.find((b) => b.selector === selector && b.atRules.join('|') === atRules.join('|'))
-  if (!found) throw new Error(`No block ${atRules.join(' ')} ${selector}`)
-  return found.decls
+  return findBlock(blocks, selector, atRules)
 }
 
 const WINDOWS = ":root[data-look='windows']"

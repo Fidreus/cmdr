@@ -1,7 +1,7 @@
 /**
  * How a child window with a glass page (Settings, the queue, Debug) opens: see-through over the
  * OS's own material, or opaque. See-through needs both a material the OS draws behind the webview
- * (the `windowMaterial` capability: macOS's `NSVisualEffectView`, or Mica on Windows 11 once its
+ * (the `windowMaterial` capability: macOS's `NSVisualEffectView`, or Mica on Windows 11, whose
  * switch is on) and Reduce transparency off.
  * Anywhere else the window opens opaque in the system appearance, so the page's translucent fill
  * sits on a solid color.

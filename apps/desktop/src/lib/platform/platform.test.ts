@@ -174,4 +174,26 @@ describe('applyPlatformAttributes', () => {
     applyPlatformAttributes(root)
     expect(root.hasAttribute('data-overlay-title-bar')).toBe(true)
   })
+
+  it("marks Mica only on Windows with a window material, for the child windows' tokens", () => {
+    const root = document.createElement('html')
+    onTestFinished(withPlatform('windows'))
+    applyPlatformAttributes(root)
+    // Windows 10: no system backdrop, so no material.
+    expect(root.hasAttribute('data-window-material')).toBe(false)
+    const undoMaterial = withCapabilities('windowMaterial')
+    applyPlatformAttributes(root)
+    expect(root.getAttribute('data-window-material')).toBe('mica')
+    undoMaterial()
+    applyPlatformAttributes(root)
+    expect(root.hasAttribute('data-window-material')).toBe(false)
+  })
+
+  it("leaves macOS's material to app.css's own tokens", () => {
+    onTestFinished(withPlatform('macos'))
+    onTestFinished(withCapabilities('windowMaterial'))
+    const root = document.createElement('html')
+    applyPlatformAttributes(root)
+    expect(root.hasAttribute('data-window-material')).toBe(false)
+  })
 })
