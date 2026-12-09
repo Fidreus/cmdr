@@ -260,19 +260,19 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
-  "commands.viewReloadTheme.label": "Reload theme",
+  "commands.viewReloadTheme.label": "Tải lại chủ đề",
   "@commands.viewReloadTheme.label": {
     "sourceHash": "51f6bef"
   },
-  "commands.viewReloadTheme.description": "Reads your theme file again and applies it",
+  "commands.viewReloadTheme.description": "Đọc lại tệp chủ đề của bạn và áp dụng",
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.} linuxGnome {No theme file is selected, so there’s nothing to reload. Pick one in Preferences > Appearance.} linuxKde {No theme file is selected, so there’s nothing to reload. Pick one in Configure Cmdr > Appearance.} other {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cài đặt > Giao diện.} linuxGnome {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Tùy thích > Giao diện.} linuxKde {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cấu hình Cmdr > Giao diện.} other {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cài đặt > Giao diện.}}",
   "@commands.handler.themeReloadNoFile": {
     "sourceHash": "68d3afa"
   },
-  "commands.handler.themeReloaded": "Reloaded your theme file. Everything checks out.",
+  "commands.handler.themeReloaded": "Đã tải lại tệp chủ đề của bạn. Kiểm tra xong, mọi thứ đều ổn.",
   "@commands.handler.themeReloaded": {
     "sourceHash": "5b534ee"
   },
