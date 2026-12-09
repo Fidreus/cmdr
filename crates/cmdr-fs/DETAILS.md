@@ -743,11 +743,14 @@ count read alongside, through the one handle on Windows (metadata, `FileIdInfo`,
 `nNumberOfLinks`), where `symlink_metadata` plus `FileId::at` would open two; an open that fails falls back to
 `symlink_metadata` with no id or count, so its errors are exactly `symlink_metadata`'s. The drive index reads every
 entry through it (#1466). So does every size walk's hardlink dedup: `first_sighting` takes a `NodeStat` (the copy scan
-walk in `cmdr-operations`' `scan_walker`, `cmdr-local`'s `copy_scan`, and the app's on-demand folder size count). A walk
-whose listing gave it free metadata (`walkdir` on Windows reads `FindNextFileW`'s) now pays one handle open per FILE
-there, since a listing carries no link count. A third reader, `FileId::of_open(&file)`, asks an already open handle
-(Unix: its `fstat`), for a caller whose answer must describe the file it holds open, never whatever took the name since:
-a resumed read's source version (`cmdr-local`'s `streams/platform/`). The device has its own path reader, `device_at` /
+walk in `cmdr-operations`' `scan_walker`, `cmdr-local`'s `copy_scan`, and the app's on-demand folder size count). A
+`dir_read::walk` follows its root when that's a link, so its consumers read `WalkEntry::node_stat`, which follows
+exactly where `WalkEntry::metadata` does (`NodeStat::stat` for a followed root, `NodeStat::lstat` below it), ❌ never
+`NodeStat::lstat(entry.path())`: that sized a selected link to a file as the link's own length. Those walks pay one
+handle open per FILE on Windows, since a listing carries no link count (+30% warm, +6% cold on 100,000 small files,
+`ssh mami`, release build, 2026-12-09). A third reader, `FileId::of_open(&file)`, asks an already open handle (Unix: its
+`fstat`), for a caller whose answer must describe the file it holds open, never whatever took the name since: a resumed
+read's source version (`cmdr-local`'s `streams/platform/`). The device has its own path reader, `device_at` /
 `same_device_at`; `cmdr-operations`' `is_same_filesystem` asks it when `Metadata` can't say, which is what lets a
 same-drive move on Windows rename in place. Unix pays one `stat` per read, the same as before. (Verified on Windows 10
 22H2 build 19045, NTFS, `cargo nextest run -p cmdr-fs file_identity`, 2026-11-21.)

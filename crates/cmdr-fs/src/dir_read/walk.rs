@@ -13,6 +13,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::{FileType, ReadDir};
+use crate::file_identity::NodeStat;
 use crate::log_error::{ErrorLogText, ErrorText, write_plain};
 use crate::log_private::LogPrivate;
 
@@ -267,6 +268,18 @@ impl WalkEntry {
             std::fs::metadata(&self.path)
         } else {
             std::fs::symlink_metadata(&self.path)
+        }
+    }
+
+    /// Its metadata with the node's id and link count, following exactly where
+    /// [`Self::metadata`] does: the read a size walk's hardlink dedup takes, so the facts
+    /// describe the item the walk counts (a selected link to a file sizes as the file).
+    /// ❌ Never `NodeStat::lstat(entry.path())`: it reads a followed root's link instead.
+    pub fn node_stat(&self) -> io::Result<NodeStat> {
+        if self.followed {
+            NodeStat::stat(&self.path)
+        } else {
+            NodeStat::lstat(&self.path)
         }
     }
 }

@@ -58,6 +58,31 @@ fn a_hard_linked_file_counts_its_bytes_once_on_disk() {
     jobs::cancel("measure-hardlink");
 }
 
+/// A linked folder counts what's in its target (the walk follows its root), and a link
+/// inside counts as itself, never its target's bytes: the node read follows exactly where
+/// the walk does.
+#[test]
+fn a_linked_folder_counts_its_targets_files_and_a_link_inside_counts_as_itself() {
+    if cmdr_fs::testing::skip_without_symlinks() {
+        return;
+    }
+    let dir = TestDir::new("measure-linked");
+    std::fs::create_dir_all(dir.join("real")).expect("mkdir");
+    std::fs::write(dir.join("real/file.bin"), vec![0u8; 500]).expect("write");
+    std::fs::write(dir.join("big.bin"), vec![0u8; 9000]).expect("write");
+    cmdr_fs::testing::symlink(dir.join("big.bin"), dir.join("real/to-big.bin")).expect("symlink");
+    cmdr_fs::testing::symlink(dir.join("real"), dir.join("alias")).expect("symlink");
+
+    let measured = walk_local(&dir.join("alias"), &fresh_job("measure-linked"), &Live::default()).expect("readable");
+
+    assert_eq!(
+        (measured.progress.files, measured.progress.bytes, measured.physical),
+        (1, 500, 500),
+        "the file inside, and not the 9000 bytes behind the inner link"
+    );
+    jobs::cancel("measure-linked");
+}
+
 #[cfg(unix)] // A POSIX 0000 mode locks the subfolder; Windows needs an ACL for that.
 #[test]
 fn an_unreadable_subfolder_is_skipped_and_the_rest_still_counted() {

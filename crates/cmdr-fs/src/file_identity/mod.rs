@@ -191,7 +191,18 @@ impl NodeStat {
     /// exactly when `symlink_metadata` would fail; an id or link count the filesystem won't
     /// give reads `None` on an otherwise good read.
     pub fn lstat(path: &Path) -> std::io::Result<Self> {
-        let (metadata, id, links) = platform::lstat_node(path)?;
+        Self::read(path, Follow::NotLinks)
+    }
+
+    /// The item a final link at `path` points at (like `fs::metadata`), else the item
+    /// itself. `Err` exactly when `metadata` would fail. A walk that follows its root reads
+    /// the root this way: `dir_read::WalkEntry::node_stat` picks between the two.
+    pub fn stat(path: &Path) -> std::io::Result<Self> {
+        Self::read(path, Follow::Links)
+    }
+
+    fn read(path: &Path, follow: Follow) -> std::io::Result<Self> {
+        let (metadata, id, links) = platform::read_node(path, follow)?;
         #[cfg(any(test, feature = "testing"))]
         if id.is_some_and(hidden::hides) {
             return Ok(Self {
@@ -220,8 +231,8 @@ impl NodeStat {
     }
 }
 
-/// What a platform's `lstat_node` reads: the metadata, the node's id, and its link count.
-pub(crate) type LstatParts = (Metadata, Option<FileId>, Option<u64>);
+/// What a platform's `read_node` reads: the metadata, the node's id, and its link count.
+pub(crate) type NodeParts = (Metadata, Option<FileId>, Option<u64>);
 
 /// Whether a walk meets this file's bytes for the first time, for a total that counts
 /// each node once (a hardlinked file isn't counted twice). `seen_nodes` holds the

@@ -184,3 +184,35 @@ fn a_walk_finishes_through_refused_closes() {
     let got = collect(&dir, walk(&dir).opening_with(refusing_open));
     assert_eq!(got.len(), 7);
 }
+
+/// A walk entry's node read follows exactly where its `metadata` does: a linked root
+/// reads its target (a selected link to a file sizes as the file), a link below it reads
+/// itself. Every size walk reads through `node_stat`, so the hardlink dedup's facts
+/// describe the same item its size does.
+#[test]
+fn a_walk_entrys_node_read_follows_a_linked_root_and_no_link_below_it() {
+    if crate::testing::skip_without_symlinks() {
+        return;
+    }
+    let dir = TestDir::new("dir_walk_node_stat");
+    fs::write(dir.join("real.txt"), b"the real bytes").expect("write");
+    crate::testing::symlink(dir.join("real.txt"), dir.join("alias.txt")).expect("symlink");
+    fs::create_dir(dir.join("folder")).expect("mkdir");
+    crate::testing::symlink(dir.join("real.txt"), dir.join("folder").join("inner.txt")).expect("symlink");
+
+    let root = walk(dir.join("alias.txt")).next().expect("the root").expect("readable");
+    let stat = root.node_stat().expect("the root reads");
+    assert_eq!(stat.metadata().len(), 14, "the linked root reads its target's bytes");
+    assert_eq!(
+        stat.metadata().len(),
+        root.metadata().expect("metadata").len(),
+        "the node read follows where `metadata` follows"
+    );
+
+    let inner = walk(dir.join("folder"))
+        .flatten()
+        .find(|entry| entry.depth() == 1)
+        .expect("the inner link");
+    let stat = inner.node_stat().expect("the link reads");
+    assert!(stat.metadata().is_symlink(), "a link below the root reads itself");
+}

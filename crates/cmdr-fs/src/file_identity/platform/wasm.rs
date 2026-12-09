@@ -33,6 +33,10 @@ pub(crate) fn link_count(_metadata: &Metadata) -> Option<u64> {
     None
 }
 
-pub(crate) fn lstat_node(path: &Path) -> std::io::Result<super::super::LstatParts> {
-    Ok((std::fs::symlink_metadata(path)?, None, None))
+pub(crate) fn read_node(path: &Path, follow: Follow) -> std::io::Result<super::super::NodeParts> {
+    let metadata = match follow {
+        Follow::Links => std::fs::metadata(path)?,
+        Follow::NotLinks => std::fs::symlink_metadata(path)?,
+    };
+    Ok((metadata, None, None))
 }

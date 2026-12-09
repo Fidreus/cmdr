@@ -10,7 +10,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::apple_double::SidecarRule;
-use cmdr_fs::file_identity::{NodeStat, device_of, first_sighting};
+use cmdr_fs::file_identity::{device_of, first_sighting};
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::{BatchScanResult, CopyScanResult, ScanBoundary, ScanRecorder, ScanStop, VolumeError};
 use std::future::Future;
@@ -87,9 +87,10 @@ pub(crate) fn scan_subtree<'a>(
             // hardlink (the cross-volume write footprint). The set is
             // scoped to this one top-level source; cross-source hardlinks
             // aren't deduped (rare; see `CopyScanResult::dedup_bytes`).
-            // Each file's `lstat` comes with its node id and link count
-            // (`NodeStat`): on Windows no `Metadata` carries them, so it
-            // opens the file's handle once to read them.
+            // Each file's read comes with its node id and link count
+            // (`WalkEntry::node_stat`, following where the walk follows):
+            // on Windows no `Metadata` carries them, so it opens the
+            // file's handle once to read them.
             let mut dedup_bytes = 0u64;
             let mut seen_inodes: std::collections::HashSet<u64> = std::collections::HashSet::new();
 
@@ -112,7 +113,7 @@ pub(crate) fn scan_subtree<'a>(
                 let ft = entry.file_type();
                 if ft.is_file() {
                     file_count += 1;
-                    let stat = NodeStat::lstat(entry.path());
+                    let stat = entry.node_stat();
                     if let Some(recorder) = &recorder {
                         let len = stat.as_ref().map(|stat| stat.metadata().len()).unwrap_or(0);
                         recorder.file(&as_called_path(entry.path()), len);

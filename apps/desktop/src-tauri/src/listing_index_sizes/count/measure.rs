@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
-use cmdr_fs::file_identity::{NodeStat, first_sighting};
+use cmdr_fs::file_identity::first_sighting;
 use cmdr_fs::volume::{ListingProgress, ScanBoundary, ScanStop, VolumeError};
 
 use super::jobs::Job;
@@ -163,8 +163,8 @@ pub(super) fn walk_local(root: &Path, job: &Job, live: &Live) -> Result<Measured
     let mut physical = 0u64;
     let mut skipped = 0usize;
     // Hard links count once on disk; `nlink == 1` (nearly every file) skips the set. The
-    // count and node id ride each file's `NodeStat` (one handle open on Windows, whose
-    // `Metadata` carries neither).
+    // count and node id ride each file's `WalkEntry::node_stat`, which follows where the
+    // walk does (one handle open on Windows, whose `Metadata` carries neither).
     let mut seen_inodes: HashSet<u64> = HashSet::new();
     for entry in cmdr_fs::dir_read::walk(root) {
         if job.is_cancelled() {
@@ -185,7 +185,7 @@ pub(super) fn walk_local(root: &Path, job: &Job, live: &Live) -> Result<Measured
         if file_type.is_dir() {
             live.dirs.fetch_add(1, Ordering::Relaxed);
         } else if file_type.is_file() {
-            match NodeStat::lstat(entry.path()) {
+            match entry.node_stat() {
                 Ok(stat) => {
                     let len = stat.metadata().len();
                     live.files.fetch_add(1, Ordering::Relaxed);

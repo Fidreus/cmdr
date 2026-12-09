@@ -373,6 +373,25 @@ async fn a_copy_scan_counts_a_hard_linked_files_bytes_once_in_its_source_size() 
     );
 }
 
+/// A selected link to a file sizes as the file it names: the walk follows its root, so
+/// the node read behind the dedup must follow it too, ❌ never the link's own length.
+#[tokio::test]
+async fn a_copy_scan_of_a_selected_link_to_a_file_counts_the_files_bytes() {
+    if cmdr_fs::testing::skip_without_symlinks() {
+        return;
+    }
+    let test_dir = AppTestDir::new("scan_copy_selected_link");
+    std::fs::write(test_dir.native().join("real.txt"), b"the real bytes").unwrap();
+    cmdr_fs::testing::symlink(test_dir.native().join("real.txt"), test_dir.native().join("alias.txt")).unwrap();
+    let volume = volume_at(&test_dir);
+
+    let result = volume.scan_for_copy(&at(&volume, "alias.txt")).await.unwrap();
+
+    assert_eq!(result.file_count, 1);
+    assert_eq!(result.total_bytes, 14, "the file's bytes, not the link's");
+    assert_eq!(result.dedup_bytes, 14);
+}
+
 /// The shared stop assertions, over the backend that serves every OS-mounted network share.
 ///
 /// ❗ This is the `/Volumes/<share>` case, and it is the one that hurts most: a `readdir` on a
