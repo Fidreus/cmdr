@@ -759,6 +759,17 @@ when the system resolver doesn't know the name either, it holds a `DiscoveryLeas
 to find it. A name the resolver knows (a search domain, `/etc/hosts`) costs no wait. Only the dial moves: the server's
 session names and typed account stay keyed by its saved name.
 
+Decision: a server saved by its Bonjour name keeps that name as its address; ❌ no save rewrites it to the SRV target.
+No UI flow saves a picked Bonjour host as a manual server: entries come from a typed address (the add sheet, also a
+Go-to-path `smb://` prefill), an agent (`connect_to_server`, an Ask Cmdr suggestion), or a kernel mount's server
+(`manual_servers_mounted::keyed_server`, which stores a service name as its `.local` name). ERR-VPGWJ's `NUC8` was the
+bare name, so typed or agent-given (verified on its bundle, 0.63.0, 2026-12-09: the manual entry's host hash equals the
+Bonjour instance name's, while Finder's kernel mount went by `NUC8._smb._tcp.local.`). The name is the identity the
+person chose, it outlives the server's hostname and IP changing, and other clients file its password under it; the dial
+above is what resolves it. The same bundle's ~15 share-list attempts in about four seconds were the pane's own
+re-lists (`loadDirectory` each, ~130 ms apart, the reporter has a custom `pane.refresh` binding: key repeat, most
+likely), each failing in milliseconds on the unresolvable name; no retry loop runs in Rust or the frontend.
+
 ## An auth rejection says what was actually rejected
 
 A refused smb2 connect has two coordinates, and each changes what the refusal means:
