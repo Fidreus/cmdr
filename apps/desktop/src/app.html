@@ -171,6 +171,64 @@
         }
       })()
     </script>
+    <!--
+      Theme preboot. Paints the last applied custom theme before the first frame, so
+      no window (the main one at launch, or a child as it opens) shows a frame of
+      house colors. It reads the cache the main window writes
+      (`src/lib/theme/theme-cache.ts`), and the theme module corrects it to Rust's
+      answer within one IPC round-trip (`src/lib/theme/CLAUDE.md`).
+
+      Mirrors `src/lib/theme/theme-values.ts` (it can't import): the same mode pick,
+      the same narrow grammar for every name and value, the same capability gate.
+      Writes only `--theme-*` and `data-theme`; never throws.
+
+      ❗ ES5 ONLY, like the guard above: it runs on the same old WebKit.
+      `apps/desktop/scripts/app-theme-preboot.test.ts` sweeps it and runs it.
+    -->
+    <script>
+      /* cmdr:theme-preboot */
+      ;(function () {
+        'use strict'
+        try {
+          var NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/
+          var COLOR = /^#[0-9a-f]{8}$/
+          var raw = window.localStorage.getItem('cmdr.theme.v1')
+          if (!raw) return
+          // Themes need `color-mix(in oklch)` (Safari 16.4), and forced colors always win.
+          if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return
+          if (!CSS.supports('color', 'color-mix(in oklch, red, blue)')) return
+          if (window.matchMedia('(forced-colors: active)').matches) return
+
+          var cache = JSON.parse(raw)
+          if (!cache || typeof cache !== 'object') return
+          // A forcing appearance picks the mode by itself; `system` follows the scheme.
+          var dark =
+            cache.appearance === 'dark' ||
+            (cache.appearance !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var mode = dark ? cache.dark : cache.light
+          // No payload for this mode is no theme, exactly as with the house look.
+          if (!mode || typeof mode.inputs !== 'object' || mode.inputs === null) return
+
+          var names = []
+          var values = []
+          for (var name in mode.inputs) {
+            if (!Object.prototype.hasOwnProperty.call(mode.inputs, name)) continue
+            var value = mode.inputs[name]
+            if (NAME.test(name) && typeof value === 'string' && COLOR.test(value)) {
+              names.push(name)
+              values.push(value)
+            }
+          }
+          if (!names.length) return
+
+          var root = document.documentElement
+          for (var i = 0; i < names.length; i++) {
+            root.style.setProperty('--theme-' + names[i], values[i])
+          }
+          root.setAttribute('data-theme', dark ? 'dark' : 'light')
+        } catch (e) {}
+      })()
+    </script>
     <style>
       /* Inline critical CSS - renders before any JS.
              * Accent colors here are brand fallbacks (mustard gold from getcmdr.com).

@@ -12,28 +12,20 @@
  * taking it away from vitest.
  */
 import { describe, it, expect, beforeEach } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { BOOT_GUARD_MARKER } from './gen-boot-guard-lib.ts'
+import { ES5_BANNED, shellScript, shellScripts, withoutComments } from './app-shell-scripts.ts'
 import { WEBKIT_FLOOR_CAPABILITIES } from '../src/lib/utils/webkit-compat.ts'
 import { parsePlatformSelect } from '../src/lib/intl/platform-select.ts'
 import platformSelectCases from '../src/lib/intl/platform-select-cases.json' with { type: 'json' }
 
-const SHELL = join(import.meta.dirname, '..', 'src', 'app.html')
-
 /** The guard's JavaScript, exactly as it ships. */
 function guardSource(): string {
-  const html = readFileSync(SHELL, 'utf8')
-  const match = /<script>([\s\S]*?)<\/script>/i.exec(html)
-  if (!match) throw new Error('`src/app.html` no longer carries the boot-guard <script>')
-  return match[1]
+  return shellScript(BOOT_GUARD_MARKER)
 }
 
-/** The guard with its comments removed, for the syntax sweep. */
+/** The guard with its comments removed. */
 function guardCode(): string {
-  return guardSource()
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\/\/[^\n]*/g, ' ')
+  return withoutComments(guardSource())
 }
 
 const PAYLOAD = {
@@ -138,25 +130,13 @@ beforeEach(() => {
 })
 
 describe('syntax', () => {
-  // ❗ Every one of these parses fine in Node and in vitest, and NONE of them
-  // parses on the Safari the guard exists for. The guard would die silently and
-  // the user would be back to a blank window.
-  const banned: [RegExp, string][] = [
-    [/(^|[^\w.])(const|let)\s/, '`const` / `let` (Safari 10 in strict mode, but this file is the belt AND braces)'],
-    [/=>/, 'arrow functions'],
-    [/`/, 'template literals'],
-    [/\?\./, 'optional chaining (Safari 13.1)'],
-    [/\?\?/, 'nullish coalescing (Safari 13.1)'],
-    [/(\|\||&&|\?\?)=/, 'logical assignment (Safari 14), the exact syntax that makes the bundle unparseable'],
-    [/(^|[^\w.])class\s+\w/, 'class syntax'],
-    [/\.\.\./, 'spread / rest'],
-    [/(^|[^\w.])async\s/, '`async` functions'],
-    [/(^|[^\w.])for\s*\(\s*\w+\s+of\s/, '`for … of`'],
-  ]
-
-  for (const [pattern, what] of banned) {
-    it(`carries no ${what}`, () => {
-      expect(guardCode()).not.toMatch(pattern)
+  // Every inline script in the shell, the guard and the theme preboot alike: one ES6 token
+  // and it dies silently on the WebKit it exists for, and the user is back to a blank window.
+  for (const [pattern, what] of ES5_BANNED) {
+    it(`no inline script carries ${what}`, () => {
+      const scripts = shellScripts()
+      expect(scripts.length).toBeGreaterThan(0)
+      for (const script of scripts) expect(withoutComments(script)).not.toMatch(pattern)
     })
   }
 

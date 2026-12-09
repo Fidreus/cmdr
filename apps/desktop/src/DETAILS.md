@@ -86,8 +86,16 @@ Frosted-glass material, and two per-window modules feed them the two macOS setti
   Every opener asks for `childWindowEffects(<macOS material>)`, which adds `Effect.Mica`: Tauri applies the first effect
   the running OS knows. Gotcha/Why: the openers checked Reduce transparency alone, so on Windows Settings and the queue
   showed the windows behind them (verified on Windows 10 22H2 build 19045, WebView2 157.0.4341.60, by screenshot,
-  2026-11-19). The opaque fill is fixed at creation, so a live theme flip leaves it in the old appearance until the
+  2026-11-19). The opaque fill is fixed at creation, so a live light/dark flip leaves it in the old appearance until the
   window reopens.
+- **Window creation fill under a custom theme.** Each window's native fill has one owner at a time: the OPENER at
+  creation, Rust after. An opaque window opens on the painting theme's `windowFill` (`themeWindowFill()` in
+  `#lib/theme`; the cache stands in before Rust's first answer): a glass window that opens opaque via
+  `childWindowMaterial`, the always-opaque ones (viewer, compare, shortcuts) via `themeCreationFill()`, which adds no
+  `backgroundColor` under the house look so it keeps the platform default exactly. A see-through window never takes a
+  fill (it would cover the material). Every opener then calls `reportWindowMaterial(label, opaque)`, and from there Rust
+  repaints an opaque window's fill on each theme change (`src-tauri/src/themes/CLAUDE.md`). The main window's fill is
+  Rust's from the first `set_theme_support`.
 - **Windows 11's Mica tokens** (`app-window-material.css`, under `:root[data-window-material='mica']`, which
   `applyPlatformAttributes()` sets on Windows with the `windowMaterial` capability). Mica isn't vibrancy: it's opaque,
   samples only the wallpaper, and pins the result's luminosity to its tint, so macOS's frame fill would only grey it

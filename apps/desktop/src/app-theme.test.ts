@@ -19,7 +19,7 @@ describe('app-theme.css', () => {
   })
 
   it.each(themed.map((key) => [key.key, key] as const))('declares the token %s feeds, and reads it', (_, key) => {
-    expect(sheet, `${key.cssToken ?? ''} is never declared`).toMatch(new RegExp(`${key.cssToken ?? ''}\\s*:`))
+    expect(sheet, `${key.cssToken} is never declared`).toMatch(new RegExp(`${key.cssToken}\\s*:`))
     expect(sheet, `${key.input ?? ''} is never read`).toMatch(new RegExp(`var\\(\\s*${key.input ?? ''}[\\s,)]`))
   })
 

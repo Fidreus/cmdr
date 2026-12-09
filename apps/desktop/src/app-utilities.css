@@ -305,3 +305,13 @@ html.show-borders .borderless-control {
     animation: none;
   }
 }
+
+/* A theme switch paints every color at once, with no transition animating it: the theme module
+   (`lib/theme/theme.ts`) sets this attribute on the root for the frame it writes in. `!important`
+   because a component's own `transition` sits at equal or higher specificity. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  /* stylelint-disable-next-line declaration-no-important -- must beat every component's own transition for one frame */
+  transition: none !important;
+}
