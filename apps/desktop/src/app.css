@@ -1,5 +1,5 @@
 /* Design tokens for the Cmdr desktop app.
- * See /.interface-design/system.md for the design system specification.
+ * See `docs/design-system.md` for the design system specification.
  *
  * These variables serve as the single source of truth for all colors, spacing,
  * and typography. They are used in scoped CSS throughout the app.
