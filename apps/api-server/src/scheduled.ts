@@ -9,6 +9,7 @@ import {
   EVICTION_LOW_WATERMARK,
 } from './telemetry/error-report-eviction'
 import { isIntakePaused, resumeIntake } from './telemetry/error-report-intake'
+import { forgetInternalDownloads } from './telemetry/internal-ips'
 import { backupLicenseLedger } from './licensing/license-backup'
 import { deleteComment, listExpiredPersonalComments, resolveIssueTarget } from './github-issues'
 
@@ -188,6 +189,15 @@ function cutoff(days: number): string {
  */
 async function handleRetentionSweep(env: Bindings): Promise<void> {
   const db = env.TELEMETRY_DB
+
+  // Our own downloads go first, while their hashes still exist, so the rollup below never counts us.
+  // Running it daily means an IP added to `INTERNAL_IPS` later also clears its history in the window.
+  await forgetInternalDownloads(db, {
+    internalIps: env.INTERNAL_IPS,
+    pepper: env.IP_HASH_PEPPER,
+    days: downloadIdentifierRetentionDays,
+    today: new Date().toISOString().slice(0, 10),
+  })
 
   // Capture the per-day distinct-downloader counts BEFORE clearing the hashes they're derived from.
   // `/admin/downloads` reads this rollup for any day whose hashes are gone (same union pattern as

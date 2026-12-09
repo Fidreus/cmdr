@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono'
 import { isClientOs, type ClientOs } from '../client-os'
 import { callerIp, hashCallerIp, type Bindings } from '../types'
 import { classifyUaFamily } from '../user-agent'
+import { isInternalIp } from './internal-ips'
 import { todayUtc, versionPattern } from './telemetry'
 
 /**
@@ -346,6 +347,10 @@ async function serveDownload(c: Context<{ Bindings: Bindings }>, request: Downlo
   // Drop bot/unfurler hits before they reach D1, but still serve the file.
   const userAgent = c.req.header('user-agent')
   if (isBotUserAgent(userAgent)) {
+    return c.redirect(redirectUrl, 302)
+  }
+  // Our own release and cask testing isn't a user either: same treatment as a bot (`internal-ips.ts`).
+  if (isInternalIp(callerIp(c.req), c.env.INTERNAL_IPS)) {
     return c.redirect(redirectUrl, 302)
   }
 

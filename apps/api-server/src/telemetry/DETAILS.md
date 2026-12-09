@@ -233,6 +233,15 @@ D1 table `downloads`. One row per download event with `app_version`, `os`, `kind
 * **Bot/unfurler hits are dropped:** link-preview bots (Discord, Slack, etc.) and crawlers would inflate the count, so a
   User-Agent denylist skips the D1 write (the 302 is still served). A missing UA is treated as a bot too. Homebrew
   downloads via curl, which would match the `curl` rule, so Homebrew is explicitly exempted.
+* **Our own downloads are dropped too:** release and Homebrew cask testing from David's line (`brew audit` fetches every
+  arch, again and again) looks exactly like a real Mac install, and on 2026-12-09 it made about half of the day's server
+  downloads (#1876). A caller IP on the `INTERNAL_IPS` Worker secret (comma-separated, exact match) gets the 302 and no
+  row. The rows written before an IP joined the list go too: the salt is the UTC date, so `forgetInternalDownloads`
+  (`internal-ips.ts`) recomputes each listed IP's hash per day and deletes the matches, for every day still holding
+  hashes (90 days). The retention sweep runs it daily, before the rollup, and `POST /admin/downloads/forget-internal`
+  runs it on demand. Older days have no hash left and stay as they are. The pepper never leaves the Worker, which is why
+  this can't be a local script. Gotcha: David's line is behind CGNAT, so a listed IP can be shared with a few other
+  customers of the ISP; at our volumes that's a rounding error we accept. A changed home IP needs adding to the list.
 * **`hashed_ip` enables same-day dedup:** `SHA-256(IP_HASH_PEPPER + IP + daily salt)`, the same scheme as
   `update_checks`. One row per request (raw count is `COUNT(*)`); the dashboard derives distinct same-day downloaders
   with `COUNT(DISTINCT hashed_ip)`. Both ingredients are load-bearing, and the pepper rule is app-wide

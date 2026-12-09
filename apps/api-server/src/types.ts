@@ -66,6 +66,10 @@ export type Bindings = {
   // so tests and incomplete envs can omit it (the handler warns and still counts); required in any
   // deployed environment.
   IP_HASH_PEPPER?: string
+  // Our own IPs (comma-separated, exact): their downloads are release and Homebrew cask testing, so
+  // they're never recorded, and the retention sweep deletes the ones already in the hash window
+  // (`telemetry/internal-ips.ts`). Optional: unset means every download counts.
+  INTERNAL_IPS?: string
   // Email
   SMTP2GO_API_KEY: string
   // Config

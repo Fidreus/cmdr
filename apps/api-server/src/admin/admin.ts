@@ -2,6 +2,8 @@ import { Hono } from 'hono'
 import { verifyAdminAuth } from '../admin-auth'
 import { type Bindings, activationCountKey } from '../types'
 import { extractDateSegment, isAmendSidecarKey } from '../telemetry/error-report-eviction'
+import { forgetInternalDownloads } from '../telemetry/internal-ips'
+import { downloadIdentifierRetentionDays } from '../scheduled'
 
 const admin = new Hono<{ Bindings: Bindings }>()
 
@@ -102,6 +104,21 @@ admin.get('/admin/stats', async (c) => {
 })
 
 // Admin downloads: aggregated download data from D1
+// Delete our own downloads (`INTERNAL_IPS`) from every day still holding hashes, now rather than at the
+// next retention sweep. For right after adding an IP. Same work as the sweep's first step; idempotent.
+admin.post('/admin/downloads/forget-internal', async (c) => {
+  const authError = await verifyAdminAuth(c)
+  if (authError) return authError
+
+  const deleted = await forgetInternalDownloads(c.env.TELEMETRY_DB, {
+    internalIps: c.env.INTERNAL_IPS,
+    pepper: c.env.IP_HASH_PEPPER,
+    days: downloadIdentifierRetentionDays,
+    today: new Date().toISOString().slice(0, 10),
+  })
+  return c.json({ deleted })
+})
+
 admin.get('/admin/downloads', async (c) => {
   const authError = await verifyAdminAuth(c)
   if (authError) return authError

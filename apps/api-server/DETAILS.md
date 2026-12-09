@@ -563,7 +563,9 @@ triage value live in the other columns, and there's no privacy reason to lose th
 
 - **`downloads`**: `hashed_ip` and `user_agent` cleared after 90 days; the row (version, OS, kind, arch, country,
   continent, source, ref, referer, `ua_family`) is kept indefinitely. 90 days is what the two columns are FOR: same-day
-  dedup needs one day, and re-tuning `classifyUaFamily` against real UA strings needs a recent sample.
+  dedup needs one day, and re-tuning `classifyUaFamily` against real UA strings needs a recent sample. The sweep's first
+  step deletes our own rows (`INTERNAL_IPS`) while their hashes still exist, before the rollup reads them
+  (`src/telemetry/DETAILS.md` § Download tracking).
 - **`update_checks`**: raw rows deleted after seven days by `handleDailyAggregation`, after rolling into
   `daily_active_users`.
 - **`crash_reports`**: `email` (the reply-to a beta tester attached) and `diag_id` cleared after 90 days; the technical
@@ -1038,6 +1040,10 @@ stored IP hash is brute-forceable. The Worker warns in the log rather than faili
 `IP_HASH_PEPPER is not set` after the first deploy. Once it's set, the next retention sweep clears the weakly-hashed
 rows written before it (90 days for `downloads`, seven days for `update_checks`). The blog-like pseudonyms are the
 exception to that self-healing, since KV has no retention sweep: `src/website/DETAILS.md` § Blog likes.
+
+`INTERNAL_IPS` is optional (our own IPs, whose downloads aren't counted: `src/telemetry/DETAILS.md` § Download
+tracking). Its value is on record in the sops store as `CMDR_INTERNAL_IPS`; after changing it, set both, then
+`POST /admin/downloads/forget-internal` to clear the new IP's in-window history without waiting for the sweep.
 
 ### Migrations: rehearsal and rollback
 

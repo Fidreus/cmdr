@@ -9,13 +9,14 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 ## Files
 
 - **`admin.ts`**: `/admin/stats` (activation + device counts), `/admin/downloads` (by day/version/arch/country/source,
-  raw `count` plus deduped `uniqueCount`), `/admin/active-users`, `/admin/update-activity` (per-day distinct
-  update-enabled installs, the retained aggregate ∪ today's raw), `/admin/crashes` (by day/crash site/signal),
-  `/admin/config-shape` (settings values per app version, § below), `/admin/feedback` (full text, reply-to email,
-  `answeredAt`, and the linked logs' `errorReportId`, newest first; `answeredAt` is the cron's copy of the board card,
-  `../../DETAILS.md` § Feedback replies), `/admin/error-reports` (per-bundle R2 metadata via `list` + custom metadata,
-  newest first; `.amend.json` sidecars share the prefix and are skipped, since an amendment is part of its report rather
-  than a second one).
+  raw `count` plus deduped `uniqueCount`), `POST /admin/downloads/forget-internal` (the one write here: deletes our own
+  downloads from the hash window now, `../telemetry/DETAILS.md` § Download tracking), `/admin/active-users`,
+  `/admin/update-activity` (per-day distinct update-enabled installs, the retained aggregate ∪ today's raw),
+  `/admin/crashes` (by day/crash site/signal), `/admin/config-shape` (settings values per app version, § below),
+  `/admin/feedback` (full text, reply-to email, `answeredAt`, and the linked logs' `errorReportId`, newest first;
+  `answeredAt` is the cron's copy of the board card, `../../DETAILS.md` § Feedback replies), `/admin/error-reports`
+  (per-bundle R2 metadata via `list` + custom metadata, newest first; `.amend.json` sidecars share the prefix and are
+  skipped, since an amendment is part of its report rather than a second one).
 - **`funnel.ts`**: `/admin/funnel`, its queries (`queryFunnelRows`), and the pure `buildDateList` / `shiftDate` /
   `parseDays` helpers. **`funnel-assemble.ts`**: the contract (`FunnelDay`, `CountryDay`), the row sets the queries
   return (`FunnelRows`), `normalizeCountry`, and the pure `assembleFunnel` (`funnel.ts` re-exports the public names).
