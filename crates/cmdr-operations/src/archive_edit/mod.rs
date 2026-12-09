@@ -97,6 +97,8 @@ mod copy_into_tests;
 #[cfg(test)]
 mod driver_tests;
 #[cfg(test)]
+mod entry_names_tests;
+#[cfg(test)]
 mod move_out_tests;
 #[cfg(test)]
 mod own_archive_tests;

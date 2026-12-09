@@ -14,6 +14,7 @@ use super::super::state::WriteOperationState;
 use super::super::types::{ConflictResolution, TransferLeaves, WriteOperationError};
 use super::conflicts::{ArchiveClash, ConflictMode, conditional_overwrites, find_unique_inner, resolve_effective};
 use super::edit_error::EditError;
+use super::routing::entry_name_text;
 use cmdr_archive::mutator::{self, AddEntry, AddSource, Changeset};
 use cmdr_archive::{ArchiveByteSource, ArchiveFormat, ArchiveIndex, LocalFileSource};
 
@@ -99,10 +100,16 @@ fn build_copy_into_changeset_inner(
     let mut plan = Planned::default();
 
     for src in absolute_sources {
-        let Some(name) = src.file_name().and_then(|n| n.to_str()) else {
+        // The name the item lands as, as entry text. One with none (`caf\xE9.txt`) is
+        // refused and counted, so a move keeps it (`routing::entry_name_text`).
+        let landing = match leaves.chosen_for(src) {
+            Some(chosen) => Some(chosen),
+            None => src.file_name(),
+        };
+        let Some(leaf) = landing.and_then(entry_name_text) else {
+            plan.skipped_count += 1;
             continue;
         };
-        let leaf = leaves.chosen_for(src).and_then(std::ffi::OsStr::to_str).unwrap_or(name);
         let base_inner = join_inner_str(dest_inner, leaf);
         // The root `__MACOSX` is where the zip's sidecars live, hidden from every
         // listing: an item landing there could never be seen again, and an
@@ -139,7 +146,17 @@ fn build_copy_into_changeset_inner(
                         plan.skipped_count += 1;
                         continue;
                     };
-                    join_inner_str(parent_inner, &entry.file_name().to_string_lossy())
+                    // A child whose name isn't text is refused and counted, a folder
+                    // with its subtree, ❌ never joined as a lossy `caf\u{FFFD}.txt`
+                    // that could overwrite a real entry of that name.
+                    let Some(name) = entry_name_text(entry.file_name()) else {
+                        plan.skipped_count += 1;
+                        if entry.file_type().is_dir() {
+                            walk.skip_current_dir();
+                        }
+                        continue;
+                    };
+                    join_inner_str(parent_inner, name)
                 };
                 let file_type = entry.file_type();
                 let at = Arriving {

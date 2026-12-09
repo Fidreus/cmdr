@@ -103,7 +103,11 @@ impl crate::Operations {
                     message: "can't move entries out of more than one archive at once".into(),
                 });
             }
-            inner_by_source.push((source.clone(), normalize_inner_path(&inner)));
+            // An entry name is text, so a source whose name isn't names no entry.
+            let inner = normalize_inner_path(&inner).ok_or_else(|| WriteOperationError::SourceNotFound {
+                path: source.display().to_string(),
+            })?;
+            inner_by_source.push((source.clone(), inner));
         }
 
         let operation_id = OperationId::from(cmdr_operation_log::new_operation_id());

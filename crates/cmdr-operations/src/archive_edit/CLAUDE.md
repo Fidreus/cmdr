@@ -42,8 +42,8 @@ are O(archive) temp+rename rewrites. Up: `../../CLAUDE.md`; mutation: `crates/cm
 - **Move OUT deletes only what durably landed**: extract, then ONE batch `{ delete }` over the sources that extracted
   with ZERO deep skips (a hard error deletes the durable prefix; cancel and rollback nothing), with
   `deletes_spare_hidden` so entries the reader hid stay. The deep `skipped_file_count` fold keeps the count honest.
-- **Unrepresentable entries (symlinks, fifos, devices, broken links) are SKIPPED, never lost**, and any skip suppresses
-  a move's source deletion. Every skip increments `skipped_count` and surfaces as `files_skipped`.
+- **Unrepresentable entries (links, special files, textless names) are SKIPPED, never lost or lossy**; any skip
+  suppresses a move's source deletion and counts in `skipped_count` (`files_skipped`).
 - **Conflicts are planned INSIDE the op**, against the working copy `run_managed_edit` hands the closure (a remote
   edit's is the pull). Stop-mode prompts per FILE (dirs merge silently), storing the sender BEFORE the emit.
 - **The terminal `files_processed` is `MutationProgress::entries_changed`**, ❌ not `entries_total`: deleting one file

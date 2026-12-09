@@ -518,8 +518,14 @@ async fn route_archive_rename(
     archive_edit::ensure_zip_writable(&from_archive, ReadOnlySide::Destination)
         .map_err(|_| MutationError::ArchiveReadOnly)?;
 
-    let from_inner = archive_edit::normalize_inner_path(&from_inner);
-    let to_inner = archive_edit::normalize_inner_path(&to_inner);
+    // An entry name is text: a `from` whose name isn't names no entry, and a typed new name
+    // always is (the crossing decodes it to its own text).
+    let from_inner = archive_edit::normalize_inner_path(&from_inner).ok_or_else(|| MutationError::NotFound {
+        path: from.display().to_string(),
+    })?;
+    let to_inner = archive_edit::normalize_inner_path(&to_inner).ok_or_else(|| MutationError::NotFound {
+        path: to.display().to_string(),
+    })?;
     if from_inner.is_empty() || to_inner.is_empty() {
         return Err(MutationError::ArchiveNotEditable);
     }

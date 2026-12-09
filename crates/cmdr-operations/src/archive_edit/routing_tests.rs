@@ -154,3 +154,27 @@ async fn a_remote_archive_finds_its_inner_path() {
     assert!(!archive_inner_exists(engine.host(), &id, archive, "dir/y.txt").await);
     assert!(!archive_inner_exists(engine.host(), &id, archive, "../a.zip").await);
 }
+
+/// An inner path whose name isn't text names no entry, so it answers none, ❌ never the
+/// lossy `caf\u{FFFD}` that can be a real entry (#1832). A literal escape-range character is
+/// text and goes through as itself.
+#[cfg(unix)]
+#[test]
+fn an_inner_path_with_no_text_names_no_entry() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+
+    let raw = Path::new(OsStr::from_bytes(b"dir/caf\xE9"));
+    assert_eq!(normalize_inner_path(raw), None);
+    assert_eq!(join_inner_path(raw, "new.txt"), None);
+    assert_eq!(
+        normalize_inner_path(Path::new("/dir/x\u{10FEE9}/")).as_deref(),
+        Some("dir/x\u{10FEE9}")
+    );
+    assert_eq!(
+        join_inner_path(Path::new("dir/x\u{10FEE9}"), "new.txt").as_deref(),
+        Some("dir/x\u{10FEE9}/new.txt")
+    );
+    assert_eq!(join_inner_path(Path::new(""), "new.txt").as_deref(), Some("new.txt"));
+}

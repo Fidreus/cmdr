@@ -296,7 +296,10 @@ async fn route_archive_create(
     // Only zip archives are writable; tar and 7z are browse + extract only.
     archive_edit::ensure_zip_writable(&archive_path, ReadOnlySide::Destination)
         .map_err(|_| MutationError::ArchiveReadOnly)?;
-    let inner_path = archive_edit::join_inner_path(&inner_parent, name);
+    // An entry name is text, so a parent folder whose name isn't names no folder of the zip.
+    let inner_path = archive_edit::join_inner_path(&inner_parent, name).ok_or_else(|| MutationError::NotFound {
+        path: parent.wire().into_owned(),
+    })?;
 
     // Reject a duplicate up front with the same friendly message the real-FS
     // mkdir/mkfile paths use, so the FE shows the standard "already exists" copy

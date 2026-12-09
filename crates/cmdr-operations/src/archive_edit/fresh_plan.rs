@@ -1,6 +1,6 @@
 //! Fresh-ZIP source planning and source/destination identity checks.
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,11 +17,13 @@ use super::super::types::{
 use super::edit_error::EditError;
 use super::fresh_zip::{FreshZipEntry, FreshZipSource, RemoteZipFeeder, remote_source_bridge};
 use super::outage_wait::read_through_outages;
+use super::routing::app_entry_name_text;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::file_identity::Sameness;
 use cmdr_fs::rt::Runtime as Handle;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use std::borrow::Cow;
 
 pub(super) struct RemoteFeed {
     pub(super) path: AppPathBuf,
@@ -261,8 +263,14 @@ async fn plan_sources_with_context(
                 // Reversed onto the stack, so the first in tree order pops first.
                 let folder = ListedFolder::new(&path);
                 for child in children.into_iter().rev() {
+                    // The entry takes the name's own text, ❌ never its app spelling;
+                    // one with none is refused and counted, a folder with its subtree.
+                    let Some(entry_text) = app_entry_name_text(child.name.as_app_name()).map(Cow::into_owned) else {
+                        skipped += 1;
+                        continue;
+                    };
+                    let child_inner = format!("{inner}/{entry_text}");
                     let child_text = child.name.wire().into_owned();
-                    let child_inner = format!("{inner}/{child_text}");
                     stack.push((child_of(&folder, &path_std, &child_text)?, child_inner, child));
                 }
             } else {
@@ -332,7 +340,10 @@ async fn settle_tops(
         // The selection crosses into app paths here, once per item; the walk
         // below it is typed.
         let top_app = AppPath::legacy_unchecked(top).into_owned();
-        let Some(mut top_name) = top.file_name().map(|name| name.to_string_lossy().into_owned()) else {
+        // The entry takes the name's own text, either escape alphabet decoded (a remote
+        // source's names may hold the one this host can't spell); one with none is
+        // refused and counted (`routing::entry_name_text`), ❌ never a lossy look-alike.
+        let Some(mut top_name) = top_app.file_name().and_then(app_entry_name_text).map(Cow::into_owned) else {
             skipped += 1;
             continue;
         };

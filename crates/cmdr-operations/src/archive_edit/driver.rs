@@ -80,7 +80,12 @@ impl crate::Operations {
                     message: "can't delete entries from more than one archive at once".into(),
                 });
             }
-            deletes.push(normalize_inner_path(&inner));
+            // An entry name is text, so a source whose name isn't names no entry.
+            deletes.push(
+                normalize_inner_path(&inner).ok_or_else(|| WriteOperationError::SourceNotFound {
+                    path: source.display().to_string(),
+                })?,
+            );
         }
 
         let summary_source = deletes.first().map(|d| d.rsplit('/').next().unwrap_or(d).to_string());

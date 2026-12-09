@@ -570,8 +570,8 @@ point back intact, and a mangled echo of `caf<escape>.txt` as `caf\u{FFFD}.txt` 
     caller's off-state arm (`tags_io::refresh_rows`' left-out count, `cmdr-restic` `path::text_of`, the serde impl).
   - `ESCAPES_LIVE` stays only for the operation log's escape mark (`store/connection.rs`) and the index's compile-time
     pin; `AppPathBuf::from_literal_store` stays for the mark's pre-flip rows.
-  - The archive write side crosses names as `std::path` text (#1832); `tar.rs` decodes a non-UTF-8 member name with
-    `from_utf8_lossy`, so two such names can collide in the index.
+  - `tar.rs` decodes a non-UTF-8 member name with `from_utf8_lossy`, so two such names can collide in the index. (The
+    archive write side's names, #1832, are done: `crates/cmdr-operations/src/archive_edit/DETAILS.md`.)
   - SFTP can't list or write a name that isn't UTF-8: `openssh-sftp-client` deserializes names strictly and takes the
     session down (#193), so `RemoteRoot::to_remote` keeps refusing a byte escape there.
   - NFS doesn't follow a link whose target isn't UTF-8 (`paths::follow_link`, pinned); a git tree name that isn't UTF-8

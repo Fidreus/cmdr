@@ -128,7 +128,10 @@ impl crate::Operations {
         let (archive_path, dest_inner) = cmdr_fs::archive_format::archive_boundary_candidate(&dest_full_path)
             .ok_or_else(|| read_only_error(&dest_full_path, ReadOnlySide::Destination))?;
         ensure_zip_writable(&archive_path, ReadOnlySide::Destination)?;
-        let dest_inner = normalize_inner_path(&dest_inner);
+        // A destination folder whose name isn't text is no folder of the zip.
+        let dest_inner = normalize_inner_path(&dest_inner).ok_or_else(|| WriteOperationError::DestinationNotFound {
+            path: dest_full_path.display().to_string(),
+        })?;
 
         // Materialize sources AND plan+apply inside the managed op. The pull (remote
         // source) streams into a scratch dir; then the changeset is planned against

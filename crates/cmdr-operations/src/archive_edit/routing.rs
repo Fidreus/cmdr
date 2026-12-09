@@ -4,7 +4,9 @@
 //! oracle the create/rename pre-check consults. The per-flow routes (`copy_into`,
 //! `move_out`, `driver`) layer their planning and drivers on top of these.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppName, AppPath};
+use std::borrow::Cow;
+use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -13,22 +15,48 @@ use super::super::types::{CompressFormat, ReadOnlySide, WriteOperationError};
 use cmdr_archive::{ArchiveFormat, ArchiveIndex, LocalFileSource};
 use cmdr_fs::volume::RoutedKind;
 
+/// The text a written entry takes for a native name: the name's own Unicode text, or
+/// `None` for a name that has none (a Linux `caf\xE9.txt`, a Windows unpaired surrogate),
+/// which the caller refuses typed: a counted skip for an item of a batch, an error for the
+/// path an edit targets. ❌ Never a lossy look-alike: `caf\u{FFFD}.txt` can be a real entry.
+///
+/// Why such a name isn't written as its raw bytes instead (#1832): neither writer takes
+/// them (`zip`'s `start_file` and `sevenz-rust2`'s entry name are `str`), and a zip name
+/// without the UTF-8 flag doesn't read back as itself anyway: rc-zip decodes every such
+/// name in one code page it guesses for the whole archive (CP437 or Shift_JIS), so
+/// `caf\xE9.txt` lists as `cafΘ.txt`, extracts under that name, and can tip the guess for
+/// the archive's other legacy names. An entry name in the index is text, and the read side
+/// spells it through the archive's alphabet (`cmdr-archive` `volume_paths.rs`).
+pub(crate) fn entry_name_text(name: &OsStr) -> Option<&str> {
+    name.to_str()
+}
+
+/// [`entry_name_text`] for a name in app spelling (a listed row's, a selection's): its
+/// escapes decoded, either alphabet, so a literal escape-range character goes in as itself;
+/// `None` for one that spells no text. ❌ Never the app spelling itself (`wire()`), whose
+/// escape code points would land in the archive as a different name.
+pub(crate) fn app_entry_name_text(name: &AppName) -> Option<Cow<'_, str>> {
+    name.native_text()
+}
+
 /// Joins an archive-inner parent path and a new child name into a single
-/// `/`-separated inner path (root-relative, no surrounding slashes).
-pub(crate) fn join_inner_path(inner_parent: &Path, name: &str) -> String {
-    let parent = inner_parent.to_string_lossy().replace('\\', "/");
-    let parent = parent.trim_matches('/');
+/// `/`-separated inner path (root-relative, no surrounding slashes). `None` for a parent
+/// that isn't Unicode text: no entry of a zip is named that ([`entry_name_text`]).
+pub(crate) fn join_inner_path(inner_parent: &Path, name: &str) -> Option<String> {
+    let parent = normalize_inner_path(inner_parent)?;
     if parent.is_empty() {
-        name.to_string()
+        Some(name.to_string())
     } else {
-        format!("{parent}/{name}")
+        Some(format!("{parent}/{name}"))
     }
 }
 
 /// Normalizes an archive-inner path (from `archive_boundary_candidate`) to the
-/// `/`-separated, surrounding-slash-free form the changeset uses.
-pub(crate) fn normalize_inner_path(inner: &Path) -> String {
-    inner.to_string_lossy().replace('\\', "/").trim_matches('/').to_string()
+/// `/`-separated, surrounding-slash-free form the changeset uses. `None` for a path that
+/// isn't Unicode text: it names no entry ([`entry_name_text`]).
+pub(crate) fn normalize_inner_path(inner: &Path) -> Option<String> {
+    let text = entry_name_text(inner.as_os_str())?;
+    Some(text.replace('\\', "/").trim_matches('/').to_string())
 }
 
 /// The read-only refusal for a path that should have crossed an archive boundary

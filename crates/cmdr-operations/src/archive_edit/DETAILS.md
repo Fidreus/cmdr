@@ -446,6 +446,20 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   counted as skipped rather than added. On a MOVE, any skip suppresses the source deletion (all-or-nothing — the whole
   transfer degrades to a copy, so a symlink is never removed from the source while absent from the archive). The skip
   count rides in `ArchiveEditRequest.skipped_count` and surfaces as `files_skipped` on the terminal event.
+- **An entry name is the source name's own Unicode text, or the item is refused and counted** (#1832, loud rule 2 of
+  `docs/specs/app-path-plan.md`). Copy-in, compress (zip and 7z), and the inner paths create, rename, delete, and move
+  out target all go through `routing::entry_name_text` (a native `OsStr`) or `routing::app_entry_name_text` (an app
+  spelling, escapes of either alphabet decoded, so a literal U+10FEE9 goes in as itself, ❌ never the escape code points
+  `wire()` holds). A name with no text (a Linux `caf\xE9.txt`, a Windows unpaired surrogate) is a counted skip for an
+  item of a batch (a folder with its subtree, so a move keeps its source) and a typed `SourceNotFound` /
+  `DestinationNotFound` / `MutationError::NotFound` for a path an edit targets. ❌ Never a dropped item reported as done
+  (a top-level one was `continue`d uncounted, so a move deleted it) and never the lossy `caf\u{FFFD}.txt`, which can
+  land on a real entry of that name. Decision/Why not its raw bytes: neither writer takes them (`zip`'s `start_file` and
+  `sevenz-rust2`'s entry name are `str`), and rc-zip reads every zip name without the UTF-8 flag in ONE code page it
+  guesses for the whole archive (CP437 or Shift_JIS), so `caf\xE9.txt` would list as `cafΘ.txt`, extract under that
+  name, and could tip the guess for the archive's other legacy names (verified by reading `vendor/rc-zip`
+  `fsm/archive.rs` and `zip` 9.9.0 `write.rs`, 2026-12-09). Pinned by `entry_names_tests.rs` (the non-UTF-8 cells are
+  Linux-only; the round trip runs on every Unix) and `routing_tests.rs::an_inner_path_with_no_text_names_no_entry`.
 - **Both managed routes end through `engine.rs::emit_archive_terminal`**, which owns the one three-arm match from
   outcome to `write-complete` / `write-cancelled` / `write-error`, with what the edit left behind (`EditLeftovers`: a
   move's newcomers on `write-complete`, the landings a Cancel kept on `write-cancelled`, named on the parent's drive).
