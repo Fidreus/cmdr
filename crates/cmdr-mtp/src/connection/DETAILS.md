@@ -361,12 +361,11 @@ back as `/Documents\report-2.txt` and a device name holding `\` read as two (`cr
   volume's root too, through MTP's own alphabet (`AppPathBuf::from_native_text` with `Namer::Units`): a storage path
   holds the device's literal text, and the URL is what the host keys a pane by, in the app's spelling of the row
   (#1310).
-- **The listing host takes the `mtp://` URL as an app path; `ScanBoundary::dir` / `file` still take `&Path`**, crossing
-  through `std_path_for_host`, the crate's one bridge call, until the engines' `ScanRecorder` takes app paths. The index
-  feed's `ResolvedMtpObject::path` is the storage path in the app's spelling (MTP's own alphabet, as `url_of` spells
-  it), which the index splits by the app path's own arithmetic and keys by its stored text, the row names its walks
-  keyed (#1355). The whole-device `FullRefresh` key (`mtp://{device}`) is host text, kept as spelled through the
-  listed-row door (`AppPath::from_listed_row`), never normalized to `mtp://{device}/`.
+- **The listing host and the scan boundary take the `mtp://` URL as an app path**, so the crate crosses no transition
+  bridge. The index feed's `ResolvedMtpObject::path` is the storage path in the app's spelling (MTP's own alphabet, as
+  `url_of` spells it), which the index splits by the app path's own arithmetic and keys by its stored text, the row
+  names its walks keyed (#1355). The whole-device `FullRefresh` key (`mtp://{device}`) is host text, kept as spelled
+  through the listed-row door (`AppPath::from_listed_row`), never normalized to `mtp://{device}/`.
 - **A device name is Unicode text** (`mtp-rs` hands over `String`s), and one holding a literal escape-range code point
   lists under its row's escaped spelling (MTP's own alphabet, UTF-16 units). Storage paths hold that literal text too
   (`child` reads a device name as app spelling, so a name whose escape-range code points aren't canonical escapes,

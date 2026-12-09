@@ -1,6 +1,5 @@
 //! The arena's mutations: what each file boundary does to the rows above it.
 
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
@@ -13,12 +12,12 @@ use crate::types::WriteOperationError;
 
 /// `top/{a.bin 10 B, b.bin 20 B, sub/c.bin 30 B}`.
 fn small() -> TreeModel {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/top")], english());
-    recorder.dir(Path::new("/src/top"));
-    recorder.file(Path::new("/src/top/a.bin"), 10);
-    recorder.file(Path::new("/src/top/b.bin"), 20);
-    recorder.dir(Path::new("/src/top/sub"));
-    recorder.file(Path::new("/src/top/sub/c.bin"), 30);
+    let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/top").to_owned()], english());
+    recorder.dir(cmdr_fs::app_path!("/src/top"));
+    recorder.file(cmdr_fs::app_path!("/src/top/a.bin"), 10);
+    recorder.file(cmdr_fs::app_path!("/src/top/b.bin"), 20);
+    recorder.dir(cmdr_fs::app_path!("/src/top/sub"));
+    recorder.file(cmdr_fs::app_path!("/src/top/sub/c.bin"), 30);
     recorder.finish().expect("the tree builds")
 }
 
@@ -134,9 +133,9 @@ fn a_file_found_after_the_scan_joins_its_folders_totals() {
 
 #[test]
 fn an_opaque_folders_contents_add_up_below_it_and_never_above() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/opaque")], english());
+    let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/opaque").to_owned()], english());
     recorder.subtree(
-        Path::new("/src/opaque"),
+        cmdr_fs::app_path!("/src/opaque"),
         &CopyScanResult {
             file_count: 2,
             dir_count: 1,
@@ -168,8 +167,8 @@ fn an_opaque_folders_contents_add_up_below_it_and_never_above() {
 
 #[test]
 fn an_empty_folder_waits_until_the_driver_creates_it() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/empty")], english());
-    recorder.dir(Path::new("/src/empty"));
+    let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/empty").to_owned()], english());
+    recorder.dir(cmdr_fs::app_path!("/src/empty"));
     let mut model = recorder.finish().expect("the tree builds");
     let empty = node_at(&model, &["empty"]);
     assert_eq!(model.folder_state(empty, false), TreeRowState::Waiting);
@@ -184,24 +183,21 @@ fn a_path_finds_its_row_through_its_source_and_a_stranger_finds_none() {
     let model = small();
 
     assert_eq!(
-        model.source_node(Path::new("/src/top")),
+        model.source_node(cmdr_fs::app_path!("/src/top")),
         Some(node_at(&model, &["top"]))
     );
     assert_eq!(
-        model.node_at_path(Path::new("/src/top/sub/c.bin")),
+        model.node_at_failure("/src/top/sub/c.bin"),
         Some(node_at(&model, &["top", "sub", "c.bin"]))
     );
+    assert_eq!(model.node_at_failure("/src/top"), Some(node_at(&model, &["top"])));
+    assert_eq!(model.node_at_failure("/src/top/sub/missing.bin"), None);
     assert_eq!(
-        model.node_at_path(Path::new("/src/top")),
-        Some(node_at(&model, &["top"]))
-    );
-    assert_eq!(model.node_at_path(Path::new("/src/top/sub/missing.bin")), None);
-    assert_eq!(
-        model.node_at_path(Path::new("/dest/top/a.bin")),
+        model.node_at_failure("/dest/top/a.bin"),
         None,
         "a destination path is no row"
     );
-    assert_eq!(model.source_node(Path::new("/src/elsewhere")), None);
+    assert_eq!(model.source_node(cmdr_fs::app_path!("/src/elsewhere")), None);
 }
 
 #[test]
@@ -229,9 +225,15 @@ fn skipping_a_folder_settles_every_file_below_it_once() {
 
 #[test]
 fn a_whole_subtree_landing_at_once_counts_an_opaque_folders_unwalked_files() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/opaque"), PathBuf::from("/src/empty")], english());
+    let recorder = TreeRecorder::new(
+        &[
+            cmdr_fs::app_path!("/src/opaque").to_owned(),
+            cmdr_fs::app_path!("/src/empty").to_owned(),
+        ],
+        english(),
+    );
     recorder.subtree(
-        Path::new("/src/opaque"),
+        cmdr_fs::app_path!("/src/opaque"),
         &CopyScanResult {
             file_count: 3,
             dir_count: 1,
@@ -242,7 +244,7 @@ fn a_whole_subtree_landing_at_once_counts_an_opaque_folders_unwalked_files() {
             top_level_created_at: None,
         },
     );
-    recorder.dir(Path::new("/src/empty"));
+    recorder.dir(cmdr_fs::app_path!("/src/empty"));
     let mut model = recorder.finish().expect("the tree builds");
     let opaque = node_at(&model, &["opaque"]);
     let found = model.discover(opaque, "found.bin", NodeKind::File, 30);
@@ -283,10 +285,10 @@ fn a_folder_that_failed_is_failed_and_so_is_everything_above_it() {
 
 #[test]
 fn empty_folders_finish_together_and_folders_with_files_keep_their_counts() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/top")], english());
-    recorder.dir(Path::new("/src/top"));
-    recorder.dir(Path::new("/src/top/empty"));
-    recorder.file(Path::new("/src/top/a.bin"), 10);
+    let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/top").to_owned()], english());
+    recorder.dir(cmdr_fs::app_path!("/src/top"));
+    recorder.dir(cmdr_fs::app_path!("/src/top/empty"));
+    recorder.file(cmdr_fs::app_path!("/src/top/a.bin"), 10);
     let mut model = recorder.finish().expect("the tree builds");
 
     model.empty_folders_created();
@@ -320,9 +322,9 @@ fn a_level_names_its_children_and_a_newcomer_joins_it() {
 /// flight, and the folder must not read done before that lands.
 #[test]
 fn a_folder_with_work_in_flight_below_is_never_done() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/opaque")], english());
+    let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/opaque").to_owned()], english());
     recorder.subtree(
-        Path::new("/src/opaque"),
+        cmdr_fs::app_path!("/src/opaque"),
         &CopyScanResult {
             file_count: 1,
             dir_count: 0,

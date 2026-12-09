@@ -824,11 +824,9 @@ impl Volume for ArchiveVolume {
 }
 
 /// `path`'s `std::path` spelling, for what still speaks it: the shapes the typed
-/// arithmetic doesn't take (`volume_paths.rs`), the transfer engine's
-/// `ScanRecorder`, and the listing seam the content watch refreshes. The
-/// transition bridge, one crossing for the whole volume; it goes once callers
-/// hand typed, canonical paths, escapes join as themselves, and those seams take
-/// app paths.
+/// arithmetic doesn't take (`volume_paths.rs`). The transition bridge, one
+/// crossing for the whole volume; it goes once callers hand typed, canonical
+/// paths and escapes join as themselves.
 fn std_view(path: &AppPath) -> std::borrow::Cow<'_, std::path::Path> {
     path.as_std_legacy()
 }

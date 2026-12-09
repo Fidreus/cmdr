@@ -144,14 +144,13 @@ impl LocalWindowsVolume {
     }
 
     /// One source's walk for the shared copy scan (`crate::copy_scan`): its `\\?\` path, the
-    /// caller's app spelling for the recorder, and the real sidecar rule (Windows keeps
-    /// none, so it never matches).
+    /// caller's app path for the recorder, and the real sidecar rule (Windows keeps none, so
+    /// it never matches).
     fn subtree(&self, path: &AppPath) -> Result<crate::copy_scan::Subtree, VolumeError> {
         let at = self.located(path)?;
         Ok(crate::copy_scan::Subtree {
             os: at.os,
-            as_called: host_spelling(path),
-            spell_below: app_spelling_below,
+            as_called: path.to_owned(),
             sidecars: cmdr_fs::apple_double::SidecarRule::new(),
         })
     }
@@ -161,17 +160,6 @@ impl LocalWindowsVolume {
 /// `None` without either.
 fn node_identity_of(id: Option<FileId>, born: Option<std::time::SystemTime>) -> Option<NodeIdentity> {
     NodeIdentity::from_parts(id?, born?)
-}
-
-/// An entry below a scanned path, named for the recorder in the app spelling: the caller's
-/// `C:/x` with each native component joined by `/`, never `Path::join`'s `\`.
-fn app_spelling_below(as_called: &Path, below: &Path) -> PathBuf {
-    let mut text = as_called.to_string_lossy().trim_end_matches('/').to_owned();
-    for part in below.components() {
-        text.push('/');
-        text.push_str(&part.as_os_str().to_string_lossy());
-    }
-    PathBuf::from(text)
 }
 
 /// The app path of an old-form constructor's native root; a root that isn't one keeps its

@@ -119,8 +119,9 @@ impl Operations {
                 relation: hit.relation,
             });
         }
-        // The walks still speak `std::path`: the sources cross once, as every start's do.
-        let sources = crate::wire_paths::engine_paths(&sources);
+        // The local walk and the watchdog still speak `std::path`: the sources cross once,
+        // as every start's do. A volume walk takes them typed.
+        let engine_sources = crate::wire_paths::engine_paths(&sources);
         let preview_id = Uuid::new_v4().to_string();
         let preview_id_clone = preview_id.clone();
         // `None` means "walk the local disk". A host with no local disk (the browser
@@ -150,7 +151,7 @@ impl Operations {
         let watchdog = ScanWatchdog::start(
             self,
             preview_id.clone(),
-            ScanTarget::of(&sources, &source_volume_id),
+            ScanTarget::of(&engine_sources, &source_volume_id),
             SCAN_INACTIVITY_LIMIT,
             Arc::clone(&state),
             Arc::clone(&events),
@@ -180,7 +181,10 @@ impl Operations {
             {
                 // No local disk here and no volume under the id: nothing to walk.
                 if watchdog.claim_outcome() {
-                    let path = sources.first().map(|p| p.display().to_string()).unwrap_or_default();
+                    let path = engine_sources
+                        .first()
+                        .map(|p| p.display().to_string())
+                        .unwrap_or_default();
                     let error = WriteOperationError::SourceNoLongerConnected { path };
                     settle_failed_preview(self.stores().previews(), &*events, &watchdog, preview_id.clone(), error);
                 }
@@ -191,7 +195,15 @@ impl Operations {
             std::thread::Builder::new()
                 .name("cmdr-scan-preview".to_string())
                 .spawn(move || {
-                    run_scan_preview(&engine, events, preview_id_clone, sources, state, purpose, watchdog);
+                    run_scan_preview(
+                        &engine,
+                        events,
+                        preview_id_clone,
+                        engine_sources,
+                        state,
+                        purpose,
+                        watchdog,
+                    );
                 })
                 .expect("the OS starts the scan preview's thread");
         }

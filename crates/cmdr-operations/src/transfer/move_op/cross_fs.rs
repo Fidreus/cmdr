@@ -105,7 +105,7 @@ pub(super) fn move_with_staging(
     let staging_dir = destination.join(format!("{}{}", cmdr_fs::staging::STAGING_DIR_PREFIX, operation_id));
     state.transfer_tree.install(
         scan_result.order_by_transfer_tree(sources, &TreeOrder::active(state.scope().host())),
-        TreeLanding::under(destination, &config.leaves).and_first_under(staging_dir.clone()),
+        TreeLanding::under_native(destination, &config.leaves).and_first_under_native(staging_dir.clone()),
     );
     let tree = state.transfer_tree.reporter();
 

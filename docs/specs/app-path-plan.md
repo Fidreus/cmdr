@@ -148,12 +148,11 @@ In one line each (2026-12-09), escapes live:
   remote name that isn't UTF-8 was skipped by the pull yet deleted by the move on every host; both are refused per item,
   counted, and kept. macOS and Linux still land `x\a.txt` as its own entry, as fresh compress pins.
 - **Found, not fixed** (display only, nothing written or refused): progress labels and summary names in
-  `delete/volume_walker.rs` (`VolumeDeleteEntry.path`), `delete/already_gone.rs`, `summary.rs`, `left_in_source.rs`, and
-  `transfer_tree/model.rs`' `components()` attribution (its `sources` and `TreeLanding` key both engines by `std::path`;
-  `report.rs::fail_at` looks a failure up there under a reasoned `allowed-native-text`), all `Path::file_name` of a
-  `std::path` value, so a POSIX `a\b.txt` reads as `b.txt` there on Windows; each goes with its engine's values going
-  typed, since a per-site crossing would raise the bridge budgets. `types/leftovers.rs` is done: a volume leftover names
-  itself by the app path (`LeftoverPath`), now that the volume engine's temps are app paths.
+  `delete/volume_walker.rs` (`VolumeDeleteEntry.path`), `delete/already_gone.rs`, `summary.rs`, and `left_in_source.rs`,
+  all `Path::file_name` of a `std::path` value, so a POSIX `a\b.txt` reads as `b.txt` there on Windows; each goes with
+  its engine's values going typed, since a per-site crossing would raise the bridge budgets. `types/leftovers.rs` is
+  done: a volume leftover names itself by the app path (`LeftoverPath`), now that the volume engine's temps are app
+  paths. The transfer tree is done too: a volume engine's tree keys by app path (`transfer_tree/keys.rs`).
   `validation::first_shared_name` was listed here as refusing remote `x\a.txt` and `y\a.txt`; it runs only between two
   native roots (`check_own_names`), where `\` separates on Windows, so no remote name reaches it.
 

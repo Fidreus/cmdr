@@ -173,10 +173,10 @@ async fn a_batch_scan_records_every_entry_under_the_callers_paths() {
     assert_eq!(
         recording.sorted(),
         vec![
-            Recorded::Dir("/stuff/subdir".into()),
-            Recorded::Dir("/stuff/subdir/empty".into()),
-            Recorded::File("/stuff/readme.txt".into(), 5),
-            Recorded::File("/stuff/subdir/deep.txt".into(), 50),
+            Recorded::dir("/stuff/subdir"),
+            Recorded::dir("/stuff/subdir/empty"),
+            Recorded::file("/stuff/readme.txt", 5),
+            Recorded::file("/stuff/subdir/deep.txt", 50),
         ]
     );
 }

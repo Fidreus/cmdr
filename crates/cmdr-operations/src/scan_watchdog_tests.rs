@@ -54,13 +54,13 @@ fn in_flight_preview(engine: &TestOperations) -> (String, Arc<ScanPreviewState>)
 async fn a_volume_that_never_answers_still_settles_its_preview() {
     let engine = TestOperations::new();
     let (preview_id, state) = in_flight_preview(&engine);
-    let sources = vec![PathBuf::from("/share/folder")];
+    let sources = vec![cmdr_fs::app_path!("/share/folder").to_owned()];
     let events = Arc::new(CollectorScanPreviewSink::new());
     let sink: Arc<dyn ScanPreviewEventSink> = Arc::clone(&events) as Arc<dyn ScanPreviewEventSink>;
     let watchdog = ScanWatchdog::start(
         &engine,
         preview_id.clone(),
-        ScanTarget::of(&sources, "wedged"),
+        ScanTarget::of(&[PathBuf::from("/share/folder")], "wedged"),
         TEST_LIMIT,
         Arc::clone(&state),
         Arc::clone(&sink),

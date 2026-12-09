@@ -145,10 +145,9 @@ pub async fn move_volumes_with_progress(
         &LinkCarry::default(),
     )
     .await?;
-    state.transfer_tree.install(
-        preflight.tree.take(),
-        TreeLanding::under(&std_of(dest_path), &config.leaves),
-    );
+    state
+        .transfer_tree
+        .install(preflight.tree.take(), TreeLanding::under(dest_path, &config.leaves));
     let total_files = preflight.total_files;
     let total_bytes = preflight.total_bytes;
     let unknown_length_files = preflight.unknown_length_files.clone();

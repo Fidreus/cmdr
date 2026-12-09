@@ -178,12 +178,12 @@ async fn a_batch_scan_records_the_selection_under_the_callers_paths() {
     assert_eq!(
         recording.sorted(),
         vec![
-            Recorded::Dir("/Recorded/Selected".into()),
-            Recorded::Dir("/Recorded/Selected/Nested".into()),
-            Recorded::Dir("/Recorded/Selected/Nested/Empty".into()),
-            Recorded::File("/Recorded/Selected/Nested/b.bin".into(), 13),
-            Recorded::File("/Recorded/Selected/a.bin".into(), 7),
-            Recorded::File("/Recorded/loose.bin".into(), 31),
+            Recorded::dir("/Recorded/Selected"),
+            Recorded::dir("/Recorded/Selected/Nested"),
+            Recorded::dir("/Recorded/Selected/Nested/Empty"),
+            Recorded::file("/Recorded/Selected/Nested/b.bin", 13),
+            Recorded::file("/Recorded/Selected/a.bin", 7),
+            Recorded::file("/Recorded/loose.bin", 31),
         ]
     );
     device.teardown(manager).await;

@@ -77,7 +77,7 @@ pub(super) fn move_with_rename(
     // rename takes a folder whole and walks nothing (`from_sources`).
     state.transfer_tree.install(
         from_sources(sources, is_real_directory, &TreeOrder::active(state.scope().host())),
-        TreeLanding::under(destination, &config.leaves),
+        TreeLanding::under_native(destination, &config.leaves),
     );
     let tree = state.transfer_tree.reporter();
     state.scope().status().update(
@@ -112,7 +112,7 @@ pub(super) fn move_with_rename(
             // Locked, and the person said to leave it (or the system locked it):
             // it stays exactly where it is, the way a Skip on a clash leaves it.
             if locked.skips(source) {
-                tree.skip_whole(tree.source(source));
+                tree.skip_whole(tree.native_source(source));
                 files_skipped += 1;
                 if is_real_directory(source) {
                     top_level_skipped.folders += 1;
@@ -232,7 +232,7 @@ pub(super) fn move_with_rename(
                     }
                     None => {
                         // Skip this file
-                        tree.skip_whole(tree.source(source));
+                        tree.skip_whole(tree.native_source(source));
                         files_skipped += 1;
                         if is_real_directory(source) {
                             top_level_skipped.folders += 1;
@@ -296,7 +296,7 @@ pub(super) fn move_with_rename(
             }
 
             files_done += 1;
-            tree.complete_whole(tree.source(source));
+            tree.complete_whole(tree.native_source(source));
             state.scope().status().update(
                 operation_id,
                 WriteOperationPhase::Copying,

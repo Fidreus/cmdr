@@ -208,7 +208,7 @@ async fn a_copied_folder_holding_a_dir_link_ends_with_every_tree_row_done() {
         "op-follow-tree-rows",
         &state,
         source,
-        &crate::testing::app_paths_of(&[PathBuf::from("src/album")]),
+        &[cmdr_fs::testing::app_path_of_native(&root.join("src/album"))],
         dest,
         &crate::testing::app_path_of(Path::new("/")),
         &config(ConflictResolution::Stop),

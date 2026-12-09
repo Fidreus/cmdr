@@ -95,15 +95,16 @@ where
     // closure failed on. Its rows in the tree, and its `write-source-item-done`
     // when the caller asked for those. Neither one feeds back into the loop.
     let tree = state.transfer_tree.reporter();
-    // The tree and the event keep the `std::path` spelling the scan recorded.
+    // The tree keys the source by the app path the scan recorded; the event keeps its
+    // `std::path` spelling.
     let skipped_whole = |source: &AppPath| {
         // Before the skip's own tick goes out, so it already drops the
         // estimate a skipped file of unknown length held up.
         if let Some(ledger) = &config.skip_ledger {
             ledger.source_ended(source);
         }
+        tree.skip_whole(tree.source(source));
         let source = std_of(source);
-        tree.skip_whole(tree.source(&source));
         if config.report_source_outcomes {
             emit_source_outcome(events, operation_id, &source, SourceItemOutcome::Skipped, false);
         }

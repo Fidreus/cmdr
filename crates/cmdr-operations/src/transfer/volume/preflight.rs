@@ -95,7 +95,7 @@ pub(super) fn sources_in_tree_order(
     let mut ordered = sources.to_vec();
     sort_sources(
         &mut ordered,
-        |source| std_of(source),
+        AppPathBuf::as_app_path,
         |source| hints.get(source).is_some_and(|hint| hint.is_directory),
         order,
     );
@@ -275,17 +275,24 @@ pub(super) async fn scan_volume_sources(
             cached.total_bytes,
             cached.per_path.len(),
         );
+        // The cache keys each source by the engine's `std::path` spelling; the tree and the
+        // hints take it typed, crossed once here.
+        let per_path: Vec<(AppPathBuf, cmdr_fs::volume::CopyScanResult)> = cached
+            .per_path
+            .into_iter()
+            .map(|(path, scan)| (on_volume(&path).into_owned(), scan))
+            .collect();
         // A transfer's preview built the tree; anything else said only what
         // each source is, which makes a tree of opaque folders the drivers
         // fill in as they list.
         let tree = cached
             .tree
             .take()
-            .or_else(|| from_per_path(source_paths_std, &cached.per_path, &TreeOrder::active(state.scope().host())));
-        let mut source_hints = HashMap::with_capacity(cached.per_path.len());
-        for (path, scan) in cached.per_path {
+            .or_else(|| from_per_path(source_paths, &per_path, &TreeOrder::active(state.scope().host())));
+        let mut source_hints = HashMap::with_capacity(per_path.len());
+        for (path, scan) in per_path {
             source_hints.insert(
-                on_volume(&path).into_owned(),
+                path,
                 SourceHint {
                     is_directory: scan.top_level_is_directory,
                     size: (!scan.top_level_is_directory).then_some(scan.total_bytes),
@@ -361,10 +368,7 @@ pub(super) async fn scan_volume_sources(
     // `spawn_blocking` (the local one) can carry it across the closure.
     let stop = ScanStop::new(Arc::clone(state) as Arc<dyn ScanStopSignal>);
     // Every entry the scan counts also lands in the transfer's tree.
-    let recorder = Arc::new(TreeRecorder::new(
-        source_paths_std,
-        TreeOrder::active(state.scope().host()),
-    ));
+    let recorder = Arc::new(TreeRecorder::new(source_paths, TreeOrder::active(state.scope().host())));
     // A read the dropped share cut off waits for it and runs again, from the
     // directory it was listing (`scan_wait.rs`).
     let outages = ScanWait::new(
@@ -409,7 +413,7 @@ pub(super) async fn scan_volume_sources(
         })?;
 
     for link in links.selected() {
-        recorder.file(link, 0);
+        recorder.file(&on_volume(link), 0);
     }
     let total_files = batch.aggregate.file_count + links.selected().count();
 

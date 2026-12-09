@@ -478,8 +478,9 @@ nearly every method and hide which answers are real.
   and exFAT answer a zero change time, so there the last-write time is the whole check), `read_at` vs `seek_read`, the
   owner-only create mode (POSIX only), and the path an error names (the app path on Windows, never `\\?\`). A Windows
   write syncs with `FlushFileBuffers` per file through the volume's own `DeviceBarriers`; a cancel closes the handle
-  before removing the partial, since Windows won't delete an open file. The recorder names a walked entry in the app
-  spelling (`app_spelling_below`), never `Path::join`'s `\`.
+  before removing the partial, since Windows won't delete an open file. The copy scan's recorder names a walked entry
+  under the caller's app path, its folder's path joined with its own name (`copy_scan.rs::EntryNames`, one
+  `AppNameBuf::from_native_os` per entry, ❌ never the whole native path read back per entry), on both siblings.
 - **Decision**: `CreateOrReplace` writes in place on Windows too, ❌ no temp inside the backend. **Why**: the trait's
   contract (`WriteMode::CreateOrReplace`): the engine always stages a user's file under a temp and lands it with the
   atomic replacing rename, so a second stage here would cost a rename per file and protect nothing.

@@ -33,9 +33,7 @@
 //! `boundary.through_outages`, so a dropped share is waited out by the scan's
 //! owner and the walk carries on from the directory it was listing.
 
-use std::borrow::Cow;
 use std::fmt;
-use std::path::Path;
 use std::pin::Pin;
 
 use crate::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
@@ -124,12 +122,6 @@ pub fn scan_tree<'a>(
     })
 }
 
-/// The spelling the boundary's progress, recorder, and outage judge take: they still speak
-/// `std::path`, and the bridge hands back the exact native bytes.
-fn for_boundary(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
-}
-
 /// `name`, listed in `folder` (`dir`, its join decided once per level), as its child:
 /// [`ListedFolder`]'s join, so a remote or in-memory path never gains a Windows `\`, and a
 /// top with no canonical twin (a relative `src/album` a local engine hands its backend, a
@@ -180,14 +172,13 @@ fn scan_tree_keeping<'a>(
     files: &'a mut Option<Vec<ScannedFile>>,
 ) -> Walking<'a, CopyScanResult> {
     Box::pin(async move {
-        let native = for_boundary(path);
         let top = boundary
-            .through_outages(&native, || unless_stopped(source, boundary, source.scan_stat(path)))
+            .through_outages(path, || unless_stopped(source, boundary, source.scan_stat(path)))
             .await?;
         if !top.is_directory {
             let size = top.size.unwrap_or(0);
             keep(files, &top);
-            boundary.file(&native, size).await?;
+            boundary.file(path, size).await?;
             return Ok(CopyScanResult {
                 file_count: 1,
                 dir_count: 0,
@@ -376,12 +367,11 @@ fn walk_directory<'a>(
         loop {
             if let Some(dir) = opening.take() {
                 into.dir_count += 1;
-                let native = for_boundary(&dir);
-                boundary.dir(&native).await?;
+                boundary.dir(&dir).await?;
                 // A listing a dropped session cut off runs again once the owner has
                 // waited it out; its entries are counted only after it answers.
                 let entries = boundary
-                    .through_outages(&native, || unless_stopped(source, boundary, source.scan_list(&dir)))
+                    .through_outages(&dir, || unless_stopped(source, boundary, source.scan_list(&dir)))
                     .await?;
                 inside.push((dir, entries.into_iter()));
             }
@@ -412,7 +402,7 @@ fn walk_directory<'a>(
                 into.file_count += 1;
                 into.total_bytes += size;
                 into.dedup_bytes += size;
-                boundary.file(&for_boundary(&child), size).await?;
+                boundary.file(&child, size).await?;
             }
             if opening.is_none() {
                 inside.pop();

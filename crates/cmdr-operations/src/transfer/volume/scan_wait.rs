@@ -14,7 +14,6 @@
 //! announced on the operation's own channel (`wait_after_failure_announced`):
 //! the scan's progress reads `Reconnecting` while it waits.
 
-use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
@@ -22,6 +21,7 @@ use super::super::super::state::WriteOperationState;
 use super::super::volume_outage::{
     LostConnection, OutageAnnounce, OutageEnd, StartedOn, lost_connection, wait_after_failure_announced,
 };
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{ScanOutages, ScanReadJudge, ScanReadNext, Volume, VolumeError};
 
@@ -32,7 +32,7 @@ pub(super) struct ScanWait<'a> {
     announce: OutageAnnounce<'a>,
     /// The read whose wait ended the scan without the share, and what it
     /// learned about the connection, for the error the person reads.
-    lost: Mutex<Option<(PathBuf, LostConnection)>>,
+    lost: Mutex<Option<(AppPathBuf, LostConnection)>>,
 }
 
 impl<'a> ScanWait<'a> {
@@ -51,13 +51,13 @@ impl<'a> ScanWait<'a> {
 
     /// The lost server connection that ended the scan, with the path whose
     /// read it was; `None` when the scan ended any other way.
-    pub(super) fn lost_connection(&self) -> Option<(PathBuf, LostConnection)> {
+    pub(super) fn lost_connection(&self) -> Option<(AppPathBuf, LostConnection)> {
         self.lost.lock_ignore_poison().take()
     }
 }
 
 impl ScanOutages for ScanWait<'_> {
-    fn read<'b>(&'b self, path: &'b Path) -> Box<dyn ScanReadJudge + Send + 'b> {
+    fn read<'b>(&'b self, path: &'b AppPath) -> Box<dyn ScanReadJudge + Send + 'b> {
         Box::new(ScanRead {
             wait: self,
             path,
@@ -72,7 +72,7 @@ impl ScanOutages for ScanWait<'_> {
 /// (`MAX_OUTAGES_PER_ITEM`, per read, the way each merge level counts its own).
 struct ScanRead<'b> {
     wait: &'b ScanWait<'b>,
-    path: &'b Path,
+    path: &'b AppPath,
     started_on: StartedOn,
     outages: u32,
 }
@@ -102,7 +102,7 @@ impl ScanReadJudge for ScanRead<'_> {
                 OutageEnd::Cancelled => ScanReadNext::Stopped,
                 OutageEnd::GaveUp { .. } | OutageEnd::NotWaitable => {
                     if let Some(lost) = lost_connection(ended, error, &volumes) {
-                        *wait.lost.lock_ignore_poison() = Some((self.path.to_path_buf(), lost));
+                        *wait.lost.lock_ignore_poison() = Some((self.path.to_owned(), lost));
                     }
                     ScanReadNext::Fail
                 }

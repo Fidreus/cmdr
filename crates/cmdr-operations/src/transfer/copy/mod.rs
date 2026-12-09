@@ -242,7 +242,7 @@ pub(crate) fn copy_files_with_progress_inner(
     );
     state.transfer_tree.install(
         scan_result.order_by_transfer_tree(sources, &TreeOrder::active(state.scope().host())),
-        TreeLanding::under(destination, &config.leaves),
+        TreeLanding::under_native(destination, &config.leaves),
     );
     let tree = state.transfer_tree.reporter();
 
@@ -441,7 +441,7 @@ pub(crate) fn copy_files_with_progress_inner(
         // tracking per-source outcomes has to hear that the user's "Skip all"
         // covered them, or it waits on a verdict that isn't coming.
         for source in &pre_skip_top_levels {
-            tree.skip_whole(tree.source(source));
+            tree.skip_whole(tree.native_source(source));
             events.emit_source_item_done(WriteSourceItemDoneEvent {
                 operation_id: operation_id.to_string(),
                 source_path: source.display().to_string(),

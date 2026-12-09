@@ -14,10 +14,10 @@
 //! again after a wait counts each entry once, and the walk carries on at the
 //! directory it was listing, ❌ never from the top.
 
-use std::path::Path;
 use std::pin::Pin;
 
 use super::VolumeError;
+use crate::app_path::AppPath;
 
 /// The scan's owner, asked about every read the walk sends.
 ///
@@ -29,7 +29,7 @@ pub trait ScanOutages: Sync {
     /// read's failures, so it takes whatever it judges them by (which session
     /// the volume is on) NOW, before the round trip: after the error, a
     /// reconnect may already have moved it.
-    fn read<'a>(&'a self, path: &'a Path) -> Box<dyn ScanReadJudge + Send + 'a>;
+    fn read<'a>(&'a self, path: &'a AppPath) -> Box<dyn ScanReadJudge + Send + 'a>;
 }
 
 /// Judges one read's failures, for as many times as it fails.

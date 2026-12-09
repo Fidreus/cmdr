@@ -17,8 +17,6 @@ use cmdr_fs::volume::{
     BatchScanResult, CopyScanResult, NotAChildName, ScanBoundary, ScanConflict, SourceItemInfo, VolumeError,
 };
 use log::{debug, warn};
-use std::borrow::Cow;
-use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -97,7 +95,7 @@ impl SmbVolume {
                 // The lease is inside the read: a share that dropped fails it
                 // too, and a run after the wait takes the new session's.
                 let info = boundary
-                    .through_outages(&for_boundary(caller_path), || async {
+                    .through_outages(caller_path, || async {
                         let SessionLease {
                             tree,
                             mut conn,
@@ -122,7 +120,7 @@ impl SmbVolume {
                     result.total_bytes = info.size;
                     result.dedup_bytes = info.size;
                     result.top_level_is_directory = false;
-                    boundary.file(&for_boundary(caller_path), info.size).await?;
+                    boundary.file(caller_path, info.size).await?;
                     return Ok(result);
                 }
             }
@@ -135,16 +133,14 @@ impl SmbVolume {
             while let Some((folder_smb, folder_caller, descent)) = pending.pop() {
                 boundary.check().await?;
                 result.dir_count += 1;
-                boundary.dir(&for_boundary(&folder_caller)).await?;
+                boundary.dir(&folder_caller).await?;
                 // The listing asks for the folder by the path its display spelling
                 // converts back to, as every pane listing does.
                 let listed_smb = self.smb_path_of(&self.to_display_path(&folder_smb))?;
                 // A listing a dropped share cut off runs again once the scan's
                 // owner has waited it out; nothing below counts until it answers.
                 let listing = boundary
-                    .through_outages(&for_boundary(&folder_caller), || {
-                        self.list_smb_directory_with_nodes(&listed_smb)
-                    })
+                    .through_outages(&folder_caller, || self.list_smb_directory_with_nodes(&listed_smb))
                     .await?;
                 // The folder's own id, from its `.` row, so a link straight back
                 // to it (or to the walk's root) is caught on the first lap.
@@ -180,9 +176,7 @@ impl SmbVolume {
                         result.file_count += 1;
                         result.total_bytes += entry.size.unwrap_or(0);
                         result.dedup_bytes += entry.size.unwrap_or(0);
-                        boundary
-                            .file(&for_boundary(&child_caller), entry.size.unwrap_or(0))
-                            .await?;
+                        boundary.file(&child_caller, entry.size.unwrap_or(0)).await?;
                     }
                 }
                 // Reversed, so the stack walks them in listing order.
@@ -321,7 +315,7 @@ impl SmbVolume {
                             top_level_modified_at: entry.modified_at,
                             top_level_created_at: entry.created_at,
                         });
-                        boundary.file(&for_boundary(path), entry.size.unwrap_or(0)).await?;
+                        boundary.file(path, entry.size.unwrap_or(0)).await?;
                     }
                 }
 
@@ -374,7 +368,7 @@ impl SmbVolume {
             // run after the wait sends every stat again on the new session.
             let first_leftover = &paths[smb_paths[0].0];
             let outcomes = boundary
-                .through_outages(&for_boundary(first_leftover), || self.stat_leftovers(&smb_paths))
+                .through_outages(first_leftover, || self.stat_leftovers(&smb_paths))
                 .await?;
 
             // `per_path_results` is already shaped to the input length and
@@ -416,7 +410,7 @@ impl SmbVolume {
             }
 
             for (idx, size) in files_from_stats {
-                boundary.file(&for_boundary(&paths[idx]), size).await?;
+                boundary.file(&paths[idx], size).await?;
             }
 
             // Recurse sequentially into each discovered directory. Per-dir
@@ -563,11 +557,4 @@ fn child_of(folder: &ListedFolder<'_>, name: &str) -> Result<AppPathBuf, VolumeE
     let refused = || VolumeError::from(NotAChildName(name.to_string()));
     let typed = AppName::from_listed_text(name).map_err(|_| refused())?;
     folder.join(&typed).map_err(|_| refused())
-}
-
-/// The spelling the boundary's progress, recorder, and outage judge take: they
-/// still speak `std::path` (they live in the engines), and the bridge hands back
-/// the exact native bytes. ❗ This file's one crossing.
-fn for_boundary(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
 }

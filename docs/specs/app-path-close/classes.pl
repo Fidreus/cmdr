@@ -8,6 +8,13 @@ use warnings;
 our $classify = sub {
     my ($before, $after) = @_;
     my @rules = (
+        # Wave 3a, the scan seam and the transfer tree's two path spaces.
+        [qr/legacy_unchecked\(&std::path::PathBuf::from|app_path_of_native\(&root\.join/,
+            'T8-volume-rooted', 'a cell that handed the engine a relative bridge source names it volume-rooted, typed (the WAIT (f) flip, decided)'],
+        [qr/TreePath|TreeSources|LandingFolders|native_source|under_native|node_at_failure|from_sources::|TreeModel::shown|model\.shown|names_below|installed_native/,
+            'C7-tree-spaces', 'the transfer tree keys each engine in its own path space (`transfer_tree/keys.rs`)'],
+        [qr/ScanRecorder|ScanOutages|ScanRecording|Recorded::|recorder\.|boundary\.(?:file|dir|subtree|through_outages)|for_boundary|std_path_for_host|EntryNames|spell_below|app_spelling_below|note_path|note_native|TreeRecorder|from_per_path|scan_subtree_with_oracle|run_oracle_aware_batch_scan|run_volume_scan_preview|lost_connection|map_failure_after_wait/,
+            'C6-scan-seam-typed', 'the scan seam (recorder, boundary, outage judge) takes the walk app paths as they are'],
         [qr/patch_display_path|patch_(?:mutation|created|modified|deleted|renamed)_at|display_path_for/,
             'C1-seam-typed', 'the `std::path` twin of a typed seam goes; the typed form keeps the base name'],
         [qr/scan_(?:tree|one|trees|conflicts)_at|fold_batch_at|\bbridged\(/,

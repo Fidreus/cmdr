@@ -195,6 +195,17 @@ A driver holds a `TreeReporter` (`TransferTreeSlot::reporter`), cloned freely, s
   `.cmdr-tmp-*` temp (`overwrite::stage_and_land_file` via `WriteOperationError::on_item_instead`), which the user never
   saw either. The row shows while the error is on screen; keeping it past settle is #261's. A compress lands in one
   archive (`TreeLanding::nowhere`), so a compress failure marks no row.
+- **Two path spaces** (`keys.rs`): a tree keys its sources and landing folders in the space its engine holds paths in,
+  the local engine's native `Path` (`from_local_scan`, `from_sources::<Path>`, `TreeLanding::under_native`,
+  `TreeReporter::native_source`) or a volume engine's `AppPath` (`TreeRecorder`, `from_per_path`, `TreeLanding::under`,
+  `TreeReporter::source`), so building and finding a row cross nothing. **Why** two and not one: the local walk reports
+  native paths a million at a time, and reading each back as an app path costs a check and an allocation per entry for a
+  display model. The typed lookups (`source` vs `native_source`, `under` vs `under_native`) make asking in the wrong
+  space a compile error, where a generic one answered `None` silently. A failure's `item_path` text is read back in the
+  tree's space (`node_at_failure`: `native_text::os_path` or the listed-row door). An app tree's names are each row's
+  `wire()`, the text a volume driver's `TreeLevel` looks a child up by, and show with every escape as U+FFFD
+  (`TreeModel::shown`), what the lossy native spelling always showed; app-path arithmetic reads a POSIX `a\b.txt` as one
+  name on every host.
 
 ### Observation only, structurally
 

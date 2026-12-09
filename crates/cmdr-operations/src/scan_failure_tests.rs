@@ -178,8 +178,13 @@ async fn a_volume_walk_that_finds_its_source_gone_names_it() {
     let engine = TestOperations::new();
     let (events, _op_id, preview_id, _dir) = start_copy_awaiting_preview(&engine, "scanfail-volume").await;
     let missing = app_path!("/share/fotók/retusált.jpg");
-    let sources = vec![crate::testing::engine_path_of(missing)];
-    let watchdog = start_watchdog(&engine, &preview_id, &sources, Duration::from_secs(600));
+    let sources = vec![missing.to_owned()];
+    let watchdog = start_watchdog(
+        &engine,
+        &preview_id,
+        &[crate::testing::engine_path_of(missing)],
+        Duration::from_secs(600),
+    );
 
     run_volume_scan_preview(
         engine.clone(),
@@ -210,13 +215,13 @@ async fn a_walk_that_stops_answering_names_what_it_was_walking() {
     let engine = TestOperations::new();
     let (events, _op_id, preview_id, _dir) = start_copy_awaiting_preview(&engine, "scanfail-wedged").await;
     let source = app_path!("/share/folder");
-    let sources = vec![crate::testing::engine_path_of(source)];
+    let sources = vec![source.to_owned()];
     let state = fresh_state();
     let sink: Arc<dyn ScanPreviewEventSink> = Arc::new(CollectorScanPreviewSink::new());
     let watchdog = ScanWatchdog::start(
         &engine,
         preview_id.clone(),
-        ScanTarget::of(&sources, "wedged"),
+        ScanTarget::of(&[crate::testing::engine_path_of(source)], "wedged"),
         Duration::from_millis(200),
         Arc::clone(&state),
         Arc::clone(&sink),
