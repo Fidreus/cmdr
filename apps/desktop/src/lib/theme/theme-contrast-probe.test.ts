@@ -69,39 +69,39 @@ function stubStyles(
     const token = /^var\((--[a-z0-9-]+)\)$/.exec(value.trim())?.[1]
     return token ? palette[token] : value
   }
+  /** The cascade's background: the pane's, the page's, or a row state rule's; transparent otherwise. */
+  const ruleBackground = (el: Element, focused: boolean): string => {
+    if (el.classList.contains('file-pane')) return paneBg(el)
+    if (el.classList.contains('page-wrapper')) return palette['--color-page-bg']
+    if (!el.classList.contains('file-entry')) return 'rgba(0, 0, 0, 0)'
+    if (el.classList.contains('is-under-cursor')) {
+      return palette[focused ? '--color-cursor-active' : '--color-cursor-inactive']
+    }
+    return el.classList.contains('is-selected') ? palette['--color-selection-bg'] : 'rgba(0, 0, 0, 0)'
+  }
+
+  /** The cascade's text color: the cursor's on a focused, unselected cursor row, else the pane's. */
+  const ruleColor = (row: Element | null, focused: boolean): string =>
+    row?.classList.contains('is-under-cursor') && focused && !row.classList.contains('is-selected')
+      ? palette['--color-cursor-fg']
+      : palette['--color-pane-fg']
+
+  /** An inline `color`, with `--color-selection-fg` picked per row state as `app-file-list.css` does. */
+  const inlineColor = (value: string, row: Element | null, focused: boolean): string => {
+    if (value !== 'var(--color-selection-fg)') return resolve(value)
+    const cursor = row?.classList.contains('is-under-cursor') ?? false
+    if (!cursor) return resolve('var(--color-selection-fg-primary)')
+    return resolve(focused ? 'var(--color-selection-fg-cursor)' : 'var(--color-selection-fg-cursor-unfocused)')
+  }
+
   return (el) => {
     const inline = (el as HTMLElement).style
-    let backgroundColor = 'rgba(0, 0, 0, 0)'
-    let color = palette['--color-pane-fg']
     const row = el.closest('.file-entry')
-    const container = el.closest('.full-list-container')
-    const focused = container?.classList.contains('is-focused') ?? false
-    if (el.classList.contains('file-pane')) backgroundColor = paneBg(el)
-    if (el.classList.contains('page-wrapper')) backgroundColor = palette['--color-page-bg']
-    if (el.classList.contains('file-entry')) {
-      if (el.classList.contains('is-under-cursor')) {
-        backgroundColor = palette[focused ? '--color-cursor-active' : '--color-cursor-inactive']
-      } else if (el.classList.contains('is-selected')) {
-        backgroundColor = palette['--color-selection-bg']
-      }
-    }
-    if (row?.classList.contains('is-under-cursor') && focused && !row.classList.contains('is-selected')) {
-      color = palette['--color-cursor-fg']
-    }
-    if (inline.getPropertyValue('color')) {
-      let value = inline.getPropertyValue('color')
-      if (value === 'var(--color-selection-fg)') {
-        const cursor = row?.classList.contains('is-under-cursor') ?? false
-        value = !cursor
-          ? 'var(--color-selection-fg-primary)'
-          : focused
-            ? 'var(--color-selection-fg-cursor)'
-            : 'var(--color-selection-fg-cursor-unfocused)'
-      }
-      color = resolve(value)
-    }
-    if (inline.getPropertyValue('background-color'))
-      backgroundColor = resolve(inline.getPropertyValue('background-color'))
+    const focused = el.closest('.full-list-container')?.classList.contains('is-focused') ?? false
+    const inlineFg = inline.getPropertyValue('color')
+    const inlineBg = inline.getPropertyValue('background-color')
+    const color = inlineFg ? inlineColor(inlineFg, row, focused) : ruleColor(row, focused)
+    const backgroundColor = inlineBg ? resolve(inlineBg) : ruleBackground(el, focused)
     const border = inline.getPropertyValue('border-color')
     const borderTopColor = border ? resolve(border) : color
     return { color, backgroundColor, borderTopColor }

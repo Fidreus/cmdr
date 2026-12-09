@@ -7,7 +7,6 @@
 
 import type { BuiltInTheme, ThemeList, ThemeListEntry } from '#lib/ipc/bindings.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
-import type { SelectItem } from '#lib/ui/Select.svelte'
 
 /** The action row's value. Never a `theme.active` value: those are `cmdr`, an id, or `file:…`. */
 export const OPEN_THEMES_FOLDER_VALUE = 'action:open-themes-folder'
@@ -22,13 +21,22 @@ export const BUILT_IN_NAME_KEYS: Record<BuiltInTheme, MessageKey> = {
   'classic-gray': 'settings.theme.option.builtIn.classicGray',
 }
 
+/**
+ * One dropdown row. Structurally a `SelectItem` (`#lib/ui/Select.svelte`), spelled out here: a type
+ * reaching out of a `.svelte` module block doesn't resolve for the TS-aware lint pass over `.ts` files.
+ */
+export interface ThemeItem {
+  value: string
+  label: string
+}
+
 export interface ThemeOptionLabels {
   /** The house look's row ("Cmdr"). */
   house: string
   /** A built-in's row, by its id. */
   builtIn: (theme: BuiltInTheme) => string
   /** A row whose name another row shares: the name plus the file name. */
-  withFileName: (name: string, fileName: string) => string
+  withFileName: (row: { name: string; fileName: string }) => string
   /** The action row. */
   openFolder: string
 }
@@ -38,7 +46,7 @@ function entryLabel(entry: ThemeListEntry, labels: ThemeOptionLabels): string {
   if (entry.builtIn !== null) return labels.builtIn(entry.builtIn)
   const name = entry.name ?? entry.fileName ?? entry.value
   return entry.showFileName && entry.fileName !== null && entry.name !== null
-    ? labels.withFileName(name, entry.fileName)
+    ? labels.withFileName({ name, fileName: entry.fileName })
     : name
 }
 
@@ -48,8 +56,8 @@ function orphanLabel(selection: string): string {
 }
 
 /** Every row, the current selection included even when the folder no longer holds it. */
-export function themeItems(list: ThemeList, selection: string, labels: ThemeOptionLabels): SelectItem[] {
-  const items: SelectItem[] = list.entries.map((entry) => ({ value: entry.value, label: entryLabel(entry, labels) }))
+export function themeItems(list: ThemeList, selection: string, labels: ThemeOptionLabels): ThemeItem[] {
+  const items: ThemeItem[] = list.entries.map((entry) => ({ value: entry.value, label: entryLabel(entry, labels) }))
   if (!items.some((item) => item.value === selection)) {
     items.push({ value: selection, label: orphanLabel(selection) })
   }

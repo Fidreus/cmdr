@@ -11,7 +11,7 @@ import { familyResolves, missingFontProblems, namedFamilies } from './theme-font
  */
 function engine(installed: Record<string, number>): TextWidthProbe {
   const generic: Record<string, number> = { monospace: 600, serif: 520, 'sans-serif': 540 }
-  return (font) => {
+  return ({ font }) => {
     const named = /"([^"]+)"/.exec(font)?.[1]
     if (named !== undefined && named in installed) return installed[named]
     const fallback = font.slice(font.lastIndexOf(' ') + 1)

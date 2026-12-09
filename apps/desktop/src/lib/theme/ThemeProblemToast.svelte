@@ -14,7 +14,6 @@
     import ThemeProblemText from './ThemeProblemText.svelte'
 
     interface Props {
-        toastId: string
         fileName: string
         problems: ThemeProblem[]
         /** Opens the file in the text editor; absent while the file is gone or renamed away. */

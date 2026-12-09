@@ -21,7 +21,8 @@ export const CANONICAL_COLOR = /^#[0-9a-f]{8}$/
  * ❗ ES5 regex syntax only, written byte for byte the same in the preboot (``` is a backtick).
  */
 export const FONT_STACK =
-  /^(?:"[^\u0000-\u001f!-,\/:-@\[-\^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)(?:, (?:"[^\u0000-\u001f!-,\/:-@\[-\^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)){0,15}$/
+  // eslint-disable-next-line no-control-regex -- the class keeps control characters out of a family name, on purpose
+  /^(?:"[^\u0000-\u001f!-,/:-@[-^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)(?:, (?:"[^\u0000-\u001f!-,/:-@[-^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)){0,15}$/
 
 /** A font token the theme writes (`--font-pane`), as the cache and the preboot check it. */
 export const FONT_TOKEN = /^--font-[a-z]+(-[a-z]+)*$/

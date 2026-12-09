@@ -20,7 +20,7 @@
     import { isSettingLocked } from '#lib/managed-policy/managed-policy.svelte.js'
     import { hasColorMix } from '#lib/utils/webkit-compat.js'
     import { useThemeAnswers } from '#lib/theme/theme-state.svelte.js'
-    import type { ThemeProblem } from '#lib/ipc/bindings.js'
+    import type { ThemeList, ThemeProblem } from '#lib/ipc/bindings.js'
     import ThemeSelect from './ThemeSelect.svelte'
     import ThemeStatusLine from './ThemeStatusLine.svelte'
 
@@ -144,7 +144,7 @@
                         ariaDescribedBy={!hasColorMix || isSettingLocked('theme.active')
                             ? disabledNoteId('theme.active')
                             : undefined}
-                        onList={(list) => {
+                        onList={(list: ThemeList) => {
                             themeListProblems = list.problems
                         }}
                     />

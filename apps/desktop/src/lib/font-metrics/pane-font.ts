@@ -16,7 +16,7 @@
 import { houseFontSystem, paneFontFamily } from './pane-font-size'
 
 /** Measures `text` in a Canvas `font` shorthand; `NaN` where there's no Canvas (jsdom). */
-export type TextWidthProbe = (font: string, text: string) => number
+export type TextWidthProbe = (sample: { font: string; text: string }) => number
 
 /** Letters whose widths tell faces apart: narrow and wide Latin, digits, punctuation, a non-Latin pair. */
 const FINGERPRINT_TEXT = 'mmmmmmmmmmlli1WQ@#0O.,ÅäΩ文'
@@ -26,7 +26,7 @@ const FINGERPRINT_FONT_PX = 72
 let probeContext: CanvasRenderingContext2D | null | undefined
 
 /** The real probe: one Canvas, created on first use, on the main thread (a handful of `measureText` calls). */
-export const canvasTextWidth: TextWidthProbe = (font, text) => {
+export const canvasTextWidth: TextWidthProbe = ({ font, text }) => {
   if (probeContext === undefined) {
     probeContext = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
   }
@@ -61,7 +61,7 @@ export function shortHash(text: string): string {
 
 /** What a stack resolves to on this computer: the stack itself plus the probe's width in it. */
 export function fontFingerprint(stack: string, probe: TextWidthProbe): string {
-  const width = probe(`400 ${String(FINGERPRINT_FONT_PX)}px ${stack}`, FINGERPRINT_TEXT)
+  const width = probe({ font: `400 ${String(FINGERPRINT_FONT_PX)}px ${stack}`, text: FINGERPRINT_TEXT })
   return `${normalizeStack(stack)}|${Number.isFinite(width) ? width.toFixed(3) : 'unmeasured'}`
 }
 

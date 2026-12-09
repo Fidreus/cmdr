@@ -74,7 +74,7 @@ export function publishThemeNotes(selection: string, source: ThemeNoteSource, pr
 export function readThemeNotes(selection: string): FrontendThemeProblem[] {
   const stored = readStored()
   if (stored?.selection !== selection) return []
-  return Object.values(stored.bySource).flatMap((problems) => problems ?? [])
+  return Object.values(stored.bySource).flat()
 }
 
 /** Calls `listener` whenever the notes change, in this window or another. Returns the unsubscribe. */
