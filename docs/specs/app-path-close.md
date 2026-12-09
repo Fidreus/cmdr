@@ -162,6 +162,23 @@ path spaces) and `transfer_tree/lookup.rs` (the failure lookup, out of `model.rs
   literal text, so such a source keyed as another name (`wire_paths.rs::a_start_keys_a_source_as_its_canonical_twin`). A
   dead `engine_path` crossing in `start_rename_by_move` goes.
 
+## Wave 3b, step 2 (the leaf check): decided, validated
+
+`app-path-close/wave3b2-decisions.tsv`, cut and replayed byte for byte against step 1's commit (`e7a8acba3f`), plus one
+new file the table can't make: `crates/cmdr-operations/src/validation_path_length.rs` (the path and name length rules,
+out of `validation.rs` for its length; `validate_path_length_text` beside them). Class C9.
+
+- **C9 leaf-spaces**: the clash rules (`landing_clash_with`, `validate_per_source_leaves`) are written once over
+  `LeafPath`, a trait for `Path` and `AppPath` (the `TreePath` pattern). The native check (`validate_transfer_leaves`,
+  `NamesAndInodes`) runs for the local move and a both-local route; a typed route (a remote volume, a zip's inner path)
+  runs `validate_transfer_leaves_at` on its typed sources (each `start_key`ed) and anchored destination, by name, with
+  `TransferLeaves::per_source_names_at`. `refuse_per_source_leaves_here` takes the typed destination. Refusals name
+  paths by `failed_path_text`, the text the bridge's `display()` showed. Pinned by
+  `leaf_validation::tests::a_typed_route_checks_its_leaves_by_the_app_paths_rules`.
+- On Windows only: a chosen leaf holding a `\` under a drive folder's inner zip path is `NotPlain` (`Separator`), where
+  the text join named a subfolder. The public `check_landings` / `check_own_names` keep their `Path` form for the app's
+  AI proposal (wave 4).
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.
@@ -182,12 +199,18 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
    `root_anchored`), and the preview cache (`CachedScanResult`, keyed by `std::path`; wave 3a left `engine_paths` at its
    door in `scan_preview/volume.rs` and an `on_volume` in `preflight.rs`). The volume engine already takes typed sources
    (`copy_between_volumes(typed_sources, dest_app)`). Step 1 is done (§ "Wave 3b, step 1": `engine_twin` is the typed
-   `start_key`). Left, in this order:
-   - **Type the consumers first**: the validation helpers (`validate_transfer_leaves`' `Names` arm and
-     `refuse_per_source_leaves_here` take the typed sources and destination; `TransferLeaves::per_source_names` splits
-     into a typed form and the native one the local arm keeps, as wave 3a split the tree), and the preview cache's keys
-     (`CachedScanResult::sources` / `per_path` hold both engines' values, so split them by space like
-     `transfer_tree/keys.rs`; `files` / `dirs` stay the local walker's native lists).
+   `start_key`), step 2 too (§ "Wave 3b, step 2": the leaf check). Left, in this order:
+   - **Type the consumers first**: the preview cache's keys (`CachedScanResult::sources` / `per_path`). ❗ Not a clean
+     split by space: a local walk's preview also serves a volume copy off the local disk (the volume pre-flight takes
+     it), so the store keys typed and keeps a `std::path` door for the native engines. Tried (2026-12-09, branch
+     `wip-3b-step3-preview-keys`, 63 rows, `cmdr-operations` green): the volume side's crossings go (`preflight.rs` 6 →
+     4, `scan_preview/volume.rs` 2 → 1), but the native doors' read-back moves them into files with no wrapper budget
+     (`scan_cache.rs`, `scan_cache_previews.rs`, `delete/volume_walker.rs`, `testing/mod.rs`), and `app-path-std-bridge`
+     refuses a moved crossing per file (loosening needs David's OK). To land it without a budget move: hand
+     `from_local_walk` the start's typed sources and file the walk's `per_path` by position (no read-back), build test
+     fixtures through `from_native` / `AppPath::from_listed_row` (no wrapper), and leave the volume delete walker's
+     lookup to wave (e), which types its sources. The native doors' compare stays the one open crossing: ask the lead
+     whether it may move into `scan_cache_previews.rs`.
    - **Then the local crossing, LAST, with its exits**: tried and reverted (2026-12-09): `engine_path` as `to_native`
      where the host spells the path (else the bridge) is byte-identical on macOS and Linux (3,100 cells green), but on
      Windows the local bodies then hold `C:\x`, and every text exit that `display()`s a body's `std` value shows `\`

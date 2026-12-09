@@ -8,6 +8,9 @@ use warnings;
 our $classify = sub {
     my ($before, $after) = @_;
     my @rules = (
+        # Wave 3b, the leaf check's two path spaces.
+        [qr/LeafPath|validate_transfer_leaves|validate_leaves_for_route|per_source_names|refuse_per_source_leaves_here|validate_path_length|LandingClash|landing_clash|LeafIdentity|typed_sources,|dest_app,/,
+            'C9-leaf-spaces', 'the leaf check runs in the space its route walks: the native engines\' `Path`, or a typed route\'s `AppPath` (`leaf_validation::LeafPath`)'],
         # Wave 3b, the start key.
         [qr/start_key|engine_twin|_sources: Vec<PathBuf>/,
             'C8-start-key-typed', 'a start keys its sources by their canonical twin, typed (`wire_paths::start_key`), ❌ never the bridge round trip'],
