@@ -6,6 +6,9 @@
 //! Threading: the host's state sits behind one mutex, taken only off the main thread. A Tauri
 //! getter that waits on the main thread (`Window::theme`) runs BEFORE the lock, and the fills are
 //! painted AFTER it, so a main-thread handler that needs the host spawns rather than locks.
+//! The watcher's slot (`WATCH`) is taken under the host's lock (lock order: host, then watch),
+//! and on its own by the focus re-stat and quit; its worker re-reads through `read` holding
+//! neither.
 
 mod fill;
 mod folder;
@@ -15,6 +18,7 @@ mod listing;
 mod read;
 mod selection;
 mod starter_file;
+mod watch;
 
 use std::collections::BTreeSet;
 use std::sync::{Mutex, OnceLock};
@@ -31,6 +35,7 @@ pub use host::ActiveTheme;
 use host::ThemeHost;
 pub use listing::ThemeList;
 use selection::PolicyPins;
+use watch::{Change, Watch, Watching};
 
 const LOG_TARGET: &str = "themes";
 
@@ -69,6 +74,8 @@ pub enum ThemeFolderError {
 static HOST: OnceLock<Mutex<ThemeHost>> = OnceLock::new();
 /// The last theme the host published, readable without waiting on a read in progress.
 static PUBLISHED: Mutex<Option<ActiveTheme>> = Mutex::new(None);
+/// The theme file watch, running while a supported file theme is selected.
+static WATCH: Mutex<Watching> = Mutex::new(Watching::new());
 
 fn host<R: Runtime>(app: &AppHandle<R>) -> Option<&'static Mutex<ThemeHost>> {
     if let Some(host) = HOST.get() {
@@ -117,6 +124,17 @@ pub fn on_scheme_changed<R: Runtime>(app: &AppHandle<R>) {
     tauri::async_runtime::spawn_blocking(move || refill(&app));
 }
 
+/// The app came back to the front: events can be lost across sleep, so the watched file gets one
+/// more look. A stat, off the main thread.
+pub fn on_app_focused() {
+    tauri::async_runtime::spawn_blocking(|| WATCH.lock_ignore_poison().restat());
+}
+
+/// The app is quitting: stop the watch.
+pub fn stop_watching() {
+    WATCH.lock_ignore_poison().stop();
+}
+
 /// The active theme, read now if the launch read hasn't happened yet.
 fn ensure_started<R: Runtime>(app: &AppHandle<R>) -> ActiveTheme {
     read(app, Read::IfNotStarted)
@@ -128,9 +146,15 @@ fn read_selection<R: Runtime>(app: &AppHandle<R>) -> ActiveTheme {
     read(app, Read::Always)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 enum Read {
     Always,
+    /// The watcher saw the file `selection` names move to `new_name`: read, and if that's still
+    /// the selection, say renamed rather than gone.
+    Renamed {
+        selection: String,
+        new_name: String,
+    },
     /// Only the launch read: a caller racing it gets its result. Decided under the host's lock, so
     /// two racing callers can't both read (the second would call a file missing at launch
     /// `FileMissing`, as if it went away mid-session).
@@ -152,7 +176,14 @@ fn read<R: Runtime>(app: &AppHandle<R>, when: Read) -> ActiveTheme {
         let settings = std::fs::read_to_string(host.data_dir().join("settings.json")).ok();
         let value = selection::stored_value(settings.as_deref(), &policy);
         host.set_pins(PolicyPins::of(&policy));
-        let theme = host.select(&value).clone();
+        host.select(&value);
+        if let Read::Renamed { selection, new_name } = &when
+            && host.active().selection == *selection
+        {
+            host.mark_renamed(new_name);
+        }
+        let theme = host.active().clone();
+        rewatch(app, &host);
         let mode = host.mode(system_dark);
         let plan = host.plan_fills(&labels, mode);
         (theme, plan)
@@ -160,6 +191,32 @@ fn read<R: Runtime>(app: &AppHandle<R>, when: Read) -> ActiveTheme {
     publish(app, &theme);
     paint(app, plan);
     theme
+}
+
+/// Starts, keeps, or stops the watch to match what `host` selects now. Called under the host's
+/// lock, so two reads can't arm out of order.
+fn rewatch<R: Runtime>(app: &AppHandle<R>, host: &ThemeHost) {
+    WATCH.lock_ignore_poison().follow(host.watch_spec(), |spec| {
+        let app = app.clone();
+        let selection = spec.selection.clone();
+        Watch::start(spec, watch::GRACE, move |change| {
+            on_file_change(&app, &selection, change);
+        })
+    });
+}
+
+/// The watcher's report, on its worker thread: re-read the selection, which publishes. A file
+/// that's gone keeps its last good theme with `FileMissing` (the read finds it missing).
+fn on_file_change<R: Runtime>(app: &AppHandle<R>, selection: &str, change: Change) {
+    log::debug!(target: LOG_TARGET, "The theme file changed: {change:?}");
+    let when = match change {
+        Change::Changed | Change::Gone => Read::Always,
+        Change::Renamed(new_name) => Read::Renamed {
+            selection: selection.to_owned(),
+            new_name,
+        },
+    };
+    read(app, when);
 }
 
 /// Repaints the fills for the current theme and mode. Blocking.
@@ -293,7 +350,15 @@ pub async fn set_theme_support(app: AppHandle, support: ThemeSupport) {
         let Some(host) = host(&app) else {
             return;
         };
-        if host.lock_ignore_poison().set_support(support) {
+        let changed = {
+            let mut host = host.lock_ignore_poison();
+            let changed = host.set_support(support);
+            if changed {
+                rewatch(&app, &host);
+            }
+            changed
+        };
+        if changed {
             log::debug!(target: LOG_TARGET, "Theme support: {support:?}");
             refill(&app);
         }

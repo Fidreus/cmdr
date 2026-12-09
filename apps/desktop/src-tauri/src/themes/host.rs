@@ -16,6 +16,7 @@ use super::folder::{NotLocated, locate, themes_folder};
 use super::last_good::{self, LastGood};
 use super::read::read_theme;
 use super::selection::{PolicyPins, Selection};
+use super::watch::WatchSpec;
 
 /// The theme every window applies: `get_active_theme` returns it and `cmdr-theme-changed`
 /// carries it.
@@ -271,6 +272,48 @@ impl ThemeHost {
     /// The frontend's report. Returns whether it changed.
     pub fn set_support(&mut self, support: ThemeSupport) -> bool {
         self.support.replace(support) != Some(support)
+    }
+
+    /// What the watcher should watch now, if anything: the selected file's folder (and a symlink
+    /// target's), while a file theme is selected, its folder exists, and the webview can paint
+    /// themes at all. Forced colors don't stop it: the frontend only pauses the theme, and the
+    /// author's saves should be current when they end. Blocking: it looks at the folder.
+    pub fn watch_spec(&self) -> Option<WatchSpec> {
+        if !self.support?.color_mix {
+            return None;
+        }
+        let Selection::File(name) = Selection::parse(&self.current.selection) else {
+            return None;
+        };
+        let folder = dunce::canonicalize(themes_folder(&self.data_dir))
+            .ok()
+            .filter(|folder| folder.is_dir())?;
+        // A file still missing keeps the watch on the folder: it's picked up when it appears.
+        let target = locate(&folder, &name).ok().filter(|target| {
+            let named = target
+                .file_name()
+                .and_then(|file| file.to_str())
+                .is_some_and(|file| file.to_lowercase() == name.to_lowercase());
+            !named || target.parent() != Some(folder.as_path())
+        });
+        Some(WatchSpec {
+            selection: self.current.selection.clone(),
+            folder,
+            name,
+            target,
+        })
+    }
+
+    /// The watcher saw the selected file move to `new_name`: the active theme says it was renamed
+    /// (status line only, the selection doesn't follow) rather than gone.
+    pub fn mark_renamed(&mut self, new_name: &str) {
+        for problem in &mut self.current.problems {
+            if problem.kind == ThemeProblemKind::FileMissing {
+                problem.kind = ThemeProblemKind::FileRenamed {
+                    new_name: new_name.to_owned(),
+                };
+            }
+        }
     }
 
     /// Which mode the fills follow: the theme's forced `appearance`, else the app's own
