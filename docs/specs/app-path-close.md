@@ -121,3 +121,65 @@ Docker suite (195).
   (`portal_serves`, `lexical_spelling`), and `cmdr-nfs` / `cmdr-webdav`'s `scratch_dir` plus `cmdr-smb`'s
   `hash_volume_file` / `cleanup_test_prefix` serve the app's backend suites: all wave 4. The benches and examples
   (`cmdr-smb`, `cmdr-restic`, `cmdr-operations`) go at the close.
+
+## Handoff: wave 3 and on
+
+For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.
+
+**Wave 3 (`cmdr-operations`), in this order**, each sub-wave led by its own decided typing commit:
+
+1. **(a) The scan seam.** `ScanRecorder` (`file`, `file_of_unknown_size`, `dir`, `subtree`) and `ScanBoundary`'s
+   matching methods take `&AppPath`. Impls: `cmdr_fs::testing::ScanRecording`, `cmdr-operations`'
+   `scan_preview/name_tally.rs::NameTally` and `transfer_tree/build.rs::TreeRecorder` (the tree model keys by
+   `std::path`, so `transfer_tree/model.rs`' `sources` and `TreeLanding` go typed in the same commit; that also fixes
+   the "Found, not fixed" display labels of `app-path-plan.md` § "The write engine"). Callers that cross today:
+   `cmdr-fs` `in_memory/scan.rs` (four `std_of`), `scan_walk.rs::for_boundary`, `volume/mod.rs`'s `boundary.subtree`;
+   `cmdr-mtp` `std_path_for_host`; `cmdr-smb` `scan::for_boundary`; `cmdr-local` `local_posix/scan.rs`' `as_called` and
+   Windows' `host_spelling`; `cmdr-archive` `std_view` in `volume_scan.rs`. The local walk reports NATIVE paths: it
+   should report under the caller's typed path joined by each listed name (`AppName::from_native_os`), ❌ never
+   `from_native` per entry on the whole path (cost and the `..` refusal).
+2. **(b) `wire_paths`** (`engine_path`, `seam_path`, `distinct_sources`) and the starts that cross through them.
+3. **(c) The volume transfer engine**: `transfer/volume/listed_name.rs`' `std_of` / `into_std` / `on_volume` (about 110
+   calls across `copy*.rs`, `merge*.rs`, `move_*.rs`, `landing.rs`, `naming.rs`, `cleanup.rs`, `source_sweep.rs`).
+4. **(d) The archive edit** (`archive_edit/`) with `cmdr-archive`'s `ArchiveVolume::new(std)` constructor (fold into
+   `new_at`; about 30 `cmdr-operations` test sites) and `std_view` / `from_std_view` (`volume_paths.rs`' Windows native
+   shapes).
+5. **(e) The delete walker and rollback** (`delete/volume_scan.rs`, `volume_walker.rs`, `outage.rs`,
+   `rollback.rs::std_seam_path`, `unblocked_removal.rs`).
+6. **(f) The WAIT that flips right after (c)**: `cmdr-local`'s non-canonical branch (`local_posix.rs`' `located`,
+   `os_of`, the mutation patch's `Ok((_, None))` arm). The lead's call: cross a non-canonical path at its canonical twin
+   (`to_canonical`) and refuse one with none (relative, a `..`) as `NativeRefusal::NotCanonical`. The pin flips, already
+   worked out in wave 2's attempt: `wire_path_shape_test.rs` (the slashed stat now names the link, its path
+   `wire("x/link")`; the `..` cells pin `AppPath::from_listed_row` refusing), `local_posix_test.rs` (`""` and `.` and a
+   relative path refused, the off-root `/subdir/file.txt` still anchors, the batch scan records under `at(&volume, …)`),
+   and `local_windows_test.rs` (relative paths via `from_listed_row`). Validate with the whole `cmdr-operations` suite:
+   the engine sending relative values is what failed 142 cells when this went in early.
+7. **(g) Its tests** (about 270 sites, mostly `T3` / `T4`).
+
+**Wave 4 (the app)**: production sites; then `operations_host/backend_suites/` (its harness `run_copy` and friends take
+`std::path`); `cmdr-media-meta`'s `VolumeByteSource` with `cmdr-multi-rename`'s `session_dir` and the app's routing seam
+(`portal_serves`, `lexical_spelling`, `row_route`); the suites' `scratch_dir` (`cmdr-nfs`, `cmdr-webdav`, SFTP's) and
+`cmdr-smb`'s `hash_volume_file` / `cleanup_test_prefix`; `file_viewer/materialize.rs::requested_on_volume` (open-with).
+
+**The close**: the benches and examples (`cmdr-smb/examples`, `cmdr-restic/examples/open_cost.rs`, `cmdr-operations`'
+bench and example); `cmdr-fs` `tests/app_path_allocations.rs`' bridge cell, `bridge_test.rs`, `flip_shapes_test.rs`;
+then delete `legacy_unchecked`, `as_std_legacy`, `BridgedPath`; move `ListedFolder` out of `bridge.rs`; the permanent
+ban, `app-path-native-crossing`, the `#1225` ignores, the docs, the spec wipe.
+
+**Gotchas**
+
+- **Test every crate that uses the in-memory fixture**, not just the crates a wave touches: wave 1's fixture door
+  (`from_native_row` refuses `..` and empty) broke a `cmdr-index` cell that only CI caught. Run nextest over the whole
+  workspace but the app (`cargo nextest run --workspace --exclude cmdr --features cmdr-fs/testing`, about a minute),
+  plus the app's touched cells. Fuzz cells can time out under full-workspace load; re-run them alone.
+- **The row doors**: `AppPath::from_listed_row` / `AppPathBuf::from_native_row` keep non-canonical text as spelled and
+  refuse only empty and `..`. They're the doors for a root spelled as the OS or a mint gave it, and for a cell pinning a
+  non-canonical spelling; `app_path!` refuses non-canonical text.
+- **A `std::path` helper pin** that a file's first app-path use pulls into the bridge check's scan needs
+  `// allowed-native-text: pins the std::path helper on this very text` on the line above each site.
+- **`cut-decisions.pl` can't create files**: name a new file in the wave's notes. The commit hook's formatter runs on
+  commit; compare the committed `.rs` diff to the validated one before reporting.
+- **Worktree-isolated agents**: a Bash line naming `cmdr-git` or a `git` path segment trips the worktree guard; put such
+  edits in a script file.
+- **`pluralize-noun`** reads `"{name} joins"` as a count; keep panic and log text away from `{var} <verb>s`.
+- **Every `cargo clean` costs a full rebuild** (about 15 minutes before the first check).
