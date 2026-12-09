@@ -139,9 +139,9 @@ Two levels, cheapest first:
   after any change to those jobs; `scripts/release-assets/DETAILS.md` § The dry run says what it can't see.
 - **A pipeline test tag**, below: the whole flow for real, signing and notarization included.
 
-In `local` mode a tag push builds only into a private draft (`publish` and `bump-tap` skip, `latest.json` stays), so a
-pre-release tag tests the whole flow for real: the release commit, its CI run beside the build, signing, notarization,
-the gate, provenance. Done for `v0.52.1-pipelinetest.1` on 2026-10-15 (the record and the installed-app half:
+In `local` mode a tag push builds only into a private draft (`publish` skips, `latest.json` stays), so a pre-release tag
+tests the whole flow for real: the release commit, its CI run beside the build, signing, notarization, the gate,
+provenance. Done for `v0.52.1-pipelinetest.1` on 2026-10-15 (the record and the installed-app half:
 `docs/notes/2026-10-15-update-path-proof.md`) and for the release flow itself with `v0.55.1-pipelinetest.4` on
 2026-10-22 (the record: `git show 525581e564:docs/notes/2026-10-22-faster-release-flow.md`).
 
@@ -185,8 +185,8 @@ the variable alone.
    `ci-gate` skips: nothing here is public, and CI is still running beside it. The two `compile` jobs and then the three
    `sign` jobs (which wait at `waiting` for David's approval of the `release` environment, § Signing secrets; one
    approval covers all three) build into it: the DMGs, the `.app.tar.gz` archives, and the pkg, no `.sig` files. `sbom`
-   runs beside them, and `attest` attests the draft's assets. `publish` and `bump-tap` skip, so `latest.json` doesn't
-   move and nothing is public.
+   runs beside them, and `attest` attests the draft's assets. `publish` skips, so `latest.json` doesn't move and nothing
+   is public.
    - The Tauri CLI won't bundle without an updater key once the config has a pubkey, and the archive must still come out
      of the bundler in the shape `ci` mode ships. So each `sign` job makes a throwaway key (a mismatch the bundler only
      warns about) and keeps its signatures on the runner (its upload step skips `.sig` files in `local` mode).
@@ -204,7 +204,7 @@ the variable alone.
    more, server-side), `vet-update-archives` (§ The release gate), then `publish`, which needs both, verifies every
    archive's `.sig` against the app's trusted keys (main or backup), publishes the draft, and then runs exactly the `ci`
    mode steps (`latest.json` from the `.sig` assets, checksums, release notes, the EU mirror, marking the release
-   Latest, the website deploy), then `attest` and `bump-tap`. `draft`, `compile`, `sign`, and `sbom` skip.
+   Latest, the website deploy), then `attest`. `draft`, `compile`, `sign`, and `sbom` skip.
 5. **Back into `main`**: `./scripts/release.sh X.Y.Z` again, once the release is published (§ Merging the release back
    into `main`).
 
@@ -529,10 +529,10 @@ updates where that's technically feasible (Annex I Part II (2)). If `main` holds
 (`git log --oneline vX.Y.Z..main`), release from `main` as usual instead.
 
 **What works from any tag, unchanged**: the whole tag-push pipeline (`guard`, `ci-gate`, `compile`, `sign`, the release
-gate, `sbom`, `attest`, `publish`, `bump-tap`) and `release-finish.sh`. They read the tag, and `publish` marks the
-release Latest (which is what the website serves) whichever branch the tag sits on. The CI gate takes the tagged
-commit's parent's full run when the tagged commit is the `chore(release): vX.Y.Z` commit and has no full run of its own,
-on any branch (§ The CI gate), which is what step 4 below gives it.
+gate, `sbom`, `attest`, `publish`) and `release-finish.sh`. They read the tag, and `publish` marks the release Latest
+(which is what the website serves) whichever branch the tag sits on. The CI gate takes the tagged commit's parent's full
+run when the tagged commit is the `chore(release): vX.Y.Z` commit and has no full run of its own, on any branch (§ The
+CI gate), which is what step 4 below gives it.
 
 **What assumes `main` HEAD, and how this procedure gets around it:**
 
@@ -791,9 +791,9 @@ once.
   - **A flake**: `gh run rerun <run id> --failed`, then re-run the command that stopped (`release-finish.sh` or
     `release-ci-gate.sh`). Its wait picks up the new attempt.
   - **A real failure**: `./scripts/release.sh -abort X.Y.Z`. It stops the release's runs and deletes the build
-    artifacts, the draft, the tag, and the release branch (nothing was public: `latest.json` and the Homebrew tap move
-    only at publish), and puts the changelog and the other prep edits back as uncommitted edits. Fix it in a worktree,
-    land the fix, sync `main`, and run `./scripts/release.sh X.Y.Z` again.
+    artifacts, the draft, the tag, and the release branch (nothing was public: `latest.json`, which Homebrew's autobump
+    also reads, moves only at publish), and puts the changelog and the other prep edits back as uncommitted edits. Fix
+    it in a worktree, land the fix, sync `main`, and run `./scripts/release.sh X.Y.Z` again.
 - **Emergency bypass** for a hotfix while CI is red for reasons outside the repo: `RELEASE_SKIP_CI_GATE=1` in the
   environment of `release-finish.sh` (in `ci` mode, `release.sh`), AND the repository variable
   `RELEASE_SKIP_CI_GATE_TAG` set to the exact tag (like `v0.51.1`) before the run that publishes starts. Same shape as
@@ -1015,8 +1015,8 @@ that handles release files derives from it, so adding a platform is rows plus th
   it (`macos` today), so a release can carry Windows files before they're announced.
   `apps/api-server/src/telemetry/DETAILS.md` § Download tracking.
 
-Not from it: the `compile` and `sign` matrices and `sign`'s upload names (the bundler's output paths), and `bump-tap`.
-Design and the dry run: `scripts/release-assets/DETAILS.md`.
+Not from it: the `compile` and `sign` matrices and `sign`'s upload names (the bundler's output paths). Design and the
+dry run: `scripts/release-assets/DETAILS.md`.
 
 ❗ A Windows or Linux update payload must be signed with `tauri signer sign --app-version <version>`, keyed
 `windows-x86_64` / `linux-x86_64`, or every off-macOS install refuses the release; such a release also ships the signed

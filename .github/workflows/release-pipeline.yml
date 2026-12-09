@@ -11,7 +11,7 @@
 #   `scripts/release-finish.sh` on David's laptop waits for both, verifies each archive's
 #   provenance, signs it with the key from sops, uploads the `.sig` files, then dispatches this
 #   workflow on the tag (`workflow_dispatch`), which runs only `guard`, `ci-gate`, `demo` (which
-#   finds the tag push's image), `vet-update-archives`, `publish`, `attest`, and `bump-tap`.
+#   finds the tag push's image), `vet-update-archives`, `publish`, and `attest`.
 #   The updater key never reaches GitHub.
 # `ci-gate` runs in whichever run publishes, so nothing ships without a green full CI run on the
 # tagged commit: before `compile` in `ci` mode, before `publish` in the `local` dispatch.
@@ -2089,85 +2089,3 @@ jobs:
         with:
           sbom-path: sbom/${{ needs.guard.outputs.sbom-frontend }}
           subject-path: ${{ needs.guard.outputs.sbom-frontend-subjects }}
-
-  bump-tap:
-    name: Bump Homebrew tap
-    needs: [publish]
-    # ❗ Explicit, because the default `success()` reads every job upstream, and `draft` always
-    # skips in `ci` mode: without this the tap silently never bumped (v0.51.0 had to be bumped by hand).
-    if: ${{ !cancelled() && needs.publish.result == 'success' }}
-    runs-on: ubuntu-latest
-
-    steps:
-      # The repo's cask is the source of truth for everything but version and sha256, so the tap
-      # gets a fresh copy of it each release. Only that one file, at the tagged commit.
-      - name: Check out the cask
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          sparse-checkout: apps/desktop/packaging/homebrew/cmdr.rb
-          sparse-checkout-cone-mode: false
-
-      - name: Bump the cask in vdavid/homebrew-tap
-        env:
-          # SSH deploy key with write access to vdavid/homebrew-tap and nothing else.
-          # When absent (e.g. a fork or before the secret is created), skip cleanly:
-          # the tap is a fallback channel, not part of the release contract.
-          HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-
-          if [ -z "${HOMEBREW_TAP_DEPLOY_KEY:-}" ]; then
-            echo "HOMEBREW_TAP_DEPLOY_KEY absent; skipping tap bump (tap is a fallback channel)."
-            exit 0
-          fi
-
-          VERSION="${TAG#v}"
-
-          # The cask downloads one DMG per arch, so it needs both sha256s. Computed from the
-          # published release assets themselves, not from any pre-existing checksum file (the
-          # pipeline ships none).
-          # -R is required: this job has no checkout, so gh has no repo context to infer.
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D /tmp/tap-dmg \
-            -p "Cmdr_${VERSION}_aarch64.dmg" -p "Cmdr_${VERSION}_x64.dmg"
-          SHA256_ARM=$(shasum -a 256 "/tmp/tap-dmg/Cmdr_${VERSION}_aarch64.dmg" | cut -d' ' -f1)
-          SHA256_INTEL=$(shasum -a 256 "/tmp/tap-dmg/Cmdr_${VERSION}_x64.dmg" | cut -d' ' -f1)
-          echo "Apple silicon DMG sha256: $SHA256_ARM"
-          echo "Intel DMG sha256: $SHA256_INTEL"
-
-          # Clone the tap with the deploy key, copy the repo's cask over it, and fill in version and
-          # sha256. Rewriting only those two lines in the tap's own copy let every other cask change
-          # (the `cmdr` binary, a new zap path) silently never ship. GitHub's host keys come from
-          # its API over TLS, so the SSH connection is verified, not trusted on first use.
-          REPO_CASK="$GITHUB_WORKSPACE/apps/desktop/packaging/homebrew/cmdr.rb"
-          SSH_DIR="$RUNNER_TEMP/tap-ssh"
-          mkdir -m 700 "$SSH_DIR"
-          printf '%s\n' "$HOMEBREW_TAP_DEPLOY_KEY" > "$SSH_DIR/key"
-          chmod 600 "$SSH_DIR/key"
-          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$SSH_DIR/known_hosts"
-          export GIT_SSH_COMMAND="ssh -i $SSH_DIR/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$SSH_DIR/known_hosts -o StrictHostKeyChecking=yes"
-          git clone git@github.com:vdavid/homebrew-tap.git /tmp/homebrew-tap
-          CASK="/tmp/homebrew-tap/Casks/cmdr.rb"
-
-          cp "$REPO_CASK" "$CASK"
-          sed -i -E "s|^(  version \").*(\")|\1${VERSION}\2|" "$CASK"
-          sed -i -E "s|^(  sha256 arm: +\")[0-9a-f]*(\",)$|\1${SHA256_ARM}\2|" "$CASK"
-          sed -i -E "s|^( +intel: \")[0-9a-f]*(\")$|\1${SHA256_INTEL}\2|" "$CASK"
-          # A sed that matched nothing leaves the old hash in place and the cask broken, so check.
-          grep -q "\"${SHA256_ARM}\"" "$CASK" && grep -q "\"${SHA256_INTEL}\"" "$CASK" && grep -q "version \"${VERSION}\"" "$CASK" \
-            || { echo "::error::cask rewrite missed version or a sha256 line"; exit 1; }
-
-          cd /tmp/homebrew-tap
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          if git diff --quiet; then
-            echo "Cask already at version ${VERSION} with this sha256; nothing to bump."
-            exit 0
-          fi
-
-          git add Casks/cmdr.rb
-          git commit -m "cmdr ${VERSION}"
-          git push origin HEAD

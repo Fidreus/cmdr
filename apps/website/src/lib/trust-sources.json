@@ -122,7 +122,6 @@
         "apps/desktop/src-tauri/Info.plist",
         ".github/workflows/release-pipeline.yml",
         "scripts/build-pkg.sh",
-        "apps/desktop/packaging/homebrew/**",
         "docs/guides/homebrew-cask.md"
       ]
     },
@@ -219,7 +218,7 @@
         "apps/desktop/src-tauri/src/ai/api_keys.rs",
         "apps/desktop/src-tauri/src/data_wipe/**",
         "apps/desktop/src-tauri/src/reveal/**",
-        "apps/desktop/packaging/homebrew/cmdr.rb",
+        "docs/guides/homebrew-cask.md",
         "apps/api-server/src/scheduled.ts",
         "apps/api-server/src/index.ts",
         "apps/api-server/src/report-cards.ts",

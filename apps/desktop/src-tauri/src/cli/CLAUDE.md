@@ -30,6 +30,6 @@ the app's half. macOS-only, gated in `lib.rs`.
 - **The admin prompt is a spawned `osascript`**, ❌ never in-process `NSAppleScript` (main thread only: it would freeze
   the app while the password dialog is up). Its reply is a number we print, ❌ never parsed message text.
 - **The script and `open_url.rs` share `SCHEME`, and the script path is pinned in three places**: `tauri.conf.json`
-  `bundle.macOS.files`, `install::BUNDLE_SCRIPT`, and the cask's `binary` stanza.
+  `bundle.macOS.files`, `install::BUNDLE_SCRIPT`, and the `binary` stanza of the official cask (`docs/guides/homebrew-cask.md`).
 
 Architecture, the transport decision and its evidence, and the install flow: `DETAILS.md`.

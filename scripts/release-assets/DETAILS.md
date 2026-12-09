@@ -144,9 +144,8 @@ missing, or linked entry, the way `sign` takes exactly one `Cmdr` per `compiled-
   change, only its OS in `PUBLIC_DOWNLOAD_OSES` once it goes public.
 
 Not driven by it: the `compile` and `sign` matrices and the `sign` job's staging (bundler output paths are bundler
-knowledge; `publish`'s "every URL is an asset" check and `attest`'s presence check catch a drifted name), `bump-tap`
-(the cask names its per-arch DMGs itself), and the api-server's kind list per OS (`kindsByOs`, which mirrors
-`downloadKinds`).
+knowledge; `publish`'s "every URL is an asset" check and `attest`'s presence check catch a drifted name), and the
+api-server's kind list per OS (`kindsByOs`, which mirrors `downloadKinds`).
 
 ## `latest.json`
 
