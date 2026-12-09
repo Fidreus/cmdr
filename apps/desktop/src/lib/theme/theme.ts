@@ -5,8 +5,9 @@
  * only paints it, re-picks the mode on a scheme flip with no IPC, and drops it while forced colors
  * are on or the webview lacks `color-mix(in oklch)`.
  *
- * ❗ It writes ONLY `--theme-*` inputs and `data-theme` (fonts join later): a semantic token
- * written inline would beat every variant block in the cascade.
+ * ❗ It writes ONLY `--theme-*` inputs, the font tokens the key table names (`--font-pane`, …),
+ * and `data-theme`: a semantic color token written inline would beat every variant block in the
+ * cascade. The font tokens are the exception by design: a theme's font beats every look's.
  *
  * Every window runs it (the root layout calls `initTheme`); the main window alone reports support
  * to Rust and writes the cache the preboot reads. Others read the module's answers:
@@ -20,7 +21,14 @@ import { getActiveTheme, onCmdrThemeChanged, setThemeSupport } from '#lib/tauri-
 import { getAppLogger } from '#lib/logging/logger.js'
 import { hasColorMix } from '#lib/utils/webkit-compat.js'
 import { readThemeCache, writeThemeCache } from './theme-cache'
-import { opaqueFill, paintsDark, pickMode, themeProperties } from './theme-values'
+import {
+  THEME_FONT_TOKENS,
+  opaqueFill,
+  paintsDark,
+  pickMode,
+  themeFontProperties,
+  themeProperties,
+} from './theme-values'
 
 const log = getAppLogger('theme')
 
@@ -78,11 +86,13 @@ function paintingMode(): ModePayload | null {
 function paint(): void {
   const root = document.documentElement
   const mode = paintingMode()
-  const next = new Map(mode ? themeProperties(mode.inputs) : [])
+  // Fonts are top level, but they paint only with a mode: no mode is no theme, fonts included.
+  const fonts = mode && active?.payload ? themeFontProperties(active.payload.fonts) : []
+  const next = new Map(mode ? [...themeProperties(mode.inputs), ...fonts] : [])
   const stale: string[] = []
   for (let i = 0; i < root.style.length; i++) {
     const name = root.style.item(i)
-    if (name.startsWith(THEME_PREFIX) && !next.has(name)) stale.push(name)
+    if ((name.startsWith(THEME_PREFIX) || THEME_FONT_TOKENS.has(name)) && !next.has(name)) stale.push(name)
   }
 
   root.setAttribute(THEME_SWITCHING_ATTRIBUTE, '')

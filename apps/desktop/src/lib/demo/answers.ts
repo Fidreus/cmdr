@@ -182,6 +182,8 @@ export const appAnswers = {
     ],
     problems: [],
   }),
+  // The demo paints the house font only (`system`), and its engine keeps widths in memory: nothing to prune.
+  pruneFontMetrics: () => 0,
   takeStateRecoveries: empty,
   // Nothing in the demo writes a list to disk, so nothing is ever left unsaved.
   takeUnsavedLists: empty,

@@ -17,6 +17,7 @@
     import { initAccentColor, cleanupAccentColor } from '#lib/accent-color.js'
     import { initThemeFeedback } from '#lib/theme/theme-feedback.js'
     import { initThemeContrastProbe } from '#lib/theme/theme-contrast-probe.js'
+    import { initThemeFonts } from '#lib/theme/theme-fonts.js'
     import { initGlassMaterial, cleanupGlassMaterial } from '#lib/glass-material.js'
     import { initDisplayAccessibility, cleanupDisplayAccessibility } from '#lib/display-accessibility.js'
     import { initIconDisplayVariant, cleanupIconDisplayVariant } from '#lib/icon-cache.js'
@@ -178,6 +179,7 @@
     let updateCleanup: (() => void) | undefined
     let stopThemeFeedback: (() => void) | undefined
     let stopThemeContrastProbe: (() => void) | undefined
+    let stopThemeFonts: (() => void) | undefined
     let aiCleanup: (() => void) | undefined
     let unhostErrorReportDialog: (() => void) | undefined
 
@@ -296,6 +298,13 @@
                     stopThemeContrastProbe = initThemeContrastProbe()
                 },
             },
+            // A theme's fonts: the pane's widths follow its face, and a missing font gets a note.
+            {
+                name: 'themeFonts',
+                run: () => {
+                    stopThemeFonts = initThemeFonts()
+                },
+            },
             // Questions a tool puts to a person (`tools/ask.rs`).
             { name: 'toolAsk', run: setupToolAsk },
             // Set up the restricted-settings bridge (persists viewer-originated
@@ -379,6 +388,7 @@
         cleanupMcpMainBridge()
         stopThemeFeedback?.()
         stopThemeContrastProbe?.()
+        stopThemeFonts?.()
         cleanupToolAsk()
         cleanupRestrictedSettingsBridge()
         cleanupAutoSendToastListener()

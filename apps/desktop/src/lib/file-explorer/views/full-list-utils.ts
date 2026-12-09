@@ -5,7 +5,8 @@
 
 import { getSetting } from '#lib/settings/settings-store.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
-import { paneFontFamily, paneFontPx } from '#lib/font-metrics/pane-font-size.js'
+import { paneCanvasFont } from '#lib/font-metrics/pane-font-size.js'
+import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
 import type { FileEntry, ListingStats } from '../types'
 import type { SizeDisplayMode } from '#lib/settings/types.js'
 import { colorizeSize, formatNumber, formatSizeTriads } from '../selection/selection-info-utils'
@@ -128,17 +129,20 @@ let measureCanvas: CanvasRenderingContext2D | null = null
 let measureCanvasScale = 0
 
 /**
- * Reset the cached measurement canvas when the scale settles to a new value.
- * The next `getMeasureContext` call will rebuild the context with the new
- * font size. We deliberately wait for the debounced "settled" event rather
- * than re-running on every step of a slider drag; column widths update only
- * at rest, while the CSS layer reflows live.
+ * Reset the cached measurement canvas when the scale settles to a new value or
+ * the pane font changes (a theme's family, size, or weight). The next
+ * `getMeasureContext` call will rebuild the context with the new font. We
+ * deliberately wait for the debounced "settled" event rather than re-running on
+ * every step of a slider drag; column widths update only at rest, while the
+ * CSS layer reflows live.
  */
+function forgetMeasureCanvas(): void {
+  measureCanvas = null
+  measureCanvasScale = 0
+}
 if (typeof window !== 'undefined') {
-  onDebouncedScaleChange(() => {
-    measureCanvas = null
-    measureCanvasScale = 0
-  })
+  onDebouncedScaleChange(forgetMeasureCanvas)
+  onPaneFontChanged(forgetMeasureCanvas)
 }
 
 /**
@@ -154,8 +158,8 @@ function getMeasureContext(): CanvasRenderingContext2D | null {
   const canvas = document.createElement('canvas')
   measureCanvas = canvas.getContext('2d')
   if (measureCanvas) {
-    // The date column renders at the pane size (fraction included) in the pane family.
-    measureCanvas.font = `${String(paneFontPx(scale))}px ${paneFontFamily()}`
+    // The date column renders at the pane size (fraction included) in the pane weight and family.
+    measureCanvas.font = paneCanvasFont(scale)
     measureCanvasScale = scale
   }
   return measureCanvas

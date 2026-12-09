@@ -66,6 +66,7 @@
         getShowTags,
     } from '#lib/settings/reactive-settings.svelte.js'
     import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
+    import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
     import { getSetting } from '#lib/settings/settings-store.js'
     import { formatNumber } from '../selection/selection-info-utils'
     import { isVolumeAggregating, getWalkedGround } from '#lib/indexing/index-state.svelte.js'
@@ -602,9 +603,14 @@
     // so a resize re-clamps the widths already in hand instead of asking again. Adding one
     // back reintroduces per-resize IPC churn, and with it a chance to fail per resize.
 
-    /** Re-fetch when the text scale settles (font ID changed, font metrics re-measured). */
+    /** Re-fetch when the text scale settles or the pane font changes (the font ID changed either way). */
     $effect(() => {
         return onDebouncedScaleChange(() => {
+            widthsStore.request()
+        })
+    })
+    $effect(() => {
+        return onPaneFontChanged(() => {
             widthsStore.request()
         })
     })
@@ -1392,8 +1398,9 @@
         padding: var(--spacing-xs);
         overflow-x: auto;
         overflow-y: hidden;
-        font-family: var(--font-system), sans-serif;
+        font-family: var(--font-pane), sans-serif;
         font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
+        font-weight: var(--font-weight-pane); /* allowed-typography: a theme's pane weight, measured by the pane width code */
         line-height: var(--font-line-height-flat);
         flex: 1;
         outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */

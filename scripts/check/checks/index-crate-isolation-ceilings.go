@@ -438,13 +438,15 @@ var surfaceGuardedCrates = []struct {
 		// zip and its error (`widths_from_parallel`, `FontMetricsError`), and the Brief
 		// query (`BriefColumnsQuery`, `compute_brief_column_text_widths`) with its
 		// answer and three error types. The handle is `FontMetricsStore`: `new`,
-		// `insert`, `extend_with`, `contains`. No public module. Item-by-item:
+		// `insert`, `extend_with`, `contains`, and `retain` (raised 2026-12-09 for
+		// custom themes: the app prunes a stale theme font's widths from memory as
+		// well as disk). No public module. Item-by-item:
 		// `crates/cmdr-brief-columns/DETAILS.md` § "The public surface is capped".
 		Name:       "cmdr-brief-columns",
 		HandleType: "FontMetricsStore",
 		Ceilings: surfaceCeilings{
 			RootPromises:   10,
-			HandleMethods:  4,
+			HandleMethods:  5,
 			PublicModules:  0,
 			SubsystemItems: 0,
 		},

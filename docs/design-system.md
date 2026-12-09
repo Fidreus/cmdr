@@ -312,6 +312,12 @@ anchor table, then `cmdr-theme`'s generated files (`scripts/check-a11y-contrast/
 The Windows look swaps the font, the 16px step, and the transitions for WinUI's (`apps/desktop/src/DETAILS.md` §
 Typography and motion).
 
+**The pane font.** File pane rows (Full and Brief) render in `--font-pane` (default `var(--font-system)`) at
+`--font-size-pane` and `--font-weight-pane` (default `var(--font-weight-regular)`), never in `--font-system` directly. A
+custom theme writes these three, plus `--font-system` and `--font-mono`, inline (`apps/desktop/src/lib/theme/DETAILS.md`
+§ Fonts); the width measurers read the resolved tokens, so Brief and Full measure the face the rows draw
+(`apps/desktop/src/lib/font-metrics/DETAILS.md` § Theme fonts and the font ID).
+
 **Type scale.** Fixed `px`, not `rem`: the app scales with macOS display settings, not browser font preferences.
 `html { font-size: 16px }` is hardcoded to establish `1rem = 16px`. Every text surface (dialogs, wizard panels, the
 settings / shortcuts / queue / debug window roots: the same list as leading below) sets body, `--font-size-md` (14px),

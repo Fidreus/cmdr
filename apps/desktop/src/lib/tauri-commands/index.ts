@@ -44,6 +44,7 @@ export {
   storeFontMetrics,
   extendFontMetrics,
   hasFontMetrics,
+  pruneFontMetrics,
   onListingOpening,
   onListingStalled,
   onListingProgress,

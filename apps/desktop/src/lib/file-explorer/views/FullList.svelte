@@ -91,6 +91,7 @@
     } from '#lib/settings/reactive-settings.svelte.js'
     import { iconCacheCleared } from '#lib/icon-cache.js'
     import { onDebouncedScaleChange, getEffectiveScale } from '#lib/text-size.svelte.js'
+    import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
@@ -398,6 +399,12 @@
             unsubscribeScale?.()
             unsubscribeScale = undefined
         }
+    })
+    // A theme's pane font (family, size, or weight) re-measures the same way.
+    $effect(() => {
+        return onPaneFontChanged(() => {
+            scaleSettleTick++
+        })
     })
 
     /**
@@ -1326,8 +1333,9 @@
         position: relative;
         overflow-y: auto;
         overflow-x: hidden;
-        font-family: var(--font-system), sans-serif;
+        font-family: var(--font-pane), sans-serif;
         font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
+        font-weight: var(--font-weight-pane); /* allowed-typography: a theme's pane weight, measured by the pane width code */
         line-height: var(--font-line-height-flat);
         flex: 1;
         outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */

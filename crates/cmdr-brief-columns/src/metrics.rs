@@ -124,6 +124,14 @@ impl FontMetricsStore {
         self.fonts.read_ignore_poison().contains_key(font_id)
     }
 
+    /// Drops every entry whose font ID `keep` refuses, and returns how many went.
+    pub fn retain(&self, keep: impl Fn(&str) -> bool) -> usize {
+        let mut fonts = self.fonts.write_ignore_poison();
+        let before = fonts.len();
+        fonts.retain(|font_id, _| keep(font_id));
+        before - fonts.len()
+    }
+
     /// Calculates the maximum width among text strings, each carrying a trailing
     /// pixel suffix (a non-text decoration rendered after it, like the Finder
     /// tag-dot cluster) added to that text's own width before taking the max. A
@@ -189,7 +197,8 @@ fn split_font_id(font_id: &str) -> Option<(&str, f32)> {
     (size.is_finite() && size > 0.0).then_some((prefix, size))
 }
 
-/// Why a metrics write (`store_font_metrics`, `extend_font_metrics`) didn't land.
+/// Why a metrics write (`store_font_metrics`, `extend_font_metrics`, the app's
+/// `prune_font_metrics`) didn't land.
 ///
 /// ❌ Not prose: the frontend logs the variant and re-measures next time. A
 /// pane whose widths didn't persist renders at its provisional width, so

@@ -4,11 +4,12 @@
 // how the backend's fill-in requests are served, and the IPC to Rust. The
 // measuring itself happens in `worker-client.ts`, off the main thread.
 
-import { storeFontMetrics, extendFontMetrics, hasFontMetrics } from '#lib/tauri-commands/index.js'
-import { parseFontId } from './measure'
+import { storeFontMetrics, extendFontMetrics, hasFontMetrics, pruneFontMetrics } from '#lib/tauri-commands/index.js'
+import { parseFontId, type FontSpec } from './measure'
 import { eagerCodePoints, isMeasurable } from './ranges'
 import { measureOffMainThread } from './worker-client'
-import { paneFontFamily, paneFontPx } from './pane-font-size'
+import { paneFontFamily, paneFontPx, paneFontWeight } from './pane-font-size'
+import { forgetPaneFamilyIds, notifyPaneFontChanged, paneFamilyId, stackForFamilyId } from './pane-font'
 import { getAppLogger } from '#lib/logging/logger.js'
 
 const log = getAppLogger('fontMetrics')
@@ -68,19 +69,74 @@ function readEffectiveScale(): number {
 }
 
 /**
- * Gets the current font configuration ID.
+ * Gets the current font configuration ID, `family-weight-size`.
  *
+ * The family is `system` for the look's own stack, else a hash of what the
+ * theme's stack resolves to (`pane-font.ts`); the weight is `--font-weight-pane`.
  * The size component scales with the effective text-size multiplier (system
  * Accessibility × user setting). The Rust cache keys metrics by this exact
- * string, so a new scale produces a new cache miss and re-measure. The Rust
- * side keeps multiple sizes in memory side-by-side (no eviction needed).
+ * string, so a new scale or font produces a new cache miss and re-measure. The
+ * Rust side keeps multiple sizes in memory side-by-side; stale theme families
+ * are pruned on a pane font change (`syncPaneFont`).
  *
  * ❗ The size keeps its fraction (`paneFontPx`): rounded to a whole pixel, every
  * Brief column came out ~3% narrow, and long names got an ellipsis.
  */
 export function getCurrentFontId(): string {
   const size = paneFontPx(readEffectiveScale())
-  return `system-400-${String(size)}`
+  return `${paneFamilyId()}-${String(paneFontWeight())}-${String(size)}`
+}
+
+/** A font ID's family part (`system`, or a theme stack's hash). */
+function familyOf(fontId: string): string {
+  return fontId.split('-')[0] ?? ''
+}
+
+/** The Canvas spec for `fontId`, in the stack the ID was made for (a hash can't name one). */
+function specFor(fontId: string): FontSpec {
+  return parseFontId(fontId, stackForFamilyId(familyOf(fontId)) ?? paneFontFamily())
+}
+
+/** The pane font (`family-weight`) the last sync saw; `undefined` before the first. */
+let syncedPaneFont: string | undefined
+
+/**
+ * Follows a pane font change: call it after the font tokens change (the theme module's paint).
+ * Re-probes the stack (a font installed since the last sync changes the ID), and when the family
+ * or weight moved: tells the width measurers and the lists (`onPaneFontChanged`), measures the
+ * new font once (`ensureFontMetricsLoaded`), and prunes stale theme fonts from disk and from
+ * Rust's cache. The first sync always counts as a change: the lists may have measured before the
+ * theme painted. Only the measuring window does any of it.
+ */
+export function syncPaneFont(): void {
+  if (!measuresFontMetrics) return
+  forgetPaneFamilyIds()
+  const fontId = getCurrentFontId()
+  const paneFont = fontId.slice(0, fontId.lastIndexOf('-'))
+  if (paneFont === syncedPaneFont) return
+  log.info('Pane font is now {paneFont} ({stack})', { paneFont, stack: paneFontFamily() })
+  syncedPaneFont = paneFont
+  notifyPaneFontChanged()
+  void ensureFontMetricsLoaded()
+  void pruneStaleFontMetrics(familyOf(fontId))
+}
+
+/**
+ * Removes every theme font's widths but the current one's and any still measuring, so hashed IDs
+ * don't pile up on disk as themes come and go. The house (`system`) is always kept, by Rust too.
+ * A measurement in flight for a family is never pruned under it: that family is kept this time
+ * and goes at the next sync.
+ */
+async function pruneStaleFontMetrics(currentFamily: string): Promise<void> {
+  const keep = new Set([currentFamily, ...[...inFlight.keys()].map(familyOf)])
+  keep.delete('system')
+  try {
+    const removed = await pruneFontMetrics([...keep])
+    if (removed > 0) log.debug('Pruned {removed} stale font metrics file(s)', { removed })
+  } catch (error) {
+    // A file left behind costs disk space, nothing more; the next sync tries again.
+    log.warn("Couldn't prune stale font metrics: {error}", { error })
+  }
 }
 
 /**
@@ -143,7 +199,7 @@ async function measureAndStore(fontId: string): Promise<void> {
 
   try {
     const measureStart = performance.now()
-    const { widths, via } = await measureOffMainThread(parseFontId(fontId, paneFontFamily()), codePoints)
+    const { widths, via } = await measureOffMainThread(specFor(fontId), codePoints)
     const measureMs = performance.now() - measureStart
 
     const storeStart = performance.now()
@@ -189,7 +245,7 @@ export async function fillMissingFontMetrics(fontId: string, codePoints: readonl
 
   try {
     const measureStart = performance.now()
-    const { widths, via } = await measureOffMainThread(parseFontId(fontId, paneFontFamily()), todo)
+    const { widths, via } = await measureOffMainThread(specFor(fontId), todo)
     const measureMs = performance.now() - measureStart
 
     await extendFontMetrics(fontId, Array.from(todo), Array.from(widths))
@@ -216,4 +272,5 @@ export function resetFontMetricsStateForTests(): void {
   inFlight.clear()
   filled.clear()
   measuresFontMetrics = false
+  syncedPaneFont = undefined
 }
