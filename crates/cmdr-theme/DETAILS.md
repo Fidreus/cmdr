@@ -155,9 +155,20 @@ without a round trip.
   (`canvas_mode`: dark where white beats black on `background`). The house hues are tuned per canvas, so a dark canvas
   in light mode takes the dark-mode reds, greens, and size hues. Why: the contrast checker's edge sweep
   (`edge-dark-canvas-in-light-mode`) failed every light hue on its canvas.
-- **Fitted marked red**: a house-filled `selection-text` that misses 4.5:1 on the pane steps toward the pane text until
-  6:1 (`SELECTION_FIT_TARGET`, the house red's own headroom on white for the stripe, volume tints, and cursor fills). A
-  red that reads is left alone, so the house keeps its own.
+- **Two marked reds, each fitted to its canvas** (`fit_red`): a red that misses 4.5:1 on its canvas steps toward that
+  canvas's text until 6:1 (`SELECTION_FIT_TARGET`, the house red's own headroom on white for the stripe, volume tints,
+  and cursor fills); a red that reads is left alone, so the house keeps its own.
+  - `selection-text` is the PANES' red (the key means "marked files"). House-filled, it's the house red of the mode the
+    pane canvas reads as (`canvas_mode(window_fill)`), fitted to the pane.
+  - `window-selection-text` (derived; the viewer's `--color-viewer-selection-fg`) is the theme's `selection-text`, or
+    the house red of the window canvas's mode, fitted to `background`.
+  - Why: one red can't serve a dark pane and a light window (on white it needs luminance ≤ 0.18, on `#1e1e1e` ≥ 0.21).
+    With no pane keys both reds are one color; a theme's own red that misses on the window is fitted there only.
+- **Pane muted text** (`pane-text-muted`, derived only when a theme sets `pane-text` or `pane-background`): the pane
+  text stepped toward the pane canvas by `PANE_MUTED_SHARE` of the mode the pane canvas reads as (a quarter on a light
+  pane, the house dark's 13% on a dark one). Why: a quarter put a dark pane's muted text under AA on the focused
+  cursor's accent wash over a tint. Without pane keys the sheet keeps the window's muted text, which increase contrast
+  lifts; the sheet's increase contrast blocks lift this one toward the pane text the same way.
 - **Picks**, each measured on COMPOSITED colors (a translucent color over what it sits on) and each reaching its target
   by construction (`contrast::step_until` walks from the hue toward the target color in 1% steps, then on to black or
   white, one of which always reaches 4.58:1; property-tested on random palettes):
@@ -177,7 +188,8 @@ without a round trip.
     some accent fill clears 3:1 on `background` and 4.5:1 under it, else black, else white. `accent-color.ts` shades the
     fill against this same ink (`lib/theme/DETAILS.md`). Why: Retro blue's cyan on blue leaves no such fill.
   - `contrast-ink`: black or white on `background`, what the sheet's `accent-pop` mixes toward (the house mixes toward
-    black in light mode and white in dark, which a dark canvas in light mode inverts).
+    black in light mode and white in dark, which a dark canvas in light mode inverts). `pane-contrast-ink`: the same on
+    the pane (`window_fill`), what `pane-accent-pop`, the focused cursor's stronger hairline, mixes toward.
   - A key the theme sets is never picked over. Every other pick always computes, house inputs included (the house
     anchors, below, hold the house's own hand-tuned values), so the property test checks every pick.
 - **Mix constants**: `complete::mixes` (status tints, the portal tint, the control border's text share, the toast fills,
@@ -257,8 +269,9 @@ back clean to the same payload.
   input, CSS token, color or font, public or not: derived inputs and house anchors). The desktop gets its own copy: no
   app reads another app's files.
 - `scripts/check-a11y-contrast/testdata/builtin-themes.resolved.json`: the completed inputs per mode for the house, each
-  built-in, and three synthetic edge themes (black and white, saturated navy, a dark canvas in light mode), keyed like
-  the checker's `ThemeInputs` (public key, no `--theme-`), plus each mode's `tints` (the mix cross-test's side).
+  built-in, and four synthetic edge themes (black and white, saturated navy, a dark canvas in light mode, dark panes in
+  a light window), keyed like the checker's `ThemeInputs` (public key, no `--theme-`), plus each mode's `tints` (the mix
+  cross-test's side).
 - The edge themes' muted text is as bright as the house dark mode's: the row matrix's muted role (sizes and dates on the
   focused cursor's accent wash over a volume tint) is the strictest pair it faces.
 - Read, not written: `house-anchors.generated.json`, which the contrast checker generates (§ House anchors).

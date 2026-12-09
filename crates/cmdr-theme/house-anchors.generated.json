@@ -317,22 +317,54 @@
         "reads": ["background", "info"]
       }
     },
+    "house-pane-control-border": {
+      "token": "--color-pane-control-border",
+      "dark": {
+        "value": "#808080ff",
+        "reads": ["background", "pane-background", "pane-text", "text"]
+      }
+    },
+    "house-pane-stripe": {
+      "token": "--color-pane-stripe",
+      "light": {
+        "value": "#0000000a",
+        "reads": ["pane-text", "text"]
+      },
+      "dark": {
+        "value": "#ffffff0a",
+        "reads": ["pane-text", "text"]
+      }
+    },
+    "house-pane-text-quiet": {
+      "token": "--color-pane-text-quiet",
+      "dark": {
+        "value": "#aaaaaaff",
+        "reads": ["background", "pane-background", "pane-text", "text"]
+      }
+    },
+    "house-pane-text-quiet-ic": {
+      "token": "--color-pane-text-quiet",
+      "dark": {
+        "value": "#c2c2c2ff",
+        "reads": ["pane-text", "text"]
+      }
+    },
     "house-selection-fg-cursor": {
       "token": "--color-selection-fg-cursor",
       "light": {
         "value": "#a30000ff",
-        "reads": ["selection-text", "text"]
+        "reads": ["pane-text", "selection-text", "text"]
       },
       "dark": {
         "value": "#ffb3b3ff",
-        "reads": ["selection-text", "text"]
+        "reads": ["pane-text", "selection-text", "text"]
       }
     },
     "house-selection-fg-cursor-ic": {
       "token": "--color-selection-fg-cursor",
       "light": {
         "value": "#8a0000ff",
-        "reads": ["selection-text", "text"]
+        "reads": ["pane-text", "selection-text", "text"]
       }
     },
     "house-selection-fg-cursor-unfocused": {
@@ -350,7 +382,7 @@
       "token": "--color-selection-fg-cursor-unfocused",
       "light": {
         "value": "#8a0000ff",
-        "reads": ["selection-text", "text"]
+        "reads": ["pane-text", "selection-text", "text"]
       },
       "dark": {
         "value": "#ffb3b3ff",
@@ -361,7 +393,7 @@
       "token": "--color-selection-fg-primary",
       "light": {
         "value": "#a80000ff",
-        "reads": ["selection-text", "text"]
+        "reads": ["pane-text", "selection-text", "text"]
       }
     },
     "house-shortcut-added": {
@@ -667,6 +699,13 @@
       "dark": {
         "value": "#2b2412ff",
         "reads": ["toast-warning-glyph"]
+      }
+    },
+    "house-viewer-selection-fg-ic": {
+      "token": "--color-viewer-selection-fg",
+      "light": {
+        "value": "#a80000ff",
+        "reads": ["text", "window-selection-text"]
       }
     },
     "house-warning-bg": {

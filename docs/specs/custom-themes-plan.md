@@ -647,12 +647,18 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   - `--color-pane-text-muted` (house: `var(--color-text-secondary)`, so the house look doesn't move) with its sheet
     formula; Full's muted cells and None-palette tiers read it; the row matrix's muted role runs for themes only (#1872
     owns the house values).
-- **Still open (lead decision (a), next)**: the "dark panes in a light chrome" edge theme fails ~1,300 pane-row pairs
-  because tokens shared by panes and chrome (`cursor-inactive`, `text-quiet`, the selection red's mixes, the
-  `size-*-selected` tiers, the stripe) derive from chrome inputs, and one `selection-text` can't read on both a dark
-  pane and the light viewer. The fix: house-aliased pane twins whose sheet formulas swap `--theme-text` /
-  `--theme-background` for `var(--theme-pane-text, var(--theme-text))` / `var(--theme-pane-background, …)`, and a
-  derived window red (`window-selection-text`) for the viewer beside the pane's `selection-text`.
+- **Dark panes in a light chrome (lead decision (a), done)**: the `edge-dark-panes-in-a-light-chrome` edge theme failed
+  ~1,300 pane-row pairs, because tokens shared by panes and chrome derived from chrome inputs and one `selection-text`
+  can't read on both a dark pane and the light viewer. Now it's in the gated sweep and passes:
+  - House-aliased pane twins (`--color-pane-text-quiet`, `-cursor-inactive`, `-stripe`, `-accent-pop`,
+    `-control-border`), whose sheet formulas read the pane's text and canvas (`app-theme.css`'s header has the rule);
+    the cursor hairlines, the pane-only selection reds, and the marked size tiers read the pane too
+    (`docs/design-system.md` § Pane surfaces).
+  - Two reds in completion: `selection-text` is the panes' (house-filled from the pane canvas's mode), and the derived
+    `window-selection-text` paints the viewer's `--color-viewer-selection-fg`; plus `pane-contrast-ink`, and
+    `pane-text-muted` stepped by the pane canvas's mode (a quarter was too dim on a dark pane's accent wash)
+    (`crates/cmdr-theme/DETAILS.md` § Completion).
+  - The checker's row matrix and row marks read the twins (README § Theme tier).
 - **Checks**: `desktop-svelte-a11y-contrast` (all pairs gated, green), `scripts-go-tests`, `scripts-go-deadcode`,
   `desktop-svelte-stylelint`, `svelte-tests-related`, `cargo nextest run -p cmdr-theme`, `clippy`, `--fast`.
 

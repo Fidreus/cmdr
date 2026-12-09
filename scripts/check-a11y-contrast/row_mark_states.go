@@ -150,7 +150,7 @@ func hairlineOnOpaqueFill(vars *VarTable, cell rowCell, selected bool, mark, bg 
 	if !bg.Opaque() {
 		return mark, bg, ratio
 	}
-	fill, ok := resolveVar(vars, cell.mode, "color-"+cell.variant)
+	fill, ok := resolveVar(vars, cell.mode, rowCursorFill(cell.variant))
 	if !ok || !fill.Opaque() {
 		return mark, bg, ratio
 	}

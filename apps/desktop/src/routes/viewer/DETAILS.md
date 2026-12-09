@@ -420,8 +420,10 @@ logical coordinates, independent of which lines happen to be rendered.
   spans with selection bounds and emits non-overlapping `LineSegment`s tagged `highlight` / `active` / `selected`. The
   template renders each segment as a `<mark>` (search) or `<span class="selected">` or plain text.
 - **Visual collision**: when a search hit and the selection overlap on the same span, search wins on the background
-  (`var(--color-highlight)`) and selection wins on the foreground (`var(--color-selection-fg)`, gold). Matches the
-  "selected = gold" language from the file list (design-system.md § File list).
+  (`var(--color-highlight)`) and selection wins on the foreground (`var(--color-viewer-selection-fg)`, the marked red).
+  Matches the "marked = red" language from the file list (design-system.md § File list). The viewer has its own token
+  because it sits on the window, where a theme with panes colored apart needs a different red
+  (`crates/cmdr-theme/DETAILS.md` § Completion).
 - **Words come from `viewer-word.ts`**, the ONE caller of `Intl.Segmenter`'s word granularity: `findWordBoundsAt` for
   the word under a double-click, `findWordEndAfter` / `findWordStartBefore` for the next boundary in either direction
   (Option+Shift+Arrow). `Intl.Segmenter` gives the boundaries and `isWordSegment()` decides which segments are words, so

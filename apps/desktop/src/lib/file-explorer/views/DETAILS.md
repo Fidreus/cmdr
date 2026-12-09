@@ -175,21 +175,21 @@ belongs to no set dims too, accepted. Enter on one opens the set from its first 
 (`pane/opening/entry-activation.ts`).
 
 The one answer drives two treatments, which is why the predicate is named for the ROW rather than the name: the name
-(and Ext) cell renders in the quiet `--color-text-quiet` tone (`app.css`), and `FileIcon.svelte`'s whole glyph stack
-renders at `opacity: 0.5` via its `dimmed` prop. **Why both**: the text tone alone reads too close to an ordinary row,
-especially in light mode, and it can't go further — `--color-text-quiet` is already near the APCA Lc-45 floor in dark
-mode (about 5 Lc of slack). The icon carries no text, so it's free of that ceiling and can take the weight the text
+(and Ext) cell renders in the quiet `--color-pane-text-quiet` tone (`app.css`), and `FileIcon.svelte`'s whole glyph
+stack renders at `opacity: 0.5` via its `dimmed` prop. **Why both**: the text tone alone reads too close to an ordinary
+row, especially in light mode, and it can't go further — `--color-text-quiet` is already near the APCA Lc-45 floor in
+dark mode (about 5 Lc of slack). The icon carries no text, so it's free of that ceiling and can take the weight the text
 can't. `FileIcon` never reads `file.isHidden` itself; the caller owns the decision, so the two treatments can't
 disagree.
 
 - A selected row or the cursor row always renders at full strength: the row the user is standing on (or has selected)
   stays maximally legible, and dimming it would drag the nine-accent selection matrix into the contrast budget for no
   benefit.
-- A TCC-restricted row (`.is-restricted`, italic + `--color-text-quiet`) is NOT also dimmed: restricted wins, though
-  since both treatments resolve to the same token this only matters for the italic. Hidden rows and restricted rows
-  share one quiet-text token rather than each getting their own: in dark mode there's no room for two dim levels above
-  the enforced APCA Lc-45 floor (the floor bites around `#9e9e9e`), so italic is the sole differentiator between the two
-  row kinds.
+- A TCC-restricted row (`.is-restricted`, italic + `--color-pane-text-quiet`) is NOT also dimmed: restricted wins,
+  though since both treatments resolve to the same token this only matters for the italic. Hidden rows and restricted
+  rows share one quiet-text token rather than each getting their own: in dark mode there's no room for two dim levels
+  above the enforced APCA Lc-45 floor (the floor bites around `#9e9e9e`), so italic is the sole differentiator between
+  the two row kinds.
 - `--color-text-quiet` (light `#4d4d4d`, dark `#aaaaaa`) is its own token, not `--color-text-secondary`: that pair steps
   34 L* down from `--color-text-primary` in light but only 13 L* in dark, so reusing it would dim hard in light and
   barely at all in dark. Both values here step ~22 L* down instead, so the cue reads the same weight in both modes. Dark

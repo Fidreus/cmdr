@@ -131,6 +131,56 @@ fn the_window_fill_is_the_pane_composited_over_the_background() {
 }
 
 #[test]
+fn dark_panes_in_a_light_window_get_a_red_for_each_canvas() {
+    let pane = hex(0x1e1e1e);
+    let theme = values(&[("pane-background", pane), ("pane-text", hex(0xe6e6e6))]);
+    let done = complete_mode(&theme, Mode::Light);
+    // The panes' red is the house dark red, which reads on the dark pane as is.
+    assert_eq!(
+        done.set.get("selection-text").copied(),
+        house_color("selection-text", Mode::Dark)
+    );
+    assert!(contrast(done.set["selection-text"], pane) >= TEXT_TARGET);
+    // The window's red is the house light red, on the white background.
+    assert_eq!(
+        done.derived.get("window-selection-text").copied(),
+        house_color("selection-text", Mode::Light)
+    );
+    // Each canvas gets its own ink for the accent's stronger step.
+    assert_eq!(done.derived["contrast-ink"], BLACK);
+    assert_eq!(done.derived["pane-contrast-ink"], WHITE);
+}
+
+#[test]
+fn without_pane_keys_the_two_reds_and_the_two_inks_are_one() {
+    for (theme, modes) in [
+        (ThemeValues::new(), &Mode::BOTH[..]),
+        (
+            values(&[("background", hex(0x202020)), ("text", hex(0xf0f0f0))]),
+            &Mode::BOTH[..],
+        ),
+        // A theme's own red that reads on the house light canvas (one that doesn't is
+        // fitted for the window only).
+        (values(&[("selection-text", hex(0x0000aa))]), &[Mode::Light][..]),
+    ] {
+        for &mode in modes {
+            let done = complete_mode(&theme, mode);
+            assert_eq!(done.derived["window-selection-text"], done.set["selection-text"]);
+            assert_eq!(done.derived["pane-contrast-ink"], done.derived["contrast-ink"]);
+        }
+    }
+}
+
+#[test]
+fn a_set_red_that_misses_on_the_window_is_fitted_there_only() {
+    let red = hex(0xffa0a0);
+    let theme = values(&[("selection-text", red), ("pane-background", hex(0x1e1e1e))]);
+    let done = complete_mode(&theme, Mode::Light);
+    assert_eq!(done.set["selection-text"], red);
+    assert!(contrast(done.derived["window-selection-text"], WHITE) >= SELECTION_FIT_TARGET);
+}
+
+#[test]
 fn every_input_completion_writes_is_a_key_a_derived_input_or_an_anchor() {
     for theme in [ThemeValues::new(), values(&[("cursor", hex(0x000080))])] {
         let done = complete_mode(&theme, Mode::Light);
@@ -260,6 +310,9 @@ fn assert_targets(theme: &ThemeValues, mode: Mode) {
             assert!(contrast(all["selection-cursor-text"], *cursor) >= TEXT_TARGET);
         }
     }
+
+    // The window's red reads on the background (fitted, or the theme's own where it reads).
+    assert!(contrast(over(all["window-selection-text"], background), background) >= TEXT_TARGET);
 
     let warning = all["warning"];
     let fill = over(mix(warning, surface, mixes::TOAST_TINT.of(mode)), background);

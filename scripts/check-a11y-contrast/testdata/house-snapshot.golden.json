@@ -606,11 +606,34 @@
         "light": "#bfdbfeff"
       }
     },
+    "color-pane-accent-pop": {
+      "switches": [],
+      "values": {
+        "dark": "#ffdc8fff",
+        "light": "#694e01ff"
+      }
+    },
     "color-pane-base-bg": {
       "switches": [],
       "values": {
         "dark": "#1e1e1eff",
         "light": "#ffffffff"
+      }
+    },
+    "color-pane-control-border": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#808080ff",
+        "dark+increase-contrast": "#a0a0a0ff",
+        "light": "#858585ff",
+        "light+increase-contrast": "#6b6b6bff"
+      }
+    },
+    "color-pane-cursor-inactive": {
+      "switches": [],
+      "values": {
+        "dark": "#33333366",
+        "light": "#e8e8e866"
       }
     },
     "color-pane-fg": {
@@ -653,6 +676,13 @@
         "light+increase-contrast": "#4f4f4fff"
       }
     },
+    "color-pane-stripe": {
+      "switches": [],
+      "values": {
+        "dark": "#ffffff0a",
+        "light": "#0000000a"
+      }
+    },
     "color-pane-text-muted": {
       "switches": ["increase-contrast"],
       "values": {
@@ -660,6 +690,14 @@
         "dark+increase-contrast": "#d9d9d9ff",
         "light": "#666666ff",
         "light+increase-contrast": "#4f4f4fff"
+      }
+    },
+    "color-pane-text-quiet": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#aaaaaaff",
+        "dark+increase-contrast": "#c2c2c2ff",
+        "light": "#4d4d4dff"
       }
     },
     "color-selection-bg": {
@@ -1116,6 +1154,14 @@
       "values": {
         "dark": "#2b2412ff",
         "light": "#2b2412ff"
+      }
+    },
+    "color-viewer-selection-fg": {
+      "switches": ["increase-contrast"],
+      "values": {
+        "dark": "#ffa0a0ff",
+        "light": "#cc0000ff",
+        "light+increase-contrast": "#a80000ff"
       }
     },
     "color-warning": {

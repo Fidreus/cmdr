@@ -99,18 +99,20 @@
         min-width: 0;
     }
 
-    /* Selected text: gold foreground matches the file-list "selected = gold" language
-     * (see design-system.md § File list). Background uses the accent-subtle token, the
-     * same tint the cursor highlight uses. Both work in light and dark. */
+    /* Selected text: the marked red, matching the file list's "marked = red" language
+     * (see design-system.md § File list), in the viewer's own token: a theme may color the
+     * panes apart from the window, and this red sits on the window. Background uses the
+     * accent-subtle token, the same tint the cursor highlight uses. Both work in light and
+     * dark. */
     .line-text .selected {
         background: var(--color-accent-subtle);
-        color: var(--color-selection-fg);
+        color: var(--color-viewer-selection-fg);
     }
 
     /* Search hit + selection on the same span: keep the highlight background (so search
      * remains the dominant signal) and apply the selection foreground colour. */
     .line-text mark.selected {
-        color: var(--color-selection-fg);
+        color: var(--color-viewer-selection-fg);
     }
 
     mark {

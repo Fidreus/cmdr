@@ -61,7 +61,7 @@ text color and the background are set on different selectors — cases the walke
 
 - **Row state matrix** (`row_state_matrix.go`): the file-list's selected-row text colors (`--color-selection-fg` and the
   `--color-size-*-selected` mixes, on `.is-selected` descendants) and its unselected-row text colors (today:
-  `--color-text-quiet`, shared by the hidden-entry dim and the TCC-restricted row treatment) are both set on a
+  `--color-pane-text-quiet`, shared by the hidden-entry dim and the TCC-restricted row treatment) are both set on a
   descendant selector while the row bg is set elsewhere (the pane, the stripe rule, or the cursor rules). The
   synthesizer composites the bg the row will actually render with — pane tint × stripe × cursor state × accent variant —
   and pairs each text role in `rowRoleGroups` against it. It sweeps twice: the default look, and the macOS Increase
@@ -297,6 +297,13 @@ The row-state matrix runs one role for themes only (`rowRoleGroup.themesOnly`, s
 pane's muted text, `--color-pane-text-muted` (sizes, dates, extensions), on every row bg, the focused cursor included,
 where a theme's `cursor-text` takes over (`cursorText`). The house look's own muted text misses it on the focused cursor
 and tinted panes (#1872), and this tier doesn't move house pixels.
+
+The row matrix and the row marks read the pane twins, not the window tokens they alias: the quiet role is
+`--color-pane-text-quiet`, the stripe `--color-pane-stripe`, and the unfocused cursor fill
+`--color-pane-cursor-inactive` (`rowCursorFill`), as `app-file-list.css` and the list views paint them. So a theme with
+dark panes in a light window (the `edge-dark-panes-in-a-light-chrome` sweep) is measured on its real pane. The house
+aliases keep the house verdicts identical, and a hand-built test table without a twin falls back to its source
+(`paneTwinSources`, like `paneBase`).
 
 Two model details the tier needed, both pinned by tests:
 

@@ -1407,7 +1407,7 @@
     .file-entry.is-restricted .col-size,
     .file-entry.is-restricted .col-date {
         font-style: italic;
-        color: var(--color-text-quiet);
+        color: var(--color-pane-text-quiet);
     }
 
     /* Under an active cursor (pane focused), a restricted row keeps its
@@ -1444,7 +1444,7 @@
        `opacity` into its check. */
     .col-name-text.is-hidden,
     .col-ext.is-hidden {
-        color: var(--color-text-quiet);
+        color: var(--color-pane-text-quiet);
     }
 
     .file-entry.no-transition {

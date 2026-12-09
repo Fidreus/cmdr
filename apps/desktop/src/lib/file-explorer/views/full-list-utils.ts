@@ -360,7 +360,7 @@ export function pickSizeDisplay(entry: FileEntry, isRestricted = false): SizeDis
 
 /**
  * Whether a hidden entry's name should render in the quieter
- * `--color-text-quiet` tone, shared by `FullList.svelte` and
+ * `--color-pane-text-quiet` tone, shared by `FullList.svelte` and
  * `BriefList.svelte` so the precedence lives in one place.
  *
  * Dims a hidden entry, and a later part of a multi-volume archive (a file
@@ -370,7 +370,7 @@ export function pickSizeDisplay(entry: FileEntry, isRestricted = false): SizeDis
  * - `isSelected` / `isUnderCursor`: the row the user is standing on (or has
  *   selected) stays at full strength, never dimmed.
  * - `isRestricted`: a TCC-restricted row already carries its own italic +
- *   `--color-text-quiet` treatment (the same token this dim would apply), so
+ *   `--color-pane-text-quiet` treatment (the same token this dim would apply), so
  *   restricted wins and the row shows only its restricted styling.
  */
 export function isHiddenRowDimmed(

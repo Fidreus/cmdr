@@ -31,7 +31,7 @@ const GENERATED_NOTE: &str =
 /// Synthetic themes for the contrast checker's edge sweep: palettes far from the house,
 /// so formulas that only work near it show up. They go through the same parse and
 /// completion as any theme.
-const EDGE_THEMES: [(&str, &str); 3] = [
+const EDGE_THEMES: [(&str, &str); 4] = [
     (
         "edge-black-and-white",
         r##"
@@ -70,6 +70,13 @@ surface = "#2a2a2a"
 text = "#f0f0f0"
 text-muted = "#c4c4c4" # the house dark muted text, for the focused cursor's accent wash on a tinted pane
 border = "#505050"
+"##,
+    ),
+    (
+        "edge-dark-panes-in-a-light-chrome",
+        r##"
+pane-background = "#1e1e1e"
+pane-text = "#e6e6e6"
 "##,
     ),
 ];

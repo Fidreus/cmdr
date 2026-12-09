@@ -30,6 +30,15 @@ pub(crate) const NON_TEXT_TARGET: f64 = 3.0;
 /// headroom for what rows lay over the pane (the stripe, a volume tint, the cursor fills),
 /// as the house red has on the house canvas (5.9:1 on white).
 const SELECTION_FIT_TARGET: f64 = 6.0;
+/// How far a theme's pane muted text sits from its pane text toward the pane canvas, by the
+/// mode the pane canvas reads as. Dark is the house's own step: `#c4c4c4` is 13% of the way
+/// from the house dark text `#dddddd` to its canvas `#1e1e1e`, the share that reads on the
+/// accent wash over a tinted dark pane. A quarter was too dim there (3.2:1 under a yellow
+/// accent).
+const PANE_MUTED_SHARE: Share = Share {
+    light: 0.25,
+    dark: 0.13,
+};
 
 /// Light or dark: which half of a theme, and of a house value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -266,6 +275,21 @@ pub(crate) static DERIVED_INPUTS: &[DerivedInput] = &[
         css_token: "--color-accent-pop",
         reads: &["background"],
     },
+    DerivedInput {
+        name: "pane-contrast-ink",
+        css_token: "--color-pane-accent-pop",
+        reads: &["pane-background", "background"],
+    },
+    DerivedInput {
+        name: "pane-text-muted",
+        css_token: "--color-pane-text-muted",
+        reads: &["pane-text", "pane-background", "text", "background"],
+    },
+    DerivedInput {
+        name: "window-selection-text",
+        css_token: "--color-viewer-selection-fg",
+        reads: &["selection-text", "text", "background"],
+    },
 ];
 
 /// The derived input named `name`, if it is one.
@@ -383,20 +407,16 @@ pub(crate) fn house_color(key: &str, mode: Mode) -> Option<Rgba> {
     }
 }
 
-/// The house marked red, house-filled into a theme that didn't set `selection-text`, steps
-/// toward the pane text when it misses AA on the pane, until it reads there with headroom
-/// (`SELECTION_FIT_TARGET`): it's tuned for the house canvas, and a dark canvas in light
-/// mode (or a saturated one) needs a lighter red. Where the red reads, it stays the house's.
-fn fit_house_selection(set: &mut BTreeMap<&'static str, Rgba>) {
-    let background = over(set.get("background").copied().unwrap_or(WHITE), WHITE);
-    let pane = over(set.get("pane-background").copied().unwrap_or(background), background);
-    let (Some(selection), Some(text)) = (set.get("selection-text"), set.get("pane-text").or(set.get("text"))) else {
-        return;
-    };
-    let selection = over(*selection, pane);
-    if contrast(selection, pane) < TEXT_TARGET {
-        let fitted = step_until(selection, over(*text, pane), pane, SELECTION_FIT_TARGET);
-        set.insert("selection-text", fitted);
+/// A marked red fitted to the canvas it sits on: where it misses AA there, it steps toward
+/// that canvas's text until it reads with headroom (`SELECTION_FIT_TARGET`); a red that
+/// reads stays as given. The house red is tuned for the house canvas, so a dark canvas in
+/// light mode (or a saturated one) needs a lighter red.
+fn fit_red(red: Rgba, text: Rgba, canvas: Rgba) -> Rgba {
+    let solid = over(red, canvas);
+    if contrast(solid, canvas) < TEXT_TARGET {
+        step_until(solid, over(text, canvas), canvas, SELECTION_FIT_TARGET)
+    } else {
+        red
     }
 }
 
@@ -471,7 +491,7 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
             ThemeValue::Font(_) | ThemeValue::Integer(_) => {}
         }
     }
-    let theme_set_selection = out.set.contains_key("selection-text");
+    let theme_selection = out.set.get("selection-text").copied();
     // The canvas first, from the mode; then the hues, from the mode the canvas reads as (the
     // house's dark hues on a dark canvas, even in light mode).
     for key in HOUSE_FILLED_CORE.iter().filter(|key| HOUSE_CANVAS_CORE.contains(key)) {
@@ -481,7 +501,14 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
             out.set.insert(key, house);
         }
     }
-    let canvas = canvas_mode(out.set.get("background").copied().unwrap_or(WHITE));
+    // `background` parses opaque only; `over` makes that hold for anything, so every
+    // backdrop below is opaque.
+    let background = over(out.set.get("background").copied().unwrap_or(WHITE), WHITE);
+    out.window_fill = over(
+        out.set.get("pane-background").copied().unwrap_or(background),
+        background,
+    );
+    let canvas = canvas_mode(background);
     for key in HOUSE_FILLED_CORE.iter().filter(|key| !HOUSE_CANVAS_CORE.contains(key)) {
         if !out.set.contains_key(key)
             && let Some(house) = house_color(key, canvas)
@@ -489,8 +516,21 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
             out.set.insert(key, house);
         }
     }
-    if !theme_set_selection {
-        fit_house_selection(&mut out.set);
+    // Two marked reds. `selection-text` is the panes' (the key means "marked files"), so a
+    // house-filled one takes the house red of the PANE canvas's mode, fitted to the pane.
+    // The window's (`window-selection-text`, the viewer's selected text) is the theme's red,
+    // or the house red of the window canvas's mode, fitted to the background. With no pane
+    // keys the two are the same color.
+    let window_text = out.set.get("text").copied().unwrap_or(BLACK);
+    let pane_text = out.set.get("pane-text").copied().unwrap_or(window_text);
+    let window_red = theme_selection
+        .or_else(|| house_color("selection-text", canvas))
+        .unwrap_or(BLACK);
+    if theme_selection.is_none()
+        && let Some(house) = house_color("selection-text", canvas_mode(out.window_fill))
+    {
+        out.set
+            .insert("selection-text", fit_red(house, pane_text, out.window_fill));
     }
 
     let given = |key: &str| out.set.get(key).copied();
@@ -507,11 +547,6 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
             derived.insert(key, house);
         }
     }
-
-    // `background` parses opaque only; `over` makes that hold for anything, so every
-    // backdrop below is opaque.
-    let background = over(required("background"), WHITE);
-    out.window_fill = over(given("pane-background").unwrap_or(background), background);
 
     // The cursor: picks only for an opaque bar. A translucent one (the house accent at
     // 20%) keeps each column's own text colors and the house outline.
@@ -572,6 +607,15 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
     // Black or white, away from the canvas: the accent's stronger step (`accent-pop`) mixes
     // toward it, as the house mixes toward black in light mode and white in dark.
     derived.insert("contrast-ink", black_or_white(background));
+    derived.insert("pane-contrast-ink", black_or_white(out.window_fill));
+    // A theme that colors its panes gets their muted text from them. Without pane keys the
+    // sheet keeps the window's muted text, which increase contrast lifts.
+    if given("pane-text").is_some() || given("pane-background").is_some() {
+        let share = PANE_MUTED_SHARE.of(canvas_mode(out.window_fill));
+        let muted = mix(over(pane_text, out.window_fill), out.window_fill, 1.0 - share);
+        derived.insert("pane-text-muted", muted);
+    }
+    derived.insert("window-selection-text", fit_red(window_red, window_text, background));
 
     // Toast glyphs: black or white on the icon fills. Four levels share one glyph (the
     // default level's hue is `text-muted`), so it's the color with the better worst case;
