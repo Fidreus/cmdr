@@ -126,9 +126,9 @@
   "@settings.theme.toast.openFile": {
     "sourceHash": "4190c0c"
   },
-  "settings.theme.toast.showAll": "Alle einblenden",
+  "settings.theme.toast.showAll": "Alle Probleme anzeigen",
   "@settings.theme.toast.showAll": {
-    "sourceHash": "2150d8d"
+    "sourceHash": "15dae01"
   },
   "settings.theme.problem.syntaxProblem": "Das ist kein gültiges TOML. Prüfe, ob ein Anführungszeichen oder eine Klammer fehlt oder ein Schlüssel doppelt vorkommt.",
   "@settings.theme.problem.syntaxProblem": {
@@ -172,7 +172,7 @@
   },
   "settings.theme.problem.reservedKey": "<code>{key}</code> ist für Farben nach Dateityp reserviert, die eine spätere Version hinzufügt. Cmdr prüft den Schlüssel, verwendet ihn aber noch nicht.",
   "@settings.theme.problem.reservedKey": {
-    "sourceHash": "5b62c6c"
+    "sourceHash": "39cee56"
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, one {Ein weiteres Problem ist nicht aufgeführt. Behebe zuerst diese.} other {{countText} weitere Probleme sind nicht aufgeführt. Behebe zuerst diese.}}",
   "@settings.theme.problem.tooManyProblems": {
@@ -3214,7 +3214,7 @@
   "@settings.section.license": {
     "sourceHash": "c011d60"
   },
-  "settings.summary.colorsAndFormats": "Erscheinungsbild, App-Farbe, Datums- und Größenfärbung sowie Datums-/Zeitformat.",
+  "settings.summary.colorsAndFormats": "Design, App-Farbe, Datums- und Größenfärbung sowie Datums-/Zeitformat.",
   "@settings.summary.colorsAndFormats": {
     "sourceHash": "ad30daf"
   },
