@@ -197,11 +197,7 @@ async fn on_local_disk_at(
     };
     let on_disk: Vec<PathBuf> = paths
         .iter()
-        .filter_map(|path| {
-            cmdr_fs::volume::anchor_at_root(&root, &path.wire())
-                .ok()?
-                .native_if_any()
-        })
+        .filter_map(|path| crate::wire_paths::os_key(&cmdr_fs::volume::anchor_at_root(&root, &path.wire()).ok()?))
         .collect();
     find_on_disk(state, on_disk, first.wire().into_owned(), find_mount).await
 }

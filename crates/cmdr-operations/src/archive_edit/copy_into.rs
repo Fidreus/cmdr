@@ -330,7 +330,7 @@ async fn materialize_sources(
         let dest_app = dest_path
             .as_ref()
             .filter(|path| !absolute.contains(*path))
-            .and_then(|path| AppPathBuf::from_native_row(path).ok());
+            .and_then(|path| crate::wire_paths::os_reported(path));
         let (Some(dest_path), Some(dest_app)) = (dest_path, dest_app) else {
             refused.push(src);
             continue;

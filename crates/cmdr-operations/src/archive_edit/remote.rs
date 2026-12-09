@@ -199,7 +199,7 @@ async fn place_local_file(
         .len();
     // The working copy as the local volume below addresses it: its native path, read at
     // the native row door (the OS spelled it, so its text is kept as given).
-    let local_app = AppPathBuf::from_native_row(local_file).map_err(|_| {
+    let local_app = crate::wire_paths::os_reported(local_file).ok_or_else(|| {
         io_op(
             &local_file.display().to_string(),
             "the working copy has no path the local disk reads",

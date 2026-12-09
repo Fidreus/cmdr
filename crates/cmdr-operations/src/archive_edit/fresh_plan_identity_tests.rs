@@ -47,7 +47,7 @@ async fn a_compress_onto_an_archive_it_cant_tell_from_a_source_file_refuses() {
     let result = validate(std::slice::from_ref(&source_file), &archive).await;
 
     assert!(
-        matches!(result, Err(WriteOperationError::CantTellIfSameFile { ref path }) if *path == archive.display().to_string()),
+        matches!(result, Err(WriteOperationError::CantTellIfSameFile { ref path }) if *path == failed_path_text(&crate::testing::app_path_of(&archive))),
         "got {result:?}"
     );
 }

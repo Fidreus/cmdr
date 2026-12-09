@@ -266,10 +266,7 @@ impl EngineHost {
     /// twin to hear.
     pub(crate) fn announce_app_on<'a>(&self, volume: &dyn Volume, path: &'a AppPath) -> AnnouncedOnVolume<'a> {
         if let Some(root) = volume.local_path()
-            && let (Some(root), Some(native)) = (
-                root.to_canonical().ok().and_then(|root| root.native_if_any()),
-                path.native_if_any(),
-            )
+            && let (Some(root), Some(native)) = (crate::wire_paths::os_root_key(&root), crate::wire_paths::os_key(path))
         {
             self.own_writes
                 .announce(&cmdr_fs::volume::root_anchored(&root, &native));

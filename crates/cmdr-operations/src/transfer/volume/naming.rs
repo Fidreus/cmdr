@@ -210,8 +210,8 @@ async fn holds_a_look_alike(dest_volume: &Arc<dyn Volume>, path: &AppPath) -> bo
 /// agree. `None` for a path or root with no native spelling.
 fn resolve_local_path(root: &AppPath, path: &AppPath) -> Option<PathBuf> {
     Some(cmdr_fs::volume::root_anchored(
-        &root.to_canonical().ok()?.native_if_any()?,
-        &path.native_if_any()?,
+        &crate::wire_paths::os_root_key(root)?,
+        &crate::wire_paths::os_key(path)?,
     ))
 }
 

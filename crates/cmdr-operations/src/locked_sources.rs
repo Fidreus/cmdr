@@ -249,8 +249,8 @@ impl LockedPlan {
     /// with no local place (a `..`, or no native spelling at all), which no plan covers.
     fn native_key(&self, path: &AppPath) -> Option<PathBuf> {
         match &self.root_app {
-            Some(root) => anchor_at_root(root, &path.wire()).ok()?.native_if_any(),
-            None => path.native_if_any(),
+            Some(root) => crate::wire_paths::os_key(&anchor_at_root(root, &path.wire()).ok()?),
+            None => crate::wire_paths::os_key(path),
         }
     }
 
@@ -428,7 +428,7 @@ pub(crate) async fn plan_locked_on_volume(
     // The local walk and the plan speak the OS's paths: the root and each source cross
     // once, natively. A root with no native spelling (the browser build) holds nothing
     // Locked.
-    let Some(root) = root_app.to_canonical().ok().and_then(|root| root.native_if_any()) else {
+    let Some(root) = crate::wire_paths::os_root_key(&root_app) else {
         return Some(LockedPlan::none());
     };
     let anchored = LockedPlan::default().anchored_on(root.clone(), root_app.clone());

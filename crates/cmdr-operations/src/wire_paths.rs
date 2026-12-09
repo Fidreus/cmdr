@@ -152,6 +152,34 @@ pub(crate) fn typed_child(
 ///
 /// `DisallowedCharacter("\\")`: a `\` under a drive or UNC folder, the one name a canonical
 /// folder's join refuses.
+/// `path` as the OS spells a path it reports (`AppPath::to_native_plain`: on Windows `D:\x`, ❌ never the
+/// verbatim `\\?\D:\x` that `to_native` opens), for a native KEY compared against what a walk, a watcher, or
+/// the mount table reports: a Locked plan, an announced write, a reservation, a preview's file list. `None`
+/// for a path with no plain native spelling, and always in the browser build.
+pub(crate) fn os_key(path: &AppPath) -> Option<PathBuf> {
+    #[cfg(not(target_family = "wasm"))]
+    return path.to_native_plain().ok();
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = path;
+        None
+    }
+}
+
+/// A path the OS reported (a scratch file this engine made), as the app path a local volume
+/// addresses: read at the native row door, lossless, at its canonical twin (on Windows `D:\\x`
+/// reads as `D:/x`). `None` for one with neither (empty, a `..`).
+pub(crate) fn os_reported(path: &Path) -> Option<AppPathBuf> {
+    let row = AppPathBuf::from_native_row(path).ok()?;
+    Some(row.to_canonical().ok()?.into_owned())
+}
+
+/// [`os_key`] for a volume's root, at its canonical twin (a `local_folder` root keeps its
+/// trailing `/`, which no native spelling takes).
+pub(crate) fn os_root_key(root: &AppPath) -> Option<PathBuf> {
+    os_key(&root.to_canonical().ok()?)
+}
+
 pub(crate) fn named_child(
     dir: &AppPath,
     name: &cmdr_fs::app_path::AppName,

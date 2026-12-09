@@ -310,6 +310,11 @@ ban, `app-path-native-crossing`, the `#1225` ignores, the docs, the spec wipe.
 - **(wave 3c) `native_if_any` refuses a non-canonical value**, and a volume's root may be one
   (`local_folder(".., dir/")` keeps its trailing `/`): cross a root at its canonical twin (`to_canonical()` first), or a
   Locked plan, a reservation, or a quarantine read silently finds nothing (two locked-move cells caught it).
+- **(wave 3c, Windows CI) A native KEY is the plain spelling**: `to_native` (and `native_if_any`) answer the verbatim
+  `\\?\D:\x`, which no walk, watcher, or mount table reports, so a Locked plan, an announce, a reservation, or a preview
+  compare keyed by it finds nothing (25 Windows cells). Key by `wire_paths::os_key` / `os_root_key` (`to_native_plain`);
+  open by `to_native`. A scratch path the OS reported reads at `wire_paths::os_reported` (row door, then the canonical
+  twin), ❌ never the row door alone (`D:\x` stays a bridge value).
 - **(wave 3c) A typed archive route refuses a relative zip path** (no canonical twin to split): the app's share suites
   hand one through the `route_archive_copy_into` test seam, which anchors it under the parent volume's root.
 - **(wave 3a) A generic lookup across two path spaces answers `None` silently** when an engine asks in the wrong one;

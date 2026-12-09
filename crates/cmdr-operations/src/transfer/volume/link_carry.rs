@@ -134,14 +134,21 @@ impl LinkCarry {
     /// (`AppPath::native_if_any`). A carried link with none (a remote source) is counted by
     /// no file list, so it disagrees, and the source is scanned afresh.
     pub(super) fn disagrees_with_preview<K>(&self, cached: &ScanResult<K>, source_paths: &[AppPathBuf]) -> bool {
-        let selected: HashSet<PathBuf> = source_paths.iter().filter_map(|path| path.native_if_any()).collect();
+        let selected: HashSet<PathBuf> = source_paths
+            .iter()
+            .filter_map(|path| crate::wire_paths::os_key(path))
+            .collect();
         let counted_as_links: HashSet<&Path> = cached
             .files
             .iter()
             .filter(|file| file.is_symlink && selected.contains(file.path.as_path()))
             .map(|file| file.path.as_path())
             .collect();
-        let carried: Vec<Option<PathBuf>> = self.selected.keys().map(|link| link.native_if_any()).collect();
+        let carried: Vec<Option<PathBuf>> = self
+            .selected
+            .keys()
+            .map(|link| crate::wire_paths::os_key(link))
+            .collect();
         counted_as_links
             .iter()
             .any(|link| !carried.iter().flatten().any(|carried| carried == link))

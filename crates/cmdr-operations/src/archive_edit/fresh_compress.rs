@@ -509,7 +509,7 @@ async fn produce_via_spool(
     let spool_full = scratch.path().join(if seven_z { "archive.7z" } else { "archive.zip" });
     // The spool as the spool volume addresses it: the OS spelled it, so it reads at the
     // native row door, its text kept as given.
-    let spool_path = AppPathBuf::from_native_row(&spool_full).map_err(|_| {
+    let spool_path = crate::wire_paths::os_reported(&spool_full).ok_or_else(|| {
         io_write_error(
             archive_path,
             std::io::Error::other("the scratch folder has no path the local disk reads"),
