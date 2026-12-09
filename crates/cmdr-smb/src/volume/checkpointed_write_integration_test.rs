@@ -121,6 +121,10 @@ async fn fail_part_way(vol: &SmbVolume, temp: &AppPath, data: &[u8]) -> u64 {
         "the source's timeout fails the write: {result:?}"
     );
     let heard = heard.into_inner().unwrap();
+    // Each checkpoint says it's waiting on the server's fsync before it waits,
+    // so the engine can blame the destination for a slow one (ERR-Z3MBR).
+    let flushes = heard.iter().filter(|progress| progress.flushing).count();
+    assert!(flushes >= 2, "one flushing report per checkpoint: {flushes}");
     let mut proven = 0;
     for progress in &heard {
         assert!(
