@@ -1,10 +1,10 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -31,11 +31,11 @@ func TestHouseSnapshotMatchesGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := MarshalHouseSnapshot(snap)
-	if err != nil {
-		t.Fatal(err)
-	}
 	if os.Getenv("CMDR_BLESS_GOLDEN") != "" {
+		got, err := MarshalHouseSnapshot(snap)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(houseSnapshotGolden, got, 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -45,12 +45,14 @@ func TestHouseSnapshotMatchesGolden(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read the golden (bless it with CMDR_BLESS_GOLDEN=1): %v", err)
 	}
-	if bytes.Equal(got, want) {
-		return
-	}
+	// Compared as data, not bytes: the repo's formatter reflows the JSON on
+	// commit.
 	var old HouseSnapshot
 	if err := json.Unmarshal(want, &old); err != nil {
 		t.Fatalf("parse the golden: %v", err)
+	}
+	if reflect.DeepEqual(&old, snap) {
+		return
 	}
 	reportSnapshotDiff(t, &old, snap)
 	t.Fatal("the house snapshot moved; bless with CMDR_BLESS_GOLDEN=1 only if that's intended")

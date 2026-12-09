@@ -230,10 +230,10 @@ reproduce it.
   `dark+increase-contrast+look=windows`) to its color, keyed by the look's projection onto those switches only, and only
   where it differs from the mode's base (`light`, `dark`). `HouseSnapshot.Value` expands it back; the builder checks the
   expansion reproduces every look. Keyed by token first, so a new token adds an entry without touching the rest.
-- **Test**: `TestHouseSnapshotMatchesGolden` regenerates it in memory and diffs, naming each token and look that moved.
-  A diff means the house look moved: bless only an intended change, with
-  `CMDR_BLESS_GOLDEN=1 go test -run TestHouseSnapshotMatchesGolden .` in this folder. The check's input fingerprint
-  covers this folder, so the golden needs no extra entry.
+- **Test**: `TestHouseSnapshotMatchesGolden` regenerates it in memory and compares it as data (the repo formatter
+  reflows the JSON on commit), naming each token and look that moved. A diff means the house look moved: bless only an
+  intended change, with `CMDR_BLESS_GOLDEN=1 go test -run TestHouseSnapshotMatchesGolden .` in this folder. The check's
+  input fingerprint covers this folder, so the golden needs no extra entry.
 
 ## Size tiers
 
