@@ -163,6 +163,7 @@ var rustMetaChecks = map[string]string{
 	"desktop-rust-vendor-patch-applied":    "it reads the root manifest's `[patch.crates-io]` and `Cargo.lock`, which describe the resolved dependency graph rather than any member's sources",
 	"desktop-rust-fuzz-lock-in-step":       "it compares two lockfiles (`Cargo.lock` and `fuzz/Cargo.lock`), which describe resolved dependency graphs rather than any member's sources",
 	"desktop-finder-extension-compile":     "it compiles the Swift Finder extension, which sits outside the Cargo workspace; it reaches no member",
+	"desktop-rust-app-path-text-exit-ban":  "it reads the `clippy.toml` files, which configure the lint rather than hold any member's sources",
 }
 
 // rustCheckClassification is the partition of the Rust checks: each is a cargo
