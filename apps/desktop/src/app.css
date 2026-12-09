@@ -145,6 +145,9 @@
   --color-pane-base-bg: var(--color-bg-primary);
   /* File names, and any default-colored text on the pane canvas. */
   --color-pane-fg: var(--color-text-primary);
+  /* Muted text on the pane: Full's extension, folder size, and date cells, and the size and
+     date tiers under their None palettes. */
+  --color-pane-text-muted: var(--color-text-secondary);
   /* Column headers (`FullListHeader`, `BriefList`'s header row, `SortableHeader`). */
   --color-pane-header-bg: var(--color-bg-secondary);
   --color-pane-header-fg: var(--color-text-secondary);

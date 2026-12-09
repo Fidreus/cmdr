@@ -1489,6 +1489,24 @@
         padding-bottom: var(--spacing-xs);
     }
 
+    /* Under the None palettes the size and date tiers are the muted text, and on the pane
+       that's the pane's own (`--color-pane-text-muted`, which a custom theme can color apart
+       from the window's; in the house look it IS the window's). The other palettes are hues. */
+    :global(:root[data-size-colors='none']) .full-list-container {
+        --color-size-bytes: var(--color-pane-text-muted);
+        --color-size-kb: var(--color-pane-text-muted);
+        --color-size-mb: var(--color-pane-text-muted);
+        --color-size-gb: var(--color-pane-text-muted);
+        --color-size-tb: var(--color-pane-text-muted);
+    }
+
+    :global(:root[data-date-colors='none']) .full-list-container {
+        --color-age-fresh: var(--color-pane-text-muted);
+        --color-age-recent: var(--color-pane-text-muted);
+        --color-age-aging: var(--color-pane-text-muted);
+        --color-age-old: var(--color-pane-text-muted);
+    }
+
     /* The `--color-selection-fg` swap for a cursor-on-selected row lives in
        `src/app-file-list.css`; the size-tier collapse below is FullList-only
        (BriefList has no size column), so it stays here on the same selector. */
@@ -1586,7 +1604,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: var(--color-text-secondary);
+        color: var(--color-pane-text-muted);
     }
 
     .col-size {
@@ -1607,7 +1625,7 @@
     }
 
     .size-dir {
-        color: var(--color-text-secondary);
+        color: var(--color-pane-text-muted);
     }
 
     .icon-indicator {
@@ -1626,7 +1644,7 @@
     /* `≥` lower-bound prefix: secondary color so it reads as a qualifier on the
        number, not a digit. The number itself keeps its size-tier color. */
     .size-lower-bound-prefix {
-        color: var(--color-text-secondary);
+        color: var(--color-pane-text-muted);
         margin-right: 1px;
     }
 
@@ -1647,7 +1665,7 @@
     .col-date {
         overflow: hidden;
         text-overflow: ellipsis;
-        color: var(--color-text-secondary);
+        color: var(--color-pane-text-muted);
         white-space: nowrap;
         /* Equal-width digits so every row's date lines up into vertical columns
            (the slashes/colons stack) without a monospace font. Each token format
@@ -1738,7 +1756,7 @@
     .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .col-ext,
     .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .size-dir,
     .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .size-lower-bound-prefix {
-        color: var(--color-cursor-fg, var(--color-text-secondary));
+        color: var(--color-cursor-fg, var(--color-pane-text-muted));
     }
 
     .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .col-git {

@@ -13,7 +13,7 @@ import (
 // The theme tier: every theme cmdr-theme completes (the built-ins and the
 // synthetic edge themes in `builtin-themes.resolved.json`), layered over the
 // house cascade through the real `app-theme.css`, runs the passes the house
-// look runs, in each mode the theme paints, on macOS and under the Windows
+// look runs (the rule walker's component pairs included), in each mode the theme paints, on macOS and under the Windows
 // look. Increase contrast, Differentiate without color, and every size
 // palette ride along, since each pass sweeps them itself. A built-in that
 // misses AA fails the run like a house finding does; the fix goes in its TOML
@@ -208,12 +208,9 @@ var themeTierLooks = []Look{HouseLook, {SizeColors: HouseLook.SizeColors, DateCo
 // ThemeTierResult is what the theme tier found, split the way main reports
 // the house look.
 type ThemeTierResult struct {
-	// Text are the text synthesizers' pairs, gated.
+	// Text are the text pairs, gated: the rule walker's component pairs and
+	// the text synthesizers'.
 	Text []Finding
-	// Walked are the rule walker's pairs under each theme, measured, not
-	// gated: a component's own rule can pair tokens the theme layer leaves
-	// at house values (themeWalkMeasured).
-	Walked []Finding
 	// NonText are the gated non-text marks; MeasuredMarks and MeasuredSizes
 	// the measured-only ones.
 	NonText, MeasuredMarks, MeasuredSizes []Finding
@@ -254,6 +251,7 @@ func (r *ThemeTierResult) analyzeTheme(house *Cascade, sheet *ThemeSheet, id str
 	for _, look := range themeTierLooks {
 		a := NewAnalyzer(themed.Table(look))
 		a.modes = modes
+		a.themed = true
 		if theme.setsAccent() {
 			a.accents = []AccentVariant{{Name: "theme", IsDefault: true}}
 		}
@@ -261,12 +259,11 @@ func (r *ThemeTierResult) analyzeTheme(house *Cascade, sheet *ThemeSheet, id str
 		if look.Windows {
 			label += ", look=windows"
 		}
-		var walked []Finding
+		var text []Finding
 		for _, pf := range files {
-			walked = append(walked, a.AnalyzeFile(pf)...)
+			text = append(text, a.AnalyzeFile(pf)...)
 		}
-		r.Walked = append(r.Walked, tagTheme(walked, label)...)
-		text := a.AnalyzeRowStates()
+		text = append(text, a.AnalyzeRowStates()...)
 		text = append(text, a.AnalyzeDropdownStates()...)
 		text = append(text, a.AnalyzeQueryDialogStates()...)
 		text = append(text, a.AnalyzeToastStates()...)

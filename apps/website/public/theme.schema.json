@@ -249,7 +249,7 @@
       "description": "Recent dates, with the Wilting date colors."
     },
     "appearance": {
-      "description": "\"light\" or \"dark\" sets the app's appearance while the theme is on; \"system\" (the default) follows the system setting.",
+      "description": "\"light\" or \"dark\" sets the app's appearance while the theme is on; \"system\" (the default) follows the system setting. A theme with a dark background should set \"dark\", so menus and native controls match it.",
       "enum": ["light", "dark", "system"]
     },
     "author": {

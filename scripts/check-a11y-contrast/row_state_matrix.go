@@ -128,6 +128,13 @@ type rowRoleGroup struct {
 	roles    []string
 	selected bool
 	variants []string // nil means every `rowBgVariants` entry
+	// themesOnly gates the group in the theme tier only: the house look's
+	// own values miss it today (#1872), and a house fix moves house pixels,
+	// which this tier doesn't.
+	themesOnly bool
+	// cursorText: on the focused cursor row the cells take a theme's cursor
+	// text (`--color-cursor-fg`) when it sets one, as the file list does.
+	cursorText bool
 }
 
 func (g rowRoleGroup) bgVariants() []string {
@@ -137,9 +144,18 @@ func (g rowRoleGroup) bgVariants() []string {
 	return rowBgVariants
 }
 
+// rowMutedTextRoles are the file list's muted cells on an unselected row
+// (Full's extension, folder size, `≥` prefix, and date, plus the size and
+// date tiers under their None palettes): `--color-pane-text-muted`, on every
+// row bg, the focused cursor included.
+var rowMutedTextRoles = []string{
+	"color-pane-text-muted",
+}
+
 var rowRoleGroups = []rowRoleGroup{
 	{roles: rowSelectedTextRoles, selected: true},
 	{roles: rowUnselectedTextRoles, selected: false, variants: rowUnselectedVariants},
+	{roles: rowMutedTextRoles, selected: false, themesOnly: true, cursorText: true},
 }
 
 // AnalyzeRowStates evaluates every (mode × pane tint × bg variant × role
@@ -159,6 +175,9 @@ func (a *Analyzer) AnalyzeRowStates() []Finding {
 		for _, mode := range a.Modes() {
 			for _, tint := range rowPaneTints {
 				for _, group := range rowRoleGroups {
+					if group.themesOnly && !a.themed {
+						continue
+					}
 					for _, variant := range group.bgVariants() {
 						cell := rowCell{mode: mode, tint: tint, variant: variant, tier: tier}
 						evaluated += a.evalRowCell(base, cell, group, worst)
@@ -393,6 +412,11 @@ func evalRowCellForAccent(
 	}
 	evaluated := 0
 	for _, role := range group.roles {
+		// Unset in the house look and in a theme without one: the cell keeps its
+		// own color.
+		if _, set := resolveVar(vars, cell.mode, "color-cursor-fg"); set && group.cursorText && cell.variant == "cursor-active" {
+			role = "color-cursor-fg"
+		}
 		f, ok := evalRowText(vars, cell, role, bg, accent, group.selected)
 		if !ok {
 			continue

@@ -36,6 +36,14 @@
   );
   --color-pane-base-bg: var(--theme-pane-background, var(--color-bg-primary));
   --color-pane-fg: var(--theme-pane-text, var(--color-text-primary));
+  /* The pane's muted text: its text a quarter of the way to its canvas. Each side falls
+     back to the window's muted text, so a theme that colors neither keeps exactly that
+     (a mix of one color with itself), and increase contrast still lifts it. */
+  --color-pane-text-muted: color-mix(
+    in srgb,
+    var(--theme-pane-text, var(--color-text-secondary)),
+    var(--theme-pane-background, var(--color-text-secondary)) 25%
+  );
   --color-pane-header-bg: var(--theme-pane-header-background, var(--color-bg-secondary));
   --color-pane-header-fg: var(--theme-pane-header-text, var(--color-text-secondary));
   --color-pane-footer-bg: var(--theme-pane-footer-background, var(--color-bg-secondary));
@@ -428,9 +436,32 @@
 }
 
 /* The Windows look: dialogs sit on the background in light mode and the surface in dark,
-   as WinUI's do. Its control tokens stay the Windows look's own. */
+   as WinUI's do. Its control tokens stay the Windows look's own, which WinUI fixes per OS
+   mode, except where one paints text or a fill straight on a themed surface: there the
+   theme's own tokens take over, so a dark canvas in light mode still reads. That drifts a
+   little from pure WinUI under a theme, on purpose: the menu bar's titles and their fills
+   (the bar is transparent over the window) and the danger button (WinUI's red is tuned for
+   its light fill), which takes the house look's tokens. A theme with a dark canvas should
+   still set `appearance = "dark"`, so the native controls match it. */
 :root[data-theme][data-look='windows'] {
   --color-bg-dialog: var(--theme-dialog-background, var(--theme-background));
+  --color-menu-bar-item-fg: var(--color-text-primary);
+  --color-menu-bar-item-bg-hover: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  --color-menu-bar-item-bg-pressed: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  --color-menu-bar-item-bg-open: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  --color-button-danger-bg: transparent;
+  --color-button-danger-bg-hover: color-mix(in srgb, var(--color-error), transparent 90%);
+  --color-button-danger-bg-pressed: color-mix(in srgb, var(--color-error), transparent 90%);
+  --color-button-danger-fg: var(--color-error-text);
+  --color-button-danger-fg-pressed: var(--color-error-text);
+  --color-button-danger-border: var(--color-error);
+  --color-button-danger-border-top: var(--color-error);
+  --color-button-danger-border-bottom: var(--color-error);
+  --color-button-danger-border-hover: var(--color-error);
+  --color-button-danger-border-pressed: var(--color-error);
+  --color-button-danger-bg-disabled: transparent;
+  --color-button-danger-fg-disabled: var(--color-error-text);
+  --color-button-danger-border-disabled: var(--color-error);
 }
 
 @media (prefers-color-scheme: dark) {

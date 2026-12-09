@@ -230,9 +230,10 @@ fn assert_targets(theme: &ThemeValues, mode: Mode) {
     let background = all["background"];
     assert!(background.is_opaque() && done.window_fill.is_opaque());
 
+    let surface = over(all["surface"], background);
     for tint in mixes::STATUS_TINTS {
         let hue = over(all[tint.hue], background);
-        let backdrop = mix(hue, background, tint.share.of(mode));
+        let backdrop = status_text_backdrop(tint, hue, all["text"], background, surface, mode);
         let ratio = contrast(all[tint.text_input], backdrop);
         assert!(ratio >= TEXT_TARGET, "{} at {ratio:.2}", tint.text_input);
     }
@@ -260,7 +261,6 @@ fn assert_targets(theme: &ThemeValues, mode: Mode) {
         }
     }
 
-    let surface = over(all["surface"], background);
     let warning = all["warning"];
     let fill = over(mix(warning, surface, mixes::TOAST_TINT.of(mode)), background);
     assert!(contrast(all["toast-warning-glyph"], over(warning, fill)) >= TEXT_TARGET);

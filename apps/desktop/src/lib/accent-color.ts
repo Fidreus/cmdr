@@ -137,19 +137,24 @@ function applyDerivedAccentTokens(): void {
   root.setProperty('--color-accent-hover', mixSrgb(accent, hoverTowards, hoverPct))
   // Subtle: same alpha in both schemes.
   root.setProperty('--color-accent-subtle', withAlpha(accent, 0.15))
-  // Text-on-bg:
-  //   - light mode mixes 65% black (already-dark accent on light surfaces,
+  // Text-on-bg, by the canvas it sits on, not the scheme (a theme can paint a
+  // dark canvas in light mode; the house canvas always matches its scheme):
+  //   - a light canvas mixes 65% black (already-dark accent on light surfaces,
   //     ≥4.5:1 against `--color-bg-primary` / `--color-bg-secondary`).
-  //   - dark mode used to pass the raw accent through, which works for the
-  //     bright Cmdr gold (#ffc206) and the brighter Apple accents, but
-  //     Apple Purple (#a54fa7) on `#1e1e1e` is only 3.4:1. Lightening
-  //     dark accents by 45% toward white lifts them above AA in dark mode
-  //     (and clears the APCA Lc-45 floor for purple accent-text), while
-  //     leaving the already-bright accents readable. Stays gold-ish
-  //     for gold, paler-but-still-purple for purple, etc.
-  root.setProperty('--color-accent-text', dark ? mixSrgb(accent, '#ffffff', 0.45) : mixSrgb(accent, '#000000', 0.65))
+  //   - a dark canvas lightens the accent by 45% toward white: the raw accent
+  //     works for the bright Cmdr gold (#ffc206) and the brighter Apple
+  //     accents, but Apple Purple (#a54fa7) on `#1e1e1e` is only 3.4:1. The
+  //     mix lifts it above AA (and clears the APCA Lc-45 floor for purple
+  //     accent-text), while leaving the already-bright accents readable.
+  //     Stays gold-ish for gold, paler-but-still-purple for purple, etc.
+  const field = fieldColors(dark)
+  const darkCanvas = readableFgOn(field.field) === '#ffffff'
+  root.setProperty(
+    '--color-accent-text',
+    darkCanvas ? mixSrgb(accent, '#ffffff', 0.45) : mixSrgb(accent, '#000000', 0.65),
+  )
   // Text selection in fields: an opaque accent shade at 3:1 on the field and 4.5:1 under its text.
-  root.setProperty('--color-accent-selection', textSelectionFill(accent, fieldColors(dark)))
+  root.setProperty('--color-accent-selection', textSelectionFill(accent, field))
 }
 
 /** `--color-bg-primary` / `--color-text-on-selection` per scheme. Must mirror `app.css`. */

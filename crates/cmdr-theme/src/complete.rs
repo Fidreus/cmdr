@@ -21,6 +21,9 @@ use crate::parse::{ThemeValue, ThemeValues};
 
 /// AA for text.
 pub(crate) const TEXT_TARGET: f64 = 4.5;
+/// What a status `-text` step reaches on its backdrop: AA plus a hair, so it still clears AA on
+/// the browser's unrounded mix of the same tint (the backdrop here is rounded to 8 bits).
+const STATUS_TEXT_TARGET: f64 = TEXT_TARGET + 0.03;
 /// The non-text target (control outlines).
 pub(crate) const NON_TEXT_TARGET: f64 = 3.0;
 /// What a house-filled marked red that misses AA on the bare pane is fitted to: AA plus
@@ -61,8 +64,8 @@ impl Share {
     }
 }
 
-/// A status hue's tint: `color-mix(in srgb, <hue> <share>, <background>)`, the backdrop
-/// its AA text step targets.
+/// A status hue's tint: `color-mix(in srgb, <hue> <share>, <background>)`, the token-painted
+/// backdrop of its AA text step (the step itself targets `STATUS_TEXT_TINT`, a stronger one).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct StatusTint {
     /// The completion-only input the text step fills (`danger-text`).
@@ -134,6 +137,16 @@ pub(crate) mod mixes {
         },
     ];
 
+    /// The strongest status tint the app lays status text on: the hue at 22% (the
+    /// onboarding Full Disk Access badge's hover, on the surface). Each status `-text` step
+    /// targets AA on the worst of it and the status tint (`status_text_backdrop`), so the
+    /// text also reads on the lighter tints components mix (7–12% badges), the solid
+    /// warning tint, and the raised surface.
+    pub(crate) const STATUS_TEXT_TINT: Share = Share {
+        light: 0.22,
+        dark: 0.22,
+    };
+
     /// The git portal's tint, `portal` at 15% (the house `-subtle`), the backdrop
     /// `portal-text` targets.
     pub(crate) const PORTAL_TINT: Share = Share {
@@ -199,10 +212,10 @@ pub(crate) struct DerivedInput {
 
 /// What a status hue's AA step reads.
 const STATUS_READS: [&[&str]; 4] = [
-    &["danger", "text", "background"],
-    &["warning", "text", "background"],
-    &["info", "text", "background"],
-    &["success", "text", "background"],
+    &["danger", "text", "surface", "background"],
+    &["warning", "text", "surface", "background"],
+    &["info", "text", "surface", "background"],
+    &["success", "text", "surface", "background"],
 ];
 
 /// Every completion-only input, beside `THEME_KEYS` (which holds the public ones). The
@@ -410,6 +423,31 @@ pub(crate) fn field_selection_text(text: Rgba, field: Rgba) -> Rgba {
         .unwrap_or(BLACK)
 }
 
+/// The backdrop a status `-text` step targets: of the tints the app lays status text on (the
+/// status tint on the background, and the strongest, `STATUS_TEXT_TINT`, on the background and
+/// on the surface), the one nearest the theme's text, where the step reads worst. The text sits
+/// between the hue and `text`, so it reads on the others too in any palette whose surfaces
+/// stay on one side of its text (the contrast checker gates the built-ins on the real pairs).
+pub(crate) fn status_text_backdrop(
+    tint: StatusTint,
+    hue: Rgba,
+    text: Rgba,
+    background: Rgba,
+    surface: Rgba,
+    mode: Mode,
+) -> Rgba {
+    let strongest = mixes::STATUS_TEXT_TINT.of(mode);
+    let text = over(text, background);
+    [
+        mix(hue, background, tint.share.of(mode)),
+        mix(hue, background, strongest),
+        mix(hue, surface, strongest),
+    ]
+    .into_iter()
+    .min_by(|a, b| contrast(text, *a).total_cmp(&contrast(text, *b)))
+    .unwrap_or(background)
+}
+
 /// The fill luminance steps `field_selection_text` tries.
 const FILL_STEPS: u16 = 2000;
 /// The ratio margin a fill keeps over each target, so a rounded hex still clears them.
@@ -493,17 +531,18 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
         }
     }
 
-    // The AA text step of each status hue, on its tint.
+    // The AA text step of each status hue, on the tint it reads worst on.
     let text = required("text");
+    let surface = over(required("surface"), background);
     for tint in mixes::STATUS_TINTS {
         let hue = over(required(tint.hue), background);
-        let backdrop = mix(hue, background, tint.share.of(mode));
+        let backdrop = status_text_backdrop(tint, hue, text, background, surface, mode);
         derived.insert(
             tint.text_input,
-            step_until(hue, over(text, backdrop), backdrop, TEXT_TARGET),
+            step_until(hue, over(text, backdrop), backdrop, STATUS_TEXT_TARGET),
         );
         if let Some(token) = tint.css_token {
-            tints.insert(token, backdrop);
+            tints.insert(token, mix(hue, background, tint.share.of(mode)));
         }
     }
     let portal = over(required("portal"), background);
@@ -537,7 +576,6 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
     // Toast glyphs: black or white on the icon fills. Four levels share one glyph (the
     // default level's hue is `text-muted`), so it's the color with the better worst case;
     // the warning level, last in `TOAST_LEVELS`, has its own.
-    let surface = over(required("surface"), background);
     let mut icons = Vec::with_capacity(mixes::TOAST_LEVELS.len());
     for level in mixes::TOAST_LEVELS {
         let hue = required(level.hue);

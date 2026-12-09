@@ -55,7 +55,7 @@ border = "#ffffff"
 background = "#000080"
 surface = "#0000a0"
 text = "#ffffff"
-text-muted = "#c0c0ff"
+text-muted = "#d0d0ff" # bright enough for the focused cursor's accent wash on a tinted pane
 border = "#4040c0"
 accent = "#ffff00"
 "##,
@@ -68,7 +68,7 @@ appearance = "light"
 background = "#202020"
 surface = "#2a2a2a"
 text = "#f0f0f0"
-text-muted = "#b0b0b0"
+text-muted = "#c4c4c4" # the house dark muted text, for the focused cursor's accent wash on a tinted pane
 border = "#505050"
 "##,
     ),

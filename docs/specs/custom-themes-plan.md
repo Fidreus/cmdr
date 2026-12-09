@@ -628,6 +628,34 @@ marked and explained. Report in ≤350 words. Ask yourself "is this solid AND el
   `pnpm check clippy`, `--fast`.
 - **DONE**: both built-ins pass every matrix in CI, with parity still green.
 
+### M8b: component pairs gated under themes, and panes colored apart (lead-added)
+
+- **Scope**: M8 measured the rule walker's component pairs under themes without gating them (170 of 4,720 under AA). Fix
+  each at the root and gate them like the house look's; add `--color-pane-text-muted` and a "dark panes in a light
+  chrome" edge theme, and make both pass.
+- **What was wrong, and the fixes**:
+  - `accent-color.ts` darkened `--color-accent-text` by the SCHEME, so a dark canvas in light mode got dark link text:
+    it now picks by the canvas (the field color), mirrored in the checker's `setRuntimeAccent`.
+  - Status texts were stepped to AA on the 6% `-bg` tint only, while components lay them on 7–22% tints and solid tints
+    on the surface: completion now steps each on the tint it reads worst on (`status_text_backdrop`).
+  - The Windows look's WinUI tokens are fixed per OS mode, so a dark canvas in light mode got light-mode ink: under a
+    theme the menu bar's titles and fills and the danger button take theme tokens (lead decision (a); a small WinUI
+    drift, documented in the sheet and `cmdr-theme/DETAILS.md`); the `appearance` doc line asks a dark theme to say so.
+    The checker composites the command menu's rows over the menu surface (`translucentBackdrops`).
+  - The transfer tree's focused cursor ignored a theme's cursor text; built-in values tuned (Classic gray's light red
+    and dark muted text, Retro blue's muted cyan), and the edge themes' muted text raised to the house dark's.
+  - `--color-pane-text-muted` (house: `var(--color-text-secondary)`, so the house look doesn't move) with its sheet
+    formula; Full's muted cells and None-palette tiers read it; the row matrix's muted role runs for themes only (#1872
+    owns the house values).
+- **Still open (lead decision (a), next)**: the "dark panes in a light chrome" edge theme fails ~1,300 pane-row pairs
+  because tokens shared by panes and chrome (`cursor-inactive`, `text-quiet`, the selection red's mixes, the
+  `size-*-selected` tiers, the stripe) derive from chrome inputs, and one `selection-text` can't read on both a dark
+  pane and the light viewer. The fix: house-aliased pane twins whose sheet formulas swap `--theme-text` /
+  `--theme-background` for `var(--theme-pane-text, var(--theme-text))` / `var(--theme-pane-background, …)`, and a
+  derived window red (`window-selection-text`) for the viewer beside the pane's `selection-text`.
+- **Checks**: `desktop-svelte-a11y-contrast` (all pairs gated, green), `scripts-go-tests`, `scripts-go-deadcode`,
+  `desktop-svelte-stylelint`, `svelte-tests-related`, `cargo nextest run -p cmdr-theme`, `clippy`, `--fast`.
+
 ### M9: the published schema and reference
 
 - **Scope**: `apps/website`: serve `theme.schema.json` with `application/schema+json` (nginx, per `DETAILS.md`); a

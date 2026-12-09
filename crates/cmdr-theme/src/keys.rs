@@ -233,7 +233,7 @@ pub static THEME_KEYS: &[ThemeKey] = &[
     meta(
         "appearance",
         ValueKind::Appearance,
-        "\"light\" or \"dark\" sets the app's appearance while the theme is on; \"system\" (the default) follows the system setting.",
+        "\"light\" or \"dark\" sets the app's appearance while the theme is on; \"system\" (the default) follows the system setting. A theme with a dark background should set \"dark\", so menus and native controls match it.",
     ),
     meta(
         "extends",

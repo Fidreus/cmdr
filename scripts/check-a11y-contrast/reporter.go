@@ -195,26 +195,6 @@ func ReportMeasuredSizeTiers(measured []Finding, verbose bool) {
 	fmt.Println()
 }
 
-// ReportMeasuredThemeWalk prints the rule walker's pairs under the custom
-// themes, measured not gated (README § Theme tier): one line with the count
-// under AA whenever there is one, and each failing pair under -verbose.
-func ReportMeasuredThemeWalk(walked []Finding, verbose bool) {
-	failing := FilterViolations(walked)
-	if len(failing) == 0 {
-		return
-	}
-	fmt.Printf("%s⚠️  Components under custom themes, measured not gated: %d of %d %s under AA (see README § Theme tier)%s\n",
-		colorYellow, len(failing), len(walked), plural(len(walked), "pair", "pairs"), colorReset)
-	if !verbose {
-		return
-	}
-	sort.SliceStable(failing, func(i, j int) bool { return failing[i].Ratio < failing[j].Ratio })
-	for _, f := range failing {
-		fmt.Printf("  %s:%d  %s  mode=%s%s  ratio=%.2f\n", f.File, f.Line, f.Selector, f.Mode, themeTag(f), f.Ratio)
-	}
-	fmt.Println()
-}
-
 // themeTag names the custom theme a finding came from, for its report line
 // (`  theme=retro-blue`), or nothing for the house look.
 func themeTag(f Finding) string {

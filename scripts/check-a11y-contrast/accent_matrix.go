@@ -159,15 +159,20 @@ func setRuntimeAccent(out *VarTable, mode Mode, accentHex string) {
 		hoverTowards = "#000000"
 	}
 	bucket["color-accent-hover"] = mixSrgbHex(accentHex, hoverTowards, hoverPct)
-	// Text-on-bg: light mixes 65% black; dark lightens dark accents by
-	// 45% toward white so Apple Purple (the dimmest system accent)
-	// clears WCAG AA and the APCA Lc-45 floor for accent-text.
-	if mode == ModeDark {
+	// Text-on-bg, by the canvas it sits on (a theme can paint a dark canvas
+	// in light mode): a light canvas mixes 65% black; a dark one lightens
+	// the accent by 45% toward white so Apple Purple (the dimmest system
+	// accent) clears WCAG AA and the APCA Lc-45 floor for accent-text.
+	field, okField := resolveVar(out, mode, "color-bg-primary")
+	darkCanvas := mode == ModeDark
+	if okField {
+		darkCanvas = readableFgOn(field.Hex()) == "#ffffff"
+	}
+	if darkCanvas {
 		bucket["color-accent-text"] = mixSrgbHex(accentHex, "#ffffff", 0.45)
 	} else {
 		bucket["color-accent-text"] = mixSrgbHex(accentHex, "#000000", 0.65)
 	}
-	field, okField := resolveVar(out, mode, "color-bg-primary")
 	text, okText := resolveVar(out, mode, "color-text-on-selection")
 	if okField && okText {
 		bucket["color-accent-selection"] = textSelectionFillHex(accentHex, field, text)

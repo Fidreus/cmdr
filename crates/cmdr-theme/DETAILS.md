@@ -121,7 +121,9 @@ today's table and grammars (`apps/desktop/src-tauri/src/themes/DETAILS.md` § Th
 Names say "inspired by" only, in the description (trademarks, spec decision 11). Both pass WCAG AA in every pass the
 contrast checker's theme tier runs (`scripts/check-a11y-contrast/README.md` § Theme tier), which cost some authenticity:
 Retro blue's chrome is navy (Norton's cyan bars can't carry cyan text) and its box edges and cursor outline cyan;
-Classic gray's light unfocused cursor is a pale `#e4e4e4` (the marked red must read on it).
+Classic gray's light unfocused cursor is a pale `#e4e4e4` (the marked red must read on it), its light marked red a
+deeper `#b00000` (the viewer lays it on the navy accent's tint), and its dark muted text `#b8b8b8` (its faint step reads
+on the raised surface); Retro blue's muted cyan is `#00dcdc` (it reads on a striped, lime-tinted pane).
 
 ## Dependencies
 
@@ -161,8 +163,12 @@ without a round trip.
   - An opaque `cursor` (alpha 1, set by the theme): `cursor-text` black or white, `selection-cursor-text` the nearest AA
     step from `selection-text` toward the cursor text, and `cursor-outline` the cursor itself. A translucent cursor
     picks nothing: rows keep their own colors and the house outline.
-  - The status `-text` inputs (`danger-text`, `warning-text`, `info-text`, `success-text`) and `portal-text`: the hue
-    stepped toward `text` until 4.5:1 on its tint.
+  - The status `-text` inputs (`danger-text`, `warning-text`, `info-text`, `success-text`): the hue stepped toward
+    `text` until AA (plus 0.03, so the browser's unrounded mix still clears it) on the tint it reads worst on
+    (`status_text_backdrop`): its status tint on the background, or the strongest tint components lay status text on
+    (`mixes::STATUS_TEXT_TINT`, the hue at 22%, the Full Disk Access badge's hover) on the background or the surface,
+    whichever sits nearest the text. Why: components mix their own 7–22% tints and solid tints on the surface, and a
+    step tuned to the 6% `error-bg` alone fell under AA on them. `portal-text`: the same step on the portal's tint.
   - `control-border`, only when the CSS formula falls short of 3:1 on `background`: bumped toward `text`.
   - Toast glyphs: black or white on the icon fill. Four levels share `toast-glyph` (the better worst case);
     `toast-warning-glyph` is the warning level's.
@@ -205,6 +211,15 @@ value, a derived input whose `reads` all are). Change any one and the anchor dro
 - **Order of blessing**: a sheet change re-blesses the checker's anchor table first, then this crate's generated files
   (the house entry carries the anchors, the desktop key file lists them as `"public": false`).
 
+## The Windows look under a theme
+
+The Windows look's control tokens are WinUI's, fixed per OS mode, and stay so under a theme, except where one paints
+text or a fill straight on a themed surface: the menu bar's titles and fills (the bar is transparent over the window)
+and the danger button (WinUI's red is tuned for its light fill, so it takes the house look's tokens). `app-theme.css`'s
+`[data-look='windows']` block re-points those to theme tokens. Why: a dark canvas in light mode put WinUI's light-mode
+ink on it, at 1.3:1. The cost is a small drift from pure WinUI under a theme. The `appearance` doc line asks a theme
+with a dark background to set `"dark"`, so native controls and menus match it.
+
 ## The payload
 
 `ThemePayload` (`payload.rs`), the wire shape (serde camelCase, `specta::Type`): `appearance`; `light` / `dark`, each
@@ -243,6 +258,8 @@ back clean to the same payload.
 - `scripts/check-a11y-contrast/testdata/builtin-themes.resolved.json`: the completed inputs per mode for the house, each
   built-in, and three synthetic edge themes (black and white, saturated navy, a dark canvas in light mode), keyed like
   the checker's `ThemeInputs` (public key, no `--theme-`), plus each mode's `tints` (the mix cross-test's side).
+- The edge themes' muted text is as bright as the house dark mode's: the row matrix's muted role (sizes and dates on the
+  focused cursor's accent wash over a volume tint) is the strictest pair it faces.
 - Read, not written: `house-anchors.generated.json`, which the contrast checker generates (§ House anchors).
 - The defaults test holds every `Colors` house value in the table equal to the checker's house snapshot
   (`house-snapshot.golden.json`) for its token.

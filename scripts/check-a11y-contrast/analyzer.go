@@ -52,6 +52,9 @@ type Analyzer struct {
 	// AccentVariant, the house look's sweep.
 	modes   []Mode
 	accents []AccentVariant
+	// themed marks the theme tier's analyzers, which also run the passes
+	// gated for custom themes only (rowRoleGroup.themesOnly).
+	themed bool
 }
 
 // NewAnalyzer creates an Analyzer bound to a variable table.
@@ -318,20 +321,12 @@ func (a *Analyzer) evaluateAt(vars *VarTable, file string, line int, selector, c
 		return Finding{}, false, false
 	}
 
-	// Composite bg over `--color-bg-primary` if translucent. Same for fg
+	// Composite bg over what it sits on if translucent: `--color-bg-primary`,
+	// or the file's own surface (translucentBackdrops). Same for fg
 	// (fg-on-translucent-bg is rare but can happen when color-mix uses
 	// `transparent` on the fg side).
 	if !bg.Opaque() {
-		primaryRes := NewResolver(vars, mode)
-		if raw, ok := vars.Raw("color-bg-primary", mode); ok {
-			if solid, err := primaryRes.Resolve(raw); err == nil {
-				bg = CompositeOver(bg, solid)
-			} else {
-				bg.A = 1
-			}
-		} else {
-			bg.A = 1
-		}
+		bg = compositeOverBackdrop(vars, mode, file, bg)
 	}
 	if !fg.Opaque() {
 		fg = CompositeOver(fg, bg)

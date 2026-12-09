@@ -40,7 +40,9 @@ both a text color and a background, the tool:
 
 1. Resolves `var(--foo)` chains (including fallbacks `var(--x, #fff)`).
 2. Evaluates `color-mix(in srgb, ...)` and `color-mix(in oklch, ...)` exactly.
-3. Composites translucent colors over `--color-bg-primary`.
+3. Composites translucent colors over `--color-bg-primary`, or over a file's own surface where `translucentBackdrops`
+   (`backdrops.go`) names one: the command menu's rows sit on the menu surface, which the Windows look paints with
+   WinUI's light acrylic even on a custom theme's dark canvas. A test fails an entry whose file stops painting it.
 4. Computes WCAG 2.2 contrast ratio for light and dark mode separately.
 5. Flags pairs below 4.5:1 (normal text) or 3:1 (large text: ≥24px, or ≥18.66px with weight ≥700).
 6. **Accent matrix**: for any pair whose resolution depends on `--color-accent` (directly or via a derived token like
@@ -276,20 +278,25 @@ by `cmdr-theme`) is layered over the real house through the real `app-theme.css`
 - **Proves its inputs first** (`checkThemeTierInputs`): the house entry's anchors are the ones the sheet and the live
   house imply (`BuildHouseSnapshot`, `BuildHouseAnchors`), and house parity holds in every look. Either failing means an
   unblessed sheet or app.css change, and stops the run with the bless steps.
-- **Runs the synthesizers per theme**: the row-state matrix, row marks, non-text marks, toasts, the dropdown and query
-  dialog pairs, and every size palette, in each mode the theme paints (a forcing `appearance` paints one: Retro blue is
-  checked dark only, and the summary line says so), on macOS and under the Windows look (`themeTierLooks`). Increase
-  contrast and Differentiate without color ride along as each pass sweeps them. The surface marks skip the Windows look,
-  as for the house: its field edge is WinUI's hairline, with the 3:1 on a bottom stroke they don't model.
+- **Walks every component rule per theme**, as the main run does for the house, and **runs the synthesizers**: the
+  row-state matrix, row marks, non-text marks, toasts, the dropdown and query dialog pairs, and every size palette, in
+  each mode the theme paints (a forcing `appearance` paints one: Retro blue is checked dark only, and the summary line
+  says so), on macOS and under the Windows look (`themeTierLooks`). Increase contrast and Differentiate without color
+  ride along as each pass sweeps them. The surface marks skip the Windows look, as for the house: its field edge is
+  WinUI's hairline, with the 3:1 on a bottom stroke they don't model.
 - **Paints the accent as the app does** (`Cascade.WithRuntimeAccent`): a theme's own accent writes the accent tokens the
   way `accent-color.ts` does, and no accent matrix runs; without one, the App color's matrix runs from Cmdr gold.
   app.css's static accent tokens are the house's first paint only. Parity and the anchors leave this off.
 - **Names the theme** in each line (`theme=retro-blue`, `theme=classic-gray, look=windows`).
 
-Gated at AA; the APCA floor stays the house look's (spec decision 10 asks AA of the built-ins). The rule walker's
-component pairs under each theme are **measured, not gated**: one line with the count under AA, each pair under
-`-verbose`. A component rule can pair tokens the theme layer leaves at house values, so gating them is component work of
-its own. A failure is fixed in the built-in's TOML, a sheet formula, or completion, never by an exemption.
+Gated at AA, component pairs included; the APCA floor stays the house look's (spec decision 10 asks AA of the
+built-ins). A failure is fixed in the built-in's TOML, a sheet formula, completion, or the component (one reading a
+token the theme layer doesn't derive), never by an exemption.
+
+The row-state matrix runs one role for themes only (`rowRoleGroup.themesOnly`, set by the tier's `Analyzer.themed`): the
+pane's muted text, `--color-pane-text-muted` (sizes, dates, extensions), on every row bg, the focused cursor included,
+where a theme's `cursor-text` takes over (`cursorText`). The house look's own muted text misses it on the focused cursor
+and tinted panes (#1872), and this tier doesn't move house pixels.
 
 Two model details the tier needed, both pinned by tests:
 

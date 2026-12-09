@@ -252,6 +252,10 @@ contrast, the Windows look) with no entry of its own. A new pane surface reads t
   (`volume-tint.svelte.ts`, `FilePane`'s `--color-pane-bg`).
 - `--color-pane-fg` (= `--color-text-primary`): file names and any default-colored text on the canvas (`FilePane`'s
   `.content`), plus the full-strength text a cursor row returns to (restricted rows, age-tinted dates).
+- `--color-pane-text-muted` (= `--color-text-secondary`): Full's extension, folder size, `≥` prefix, and date cells,
+  plus the size and date tiers under their None palettes (`FullList` re-points those tiers on its container). Under a
+  theme it's the pane text a quarter of the way to the pane canvas, each side falling back to the window's muted text,
+  so a theme that colors neither keeps it exactly.
 - `--color-pane-header-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the column headers
   (`FullListHeader`, `BriefList`'s header row, `SortableHeader`'s resting label, `DateSortChevron`). Hover and the
   active sort column keep the shared hover fill and accent text.

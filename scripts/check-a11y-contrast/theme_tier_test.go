@@ -67,6 +67,53 @@ func TestTheTierCatchesAndNamesAFailingTheme(t *testing.T) {
 	}
 }
 
+// A component's own rule is gated under a theme like the house look's: a
+// theme whose text is its canvas can't hide behind a component pairing them.
+func TestTheTierGatesComponentRules(t *testing.T) {
+	house := mustLoadResolvedThemes(t)[themeTierHouseID]
+	inputs := withoutAnchors(house.Inputs)
+	for mode := range inputs {
+		inputs[mode]["text"] = inputs[mode]["background"]
+	}
+	component := ParseSvelteFile("Fixture.svelte", "<style>\n.label { color: var(--color-text-primary); background: var(--color-bg-primary); }\n</style>\n")
+	tier, err := AnalyzeThemeTier(loadHouseCascade(t), loadAppThemeSheet(t), map[string]resolvedTheme{
+		themeTierHouseID: house,
+		"invisible-text": {Appearance: "system", Inputs: inputs},
+	}, []*ParsedFile{component})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range gatedViolations(tier) {
+		if f.Selector == ".label" {
+			return
+		}
+	}
+	t.Fatal("a component rule pairing a theme's text with its canvas passed the gate")
+}
+
+// The pane's muted text is a row role under themes, and only there: the
+// house look's own muted text misses it today (#1872).
+func TestTheMutedPaneTextIsARowRoleUnderThemesOnly(t *testing.T) {
+	house := mustLoadResolvedThemes(t)[themeTierHouseID]
+	inputs := withoutAnchors(house.Inputs)
+	for mode := range inputs {
+		inputs[mode]["text-muted"] = inputs[mode]["background"]
+	}
+	tier := runTier(t, map[string]resolvedTheme{themeTierHouseID: house, "invisible-muted": {Appearance: "system", Inputs: inputs}})
+	caught := false
+	for _, f := range gatedViolations(tier) {
+		caught = caught || strings.Contains(f.Selector, "color-pane-text-muted")
+	}
+	if !caught {
+		t.Error("a theme whose muted text is its canvas passed the row matrix")
+	}
+	for _, f := range NewAnalyzer(loadHouseCascade(t).Table(HouseLook)).AnalyzeRowStates() {
+		if strings.Contains(f.Selector, "color-pane-text-muted") {
+			t.Fatalf("the house look's row matrix checks %s", f.Selector)
+		}
+	}
+}
+
 func TestAForcedAppearanceChecksItsModeOnly(t *testing.T) {
 	tier := runTier(t, map[string]resolvedTheme{
 		themeTierHouseID: mustLoadResolvedThemes(t)[themeTierHouseID],
@@ -75,7 +122,7 @@ func TestAForcedAppearanceChecksItsModeOnly(t *testing.T) {
 	if want := []string{"dark-marks (dark only)"}; !slices.Equal(tier.Checked, want) {
 		t.Errorf("checked %v, want %v", tier.Checked, want)
 	}
-	for _, f := range slices.Concat(tier.Text, tier.NonText, tier.Walked) {
+	for _, f := range slices.Concat(tier.Text, tier.NonText) {
 		if f.Mode != ModeDark {
 			t.Fatalf("%s checked in %s, which the theme never shows", f.Selector, f.Mode)
 		}

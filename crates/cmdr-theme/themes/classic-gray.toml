@@ -12,14 +12,14 @@ accent = "#000080"
 cursor = "#000080"
 cursor-text = "#ffffff" # 16:1
 cursor-unfocused = "#e4e4e4" # light enough for the red marks on it
-selection-text = "#cc0000" # #ff0000 is only 4:1 on white
+selection-text = "#b00000" # #ff0000 is only 4:1 on white; this reads on the navy accent's tint too
 selection-cursor-text = "#ff8080" # 6.6:1 on navy
 
 [dark]
 background = "#1e1e1e" # the house dark canvas: a field selection still fits between it and the text
 surface = "#2b2b2b"
 text = "#e6e6e6"
-text-muted = "#b0b0b0"
+text-muted = "#b8b8b8" # its faint step still reads on the raised surface
 border = "#4a4a4a"
 accent = "#3a6ea5"
 cursor = "#3a6ea5"

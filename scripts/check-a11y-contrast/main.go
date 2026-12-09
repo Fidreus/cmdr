@@ -140,7 +140,7 @@ func main() {
 	measuredMarks = append(measuredMarks, measuredRowMarks...)
 
 	// The theme tier: every completed theme through `app-theme.css`, run
-	// through the same synthesizers, tagged `theme=<id>`, gated at WCAG AA
+	// through the same rule walk and synthesizers, tagged `theme=<id>`, gated at WCAG AA
 	// (the APCA floor below stays the house look's). See theme_tier.go.
 	tier := mustAnalyzeThemeTier(rootDir, house, walked)
 	gated := slices.Concat(allFindings, nonText, tier.Text, tier.NonText)
@@ -160,7 +160,6 @@ func main() {
 	hasViolations := Report(violations, warnings, rootDir, *verbose)
 	ReportMeasuredMarks(measuredMarks, *verbose)
 	ReportMeasuredSizeTiers(sizeMeasured, *verbose)
-	ReportMeasuredThemeWalk(tier.Walked, *verbose)
 
 	// APCA: print the perceptual second opinion (detail under -verbose) and
 	// enforce the Lc-45 floor alongside the WCAG gate. See apca.go.

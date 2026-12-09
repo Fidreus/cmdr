@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { initAccentColor, cleanupAccentColor } from './accent-color'
 import type { SystemAccent } from '#lib/ipc/bindings.js'
+import { mixSrgb } from '#lib/utils/srgb-mix.js'
 import type { ThemeAccent, ThemeFieldColors } from '#lib/theme/theme.js'
 
 // `vi.mock` is hoisted above the imports, so its factory can only reach these through `vi.hoisted`.
@@ -166,6 +167,14 @@ describe('accent color', () => {
       const themed = token('--color-accent-selection')
       expect(themed).not.toBe(house)
       expect(themed).not.toBe('')
+    })
+
+    it('lightens the accent text on a dark canvas, even in the light scheme', async () => {
+      await initAccentColor()
+      paintTheme({ kind: 'color', hex: '#d4a006' }, { field: '#202020', text: '#f0f0f0' })
+      expect(token('--color-accent-text')).toBe(mixSrgb('#d4a006', '#ffffff', 0.45))
+      paintTheme({ kind: 'color', hex: '#d4a006' }, { field: '#ffffff', text: '#262626' })
+      expect(token('--color-accent-text')).toBe(mixSrgb('#d4a006', '#000000', 0.65))
     })
 
     it("recomputes in the theme's scheme on every paint, flips included", async () => {
