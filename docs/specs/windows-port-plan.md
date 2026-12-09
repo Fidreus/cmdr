@@ -395,8 +395,8 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
     root, a small spec subset. Needs the app to run on Windows (34–36).
     - **The Rust half is in (2026-11-21)**: the Windows lane's `tests` job runs every member's suite on `windows-latest`
       against a shrink-only known-failures list (`scripts/windows-test-baseline/ci-known-failures.tsv`, 239 entries on
-      2026-11-21), on every Rust-touching land, warning without blocking since 2026-12-03 (`docs/tooling/ci.md` §
-      Windows lane). The E2E smoke above is what's left.
+      2026-11-21), on every Rust-touching land, required like clippy again since 2026-12-09, once its flaky cells were
+      fixed (`docs/tooling/ci.md` § Windows lane).
     - **The smoke is in (2026-12-08, PR #1804)**: `smoke.spec.ts` (list, navigate, copy, rename, delete to the Recycle
       Bin, the in-page menu bar, Quit with exit code 0) over loopback TCP, run by `apps/desktop/scripts/e2e-windows.sh`
       in `e2e-windows-lane.yml` on light and land runs that reach the app, outside `CI OK` until it's stable

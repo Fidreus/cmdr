@@ -1030,8 +1030,7 @@ jobs:
   # `cfg(windows)` can't land uncompiled. Every other lane builds for Linux or macOS, so a
   # Windows-only `unused_mut` in a test landed in PR #1270 and left `main`'s Windows build red
   # (2026-11-19). Cold every run (no Rust cache), ~10 min, so it sits under the Rust and E2E
-  # lanes on the critical path. `pnpm check clippy-windows` asks the same before pushing. Its
-  # tests job runs too but never blocks (it warns instead; David's call, 2026-12-03).
+  # lanes on the critical path. `pnpm check clippy-windows` asks the same before pushing.
   # `docs/tooling/ci.md` § Windows lane.
   desktop-rust-windows:
     name: Desktop (Rust, Windows)
