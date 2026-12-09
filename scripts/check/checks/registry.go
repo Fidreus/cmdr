@@ -615,14 +615,11 @@ var AllChecks = []CheckDefinition{
 		DisplayName: "bindings-fresh",
 		App:         AppDesktop,
 		Tech:        "🦀 Rust",
-		// The committed bindings.ts is the macOS command surface (Cmdr ships
-		// macOS-only). Platform-gated #[tauri::command]s (clipboard, Linux-only
-		// mount commands; see ipc.rs) mean regenerating on a Linux CI runner
-		// produces a DIFFERENT surface, so the check would always report
-		// "stale" there against the canonical macOS file. It stays a local
-		// pre-commit check on macOS (the canonical platform); CI on Linux
-		// fundamentally can't validate macOS bindings.
-		NotInCI:   "regen is platform-specific; the committed bindings.ts is the macOS surface, which a Linux CI runner can't reproduce",
+		// The committed bindings.ts is the macOS command surface: platform-gated
+		// #[tauri::command]s (clipboard, Linux-only mount commands; see ipc.rs) make a
+		// Linux or Windows regen differ, so CI runs it in the macOS lane alone
+		// (`macos-lane.yml`). It sat out of CI before that lane existed, and a
+		// day of Rust edits landed without their regen (#1225's `FileEntry` split).
 		DependsOn: nil,
 		Inputs:    inputs(rustCompileInputs, []string{"pnpm-lock.yaml"}),
 		Run:       RunDesktopBindingsFresh,

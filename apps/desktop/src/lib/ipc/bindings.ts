@@ -150,9 +150,18 @@ export const commands = {
   getFileAt: (listingId: string, index: number, includeHidden: boolean) =>
     typedError<
       {
-        // The entry's own filename (the last path component).
+        /**
+         *  The entry's own filename (the last path component), in app spelling. On the wire,
+         *  `name` is what the row shows ([`FileEntry::listed_name`]): its `label` when it has
+         *  one, else this name's wire text ([`AppName::wire`]).
+         */
         name: string
-        // The entry's full path, in the namespace its volume reports.
+        /**
+         *  The entry's full path, in the namespace its volume reports: a listed row's own text,
+         *  kept as the listed door read it (`AppPath::from_listed_row`), so a loose row (an
+         *  archive's relative `dir/a.txt`, a remote root's trailing `/`) keeps its bytes on the
+         *  wire ([`AppPath::wire`]).
+         */
         path: string
         // `true` for a directory (and for a symlink the backend resolved to one).
         isDirectory: boolean
@@ -341,9 +350,18 @@ export const commands = {
   getFileBeside: (listingId: string, name: string, side: RowBeside, includeHidden: boolean) =>
     typedError<
       {
-        // The entry's own filename (the last path component).
+        /**
+         *  The entry's own filename (the last path component), in app spelling. On the wire,
+         *  `name` is what the row shows ([`FileEntry::listed_name`]): its `label` when it has
+         *  one, else this name's wire text ([`AppName::wire`]).
+         */
         name: string
-        // The entry's full path, in the namespace its volume reports.
+        /**
+         *  The entry's full path, in the namespace its volume reports: a listed row's own text,
+         *  kept as the listed door read it (`AppPath::from_listed_row`), so a loose row (an
+         *  archive's relative `dir/a.txt`, a remote root's trailing `/`) keeps its bytes on the
+         *  wire ([`AppPath::wire`]).
+         */
         path: string
         // `true` for a directory (and for a symlink the backend resolved to one).
         isDirectory: boolean
@@ -533,9 +551,18 @@ export const commands = {
   getArchiveSetFirstPart: (listingId: string, name: string, includeHidden: boolean) =>
     typedError<
       {
-        // The entry's own filename (the last path component).
+        /**
+         *  The entry's own filename (the last path component), in app spelling. On the wire,
+         *  `name` is what the row shows ([`FileEntry::listed_name`]): its `label` when it has
+         *  one, else this name's wire text ([`AppName::wire`]).
+         */
         name: string
-        // The entry's full path, in the namespace its volume reports.
+        /**
+         *  The entry's full path, in the namespace its volume reports: a listed row's own text,
+         *  kept as the listed door read it (`AppPath::from_listed_row`), so a loose row (an
+         *  archive's relative `dir/a.txt`, a remote root's trailing `/`) keeps its bytes on the
+         *  wire ([`AppPath::wire`]).
+         */
         path: string
         // `true` for a directory (and for a symlink the backend resolved to one).
         isDirectory: boolean
@@ -3760,6 +3787,11 @@ export const commands = {
    *  Tauri command: returns the localized system strings. The frontend holds them
    *  in a reactive snapshot and substitutes the placeholders itself, re-reading
    *  this command whenever the OS locale changes.
+   *
+   *  ❗ Async, the build off the IPC thread: a cold build parses several `.loctable`
+   *  plists, which held the main thread for 173 ms at launch as a sync command
+   *  (macOS 27.2, `ipc_dispatch` timing, 2026-12-08, #1307). Past the read deadline
+   *  it answers the English defaults rather than wait.
    */
   getLocalizedSystemStrings: () => __TAURI_INVOKE<LocalizedSystemStrings>('get_localized_system_strings'),
   /**
@@ -4071,13 +4103,13 @@ export const commands = {
       __TAURI_INVOKE('set_global_go_to_latest_shortcut', { enabled, binding }),
     ),
   /**
-   *  Whether macOS will show Cmdr's notifications right now. Asked per send, so a
-   *  user who switches them back on doesn't have to restart Cmdr.
+   *  Whether the OS will show Cmdr's notifications right now. Asked per send, so a user who
+   *  switches them back on doesn't have to restart Cmdr.
    */
   getNotificationPermission: () => __TAURI_INVOKE<NotificationPermission>('get_notification_permission'),
   /**
-   *  Send a native notification. An `Err` carries the plugin's message for the
-   *  log only; nobody reads it.
+   *  Send a native notification. An `Err` carries the OS's message for the log only; nobody reads
+   *  it.
    */
   showNotification: (title: string, body: string) =>
     typedError<null, string>(__TAURI_INVOKE('show_notification', { title, body })),
@@ -6070,9 +6102,11 @@ export const commands = {
   disconnectNetworkHost: (host: NetworkHost) => __TAURI_INVOKE<string[]>('disconnect_network_host', { host }),
   /**
    *  Whether a share from `host` is mounted, found the way [`disconnect_network_host`] finds what
-   *  to unmount: the kernel's mount table snapshot (`statfs`-free, so it can't stall), matched by
-   *  every name the host dials on its port. What a Servers row's menu asks before it offers
-   *  Disconnect, so the item never answers "no mounted shares". Reads no password.
+   *  to unmount (`os_mount::smb_mounts_from_host`: the kernel's mount table snapshot, or Windows'
+   *  mapped drives; neither touches a mount, so it can't stall), matched by every name the host
+   *  dials on its port. What a Servers row's menu asks before it offers Disconnect, so the item
+   *  never answers "no mounted shares". Reads no password. Off the main thread under the 2 s read
+   *  tier: Windows' drive table refreshes from the OS when its cache is stale.
    */
   smbHostHasMounts: (host: NetworkHost) => __TAURI_INVOKE<boolean>('smb_host_has_mounts', { host }),
   /**
@@ -12250,9 +12284,18 @@ export type FileEncoding =
  *  `shownSize` from [`FileEntry::shown_sizes`] at that moment.
  */
 export type FileEntry = {
-  // The entry's own filename (the last path component).
+  /**
+   *  The entry's own filename (the last path component), in app spelling. On the wire,
+   *  `name` is what the row shows ([`FileEntry::listed_name`]): its `label` when it has
+   *  one, else this name's wire text ([`AppName::wire`]).
+   */
   name: string
-  // The entry's full path, in the namespace its volume reports.
+  /**
+   *  The entry's full path, in the namespace its volume reports: a listed row's own text,
+   *  kept as the listed door read it (`AppPath::from_listed_row`), so a loose row (an
+   *  archive's relative `dir/a.txt`, a remote root's trailing `/`) keeps its bytes on the
+   *  wire ([`AppPath::wire`]).
+   */
   path: string
   // `true` for a directory (and for a symlink the backend resolved to one).
   isDirectory: boolean
@@ -18058,7 +18101,7 @@ export type NotRollbackableReason =
    */
   | 'stagedConflictResolved'
 
-// Whether macOS will show Cmdr's notifications.
+// Whether the OS will show Cmdr's notifications.
 export type NotificationPermission =
   // The user allowed them (including macOS's quiet "provisional" delivery).
   | 'allowed'

@@ -162,8 +162,9 @@ impl ListedNode {
 #[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FileEntry {
-    /// The entry's own filename (the last path component), in app spelling. On the wire it's
-    /// its wire text ([`AppName::wire`]), the `string` `bindings.ts` names.
+    /// The entry's own filename (the last path component), in app spelling. On the wire,
+    /// `name` is what the row shows ([`FileEntry::listed_name`]): its `label` when it has
+    /// one, else this name's wire text ([`AppName::wire`]).
     pub name: AppNameBuf,
     /// What the row shows in place of its name when that isn't a file name: a git commit's
     /// `<short-sha> <subject>`, a stash's `stash@{N}: …`, a ref named `feature/foo`, a submodule

@@ -411,6 +411,8 @@ jobs:
             rust-macos:
               - *rust-inputs
               - '.github/workflows/macos-lane.yml'
+              # `bindings-fresh` formats its regen with the locked `oxfmt`.
+              - 'pnpm-lock.yaml'
               - '.github/actions/pinned-rust-toolchain/**'
             rust-windows:
               - *rust-inputs

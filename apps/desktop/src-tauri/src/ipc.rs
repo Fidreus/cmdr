@@ -1097,6 +1097,14 @@ pub fn builder() -> Builder<tauri::Wry> {
     // `internal::command` takes the handler fn and the type-collector fn pointer.
     let combined_commands = tauri_specta::internal::command(runtime_handler, collect_all_types);
     Builder::<tauri::Wry>::new()
+        // One TS type per Rust type, the shape the backend sends. Phase mode splits any type
+        // carrying a serde codec (`deserialize_with`, `with`) into `X_Serialize` /
+        // `X_Deserialize`, even under a `#[specta(type = …)]` that makes both sides the same
+        // (`specta-serde` 0.0.11's `field_has_local_difference`): `FileEntry.path`'s listed-row
+        // door split `FileEntry`, `DiffChange`, and the `directory-diff` payload. Unified mode
+        // validates instead, so a field whose two directions really differ fails the export
+        // until it names its wire type.
+        .disable_serde_phases()
         .commands(combined_commands)
         // The error type of `start_ai_server` / `start_ai_download`, which are generic and so
         // missing from the collected commands: the frontend branches on its `type`.
