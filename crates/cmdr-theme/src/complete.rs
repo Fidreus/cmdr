@@ -131,48 +131,91 @@ pub(crate) mod mixes {
 
 /// An input completion fills that isn't a public key: the user can't set it, the payload
 /// carries it, and `app-theme.css` reads it as `--theme-<name>`.
-#[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct DerivedInput {
     /// The input's name (`danger-text`).
     pub(crate) name: &'static str,
     /// The house token it stands in for under a theme.
     pub(crate) css_token: &'static str,
+    /// The house token's hand-tuned value, light then dark (the house snapshot's, which a
+    /// test holds it to). The pick returns it while every input it reads is the house's.
+    pub(crate) house: [Rgba; 2],
+    /// The inputs the pick reads: change any one and the pick computes instead.
+    pub(crate) reads: &'static [&'static str],
 }
+
+impl DerivedInput {
+    pub(crate) const fn house(&self, mode: Mode) -> Rgba {
+        mode.pick(self.house[0], self.house[1])
+    }
+}
+
+const fn house_pair(light: u32, dark: u32) -> [Rgba; 2] {
+    [Rgba::from_rgb_hex(light), Rgba::from_rgb_hex(dark)]
+}
+
+/// What a status hue's AA step reads.
+const STATUS_READS: [&[&str]; 4] = [
+    &["danger", "text", "background"],
+    &["warning", "text", "background"],
+    &["info", "text", "background"],
+    &["success", "text", "background"],
+];
 
 /// Every completion-only input, beside `THEME_KEYS` (which holds the public ones). The
 /// generated key files read it; a test holds it in step with what `complete_mode` writes.
-#[cfg(test)]
 pub(crate) static DERIVED_INPUTS: &[DerivedInput] = &[
     DerivedInput {
         name: "danger-text",
         css_token: "--color-error-text",
+        house: house_pair(0xb91c1c, 0xfca5a5),
+        reads: STATUS_READS[0],
     },
     DerivedInput {
         name: "warning-text",
         css_token: "--color-warning-text",
+        house: house_pair(0x9a3412, 0xfdba74),
+        reads: STATUS_READS[1],
     },
     DerivedInput {
         name: "info-text",
         css_token: "--color-sync-to-left",
+        house: house_pair(0x1d4ed8, 0x7cb4fa),
+        reads: STATUS_READS[2],
     },
     DerivedInput {
         name: "success-text",
         css_token: "--color-shortcut-added",
+        house: house_pair(0x1b5e20, 0x66bb6a),
+        reads: STATUS_READS[3],
     },
     DerivedInput {
         name: "portal-text",
         css_token: "--color-git-portal-text",
+        house: house_pair(0x0a5d68, 0x80deea),
+        reads: &["portal", "text", "background"],
     },
     DerivedInput {
         name: "toast-glyph",
         css_token: "--color-toast-icon-glyph",
+        house: house_pair(0xffffff, 0xffffff),
+        reads: &["text-muted", "info", "success", "danger", "surface", "background"],
     },
     DerivedInput {
         name: "toast-warning-glyph",
         css_token: "--color-toast-warn-icon-glyph",
+        house: house_pair(0x2b2412, 0x2b2412),
+        reads: &["warning", "surface", "background"],
     },
 ];
+
+/// The derived input named `name`.
+fn derived_input(name: &str) -> &'static DerivedInput {
+    DERIVED_INPUTS
+        .iter()
+        .find(|input| input.name == name)
+        .expect("every pick is a derived input")
+}
 
 /// The core inputs the house fill completes: the plain ones, with no "defaults to …" of
 /// their own. `accent` (the App color setting decides), `cursor` (the accent at 20%),
@@ -281,20 +324,34 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
         }
     }
 
+    // A pick whose every input is the house's is the house's own hand-tuned value, so the
+    // house inputs reproduce the house look exactly; any changed input computes it.
+    let is_house = |key: &str| given(key).is_none_or(|value| Some(value) == house_color(key, mode));
+    let house_or = |name: &'static str, compute: &dyn Fn() -> Rgba| {
+        let input = derived_input(name);
+        if input.reads.iter().all(|key| is_house(key)) {
+            input.house(mode)
+        } else {
+            compute()
+        }
+    };
+
     // The AA text step of each status hue, on its tint.
     let text = required("text");
     for tint in mixes::STATUS_TINTS {
-        let hue = over(required(tint.hue), background);
-        let backdrop = mix(hue, background, tint.share.of(mode));
-        let pick = step_until(hue, over(text, backdrop), backdrop, TEXT_TARGET);
+        let pick = house_or(tint.text_input, &|| {
+            let hue = over(required(tint.hue), background);
+            let backdrop = mix(hue, background, tint.share.of(mode));
+            step_until(hue, over(text, backdrop), backdrop, TEXT_TARGET)
+        });
         derived.insert(tint.text_input, pick);
     }
-    let portal = over(required("portal"), background);
-    let portal_tint = mix(portal, background, mixes::PORTAL_TINT.of(mode));
-    derived.insert(
-        "portal-text",
-        step_until(portal, over(text, portal_tint), portal_tint, TEXT_TARGET),
-    );
+    let portal_text = house_or("portal-text", &|| {
+        let portal = over(required("portal"), background);
+        let portal_tint = mix(portal, background, mixes::PORTAL_TINT.of(mode));
+        step_until(portal, over(text, portal_tint), portal_tint, TEXT_TARGET)
+    });
+    derived.insert("portal-text", portal_text);
 
     // The control outline: the CSS formula, bumped toward the text only when it falls
     // short of 3:1 on the background.
@@ -318,15 +375,19 @@ pub(crate) fn complete_mode(values: &ThemeValues, mode: Mode) -> CompletedMode {
         let fill = over(mix(hue, surface, mixes::TOAST_TINT.of(mode)), background);
         over(hue, fill)
     };
-    let shared: Vec<Rgba> = ["text-muted", "info", "success", "danger"].map(icon).into();
-    let worst = |glyph: Rgba| {
-        shared
-            .iter()
-            .map(|&fill| contrast(glyph, fill))
-            .fold(f64::INFINITY, f64::min)
-    };
-    derived.insert("toast-glyph", if worst(BLACK) >= worst(WHITE) { BLACK } else { WHITE });
-    derived.insert("toast-warning-glyph", black_or_white(icon("warning")));
+    let glyph = house_or("toast-glyph", &|| {
+        let shared = ["text-muted", "info", "success", "danger"].map(icon);
+        let worst = |glyph: Rgba| {
+            shared
+                .iter()
+                .map(|&fill| contrast(glyph, fill))
+                .fold(f64::INFINITY, f64::min)
+        };
+        if worst(BLACK) >= worst(WHITE) { BLACK } else { WHITE }
+    });
+    derived.insert("toast-glyph", glyph);
+    let warning_glyph = house_or("toast-warning-glyph", &|| black_or_white(icon("warning")));
+    derived.insert("toast-warning-glyph", warning_glyph);
 
     out.derived = derived;
     out

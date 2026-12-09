@@ -153,9 +153,13 @@ without a round trip.
 - **Derived inputs** (`DERIVED_INPUTS`): the picks that aren't public keys (`danger-text`, the toast glyphs, …), each
   with the house token it stands in for. The user can't set them; the payload carries them, and the desktop key file
   lists them with `"public": false`.
-- **House parity caveat**: the house look's status texts are hand-tuned deeper hexes (`--color-error-text` `#b91c1c`),
-  while completion takes the NEAREST passing step (`#d32f2f` already passes 4.5:1 on its light tint), so the house
-  entry's picks don't reproduce those tokens exactly.
+- **House inputs pick the house values**: each derived input names the inputs it reads (`reads`) and its house token's
+  hand-tuned value (`house`, held to the house snapshot by a test). While every input it reads is the house's, the pick
+  IS that value; change any one and it computes. Why: the house status texts are deeper hand-tuned hexes
+  (`--color-error-text` `#b91c1c`) than the nearest passing step (`#d32f2f` already passes on its light tint), and the
+  house toast glyphs sit on a hand-picked icon palette, so computing them would move the house look under a one-line
+  theme. The property test checks computed picks only; the house values are gated by the contrast checker on the real
+  house tokens.
 
 ## The payload
 

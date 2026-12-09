@@ -138,24 +138,34 @@ fn every_derived_input_completion_writes_is_named_in_the_table() {
     }
 }
 
-/// Completes `theme` in `mode` and asserts every pick reaches its target on what it
-/// really sits on.
+/// Completes `theme` in `mode` and asserts every computed pick reaches its target on what
+/// it really sits on. A pick whose inputs are all the house's is the house's hand-tuned
+/// value, which the contrast checker gates on the real house tokens instead.
 fn assert_targets(theme: &ThemeValues, mode: Mode) {
     let done = complete_mode(theme, mode);
     let all: BTreeMap<_, _> = done.inputs().collect();
     let background = all["background"];
     assert!(background.is_opaque() && done.window_fill.is_opaque());
+    let computed = |name: &str| {
+        let changed = |key: &&str| match theme.get(*key) {
+            Some(ThemeValue::Color(color)) => Some(*color) != house_color(key, mode),
+            _ => false,
+        };
+        derived_input(name).reads.iter().any(changed)
+    };
 
-    for tint in mixes::STATUS_TINTS {
+    for tint in mixes::STATUS_TINTS.into_iter().filter(|tint| computed(tint.text_input)) {
         let hue = over(all[tint.hue], background);
         let backdrop = mix(hue, background, tint.share.of(mode));
         let ratio = contrast(all[tint.text_input], backdrop);
         assert!(ratio >= TEXT_TARGET, "{} at {ratio:.2}", tint.text_input);
     }
-    let portal = all.get("portal").copied().or_else(|| house_color("portal", mode));
-    let portal = over(portal.expect("portal has a house value"), background);
-    let portal_tint = mix(portal, background, mixes::PORTAL_TINT.of(mode));
-    assert!(contrast(all["portal-text"], portal_tint) >= TEXT_TARGET);
+    if computed("portal-text") {
+        let portal = all.get("portal").copied().or_else(|| house_color("portal", mode));
+        let portal = over(portal.expect("portal has a house value"), background);
+        let portal_tint = mix(portal, background, mixes::PORTAL_TINT.of(mode));
+        assert!(contrast(all["portal-text"], portal_tint) >= TEXT_TARGET);
+    }
 
     if !theme.contains_key("control-border") {
         let effective = all.get("control-border").copied().unwrap_or_else(|| {
@@ -177,10 +187,36 @@ fn assert_targets(theme: &ThemeValues, mode: Mode) {
         }
     }
 
-    let surface = over(all["surface"], background);
-    let warning = all["warning"];
-    let fill = over(mix(warning, surface, mixes::TOAST_TINT.of(mode)), background);
-    assert!(contrast(all["toast-warning-glyph"], over(warning, fill)) >= TEXT_TARGET);
+    if computed("toast-warning-glyph") {
+        let surface = over(all["surface"], background);
+        let warning = all["warning"];
+        let fill = over(mix(warning, surface, mixes::TOAST_TINT.of(mode)), background);
+        assert!(contrast(all["toast-warning-glyph"], over(warning, fill)) >= TEXT_TARGET);
+    }
+}
+
+#[test]
+fn the_house_inputs_pick_the_house_values_and_any_change_computes() {
+    for mode in Mode::BOTH {
+        let house = complete_mode(&ThemeValues::new(), mode);
+        for input in DERIVED_INPUTS {
+            assert_eq!(house.derived[input.name], input.house(mode), "{}", input.name);
+        }
+        // Setting an input to its own house value changes nothing.
+        let same = values(&[("danger", house_color("danger", mode).unwrap())]);
+        assert_eq!(complete_mode(&same, mode).derived, house.derived);
+    }
+    // A new danger computes the danger text, and leaves the other picks at the house's.
+    let theme = values(&[("danger", hex(0xff0000))]);
+    let done = complete_mode(&theme, Mode::Light);
+    assert_ne!(
+        done.derived["danger-text"],
+        derived_input("danger-text").house(Mode::Light)
+    );
+    assert_eq!(
+        done.derived["warning-text"],
+        derived_input("warning-text").house(Mode::Light)
+    );
 }
 
 fn any_color() -> impl Strategy<Value = Rgba> {
