@@ -23,7 +23,7 @@ async function seed(sqlite: ReturnType<typeof createSqliteD1>['sqlite'], ip: str
 }
 
 function remaining(sqlite: ReturnType<typeof createSqliteD1>['sqlite']): number {
-  return Number((sqlite.prepare('SELECT COUNT(*) AS n FROM downloads').get() as { n: number }).n)
+  return (sqlite.prepare('SELECT COUNT(*) AS n FROM downloads').get() as { n: number }).n
 }
 
 describe('parseInternalIps', () => {
