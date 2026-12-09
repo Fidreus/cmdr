@@ -24,7 +24,7 @@ use cmdr_fs::os_junk_files::OsJunkFiles;
 use super::state::FileInfo;
 use super::validation::is_symlink_loop;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::file_identity::{DeviceId, device_of, first_sighting};
+use cmdr_fs::file_identity::{DeviceId, NodeStat, device_of, first_sighting};
 use cmdr_fs::volume::CopyScanResult;
 use cmdr_fs::volume::host::listings::ListingHost;
 /// Per-regular-file hook fired by the walk, receiving the file path and size (the `WalkContext::on_file` field).
@@ -343,8 +343,11 @@ impl<E> Walk<'_, '_, E> {
         // cancelled walk must never park on its way out.
         (ctx.park_while_paused)();
 
-        let metadata = fs::symlink_metadata(path).map_err(|e| (ctx.on_io_error)(path, e))?;
-        let device = device_of(&metadata);
+        // The `lstat` with the node's id and link count, which the hardlink dedup keys on
+        // (one open on Windows, where no `Metadata` carries them).
+        let stat = NodeStat::lstat(path).map_err(|e| (ctx.on_io_error)(path, e))?;
+        let metadata = stat.metadata();
+        let device = device_of(metadata);
 
         if metadata.is_symlink() {
             // Symlinks contribute their own (tiny) target-string length, never
@@ -354,7 +357,7 @@ impl<E> Walk<'_, '_, E> {
             self.files.push(FileInfo::new(
                 path.to_path_buf(),
                 self.source_root.to_path_buf(),
-                &metadata,
+                metadata,
             ));
         } else if metadata.is_file() {
             // `total_bytes` is the write footprint (every file at full size, the
@@ -364,13 +367,13 @@ impl<E> Walk<'_, '_, E> {
             // compares against the inode-dedup'd index estimate. `progress_bytes`
             // mirrors `dedup_bytes` per file so the delete active phase can sum a
             // running dedup'd total. See `CopyScanResult` for the consumer split.
-            let counts = first_sighting(&metadata, self.seen_inodes);
+            let counts = first_sighting(&stat, self.seen_inodes);
             let size = metadata.len();
             *self.total_bytes += size;
             if counts {
                 *self.dedup_bytes += size;
             }
-            let info = FileInfo::new(path.to_path_buf(), self.source_root.to_path_buf(), &metadata)
+            let info = FileInfo::new(path.to_path_buf(), self.source_root.to_path_buf(), metadata)
                 .with_progress_bytes(if counts { size } else { 0 });
             self.files.push(info);
             if let Some(on_file) = ctx.on_file {
@@ -380,7 +383,7 @@ impl<E> Walk<'_, '_, E> {
             // extra here. Files only: a symlink's own flags say nothing about the
             // cloud file it points at, and trashing one moves the link anyway.
             if let Some(watch) = ctx.online_only {
-                watch.note(path, Some(&metadata));
+                watch.note(path, Some(metadata));
             }
         } else if metadata.is_dir() {
             if is_symlink_loop(path, self.visited) {

@@ -1,9 +1,9 @@
 //! `LocalPosixVolume`'s own cells: its `os_path` crossing and the bridge shapes it still
-//! takes, Finder's `/.hidden`, POSIX symlinks and hardlinks, modes and the sealed system
+//! takes, Finder's `/.hidden`, POSIX symlinks, modes and the sealed system
 //! volume, a host keyed by native paths, and the no-replace rename's degradation (errnos
 //! injected). The cells every OS shares are in `local_volume_test.rs`.
 
-#![cfg(unix)] // POSIX internals: `os_path`, symlinks, hardlinks, modes, errnos
+#![cfg(unix)] // POSIX internals: `os_path`, symlinks, modes, errnos
 
 use super::*;
 use crate::test_support::at;
@@ -212,40 +212,6 @@ async fn a_batch_scan_records_every_entry_under_the_callers_paths() {
             Recorded::File("mydir/a.txt".into(), 3),
             Recorded::File("mydir/nested/b.txt".into(), 1),
         ]
-    );
-}
-
-/// A tree where one 1 KiB inode is shared by three hardlinks plus one
-/// standalone 4 KiB file. `total_bytes` is the cross-volume write footprint
-/// (every link materializes separately at the destination): 3 * 1024 + 4096
-/// = 7168. `dedup_bytes` is the source's on-disk footprint (`du`-equivalent,
-/// each inode once): 1024 + 4096 = 5120. The Copy dialog shows the first as
-/// the headline transfer size and the second as informational context.
-#[tokio::test]
-async fn test_scan_for_copy_dedupes_hardlinks_for_source_size_only() {
-    use std::fs;
-
-    let test_dir = TestDir::new("scan_copy_hardlink_test");
-
-    let tree = test_dir.join("tree");
-    fs::create_dir(&tree).unwrap();
-    let original = tree.join("original");
-    fs::write(&original, vec![0u8; 1024]).unwrap();
-    fs::hard_link(&original, tree.join("hardlink_a")).unwrap();
-    fs::hard_link(&original, tree.join("hardlink_b")).unwrap();
-    fs::write(tree.join("standalone"), vec![0u8; 4096]).unwrap();
-
-    let volume = LocalPosixVolume::local_folder("Test", test_dir.to_str().unwrap(), VolumeHost::detached());
-    let result = volume.scan_for_copy(&at(&volume, "tree")).await.unwrap();
-
-    assert_eq!(result.file_count, 4);
-    assert_eq!(
-        result.total_bytes, 7168,
-        "write footprint counts every hardlink (none survive a cross-volume copy)"
-    );
-    assert_eq!(
-        result.dedup_bytes, 5120,
-        "source size counts each inode once, matching `du`"
     );
 }
 

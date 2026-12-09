@@ -227,12 +227,14 @@ pub(crate) type LstatParts = (Metadata, Option<FileId>, Option<u64>);
 /// each node once (a hardlinked file isn't counted twice). `seen_nodes` holds the
 /// 64-bit node numbers met so far. A file with one name (the overwhelmingly common
 /// case) skips the set. A link count or node number the OS can't give counts the
-/// bytes: over-counting a total beats losing some.
-pub fn first_sighting(metadata: &Metadata, seen_nodes: &mut HashSet<u64>) -> bool {
-    if link_count(metadata).is_none_or(|links| links <= 1) {
+/// bytes: over-counting a total beats losing some. Takes a [`NodeStat`], ❌ never a
+/// bare `Metadata`: on Windows no `Metadata` carries the count or the id, so every
+/// link counted in full (#1466).
+pub fn first_sighting(stat: &NodeStat, seen_nodes: &mut HashSet<u64>) -> bool {
+    if stat.link_count().is_none_or(|links| links <= 1) {
         return true;
     }
-    FileId::of(metadata)
+    stat.id()
         .and_then(FileId::node_u64)
         .is_none_or(|node| seen_nodes.insert(node))
 }
