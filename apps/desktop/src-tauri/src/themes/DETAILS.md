@@ -111,9 +111,48 @@ Decision/Why the threading rule: `Window::theme` blocks until the main thread an
 ON the main thread, so a handler taking the host's lock while a reader holds it and asks `theme()` would deadlock. So
 getters run before the lock, painting after it, and main-thread hooks only spawn.
 
+## The watcher
+
+`watch.rs`. Lifecycle: every `read` and every `set_theme_support` change asks `ThemeHost::watch_spec` what to watch and
+hands it to the `WATCH` slot (`Watching::follow`), which keeps a matching watch, else stops it and starts the new one.
+A watch exists only while a `file:` selection names a file in an existing themes folder and the main window reported
+`color-mix()` support. Unknown support, no `color-mix()`, the house look, a built-in, and a missing folder (the
+`settings.json`-synced-from-another-Mac case) all mean none; selecting the file again, or "Reload theme", after the
+folder appears starts one. Forced colors don't stop it: the frontend only pauses the theme, and the author's saves
+should be current when they end. A file still missing (but its folder there) is watched, so it's picked up when it
+appears. Quit stops it (`app_lifecycle::stop_background_services`).
+
+- **What's watched**: the themes FOLDER, non-recursively (editors save through temp + rename, which replaces the
+  file), with `notify-debouncer-full` at 150 ms (`DEBOUNCE`, also the read retry's wait). A symlinked selection adds its
+  canonical target's folder. Events count when they name the selected file or the symlink's target, by file name
+  ignoring case on every OS (FSEvents may spell the folder `/private/tmp` for `/tmp`; an extra re-stat costs a stat).
+  Access events never count (the read opens the file, and inotify reports opens).
+- **Overflow**: an event with no paths or the rescan flag (FSEvents `MustScanSubDirs`, inotify `IN_Q_OVERFLOW`, a
+  `ReadDirectoryChangesW` overflow), or a watcher error, means "re-stat".
+- **The worker**: the debouncer's callback only classifies and forwards to the watch's own thread (`theme-watch`),
+  which re-stats: a fingerprint (file id through links, size, mtime) that differs from the last look → `Changed` → a
+  full re-read through `read`, which publishes. An unchanged fingerprint reports nothing, so a save burst (temp write,
+  rename, attribute change) is one reload however the OS splits it into batches.
+- **The grace**: a missing file gets `GRACE` (1 s) before it's gone, ending early when an event brings it back (vim
+  with `backupcopy=no` renames the original away and writes a new one). Still missing: `Gone`, and the re-read finds it
+  missing (`FileMissing`, keeping the last good theme). If a `.toml` named in the bursts since the last look is the same
+  file (same file id) in the themes folder, it's `Renamed`, and the re-read marks `FileRenamed { new_name }` instead
+  (status line only, the selection doesn't follow). A file already missing at the last look says nothing new.
+- **Reactivation**: every main-window focus re-stats once (`on_app_focused`), since events can be lost across sleep. A
+  stat is cheap enough that "after a while away" needs no clock. Unverified: that a sleep with Cmdr frontmost always
+  ends in a focus event (a locked screen makes `loginwindow` active, so it should); a missed one waits for the next save.
+- **Threading**: the slot is taken under the host's lock (order: host, then `WATCH`), so two reads can't arm out of
+  order; the focus re-stat and quit take `WATCH` alone. Dropping a watch never waits (the debouncer's stop is
+  non-blocking, and the worker ends when its channel disconnects), so a re-read on the worker that replaces its own
+  watch is safe; a flag keeps a stopped watch's worker from reporting.
+- **Per OS**: `watch_tests.rs` drives real FSEvents (macOS) and inotify (`desktop-rust-tests-linux`) for each save
+  shape, and scripted batches for overflow, case variants, and reactivation. `ReadDirectoryChangesW` is covered only by
+  a real-Windows run (`docs/notes/windows-port/`); note it holds the folder open, so the themes folder can't be renamed
+  while watched.
+
 ## Tests
 
 `host_tests.rs` (selection, last good across reads and relaunches, the startup and mid-session missing file, policy
-marks, support gating, forced colors, one-mode fills, the hand-off) plus each file's own unit tests. Windows paths: the
-`\\?\` containment case runs in `folder.rs` under `cfg(windows)` (compiled by `clippy-windows`, run only on a real
-Windows machine, `docs/notes/windows-port/`).
+marks, support gating, forced colors, one-mode fills, the hand-off) plus each file's own unit tests. The watcher:
+`watch_tests.rs`. Windows paths: the `\\?\` containment case runs in `folder.rs` under `cfg(windows)` (compiled by
+`clippy-windows`, run only on a real Windows machine, `docs/notes/windows-port/`).
