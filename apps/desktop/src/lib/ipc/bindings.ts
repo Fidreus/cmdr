@@ -17239,8 +17239,9 @@ export type MtpConnectionError =
     }
   /**
    *  The device took every byte of an upload, then didn't answer within
-   *  mtp-rs's wait, which already grows with the file (mtp-rs
-   *  `NoAnswerAfterData`; a GPS unit storing a big file, ERR-K5BBD). ❌ Never
+   *  mtp-rs's wait (mtp-rs `NoAnswerAfterData`; a GPS unit storing a big file,
+   *  ERR-K5BBD). Since mtp-rs 0.42 the default wait lasts while the device stays
+   *  connected, so this needs a deadline set through `answer_wait`. ❌ Never
    *  `Timeout`: a resend sends the whole file to the same stuck device.
    */
   | {
