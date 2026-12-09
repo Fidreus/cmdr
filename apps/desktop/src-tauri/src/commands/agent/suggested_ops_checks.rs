@@ -172,7 +172,7 @@ pub(super) async fn destination_state(group: &ProposalGroup) -> DestinationState
     // path door when the proposal was made, so it goes to the volume as is.
     let key = CheckKey::Exists {
         volume_id: volume_id.to_string(),
-        destination: destination.as_str().to_string(),
+        destination: destination.wire().into_owned(),
     };
     let running = match DESTINATION_CHECK_GATE.admit(key) {
         Ok(running) => running,
@@ -245,7 +245,7 @@ pub(super) async fn destination_lands_on(group: &ProposalGroup) -> Landing {
         return Landing::AsNamed;
     };
     let key = CheckKey::Landing {
-        destination: destination.as_str().to_string(),
+        destination: destination.wire().into_owned(),
     };
     let running = match DESTINATION_CHECK_GATE.admit(key) {
         Ok(running) => running,
@@ -286,7 +286,7 @@ pub(super) fn with_landing(
 ) -> (DestinationState, Option<String>) {
     match landing {
         Landing::AsNamed => (destination_state, None),
-        Landing::OffVolume(physical) => (destination_state, Some(physical.into_string())),
+        Landing::OffVolume(physical) => (destination_state, Some(physical.wire().into_owned())),
         Landing::Unchecked => (DestinationState::Unknown, None),
     }
 }

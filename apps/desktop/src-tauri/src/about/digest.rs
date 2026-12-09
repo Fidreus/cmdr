@@ -223,7 +223,7 @@ fn beside<'a>(index_id: &'a str, path: &'a str) -> impl Fn(&str) -> bool + 'a {
             use cmdr_fs::app_path::PathArithmetic;
             let Some(parent) = crate::app_text::parse_on_volume(path)
                 .ok()
-                .and_then(|path| path.parent().map(|parent| parent.as_str().to_owned()))
+                .and_then(|path| path.parent().map(|parent| parent.wire().into_owned()))
             else {
                 return HashSet::new();
             };

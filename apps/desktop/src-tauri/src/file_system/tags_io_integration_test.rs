@@ -73,7 +73,7 @@ async fn smb_integration_finder_tags_work_with_no_mount() {
 
     let folder = share_path(&format!("{NO_MOUNT}/_cmdr-tags-test-{}", std::process::id()));
     volume.create_directory(&folder).await.unwrap();
-    let path_of = |name: &str| child(&folder, name).into_string();
+    let path_of = |name: &str| child(&folder, name).wire().into_owned();
     for name in ["red.txt", "plain.txt"] {
         volume.create_file(&child(&folder, name), b"x").await.unwrap();
     }
@@ -82,7 +82,7 @@ async fn smb_integration_finder_tags_work_with_no_mount() {
     let listings = crate::listing_host::listings();
     let listing = TestListing::new()
         .volume(&id)
-        .path(folder.as_str())
+        .path(&*folder.wire())
         .entries(entries)
         .insert(listings, "smb-tags-no-mount");
     let row_tags = |name: &str| -> Vec<TagRef> {
@@ -151,7 +151,7 @@ async fn nas_a_seeded_folder_sweeps_and_toggles_with_no_mount() {
     let paths: Vec<String> = entries.iter().map(|entry| entry.path.wire().into_owned()).collect();
     let listing = TestListing::new()
         .volume(&id)
-        .path(folder.as_str())
+        .path(&*folder.wire())
         .entries(entries)
         .insert(crate::listing_host::listings(), "nas-tags-no-mount");
 
@@ -161,7 +161,7 @@ async fn nas_a_seeded_folder_sweeps_and_toggles_with_no_mount() {
     let red = shown.iter().filter(|entry| entry.tags == vec![tag("Red", 6)]).count();
     assert!(red > 50, "the seed's tagged rows show, got {red} of {}", shown.len());
 
-    let path_of = |name: &str| child(&folder, name).into_string();
+    let path_of = |name: &str| child(&folder, name).wire().into_owned();
     toggle_color(Some(&id), vec![path_of("file-00101.txt")], 4, &mut TagWrites::default())
         .await
         .unwrap();

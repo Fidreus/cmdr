@@ -45,9 +45,9 @@ mod space_tests {
     #[test]
     fn a_local_folder_reads_its_disks_space_on_every_os() {
         let dir = AppTestDir::new("volumes-space-at-folder");
-        let folder = dir.app_path().as_str();
+        let folder = dir.app_path().wire();
         assert!(
-            super::get_volume_space_at_nearest_folder(folder).is_some(),
+            super::get_volume_space_at_nearest_folder(&folder).is_some(),
             "the transfer dialog's and the pane's first figure for {folder}"
         );
         let missing = format!("{}/not-yet/created", folder.trim_end_matches('/'));
@@ -56,7 +56,7 @@ mod space_tests {
             "a folder the copy creates reads its parent's disk"
         );
         assert!(
-            super::live_volume_space(folder).is_some(),
+            super::live_volume_space(&folder).is_some(),
             "the poller's reading of a mount inside a volume, keyed `mount:<root>`"
         );
     }

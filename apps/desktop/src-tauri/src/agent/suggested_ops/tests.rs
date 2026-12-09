@@ -611,7 +611,7 @@ fn build_index(path: &std::path::Path, rows: &[IndexRow]) {
         use cmdr_fs::app_path::PathArithmetic;
         // An index row's folder, as the index keys an app path.
         let at = crate::app_text::parse_on_volume(dir).expect("an index row is an app path");
-        let parent = at.parent().map(|p| p.as_str().to_owned()).unwrap_or_default();
+        let parent = at.parent().map(|p| p.wire().into_owned()).unwrap_or_default();
         let parent_id = ensure_dir(conn, &parent, dir_ids, next_id);
         let name = at.file_name().map(str::to_owned).unwrap_or_default();
         let id = *next_id;

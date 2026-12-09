@@ -85,7 +85,7 @@ fn use_unsupported_compression_method(bytes: &mut [u8]) {
 fn inspect(path: &Path) -> FileRow {
     ensure_root_volume();
     inspect_path(
-        crate::test_support::native_app_path(path).as_str(),
+        &crate::test_support::native_app_path(path).wire(),
         &TextAsk::Window(WindowOpts::default()),
         &AtomicBool::new(false),
     )
@@ -99,7 +99,7 @@ fn inspect_extracting_to(path: &Path, extract_dir: &Path, cap: u64) -> FileRow {
         extract_if_routed_with(requested, volume_id, extract_dir, cap)
     };
     inspect_path_with(
-        crate::test_support::native_app_path(path).as_str(),
+        &crate::test_support::native_app_path(path).wire(),
         &TextAsk::Window(WindowOpts::default()),
         &AtomicBool::new(false),
         &extract,

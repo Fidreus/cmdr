@@ -58,7 +58,7 @@ async fn a_local_directory_read_emits_progress_events() {
             &request(
                 listing.id(),
                 volume_id,
-                crate::test_support::native_app_path(&dir).as_str(),
+                &crate::test_support::native_app_path(&dir).wire(),
             ),
         )
         .await;
@@ -199,7 +199,7 @@ impl Volume for WaitsForCancel {
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
-        Box::pin(async move { Err(VolumeError::NotFound(path.as_str().to_string())) })
+        Box::pin(async move { Err(VolumeError::NotFound(path.wire().into_owned())) })
     }
 
     fn exists<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {

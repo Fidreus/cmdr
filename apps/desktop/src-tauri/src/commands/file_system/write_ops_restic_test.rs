@@ -31,7 +31,7 @@ fn a_restic_view_is_refused_but_a_lookalike_folder_is_not() {
     std::fs::create_dir_all(&zip_named).expect("a real folder named like an archive");
     for destination in [&lookalike, &zip_named] {
         // The box's text as the app sends it: app spelling (`C:/…` on Windows).
-        let sent = cmdr_operations::testing::app_path_of(destination).into_string();
+        let sent = cmdr_operations::testing::app_path_of(destination).wire().into_owned();
         assert!(
             local_transfer_request(&[], &sent, None).is_ok(),
             "a copy into {} stays on the fast path",

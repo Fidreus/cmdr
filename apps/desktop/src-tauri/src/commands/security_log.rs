@@ -37,7 +37,7 @@ pub async fn reveal_security_log(app: AppHandle) -> Result<(), RevealSecurityLog
     })
     .await
     .ok_or(RevealSecurityLogError::Unavailable)?;
-    crate::commands::file_actions::reveal_in_file_manager(target.into_string())
+    crate::commands::file_actions::reveal_in_file_manager(target.wire().into_owned())
         .await
         .map_err(|_| RevealSecurityLogError::Unavailable)
 }

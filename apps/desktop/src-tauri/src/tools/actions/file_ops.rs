@@ -285,7 +285,7 @@ fn renamed_path(from: &str, new_name: &str) -> Option<String> {
     use cmdr_fs::app_path::{AppName, PathArithmetic};
     let from = crate::commands::wire_path::read_on_volume(from).ok()?;
     let name = AppName::from_app_spelling(new_name).ok()?;
-    Some(from.parent()?.join(name).ok()?.into_string())
+    Some(from.parent()?.join(name).ok()?.wire().into_owned())
 }
 
 /// Refuses a rename a person's F2 refuses: one whose source or

@@ -104,7 +104,7 @@ fn a_count_walks_every_folder_row_without_an_exact_size() {
         vec!["/data/partial", "/data/new"],
         "in the pane's row order"
     );
-    assert_eq!(plan.dir.as_str(), DIR);
+    assert_eq!(plan.dir.wire(), DIR);
 }
 
 #[test]
@@ -190,7 +190,7 @@ async fn a_folder_the_disk_cant_read_goes_back_to_what_it_showed_and_is_reported
     let ghost = root.join("ghost").to_string_lossy().to_string();
     let photos = root.join("photos").to_string_lossy().to_string();
     let listing = TestListing::new()
-        .path(crate::test_support::native_app_path(&root).as_str())
+        .path(&*crate::test_support::native_app_path(&root).wire())
         .include_hidden(false)
         .entries(vec![
             FileEntry {

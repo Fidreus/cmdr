@@ -105,7 +105,7 @@ fn reject_if_routed_over_a_parent<'a>(
     side: ReadOnlySide,
 ) -> Result<(), WriteOperationError> {
     for app in paths {
-        let text = || app.as_str().to_owned();
+        let text = || app.wire().into_owned();
         let path = app.to_native().map_err(|why| WriteOperationError::IoError {
             message: cmdr_fs::error_detail::ErrorDetail::path_then(text(), format!(": {why}, no local file")),
             path: text(),
@@ -646,7 +646,7 @@ mod tests {
 
         let dir = crate::test_support::AppTestDir::new("scan_preview_route");
         std::fs::write(dir.native().join("bundle.zip"), b"PK\x03\x04rest").expect("write zip magic");
-        let sent = |name: &str| format!("{}/{name}", dir.app_path().as_str()); // a row's text, `C:/…` on Windows
+        let sent = |name: &str| format!("{}/{name}", dir.app_path().wire()); // a row's text, `C:/…` on Windows
 
         // resolve needs the parent drive registered to build the ArchiveVolume.
         // The `.zip` is a real temp file, so the parent is LOCAL (std::fs confirm).
@@ -664,7 +664,7 @@ mod tests {
             .await
             .expect("an archive source is never refused")
             .expect("archive source volume");
-        assert_eq!(source.root().as_str(), sent("bundle.zip"));
+        assert_eq!(source.root().wire(), sent("bundle.zip"));
 
         // A plain local source stays `None` — the `std::fs` fast path.
         let plain = wire_path::start_path(&sent("plain.txt")).expect("a row's path");

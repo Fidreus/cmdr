@@ -47,7 +47,7 @@ pub async fn app_paths_from_native(paths: Vec<String>) -> Vec<NativePathCrossing
 pub(crate) fn answer(text: &str, crossed: Result<AppPathBuf, NotAnAppPath>) -> NativePathCrossing {
     match crossed {
         Ok(app) => NativePathCrossing::App {
-            path: app.into_string(),
+            path: app.wire().into_owned(),
         },
         Err(why) => {
             log::warn!(

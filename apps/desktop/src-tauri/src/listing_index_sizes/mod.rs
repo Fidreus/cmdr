@@ -114,7 +114,7 @@ impl ListingObserver for IndexSizeListings {
         // The stored spelling is the volume's one spelling of the folder, the one the cache keys on.
         let listing = OpenListing {
             volume_id: opened.volume_id.to_string(),
-            index_dir: cmdr_fs::firmlinks::normalize_path(opened.stored_path.as_str()),
+            index_dir: cmdr_fs::firmlinks::normalize_path(&opened.stored_path.wire()),
         };
         OPEN.lock_ignore_poison().insert(listing_id.to_string(), listing);
     }
@@ -392,7 +392,7 @@ fn rows_to_read(listing_id: &str, touched: &Touched) -> Option<(String, Vec<(Str
     let listings = crate::listing_host::listings();
     let id = ListingId::new(listing_id);
     let (_, dir) = listings.location(&id)?;
-    let dir_path = dir.into_string();
+    let dir_path = dir.wire().into_owned();
     let rows = match touched {
         // Whole reads nothing per row: the full re-enrich covers them.
         Touched::Whole => Vec::new(),

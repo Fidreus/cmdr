@@ -100,6 +100,10 @@ fn local_folder(root: &AppPath, folder: &str) -> Result<PathBuf, MeasureError> {
     let anchored = if typed.is_on_volume(root) {
         typed
     } else {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "own-spelling round trip: `RelativeAppPath::new` reads the names in the app's own spelling, so they hang off `root` as `typed` spells them"
+        )]
         let rel =
             RelativeAppPath::new(typed.as_str().trim_start_matches('/')).map_err(|why| unreadable(why.to_string()))?;
         root.join_relative(rel).map_err(|why| unreadable(why.to_string()))?

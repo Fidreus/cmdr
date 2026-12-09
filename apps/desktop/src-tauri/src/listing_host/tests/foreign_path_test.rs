@@ -128,7 +128,7 @@ async fn a_listing_read_while_the_backend_is_replaced_lands_on_the_stored_spelli
         listing
             .engine()
             .location(&listing.listing_id())
-            .is_some_and(|(_, path)| path.as_str() == STORED)
+            .is_some_and(|(_, path)| &*path.wire() == STORED)
     };
     wait_until_async(
         std::time::Duration::from_secs(5),

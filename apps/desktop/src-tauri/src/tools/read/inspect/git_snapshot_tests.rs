@@ -43,7 +43,7 @@ fn inspect_extracting_to(path: &Path, extract_dir: &Path) -> FileRow {
         extract_if_routed_with(requested, volume_id, extract_dir, PREVIEW_CAP_BYTES)
     };
     inspect_path_with(
-        crate::test_support::native_app_path(path).as_str(),
+        &crate::test_support::native_app_path(path).wire(),
         &TextAsk::Window(WindowOpts::default()),
         &AtomicBool::new(false),
         &extract,

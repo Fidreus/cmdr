@@ -25,7 +25,7 @@ fn opts(start_line: usize, max_lines: usize) -> WindowOpts {
 
 fn inspect(path: &Path) -> FileRow {
     inspect_path(
-        crate::test_support::native_app_path(path).as_str(),
+        &crate::test_support::native_app_path(path).wire(),
         &TextAsk::Window(opts(1, 200)),
         &AtomicBool::new(false),
     )
@@ -33,7 +33,7 @@ fn inspect(path: &Path) -> FileRow {
 
 fn inspect_with(path: &Path, window: WindowOpts, cancel: &AtomicBool) -> FileRow {
     inspect_path(
-        crate::test_support::native_app_path(path).as_str(),
+        &crate::test_support::native_app_path(path).wire(),
         &TextAsk::Window(window),
         cancel,
     )
@@ -515,9 +515,11 @@ async fn rows_come_back_in_request_order_with_a_typed_status_each() {
     let text = dir.join("a.txt");
     std::fs::write(&text, "hello\n").unwrap();
     let paths = vec![
-        crate::test_support::native_app_path(dir.join("missing.txt")).into_string(),
-        crate::test_support::native_app_path(&text).into_string(),
-        crate::test_support::native_app_path(&dir).into_string(),
+        crate::test_support::native_app_path(dir.join("missing.txt"))
+            .wire()
+            .into_owned(),
+        crate::test_support::native_app_path(&text).wire().into_owned(),
+        crate::test_support::native_app_path(&dir).wire().into_owned(),
     ];
     let rows = run_paths(&paths, &RUNNER, real_inspect(), Passes::none()).await;
     assert_eq!(rows.len(), 3);

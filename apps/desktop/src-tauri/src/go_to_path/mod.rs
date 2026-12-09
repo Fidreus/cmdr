@@ -72,7 +72,7 @@ impl AppHost {
     /// The volume holding `path`, or `NotConnected` when none is registered (a server
     /// nobody connected): no volume to ask means no answer, ❌ never a lexical guess.
     fn volume(&self, path: &AppPath) -> Result<Arc<dyn Volume>, VolumeError> {
-        (self.volume_for)(path).ok_or_else(|| VolumeError::NotConnected(path.to_string()))
+        (self.volume_for)(path).ok_or_else(|| VolumeError::NotConnected(path.wire().into_owned()))
     }
 
     /// The root of the volume holding `path`, `None` when none does: what the MCP tools' path
@@ -110,7 +110,7 @@ fn registry_volume_for(path: &AppPath) -> Option<Arc<dyn Volume>> {
         .list_volumes_with_handles()
         .into_iter()
         .filter(|(_, volume)| !volume.routes_over_a_parent() && path.is_on_volume(volume.root()))
-        .max_by_key(|(_, volume)| volume.root().as_str().len())
+        .max_by_key(|(_, volume)| volume.root().wire().len())
         .map(|(_, volume)| volume);
     // A local path always has a disk: the boot volume, when no registered root is closer.
     held.or_else(|| {
@@ -219,7 +219,7 @@ impl AppHost {
     /// wait out a dead share. Any miss (the deadline, a name that isn't Unicode) keeps the
     /// typed spelling, which still opens the same folder.
     async fn spelled_long(&self, typed: TypedPath) -> TypedPath {
-        if PathFlavor::HOST != PathFlavor::Windows || !typed.path.as_str().contains('~') {
+        if PathFlavor::HOST != PathFlavor::Windows || !typed.path.wire().contains('~') {
             return typed;
         }
         let Ok(native) = typed.path.to_native_plain() else {

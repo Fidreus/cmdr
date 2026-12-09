@@ -74,7 +74,7 @@ impl Volume for Silent {
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let _ = self.gate.acquire().await;
-            Err(VolumeError::NotFound(path.as_str().to_string()))
+            Err(VolumeError::NotFound(path.wire().into_owned()))
         })
     }
 
@@ -84,7 +84,7 @@ impl Volume for Silent {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let _ = self.gate.acquire().await;
-            Err(VolumeError::NotFound(path.as_str().to_string()))
+            Err(VolumeError::NotFound(path.wire().into_owned()))
         })
     }
 
@@ -475,7 +475,7 @@ async fn an_archive_entry_names_its_archive_with_the_archives_own_record() {
     std::fs::write(&zip, b"PK\x03\x04").expect("write the archive");
     // The entry as the archive view keys it: under the archive file's app path.
     let zip_app = AppPathBuf::from_native_unicode(&zip).expect("a Unicode fixture path");
-    let inner = format!("{}/a.jpg", zip_app.as_str());
+    let inner = format!("{}/a.jpg", zip_app.wire());
     let mut entry = FileEntry::test_row("a.jpg", inner.clone(), false, false);
     entry.size = Some(1_000);
     let archive = Arc::new(InMemoryVolume::with_entries("Photos.zip", vec![entry]));
@@ -649,14 +649,14 @@ impl Volume for Shelf {
         path: &'a AppPath,
         _on_progress: Option<&'a (dyn Fn(cmdr_fs::volume::ListingProgress) + Sync)>,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
-        Box::pin(async move { Err(VolumeError::NotFound(path.as_str().to_string())) })
+        Box::pin(async move { Err(VolumeError::NotFound(path.wire().into_owned())) })
     }
 
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
-        Box::pin(async move { Err(VolumeError::NotFound(path.as_str().to_string())) })
+        Box::pin(async move { Err(VolumeError::NotFound(path.wire().into_owned())) })
     }
 
     fn is_writable(&self) -> bool {

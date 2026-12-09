@@ -437,7 +437,7 @@ impl RecordedPhone {
     /// Whether the pane showing `dir` was told `matches` about it.
     fn was_told(&self, dir: &Path, matches: impl Fn(&DirectoryChange) -> bool) -> bool {
         self.listings.changes().iter().any(|(volume_id, parent, change)| {
-            *volume_id == self.volume_id && Some(parent.as_str()) == dir.to_str() && matches(change)
+            *volume_id == self.volume_id && Some(&*parent.wire()) == dir.to_str() && matches(change)
         })
     }
 
@@ -452,7 +452,7 @@ impl RecordedPhone {
             .changes()
             .iter()
             .map(|(_, parent, change)| {
-                let parent = parent.as_str();
+                let parent = parent.wire();
                 match change {
                     DirectoryChange::Added(entry) => format!("added {parent}/{}", entry.name.wire()),
                     DirectoryChange::Removed(name) => format!("removed {parent}/{name}"),

@@ -193,9 +193,10 @@ impl Refusal {
                 "At {field}, '{text}' holds a '..' beside a name Cmdr can't resolve it through. Send the folder's own path, as a listing shows it."
             )),
             Self::LeadsOffVolume { resolved } => {
-                data["resolved"] = json!(resolved.as_str());
+                data["resolved"] = json!(&*resolved.wire());
                 ToolError::invalid_params(format!(
-                    "At {field}, '{text}' leads through a link onto another volume, to {resolved}. Propose that place itself, so the user sees where the change lands."
+                    "At {field}, '{text}' leads through a link onto another volume, to {resolved}. Propose that place itself, so the user sees where the change lands.",
+                    resolved = resolved.wire(),
                 ))
             }
         };
@@ -346,7 +347,7 @@ pub(crate) fn store_path(key: &str, text: &str) -> Result<String, ToolError> {
         AppPathBuf::parse(text, PathFlavor::Posix)
     };
     parsed
-        .map(AppPathBuf::into_string)
+        .map(|path| path.wire().into_owned())
         .map_err(|why| Refusal::Typed(TypedPathRefusal::NotAPath(why)).into_error(key, text))
 }
 
@@ -372,7 +373,7 @@ pub(crate) async fn agent_path(text: &str, using: Use, host: &AppHost) -> Result
             return Err(Refusal::Typed(TypedPathRefusal::NotAPath(NotAnAppPath::DotName)));
         }
         return AppPathBuf::parse(text, PathFlavor::Posix)
-            .map(AppPathBuf::into_string)
+            .map(|path| path.wire().into_owned())
             .map_err(|why| Refusal::Typed(TypedPathRefusal::NotAPath(why)));
     }
     let typed = host
@@ -384,7 +385,7 @@ pub(crate) async fn agent_path(text: &str, using: Use, host: &AppHost) -> Result
     {
         return Err(Refusal::LeadsOffVolume { resolved });
     }
-    Ok(typed.path.into_string())
+    Ok(typed.path.wire().into_owned())
 }
 
 /// Where a write INTO `path` really lands when a link leads it onto another volume than its

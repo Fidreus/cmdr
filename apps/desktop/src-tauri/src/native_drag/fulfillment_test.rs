@@ -122,7 +122,7 @@ impl Volume for MidStreamFailVolume {
         Box::pin(async move {
             Ok(FileEntry {
                 size: Some(4096),
-                ..FileEntry::test_row(name, path.as_str(), false, false)
+                ..FileEntry::test_row(name, &*path.wire(), false, false)
             })
         })
     }

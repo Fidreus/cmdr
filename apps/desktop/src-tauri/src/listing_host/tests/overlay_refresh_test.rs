@@ -58,7 +58,7 @@ async fn a_full_refresh_of_dot_git_tracks_what_the_overlay_contributes() {
     assert_eq!(added, 6);
     let listing = TestListing::new()
         .volume(&volume_id)
-        .path(dot_git_app.as_str())
+        .path(&*dot_git_app.wire())
         .entries(entries)
         .overlay_rows(added)
         .insert(listings(), "overlay-refresh");
@@ -124,7 +124,7 @@ async fn a_listing_refresh_of_dot_git_keeps_the_portal_rows() {
     assert_eq!(added, 6);
     let listing = TestListing::new()
         .volume(&volume_id)
-        .path(dot_git_app.as_str())
+        .path(&*dot_git_app.wire())
         .entries(entries)
         .overlay_rows(added)
         .insert(listings(), "overlay-listing-refresh");

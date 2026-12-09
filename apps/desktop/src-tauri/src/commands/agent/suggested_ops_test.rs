@@ -5,7 +5,7 @@ use crate::agent::store::proposals::ProposalGroup;
 use crate::file_system::volume::VolumeError;
 use crate::tools::agent_path::Landing;
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::path::Path;
 use std::time::Duration;
 
@@ -307,7 +307,7 @@ fn a_re_addressed_destination_is_named_as_the_volume_written_to() {
     );
     assert_eq!(destination_volume_id_of(&group), Some("smb-testshare"));
     assert_eq!(
-        group.destination.as_ref().map(|p| p.as_str()),
+        group.destination.as_ref().map(|p| p.wire()).as_deref(),
         Some("/Volumes/testshare-1/documents")
     );
 }

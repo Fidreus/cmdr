@@ -350,7 +350,7 @@ async fn write_range_rejects_a_destination_inside_an_archive() {
         0,
         RangeEnd::Eof,
         RangeEnd::Eof,
-        crate::test_support::native_app_path(&dest).into_string(),
+        crate::test_support::native_app_path(&dest).wire().into_owned(),
     )
     .await
     .expect_err("archive-inner destination must be refused");
@@ -367,7 +367,7 @@ async fn write_range_rejects_a_destination_inside_an_archive() {
         0,
         RangeEnd::Eof,
         RangeEnd::Eof,
-        crate::test_support::native_app_path(&plain).into_string(),
+        crate::test_support::native_app_path(&plain).wire().into_owned(),
     )
     .await
     .expect_err("bogus session should fail past the guard");
@@ -396,7 +396,7 @@ async fn saving_into_a_repos_history_is_refused_the_way_saving_into_a_zip_is() {
         0,
         RangeEnd::Eof,
         RangeEnd::Eof,
-        crate::test_support::native_app_path(&snapshot).into_string(),
+        crate::test_support::native_app_path(&snapshot).wire().into_owned(),
     )
     .await
     .expect_err("a snapshot destination must be refused");
@@ -413,7 +413,7 @@ async fn saving_into_a_repos_history_is_refused_the_way_saving_into_a_zip_is() {
         0,
         RangeEnd::Eof,
         RangeEnd::Eof,
-        crate::test_support::native_app_path(&real).into_string(),
+        crate::test_support::native_app_path(&real).wire().into_owned(),
     )
     .await
     .expect_err("bogus session should fail past the guard");

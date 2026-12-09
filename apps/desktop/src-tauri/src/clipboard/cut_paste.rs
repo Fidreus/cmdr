@@ -11,6 +11,7 @@
 //! Portable and pure; only Windows ever notes a cut (macOS and Linux keep the cut in
 //! `state.rs`, since Finder's pasteboard has no cut mark).
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
@@ -70,8 +71,8 @@ impl CutPastes {
         let Some(marked) = &self.marked else {
             return Claimed::No;
         };
-        let wanted: HashSet<&str> = marked.app.iter().map(String::as_str).collect();
-        let got: HashSet<&str> = sources.iter().map(|s| s.as_str()).collect();
+        let wanted: HashSet<Cow<str>> = marked.app.iter().map(|s| Cow::Borrowed(s.as_str())).collect();
+        let got: HashSet<Cow<str>> = sources.iter().map(|s| s.wire()).collect();
         if wanted != got {
             return Claimed::No;
         }

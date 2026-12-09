@@ -376,7 +376,7 @@ async fn a_copy_out_resolves_its_source_to_the_view() {
         .await
         .expect("a source volume");
     assert_eq!(route, Some(RoutedKind::Restic));
-    assert_eq!(volume.root().as_str(), format!("{REPO}/Browse snapshots"));
+    assert_eq!(volume.root().wire(), format!("{REPO}/Browse snapshots"));
 
     let (parent, real) = engine
         .resolve_source_volume(&id, Some(&ap(&format!("{REPO}/config"))))

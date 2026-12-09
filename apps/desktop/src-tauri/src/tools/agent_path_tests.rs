@@ -55,7 +55,7 @@ fn two_volumes(a: &AppPath, b: &AppPath) -> AppHost {
             volumes
                 .iter()
                 .filter(|volume| path.is_on_volume(volume.root()))
-                .max_by_key(|volume| volume.root().as_str().len())
+                .max_by_key(|volume| volume.root().wire().len())
                 .cloned()
         },
         Duration::from_secs(10),
@@ -96,13 +96,13 @@ async fn a_path_with_no_dot_dot_crosses_as_its_app_path() {
     let dir = AppTestDir::new("agent_path_plain");
     let plain = at(dir.app_path(), "sub/file.txt");
     assert_eq!(
-        door(plain.as_str(), Use::Read, &disk()).await.expect("plain"),
-        plain.as_str()
+        door(&plain.wire(), Use::Read, &disk()).await.expect("plain"),
+        plain.wire()
     );
-    let slashed = format!("{}/", plain.as_str());
+    let slashed = format!("{}/", plain.wire());
     assert_eq!(
         door(&slashed, Use::Read, &disk()).await.expect("trailing slash"),
-        plain.as_str(),
+        plain.wire(),
         "a trailing separator goes, so the path names its last name, a link included"
     );
 }
@@ -113,12 +113,12 @@ async fn a_dot_dot_after_a_folder_link_lands_where_the_os_lands() {
         return;
     }
     let (_dir, a, b) = linked_volumes("agent_path_dot_dot");
-    let typed = door(&format!("{}/link/../y", a.as_str()), Use::Read, &disk())
+    let typed = door(&format!("{}/link/../y", a.wire()), Use::Read, &disk())
         .await
         .expect("resolves");
     // POSIX reads `link/..` as the TARGET's parent; Win32 folds it by text first.
     let expected = if cfg!(windows) { at(&a, "y") } else { at(&b, "y") };
-    assert_eq!(typed, expected.as_str());
+    assert_eq!(typed, expected.wire());
 }
 
 #[tokio::test]
@@ -141,10 +141,10 @@ async fn a_literal_escape_range_name_crosses_as_sent_while_escapes_are_not_live(
         .find(|c| is_escape(*c))
         .expect("an escape-range code point");
     let dir = AppTestDir::new("agent_path_escape");
-    let text = format!("{}/caf{escape}.txt", dir.app_path().as_str());
+    let text = format!("{}/caf{escape}.txt", dir.app_path().wire());
     if !ESCAPES_LIVE {
         assert_eq!(door(&text, Use::Read, &disk()).await.expect("as sent"), text);
-        let dotted = format!("{}/x/../caf{escape}.txt", dir.app_path().as_str());
+        let dotted = format!("{}/x/../caf{escape}.txt", dir.app_path().wire());
         let refusal = door(&dotted, Use::Read, &disk()).await.expect_err("no typed spelling");
         assert_eq!(refusal.token(), "pathNotAPath");
     }
@@ -161,22 +161,22 @@ async fn a_write_through_a_link_onto_another_volume_is_refused_with_where_it_lea
 
     // A read follows the link, as the OS does.
     assert_eq!(
-        door(through.as_str(), Use::Read, &host).await.expect("read"),
-        through.as_str()
+        door(&through.wire(), Use::Read, &host).await.expect("read"),
+        through.wire()
     );
 
     // A destination there writes into `b`, whatever its text says.
-    match door(through.as_str(), Use::WriteTarget, &host).await {
+    match door(&through.wire(), Use::WriteTarget, &host).await {
         Err(Refusal::LeadsOffVolume { resolved }) => assert_eq!(resolved, at(&b, "target/inner")),
         other => panic!("expected a refusal, got {other:?}"),
     }
     // So is a destination that doesn't exist yet below the link.
-    match door(at(&a, "link/new/deeper").as_str(), Use::WriteTarget, &host).await {
+    match door(&at(&a, "link/new/deeper").wire(), Use::WriteTarget, &host).await {
         Err(Refusal::LeadsOffVolume { resolved }) => assert_eq!(resolved, at(&b, "target/new/deeper")),
         other => panic!("expected a refusal, got {other:?}"),
     }
     // A source below the link is a file on `b`.
-    let refusal = door(at(&a, "link/inner/kept.txt").as_str(), Use::WriteSource, &host)
+    let refusal = door(&at(&a, "link/inner/kept.txt").wire(), Use::WriteSource, &host)
         .await
         .expect_err("a source on b");
     assert_eq!(refusal.token(), "pathLeadsOffVolume");
@@ -184,14 +184,14 @@ async fn a_write_through_a_link_onto_another_volume_is_refused_with_where_it_lea
     // The link itself is a source on `a`: a trash or a move acts on the link.
     let link = at(&a, "link");
     assert_eq!(
-        door(link.as_str(), Use::WriteSource, &host).await.expect("the link"),
-        link.as_str()
+        door(&link.wire(), Use::WriteSource, &host).await.expect("the link"),
+        link.wire()
     );
     // And a plain folder on `a` stays put.
     let real = at(&a, "real");
     assert_eq!(
-        door(real.as_str(), Use::WriteTarget, &host).await.expect("on a"),
-        real.as_str()
+        door(&real.wire(), Use::WriteTarget, &host).await.expect("on a"),
+        real.wire()
     );
 }
 
@@ -253,24 +253,24 @@ async fn a_volume_behind_a_link_aliased_root_holds_its_own_writes() {
 
     let real = at(&alias, "real/new");
     assert_eq!(
-        door(real.as_str(), Use::WriteTarget, &host)
+        door(&real.wire(), Use::WriteTarget, &host)
             .await
             .expect("on the aliased volume"),
-        real.as_str()
+        real.wire()
     );
     assert_eq!(
-        door(at(&alias, "real").as_str(), Use::WriteSource, &host)
+        door(&at(&alias, "real").wire(), Use::WriteSource, &host)
             .await
             .expect("a source there"),
-        at(&alias, "real").as_str()
+        at(&alias, "real").wire()
     );
     // Off it through `link`, onto `b` (the disk's, here): refused.
-    let refusal = door(at(&alias, "link/x").as_str(), Use::WriteTarget, &host)
+    let refusal = door(&at(&alias, "link/x").wire(), Use::WriteTarget, &host)
         .await
         .expect_err("onto b");
     assert_eq!(refusal.token(), "pathLeadsOffVolume");
     // Onto the volume nested in its physical root: refused, with where it leads.
-    match door(at(&alias, "real/to_nested/x").as_str(), Use::WriteTarget, &host).await {
+    match door(&at(&alias, "real/to_nested/x").wire(), Use::WriteTarget, &host).await {
         Err(Refusal::LeadsOffVolume { resolved }) => assert_eq!(resolved, at(&nested, "x")),
         other => panic!("expected a refusal, got {other:?}"),
     }
@@ -296,7 +296,7 @@ fn a_non_unicode_physical_name_compares_by_its_nearest_unicode_ancestor() {
         path.push("deeper");
         (path, "C:/vol/b")
     };
-    assert_eq!(physical_app_path(&raw).expect("an ancestor").as_str(), ancestor);
+    assert_eq!(physical_app_path(&raw).expect("an ancestor").wire(), ancestor);
 }
 
 fn local_fact(id: &str, root: &AppPath) -> VolumeFact {
@@ -304,7 +304,7 @@ fn local_fact(id: &str, root: &AppPath) -> VolumeFact {
         id: id.to_string(),
         name: id.to_string(),
         kind: VolumeKind::Local,
-        root: root.as_str().to_string(),
+        root: root.wire().into_owned(),
         live: true,
         connection_state: None,
         earlier_roots: Vec::new(),
@@ -324,7 +324,7 @@ async fn a_named_volume_judges_the_place_a_dot_dot_through_a_link_lands_on() {
     let (_dir, a, b) = linked_volumes("agent_path_named_volume");
     let host = two_volumes(&a, &b);
     let params =
-        json!({ "groups": [{ "destination": { "volumeId": "a", "path": format!("{}/link/../y", a.as_str()) } }] });
+        json!({ "groups": [{ "destination": { "volumeId": "a", "path": format!("{}/link/../y", a.wire()) } }] });
     let typed = typed_params_over(fields("propose_suggestions"), &params, &host)
         .await
         .expect("resolves");
@@ -345,10 +345,10 @@ async fn a_named_volume_judges_the_place_a_dot_dot_through_a_link_lands_on() {
         },
     );
     if cfg!(windows) {
-        assert_eq!(path, at(&a, "y").as_str());
+        assert_eq!(path, at(&a, "y").wire());
         assert!(placed.is_ok(), "Win32 folds `link/..` by text, so it stays on a");
     } else {
-        assert_eq!(path, at(&b, "y").as_str());
+        assert_eq!(path, at(&b, "y").wire());
         assert!(
             matches!(placed, Err(LocationMiss::PathOutsideVolume { .. })),
             "the text said `a`, the place is on `b`: {placed:?}"
@@ -359,7 +359,7 @@ async fn a_named_volume_judges_the_place_a_dot_dot_through_a_link_lands_on() {
 #[tokio::test]
 async fn nested_fields_resolve_and_everything_else_stays() {
     let dir = AppTestDir::new("agent_path_nested");
-    let base = dir.app_path().as_str();
+    let base = dir.app_path().wire();
     let params = json!({
         "rationale": "keep ../this text",
         "groups": [
@@ -393,7 +393,7 @@ async fn a_refusal_names_the_field_it_came_from() {
 #[tokio::test]
 async fn a_scope_resolves_its_paths_and_keeps_its_patterns() {
     let dir = AppTestDir::new("agent_path_scope");
-    let base = dir.app_path().as_str();
+    let base = dir.app_path().wire();
     let params = json!({ "scope": format!("{base}/x/../y, !node_modules, !{base}/y/./z") });
     let typed = typed_params_over(fields("search"), &params, &disk())
         .await
@@ -407,7 +407,7 @@ async fn a_scope_resolves_its_paths_and_keeps_its_patterns() {
 #[tokio::test]
 async fn a_scope_reads_quotes_and_escapes_as_the_search_parser_does() {
     let dir = AppTestDir::new("agent_path_scope_quoted");
-    let base = dir.app_path().as_str();
+    let base = dir.app_path().wire();
     let cases = [
         (
             format!("{base}/a\\,b/../c"),
@@ -435,7 +435,7 @@ async fn a_scope_reads_quotes_and_escapes_as_the_search_parser_does() {
 #[tokio::test]
 async fn await_reads_its_value_as_a_path_only_for_the_path_condition() {
     let dir = AppTestDir::new("agent_path_await");
-    let base = dir.app_path().as_str();
+    let base = dir.app_path().wire();
     let path = json!({ "condition": "path", "value": format!("{base}/x/../y") });
     let typed = typed_params_over(fields("await"), &path, &disk())
         .await

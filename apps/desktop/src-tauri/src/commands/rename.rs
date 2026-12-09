@@ -267,7 +267,7 @@ mod tests {
 
     /// A fixture path as the wire text a pane sends: its app path.
     fn wire(path: &std::path::Path) -> String {
-        crate::test_support::native_app_path(path).as_str().to_string()
+        crate::test_support::native_app_path(path).wire().into_owned()
     }
 
     // ========================================================================

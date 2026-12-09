@@ -378,7 +378,7 @@ fn archive_volume_id_over(zip_path: &AppPath, canonical: impl FnOnce(&Path) -> O
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     match zip_path.to_native() {
         Ok(native) => canonical(&native).unwrap_or(native).hash(&mut hasher),
-        Err(_) => zip_path.as_str().hash(&mut hasher),
+        Err(_) => zip_path.wire().hash(&mut hasher),
     }
     format!("archive-{:016x}", hasher.finish())
 }
@@ -536,8 +536,8 @@ mod tests {
         let inner = at(&zip, "docs/readme.txt");
         assert!(manager.resolve("ext", &inner).await.is_routed());
 
-        assert_eq!(manager.mount_id_for_path(inner.as_str()).as_deref(), Some("ext"));
-        assert_eq!(manager.mount_id_for_path(zip.as_str()).as_deref(), Some("ext"));
+        assert_eq!(manager.mount_id_for_path(&inner.wire()).as_deref(), Some("ext"));
+        assert_eq!(manager.mount_id_for_path(&zip.wire()).as_deref(), Some("ext"));
     }
 
     #[tokio::test]

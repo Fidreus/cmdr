@@ -267,7 +267,7 @@ pub async fn reveal_log_file() -> Result<(), RevealLogError> {
     })
     .await
     .ok_or(RevealLogError::Unavailable)?;
-    crate::commands::file_actions::reveal_in_file_manager(target.into_string())
+    crate::commands::file_actions::reveal_in_file_manager(target.wire().into_owned())
         .await
         .map_err(|_| RevealLogError::Unavailable)
 }

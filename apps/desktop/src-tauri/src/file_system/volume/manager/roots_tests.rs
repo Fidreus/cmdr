@@ -56,7 +56,7 @@ fn the_tie_orders_roots_as_path_did() {
         .min()
         .expect("two roots");
     assert_eq!(
-        Some(reg.best_root().expect("two roots").path.as_str()),
+        Some(&*reg.best_root().expect("two roots").path.wire()),
         path_pick.to_str()
     );
 }
@@ -85,7 +85,7 @@ fn same_root_is_paths_equality() {
             // Each root as a registered volume spells it: the text it was built with.
             let (volume_a, volume_b) = (local_volume("a", a), local_volume("b", b));
             let (app_a, app_b) = (volume_a.root(), volume_b.root());
-            assert_eq!((app_a.as_str(), app_b.as_str()), (a, b), "spelled as given");
+            assert_eq!((&*app_a.wire(), &*app_b.wire()), (a, b), "spelled as given");
             assert_eq!(same_root(app_a, app_b), Path::new(a) == Path::new(b), "{a:?} vs {b:?}");
         }
     }

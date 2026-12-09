@@ -131,7 +131,7 @@ pub(super) fn run_pass(paths: &[String], ask: &TextAsk, cancel: &AtomicBool, del
         };
         // A yield the plan didn't ask for can't be skipped without draining it; the
         // members left read alone.
-        let Some(member) = wanted.remove(file.source_path.as_str()) else {
+        let Some(member) = wanted.remove(&*file.source_path.wire()) else {
             return;
         };
         let streamed = StreamedMember {
@@ -181,14 +181,12 @@ fn plan(paths: &[String], cancel: &AtomicBool, cap: u64) -> Option<(Arc<dyn Volu
             Some(_) => continue,
         }
         // A path asked twice is extracted once; its twin reads alone.
-        wanted
-            .entry(route.entry.as_str().to_string())
-            .or_insert_with(|| Wanted {
-                position,
-                path: path.clone(),
-                entry: route.entry.clone(),
-                node,
-            });
+        wanted.entry(route.entry.wire().into_owned()).or_insert_with(|| Wanted {
+            position,
+            path: path.clone(),
+            entry: route.entry.clone(),
+            node,
+        });
     }
     (wanted.len() >= 2).then_some((volume?, wanted))
 }

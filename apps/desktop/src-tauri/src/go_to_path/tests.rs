@@ -24,7 +24,7 @@ pub(super) fn disk() -> AppHost {
 }
 
 pub(super) async fn go(input: &str, base: &AppPath) -> GoToPathResolution {
-    resolve_over(input, base.as_str(), &disk()).await
+    resolve_over(input, &base.wire(), &disk()).await
 }
 
 /// `path` as a person types or pastes it: spelled the way `TEMP` spells the scratch root,
@@ -48,7 +48,7 @@ fn app(dir: &AppTestDir, rel: &str) -> String {
             .join(cmdr_fs::app_path::AppName::from_app_spelling(name).expect("a name"))
             .expect("joins");
     }
-    out.into_string()
+    out.wire().into_owned()
 }
 
 fn folder(path: String) -> GoToPathResolution {
@@ -115,7 +115,7 @@ async fn tilde_expands_to_home() {
     // `~` alone expands to the home dir, which exists, so it resolves to a Directory.
     let home = AppPathBuf::from_native(&dirs::home_dir().expect("home dir")).expect("an app path");
     let base = AppTestDir::new("go_to_tilde");
-    assert_eq!(go("~", base.app_path()).await, folder(home.into_string()));
+    assert_eq!(go("~", base.app_path()).await, folder(home.wire().into_owned()));
 }
 
 #[tokio::test]

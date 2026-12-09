@@ -157,7 +157,7 @@ fn landing_path(group: &ProposalGroup, op: &ProposalOp) -> Option<String> {
     // A bare name, checked when the proposal was made (`validate_destination_name`), so the
     // typed join only refuses what never got stored.
     let name = cmdr_fs::app_path::AppName::from_app_spelling(name).ok()?;
-    Some(folder.join(name).ok()?.into_string())
+    Some(folder.join(name).ok()?.wire().into_owned())
 }
 
 /// Stat every renamed op's landing path, under the same deadline as the sources. The target

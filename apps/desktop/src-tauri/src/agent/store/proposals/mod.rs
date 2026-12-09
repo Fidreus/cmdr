@@ -137,7 +137,7 @@ impl WritableDestination {
         }
         Ok(Self(Location {
             volume_id: location.volume_id,
-            path: typed.into_string(),
+            path: typed.wire().into_owned(),
         }))
     }
 
@@ -378,5 +378,5 @@ pub(super) fn shared_parent<'a>(paths: impl IntoIterator<Item = &'a str>) -> Opt
             Some(_) => return None,
         }
     }
-    shared.map(AppPathBuf::into_string)
+    shared.map(|path| path.wire().into_owned())
 }

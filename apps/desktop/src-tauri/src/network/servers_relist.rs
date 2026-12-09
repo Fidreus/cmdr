@@ -84,7 +84,7 @@ impl AppServersList {
             .into_iter()
             .filter(|path| {
                 matches!(
-                    NetworkPath::of(path.as_str()),
+                    NetworkPath::of(&path.wire()),
                     NetworkPath::ServersList | NetworkPath::ShareList(_)
                 )
             })
@@ -112,10 +112,10 @@ impl ServersList for AppServersList {
         };
         let mut server_entries = None;
         for path in self.shown_at() {
-            let text = path.as_str();
-            let entries = match NetworkPath::of(text) {
+            let text = path.wire();
+            let entries = match NetworkPath::of(&text) {
                 NetworkPath::ServersList => server_entries.get_or_insert_with(|| servers.server_entries()).clone(),
-                _ => match servers.cached_share_list_entries(text) {
+                _ => match servers.cached_share_list_entries(&text) {
                     Some(entries) => entries,
                     None => continue,
                 },

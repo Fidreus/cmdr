@@ -46,7 +46,7 @@ async fn about(caller: Caller, params: Value) -> Result<Value, crate::tools::Too
 }
 
 fn path_of(path: &Path) -> Value {
-    json!({ "path": crate::test_support::native_app_path(path).as_str() })
+    json!({ "path": &*crate::test_support::native_app_path(path).wire() })
 }
 
 /// The agent on a turn the user started gets the card's facts, with where each
@@ -62,7 +62,7 @@ async fn the_agent_on_a_user_turn_gets_the_facts() {
 
     assert_eq!(
         answer["location"]["path"],
-        crate::test_support::native_app_path(&file).as_str()
+        &*crate::test_support::native_app_path(&file).wire()
     );
     assert_eq!(answer["about"]["target"], "file");
     let identity = &answer["about"]["identity"];

@@ -489,7 +489,7 @@ async fn routed_on_pool(drive: &Asked, item: &AppPath) -> Routed {
             (Some(routed), Some(volume)) => Routed::View {
                 routed,
                 volume,
-                archive_on_local_disk: super::place::its_archive_sits_on_a_local_disk(item.as_str()),
+                archive_on_local_disk: super::place::its_archive_sits_on_a_local_disk(&item.wire()),
             },
             _ => Routed::Passthrough,
         };

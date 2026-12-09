@@ -136,10 +136,10 @@ impl Volume for OneFileVolume {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.as_str().to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
             let name = path.file_name().unwrap_or_default().to_string();
-            let mut entry = FileEntry::test_row(name, path.as_str(), false, false);
+            let mut entry = FileEntry::test_row(name, &*path.wire(), false, false);
             entry.size = Some(self.claimed_size);
             Ok(entry)
         })
@@ -151,16 +151,16 @@ impl Volume for OneFileVolume {
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeRandomReader>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if self.reads == Reads::DeadLink {
-                return Err(VolumeError::LinkTargetUnreachable(path.as_str().to_string()));
+                return Err(VolumeError::LinkTargetUnreachable(path.wire().into_owned()));
             }
             if self.reads == Reads::InUse {
-                return Err(VolumeError::FileInUse(path.as_str().to_string()));
+                return Err(VolumeError::FileInUse(path.wire().into_owned()));
             }
             if self.reads != Reads::Held {
                 return Err(VolumeError::NotSupported);
             }
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.as_str().to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
             Ok(Box::new(HeldReader {
                 bytes: Arc::clone(&self.bytes),
@@ -216,7 +216,7 @@ fn a_volume_claiming(
         counters: Arc::clone(&counters),
     });
     get_volume_manager().register(id, volume as Arc<dyn Volume>);
-    (file.as_str().to_string(), bytes, counters)
+    (file.wire().into_owned(), bytes, counters)
 }
 /// The reported bug (getcmdr/cmdr-reports#91): a HEIC on a share opened as text.
 #[test]

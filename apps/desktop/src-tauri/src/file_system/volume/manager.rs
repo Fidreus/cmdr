@@ -132,8 +132,8 @@ fn report_identity_conflict(id: &str, existing: &Arc<dyn Volume>, incoming: &Arc
         target: "cmdr_lib::file_system::volume",
         identity_conflict_level(existing, incoming),
         "Two different mount roots ({} and {}) claim volume ID {id}; {resolution}, so the two share per-volume state. Expected only for a cloned volume or a doubly-mounted filesystem.",
-        LogPrivate::dir_path(existing.as_str()),
-        LogPrivate::dir_path(incoming.as_str()),
+        LogPrivate::dir_path(existing),
+        LogPrivate::dir_path(incoming),
     );
 }
 

@@ -56,7 +56,7 @@ pub(in crate::commands::file_system::drag::platform) async fn plan_offer(
             log::info!(
                 target: "drag_out",
                 "leaving a dragged item out of the offer ({why}): {}",
-                LogPrivate::path(item.as_str())
+                LogPrivate::path(item)
             );
             plan.entries.truncate(start);
             plan.left_out.push(index);
@@ -148,7 +148,7 @@ async fn walk_item(
                 log::info!(
                     target: "drag_out",
                     "leaving out {}, a link back to a folder this drag is already inside",
-                    LogPrivate::path(source.as_str())
+                    LogPrivate::path(&source)
                 );
                 continue;
             }

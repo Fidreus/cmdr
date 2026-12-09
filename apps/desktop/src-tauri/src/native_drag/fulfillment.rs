@@ -445,7 +445,7 @@ impl DragWalk<'_> {
                         log::info!(
                             target: "drag_out",
                             "leaving out {}, a link back to a folder this drag is already inside",
-                            LogPrivate::path(source.as_str())
+                            LogPrivate::path(&source)
                         );
                         return Ok(None);
                     }

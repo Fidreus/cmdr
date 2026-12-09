@@ -41,9 +41,9 @@ impl DemoOperations {
                     .then(|| cmdr_fs::volume::root_echo_at(self.volume.root(), Path::new(&a.dest_path)))
                     .flatten()
                     .map(|echo| RootEchoAnswer {
-                        root_folder: echo.root_folder.into_string(),
-                        resolved: echo.resolved.into_string(),
-                        stripped: echo.stripped.into_string(),
+                        root_folder: echo.root_folder.wire().into_owned(),
+                        resolved: echo.resolved.wire().into_owned(),
+                        stripped: echo.stripped.wire().into_owned(),
                     });
                 ok(echo)
             }

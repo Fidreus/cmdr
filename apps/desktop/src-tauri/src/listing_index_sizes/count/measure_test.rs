@@ -88,10 +88,7 @@ fn a_rows_folder_text_reads_back_as_listed() {
     let escape = char::from_u32(0x10_FEC3).expect("a private-use code point");
     let listed = format!("/share/caf{escape}");
     let folder = folder_on_volume(&listed).expect("a share path");
-    assert_eq!(
-        cmdr_fs::app_path::listed_text(folder.as_str()).as_deref(),
-        Some(listed.as_str())
-    );
+    assert_eq!(folder.listed_text().as_deref(), Some(listed.as_str()));
     assert!(matches!(
         folder_on_volume("/share/../x"),
         Err(MeasureError::Unreadable(_))

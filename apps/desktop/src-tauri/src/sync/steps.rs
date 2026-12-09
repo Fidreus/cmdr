@@ -478,7 +478,7 @@ pub(crate) fn rel_path(tree: &SyncTree, node: NodeId) -> Option<String> {
             break;
         }
         let name = AppName::from_listed_text(&tree.node(id).name).ok()?;
-        names.push(name.as_str().to_string());
+        names.push(name.wire().into_owned());
         next = tree.parent(id);
     }
     names.reverse();
@@ -506,7 +506,7 @@ fn landing_rel_path(pairs: &SyncPairs, trees: &Trees<'_>, id: ItemId, from: Sync
             break;
         }
         let name = &trees.of(from).node(node_of(row, from)?).name;
-        below.push(AppName::from_listed_text(name).ok()?.as_str().to_string());
+        below.push(AppName::from_listed_text(name).ok()?.wire().into_owned());
         next = row.parent;
     }
     below.reverse();
@@ -715,7 +715,7 @@ fn remote_fingerprint(side: &Side, copy: &CopyDraft) -> Option<SourceFingerprint
         },
     };
     Some(SourceFingerprint::Remote {
-        normalized_path: normalize_for_comparison(full.as_str()),
+        normalized_path: normalize_for_comparison(&full.wire()),
         content,
     })
 }

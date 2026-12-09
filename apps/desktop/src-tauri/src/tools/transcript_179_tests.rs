@@ -235,7 +235,8 @@ fn important_folders_hands_over_the_live_share_and_list_dir_reads_it() {
     // rows the facts hand over join under it the way the live read answers them.
     let lan_root = cmdr_fs::app_path::AppPathBuf::from_native(&mount)
         .expect("a scratch dir is an app path")
-        .into_string();
+        .wire()
+        .into_owned();
     let facts = conversation_179_with(&lan_root, ConnectionState::Direct);
 
     let ranked = important_folders_on(&data, &facts, &json!({}), NOW).expect("answers");

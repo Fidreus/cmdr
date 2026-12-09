@@ -520,7 +520,7 @@ fn moved_onto(folder: &str, source: &str) -> Option<String> {
     let folder = read_on_volume(folder).ok()?;
     let source = read_on_volume(source).ok()?;
     let name = AppName::from_app_spelling(source.file_name()?).ok()?;
-    Some(folder.join(name).ok()?.into_string())
+    Some(folder.join(name).ok()?.wire().into_owned())
 }
 
 /// A plan's rows, sorted into the ones its own checks pass and the ones they reject.
@@ -551,7 +551,7 @@ fn plan_rows(renames: Vec<RenameInput>) -> PlannedRows {
         .map(|rename| {
             read_on_volume(&rename.source_path)
                 .ok()
-                .and_then(|path| path.parent().map(|parent| parent.as_str().to_owned()))
+                .and_then(|path| path.parent().map(|parent| parent.wire().into_owned()))
                 .unwrap_or_default()
         })
         .collect();

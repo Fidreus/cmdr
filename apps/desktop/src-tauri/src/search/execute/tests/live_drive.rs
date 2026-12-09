@@ -126,7 +126,7 @@ impl Volume for GatedDrive {
         on_progress: Option<&'a (dyn Fn(cmdr_fs::volume::ListingProgress) + Sync)>,
     ) -> Fut<'a, Result<Vec<FileEntry>, cmdr_fs::volume::VolumeError>> {
         Box::pin(async move {
-            if path.as_str() == self.gate {
+            if path.wire() == self.gate {
                 self.reached.store(true, std::sync::atomic::Ordering::SeqCst);
                 self.released.notified().await;
             }

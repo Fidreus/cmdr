@@ -243,7 +243,7 @@ pub(crate) fn row_destination(row: &RenameProposalRow) -> Option<AppPathBuf> {
 
 /// [`row_destination`]'s comparison key, the fold every rename check compares sources with.
 fn destination_key(row: &RenameProposalRow) -> Option<String> {
-    row_destination(row).map(|destination| cmdr_index::store::normalize_for_comparison(destination.as_str()))
+    row_destination(row).map(|destination| cmdr_index::store::normalize_for_comparison(&destination.wire()))
 }
 
 /// Blocks each allowed row whose new name the folder refuses, and warns on one it takes but
@@ -401,7 +401,7 @@ pub(super) fn preflight_local(
                 continue;
             }
         };
-        if !allowed_sources.contains(destination.as_str()) {
+        if !allowed_sources.contains(&*destination.wire()) {
             match std::fs::symlink_metadata(&native_destination) {
                 Ok(destination_meta) if !same_local_file(&source_meta, &destination_meta) => {
                     block(status, BulkRenameBlockReason::TargetExists);
@@ -460,7 +460,7 @@ async fn preflight_remote(
                 continue;
             }
         };
-        if !allowed_sources.contains(destination.as_str()) && volume.get_metadata(&destination).await.is_ok() {
+        if !allowed_sources.contains(&*destination.wire()) && volume.get_metadata(&destination).await.is_ok() {
             block(status, BulkRenameBlockReason::TargetExists);
             continue;
         }

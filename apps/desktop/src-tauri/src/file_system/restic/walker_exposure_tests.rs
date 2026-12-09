@@ -187,7 +187,7 @@ async fn the_listing_oracle_declines_a_decorated_repo_listing() {
 
     let _guard = TestListing::new()
         .volume(crate::file_system::volume::DEFAULT_VOLUME_ID)
-        .path(app(&repo).as_str())
+        .path(&*app(&repo).wire())
         .entries(cached)
         .overlay_rows(added)
         .insert(crate::listing_host::listings(), "restic_oracle_decorated");
@@ -218,7 +218,7 @@ async fn the_listing_oracle_declines_an_unrouted_path_under_the_row() {
     );
     let _guard = TestListing::new()
         .volume(volume_id)
-        .path(app(&inside).as_str())
+        .path(&*app(&inside).wire())
         .entries(vec![FileEntry::test_row(
             "Users",
             inside.join("Users").to_string_lossy(),
@@ -314,7 +314,7 @@ async fn folder_size_counting_skips_the_row_unless_asked_for_it() {
 
     let listing = TestListing::new()
         .volume("walker-count")
-        .path(app(&repo).as_str())
+        .path(&*app(&repo).wire())
         .entries(entries)
         .overlay_rows(added)
         .insert(crate::listing_host::listings(), "restic_count_plan");

@@ -744,11 +744,11 @@ fn a_local_favorite_crosses_to_its_plain_native_folder() {
         volume: None,
     };
     assert_eq!(
-        favorite(dir.app_path().as_str().to_owned()).native_path(),
+        favorite(dir.app_path().wire().into_owned()).native_path(),
         Some(plain.clone())
     );
     assert_eq!(
-        favorite(format!("{}/", dir.app_path().as_str())).native_path(),
+        favorite(format!("{}/", dir.app_path().wire())).native_path(),
         Some(plain)
     );
     assert_eq!(favorite("sftp://testnas.local:22/docs".to_string()).native_path(), None);

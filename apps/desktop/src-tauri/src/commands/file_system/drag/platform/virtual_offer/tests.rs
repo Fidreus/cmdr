@@ -187,7 +187,7 @@ async fn a_folder_flattens_to_relative_paths_parents_first() {
         .find(|entry| text(&entry.relative).ends_with("sunset.jpg"))
         .expect("the nested file");
     assert_eq!(sunset.size, Some(12));
-    assert_eq!(sunset.source.as_str(), "/DCIM/Trip/Day 1/sunset.jpg");
+    assert_eq!(sunset.source.wire(), "/DCIM/Trip/Day 1/sunset.jpg");
     assert_eq!(sunset.item, 0);
     let cover = plan.entries.last().expect("the second item");
     assert_eq!(cover.item, 1);

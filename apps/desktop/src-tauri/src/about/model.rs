@@ -217,7 +217,9 @@ mod tests {
         std::fs::write(keys.join("id_ed25519"), "x").expect("write the key");
         let link = dir.as_ref().join("keys");
         std::os::unix::fs::symlink(&keys, &link).expect("link to it");
-        let through_link = crate::test_support::native_app_path(link.join("id_ed25519")).into_string();
+        let through_link = crate::test_support::native_app_path(link.join("id_ed25519"))
+            .wire()
+            .into_owned();
 
         assert_eq!(
             gate(&through_link, GateReach::FollowLocalLinks).protected(),

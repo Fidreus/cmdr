@@ -247,7 +247,7 @@ impl DemoImports {
                 .join_relative(path)
                 .expect("a POSIX folder takes every relative tail (only a drive or UNC one refuses a `\\`)");
             if path.names().count() == 1 {
-                roots.push(staged.as_str().to_owned());
+                roots.push(staged.wire().into_owned());
             }
             let modified_secs = item.modified_ms.map(|ms| ms / 1000);
             match item.kind {

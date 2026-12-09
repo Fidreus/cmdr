@@ -93,7 +93,7 @@ pub(crate) fn native_plain(text: &str) -> Option<PathBuf> {
 pub(crate) fn of_native(native: &Path) -> Option<String> {
     AppPathBuf::from_native_unicode(native)
         .ok()
-        .map(|app| app.as_str().to_owned())
+        .map(|app| app.wire().into_owned())
 }
 
 /// App text `text` with every link resolved (`realpath`), as app text ([`of_native`]). `None`

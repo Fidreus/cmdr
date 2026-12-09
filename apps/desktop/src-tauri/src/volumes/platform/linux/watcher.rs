@@ -486,7 +486,7 @@ fn unregister_volume_from_manager(volume_path: &str) -> Option<String> {
         RootRemoval::Promoted { id, new_root } => {
             info!(
                 "{volume_path} unmounted, but volume {id} is still mounted at {}; promoted it to that root.",
-                LogPrivate::dir_path(new_root.as_str()),
+                LogPrivate::dir_path(&new_root),
                 volume_path = LogPrivate::dir_path(volume_path),
             );
         }

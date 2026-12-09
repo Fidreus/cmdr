@@ -151,7 +151,7 @@ impl DemoTree {
                 (Some(parent), Some(root)) => parent == root,
                 (Some(_), None) => false,
             };
-            if !at_root && !parent.is_some_and(|parent| dirs.contains(parent.as_str())) {
+            if !at_root && !parent.is_some_and(|parent| dirs.contains(&*parent.wire())) {
                 return Err(TreeError::MissingParent(entry.path.clone()));
             }
             let stored = self.contents.get(&entry.path).map(|bytes| bytes.len() as u64);

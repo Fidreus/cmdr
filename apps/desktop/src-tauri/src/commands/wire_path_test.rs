@@ -6,7 +6,7 @@ use cmdr_fs::app_path::{AppName, PathArithmetic};
 
 /// The app path a volume call gets for `text`, as text.
 fn typed(text: &str) -> String {
-    on_volume(text).expect("an app path").as_str().to_owned()
+    on_volume(text).expect("an app path").wire().into_owned()
 }
 
 /// A path a listing row carries is canonical already, so it crosses byte for byte, NFD,
@@ -156,7 +156,7 @@ fn a_volume_relative_destination_lands_on_a_drive_root() {
 }
 
 fn anchored_text(root: &AppPath, text: &str) -> String {
-    anchored(root, text).expect("anchors").as_str().to_owned()
+    anchored(root, text).expect("anchors").wire().into_owned()
 }
 
 /// The OS integrations' door: a row's app path crosses to the native file it names (the
@@ -170,9 +170,9 @@ fn a_row_crosses_to_its_native_file_and_text_with_none_is_refused() {
         .join(AppName::from_app_spelling("a b.txt").expect("a name"))
         .expect("joins");
     let file = row.to_native().expect("a scratch file has a native path");
-    assert_eq!(native(row.as_str()), Ok(file.clone()));
-    assert_eq!(native(&format!("{}/", row.as_str())), Ok(file));
-    assert_eq!(native(&format!("{}/../y", row.as_str())), Err(NoNativePath::Refused));
+    assert_eq!(native(&row.wire()), Ok(file.clone()));
+    assert_eq!(native(&format!("{}/", row.wire())), Ok(file));
+    assert_eq!(native(&format!("{}/../y", row.wire())), Err(NoNativePath::Refused));
     assert_eq!(native("relative/x"), Err(NoNativePath::NotAnAppPath));
     assert_eq!(native(""), Err(NoNativePath::NotAnAppPath));
     assert_eq!(native("sftp://test.local:22/x"), Err(NoNativePath::NotLocal));
@@ -187,8 +187,8 @@ fn only_an_app_path_a_route_serves_routes_over_its_parent() {
         .app_path()
         .join(AppName::from_app_spelling("a.zip").expect("a name"))
         .expect("joins");
-    assert!(routes_over_its_parent(&format!("{}/inner.txt", zip.as_str())));
-    assert!(!routes_over_its_parent(zip.as_str()));
+    assert!(routes_over_its_parent(&format!("{}/inner.txt", zip.wire())));
+    assert!(!routes_over_its_parent(&zip.wire()));
     assert!(!routes_over_its_parent("relative/a.zip/inner.txt"));
 }
 

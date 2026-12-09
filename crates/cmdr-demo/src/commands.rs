@@ -507,7 +507,7 @@ impl Demo {
     async fn refresh(&self, listing_id: String) -> TimedOut<()> {
         let id = ListingId::new(listing_id.clone());
         if let RefreshOutcome::DirectoryGone(path) = self.listings.refresh(&id).await {
-            let path = path.into_string();
+            let path = path.wire().into_owned();
             let event = ListingPathEvent {
                 listing_id: &listing_id,
                 path,

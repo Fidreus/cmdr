@@ -25,7 +25,7 @@ mod arboard_text;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn posix_app_text(native: &std::path::Path) -> String {
     cmdr_fs::app_path::AppPathBuf::from_native_unicode(native)
-        .map(cmdr_fs::app_path::AppPathBuf::into_string)
+        .map(|path| path.wire().into_owned())
         .unwrap_or_else(|_| native.to_string_lossy().into_owned())
 }
 

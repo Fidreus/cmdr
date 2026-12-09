@@ -129,15 +129,15 @@ fn the_toggle_refresh_reaches_a_dot_git_pane_with_no_repo_subscription() {
     );
     let at_dot_git = TestListing::new()
         .volume("local-external-1234")
-        .path(native_app_path(&dot_git).as_str())
+        .path(&*native_app_path(&dot_git).wire())
         .insert(crate::listing_host::listings(), "git-toggle-dot-git");
     let inside = TestListing::new()
         .volume("root")
-        .path(native_app_path(dot_git.join("branches")).as_str())
+        .path(&*native_app_path(dot_git.join("branches")).wire())
         .insert(crate::listing_host::listings(), "git-toggle-inside");
     let elsewhere = TestListing::new()
         .volume("root")
-        .path(native_app_path(dir.join("src")).as_str())
+        .path(&*native_app_path(dir.join("src")).wire())
         .insert(crate::listing_host::listings(), "git-toggle-elsewhere");
 
     let targeted = super::wiring::listings_inside_a_dot_git();
@@ -174,11 +174,11 @@ fn the_refresh_reaches_a_portal_listing_on_a_non_default_volume() {
 
     let on_external = TestListing::new()
         .volume("local-external-1234")
-        .path(native_app_path(dot_git.join("branches")).as_str())
+        .path(&*native_app_path(dot_git.join("branches")).wire())
         .insert(crate::listing_host::listings(), "git-refresh-external");
     let elsewhere = TestListing::new()
         .volume("local-external-1234")
-        .path(native_app_path(dir.join("src")).as_str())
+        .path(&*native_app_path(dir.join("src")).wire())
         .insert(crate::listing_host::listings(), "git-refresh-elsewhere");
 
     let targeted = super::wiring::listings_a_repo_change_re_reads(&root);

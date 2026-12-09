@@ -226,7 +226,7 @@ impl App {
     async fn run(&self, volume_id: &str, path: &AppPath, state: Arc<StreamingListingState>) -> Ended {
         let listing = TestListingGuard::adopt(&self.engine, unique_test_id("reaction"));
         self.engine
-            .read_as_task(&state, &request(listing.id(), volume_id, path.as_str()))
+            .read_as_task(&state, &request(listing.id(), volume_id, &path.wire()))
             .await;
         let errors: Vec<Option<ListingError>> = self
             .wire
@@ -585,7 +585,7 @@ impl Volume for WaitsForCancel {
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
-        Box::pin(async move { Err(VolumeError::NotFound(path.as_str().to_string())) })
+        Box::pin(async move { Err(VolumeError::NotFound(path.wire().into_owned())) })
     }
 
     fn exists<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {

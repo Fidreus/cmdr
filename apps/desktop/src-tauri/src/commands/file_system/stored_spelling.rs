@@ -49,7 +49,7 @@ pub async fn stored_spellings(volume_id: String, paths: Vec<String>) -> TimedOut
                     // One answer per typed path, in order; a path with no other
                     // spelling stays exactly as sent.
                     Some(typed) => match stored.next() {
-                        Some(spelling) if spelling != typed => spelling.into_string(),
+                        Some(spelling) if spelling != typed => spelling.wire().into_owned(),
                         _ => given,
                     },
                     None => given,

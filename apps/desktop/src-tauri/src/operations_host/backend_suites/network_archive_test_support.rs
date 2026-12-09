@@ -174,7 +174,7 @@ pub(super) async fn a_zip_inner_path_on_the_server_routes_as_inside_the_archive(
         Ok(_) => seeded,
         Err(_) => remote
             .root()
-            .join_relative(RelativeAppPath::new(seeded.as_str()).expect("a relative scratch path"))
+            .join_relative(RelativeAppPath::new(&seeded.wire()).expect("a relative scratch path"))
             .expect("joins under the root"),
     };
     let inner = zip

@@ -44,7 +44,7 @@ fn config() -> RunnerConfig {
 }
 
 fn app_text(path: impl AsRef<Path>) -> String {
-    crate::test_support::native_app_path(path.as_ref()).into_string()
+    crate::test_support::native_app_path(path.as_ref()).wire().into_owned()
 }
 
 fn temps_in(dir: &Path) -> Vec<PathBuf> {

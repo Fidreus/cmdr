@@ -620,7 +620,7 @@ async fn capture_expected_sources(volume: &dyn Volume, sources: &[AppPathBuf]) -
                 log::info!(
                     target: "agent::suggested_ops",
                     "{} couldn't be read at preflight ({why:?}), so the operation won't touch it",
-                    cmdr_fs::log_private::LogPrivate::path(source.as_str())
+                    cmdr_fs::log_private::LogPrivate::path(source)
                 );
             }
         }
@@ -637,7 +637,7 @@ async fn capture_expected_sources(volume: &dyn Volume, sources: &[AppPathBuf]) -
 fn target_of(group: &ProposalGroup) -> Result<(String, String), ApprovalRefusal> {
     match (group.destination.clone(), group.destination_volume_id.clone()) {
         // The routed entry points take the app path's text, as a click's call sends it.
-        (Some(path), Some(volume)) => Ok((path.into_string(), volume)),
+        (Some(path), Some(volume)) => Ok((path.wire().into_owned(), volume)),
         _ => Err(ApprovalRefusal::TargetMissing { verb: group.verb }),
     }
 }

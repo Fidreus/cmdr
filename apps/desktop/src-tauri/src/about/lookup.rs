@@ -222,7 +222,7 @@ mod tests {
         let never: Submit = Arc::new(|_task| {});
 
         let looked_up = look_up_with(
-            crate::test_support::native_app_path(&file).into_string(),
+            crate::test_support::native_app_path(&file).wire().into_owned(),
             None,
             Started::ByPerson,
             &CancellationToken::new(),

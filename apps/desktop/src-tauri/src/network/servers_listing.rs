@@ -425,7 +425,7 @@ fn saved_row(
 fn account_root_of(server: &SavedServer) -> Option<String> {
     let place = server.places.first()?;
     let app_root = AppPathBuf::parse(&place.app_root, PathFlavor::Posix).ok()?;
-    Some(app_root.root().as_str().to_string())
+    Some(app_root.root().wire().into_owned())
 }
 
 fn nearby_row(host: &NetworkHost, inputs: &ServerRowInputs<'_>) -> ServerRow {

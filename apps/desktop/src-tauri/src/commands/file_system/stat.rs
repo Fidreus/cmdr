@@ -209,11 +209,11 @@ mod tests {
         let snapshot = canonical.join(".git/branches/main");
         let result = stat_paths_kinds(vec![
             crate::test_support::native_app_path(snapshot.join("README.md"))
-                .as_str()
-                .to_string(),
+                .wire()
+                .into_owned(),
             crate::test_support::native_app_path(snapshot.join("scripts"))
-                .as_str()
-                .to_string(),
+                .wire()
+                .into_owned(),
         ])
         .await;
 

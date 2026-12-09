@@ -498,7 +498,7 @@ impl Volume for MockDirVolume {
             if self.existing.read_ignore_poison().contains(path) {
                 Ok(true)
             } else {
-                Err(VolumeError::NotFound(path.as_str().to_string()))
+                Err(VolumeError::NotFound(path.wire().into_owned()))
             }
         })
     }
@@ -509,7 +509,7 @@ impl Volume for MockDirVolume {
         Box::pin(async move {
             self.create_calls.lock_ignore_poison().push(path.to_owned());
             if self.raced.lock_ignore_poison().contains(path) {
-                return Err(VolumeError::AlreadyExists(path.as_str().to_string()));
+                return Err(VolumeError::AlreadyExists(path.wire().into_owned()));
             }
             if self.fail_at.lock_ignore_poison().as_deref() == Some(path) {
                 return Err(VolumeError::IoError {
@@ -519,7 +519,7 @@ impl Volume for MockDirVolume {
             }
             let mut existing = self.existing.write_ignore_poison();
             if existing.contains(path) && self.errors_on_existing {
-                return Err(VolumeError::AlreadyExists(path.as_str().to_string()));
+                return Err(VolumeError::AlreadyExists(path.wire().into_owned()));
             }
             // MTP-like backend (errors_on_existing == false) inserts idempotently;
             // a real one would make a DUPLICATE sibling, which the helper avoids

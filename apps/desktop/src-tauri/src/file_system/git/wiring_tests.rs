@@ -245,15 +245,15 @@ fn a_report_selects_every_open_virtual_listing_for_the_repo() {
     let listings = [
         TestListing::new()
             .volume(DEFAULT_VOLUME_ID)
-            .path(crate::test_support::native_app_path(&branches).as_str())
+            .path(&*crate::test_support::native_app_path(&branches).wire())
             .insert(crate::listing_host::listings(), "wiring-refresh-branches"),
         TestListing::new()
             .volume(DEFAULT_VOLUME_ID)
-            .path(crate::test_support::native_app_path(&commits).as_str())
+            .path(&*crate::test_support::native_app_path(&commits).wire())
             .insert(crate::listing_host::listings(), "wiring-refresh-commits"),
         TestListing::new()
             .volume(DEFAULT_VOLUME_ID)
-            .path(crate::test_support::native_app_path(&dot_git).as_str())
+            .path(&*crate::test_support::native_app_path(&dot_git).wire())
             .insert(crate::listing_host::listings(), "wiring-refresh-dot-git"),
     ];
 
@@ -310,7 +310,7 @@ fn a_listing_reached_through_a_symlink_is_still_the_repos() {
     let through_link = link.join(".git").join("branches");
     let _listing = TestListing::new()
         .volume(DEFAULT_VOLUME_ID)
-        .path(crate::test_support::native_app_path(&through_link).as_str())
+        .path(&*crate::test_support::native_app_path(&through_link).wire())
         .insert(crate::listing_host::listings(), "wiring-symlinked-branches");
 
     let selected = super::wiring::listings_a_repo_change_re_reads(&root);

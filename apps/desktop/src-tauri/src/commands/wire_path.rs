@@ -221,7 +221,7 @@ pub(crate) fn anchored(root: &AppPath, text: &str) -> Option<AppPathBuf> {
     // `anchor_at_root` reads app spelling, so text that parses goes in as its literal
     // spelling; other text holding an escape-range code point has none, so stays as typed.
     let spelled: Cow<'_, str> = match parsed(text) {
-        Ok(path) => Cow::Owned(path.as_str().to_owned()),
+        Ok(path) => Cow::Owned(path.wire().into_owned()),
         Err(_) if !ESCAPES_LIVE && text.chars().any(is_escape) => return None,
         Err(_) => Cow::Borrowed(text),
     };
@@ -345,7 +345,7 @@ async fn destination_over(volume: &dyn Volume, text: &str, host: &AppHost) -> Re
         head
     };
     let anchor = anchored(root, head).ok_or(DestinationRefusal::NoAnchor)?;
-    let typed_text = format!("{}/{rest}", anchor.as_str().trim_end_matches('/'));
+    let typed_text = format!("{}/{rest}", anchor.wire().trim_end_matches('/'));
     let typed = host
         .resolve_typed(&typed_text, None, TypedBy::Person)
         .await
@@ -379,7 +379,7 @@ pub(crate) async fn box_destination(volume_id: &str, text: &str) -> Result<Optio
         Cow::Borrowed(text)
     };
     let path = destination(&volume, &expanded).await?;
-    Ok(Some(path.into_string()))
+    Ok(Some(path.wire().into_owned()))
 }
 
 /// [`box_destination`] for a write start: the text as sent, or the resolved place.

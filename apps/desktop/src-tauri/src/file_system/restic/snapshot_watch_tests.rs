@@ -121,7 +121,7 @@ impl Repo {
             &request(
                 &listing_id,
                 &self.volume_id,
-                crate::test_support::native_app_path(path).as_str(),
+                &crate::test_support::native_app_path(path).wire(),
             ),
         )
         .await

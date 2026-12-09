@@ -172,9 +172,9 @@ async fn cancellation_during_pending_resolution_completes_the_ui_without_droppin
 async fn unreadable_and_quickly_cancelled_retries_preserve_a_manual_partial() {
     let dir = crate::test_support::TestDir::new("count-manual-unreadable");
     let dir_app = crate::test_support::native_app_path(&dir);
-    let missing_path = format!("{}/missing", dir_app.as_str());
+    let missing_path = format!("{}/missing", dir_app.wire());
     let listing = TestListing::new()
-        .path(dir_app.as_str())
+        .path(&*dir_app.wire())
         .entries(vec![FileEntry::test_row("missing", missing_path.clone(), true, false)])
         .insert(crate::listing_host::listings(), "lifecycle-manual");
     let _ = super::publish::publish(

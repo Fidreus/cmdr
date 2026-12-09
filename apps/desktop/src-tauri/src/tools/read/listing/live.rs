@@ -201,7 +201,7 @@ pub(crate) async fn read_live(
     let local_fs = volume.supports_local_fs_access();
     let asked = crate::commands::wire_path::read_on_volume(&target.path).ok();
     if let Some((archive, inner)) = asked.as_deref().and_then(archive_boundary_candidate_at) {
-        let gated = gate(&target, archive.as_str(), local_fs, policy).await?;
+        let gated = gate(&target, &archive.wire(), local_fs, policy).await?;
         if stop.is_cancelled() {
             return Err(LiveMiss::Cancelled);
         }

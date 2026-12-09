@@ -173,7 +173,7 @@ async fn smb_integration_a_live_search_scoped_to_an_accented_folder_finds_its_fi
     let data = tempfile::tempdir().expect("index data dir");
     let (index, _installed, _search_data) = install_index(data.path());
     let share = Share::connect().await;
-    let scope = share.folder(NFC_FOLDER).into_string();
+    let scope = share.folder(NFC_FOLDER).wire().into_owned();
 
     assert_eq!(
         crate::search::index_source::path_namespace(&share.volume_id),
@@ -223,7 +223,7 @@ async fn smb_integration_a_live_search_scoped_to_the_nfd_spelling_names_the_fold
     let data = tempfile::tempdir().expect("index data dir");
     let (index, _installed, _search_data) = install_index(data.path());
     let share = Share::connect().await;
-    let nfd_scope = share.folder(NFD_FOLDER).into_string();
+    let nfd_scope = share.folder(NFD_FOLDER).wire().into_owned();
 
     // The precondition the whole cell rests on: this Samba matches names by their
     // bytes, so the NFD spelling isn't there. If an image bump ever made Samba

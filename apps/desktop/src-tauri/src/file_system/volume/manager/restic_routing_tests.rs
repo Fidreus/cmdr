@@ -497,7 +497,7 @@ async fn a_repo_on_a_remote_parent_confirms_and_lists_latest() {
     let resolved = manager.resolve("restic-remote-parent", &view_path).await;
     assert_eq!(resolved.routed, Some(RoutedKind::Restic), "the repo confirms");
     let volume = resolved.volume.expect("the view");
-    assert_eq!(volume.root().as_str(), REMOTE_VIEW);
+    assert_eq!(volume.root().wire(), REMOTE_VIEW);
     let view = volume
         .as_any()
         .downcast_ref::<cmdr_restic::ResticVolume>()

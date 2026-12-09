@@ -1,6 +1,5 @@
 use crate::invoke::demo_path;
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::AppPath;
 
 use cmdr_fs::volume::Volume;
 
@@ -36,7 +35,10 @@ fn a_home_makes_the_volume_stand_in_for_the_own_disk() {
     let mut with_home = tree(vec![entry("/Users", DemoKind::Dir)]);
     with_home.home = Some("/Users/you".into());
     let volume = with_home.into_in_memory().expect("builds");
-    assert_eq!(volume.stands_in_for_own_disk().map(AppPath::as_str), Some("/Users/you"));
+    assert_eq!(
+        volume.stands_in_for_own_disk().map(|path| path.wire()).as_deref(),
+        Some("/Users/you")
+    );
     let plain = tree(vec![]).into_in_memory().expect("builds");
     assert_eq!(plain.stands_in_for_own_disk(), None);
 }

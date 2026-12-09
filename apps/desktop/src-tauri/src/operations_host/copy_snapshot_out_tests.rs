@@ -72,7 +72,7 @@ async fn read_dest_file(dest: &Arc<dyn Volume>, path: &AppPath) -> Vec<u8> {
     let mut stream = dest
         .open_read_stream(path)
         .await
-        .unwrap_or_else(|e| panic!("dest missing {path}: {e:?}"));
+        .unwrap_or_else(|e| panic!("dest missing {path}: {e:?}", path = path.wire()));
     let mut out = Vec::new();
     while let Some(chunk) = stream.next_chunk().await {
         out.extend_from_slice(&chunk.expect("chunk"));

@@ -66,8 +66,8 @@ impl MountRoot {
     /// every root keeps the order it had (`/Volumes/a b` against `/Volumes/a/b`, and a
     /// `..` before any name).
     fn rank(&self, other: &Self) -> Ordering {
-        (self.proven_stale, self.path.as_str().len())
-            .cmp(&(other.proven_stale, other.path.as_str().len()))
+        (self.proven_stale, self.path.wire().len())
+            .cmp(&(other.proven_stale, other.path.wire().len()))
             .then_with(|| self.path.cmp(&other.path))
     }
 }
@@ -342,7 +342,7 @@ impl VolumeManager {
             // Whole names, as `registry_volume_for` (`go_to_path`) places a typed path.
             .filter_map(|(id, v)| {
                 let root = v.root();
-                (root.as_str() != "/" && target.is_on_volume(root)).then(|| (id, root.as_str().len()))
+                (&*root.wire() != "/" && target.is_on_volume(root)).then(|| (id, root.wire().len()))
             })
             .max_by_key(|(_, len)| *len)
             .map(|(id, _)| id.clone())

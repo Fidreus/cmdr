@@ -307,7 +307,7 @@ fn rename_group(
                 name: row.old_name.clone(),
             })?;
             Ok(NewRename {
-                source_path: source.into_string(),
+                source_path: source.wire().into_owned(),
                 new_name: row.new_name.clone(),
                 snapshot: by_name.get(row.old_name.as_str()).map(|entry| OpSnapshot {
                     size: entry.size,
@@ -322,7 +322,7 @@ fn rename_group(
         ready if ready > MAX_PROPOSED_RENAMES => return Err(ProposalRefusal::TooMany { ready }),
         _ => {}
     }
-    let parent = folder.as_str().to_owned();
+    let parent = folder.wire().into_owned();
     let display_name = crate::tools::propose::rename::rename_display_name(&parent, renames.len());
     Ok(NewGroup {
         intent: GroupIntent::Rename { parent, renames },
@@ -460,7 +460,7 @@ fn holds_a_private_key(facts: &MediaFacts) -> bool {
 /// Whether the folder itself passes the gate, off the dispatch task. Anything but a clear yes
 /// is a no: this only decides whether another session's answers may be taken.
 async fn folder_passes_gate(folder: &AppPath) -> bool {
-    let folder = folder.as_str().to_owned();
+    let folder = folder.wire().into_owned();
     matches!(
         tokio::task::spawn_blocking(move || path_gate_within(&folder, GATE_BUDGET)).await,
         Ok(Ok(()))
@@ -496,7 +496,7 @@ async fn read_media(
             .collect();
         let may_take = |name: &str, answer: &MediaRead| {
             !links.contains(name)
-                && joined(folder, name).is_some_and(|path| classify(path.as_str()).is_none())
+                && joined(folder, name).is_some_and(|path| classify(&path.wire()).is_none())
                 && !matches!(answer, MediaRead::Read(facts) if holds_a_private_key(facts))
         };
         for sheet in open {

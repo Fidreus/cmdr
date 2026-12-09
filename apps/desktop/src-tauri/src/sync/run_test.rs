@@ -233,7 +233,7 @@ async fn a_local_source_changed_since_the_comparison_is_left_out() {
     let left_root = crate::test_support::native_app_path(dir.join("L"));
     let left_at = cmdr_sync::presets::SyncLocation {
         volume_id: local_id.clone(),
-        path: left_root.as_str().to_string(),
+        path: left_root.wire().into_owned(),
     };
     let (id, ready) = opened(&sessions, left_at, right.at("/R"), SyncMode::UpdateRight, options()).await;
     ready.expect("ready");

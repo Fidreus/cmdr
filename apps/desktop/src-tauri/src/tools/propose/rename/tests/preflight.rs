@@ -43,7 +43,8 @@ fn cycle_warnings_mark_only_closed_dependency_components() {
 fn app_text(path: &std::path::Path) -> String {
     cmdr_fs::app_path::AppPathBuf::from_native_unicode(path)
         .expect("a scratch path is plain text")
-        .into_string()
+        .wire()
+        .into_owned()
 }
 
 fn proposal_row(row_id: &str, source_path: &str, destination_name: &str) -> RenameProposalRow {

@@ -943,7 +943,7 @@ async fn it_answers_as_a_read_only_unwatched_unindexed_volume() {
     assert!(!volume.routes_over_a_parent());
     assert!(volume.connection_state().is_none());
     assert_eq!(
-        volume.root().as_str(),
+        volume.root().wire(),
         "smb:///",
         "the Servers list, as the app-path grammar spells it"
     );

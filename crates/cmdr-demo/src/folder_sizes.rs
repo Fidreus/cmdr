@@ -189,8 +189,8 @@ impl FolderSizes {
                 continue;
             }
             let rows: Vec<AppPathBuf> = rows.into_iter().collect();
-            let mut asked = vec![open.as_str().to_owned()];
-            asked.extend(rows.iter().map(|row| row.as_str().to_owned()));
+            let mut asked = vec![open.wire().into_owned()];
+            asked.extend(rows.iter().map(|row| row.wire().into_owned()));
             let mut stats = self.dir_stats(&asked).into_iter();
             let current_dir = stats.next().flatten();
             // A row gone with the change (a deleted folder) reads `None`: the
@@ -200,7 +200,7 @@ impl FolderSizes {
                 .zip(stats)
                 .filter_map(|(path, stats)| {
                     Some(FolderReading {
-                        path: path.as_str().to_owned(),
+                        path: path.wire().into_owned(),
                         stats: Some(stats?),
                     })
                 })

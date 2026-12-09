@@ -524,7 +524,8 @@ fn vanished_rename_group(dir: &TestDir) -> (Connection, Connection, i64) {
     // writes one.
     let parent = AppPathBuf::from_native(&dir.join("shots"))
         .expect("a scratch dir is an app path")
-        .into_string();
+        .wire()
+        .into_owned();
     let group_id = create_group(
         &conn,
         set_id,
@@ -1038,7 +1039,8 @@ async fn an_approved_named_move_lands_each_file_under_its_name() {
                     volume_id: "root".to_string(),
                     path: AppPathBuf::from_native(&paid)
                         .expect("a scratch dir is an app path")
-                        .into_string(),
+                        .wire()
+                        .into_owned(),
                 })
                 .expect("an ordinary folder"),
                 sources: vec![

@@ -1,4 +1,4 @@
-use cmdr_fs::app_path::{AppPathBuf, NotAnAppPath, PathFlavor, is_escape};
+use cmdr_fs::app_path::{AppPathBuf, NotAnAppPath, PathFlavor};
 
 use super::{NativePathCrossing, answer, app_paths_from_native};
 
@@ -10,7 +10,7 @@ fn cross(text: &str, flavor: PathFlavor) -> NativePathCrossing {
         PathFlavor::Windows => AppPathBuf::from_native_windows(&text.encode_utf16().collect::<Vec<u16>>(), flavor),
     }
     .and_then(|app| {
-        if app.as_str().chars().any(is_escape) {
+        if app.holds_escape() {
             Err(NotAnAppPath::NotUnicode)
         } else {
             Ok(app)

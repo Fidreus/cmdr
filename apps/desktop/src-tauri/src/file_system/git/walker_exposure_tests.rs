@@ -298,7 +298,7 @@ async fn the_listing_oracle_declines_an_overlay_decorated_dot_git_listing() {
 
     let _guard = TestListing::new()
         .volume(crate::file_system::volume::DEFAULT_VOLUME_ID)
-        .path(app(&dot_git).as_str())
+        .path(&*app(&dot_git).wire())
         .entries(cached)
         .overlay_rows(added)
         .insert(crate::listing_host::listings(), "git_portal_oracle");

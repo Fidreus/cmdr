@@ -104,7 +104,7 @@ impl NfsBackend for FakeNfs {
     }
 
     fn params_of(&self, volume: &dyn Volume) -> Option<NfsConnectionParams> {
-        let root = volume.root().as_str().to_owned();
+        let root = volume.root().wire().into_owned();
         self.live.lock().expect("test lock").get(&root).cloned()
     }
 
@@ -122,7 +122,7 @@ impl NfsBackend for FakeNfs {
     }
 
     fn set_start_folder(&self, volume: &dyn Volume, folder: Option<String>) {
-        let root = volume.root().as_str().to_owned();
+        let root = volume.root().wire().into_owned();
         if let Some(params) = self.live.lock().expect("test lock").get_mut(&root) {
             params.start_folder = folder;
         }

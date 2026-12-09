@@ -714,13 +714,13 @@ async fn reread_with_std_fs_once(listings: &Listings, id: &ListingId) -> Option<
 fn directory_deleted(listing_id: &str, path: &AppPath) {
     log::info!(
         "Watcher: Directory deleted, notifying frontend: {}",
-        LogPrivate::dir_path(path.as_str())
+        LogPrivate::dir_path(path)
     );
     let app_handle = { WATCHER_MANAGER.read_ignore_poison().app_handle.clone() };
     if let Some(app) = &app_handle {
         let event = DirectoryDeletedEvent {
             listing_id: listing_id.to_string(),
-            path: path.as_str().to_owned(),
+            path: path.wire().into_owned(),
         };
         if let Err(emit_err) = event.emit(app) {
             log::warn!("Watcher: Failed to emit directory-deleted event: {}", emit_err);

@@ -128,7 +128,7 @@ impl SmbServerVolume {
     /// The account the last pane listing of the share list at `path` signed in as, from
     /// memory only; `None` for any other path, or when no listing said (a cached list).
     pub(crate) fn listed_account(&self, path: &AppPath) -> Option<ShareListAccount> {
-        let NetworkPath::ShareList(address) = NetworkPath::of(path.as_str()) else {
+        let NetworkPath::ShareList(address) = NetworkPath::of(&path.wire()) else {
             return None;
         };
         let host = resolve(&address, &self.shares.known_hosts())?;
@@ -274,23 +274,23 @@ impl SmbServerVolume {
         self.server_rows()
             .into_iter()
             .find(|row| {
-                AppPathBuf::parse(&row.path, PathFlavor::Posix).is_ok_and(|row_path| row_path.as_str() == path.as_str())
+                AppPathBuf::parse(&row.path, PathFlavor::Posix).is_ok_and(|row_path| row_path.wire() == path.wire())
             })
             .and_then(server_entry)
     }
 
     /// The server a share list's `path` names, or `NotFound` when nothing known goes by it.
     fn server_named(&self, path: &AppPath, address: &ShareListAddress) -> Result<NetworkHost, VolumeError> {
-        resolve(address, &self.shares.known_hosts()).ok_or_else(|| VolumeError::NotFound(path.as_str().to_string()))
+        resolve(address, &self.shares.known_hosts()).ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))
     }
 
     async fn list(&self, path: &AppPath, reader: Reader) -> Result<Vec<FileEntry>, VolumeError> {
-        let address = match NetworkPath::of(path.as_str()) {
+        let address = match NetworkPath::of(&path.wire()) {
             NetworkPath::ShareList(address) => address,
             // Memory only, so every reader gets it (#324 has nothing to gate here).
             NetworkPath::ServersList => return Ok(self.server_entries()),
-            NetworkPath::InShare(_) => return Err(VolumeError::NotConnected(path.as_str().to_string())),
-            NetworkPath::Elsewhere => return Err(VolumeError::NotFound(path.as_str().to_string())),
+            NetworkPath::InShare(_) => return Err(VolumeError::NotConnected(path.wire().into_owned())),
+            NetworkPath::Elsewhere => return Err(VolumeError::NotFound(path.wire().into_owned())),
         };
         // The i18n capture's seam: a person's listing refused as the test said, with no lookup or dial.
         #[cfg(feature = "playwright-e2e")]
@@ -307,17 +307,17 @@ impl SmbServerVolume {
             Reader::Other => self
                 .shares
                 .cached(&host)
-                .ok_or_else(|| VolumeError::NotConnected(path.as_str().to_string()))?,
+                .ok_or_else(|| VolumeError::NotConnected(path.wire().into_owned()))?,
             Reader::Pane => self.sign_in_and_list(&host, Freshness::Cached).await?,
             Reader::Refresh => self.sign_in_and_list(&host, Freshness::Fresh).await?,
         };
-        Ok(self.share_entries(path.as_str(), &address, &listed))
+        Ok(self.share_entries(&path.wire(), &address, &listed))
     }
 
     /// What `path` is, from memory and the share cache only.
     fn metadata(&self, path: &AppPath) -> Result<FileEntry, VolumeError> {
-        let text = path.as_str();
-        match NetworkPath::of(text) {
+        let text = path.wire();
+        match NetworkPath::of(&text) {
             NetworkPath::ServersList => {
                 FileEntry::labeled(crate::volume_listing::SERVERS_VOLUME_NAME, path.to_owned(), true, false)
                     .map_err(NotARow::into_volume_error)
@@ -432,7 +432,7 @@ impl Volume for SmbServerVolume {
     /// last and isn't held in name order by "Folders always by name" (every row is a folder
     /// standing for a server). A share list carries no dates at all.
     fn supported_dates<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = SupportedDates> + Send + 'a>> {
-        let dates = match NetworkPath::of(path.as_str()) {
+        let dates = match NetworkPath::of(&path.wire()) {
             NetworkPath::ServersList => SupportedDates::LAST_USE,
             _ => SupportedDates::NONE,
         };

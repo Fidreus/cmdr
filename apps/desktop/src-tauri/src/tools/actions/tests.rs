@@ -206,9 +206,9 @@ fn test_is_virtual_path() {
 async fn test_validate_path_exists() {
     // Local existing path passes
     let dir = crate::test_support::AppTestDir::new("validate_path_exists");
-    assert!(validate_path_exists(dir.app_path().as_str()).await.is_ok());
+    assert!(validate_path_exists(&dir.app_path().wire()).await.is_ok());
     // Local missing path is invalid_params
-    let missing = format!("{}/nonexistent/path/xyz", dir.app_path().as_str());
+    let missing = format!("{}/nonexistent/path/xyz", dir.app_path().wire());
     let err = validate_path_exists(&missing).await.unwrap_err();
     assert_eq!(err.code, INVALID_PARAMS);
     // Virtual paths skip the check entirely

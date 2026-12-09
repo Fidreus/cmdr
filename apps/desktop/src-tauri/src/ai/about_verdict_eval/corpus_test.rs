@@ -142,7 +142,7 @@ impl PeekFiles {
         // As a card hands it over: the item's app path.
         let path = crate::test_support::native_app_path(file);
         let (_contents, peek) = crate::about::verdict::peek::look(
-            path.as_str(),
+            &path.wire(),
             crate::about::verdict::peek::inspect_reader(),
             std::time::Duration::from_secs(10),
         )

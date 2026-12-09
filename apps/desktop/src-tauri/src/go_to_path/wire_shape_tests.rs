@@ -19,7 +19,7 @@ fn link_tree(name: &str) -> (AppTestDir, String) {
     std::fs::create_dir_all(dir.native().join("real/y")).unwrap();
     std::fs::create_dir_all(dir.native().join("x/y")).unwrap();
     std::os::unix::fs::symlink("../real/inner", dir.native().join("x/link")).unwrap();
-    let root = dir.app_path().as_str().to_string();
+    let root = dir.app_path().wire().into_owned();
     (dir, root)
 }
 
