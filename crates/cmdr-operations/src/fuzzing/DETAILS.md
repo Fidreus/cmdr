@@ -366,7 +366,7 @@ different calls or ended differently until the named fix.
   and a move); one per interrupt kind (`interrupted_copy`: an MTP phone's three files into SMB's or WebDAV's inbox, the
   interrupt at the call that lands the first file); one per zip step kind over an SMB share holding the archive beside
   an SFTP server (`zip_program`), two more with the archive in an S3 bucket; and one per phase of a remote edit
-  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins. Eight fixed findings are seeds too, the same bytes
+  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins. Nine fixed findings are seeds too, the same bytes
   `judge_tests.rs` pins (#1695's move into a zip whose source stays, #1696's refused swap after a blip, a copy of the
   zip moved into it, which the oracle read as lost until the snapshot expanded an archive held inside another, and
   #1697's move out of an S3 zip whose session went mid-swap, whose failure now names the original's aside, and a move
@@ -374,7 +374,8 @@ different calls or ended differently until the named fix.
   cross-type Overwrite whose folder aside the share couldn't classify, which the tree sweep read as gone and retired its
   record, #881, and a move out of a zip whose swap the share cut off, whose skipped entries clause 5 now finds at that
   named aside, #881, and an entry named like its archive moved out beside it, which replaced the archive and is now
-  refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto its own archive").
+  refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto its own archive", and a file an earlier cancel
+  rescued to ` (recovered)`, moved under that name, which clause 1 read as a fresh rescue).
 
 ## Routes (`routes.rs`)
 

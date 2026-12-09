@@ -304,9 +304,10 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    folders empty-only); `PartiallyRolledBack` leaves no more new files than its `skips` count. `NotRolledBack` promises
    nothing of the kind (cancel keeps copied files). Scratch names are clause 8's.
 7. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
-   authorized, is in the after snapshot at a user's name (or a rescue name it already had), or at an engine-chosen name
-   the event accounts for; a byte only under a scratch or new rescue name counts against the volume's new-data groups
-   (`StagedLeftoverFate::holds_new_data`).
+   authorized, is in the after snapshot at a user's name (or a rescue name it already had, wherever the step carried it:
+   same count of ` (recovered)` marks, so a moved rescue-named file or its ` (N)` stays the user's and a fresh rescue of
+   it doesn't), or at an engine-chosen name the event accounts for; a byte only under a scratch or new rescue name
+   counts against the volume's new-data groups (`StagedLeftoverFate::holds_new_data`).
 8. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
    by the event, counted by its groups, or one the volume refused to delete (`Leniency`): a volume that refuses every
    delete, one whose session went away mid-step and stayed away until it settled (a stop's cleanup never waits on the
