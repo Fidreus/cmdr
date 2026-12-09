@@ -1489,7 +1489,7 @@
        at System Settings. */
     .file-entry.is-restricted .name {
         font-style: italic;
-        color: var(--color-text-quiet);
+        color: var(--color-pane-text-quiet);
     }
 
     /* Under an active cursor (pane focused), a restricted row keeps its
@@ -1513,7 +1513,7 @@
        never `opacity`; `.is-hidden` already excludes selected/cursor/restricted
        rows via the `rowIsHiddenDimmed` const above). */
     .name.is-hidden {
-        color: var(--color-text-quiet);
+        color: var(--color-pane-text-quiet);
     }
 
     .name {

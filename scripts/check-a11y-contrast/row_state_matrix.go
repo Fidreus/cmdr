@@ -95,13 +95,13 @@ var rowSelectedTextRoles = []string{
 // selection fill — a shape the generic rule walker never pairs either, since
 // the color and the bg still live on different selectors.
 //
-// Today this holds the shared quiet-text token (`--color-text-quiet`,
+// Today this holds the pane's quiet-text token (`--color-pane-text-quiet`,
 // `app.css`): both the hidden-entry name dim and the TCC-restricted row
 // treatment set it, and neither is on a selector the walker can pair with its
 // actual row bg. Extend this list when another unselected-row text role needs
 // the same treatment.
 var rowUnselectedTextRoles = []string{
-	"color-text-quiet",
+	"color-pane-text-quiet",
 }
 
 // rowUnselectedVariants excludes "cursor-active" from the unselected-role
@@ -209,13 +209,30 @@ func resolveRowBg(vars *VarTable, mode Mode, tint paneTintHue, variant string, s
 	case "plain":
 		return resolvePlainOrStripedBg(vars, mode, paneBg, selected, "")
 	case "striped":
-		return resolvePlainOrStripedBg(vars, mode, paneBg, selected, "color-bg-stripe")
-	case "cursor-inactive":
-		return resolveOverlayBg(vars, mode, paneBg, "color-cursor-inactive")
-	case "cursor-active":
-		return resolveOverlayBg(vars, mode, paneBg, "color-cursor-active")
+		return resolvePlainOrStripedBg(vars, mode, paneBg, selected, "color-pane-stripe")
+	case "cursor-inactive", "cursor-active":
+		return resolveOverlayBg(vars, mode, paneBg, rowCursorFill(variant))
 	}
 	return RGBA{}, false
+}
+
+// rowCursorFill names the token a cursor variant fills the row with: the
+// pane's own unfocused fill (the transfer tree and the queue keep the window's
+// `--color-cursor-inactive`), and the accent wash on the focused pane.
+func rowCursorFill(variant string) string {
+	if variant == "cursor-inactive" {
+		return "color-pane-cursor-inactive"
+	}
+	return "color-cursor-active"
+}
+
+// paneTwinSources maps each pane twin the rows read to the window token it
+// aliases in `app.css`. A hand-built table (tests) may predate a twin, so
+// `resolveVar` falls back to the source, as `paneBase` does.
+var paneTwinSources = map[string]string{
+	"color-pane-text-quiet":      "color-text-quiet",
+	"color-pane-cursor-inactive": "color-cursor-inactive",
+	"color-pane-stripe":          "color-bg-stripe",
 }
 
 // resolvePlainOrStripedBg handles the "plain" (`stripeVar == ""`) and
@@ -308,6 +325,9 @@ func resolvePaneBg(vars *VarTable, mode Mode, tint paneTintHue) (RGBA, bool) {
 // undefined or the value fails to resolve.
 func resolveVar(vars *VarTable, mode Mode, name string) (RGBA, bool) {
 	raw, ok := vars.Raw(name, mode)
+	if source, twin := paneTwinSources[name]; !ok && twin {
+		raw, ok = vars.Raw(source, mode)
+	}
 	if !ok {
 		return RGBA{}, false
 	}

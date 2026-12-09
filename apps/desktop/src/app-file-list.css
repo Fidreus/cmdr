@@ -22,7 +22,7 @@
 
 .full-list-container .file-entry.is-striped,
 .brief-list-container .file-entry.is-striped {
-  background-color: var(--color-bg-stripe);
+  background-color: var(--color-pane-stripe);
 }
 
 /* Selected rows: a translucent darkening (`--color-selection-bg`) overrides the
@@ -99,7 +99,7 @@
 
 .full-list-container .file-entry.is-under-cursor,
 .brief-list-container .file-entry.is-under-cursor {
-  background-color: var(--color-cursor-inactive);
+  background-color: var(--color-pane-cursor-inactive);
 
   /* Faint accent-colored hairline outlining the cursor row. `inset` draws
      inside the row with no layout shift. Visible in both the focused

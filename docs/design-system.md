@@ -254,8 +254,22 @@ contrast, the Windows look) with no entry of its own. A new pane surface reads t
   `.content`), plus the full-strength text a cursor row returns to (restricted rows, age-tinted dates).
 - `--color-pane-text-muted` (= `--color-text-secondary`): Full's extension, folder size, `≥` prefix, and date cells,
   plus the size and date tiers under their None palettes (`FullList` re-points those tiers on its container). Under a
-  theme it's the pane text a quarter of the way to the pane canvas, each side falling back to the window's muted text,
-  so a theme that colors neither keeps it exactly.
+  theme that colors its panes it's completion's `pane-text-muted` (the pane text stepped toward the pane canvas,
+  `crates/cmdr-theme/DETAILS.md` § Completion), lifted by Increase contrast as the window's is; a theme that colors
+  neither keeps the window's muted text exactly.
+- `--color-pane-text-quiet` (= `--color-text-quiet`): hidden and restricted names (`FullList`, `BriefList`).
+  `TypeToJumpIndicator` and the sidebar keep the window's token: they sit on the window's surfaces.
+- `--color-pane-cursor-inactive` (= `--color-cursor-inactive`): the unfocused pane's cursor fill (`app-file-list.css`).
+  The transfer tree and the queue keep the window's token.
+- `--color-pane-stripe` (= `--color-bg-stripe`): striped rows. Acknowledgements and the markdown view keep the window's.
+- `--color-pane-accent-pop` / `--color-pane-control-border` (= `--color-accent-pop` / `--color-control-border`): what
+  the focused and unfocused cursor hairlines step to under Increase contrast and Differentiate without color. Only the
+  theme layer points the hairlines at them; the house hairlines read the window tokens, which these equal.
+- Under a theme, each twin is its window token's formula with `--theme-text` / `--theme-background` swapped for the
+  pane's (`app-theme.css`'s header), and the pane-only selection reds (`--color-selection-fg-cursor`, Increase
+  contrast's `-primary`) and the marked size tiers (`--color-size-*-selected`) mix toward the pane's text too. The file
+  viewer's selected text reads its own `--color-viewer-selection-fg` (= `--color-selection-fg-primary`), since it sits
+  on the window: completion fits a red for each canvas.
 - `--color-pane-header-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the column headers
   (`FullListHeader`, `BriefList`'s header row, `SortableHeader`'s resting label, `DateSortChevron`). Hover and the
   active sort column keep the shared hover fill and accent text.
@@ -596,7 +610,7 @@ vertical rhythm.
 **Cursor highlight:**
 
 - Focused pane: `background: var(--color-cursor-active)` (the accent at 20% opacity)
-- Unfocused pane: `background: var(--color-cursor-inactive)` (neutral, no accent)
+- Unfocused pane: `background: var(--color-pane-cursor-inactive)` (neutral, no accent)
 - Focused pane: a solid 1px `--color-cursor-outline` hairline (the accent at 35%). Unfocused pane: the same solid
   hairline in a faint gray `--color-cursor-outline-unfocused` (`--color-control-border` at 35%), so the accent marks the
   focused pane. Both with `--radius-sm` corners (`app-file-list.css`). By default the panes differ by hue, the fills

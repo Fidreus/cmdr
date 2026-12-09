@@ -148,6 +148,18 @@
   /* Muted text on the pane: Full's extension, folder size, and date cells, and the size and
      date tiers under their None palettes. */
   --color-pane-text-muted: var(--color-text-secondary);
+  /* Hidden and restricted names on the pane (`FullList`, `BriefList`). */
+  --color-pane-text-quiet: var(--color-text-quiet);
+  /* The unfocused pane's cursor fill (`app-file-list.css`). The transfer tree and the
+     queue keep `--color-cursor-inactive`: they sit on the window. */
+  --color-pane-cursor-inactive: var(--color-cursor-inactive);
+  /* Striped rows (`app-file-list.css`). */
+  --color-pane-stripe: var(--color-bg-stripe);
+  /* What the cursor hairlines step to under Increase contrast and Differentiate without
+     color: the stronger accent (the focused pane's) and the control outline (the other
+     pane's). Only a custom theme points the hairlines at these (`app-theme.css`). */
+  --color-pane-accent-pop: var(--color-accent-pop);
+  --color-pane-control-border: var(--color-control-border);
   /* Column headers (`FullListHeader`, `BriefList`'s header row, `SortableHeader`). */
   --color-pane-header-bg: var(--color-bg-secondary);
   --color-pane-header-fg: var(--color-text-secondary);
@@ -379,6 +391,10 @@
   --color-selection-fg-cursor-unfocused: var(--color-selection-fg-cursor);
   --color-selection-fg-fallback: var(--color-text-primary);
   --color-selection-fg: var(--color-selection-fg-primary);
+  /* The file viewer's selected text (`ViewerRow`), on the window's background. An alias:
+     the house paints the same red as the panes; a custom theme may color the panes apart
+     from the window, so it needs a red for each (`app-theme.css`). */
+  --color-viewer-selection-fg: var(--color-selection-fg-primary);
   /* Selection background and hairline border applied to selected rows in
    * both modes. A translucent black (not an opaque hex) so it composites
    * over whatever the row sits on: on a tinted pane the tint hue shows

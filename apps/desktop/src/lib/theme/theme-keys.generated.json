@@ -482,6 +482,30 @@
       "valueKind": "color"
     },
     {
+      "cssToken": "--color-pane-accent-pop",
+      "input": "--theme-pane-contrast-ink",
+      "key": "pane-contrast-ink",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-text-muted",
+      "input": "--theme-pane-text-muted",
+      "key": "pane-text-muted",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-viewer-selection-fg",
+      "input": "--theme-window-selection-text",
+      "key": "window-selection-text",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
       "cssToken": "--color-age-aging",
       "input": "--theme-house-age-aging",
       "key": "house-age-aging",
@@ -733,6 +757,38 @@
       "cssToken": "--color-info-border",
       "input": "--theme-house-info-border",
       "key": "house-info-border",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-control-border",
+      "input": "--theme-house-pane-control-border",
+      "key": "house-pane-control-border",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-stripe",
+      "input": "--theme-house-pane-stripe",
+      "key": "house-pane-stripe",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-text-quiet",
+      "input": "--theme-house-pane-text-quiet",
+      "key": "house-pane-text-quiet",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-pane-text-quiet",
+      "input": "--theme-house-pane-text-quiet-ic",
+      "key": "house-pane-text-quiet-ic",
       "public": false,
       "type": "color",
       "valueKind": "color"
@@ -1021,6 +1077,14 @@
       "cssToken": "--color-toast-warn-icon-glyph",
       "input": "--theme-house-toast-warn-icon-glyph",
       "key": "house-toast-warn-icon-glyph",
+      "public": false,
+      "type": "color",
+      "valueKind": "color"
+    },
+    {
+      "cssToken": "--color-viewer-selection-fg",
+      "input": "--theme-house-viewer-selection-fg-ic",
+      "key": "house-viewer-selection-fg-ic",
       "public": false,
       "type": "color",
       "valueKind": "color"
