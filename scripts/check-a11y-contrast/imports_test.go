@@ -7,11 +7,11 @@ import (
 )
 
 // The token files `app.css` imports (`app-controls.css`, `app-menu.css`, and the rest) define
-// house tokens the components read, so the var table must see them; their look-keyed blocks
-// (`:root[data-look='windows']`) must not leak into the house values.
-func TestInlineLocalImportsFeedsHouseTokensOnly(t *testing.T) {
+// house tokens the components read, so the cascade must see them, at the import's place in the
+// source order; their look-keyed blocks (`:root[data-look='windows']`) apply only to that look.
+func TestLoadCascadeFollowsImportsInSourceOrder(t *testing.T) {
 	dir := t.TempDir()
-	tokens := `:root { --color-x: #111111; }
+	tokens := `:root { --color-x: #111111; --color-z: #aaaaaa; }
 :root[data-look='windows'] { --color-x: #222222; }
 @media (prefers-color-scheme: dark) {
   :root { --color-x: #333333; }
@@ -22,26 +22,44 @@ func TestInlineLocalImportsFeedsHouseTokensOnly(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "tokens.css"), []byte(tokens), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	app := "@import './tokens.css';\n:root { --color-y: var(--color-x); }\n"
+	app := "@import './tokens.css';\n:root { --color-y: var(--color-x); --color-z: #bbbbbb; }\n"
+	appPath := filepath.Join(dir, "app.css")
+	if err := os.WriteFile(appPath, []byte(app), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
-	inlined, err := inlineLocalImports(dir, app)
+	vars, err := LoadVarTable(appPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	vars := ParseAppCSS(inlined)
-	if got := vars.Light["color-x"]; got != "#111111" {
-		t.Errorf("light --color-x = %q, want #111111", got)
+	windows := vars.WithLook(Look{SizeColors: "rainbow", DateColors: "app", Windows: true})
+	cases := []struct {
+		table *VarTable
+		name  string
+		mode  Mode
+		want  string
+	}{
+		{vars, "color-x", ModeLight, "#111111"},
+		{vars, "color-x", ModeDark, "#333333"},
+		{vars, "color-y", ModeLight, "var(--color-x)"},
+		// app.css's own block comes after the import, so it wins the tie.
+		{vars, "color-z", ModeLight, "#bbbbbb"},
+		{windows, "color-x", ModeLight, "#222222"},
+		{windows, "color-x", ModeDark, "#444444"},
 	}
-	if got := vars.Dark["color-x"]; got != "#333333" {
-		t.Errorf("dark --color-x = %q, want #333333", got)
-	}
-	if got := vars.Light["color-y"]; got != "var(--color-x)" {
-		t.Errorf("light --color-y = %q, want var(--color-x)", got)
+	for _, c := range cases {
+		if got, _ := c.table.Raw(c.name, c.mode); got != c.want {
+			t.Errorf("%s --%s (%s) = %q, want %q", c.table.Look().Key(c.mode), c.name, c.mode, got, c.want)
+		}
 	}
 }
 
-func TestInlineLocalImportsReportsAMissingFile(t *testing.T) {
-	if _, err := inlineLocalImports(t.TempDir(), "@import './missing.css';\n"); err == nil {
+func TestLoadCascadeReportsAMissingImport(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "app.css")
+	if err := os.WriteFile(path, []byte("@import './missing.css';\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadCascade(path); err == nil {
 		t.Error("want an error for a missing import")
 	}
 }

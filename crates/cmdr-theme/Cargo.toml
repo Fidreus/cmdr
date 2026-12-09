@@ -1,0 +1,35 @@
+[package]
+name = "cmdr-theme"
+version = "0.0.0"
+edition = "2024"
+license = "LicenseRef-BSL-1.1"
+publish = false
+
+# The house lint set lives in the workspace root's `[workspace.lints]`, so this
+# crate can't quietly become a lint-free zone. `unused_crate_dependencies` is the
+# one lint that stays at the crate root instead (it's judged per compilation unit).
+[lints]
+workspace = true
+
+[dependencies]
+# The problems, sections, and value kinds are wire shapes: the host sends them to
+# the frontend, which words them, so they serialize in its camelCase words.
+serde = { version = "1", features = ["derive"] }
+# Type export for the Rust↔TS bindings. Pinned to the EXACT version the app uses:
+# two `specta` crates in one graph would make these `Type` impls stop satisfying
+# `tauri-specta`.
+specta = { version = "=2.0.0-rc.24", features = ["derive"] }
+# The theme file parser. Only `parse` (its span-carrying `DeTable`, with
+# best-effort recovery), so every key and value keeps its byte span for the
+# line and column a problem points at; no serde layer, no writer. The floor is
+# the version Tauri already locks (crates.io has 1.2.3): asking for 1.2 made cargo
+# re-resolve the lockfile, swapping `windows-sys` and `syn` majors under unrelated
+# crates. Renovate moves the one shared `toml` for every user.
+toml = { version = "1.1.2", default-features = false, features = ["std", "parse"] }
+# The house anchor table (`house-anchors.generated.json`), which the contrast
+# checker generates and the crate embeds, parsed once.
+serde_json = "1"
+
+[dev-dependencies]
+# Parsing never panics, on any input (`parse::proptests`).
+proptest = "1.12.0"

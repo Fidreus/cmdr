@@ -2,7 +2,14 @@ package main
 
 import "testing"
 
-func nonTextFixture(fieldBorder string) *VarTable {
+func nonTextFixture(t *testing.T, fieldBorder string) *VarTable {
+	return nonTextFixtureWithBand(t, fieldBorder, "var(--color-accent-pop)")
+}
+
+// nonTextFixtureWithBand sets the focused tab band under Differentiate without
+// color to dwcBand.
+func nonTextFixtureWithBand(t *testing.T, fieldBorder, dwcBand string) *VarTable {
+	t.Helper()
 	vt := NewVarTable()
 	vt.Light["color-bg-primary"] = "#ffffff"
 	vt.Light["color-bg-secondary"] = "#f5f5f5"
@@ -17,11 +24,8 @@ func nonTextFixture(fieldBorder string) *VarTable {
 	vt.Light["color-accent-pop"] = "color-mix(in oklch, var(--color-accent), black 40%)"
 	vt.Dark["color-accent"] = "#ffc206"
 	vt.Dark["color-accent-pop"] = "color-mix(in oklch, var(--color-accent), white 40%)"
-	vt.ContrastLight["color-focus-ink"] = "#1a1a1a"
-	vt.ContrastDark["color-focus-ink"] = "#e8e8e8"
 	vt.Light["color-tab-band"] = "var(--color-accent)"
 	vt.Light["color-tab-band-unfocused"] = "color-mix(in oklch, var(--color-accent), transparent 50%)"
-	vt.Differentiate["color-tab-band"] = "var(--color-accent-pop)"
 	vt.Light["color-text-primary"] = "#1a1a1a"
 	vt.Dark["color-text-primary"] = "#e8e8e8"
 	vt.Light["color-text-on-selection"] = "#1a1a1a"
@@ -30,14 +34,20 @@ func nonTextFixture(fieldBorder string) *VarTable {
 	vt.Dark["color-accent-selection"] = "#836403"
 	vt.Light["color-server-icon"] = "var(--color-accent-pop)"
 	vt.Dark["color-server-icon"] = "var(--color-accent)"
-	return vt
+	return withVariantCSS(t, vt, `
+html.increase-contrast { --color-focus-ink: #1a1a1a; }
+@media (prefers-color-scheme: dark) {
+  html.increase-contrast { --color-focus-ink: #e8e8e8; }
+}
+html.differentiate-without-color { --color-tab-band: `+dwcBand+`; }
+`)
 }
 
 // TestAnalyzeNonTextStatesFlagsARawAccentServerGlyphInLightMode: raw gold is
 // under 3:1 on white, which is why light mode draws the Servers list's SMB
 // glyph in `--color-accent-pop`.
 func TestAnalyzeNonTextStatesFlagsARawAccentServerGlyphInLightMode(t *testing.T) {
-	vt := nonTextFixture("#858585")
+	vt := nonTextFixture(t, "#858585")
 	vt.Light["color-server-icon"] = "var(--color-accent)"
 	for _, f := range failingNonText(gatedNonText(vt)) {
 		if f.Mode == ModeLight && f.Selector == "Servers list SMB server glyph on color-bg-primary" {
@@ -78,7 +88,7 @@ func TestTextSelectionFillHexMatchesTheAppsValues(t *testing.T) {
 // for the near-invisible text selection: the accent at 30% over the field was
 // 1.16:1 on white for Apple Yellow.
 func TestAnalyzeNonTextStatesFlagsTheTranslucentSelection(t *testing.T) {
-	vt := nonTextFixture("#858585")
+	vt := nonTextFixture(t, "#858585")
 	vt.Light["color-accent-selection"] = "color-mix(in oklch, var(--color-accent), transparent 70%)"
 	for _, f := range failingNonText(gatedNonText(vt)) {
 		if f.Mode == ModeLight && f.Selector == "text selection fill in a field on color-bg-primary" {
@@ -102,7 +112,7 @@ func mustColor(t *testing.T, hex string) RGBA {
 // so a band left at the raw accent there fails, while the default look's raw
 // accent band is measured, not gated.
 func TestAnalyzeNonTextStatesGatesTheTabBandUnderDifferentiateWithoutColor(t *testing.T) {
-	vt := nonTextFixture("#858585")
+	vt := nonTextFixture(t, "#858585")
 	gated, measured := NewAnalyzer(vt).AnalyzeNonTextStates()
 	for _, f := range failingNonText(gated) {
 		t.Errorf("the accent-pop band failed: %s (%s) = %.2f:1", f.Selector, f.Mode, f.Ratio)
@@ -110,7 +120,7 @@ func TestAnalyzeNonTextStatesGatesTheTabBandUnderDifferentiateWithoutColor(t *te
 	if len(measured) == 0 {
 		t.Error("the default-look tab bands aren't measured")
 	}
-	vt.Differentiate["color-tab-band"] = "var(--color-accent)"
+	vt = nonTextFixtureWithBand(t, "#858585", "var(--color-accent)")
 	gated, _ = NewAnalyzer(vt).AnalyzeNonTextStates()
 	if len(failingNonText(gated)) == 0 {
 		t.Error("a raw-accent band passed the Differentiate without color gate")
@@ -138,7 +148,7 @@ func failingNonText(findings []Finding) []Finding {
 // all. The non-text scenarios hold every field edge to 3:1 on the surfaces
 // fields sit on.
 func TestAnalyzeNonTextStatesFlagsAFaintFieldBorder(t *testing.T) {
-	failing := failingNonText(gatedNonText(nonTextFixture("#dddddd")))
+	failing := failingNonText(gatedNonText(nonTextFixture(t, "#dddddd")))
 	if len(failing) == 0 {
 		t.Fatal("a #ddd field border passed the 3:1 non-text gate")
 	}
@@ -152,7 +162,7 @@ func TestAnalyzeNonTextStatesFlagsAFaintFieldBorder(t *testing.T) {
 // TestAnalyzeNonTextStatesPassesTheControlBorder is the green twin: the 3:1
 // control border clears every surface in both modes.
 func TestAnalyzeNonTextStatesPassesTheControlBorder(t *testing.T) {
-	if failing := failingNonText(gatedNonText(nonTextFixture("#858585"))); len(failing) > 0 {
+	if failing := failingNonText(gatedNonText(nonTextFixture(t, "#858585"))); len(failing) > 0 {
 		for _, f := range failing {
 			t.Errorf("%s (%s) = %.2f:1", f.Selector, f.Mode, f.Ratio)
 		}

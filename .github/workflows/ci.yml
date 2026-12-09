@@ -358,6 +358,12 @@ jobs:
               - 'apps/desktop/src/lib/ask-cmdr/ask-cmdr-tool-label-keys.ts'
               - 'apps/desktop/test/fixtures/encodings/**'
               - 'apps/desktop/scripts/download-llama-server.go'
+              # `cmdr-theme`'s drift tests diff the files its key table generates.
+              - 'apps/desktop/src/lib/theme/theme-keys.generated.json'
+              - 'apps/website/public/theme.schema.json'
+              - 'apps/website/src/lib/theme-reference.generated.json'
+              - 'scripts/check-a11y-contrast/testdata/builtin-themes.resolved.json'
+              - 'scripts/check-a11y-contrast/testdata/house-snapshot.golden.json'
               - 'crates/**'
               - 'vendor/**'
               - 'Cargo.toml'

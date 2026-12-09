@@ -123,13 +123,10 @@ func withAccentOverride(v *VarTable, variant AccentVariant) *VarTable {
 		out.Light[name] = variant.Light
 		out.Dark[name] = variant.Dark
 	}
-	// Mirror `accent-color.ts:applyDerivedAccentTokens` exactly, per mode.
-	// We can't rely on the parsed app.css formulas (`color-mix(...)`) for
-	// these tokens because the table also picks up the `@supports not (...)`
-	// fallback values (the old-WebKit hex literals) which overwrite the
-	// formulas at parse time. Computing the values here matches what the
-	// JS actually writes onto `:root` at runtime, regardless of how the
-	// parser folded the fallbacks.
+	// Mirror `accent-color.ts:applyDerivedAccentTokens` exactly, per mode:
+	// the JS writes these as concrete hex onto `:root` at runtime, which
+	// overrides app.css's `color-mix(...)` formulas, so computing them here
+	// matches what the app paints.
 	for _, mode := range []Mode{ModeLight, ModeDark} {
 		accentHex := variant.Light
 		if mode == ModeDark {

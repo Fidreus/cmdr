@@ -58,6 +58,7 @@ const INDEX = "no drive or media index: folder sizes come from the engine's fold
 const AI = 'no AI in a page: no local model, no provider key, so Ask Cmdr and the AI modes stay off'
 const SERVICES = 'no license server, updater, report upload, or newsletter from a page'
 const LIFECYCLE = "a page can't quit, relaunch, or wipe its tab"
+const THEME_FILES = 'no themes folder: theme files live in the app data dir, which a page has none of'
 const DEV = 'developer and diagnostics tooling (MCP, logs, debug fixtures) the demo has no backend for'
 const SUBSYSTEM_SETTING = "a setting pushed to a backend subsystem the demo doesn't run"
 const COMPARE_WINDOW = 'The compare window is a desktop window of its own, which the demo does not open'
@@ -73,6 +74,9 @@ const IN_PAGE_MENUS =
  * rejects one that something answers.
  */
 export const notInDemo = {
+  // Custom themes' files: the demo paints the house look, with no themes folder to write into
+  createStarterTheme: THEME_FILES,
+  openThemesFolder: THEME_FILES,
   // The OS shell and its integrations
   toggleTags: OS_SHELL,
   revealInFileManager: OS_SHELL,

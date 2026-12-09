@@ -622,6 +622,8 @@ export interface SettingsValues {
 
   // Theme
   'theme.mode': ThemeMode
+  /** `cmdr` (the house look), a built-in theme id, or `file:<name>.toml` in the themes folder. */
+  'theme.active': string
 
   // Indexing
   'indexing.enabled': boolean

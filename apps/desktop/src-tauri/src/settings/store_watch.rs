@@ -35,6 +35,9 @@ pub enum FreshKeyMove {
     /// `askCmdr.interactiveModel`: read fresh at use, but the wake loop may be backing off a
     /// model the provider refused, and another model is reason to try again now.
     AgentModel,
+    /// `theme.active`: the themes host re-reads the selection and the theme it names, and tells
+    /// every window (`themes::follow_selection`).
+    ActiveTheme,
 }
 
 /// The keys the backend reads fresh from `settings.json` after startup, and what each move asks.
@@ -51,6 +54,8 @@ pub fn fresh_key_move(key: &str) -> Option<FreshKeyMove> {
         }
         // Synchronize folders' review and run (`settings/sync.rs`).
         "sync.noTrashTarget" | "sync.maxRemovalPercent" => Some(FreshKeyMove::ReadAtUse),
+        // The selected theme (`themes/`), read through the managed policy's overlay.
+        "theme.active" => Some(FreshKeyMove::ActiveTheme),
         _ => None,
     }
 }

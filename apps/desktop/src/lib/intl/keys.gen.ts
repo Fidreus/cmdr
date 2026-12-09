@@ -5990,6 +5990,8 @@ export type MessageKey =
   | 'settings.sync.noTrashTarget.label'
   | 'settings.sync.noTrashTarget.opt.deletePermanently'
   | 'settings.sync.noTrashTarget.opt.keepInDatedFolder'
+  | 'settings.theme.active.description'
+  | 'settings.theme.active.label'
   | 'settings.theme.mode.keywords'
   | 'settings.theme.mode.label'
   | 'settings.theme.mode.opt.dark'
