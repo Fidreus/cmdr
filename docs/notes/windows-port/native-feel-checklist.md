@@ -102,8 +102,8 @@ Compare each line side by side with the reference app named in it; take a screen
   each window, and in a translated UI. Built (native decorations).
 - **The title bar goes dark in dark mode.** Test: switch Windows to dark, look at every window's title bar. Missing
   (task 65).
-- **Mica or another system backdrop on Windows 11.** Test: compare Settings' backdrop. Missing (task 65); a
-  nice-to-have.
+- **Mica or another system backdrop on Windows 11.** Test: compare Settings' backdrop. Built (task 65): Settings, the
+  queue, and Debug open over Mica; unknown until seen.
 - **The window restores where it was**, on the same monitor, and never opens off-screen after a monitor is unplugged.
   Test: move to a second monitor, quit, unplug, relaunch. Unknown.
 - **Per-monitor DPI**: dragging a window from a 100 % to a 150 % monitor resizes text crisply. Test: two monitors with

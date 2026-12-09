@@ -80,14 +80,31 @@ Frosted-glass material, and two per-window modules feed them the two macOS setti
   `--glass-backdrop` to `none`, so a surface using the tokens needs no rule of its own. `prefers-reduced-motion`
   WKWebView does honor, so that one stays a media query.
 - **Child windows' own material.** Settings, the queue, and Debug open see-through over `NSVisualEffectView` only where
-  the `windowMaterial` capability says the OS draws one (macOS; Windows 11's Mica once `MICA_BACKDROP` in
-  `apps/desktop/src-tauri/src/platform/windows/mod.rs` is on) and Reduce transparency is off; anywhere else they open
-  opaque in the system appearance (`#lib/child-window-material`), and the page's translucent fill sits on that solid
-  color. Every opener asks for `childWindowEffects(<macOS material>)`, which adds `Effect.Mica`: Tauri applies the first
-  effect the running OS knows. Gotcha/Why: the openers checked Reduce transparency alone, so on Windows Settings and the
-  queue showed the windows behind them (verified on Windows 10 22H2 build 19045, WebView2 157.0.4341.60, by screenshot,
+  the `windowMaterial` capability says the OS draws one (macOS; Windows 11's Mica, switched by `MICA_BACKDROP` in
+  `apps/desktop/src-tauri/src/platform/windows/mod.rs`) and Reduce transparency is off; anywhere else they open opaque
+  in the system appearance (`#lib/child-window-material`), and the page's translucent fill sits on that solid color.
+  Every opener asks for `childWindowEffects(<macOS material>)`, which adds `Effect.Mica`: Tauri applies the first effect
+  the running OS knows. Gotcha/Why: the openers checked Reduce transparency alone, so on Windows Settings and the queue
+  showed the windows behind them (verified on Windows 10 22H2 build 19045, WebView2 157.0.4341.60, by screenshot,
   2026-11-19). The opaque fill is fixed at creation, so a live theme flip leaves it in the old appearance until the
   window reopens.
+- **Windows 11's Mica tokens** (`app-window-material.css`, under `:root[data-window-material='mica']`, which
+  `applyPlatformAttributes()` sets on Windows with the `windowMaterial` capability). Mica isn't vibrancy: it's opaque,
+  samples only the wallpaper, and pins the result's luminosity to its tint, so macOS's frame fill would only grey it
+  out. Fluent's layering instead: the frame (`--color-bg-settings-primary`, `--color-bg-queue-window`) is transparent,
+  the sidebar card is `LayerFillColorDefault` with `CardStrokeColorDefault`, no gradient, no shadow. Plain Mica, ❌ not
+  Mica Alt: Microsoft keeps Alt for tabbed title bars. `:not(.reduce-transparency)` hands Transparency effects off and
+  contrast themes back to § Reduced transparency's opaque fill (Windows swaps Mica for `SolidBackgroundFillColorBase`
+  then too). Windows 10 never gets the attribute.
+- **Decision/Why: AA rests on Mica's luminosity layer.** WinUI's recipe (`MicaController.h`,
+  `SystemBackdropBrushFactory.cpp`, `microsoft/microsoft-ui-xaml` `winui2/main`, 2026-12-09): a luminosity blend of the
+  tint at opacity 1 over the blurred wallpaper, then a color blend of the tint (light `#F3F3F3` at 0.5, dark `#202020`
+  at 0.8). Over every wallpaper color, that leaves light Mica at relative luminance 0.886–0.918 and dark at
+  0.0136–0.0158, so the weakest text (`#666666` light, `#aaaaaa` dark) holds 5.12:1 and 6.87:1 on the frame.
+  `app-window-material.test.ts` pins it over a 4,913-color wallpaper grid. The margin is thin against a weaker
+  luminosity layer (`#666666` drops under 4.5:1 below about 0.95), so if real Windows 11 looks brighter or darker than
+  the model, give the frame a layer fill rather than trusting the math. Assumes DWM's own Mica (`DWMSBT_MAINWINDOW`,
+  what Tauri's `Effect::Mica` sets) matches WinUI's.
 - **The Liquid Glass slider** (macOS 27 Appearance). The backend reads the undocumented `NSGlassTintAmount` global
   default, re-reading it each time the app becomes active
   (`apps/desktop/src-tauri/src/system_look/platform/macos/glass_tint.rs` has why no notification works), and

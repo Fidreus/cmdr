@@ -75,10 +75,11 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
     }
 }
 
-/// Whether child windows open see-through over Mica on Windows 11. Off until the glass tokens,
-/// tuned over macOS's materials, get a design pass over Mica (#942, task 65): flipping this is
-/// the whole switch, since the frontend already asks for Mica wherever it asks for a material.
-const MICA_BACKDROP: bool = false;
+/// Whether child windows open see-through over Mica on Windows 11. The frontend asks for Mica
+/// wherever it asks for a material, and `app-window-material.css` holds the Mica-tuned glass
+/// tokens (#942, task 65), so this is the whole switch: `false` sends every Windows child window
+/// back to opaque.
+const MICA_BACKDROP: bool = true;
 
 /// This Windows' version, read once (`version::read`).
 fn cached_version() -> &'static super::windows_version::WindowsVersion {
