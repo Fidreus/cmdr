@@ -105,11 +105,9 @@ fn a_bridge_root_the_os_reads_as_one_place_crosses_to_that_place() {
             "{text}"
         );
     }
-    assert_eq!(
-        native_root(root_of("/Volumes/X/../Y").root()),
-        None,
-        "a `..` is a volume's question, never the text's"
-    );
+    // A `..` is a volume's question, never the text's: no root holds one (the row door, which
+    // `with_root` reads a fixture's text at, refuses it before a volume exists).
+    assert!(cmdr_fs::app_path::AppPathBuf::from_native_row(Path::new("/Volumes/X/../Y")).is_err());
 }
 
 #[test]
