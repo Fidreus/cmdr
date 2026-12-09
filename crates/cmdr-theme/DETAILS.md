@@ -5,10 +5,10 @@ The pure half of custom themes (#1632). The design, its 12 decisions, and the mi
 
 ## Why its own crate
 
-Everything about a theme that isn't contrast math or I/O is pure string-and-table work, fast to test without the app.
-The key table must be the ONE source several generators read (the JSON Schema, the starter file, the website reference,
-the contrast checker's house inputs, the desktop's key file), and a crate with no `tauri` is where a generator binary or
-a drift test can reach it cheaply. Font availability is the frontend's (a canvas probe), so the crate never asks the OS.
+Everything about a theme that isn't I/O is pure string, table, and color math work, fast to test without the app. The
+key table must be the ONE source several generators read (the JSON Schema, the starter file, the website reference, the
+contrast checker's house inputs, the desktop's key file), and a crate with no `tauri` is where a generator binary or a
+drift test can reach it cheaply. Font availability is the frontend's (a canvas probe), so the crate never asks the OS.
 
 ## The key table
 
@@ -123,14 +123,92 @@ Names say "inspired by" only, in the description (trademarks, spec decision 11).
   one shared `toml` for every user.
 - **`serde` + `specta`** (pinned to the app's exact version) for the wire types.
 
+## Completion
+
+`complete.rs`, per mode, on a merged `ThemeValues` (`complete_mode`). Rust does only the contrast math CSS can't on the
+Safari 15.4 floor (no relative color syntax, so no "black or white, by contrast"); every other derived token is a
+`color-mix()` in `app-theme.css`, readable next to the house values, and the live OS accent keeps flowing through it
+without a round trip.
+
+- **House fill**: every plain core input the theme left out (`HOUSE_FILLED_CORE`: `background`, `surface`, `text`,
+  `text-muted`, `border`, `selection-text`, the four status hues, `highlight`) takes the house value, so a one-line
+  theme derives the rest from house values. The core keys with a "defaults to" of their own aren't filled: `accent` (the
+  App color setting decides), `cursor` (the accent at 20%), `cursor-unfocused` (raised surface at 40%), `cursor-text`
+  (unset). `pane-background` and `pane-text` copy the completed `background` and `text`.
+- **Picks**, each measured on COMPOSITED colors (a translucent color over what it sits on) and each reaching its target
+  by construction (`contrast::step_until` walks from the hue toward the target color in 1% steps, then on to black or
+  white, one of which always reaches 4.58:1; property-tested on random palettes):
+  - An opaque `cursor` (alpha 1, set by the theme): `cursor-text` black or white, `selection-cursor-text` the nearest AA
+    step from `selection-text` toward the cursor text, and `cursor-outline` the cursor itself. A translucent cursor
+    picks nothing: rows keep their own colors and the house outline.
+  - The status `-text` inputs (`danger-text`, `warning-text`, `info-text`, `success-text`) and `portal-text`: the hue
+    stepped toward `text` until 4.5:1 on its tint.
+  - `control-border`, only when the CSS formula falls short of 3:1 on `background`: bumped toward `text`.
+  - Toast glyphs: black or white on the icon fill. Four levels share `toast-glyph` (the better worst case);
+    `toast-warning-glyph` is the warning level's.
+  - A key the theme sets is never picked over.
+- **Mix constants**: `complete::mixes` (status tints, the portal tint, the control border's text share, the toast fill)
+  is THE list `app-theme.css` mirrors (cross-tested against the sheet once it exists). Tune a share there, then
+  re-bless.
+- **Derived inputs** (`DERIVED_INPUTS`): the picks that aren't public keys (`danger-text`, the toast glyphs, …), each
+  with the house token it stands in for. The user can't set them; the payload carries them, and the desktop key file
+  lists them with `"public": false`.
+- **House parity caveat**: the house look's status texts are hand-tuned deeper hexes (`--color-error-text` `#b91c1c`),
+  while completion takes the NEAREST passing step (`#d32f2f` already passes 4.5:1 on its light tint), so the house
+  entry's picks don't reproduce those tokens exactly.
+
+## The payload
+
+`ThemePayload` (`payload.rs`), the wire shape (serde camelCase, `specta::Type`): `appearance`; `light` / `dark`, each
+`Option<ModePayload>` (`None` is "no theme" in that mode); `fonts` by key as CSS values (stacks re-quoted, numbers in
+decimal); `statuses` and `problems` from the parse. A `ModePayload` holds `inputs` (every input by name, `#rrggbbaa`:
+the theme's colors, the house fill, and the picks; `accent` only when the theme names a color), `systemAccent`
+(`accent = "system"`), and `windowFill` (`pane-background` over `background`, opaque, for native fills).
+`From<&ParsedTheme>` merges, completes, and carries the parse's statuses and problems; `From<&ResolvedTheme>` completes
+a merge the host built itself (the last good values put back under failed keys).
+
+## The starter file
+
+`starter_theme(Option<&ResolvedTheme>)` (`starter.rs`): the `#:schema` line, a short header, `name = "My theme"`, the
+other metadata commented, the fonts, then the colors. A key is active when it has a value of its own (set by the theme,
+or a house-filled core input), else commented at its house value in that mode (`accent` as `"system"`); each key's doc
+line shows once, above its first appearance. Keys equal in both modes go at the top level, the rest in `[light]` /
+`[dark]`; a theme whose two modes are identical gets no sections, and a one-mode theme only its one section. Picks and
+the pane aliases stay commented, so they keep following the keys they derive from; `extends` stays commented because the
+file already holds every value. Round-trip tests: the house, each built-in, a one-mode theme, and an `extends` one parse
+back clean to the same payload.
+
+## Generated files
+
+`generated_tests.rs` regenerates each from the table and diffs it as data against the committed copy
+(`CMDR_BLESS_GOLDEN=1 cargo nextest run -p cmdr-theme` rewrites them). Each is in the check runner's
+`rustEmbeddedInputs`, so a Rust lane can't cache-skip an edit to one.
+
+- `apps/website/public/theme.schema.json`: the JSON Schema (draft 2020-12) Taplo validates and completes against: flat
+  keys, `light` / `dark` objects holding the keys allowed there, the `file-type-*` prefix reserved, descriptions from
+  the doc lines.
+- `apps/website/src/lib/theme-reference.generated.json`: the website reference page's data (every key's group, kind,
+  default, range, and doc; the built-ins with their sources).
+- `apps/desktop/src/lib/theme/theme-keys.generated.json`: the frontend's only list of input names (key, `--theme-*`
+  input, CSS token, color or font, public or derived). The desktop gets its own copy: no app reads another app's files.
+- `scripts/check-a11y-contrast/testdata/builtin-themes.resolved.json`: the completed inputs per mode for the house, each
+  built-in, and three synthetic edge themes (black and white, saturated navy, a dark canvas in light mode), keyed like
+  the checker's `ThemeInputs` (public key, no `--theme-`).
+- The defaults test holds every `Colors` house value in the table equal to the checker's house snapshot
+  (`house-snapshot.golden.json`) for its token.
+
 ## The public surface
 
-Capped by `index-crate-isolation` at 23 root promises, every module private and re-exported flat:
+Capped by `index-crate-isolation` at 26 root promises, every module private and re-exported flat:
 
 - The key table: `THEME_KEYS`, `theme_key`, `ThemeKey`, `KeyGroup`, `ValueKind`, `HouseDefault`.
 - Values: `Rgba`, `FontStack`, `FontFamily`, `ThemeValue`, `ThemeValues`, `Appearance`.
 - Parsing: `parse_theme`, `ParsedTheme`, `ThemeMetadata`, `KeyStatus`, `KeyOutcome`.
 - Problems: `ThemeProblem`, `ThemeProblemKind`, `TextPosition`, `Section`.
 - The merge and built-ins: `ResolvedTheme`, `BuiltInTheme`.
+- The payload: `ThemePayload` (what the host emits and every window applies) and `ModePayload` (its per-mode half, a
+  field type, so it must be nameable for `specta` and the host's tests).
+- `starter_theme`: the host's "Create starter theme" writes its output.
 
-Completion, the payload, and the generators add to this; argue each addition here before raising the ceiling.
+The contrast math, completion, and the generators stay private: the payload is their only output the host needs, and the
+generators run as tests.

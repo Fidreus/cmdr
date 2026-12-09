@@ -3,8 +3,9 @@
 //! all derive from `THEME_KEYS`; no other list of keys exists anywhere.
 //!
 //! House values are the house look's resolved value of the key's CSS token, light then
-//! dark, accent at Cmdr gold, as the contrast checker's house snapshot records them (a
-//! test holds the two equal once the snapshot carries every token).
+//! dark, accent at Cmdr gold, as the contrast checker's house snapshot records them
+//! (`generated_tests.rs` holds the two equal). Completion-only inputs (the picks that
+//! aren't public keys) live beside completion, in `complete::DERIVED_INPUTS`.
 
 use serde::{Deserialize, Serialize};
 
