@@ -298,7 +298,8 @@ export const COMMAND_IDS = [
   'file.duplicate',
   'file.compress',
 
-  // Edit commands (clipboard)
+  // Edit commands (clipboard, and Undo, which opens the operation log outside a text field)
+  'edit.undo',
   'edit.copy',
   'edit.cut',
   'edit.paste',

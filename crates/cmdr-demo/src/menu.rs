@@ -61,7 +61,7 @@ pub enum Click {
     },
     /// Hand a native edit selector to whatever has focus outside the main window.
     NativeEdit {
-        /// `cut`, `copy`, `paste`, or `selectAll`.
+        /// `undo`, `cut`, `copy`, `paste`, or `selectAll`.
         action: String,
     },
     /// Close the focused window (Close tab while another window is in front).
@@ -251,6 +251,7 @@ fn grey_what_a_page_cant_do(rows: &mut [Row]) {
 
 fn native_action(command_id: &str) -> &'static str {
     match command_id {
+        "edit.undo" => "undo",
         "edit.cut" => "cut",
         "edit.copy" => "copy",
         "edit.paste" => "paste",

@@ -50,6 +50,10 @@ const MACOS: NativeTextKeys = {
     '⌘⌥Backspace',
     '⌘Delete',
     '⌥Delete',
+    // The field's own text undo (`⌘Z` opens the operation log outside a field). Edit > Undo fires
+    // before the page sees the key, so this mostly documents it, and keeps the bar's row from ever
+    // registering a pushed `⌘Z` elsewhere (`page_owned_keys.tsv`).
+    '⌘Z',
   ]),
   // `⌘⇧N` (New folder) would open over a rename editor, the path bar, or a search field.
   bailInField: new Set(['⌘⇧N']),

@@ -65,7 +65,7 @@ menu menu.bar.file id=menu_file
   21 item tell_me_about menu.file.tellMeAbout [Cmd+Shift+I] tracked
   22 item quick_look menu.file.quickLook [Shift+Space] tracked
 menu menu.bar.edit id=menu_edit
-  0 predefined undo menu.edit.undo
+  0 item edit_undo menu.edit.undo [Cmd+Z] tracked
   1 predefined redo menu.edit.redo
   2 item undo_trash menu.edit.undoTrash disabled tracked
   3 separator
@@ -748,7 +748,6 @@ fn predefined_name(kind: Predefined) -> &'static str {
         Predefined::HideOthers => "hide_others",
         Predefined::ShowAll => "show_all",
         Predefined::Quit => "quit",
-        Predefined::Undo => "undo",
         Predefined::Redo => "redo",
         Predefined::Minimize => "minimize",
         Predefined::Maximize => "maximize",

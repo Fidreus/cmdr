@@ -1170,6 +1170,8 @@ export type MessageKey =
   | 'commands.editPaste.label'
   | 'commands.editPasteAsMove.description'
   | 'commands.editPasteAsMove.label'
+  | 'commands.editUndo.description'
+  | 'commands.editUndo.label'
   | 'commands.editUndoTrash.description'
   | 'commands.editUndoTrash.label'
   | 'commands.editUndoTrash.many'

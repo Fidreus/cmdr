@@ -250,7 +250,6 @@ fn predefined<R: Runtime>(app: &AppHandle<R>, kind: Predefined, label: &str) -> 
         Predefined::HideOthers => PredefinedMenuItem::hide_others(app, text),
         Predefined::ShowAll => PredefinedMenuItem::show_all(app, text),
         Predefined::Quit => PredefinedMenuItem::quit(app, text),
-        Predefined::Undo => PredefinedMenuItem::undo(app, text),
         Predefined::Redo => PredefinedMenuItem::redo(app, text),
         Predefined::Minimize => PredefinedMenuItem::minimize(app, text),
         Predefined::Maximize => PredefinedMenuItem::maximize(app, text),

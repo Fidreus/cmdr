@@ -24,7 +24,7 @@ use cmdr_menu::context::click::{ContextClick, VolumeAction, context_click};
 use cmdr_menu::spec::{Pane, Platform};
 
 use super::{
-    CLOSE_TAB_ID, CommandScope, EDIT_COPY_ID, EDIT_CUT_ID, EDIT_PASTE_ID, MediaIndexFolderChoice,
+    CLOSE_TAB_ID, CommandScope, EDIT_COPY_ID, EDIT_CUT_ID, EDIT_PASTE_ID, EDIT_UNDO_ID, MediaIndexFolderChoice,
     MediaIndexFolderExclusion, MenuSort, MenuState, SELECT_ALL_ID, SHOW_HIDDEN_FILES_ID, SettingsChanged,
     VIEW_SET_MODE_COMMAND_ID, VIEW_SHOW_HIDDEN_COMMAND_ID, VIEWER_CLOSE_ID, VIEWER_EDIT_COPY_ID, VIEWER_EDIT_CUT_ID,
     VIEWER_EDIT_PASTE_ID, VIEWER_GO_BACK_ID, VIEWER_GO_FORWARD_ID, VIEWER_SELECT_ALL_ID, VIEWER_WORD_WRAP_ID,
@@ -114,6 +114,7 @@ pub fn set_display_accelerators_from_command<R: Runtime>(app: &AppHandle<R>) {
 /// can be tested on every platform while `sel!` stays macOS-only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NativeEditSelector {
+    Undo,
     Cut,
     Copy,
     Paste,
@@ -129,6 +130,7 @@ pub(crate) enum NativeEditSelector {
 /// which no native selector can reach (`viewer_edit_action_for`).
 pub(crate) fn native_edit_selector_for(menu_id: &str) -> Option<NativeEditSelector> {
     match menu_id {
+        EDIT_UNDO_ID => Some(NativeEditSelector::Undo),
         EDIT_CUT_ID | VIEWER_EDIT_CUT_ID => Some(NativeEditSelector::Cut),
         EDIT_COPY_ID => Some(NativeEditSelector::Copy),
         EDIT_PASTE_ID | VIEWER_EDIT_PASTE_ID => Some(NativeEditSelector::Paste),
@@ -173,8 +175,8 @@ pub(crate) enum EditRoad {
 ///   window (and why they're greyed while it lacks focus). ❗ Never the main bar's rule: that one
 ///   asks whether the MAIN window is focused, and a viewer pick would answer no and land in the same
 ///   place by accident rather than by rule.
-/// - The main bar's four go through `execute-command` in the main window, so the frontend decides
-///   between file and text semantics. Select all in the queue checks its rows. Anywhere else the
+/// - The main bar's five go through `execute-command` in the main window, so the frontend decides
+///   between file and text semantics (Undo: the focused field's text, else the operation log). Select all in the queue checks its rows. Anywhere else the
 ///   focused field does the text edit: without it, ⌘A would be dead in a Settings field on macOS
 ///   (the accelerator fires before the webview sees the key, and the file-scoped guard drops it).
 pub(crate) fn edit_road(menu_id: &str, focus: FocusedWindows) -> Option<EditRoad> {
@@ -182,6 +184,7 @@ pub(crate) fn edit_road(menu_id: &str, focus: FocusedWindows) -> Option<EditRoad
         return native_edit_selector_for(menu_id).map(EditRoad::FieldEdit);
     }
     let command_id = match menu_id {
+        EDIT_UNDO_ID => "edit.undo",
         EDIT_CUT_ID => "edit.cut",
         EDIT_COPY_ID => "edit.copy",
         EDIT_PASTE_ID => "edit.paste",
@@ -235,6 +238,7 @@ pub(crate) fn send_native_edit_selector(selector: NativeEditSelector) {
     use objc2_app_kit::NSApplication;
 
     let selector = match selector {
+        NativeEditSelector::Undo => sel!(undo:),
         NativeEditSelector::Cut => sel!(cut:),
         NativeEditSelector::Copy => sel!(copy:),
         NativeEditSelector::Paste => sel!(paste:),
@@ -944,6 +948,31 @@ mod native_edit_selector_tests {
             native_edit_selector_for(SELECT_ALL_ID),
             Some(NativeEditSelector::SelectAll)
         );
+    }
+
+    /// ⌘Z (Edit > Undo, Custom on macOS) asks the main window, whose frontend undoes a focused
+    /// field's text or else opens the operation log: ❌ never AppKit's `undo:` there, which reaches
+    /// WebKit's document-wide undo stack and could revert a field that has lost focus. Every other
+    /// window (Settings, the queue) has only text to undo, so the responder chain takes it.
+    #[test]
+    fn undo_asks_the_main_window_and_sends_undo_to_a_field_anywhere_else() {
+        let main = FocusedWindows {
+            main: true,
+            queue: false,
+        };
+        assert_eq!(edit_road(EDIT_UNDO_ID, main), Some(EditRoad::MainCommand("edit.undo")));
+        for elsewhere in [
+            FocusedWindows::default(),
+            FocusedWindows {
+                main: false,
+                queue: true,
+            },
+        ] {
+            assert_eq!(
+                edit_road(EDIT_UNDO_ID, elsewhere),
+                Some(EditRoad::FieldEdit(NativeEditSelector::Undo))
+            );
+        }
     }
 
     /// The PDF view's Copy and Select all go native: its text lives in the embed, which only

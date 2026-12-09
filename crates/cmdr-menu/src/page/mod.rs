@@ -98,7 +98,7 @@ pub enum Row {
         /// What it says.
         label: RowLabel,
     },
-    /// An item the OS wires (Hide, Quit, Services, Undo, Minimize: macOS's bar only). A page has
+    /// An item the OS wires (Hide, Quit, Services, Redo, Minimize: macOS's bar only). A page has
     /// no OS action behind it.
     System {
         /// What it says.

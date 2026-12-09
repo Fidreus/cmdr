@@ -21,6 +21,7 @@ macos	queue.show	⌘⌥Q
 macos	log.operationLog	⌘⌥L
 macos	suggestedOps.show	
 macos	askCmdr.toggle	⌘⌥A
+macos	edit.undo	⌘Z
 macos	edit.cut	⌘X
 macos	edit.copy	⌘C
 macos	edit.paste	⌘V
@@ -110,6 +111,7 @@ windows	queue.show	Ctrl+Shift+Q
 windows	log.operationLog	Ctrl+Shift+L
 windows	suggestedOps.show	
 windows	askCmdr.toggle	Ctrl+Shift+K
+windows	edit.undo	Ctrl+Z
 windows	edit.cut	Ctrl+X
 windows	edit.copy	Ctrl+C
 windows	edit.paste	Ctrl+V
@@ -192,6 +194,7 @@ linux	queue.show	Ctrl+Shift+Q
 linux	log.operationLog	Ctrl+Shift+L
 linux	suggestedOps.show	
 linux	askCmdr.toggle	Ctrl+Shift+K
+linux	edit.undo	Ctrl+Z
 linux	edit.cut	Ctrl+X
 linux	edit.copy	Ctrl+C
 linux	edit.paste	Ctrl+V

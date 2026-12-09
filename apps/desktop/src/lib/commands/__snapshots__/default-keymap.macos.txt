@@ -18,6 +18,7 @@ help.sendErrorReport
 help.whatsNew	
 feedback.send	
 log.operationLog	⌘⌥L
+edit.undo	⌘Z
 suggestedOps.show	
 askCmdr.toggle	⌘⌥A
 search.open	⌘F, ⌥F7

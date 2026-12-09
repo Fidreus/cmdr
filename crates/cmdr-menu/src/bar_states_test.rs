@@ -151,6 +151,7 @@ open_terminal_here file.openTerminalHere@file 1 0 1 0
 get_info file.getInfo@file 1 0 1 1
 tell_me_about file.tellMeAbout@file 1 0 1 1
 quick_look file.quickLook@file 1 0 1 1
+edit_undo edit.undo@app 1 1 1 1
 undo_trash edit.undoTrash@file 1 0 1 0
 edit_cut edit.cut@app 1 1 1 1
 edit_copy edit.copy@app 1 1 1 1

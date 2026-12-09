@@ -122,6 +122,7 @@ pub enum BarPickOutcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum PageTextEdit {
+    Undo,
     Cut,
     Copy,
     Paste,
@@ -131,6 +132,7 @@ pub enum PageTextEdit {
 impl From<NativeEditSelector> for PageTextEdit {
     fn from(selector: NativeEditSelector) -> Self {
         match selector {
+            NativeEditSelector::Undo => Self::Undo,
             NativeEditSelector::Cut => Self::Cut,
             NativeEditSelector::Copy => Self::Copy,
             NativeEditSelector::Paste => Self::Paste,
