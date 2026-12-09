@@ -360,8 +360,10 @@ point back intact, and a mangled echo of `caf<escape>.txt` as `caf\u{FFFD}.txt` 
      unit escapes at `cmdr-smb`'s boundary and back, so the typed doors stop refusing it as `Nul`; NFS's choice
      (decided): list a non-UTF-8 name losslessly too (its client takes `&[u8]` names, so the round trip holds), dropping
      the counted skip. `cmdr-restic` keeps refusing an escape (its JSON tree holds text; out of scope).
-  9. **B9, the catch-all's write half**: `escape-catch-all.spec.ts` copies the file, then asserts the operation log's
-     row shows `caf\u{FFFD}.txt` and no escape.
+  9. **B9, the catch-all's action half**: `escape-catch-all.spec.ts`'s rename-and-delete test drops its `test.fixme`
+     (until the producers land, the row's lossy address names no file, so the rename pre-flight refuses "not found" and
+     no editor opens: #1236 itself, seen on the Linux Docker E2E 2026-12-09), and a new step copies the file and asserts
+     the operation log's row shows `caf\u{FFFD}.txt` and no escape.
   10. **B10, `ESCAPES_LIVE` flips to `true`** (one-way, accepted by David 2026-12-07; the operation log's mark stamps at
       the first live open). Then #1236 closes.
 - **Left from the groundwork**: `tools/sensitive.rs` (#1371), `tags_io`, and `native_drag/fulfillment.rs` (#1310) cross
