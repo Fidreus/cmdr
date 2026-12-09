@@ -72,8 +72,8 @@ export const PAIRS: readonly PairSpec[] = [
   {
     pair: 'mutedText',
     minimum: TEXT_TARGET,
-    standIn: { ...plainRow, cellToken: '--color-text-secondary' },
-    tokens: ['--color-text-secondary', '--color-pane-base-bg'],
+    standIn: { ...plainRow, cellToken: '--color-pane-text-muted' },
+    tokens: ['--color-text-secondary', '--color-pane-fg', '--color-pane-base-bg'],
   },
   {
     pair: 'cursorText',

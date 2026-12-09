@@ -43,7 +43,7 @@ type Palette = Record<string, string>
 const goodPalette: Palette = {
   '--color-pane-bg': 'rgb(255, 255, 255)',
   '--color-pane-fg': 'rgb(0, 0, 0)',
-  '--color-text-secondary': 'rgb(90, 90, 90)',
+  '--color-pane-text-muted': 'rgb(90, 90, 90)',
   '--color-cursor-active': 'rgba(0, 0, 255, 0.2)',
   '--color-cursor-inactive': 'rgba(0, 0, 0, 0.08)',
   '--color-cursor-fg': 'rgb(0, 0, 0)',
@@ -173,7 +173,7 @@ describe('measureContrast', () => {
   })
 
   it('finds a faint pair, with the ratio the screen shows', () => {
-    const faint = { ...goodPalette, '--color-text-secondary': 'rgb(200, 200, 200)' }
+    const faint = { ...goodPalette, '--color-pane-text-muted': 'rgb(200, 200, 200)' }
     const muted = ratios(measureContrast(document, stubStyles(faint), white)).mutedText ?? 0
     expect(muted).toBeCloseTo(1.67, 1)
   })
@@ -223,7 +223,7 @@ describe('measureContrast', () => {
   })
 
   it("leaves a pair unmeasured when a color doesn't read", () => {
-    const wide = { ...goodPalette, '--color-text-secondary': 'color(display-p3 0.2 0.2 0.2)' }
+    const wide = { ...goodPalette, '--color-pane-text-muted': 'color(display-p3 0.2 0.2 0.2)' }
     expect(ratios(measureContrast(document, stubStyles(wide), white)).mutedText).toBeNull()
   })
 })
@@ -245,7 +245,7 @@ describe('contrastProblems', () => {
           pair: 'mutedText',
           ratio: 3.21,
           minimum: 4.5,
-          keys: ['text-muted', 'pane-background'],
+          keys: ['text-muted', 'pane-text', 'pane-background'],
         },
       },
     ])

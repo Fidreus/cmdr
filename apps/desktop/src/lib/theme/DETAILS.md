@@ -98,9 +98,9 @@ paint. A paint that lands before a queued probe runs replaces it.
   builds a hidden `.full-list-container > .file-entry` with its state classes (`is-focused`, `is-selected`,
   `is-under-cursor`) and appends it to each real `.file-pane`: the shared row rules (`src/app-file-list.css`), the
   pane's own background, and its volume tint all apply for real. A cell paints in the token its real cell reads
-  (`--color-selection-fg`, which the row rules swap per state; `--color-text-secondary`), or inherits the row's color
-  for a name. The page pairs go in `.page-wrapper`. Insert, read, remove: one synchronous pass, so no frame shows them.
-  The worst pane wins.
+  (`--color-selection-fg`, which the row rules swap per state; `--color-pane-text-muted`, the pane's own muted text), or
+  inherits the row's color for a name. The page pairs go in `.page-wrapper`. Insert, read, remove: one synchronous pass,
+  so no frame shows them. The worst pane wins.
 - **Reading**: computed `color` (or `border-top-color`) and every ancestor's `background-color`, composited from the
   first opaque one down (over the theme's window fill if none is), by `computed-color.ts`, which reads what engines
   serialize a resolved `color-mix()` as (`color(srgb …)`, `oklch(…)`, `rgb()`). Ratios stay unrounded; Settings shows
