@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// The token files `app.css` imports (`app-controls.css`, `app-menu.css`, `app-palette.css`) define
+// The token files `app.css` imports (`app-controls.css`, `app-menu.css`, and the rest) define
 // house tokens the components read, so the var table must see them; their look-keyed blocks
 // (`:root[data-look='windows']`) must not leak into the house values.
 func TestInlineLocalImportsFeedsHouseTokensOnly(t *testing.T) {

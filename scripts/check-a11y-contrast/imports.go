@@ -8,7 +8,7 @@ import (
 )
 
 // localImport matches a relative `@import './x.css';` line, the form app.css uses for its token
-// files (`app-palette.css`, `app-menu.css`, `app-controls.css`).
+// files (`app-menu.css`, `app-controls.css`, and the rest).
 var localImport = regexp.MustCompile(`(?m)^@import\s+['"](\./[^'"]+\.css)['"]\s*;`)
 
 // loadVarTable builds the var table from app.css and the token files it imports, exiting on a
