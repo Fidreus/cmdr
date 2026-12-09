@@ -4,7 +4,7 @@ use log::debug;
 
 use super::errors::MtpConnectionError;
 use super::storage_path::{storage_path, storage_root};
-use super::{MtpConnectionManager, std_path_for_host, twins};
+use super::{MtpConnectionManager, twins};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_error::LogError;
@@ -95,10 +95,7 @@ impl MtpConnectionManager {
         match self.list_directory(device_id, storage_id, path).await {
             Ok(entries) if !entries.is_empty() => {
                 // Directory with contents: recurse using entries directly
-                boundary
-                    .dir(&std_path_for_host(caller_path))
-                    .await
-                    .map_err(|_| scan_cancelled(device_id))?;
+                boundary.dir(caller_path).await.map_err(|_| scan_cancelled(device_id))?;
                 let mut result = self
                     .scan_entries(device_id, storage_id, entries, caller_path, boundary)
                     .await?;
@@ -112,16 +109,13 @@ impl MtpConnectionManager {
                 boundary.check().await.map_err(|_| scan_cancelled(device_id))?;
                 if let Some(result) = self.try_scan_as_file(device_id, storage_id, path).await {
                     boundary
-                        .file(&std_path_for_host(caller_path), result.total_bytes)
+                        .file(caller_path, result.total_bytes)
                         .await
                         .map_err(|_| scan_cancelled(device_id))?;
                     return Ok(result);
                 }
                 // Empty directory
-                boundary
-                    .dir(&std_path_for_host(caller_path))
-                    .await
-                    .map_err(|_| scan_cancelled(device_id))?;
+                boundary.dir(caller_path).await.map_err(|_| scan_cancelled(device_id))?;
                 Ok(CopyScanResult {
                     file_count: 0,
                     dir_count: 1,
@@ -145,7 +139,7 @@ impl MtpConnectionManager {
                 );
                 if let Some(result) = self.try_scan_as_file(device_id, storage_id, path).await {
                     boundary
-                        .file(&std_path_for_host(caller_path), result.total_bytes)
+                        .file(caller_path, result.total_bytes)
                         .await
                         .map_err(|_| scan_cancelled(device_id))?;
                     return Ok(result);
@@ -203,7 +197,7 @@ impl MtpConnectionManager {
                 };
                 if entry.is_directory {
                     boundary
-                        .dir(&std_path_for_host(&caller_child))
+                        .dir(&caller_child)
                         .await
                         .map_err(|_| scan_cancelled(device_id))?;
                     dir_count += 1;
@@ -216,7 +210,7 @@ impl MtpConnectionManager {
                     }
                 } else {
                     boundary
-                        .file(&std_path_for_host(&caller_child), entry.size.unwrap_or(0))
+                        .file(&caller_child, entry.size.unwrap_or(0))
                         .await
                         .map_err(|_| scan_cancelled(device_id))?;
                     file_count += 1;

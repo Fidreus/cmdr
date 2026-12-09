@@ -503,11 +503,11 @@ async fn a_batch_scan_records_every_entry_under_the_callers_paths() {
     assert_eq!(
         recording.sorted(),
         vec![
-            Recorded::Dir(archive.row("top").into()),
-            Recorded::Dir(archive.row("top/sub").into()),
-            Recorded::File(archive.row("loose.txt").into(), 3),
-            Recorded::File(archive.row("top/a.txt").into(), 2),
-            Recorded::File(archive.row("top/sub/b.txt").into(), 4),
+            Recorded::dir(&archive.row("top")),
+            Recorded::dir(&archive.row("top/sub")),
+            Recorded::file(&archive.row("loose.txt"), 3),
+            Recorded::file(&archive.row("top/a.txt"), 2),
+            Recorded::file(&archive.row("top/sub/b.txt"), 4),
         ]
     );
 }

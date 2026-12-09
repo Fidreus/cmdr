@@ -26,7 +26,7 @@ async fn run_copy_to_settle(engine: &TestOperations, id: &str) -> OperationId {
     let op = OperationId::from(id);
     let state = engine.new_state();
     let sources = [PathBuf::from("/a.txt"), PathBuf::from("/b.txt")];
-    let tree = from_sources(&sources, |_| false, &english());
+    let tree = from_sources::<Path>(&sources, |_| false, &english());
     state.transfer_tree.install(tree, TreeLanding::nowhere());
     let descriptor = OperationDescriptor {
         operation_id: op.clone(),
@@ -48,7 +48,7 @@ async fn run_copy_to_settle(engine: &TestOperations, id: &str) -> OperationId {
                 let guard = ManagedTaskGuard::new(ops.manager(), settling.clone());
                 let reporter = landed.transfer_tree.reporter();
                 for source in ["/a.txt", "/b.txt"] {
-                    reporter.leaf(reporter.source(Path::new(source))).complete();
+                    reporter.leaf(reporter.native_source(Path::new(source))).complete();
                 }
                 guard.disarm();
                 ops.manager().on_settled(&settling);

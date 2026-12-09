@@ -19,13 +19,13 @@ use crate::event_sinks::CollectorEventSink;
 use crate::state::WriteOperationState;
 use crate::testing::TestOperations;
 use crate::types::{ConflictResolution, VolumeCopyConfig, WriteOperationError, WriteOperationType};
-use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{BatchScanResult, ScanBoundary, Volume, VolumeError};
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -128,7 +128,7 @@ impl Volume for BoundaryWalkingVolume {
         boundary: &'a ScanBoundary<'a>,
     ) -> Pin<Box<dyn Future<Output = Result<BatchScanResult, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            let paths_std: Vec<PathBuf> = paths.iter().map(|p| p.as_std_legacy().into_owned()).collect();
+            let leaf = paths[0].join(cmdr_fs::app_name!("leaf")).expect("a name joins");
             for _ in 0..ENTRIES {
                 if self.walked.fetch_add(1, Ordering::AcqRel) + 1 == TRIP_AT {
                     match self.action {
@@ -138,7 +138,7 @@ impl Volume for BoundaryWalkingVolume {
                         TripAction::Pause => self.state.pause_gate.pause(),
                     }
                 }
-                boundary.file(&paths_std[0].join("leaf"), 1).await?;
+                boundary.file(&leaf, 1).await?;
             }
             let per_path = paths
                 .iter()

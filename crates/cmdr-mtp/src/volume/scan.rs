@@ -10,7 +10,7 @@
 use super::MtpVolume;
 use super::mapping::map_mtp_error;
 use crate::connection::storage_path::{storage_path, storage_root};
-use crate::connection::{std_path_for_host, twins};
+use crate::connection::twins;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::scan_walk::conflicts_against;
 use cmdr_fs::volume::{
@@ -223,7 +223,7 @@ impl MtpVolume {
                             per_path_results.insert((*child_path).clone(), scan);
                         } else {
                             let size = entry.size.unwrap_or(0);
-                            boundary.file(&std_path_for_host(child_path), size).await?;
+                            boundary.file(child_path, size).await?;
                             aggregate.file_count += 1;
                             aggregate.total_bytes += size;
                             aggregate.dedup_bytes += size;

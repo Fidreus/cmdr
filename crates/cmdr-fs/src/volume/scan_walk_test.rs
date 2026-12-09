@@ -221,12 +221,12 @@ async fn the_walk_records_every_entry_under_the_callers_paths() {
     assert_eq!(
         recording.sorted(),
         vec![
-            Recorded::Dir("/top".into()),
-            Recorded::Dir("/top/sub".into()),
-            Recorded::File("/other/c.txt".into(), 7),
-            Recorded::File("/top/a.txt".into(), 10),
-            Recorded::File("/top/link".into(), 0),
-            Recorded::File("/top/sub/b.txt".into(), 5),
+            Recorded::dir("/top"),
+            Recorded::dir("/top/sub"),
+            Recorded::file("/other/c.txt", 7),
+            Recorded::file("/top/a.txt", 10),
+            Recorded::file("/top/link", 0),
+            Recorded::file("/top/sub/b.txt", 5),
         ]
     );
 }
@@ -271,11 +271,11 @@ async fn a_walk_leaving_out_os_junk_files_neither_counts_nor_records_them() {
     );
     assert_eq!(batch.aggregate.total_bytes, 18);
     let mut want = vec![
-        Recorded::Dir("/top".into()),
-        Recorded::Dir(junk_folder.clone().into()),
-        Recorded::File(picked.into(), 3),
-        Recorded::File(format!("{junk_folder}/b.txt").into(), 5),
-        Recorded::File("/top/a.txt".into(), 10),
+        Recorded::dir("/top"),
+        Recorded::dir(&junk_folder),
+        Recorded::file(&picked, 3),
+        Recorded::file(&format!("{junk_folder}/b.txt"), 5),
+        Recorded::file("/top/a.txt", 10),
     ];
     want.sort();
     assert_eq!(recording.sorted(), want);
@@ -732,10 +732,10 @@ struct Judge<'a> {
 }
 
 impl ScanOutages for Owner {
-    fn read<'a>(&'a self, path: &'a Path) -> Box<dyn ScanReadJudge + Send + 'a> {
+    fn read<'a>(&'a self, path: &'a AppPath) -> Box<dyn ScanReadJudge + Send + 'a> {
         Box::new(Judge {
             owner: self,
-            path: path.to_string_lossy().into_owned(),
+            path: path.wire().into_owned(),
         })
     }
 }

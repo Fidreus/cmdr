@@ -112,18 +112,18 @@ own filename and path.
   canonical path, escapes included. Verified by a differential run of `main`'s bodies against these (3,873,528 generated
   cases: root rows, entry rows, `NotFound` text, sequential-extract `source_path`s, and `inner_path`; 0 differences,
   2026-11-21).
-- **What still bridges, and who takes it** (`app-path-std-bridge` counts six): `new`'s one `legacy_unchecked` (its
-  callers' conversions), `std_view` and its way back `from_std_view` (the bridge shapes above, plus two seams that still
-  speak `std::path`: the transfer engine's `ScanRecorder`, `record_subtree`'s one crossing, and the listing host's
-  `refresh_archive_listings`, which the content watch names the archive to; they go when those seams take app paths and
-  the bridge is deleted), and `volume_test.rs`' two relative-spelling cells (the bridge's deletion turns them into
-  refusal pins). `ArchiveNode::modified` is Unix seconds, matching `FileEntry` (a negative timestamp is dropped), and
-  it's the only date a member carries (`supported_dates` keeps the trait's Modified-only default). `FileEntry` has no
-  `encrypted` field, so `index()` is `pub`: a host caller that must name encryption (the Ask Cmdr `inspect_file` tool)
-  queries the same cached `ArchiveIndex` the listing maps from (`get` / `list` / `has_encrypted_entries`, keyed by the
-  inner path `archive_boundary_candidate` splits off), so the two never disagree. For 7z the per-entry flag is derived
-  from the entry's block: an `AES256_SHA256` coder in its chain (`sevenz.rs`); an entry with no block (a directory, an
-  empty file) is never flagged.
+- **What still bridges, and who takes it**: `new`'s one `legacy_unchecked` (its callers' conversions), `std_view` and
+  its way back `from_std_view` (the bridge shapes above, plus the listing host's `refresh_archive_listings`, which the
+  content watch names the archive to; they go when that seam takes app paths and the bridge is deleted), and
+  `volume_test.rs`' two relative-spelling cells (the bridge's deletion turns them into refusal pins). The scan recorder
+  takes app paths: `record_subtree` joins each entry's name typed, and a name no app path joins (a `..` or `/` an
+  archive spelled) is left out of the tree with everything below it. `ArchiveNode::modified` is Unix seconds, matching
+  `FileEntry` (a negative timestamp is dropped), and it's the only date a member carries (`supported_dates` keeps the
+  trait's Modified-only default). `FileEntry` has no `encrypted` field, so `index()` is `pub`: a host caller that must
+  name encryption (the Ask Cmdr `inspect_file` tool) queries the same cached `ArchiveIndex` the listing maps from (`get`
+  / `list` / `has_encrypted_entries`, keyed by the inner path `archive_boundary_candidate` splits off), so the two never
+  disagree. For 7z the per-entry flag is derived from the entry's block: an `AES256_SHA256` coder in its chain
+  (`sevenz.rs`); an entry with no block (a directory, an empty file) is never flagged.
 
 **Streaming reads.** `open_read_stream` / `open_read_stream_at_offset` parse the index (cached) and open the byte source
 on `spawn_blocking`, then wrap `ArchiveEntryReader` as an `ArchiveVolumeReadStream`. A compressed entry has no random

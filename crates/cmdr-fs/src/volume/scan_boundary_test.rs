@@ -8,7 +8,6 @@
 use super::*;
 use crate::volume::ScanStopSignal;
 use crate::volume::scan_stop::TestScanStop;
-use std::path::Path;
 use std::sync::Arc;
 
 use crate::testing::scan_recording::{Recorded, ScanRecording};
@@ -26,15 +25,15 @@ async fn the_boundary_reports_running_totals() {
     let boundary = ScanBoundary::new(Some(&record));
 
     boundary
-        .dir(Path::new("/top"))
+        .dir(crate::app_path!("/top"))
         .await
         .expect("nothing is stopping this walk");
     boundary
-        .file(Path::new("/top/a"), 1_000)
+        .file(crate::app_path!("/top/a"), 1_000)
         .await
         .expect("nothing is stopping this walk");
     boundary
-        .file(Path::new("/top/b"), 24)
+        .file(crate::app_path!("/top/b"), 24)
         .await
         .expect("nothing is stopping this walk");
 
@@ -51,11 +50,11 @@ async fn the_boundary_reports_running_totals() {
 async fn a_silent_boundary_still_counts() {
     let boundary = ScanBoundary::silent();
     boundary
-        .dir(Path::new("/top"))
+        .dir(crate::app_path!("/top"))
         .await
         .expect("a silent boundary stops nothing");
     boundary
-        .file(Path::new("/top/a"), 512)
+        .file(crate::app_path!("/top/a"), 512)
         .await
         .expect("a silent boundary stops nothing");
 
@@ -72,12 +71,15 @@ async fn a_stopping_boundary_refuses_both_kinds_of_entry() {
 
     let boundary = ScanBoundary::silent().stopping_at(stop.clone());
     assert!(
-        matches!(boundary.dir(Path::new("/top")).await, Err(VolumeError::Cancelled(_))),
+        matches!(
+            boundary.dir(crate::app_path!("/top")).await,
+            Err(VolumeError::Cancelled(_))
+        ),
         "a directory boundary must refuse"
     );
     assert!(
         matches!(
-            boundary.file(Path::new("/top/a"), 1).await,
+            boundary.file(crate::app_path!("/top/a"), 1).await,
             Err(VolumeError::Cancelled(_))
         ),
         "a file boundary must refuse"
@@ -98,7 +100,7 @@ async fn a_stopped_boundary_still_counted_the_entry_it_refused() {
     let signal = TestScanStop::already_stopping();
     let boundary = ScanBoundary::silent().stopping_at(ScanStop::new(signal as Arc<dyn ScanStopSignal>));
 
-    let _ = boundary.file(Path::new("/top/a"), 64).await;
+    let _ = boundary.file(crate::app_path!("/top/a"), 64).await;
     assert_eq!(boundary.counts().files, 1);
     assert_eq!(boundary.counts().bytes, 64);
 }
@@ -121,11 +123,11 @@ async fn a_recording_boundary_hands_every_entry_to_its_recorder() {
     let boundary = ScanBoundary::silent().recording_to(Arc::clone(&recording) as Arc<dyn ScanRecorder>);
 
     boundary
-        .dir(Path::new("/top"))
+        .dir(crate::app_path!("/top"))
         .await
         .expect("nothing is stopping this walk");
     boundary
-        .file(Path::new("/top/a"), 7)
+        .file(crate::app_path!("/top/a"), 7)
         .await
         .expect("nothing is stopping this walk");
     let opaque = CopyScanResult {
@@ -138,16 +140,16 @@ async fn a_recording_boundary_hands_every_entry_to_its_recorder() {
         top_level_created_at: None,
     };
     boundary
-        .subtree(Path::new("/other"), &opaque)
+        .subtree(crate::app_path!("/other"), &opaque)
         .await
         .expect("nothing is stopping this walk");
 
     assert_eq!(
         recording.sorted(),
         vec![
-            Recorded::Dir("/top".into()),
-            Recorded::File("/top/a".into(), 7),
-            Recorded::Subtree("/other".into(), 3, 30, true),
+            Recorded::dir("/top"),
+            Recorded::file("/top/a", 7),
+            Recorded::subtree("/other", 3, 30, true),
         ]
     );
     let counts = boundary.counts();

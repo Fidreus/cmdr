@@ -87,9 +87,10 @@ app's root-echo and saved-server cells.
 - **C4 fixture-door** (16): the in-memory volume reads a `std::path` fixture argument at `from_native_row` and a link
   target as its own text; `canonicalize` takes app text and answers an `AppPathBuf` (the demo's `realpath`).
 - **C5 text-exit** (3), **T1** (57), **T6** (6), **T7** (4), **F** (42): as `classes.pl` names them.
-- **WAIT, the scan seam** (6 sites: `in_memory/scan.rs`'s four, `scan_walk.rs::for_boundary`, `volume/mod.rs`'s
-  `boundary.subtree`): `ScanRecorder` and `ScanBoundary` take `std::path`, and the engines key their transfer tree by
-  it. They flip with the tree model in wave 3; deciding them here would type `cmdr-operations`' `TreeRecorder` first.
+- **WAIT, the scan seam** (resolved in wave 3a; 6 sites: `in_memory/scan.rs`'s four, `scan_walk.rs::for_boundary`,
+  `volume/mod.rs`'s `boundary.subtree`): `ScanRecorder` and `ScanBoundary` take `std::path`, and the engines key their
+  transfer tree by it. They flip with the tree model in wave 3; deciding them here would type `cmdr-operations`'
+  `TreeRecorder` first.
 - **Left for the close**: `tests/app_path_allocations.rs`'s bridge cell and `bridge_test.rs` go with the bridge.
 
 ## Wave 2 (the backends and leaves): decided, validated
@@ -122,23 +123,58 @@ Docker suite (195).
   `hash_volume_file` / `cleanup_test_prefix` serve the app's backend suites: all wave 4. The benches and examples
   (`cmdr-smb`, `cmdr-restic`, `cmdr-operations`) go at the close.
 
+## Wave 3a (the scan seam): decided, validated
+
+`app-path-close/wave3a-decisions.tsv`, cut and replayed byte for byte as waves 1–2's, against wave 2's last commit
+(`291264ebfb`), plus two new files the table can't make: `crates/cmdr-operations/src/transfer_tree/keys.rs` (the two
+path spaces) and `transfer_tree/lookup.rs` (the failure lookup, out of `model.rs` for its length). Classes in
+`classes.pl` (C6, C7, T8).
+
+- **C6 scan-seam-typed**: `ScanRecorder`, `ScanBoundary::{file, dir, subtree, through_outages}`, and `ScanOutages::read`
+  take `&AppPath`; `Recorded` holds `AppPathBuf` (`Recorded::dir` / `file` / `subtree` read a cell's wire text). Every
+  backend's crossing goes (`in_memory/scan.rs`, `scan_walk.rs::for_boundary`, `boundary.subtree`, SMB's `for_boundary`,
+  MTP's `std_path_for_host`, archive's `record_subtree`); the local walk names each entry under the caller's app path,
+  one `AppNameBuf::from_native_os` per entry (`copy_scan.rs::EntryNames`). `scan_oracle.rs` and the volume preview's
+  oracle batch scan walk typed; the preview cache still keys by `std::path` (`engine_paths` at its door), for (b).
+- **C7 tree-spaces** (decided here): the transfer tree keys each engine in its own space, the local engine's native
+  `Path` and the volume engines' `AppPath` (`transfer_tree/DETAILS.md` § "Two path spaces"), with typed lookups
+  (`source` / `native_source`, `under` / `under_native`) so a wrong-space ask doesn't compile. An app tree's names are
+  `wire()` and show with escapes as U+FFFD, so display is byte-identical; a volume driver's `TreeLevel` lookup now finds
+  an escaped name's scanned row (it discovered a duplicate before). The failure lookup reads `item_path` in the tree's
+  space, so the reasoned `allowed-native-text` in `report.rs::fail_at` goes.
+- **T8 volume-rooted** (the WAIT (f) flip, the lead's decision, landed early because the typed recorder can't join under
+  a relative bridge top): `local_posix_test::a_batch_scan_records_every_entry_under_the_callers_paths` scans
+  `at(&volume, …)` and pins the recorded paths under those; `link_following_backend_tests::…_every_tree_row_done` copies
+  `root/src/album` typed. Expectations unchanged in substance (the caller's form; `album/` rows). The cross-FS staging
+  pin in `report_tests.rs` moved to a native tree, where staging happens.
+- Validated: workspace `cargo check --all-targets`, the app with its three features,
+  `pnpm check pre-land --with-fixtures`, nextest over the workspace but the app and the whole app suite.
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.
 
 **Wave 3 (`cmdr-operations`), in this order**, each sub-wave led by its own decided typing commit:
 
-1. **(a) The scan seam.** `ScanRecorder` (`file`, `file_of_unknown_size`, `dir`, `subtree`) and `ScanBoundary`'s
-   matching methods take `&AppPath`. Impls: `cmdr_fs::testing::ScanRecording`, `cmdr-operations`'
-   `scan_preview/name_tally.rs::NameTally` and `transfer_tree/build.rs::TreeRecorder` (the tree model keys by
-   `std::path`, so `transfer_tree/model.rs`' `sources` and `TreeLanding` go typed in the same commit; that also fixes
-   the "Found, not fixed" display labels of `app-path-plan.md` § "The write engine"). Callers that cross today:
-   `cmdr-fs` `in_memory/scan.rs` (four `std_of`), `scan_walk.rs::for_boundary`, `volume/mod.rs`'s `boundary.subtree`;
-   `cmdr-mtp` `std_path_for_host`; `cmdr-smb` `scan::for_boundary`; `cmdr-local` `local_posix/scan.rs`' `as_called` and
-   Windows' `host_spelling`; `cmdr-archive` `std_view` in `volume_scan.rs`. The local walk reports NATIVE paths: it
-   should report under the caller's typed path joined by each listed name (`AppName::from_native_os`), ❌ never
-   `from_native` per entry on the whole path (cost and the `..` refusal).
+1. **(a) The scan seam**: done (§ "Wave 3a"). Left for (b): the preview cache's `std::path` keys
+   (`CachedScanResult::sources` / `per_path`, crossed at `engine_paths` and `preflight.rs`'s `on_volume`), `LinkCarry`'s
+   `std::path` keys (`recorder.file(&on_volume(link), 0)`), and the local preview's watchdog target.
 2. **(b) `wire_paths`** (`engine_path`, `seam_path`, `distinct_sources`) and the starts that cross through them.
+   Surveyed by wave 3a's decider (2026-12-09), not decided: about 110 production calls of the six wrappers
+   (`engine_path` 52, `engine_paths` 19, `seam_path` 16, `engine_twin` 14, `seam_child` 8, `seam_native_child` 2) across
+   28 files, the most in `routing.rs` (13), `write_start.rs` and `source_keys.rs` (6 each), `transfer/volume/move.rs`,
+   `synchronize/run.rs`, `look_alike.rs` (5 each). The shape: a start holds typed sources, crosses them ALL to
+   `std::path` once, and hands the `std` list on to whichever route it picks: the local engine (native bodies), the
+   archive routes (`route_archive_copy_into_with_provenance` and friends, wave (d)'s), the validation helpers
+   (`validate_leaves_for_route`, `refuse_per_source_leaves_here`, `lands_on_itself` via `on_local_root` /
+   `root_anchored`), and the preview cache (`CachedScanResult`, keyed by `std::path`; wave 3a left `engine_paths` at its
+   door in `scan_preview/volume.rs` and an `on_volume` in `preflight.rs`). The volume engine already takes typed sources
+   (`copy_between_volumes(typed_sources, dest_app)`). The decision to make: the local routes take a native crossing
+   (`to_native` with a typed refusal: byte-identical on macOS and Linux, `\` on Windows, where the bridge kept `/`),
+   every other consumer takes the typed value, and `engine_twin`'s trailing-`/` trim moves to where a typed value can
+   still carry one (check first whether `from_wire` ever leaves one; `wire_paths.rs`' module doc says the typed path's
+   door takes the trim over). Expect each route's helper signature to flip with it, and the preview cache's keys
+   (`sources`, `per_path`) to go typed in the same sub-wave, since the volume preview already holds them typed.
 3. **(c) The volume transfer engine**: `transfer/volume/listed_name.rs`' `std_of` / `into_std` / `on_volume` (about 110
    calls across `copy*.rs`, `merge*.rs`, `move_*.rs`, `landing.rs`, `naming.rs`, `cleanup.rs`, `source_sweep.rs`).
 4. **(d) The archive edit** (`archive_edit/`) with `cmdr-archive`'s `ArchiveVolume::new(std)` constructor (fold into
@@ -172,6 +208,20 @@ then delete `legacy_unchecked`, `as_std_legacy`, `BridgedPath`; move `ListedFold
 ban, `app-path-native-crossing`, the `#1225` ignores, the docs, the spec wipe.
 
 **Gotchas**
+
+- **(wave 3a) A generic lookup across two path spaces answers `None` silently** when an engine asks in the wrong one;
+  split it into typed methods so the compiler checks each call (`transfer_tree/keys.rs`, `TreeReporter::source` /
+  `native_source`). The same pattern (`TreePath`, a trait over `Path` and `AppPath`) serves any model both engines feed.
+- **(wave 3a) A typed join under a relative bridge top refuses**, so a cell that hands the engine a relative source
+  (`mydir`, `src/album`) loses what's recorded below it. Those are (f)'s flips, already decided: move the cell's input
+  to the volume-rooted typed path and keep its expectation.
+- **(wave 3a) Pre-land's lanes that a new module trips**: `module-cycles` (a new file that names its parent's types
+  while the parent names it: make the new one generic over them), `file-length` (800 lines; move a cohesive part out
+  rather than allowlist), `derive-default-justified` (a `// DEFAULT-OK:` above a hand-written `impl Default` is unused:
+  write a doc comment). `go-tests` (the runner's own cache tests) flaked once under load and passed alone.
+- **(wave 3a) Replaying a table**: `git archive -o base.tar HEAD crates apps/desktop/src-tauri/src` once, then a script
+  file that extracts the changed files into a scratch dir, runs `apply-decisions.pl` there, and `cmp`s each against the
+  worktree (a `git` line in a loop trips the worktree guard; a script file doesn't).
 
 - **Test every crate that uses the in-memory fixture**, not just the crates a wave touches: wave 1's fixture door
   (`from_native_row` refuses `..` and empty) broke a `cmdr-index` cell that only CI caught. Run nextest over the whole

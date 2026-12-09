@@ -5,7 +5,7 @@
 //! subtree from the parsed index, and handing a transfer's tree every entry of
 //! it, is one subject rather than one more `Volume` method.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::scan_walk::fold_batch;
 use cmdr_fs::volume::{BatchScanResult, CopyScanResult, ScanBoundary, ScanRecorder, VolumeError};
@@ -101,12 +101,10 @@ impl ArchiveVolume {
     }
 
     /// Hands `recorder` the entry at `path` and every one below it, named under
-    /// `path` as the caller spelled it.
-    ///
-    /// The recorder still speaks `std::path` (it lives in the transfer engine),
-    /// so `path` crosses the bridge once here and the names below it join as
-    /// `Path::join` joined them; that crossing goes when `ScanRecorder` takes app
-    /// paths.
+    /// `path` as the caller spelled it, each child joined by the app path's own
+    /// `join`. A child no app path joins (a `..` or `/` an archive spelled) is left
+    /// out with everything below it: the tree shows a hole, ❌ never a path that
+    /// names another entry.
     async fn record_subtree(
         &self,
         path: &AppPath,
@@ -118,21 +116,22 @@ impl ArchiveVolume {
         let Some(node) = index.get(&inner) else {
             return Ok(());
         };
-        let path = super::std_view(path);
-        let path: &std::path::Path = &path;
         if !node.is_dir {
             record_file(recorder, path, index.copy_size(node.size));
             return Ok(());
         }
         recorder.dir(path);
-        let mut pending = vec![(inner, path.to_path_buf())];
+        let mut pending = vec![(inner, path.to_owned())];
         while let Some((dir, as_called)) = pending.pop() {
             let Some(children) = index.list(&dir) else { continue };
             for child in children {
                 if os_junk.leaves_out_str(&child.name, child.is_dir) {
                     continue;
                 }
-                let child_as_called = as_called.join(&child.name);
+                let joined = AppName::from_listed_text(&child.name)
+                    .ok()
+                    .and_then(|name| as_called.join(&name).ok());
+                let Some(child_as_called) = joined else { continue };
                 if child.is_dir {
                     recorder.dir(&child_as_called);
                     pending.push((child.path, child_as_called));
@@ -147,7 +146,7 @@ impl ArchiveVolume {
 
 /// Hands `recorder` one file at the size a copy can count on, or as one of
 /// unknown size (a single `.gz`), ❌ never as a `0`-byte file.
-fn record_file(recorder: &dyn ScanRecorder, path: &std::path::Path, copy_size: Option<u64>) {
+fn record_file(recorder: &dyn ScanRecorder, path: &AppPath, copy_size: Option<u64>) {
     match copy_size {
         Some(size) => recorder.file(path, size),
         None => recorder.file_of_unknown_size(path),

@@ -2,8 +2,9 @@
 //!
 //! Three inputs, one builder:
 //! - [`TreeRecorder`]: a volume scan's `ScanRecorder`, fed entry by entry in
-//!   whatever order the backend walks (paths in the caller's form).
-//! - [`from_local_scan`]: the local walk's `dirs` and per-file list.
+//!   whatever order the backend walks (the caller's app paths).
+//! - [`from_local_scan`]: the local walk's `dirs` and per-file list (native
+//!   paths).
 //! - [`from_archive_plan`]: a compress plan's root-relative entry names.
 //!
 //! All three end in [`TreeBuilder::finish`], which sorts every folder's
@@ -12,15 +13,18 @@
 //! ❗ Every public way in runs under [`built`] and answers `None` for a tree
 //! bug, so a caller can't build a tree that fails its transfer.
 
+use std::borrow::{Borrow, Cow};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{CopyScanResult, ScanRecorder};
 
 use super::built;
+use super::keys::TreePath;
 use super::model::{NodeId, NodeKind, NodeSeed, TreeModel, clip_name};
 use super::order::TreeOrder;
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -180,34 +184,36 @@ impl TreeBuilder {
 
 // ---- From paths ---------------------------------------------------------------
 
-/// Places absolute paths under a selection's sources.
+/// Places absolute paths under a selection's sources, in one path space
+/// (`keys.rs`): the local engine's native paths or a volume scan's app paths.
 ///
 /// The root is the sources' longest common ancestor (their shared parent in
 /// the usual case). Each source is a top-level node labelled by its path
 /// relative to the root, so a selection from search results reads
 /// `photos/2024/IMG_1.jpg` with ❌ no synthesized `photos` row: it wasn't
 /// selected.
-struct PathTree {
+struct PathTree<P: TreePath + ?Sized> {
     builder: TreeBuilder,
     /// Every folder by path, sources included: a child finds its parent here.
     /// Files are left out, which keeps the map to the folders of a 1M-file job.
-    folders: HashMap<PathBuf, BuilderId>,
+    folders: HashMap<P::Key, BuilderId>,
     /// The sources, which are nodes before the scan says what they are.
-    sources: HashMap<PathBuf, BuilderId>,
+    sources: HashMap<P::Key, BuilderId>,
 }
 
-impl PathTree {
-    fn new(sources: &[PathBuf]) -> Self {
-        let root = common_ancestor(sources);
+impl<P: TreePath + ?Sized> PathTree<P> {
+    fn new(sources: &[P::Key]) -> Self {
+        let root = common_ancestor::<P>(sources);
         let mut builder = TreeBuilder::new();
         let mut by_path = HashMap::with_capacity(sources.len());
         for source in sources {
-            if by_path.contains_key(source) {
+            if by_path.contains_key(source.borrow()) {
                 continue;
             }
             // A file until the scan says otherwise: a source the scan never
             // reported still shows, as the one row it is.
-            let id = builder.child(BuilderId::ROOT, &source_label(&root, source), NodeKind::File, 0);
+            let label = source_label::<P>(root.as_ref().map(Borrow::borrow), source.borrow());
+            let id = builder.child(BuilderId::ROOT, &label, NodeKind::File, 0);
             by_path.insert(source.clone(), id);
         }
         Self {
@@ -217,7 +223,7 @@ impl PathTree {
         }
     }
 
-    fn dir(&mut self, path: &Path) -> Option<BuilderId> {
+    fn dir(&mut self, path: &P) -> Option<BuilderId> {
         if let Some(&id) = self.folders.get(path) {
             if self.builder.kind(id) == NodeKind::File {
                 self.builder.set(id, NodeKind::Folder, 0);
@@ -225,21 +231,21 @@ impl PathTree {
             return Some(id);
         }
         let parent = self.parent_of(path)?;
-        let id = self.builder.child(parent, &file_name(path), NodeKind::Folder, 0);
-        self.folders.insert(path.to_path_buf(), id);
+        let id = self.builder.child(parent, &path.name_text(), NodeKind::Folder, 0);
+        self.folders.insert(path.to_key(), id);
         Some(id)
     }
 
-    fn file(&mut self, path: &Path, size: u64) -> Option<BuilderId> {
+    fn file(&mut self, path: &P, size: u64) -> Option<BuilderId> {
         if let Some(&id) = self.sources.get(path) {
             self.builder.set(id, NodeKind::File, size);
             return Some(id);
         }
         let parent = self.parent_of(path)?;
-        Some(self.builder.child(parent, &file_name(path), NodeKind::File, size))
+        Some(self.builder.child(parent, &path.name_text(), NodeKind::File, size))
     }
 
-    fn subtree(&mut self, path: &Path, scan: &CopyScanResult) {
+    fn subtree(&mut self, path: &P, scan: &CopyScanResult) {
         if !scan.top_level_is_directory {
             self.file(path, scan.total_bytes);
             return;
@@ -253,25 +259,25 @@ impl PathTree {
     /// The folder `path` sits in, creating any folder between it and the
     /// nearest known one: a backend may report an entry before its folder.
     /// `None` for a path under no source.
-    fn parent_of(&mut self, path: &Path) -> Option<BuilderId> {
-        let parent = path.parent()?;
+    fn parent_of(&mut self, path: &P) -> Option<BuilderId> {
+        let parent = path.up()?;
         if let Some(&id) = self.folders.get(parent) {
             return self.as_folder(id);
         }
         let mut missing = vec![parent];
-        let mut at = parent.parent();
+        let mut at = parent.up();
         let known = loop {
             let ancestor = at?;
             if let Some(&id) = self.folders.get(ancestor) {
                 break self.as_folder(id)?;
             }
             missing.push(ancestor);
-            at = ancestor.parent();
+            at = ancestor.up();
         };
         let mut parent_id = known;
         for folder in missing.into_iter().rev() {
-            parent_id = self.builder.child(parent_id, &file_name(folder), NodeKind::Folder, 0);
-            self.folders.insert(folder.to_path_buf(), parent_id);
+            parent_id = self.builder.child(parent_id, &folder.name_text(), NodeKind::Folder, 0);
+            self.folders.insert(folder.to_key(), parent_id);
         }
         Some(parent_id)
     }
@@ -280,12 +286,12 @@ impl PathTree {
     /// of every builder id, as [`TreeBuilder::finish`] does.
     fn finish(self, order: &TreeOrder) -> (TreeModel, Vec<NodeId>) {
         let (mut model, final_ids) = self.builder.finish(order);
-        model.set_sources(
+        model.set_sources(P::index(
             self.sources
                 .into_iter()
                 .map(|(path, id)| (path, final_ids[id.0 as usize]))
                 .collect(),
-        );
+        ));
         (model, final_ids)
     }
 
@@ -304,14 +310,13 @@ impl PathTree {
 
 /// A source's top-level row label: its path relative to the selection's root,
 /// as a person reads it (a twin's pick taken out, `cmdr_fs::twin_path::shown`).
-fn source_label<'a>(root: &Path, source: &'a Path) -> std::borrow::Cow<'a, str> {
-    let label = match source.strip_prefix(root) {
-        Ok(relative) if !relative.as_os_str().is_empty() => relative.to_string_lossy(),
-        _ => source.to_string_lossy(),
-    };
+fn source_label<'a, P: TreePath + ?Sized>(root: Option<&P>, source: &'a P) -> Cow<'a, str> {
+    let label = root
+        .and_then(|root| source.label_under(root))
+        .unwrap_or_else(|| source.whole_text());
     match label {
-        std::borrow::Cow::Borrowed(text) => cmdr_fs::twin_path::shown(text),
-        std::borrow::Cow::Owned(text) => std::borrow::Cow::Owned(cmdr_fs::twin_path::shown(&text).into_owned()),
+        Cow::Borrowed(text) => cmdr_fs::twin_path::shown(text),
+        Cow::Owned(text) => Cow::Owned(cmdr_fs::twin_path::shown(&text).into_owned()),
     }
 }
 
@@ -321,24 +326,23 @@ fn source_label<'a>(root: &Path, source: &'a Path) -> std::borrow::Cow<'a, str> 
 /// it shows as. Sources with one label keep their given order, and all of them
 /// do if ranking them panics.
 ///
-/// `path_of` reads a source as the tree's `std::path` rows key it (a volume
-/// driver holds its sources as app paths).
-pub(crate) fn sort_sources<S: Clone>(
+/// `path_of` reads a source as the tree's rows key it, in the engine's space.
+pub(crate) fn sort_sources<S: Clone, P: TreePath + ?Sized>(
     sources: &mut [S],
-    path_of: impl Fn(&S) -> std::borrow::Cow<'_, Path>,
+    path_of: impl Fn(&S) -> &P,
     is_folder: impl Fn(&S) -> bool,
     order: &TreeOrder,
 ) {
     let ranked = built(order, "ranking the selection", || {
-        let paths: Vec<PathBuf> = sources.iter().map(|source| path_of(source).into_owned()).collect();
-        let root = common_ancestor(&paths);
+        let paths: Vec<P::Key> = sources.iter().map(|source| path_of(source).to_key()).collect();
+        let root = common_ancestor::<P>(&paths);
         let mut ranked: Vec<(bool, String, S)> = sources
             .iter()
             .zip(&paths)
             .map(|(source, path)| {
                 (
                     is_folder(source),
-                    source_label(&root, path).into_owned(),
+                    source_label::<P>(root.as_ref().map(Borrow::borrow), path.borrow()).into_owned(),
                     source.clone(),
                 )
             })
@@ -352,34 +356,26 @@ pub(crate) fn sort_sources<S: Clone>(
     }
 }
 
-/// The deepest folder every source sits in. A twin's row path sits in the
-/// folder past its pick (`cmdr_fs::twin_path::folder_of`).
-fn common_ancestor(sources: &[PathBuf]) -> PathBuf {
-    let mut parents = sources
-        .iter()
-        .map(|source| cmdr_fs::twin_path::folder_of(source).unwrap_or(source));
-    let Some(first) = parents.next() else {
-        return PathBuf::new();
-    };
-    let mut common = first.to_path_buf();
+/// The deepest folder every source sits in, `None` when they share none. A
+/// twin's row path sits in the folder past its pick
+/// (`cmdr_fs::twin_path::folder_of`).
+fn common_ancestor<P: TreePath + ?Sized>(sources: &[P::Key]) -> Option<P::Key> {
+    let mut parents = sources.iter().map(|source| {
+        let source: &P = source.borrow();
+        source.twin_folder().unwrap_or(source)
+    });
+    let mut common: &P = parents.next()?;
     for parent in parents {
-        while !parent.starts_with(&common) {
-            if !common.pop() {
-                return PathBuf::new();
-            }
+        while !parent.is_under(common) {
+            common = common.up()?;
         }
     }
-    common
-}
-
-fn file_name(path: &Path) -> std::borrow::Cow<'_, str> {
-    path.file_name()
-        .map(|name| name.to_string_lossy())
-        .unwrap_or_else(|| path.to_string_lossy())
+    Some(common.to_key())
 }
 
 /// A volume scan's recorder: hang it on the scan's `ScanBoundary`
 /// (`recording_to`), then [`finish`](Self::finish) it once the scan is done.
+/// Its paths are the caller's app paths (`ScanRecorder`'s contract).
 ///
 /// An entry the recorder can't place under one of the sources is dropped with
 /// a debug line: that's a backend reporting a path form the caller doesn't
@@ -389,7 +385,7 @@ fn file_name(path: &Path) -> std::borrow::Cow<'_, str> {
 /// here ([`built`]): the recorder goes quiet, the scan walks on, and
 /// [`finish`](Self::finish) builds no tree.
 pub(crate) struct TreeRecorder {
-    tree: Mutex<PathTree>,
+    tree: Mutex<PathTree<AppPath>>,
     /// The order the finished tree ranks in, and where a tree bug is reported.
     order: TreeOrder,
     /// An entry panicked: record nothing more, build nothing.
@@ -397,7 +393,7 @@ pub(crate) struct TreeRecorder {
 }
 
 impl TreeRecorder {
-    pub(crate) fn new(sources: &[PathBuf], order: TreeOrder) -> Self {
+    pub(crate) fn new(sources: &[AppPathBuf], order: TreeOrder) -> Self {
         let tree = built(&order, "placing the selection", || PathTree::new(sources));
         Self {
             order,
@@ -419,7 +415,7 @@ impl TreeRecorder {
     }
 
     /// Records one entry, unless an earlier one broke the recorder.
-    fn record(&self, entry: impl FnOnce(&mut PathTree)) {
+    fn record(&self, entry: impl FnOnce(&mut PathTree<AppPath>)) {
         if self.broken.load(Ordering::Relaxed) {
             return;
         }
@@ -434,7 +430,7 @@ impl TreeRecorder {
 }
 
 impl ScanRecorder for TreeRecorder {
-    fn file(&self, path: &Path, size: u64) {
+    fn file(&self, path: &AppPath, size: u64) {
         self.record(|tree| {
             if tree.file(path, size).is_none() {
                 log_unplaced(path);
@@ -442,11 +438,11 @@ impl ScanRecorder for TreeRecorder {
         });
     }
 
-    fn file_of_unknown_size(&self, path: &Path) {
+    fn file_of_unknown_size(&self, path: &AppPath) {
         self.file(path, super::model::UNKNOWN_FILE_SIZE);
     }
 
-    fn dir(&self, path: &Path) {
+    fn dir(&self, path: &AppPath) {
         self.record(|tree| {
             if tree.dir(path).is_none() {
                 log_unplaced(path);
@@ -454,12 +450,12 @@ impl ScanRecorder for TreeRecorder {
         });
     }
 
-    fn subtree(&self, path: &Path, scan: &CopyScanResult) {
+    fn subtree(&self, path: &AppPath, scan: &CopyScanResult) {
         self.record(|tree| tree.subtree(path, scan));
     }
 }
 
-fn log_unplaced(path: &Path) {
+fn log_unplaced(path: &AppPath) {
     log::debug!(
         target: "cmdr_operations",
         "transfer tree: dropped a scanned entry under no selected source: {}",
@@ -471,8 +467,8 @@ fn log_unplaced(path: &Path) {
 /// scanned totals: what a cached preview's per-source results say when the
 /// preview built no tree of its own.
 pub(crate) fn from_per_path(
-    sources: &[PathBuf],
-    per_path: &[(PathBuf, CopyScanResult)],
+    sources: &[AppPathBuf],
+    per_path: &[(AppPathBuf, CopyScanResult)],
     order: &TreeOrder,
 ) -> Option<TreeModel> {
     let recorder = TreeRecorder::new(sources, order.clone());
@@ -485,25 +481,28 @@ pub(crate) fn from_per_path(
 /// A rename move's tree: one row per selected item, and nothing below a
 /// folder. A rename takes a whole item in one call and walks nothing, so the
 /// item IS the unit of work, the same unit its progress counts; a folder row
-/// is done the moment its rename lands (`TreeModel::complete_subtree`).
-pub(crate) fn from_sources(
-    sources: &[PathBuf],
-    is_folder: impl Fn(&Path) -> bool,
+/// is done the moment its rename lands (`TreeModel::complete_subtree`). In the
+/// engine's own space: the local engine's native paths, the volume engine's
+/// app paths.
+pub(crate) fn from_sources<P: TreePath + ?Sized>(
+    sources: &[P::Key],
+    is_folder: impl Fn(&P) -> bool,
     order: &TreeOrder,
 ) -> Option<TreeModel> {
     built(order, "a rename move's items", || {
-        let mut tree = PathTree::new(sources);
-        for source in sources.iter().filter(|source| is_folder(source)) {
-            tree.dir(source);
+        let mut tree = PathTree::<P>::new(sources);
+        for source in sources.iter().filter(|source| is_folder((*source).borrow())) {
+            tree.dir(source.borrow());
         }
         tree.finish(order).0
     })
 }
 
 /// The local walk's tree: `dirs` (every folder it entered, the sources among
-/// them) and `files` (every file, link, and special entry it counted). Returns
-/// each file's node, in `files` order, for `FileInfo::tree_node`: `None` for
-/// one under no source, which the walk never produces.
+/// them) and `files` (every file, link, and special entry it counted), native
+/// paths all. Returns each file's node, in `files` order, for
+/// `FileInfo::tree_node`: `None` for one under no source, which the walk never
+/// produces.
 pub(crate) fn from_local_scan<'a>(
     sources: &[PathBuf],
     dirs: &[PathBuf],
@@ -511,7 +510,7 @@ pub(crate) fn from_local_scan<'a>(
     order: &TreeOrder,
 ) -> Option<(TreeModel, Vec<Option<NodeId>>)> {
     built(order, "a local walk", || {
-        let mut tree = PathTree::new(sources);
+        let mut tree = PathTree::<Path>::new(sources);
         for dir in dirs {
             tree.dir(dir);
         }

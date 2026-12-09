@@ -20,12 +20,11 @@ use tokio::task::spawn_blocking;
 
 impl LocalPosixVolume {
     /// One source's walk for the shared copy scan (`crate::copy_scan`): its OS path, the
-    /// caller's spelling, and this volume's sidecar probe.
+    /// caller's app path, and this volume's sidecar probe.
     pub(super) fn subtree(&self, path: &AppPath) -> Result<crate::copy_scan::Subtree, VolumeError> {
         Ok(crate::copy_scan::Subtree {
             os: self.os_path(path)?,
-            as_called: path.as_std_legacy().into_owned(),
-            spell_below: |as_called, below| as_called.join(below),
+            as_called: path.to_owned(),
             sidecars: SidecarRule::with_probe(self.sidecar_probe),
         })
     }

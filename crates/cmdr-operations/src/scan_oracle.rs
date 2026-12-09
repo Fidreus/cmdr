@@ -3,11 +3,10 @@
 //! volume's, so it serves the volume scan preview in every build; the local
 //! walk over top-level sources is `scan.rs`.
 
-use crate::transfer::volume::{into_std, listed_path};
-use cmdr_fs::app_path::AppPath;
+use crate::transfer::volume::listed_path;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
 
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::host::listings::ListingHost;
@@ -31,7 +30,7 @@ pub(super) struct SubtreeTotals {
     pub dedup_bytes: u64,
     /// Per-direct-child results so the scan-preview can populate the
     /// `BatchScanResult::per_path` slot the copy engine reads later.
-    pub per_path: Vec<(PathBuf, CopyScanResult)>,
+    pub per_path: Vec<(AppPathBuf, CopyScanResult)>,
 }
 
 /// Scans a subtree using the fresh-listing oracle at every level, falling back
@@ -69,7 +68,7 @@ pub(super) async fn scan_subtree_with_oracle(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
     volume_id: &str,
-    path: &Path,
+    path: &AppPath,
     is_cancelled: &(dyn Fn() -> bool + Sync),
     pause: Option<&super::scan_bridge::ScanPause>,
     on_progress: Option<&(dyn Fn(ListingProgress) + Sync)>,
@@ -138,7 +137,7 @@ struct ScanLevel {
 }
 
 struct DescendedChild {
-    path: PathBuf,
+    path: AppPathBuf,
     modified_at: Option<u64>,
     created_at: Option<u64>,
 }
@@ -176,7 +175,7 @@ impl OracleScan<'_> {
     }
 
     /// Records `path`, then reads it from the oracle or the volume.
-    async fn open(&self, path: &Path, baseline: ListingProgress) -> Result<ScanLevel, VolumeError> {
+    async fn open(&self, path: &AppPath, baseline: ListingProgress) -> Result<ScanLevel, VolumeError> {
         if let Some(recorder) = self.recorder {
             recorder.dir(path);
         }
@@ -186,15 +185,14 @@ impl OracleScan<'_> {
         }
         // Load entries from oracle or the volume itself. The listing's own
         // progress reports stand on the baseline too.
-        let app = AppPath::legacy_unchecked(path);
-        let entries: Vec<FileEntry> = match self.listings.authoritative_listing(self.volume_id, &app) {
+        let entries: Vec<FileEntry> = match self.listings.authoritative_listing(self.volume_id, path) {
             Some(e) => e,
             None => {
                 let listing_progress = |p: ListingProgress| self.report(baseline, p);
                 let on_progress = self
                     .on_progress
                     .map(|_| &listing_progress as &(dyn Fn(ListingProgress) + Sync));
-                self.volume.list_directory(&app, on_progress).await?
+                self.volume.list_directory(path, on_progress).await?
             }
         };
         Ok(ScanLevel {
@@ -213,7 +211,7 @@ impl OracleScan<'_> {
         &self,
         level: &mut ScanLevel,
         seen_inodes: &mut HashSet<u64>,
-    ) -> Result<Option<PathBuf>, VolumeError> {
+    ) -> Result<Option<AppPathBuf>, VolumeError> {
         while let Some(entry) = level.entries.next() {
             self.cancelled()?;
             // An OS junk file the transfer leaves out is no part of it (#314, #1305).
@@ -228,9 +226,8 @@ impl OracleScan<'_> {
                 pause.park_while_paused_async().await;
             }
             // The child as its listing row names it, typed (a row holding a `..` name, a
-            // hostile `../x`, stops the scan rather than walk it); the walk and the
-            // recorder still key on `std::path`, so they get the read's own buffer.
-            let child_path: PathBuf = into_std(listed_path(&entry)?.into_owned());
+            // hostile `../x`, stops the scan rather than walk it).
+            let child_path: AppPathBuf = listed_path(&entry)?.into_owned();
             if entry.is_directory && !entry.is_symlink {
                 // The oracle re-applies inside the child, whose counts start fresh
                 // and fold in here once it ends (`fold_child`).

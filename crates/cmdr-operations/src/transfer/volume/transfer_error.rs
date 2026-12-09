@@ -95,7 +95,7 @@ pub(crate) fn map_finalize_failure(dest_path: &Path, failure: FinalizeFailure) -
 /// work (the volume delete). What the wait learned about the connection
 /// (`lost`) outranks the errno, exactly as for a transfer.
 pub(crate) fn map_failure_after_wait(
-    path: &Path,
+    path: &(impl FailedAt + ?Sized),
     role: PathRole,
     error: VolumeError,
     lost: Option<LostConnection>,

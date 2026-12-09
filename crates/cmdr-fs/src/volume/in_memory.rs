@@ -979,8 +979,3 @@ impl FixturePath for PathBuf {
         app_of(self)
     }
 }
-
-/// The ONE crossing back, for what still answers `std::path` (the scan recorder): the exact native bytes the app path spells.
-fn std_of(path: &AppPath) -> PathBuf {
-    path.as_std_legacy().into_owned()
-}

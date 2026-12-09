@@ -13,11 +13,15 @@
 //! - A file's size and a folder's aggregate live in side vectors, reached
 //!   through the node's `slot`.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
+
+use super::keys::{LandingFolders, TreePath, TreeSources};
 use crate::types::{TransferLeaves, WriteOperationError};
 
 /// A node's stable id: its index in the arena. Assigned once when the scan's
@@ -150,17 +154,28 @@ pub(crate) struct ActiveLeaf {
 #[derive(Debug, Default)]
 pub(crate) struct TreeLanding {
     /// Where the sources land: the destination folder, plus a cross-FS move's
-    /// staging folder, which its copy phase writes into first.
-    folders: Vec<PathBuf>,
+    /// staging folder, which its copy phase writes into first. In the tree's
+    /// space (`keys.rs`).
+    pub(super) folders: LandingFolders,
     /// The name each source lands as.
-    leaves: TransferLeaves,
+    pub(super) leaves: TransferLeaves,
 }
 
 impl TreeLanding {
-    /// Each source lands in `folder` under the name `leaves` gives it.
-    pub(crate) fn under(folder: &Path, leaves: &TransferLeaves) -> Self {
+    /// Each source lands in the volume folder `folder` under the name `leaves`
+    /// gives it.
+    pub(crate) fn under(folder: &AppPath, leaves: &TransferLeaves) -> Self {
+        Self::under_in(folder, leaves)
+    }
+
+    /// Each source lands in the local engine's native `folder`.
+    pub(crate) fn under_native(folder: &Path, leaves: &TransferLeaves) -> Self {
+        Self::under_in(folder, leaves)
+    }
+
+    fn under_in<P: TreePath + ?Sized>(folder: &P, leaves: &TransferLeaves) -> Self {
         Self {
-            folders: vec![folder.to_path_buf()],
+            folders: P::folders(vec![folder.to_key()]),
             leaves: leaves.clone(),
         }
     }
@@ -170,10 +185,11 @@ impl TreeLanding {
         Self::default()
     }
 
-    /// The sources pass through `folder` first, under the same names.
+    /// The sources pass through the local engine's native `folder` first, under
+    /// the same names (a cross-FS move's staging folder).
     #[must_use]
-    pub(crate) fn and_first_under(mut self, folder: PathBuf) -> Self {
-        self.folders.push(folder);
+    pub(crate) fn and_first_under_native(mut self, folder: PathBuf) -> Self {
+        Path::push_folder(&mut self.folders, folder);
         self
     }
 }
@@ -202,12 +218,12 @@ pub(crate) struct TreeModel {
     last_started: Option<NodeId>,
     failures: HashMap<u32, WriteOperationError>,
     /// Each selected source's top-level row, by the path the operation names it
-    /// with: how a driver finds its source's row, and where a failing path
-    /// starts its walk down (`node_at_path`). The selection only, ❌ never a
-    /// path per node.
-    sources: HashMap<PathBuf, NodeId>,
+    /// with, in the tree's space (`keys.rs`): how a driver finds its source's
+    /// row, and where a failing path starts its walk down (`node_at_failure`).
+    /// The selection only, ❌ never a path per node.
+    pub(super) sources: TreeSources<NodeId>,
     /// Where the sources land, for a failure that names a destination path.
-    landing: TreeLanding,
+    pub(super) landing: TreeLanding,
 }
 
 /// What the builder hands the arena for one node, in final (breadth-first) id
@@ -353,12 +369,12 @@ impl TreeModel {
     }
 
     /// The top-level row of a selected source, by the path the operation names
-    /// it with.
-    pub(crate) fn source_node(&self, source: &Path) -> Option<NodeId> {
-        self.sources.get(source).copied()
+    /// it with. `None` for a path in the other space than the tree's.
+    pub(crate) fn source_node<P: TreePath + ?Sized>(&self, source: &P) -> Option<NodeId> {
+        P::index_in(&self.sources)?.get(source).copied()
     }
 
-    pub(super) fn set_sources(&mut self, sources: HashMap<PathBuf, NodeId>) {
+    pub(super) fn set_sources(&mut self, sources: TreeSources<NodeId>) {
         self.sources = sources;
     }
 
@@ -366,63 +382,14 @@ impl TreeModel {
         self.landing = landing;
     }
 
-    /// The row at `path`, a source-side or a destination-side one: its
-    /// source's row (by the source's own path, or by where it lands), then
-    /// down one name per component. `None` for a path the tree never held
-    /// (an operation-wide refusal, a renamed landing). O(sources + depth ×
-    /// siblings), for the rare caller with nothing but a path (a failure), ❌
-    /// never per file.
-    pub(crate) fn node_at_path(&self, path: &Path) -> Option<NodeId> {
-        let (node, below) = self.under_a_source(path).or_else(|| self.under_a_landing(path))?;
-        below.components().try_fold(node, |at, component| {
-            self.child_named(at, &component.as_os_str().to_string_lossy())
-        })
-    }
-
-    /// The source `path` sits under, and the rest of the path below it.
-    fn under_a_source<'p>(&self, path: &'p Path) -> Option<(NodeId, &'p Path)> {
-        let (source, node) = self
-            .sources
-            .iter()
-            .filter(|(source, _)| path.starts_with(source))
-            .max_by_key(|(source, _)| source.as_os_str().len())?;
-        Some((*node, path.strip_prefix(source).ok()?))
-    }
-
-    /// The source whose landing `path` sits under, and the rest below it. Two
-    /// sources with one name can't both land under it, so that name answers
-    /// neither rather than a guess.
-    fn under_a_landing<'p>(&self, path: &'p Path) -> Option<(NodeId, &'p Path)> {
-        // Every folder, not the first that holds the path: a cross-FS move's
-        // staging folder sits inside its destination.
-        self.landing
-            .folders
-            .iter()
-            .filter_map(|folder| path.strip_prefix(folder).ok())
-            .find_map(|below| self.landed_source(below))
-    }
-
-    /// The source that landed as `below`'s first component, and the rest.
-    fn landed_source<'p>(&self, below: &'p Path) -> Option<(NodeId, &'p Path)> {
-        let mut components = below.components();
-        let landed_as = components.next()?.as_os_str();
-        // The source that lands under that name, else the one whose own name it
-        // is (a path that names where a source would have landed unrenamed).
-        let node = self
-            .only_source(|source| self.landing.leaves.leaf_of(source) == Some(landed_as))
-            .or_else(|| self.only_source(|source| source.file_name() == Some(landed_as)))?;
-        Some((node, components.as_path()))
-    }
-
-    /// The one source `matches` picks, or `None` when none or several do.
-    fn only_source(&self, matches: impl Fn(&Path) -> bool) -> Option<NodeId> {
-        let mut picked = self
-            .sources
-            .iter()
-            .filter(|(source, _)| matches(source))
-            .map(|(_, node)| *node);
-        let node = picked.next()?;
-        picked.next().is_none().then_some(node)
+    /// A name as a person reads it: an app tree's with every escape as U+FFFD,
+    /// the text a native tree's lossy names always showed (`keys.rs`).
+    pub(crate) fn shown<'a>(&self, name: Cow<'a, str>) -> Cow<'a, str> {
+        match (&self.sources, name) {
+            (TreeSources::App(_), Cow::Borrowed(name)) => cmdr_fs::app_path::shown_name(name),
+            (TreeSources::App(_), Cow::Owned(name)) => Cow::Owned(cmdr_fs::app_path::shown_name(&name).into_owned()),
+            (TreeSources::Native(_), name) => name,
+        }
     }
 
     /// The child of `folder` called `name`, by a walk over its children.
@@ -534,12 +501,30 @@ impl TreeModel {
             + extras
             + self.active.capacity() * size_of::<ActiveLeaf>()
             + self.failures.capacity() * size_of::<(u32, WriteOperationError)>()
-            + self
-                .sources
+            + self.sources_heap_bytes()
+    }
+
+    /// The source paths' and landing folders' share of [`Self::heap_bytes`],
+    /// by their text.
+    fn sources_heap_bytes(&self) -> usize {
+        use std::mem::size_of;
+        let native = |path: &PathBuf| path.capacity();
+        let app = |path: &AppPathBuf| path.text_len();
+        let sources: usize = match &self.sources {
+            TreeSources::Native(sources) => sources
                 .keys()
-                .map(|path| path.capacity() + size_of::<(PathBuf, NodeId)>())
-                .sum::<usize>()
-            + self.landing.folders.iter().map(PathBuf::capacity).sum::<usize>()
+                .map(|path| native(path) + size_of::<(PathBuf, NodeId)>())
+                .sum(),
+            TreeSources::App(sources) => sources
+                .keys()
+                .map(|path| app(path) + size_of::<(AppPathBuf, NodeId)>())
+                .sum(),
+        };
+        let folders: usize = match &self.landing.folders {
+            LandingFolders::Native(folders) => folders.iter().map(native).sum(),
+            LandingFolders::App(folders) => folders.iter().map(app).sum(),
+        };
+        sources + folders
     }
 
     // ---- Mutations: one per file boundary ------------------------------------

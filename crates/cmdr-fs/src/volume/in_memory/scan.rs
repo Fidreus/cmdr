@@ -2,7 +2,7 @@
 //! below a path, read from the store, as `scan_for_copy` and the scan boundary's
 //! recorder see it.
 
-use super::{InMemoryEntry, InMemoryVolume, join_tail, std_of};
+use super::{InMemoryEntry, InMemoryVolume, join_tail};
 use crate::app_path::{AppPath, PathArithmetic};
 use crate::ignore_poison::RwLockIgnorePoison;
 use crate::volume::VolumeError;
@@ -93,13 +93,12 @@ impl InMemoryVolume {
     ) {
         let normalized = self.normalize(path);
         let entries = self.entries.read_ignore_poison();
-        // The recorder lives in the engines and still takes `std::path`: one crossing a row.
         match entries.get(&*normalized) {
             Some(entry) if !entry.metadata.is_directory => {
-                recorder.file(&std_of(path), entry.metadata.size.unwrap_or(0));
+                recorder.file(path, entry.metadata.size.unwrap_or(0));
                 return;
             }
-            _ => recorder.dir(&std_of(path)),
+            _ => recorder.dir(path),
         }
         // In path order, as a walking backend lists, ❌ never the map's: a
         // `HashMap` reseeds per map, so the tree (and the tallies the boundary
@@ -117,9 +116,9 @@ impl InMemoryVolume {
                 continue;
             };
             if entry.metadata.is_directory {
-                recorder.dir(&std_of(&as_called));
+                recorder.dir(&as_called);
             } else {
-                recorder.file(&std_of(&as_called), entry.metadata.size.unwrap_or(0));
+                recorder.file(&as_called, entry.metadata.size.unwrap_or(0));
             }
         }
     }

@@ -58,12 +58,18 @@ fn landed_whole(
     state: &WriteOperationState,
     events: &dyn OperationEventSink,
     operation_id: &str,
-    source: &Path,
+    source: &AppPath,
     source_removed: bool,
 ) {
     let tree = state.transfer_tree.reporter();
     tree.complete_whole(tree.source(source));
-    emit_source_outcome(events, operation_id, source, SourceItemOutcome::Done, source_removed);
+    emit_source_outcome(
+        events,
+        operation_id,
+        &std_of(source),
+        SourceItemOutcome::Done,
+        source_removed,
+    );
 }
 
 impl crate::Operations {
@@ -454,21 +460,13 @@ pub async fn move_within_same_volume_with_progress(
     let source_hints: Arc<HashMap<AppPathBuf, SourceHint>> = Arc::new(top_level.source_hints);
     // A rename takes each item whole and walks nothing, so the tree is the
     // items themselves, the same unit the counts above use (`from_sources`).
-    // The tree keys its rows by the `std::path` spelling.
-    let std_sources: Vec<std::path::PathBuf> = source_paths.iter().map(|path| std_of(path).into_owned()).collect();
-    let folder_sources: HashSet<&Path> = std_sources
-        .iter()
-        .zip(source_paths)
-        .filter(|(_, source)| source_hints.get(*source).is_some_and(|hint| hint.is_directory))
-        .map(|(std, _)| std.as_path())
-        .collect();
     state.transfer_tree.install(
-        from_sources(
-            &std_sources,
-            |source| folder_sources.contains(source),
+        from_sources::<AppPath>(
+            source_paths,
+            |source| source_hints.get(source).is_some_and(|hint| hint.is_directory),
             &TreeOrder::active(state.scope().host()),
         ),
-        TreeLanding::under(&std_of(dest_path), &config.leaves),
+        TreeLanding::under(dest_path, &config.leaves),
     );
 
     // Operation-log journaling for the same-volume move: the one volume id (as both
@@ -824,7 +822,7 @@ pub async fn move_within_same_volume_with_progress(
                                 entry_kind_through_outages(&state, &volume, &source_app, PathRole::Source).await,
                                 Err(e) if matches!(e.volume_error(), VolumeError::NotFound(_))
                             );
-                            landed_whole(&state, &*events, &operation_id, &source_std, source_removed);
+                            landed_whole(&state, &*events, &operation_id, &source_app, source_removed);
                             // A rename moves no bytes: the item counts 1 (driver's
                             // milestone), the byte axis stays at 0.
                             return Ok(TransferOutcome::Transferred { bytes: 0 });
@@ -877,7 +875,7 @@ pub async fn move_within_same_volume_with_progress(
                         );
 
                         // The rename returned `Ok`: the item left its source whole.
-                        landed_whole(&state, &*events, &operation_id, &source_std, true);
+                        landed_whole(&state, &*events, &operation_id, &source_app, true);
                         // Per-file milestone emit (bumped `files_done`) lives in the
                         // driver's `Transferred` arm. A rename moves no bytes, so the
                         // byte axis stays at 0.

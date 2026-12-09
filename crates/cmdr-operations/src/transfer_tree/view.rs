@@ -515,7 +515,7 @@ fn label(model: &TreeModel, key: NodeId) -> String {
         names.push(model.name(at));
     }
     names.reverse();
-    names.join("/")
+    model.shown(names.join("/").into()).into_owned()
 }
 
 #[cfg(test)]

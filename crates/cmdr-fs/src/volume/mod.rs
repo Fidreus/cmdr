@@ -1641,7 +1641,7 @@ pub trait Volume: Send + Sync {
                 aggregate.dir_count += scan.dir_count;
                 aggregate.total_bytes += scan.total_bytes;
                 aggregate.dedup_bytes += scan.dedup_bytes;
-                boundary.subtree(&path.as_std_legacy(), &scan).await?;
+                boundary.subtree(path, &scan).await?;
                 per_path.push((path.clone(), scan));
             }
             Ok(BatchScanResult {

@@ -791,10 +791,9 @@ pub async fn copy_volumes_with_progress(
         &links,
     )
     .await?;
-    state.transfer_tree.install(
-        preflight.tree.take(),
-        TreeLanding::under(&std_of(dest_path), &config.leaves),
-    );
+    state
+        .transfer_tree
+        .install(preflight.tree.take(), TreeLanding::under(dest_path, &config.leaves));
     let total_files = preflight.total_files;
     // Every file of unknown length counts as nothing here, so the space check
     // below asks only for what it can know (`DETAILS.md` § "A source of

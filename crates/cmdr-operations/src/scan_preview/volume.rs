@@ -4,7 +4,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -32,13 +32,13 @@ use cmdr_fs::volume::{BatchScanResult, CopyScanResult, EntryKind, ScanRecorder, 
 /// The path a volume scan's failure names when the backend's error carries none
 /// of its own (a `NotFound` does): the one source, or the folder a multi-item
 /// selection shares.
-fn scan_context_path(sources: &[PathBuf]) -> String {
+fn scan_context_path(sources: &[AppPathBuf]) -> String {
     let context = match sources {
-        [only] => Some(only.as_path()),
+        [only] => Some(only.as_app_path()),
         [first, ..] => first.parent(),
         [] => None,
     };
-    context.map(|p| p.display().to_string()).unwrap_or_default()
+    context.map(|p| p.wire().into_owned()).unwrap_or_default()
 }
 
 /// Runs a volume-based scan preview (for MTP and other non-local volumes).
@@ -62,7 +62,7 @@ pub(crate) async fn run_volume_scan_preview(
     engine: Operations,
     events: Arc<dyn ScanPreviewEventSink>,
     preview_id: String,
-    sources: Vec<PathBuf>,
+    sources: Vec<AppPathBuf>,
     volume: Arc<dyn Volume>,
     source_volume_id: String,
     state: Arc<ScanPreviewState>,
@@ -244,7 +244,9 @@ pub(crate) async fn run_volume_scan_preview(
                 Some(
                     CachedScanResult::from_volume_batch(
                         purpose,
-                        sources,
+                        // The cache still keys a preview by the engine's `std::path`
+                        // sources, as the start that reuses it holds them.
+                        crate::wire_paths::engine_paths(&sources),
                         total_files,
                         total_bytes,
                         dedup_bytes,
@@ -297,7 +299,7 @@ pub(crate) async fn run_oracle_aware_batch_scan(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
     volume_id: &str,
-    sources: &[PathBuf],
+    sources: &[AppPathBuf],
     is_cancelled: &(dyn Fn() -> bool + Sync),
     pause: Option<&Arc<ScanPause>>,
     on_progress: &(dyn Fn(cmdr_fs::volume::ListingProgress) + Sync),
@@ -311,19 +313,14 @@ pub(crate) async fn run_oracle_aware_batch_scan(
     // Group sources by parent dir, preserving the input order of paths within
     // each group. The merged result puts the per-path entries back in original
     // input order (callers downstream don't currently depend on order, but it
-    // matches `BatchScanResult::per_path`'s documented contract).
-    // Each source's app path, for the volume calls and the result, crossed once. A group
-    // holds its sources' indices into both.
-    let sources_app: Vec<AppPathBuf> = sources
-        .iter()
-        .map(|source| AppPath::legacy_unchecked(source).into_owned())
-        .collect();
+    // matches `BatchScanResult::per_path`'s documented contract). A group holds its
+    // sources' indices.
     let mut groups: HashMap<AppPathBuf, Vec<usize>> = HashMap::new();
     let mut group_order: Vec<AppPathBuf> = Vec::new();
     // Grouped by the app path's parent: on Windows `Path` read a POSIX volume's
     // `/share/a\b.txt` as `b.txt` in `/share/a`, so a pane showing `/share/a`
     // answered for it with `/share/a/b.txt`, another entry's kind and size.
-    for (index, source_app) in sources_app.iter().enumerate() {
+    for (index, source_app) in sources.iter().enumerate() {
         let parent = source_app.parent().map_or_else(
             || AppPath::from_normalized("/").expect("`/` is canonical").to_owned(),
             AppPath::to_owned,
@@ -392,13 +389,13 @@ pub(crate) async fn run_oracle_aware_batch_scan(
                 .collect();
 
             for &index in paths_in_group {
-                let (source, source_app) = (&sources[index], &sources_app[index]);
-                let name = label_of(source_app).unwrap_or_default();
+                let source = &sources[index];
+                let name = label_of(source).unwrap_or_default();
                 let Some(entry) = by_name.get(&name) else {
                     // Cache doesn't know this child. Could be a stale selection
                     // (entry deleted out-of-band) or a name encoding mismatch.
                     // Either way, fall through to a real stat for safety.
-                    let scan = volume.scan_for_copy(source_app).await?;
+                    let scan = volume.scan_for_copy(source).await?;
                     if let Some(recorder) = &recorder {
                         recorder.subtree(source, &scan);
                     }
@@ -406,7 +403,7 @@ pub(crate) async fn run_oracle_aware_batch_scan(
                     aggregate.dir_count += scan.dir_count;
                     aggregate.total_bytes += scan.total_bytes;
                     aggregate.dedup_bytes += scan.dedup_bytes;
-                    per_path_unordered.insert(source_app.clone(), scan);
+                    per_path_unordered.insert(source.clone(), scan);
                     on_progress(ListingProgress {
                         files: aggregate.file_count,
                         dirs: aggregate.dir_count,
@@ -459,7 +456,7 @@ pub(crate) async fn run_oracle_aware_batch_scan(
                     aggregate.total_bytes += subtree.total_bytes;
                     aggregate.dedup_bytes += subtree.dedup_bytes;
                     per_path_unordered.insert(
-                        source_app.clone(),
+                        source.clone(),
                         CopyScanResult {
                             file_count: subtree.file_count,
                             dir_count: subtree.dir_count,
@@ -486,7 +483,7 @@ pub(crate) async fn run_oracle_aware_batch_scan(
                     aggregate.total_bytes += size;
                     aggregate.dedup_bytes += dedup_contribution;
                     per_path_unordered.insert(
-                        source_app.clone(),
+                        source.clone(),
                         CopyScanResult {
                             file_count: 1,
                             dir_count: 0,
@@ -552,7 +549,7 @@ pub(crate) async fn run_oracle_aware_batch_scan(
                 .scan_for_copy_batch_with_boundary(
                     &paths_in_group
                         .iter()
-                        .map(|&index| sources_app[index].clone())
+                        .map(|&index| sources[index].clone())
                         .collect::<Vec<_>>(),
                     &group_boundary,
                 )
@@ -576,9 +573,9 @@ pub(crate) async fn run_oracle_aware_batch_scan(
 
     // Rebuild per_path in caller's original source order. Missing entries
     // (shouldn't happen, but be defensive) are skipped silently.
-    let per_path: Vec<_> = sources_app
-        .into_iter()
-        .filter_map(|src| per_path_unordered.remove(&src).map(|scan| (src, scan)))
+    let per_path: Vec<_> = sources
+        .iter()
+        .filter_map(|src| per_path_unordered.remove(src).map(|scan| (src.clone(), scan)))
         .collect();
 
     Ok(BatchScanResult {

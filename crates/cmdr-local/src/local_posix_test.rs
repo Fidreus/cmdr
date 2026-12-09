@@ -239,28 +239,22 @@ async fn a_batch_scan_records_every_entry_under_the_callers_paths() {
     let recording = Arc::new(ScanRecording::default());
     let boundary = ScanBoundary::silent().recording_to(Arc::clone(&recording) as Arc<dyn ScanRecorder>);
 
+    let (mydir, loose) = (at(&volume, "mydir"), at(&volume, "loose.txt"));
     let batch = volume
-        .scan_for_copy_batch_with_boundary(
-            &[
-                AppPath::legacy_unchecked(&std::path::PathBuf::from("mydir")).into_owned(),
-                AppPath::legacy_unchecked(&std::path::PathBuf::from("loose.txt")).into_owned(),
-            ],
-            &boundary,
-        )
+        .scan_for_copy_batch_with_boundary(&[mydir.clone(), loose.clone()], &boundary)
         .await
         .unwrap();
 
     assert_eq!(batch.aggregate.file_count, 3, "the totals don't change");
-    assert_eq!(
-        recording.sorted(),
-        vec![
-            Recorded::Dir("mydir".into()),
-            Recorded::Dir("mydir/nested".into()),
-            Recorded::File("loose.txt".into(), 2),
-            Recorded::File("mydir/a.txt".into(), 3),
-            Recorded::File("mydir/nested/b.txt".into(), 1),
-        ]
-    );
+    let mut want = vec![
+        Recorded::Dir(mydir.clone()),
+        Recorded::Dir(at(&volume, "mydir/nested")),
+        Recorded::File(loose, 2),
+        Recorded::File(at(&volume, "mydir/a.txt"), 3),
+        Recorded::File(at(&volume, "mydir/nested/b.txt"), 1),
+    ];
+    want.sort();
+    assert_eq!(recording.sorted(), want);
 }
 
 #[tokio::test]

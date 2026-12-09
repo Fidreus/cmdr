@@ -26,10 +26,10 @@
 //! entry the walk counts. Same reasoning as the stop: the call a backend already
 //! makes per entry is the only one it can't forget.
 
-use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
+use crate::app_path::AppPath;
 use crate::os_junk_files::OsJunkFiles;
 
 use super::{CopyScanResult, ListingProgress, ScanOutages, ScanReadNext, ScanRecorder, ScanStop, VolumeError};
@@ -127,7 +127,7 @@ impl<'a> ScanBoundary<'a> {
     /// ❗ Only a READ, and ❌ nothing counted inside it: the entries it returns
     /// go through [`dir`](Self::dir) / [`file`](Self::file) after it succeeds,
     /// so a read run again counts each entry once (`scan_outages.rs`).
-    pub async fn through_outages<T, F, Fut>(&self, path: &Path, mut read: F) -> Result<T, VolumeError>
+    pub async fn through_outages<T, F, Fut>(&self, path: &AppPath, mut read: F) -> Result<T, VolumeError>
     where
         F: FnMut() -> Fut,
         Fut: Future<Output = Result<T, VolumeError>>,
@@ -154,7 +154,7 @@ impl<'a> ScanBoundary<'a> {
     /// ❗ Ask it BEFORE the listing round trip, which is the expensive part: over
     /// a sleeping NAS one listing is seconds, and a boundary on the far side of
     /// it is a boundary the user waits out.
-    pub async fn dir(&self, path: &Path) -> Result<(), VolumeError> {
+    pub async fn dir(&self, path: &AppPath) -> Result<(), VolumeError> {
         if let Some(recorder) = &self.recorder {
             recorder.dir(path);
         }
@@ -164,7 +164,7 @@ impl<'a> ScanBoundary<'a> {
     }
 
     /// One more file counted, at `size` bytes.
-    pub async fn file(&self, path: &Path, size: u64) -> Result<(), VolumeError> {
+    pub async fn file(&self, path: &AppPath, size: u64) -> Result<(), VolumeError> {
         if let Some(recorder) = &self.recorder {
             recorder.file(path, size);
         }
@@ -180,7 +180,7 @@ impl<'a> ScanBoundary<'a> {
     ///
     /// It asks the same boundary the per-entry calls do, so a backend that takes
     /// a shortcut past the walk still can't skip past the user's Cancel.
-    pub async fn subtree(&self, path: &Path, scan: &CopyScanResult) -> Result<(), VolumeError> {
+    pub async fn subtree(&self, path: &AppPath, scan: &CopyScanResult) -> Result<(), VolumeError> {
         if let Some(recorder) = &self.recorder {
             recorder.subtree(path, scan);
         }

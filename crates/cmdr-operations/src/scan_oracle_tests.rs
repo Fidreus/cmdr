@@ -5,7 +5,6 @@
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::ListingProgress;
 use std::collections::HashSet;
-use std::path::Path;
 use std::sync::Mutex;
 
 use super::scan_subtree_with_oracle;
@@ -36,7 +35,7 @@ fn a_chain_thousands_of_levels_deep_scans_on_a_scan_workers_stack() {
                 &*panes,
                 &volume,
                 "chain",
-                Path::new(TOP),
+                &cmdr_fs::testing::app_path_of_wire(TOP),
                 &|| false,
                 None,
                 Some(&on_progress),

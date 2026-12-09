@@ -280,8 +280,8 @@ pub(crate) fn run_scan_preview(
             // it: the walk itself pays nothing (`name_tally.rs`).
             let name_portability = (purpose == ScanPreviewPurpose::Transfer).then(|| {
                 let tally = NameTally::forwarding_to(None);
-                files.iter().for_each(|file| tally.note_path(&file.path));
-                dirs.iter().for_each(|dir| tally.note_path(dir));
+                files.iter().for_each(|file| tally.note_native(&file.path));
+                dirs.iter().for_each(|dir| tally.note_native(dir));
                 tally.finish()
             });
             let file_count = files.len();
