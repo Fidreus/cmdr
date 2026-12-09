@@ -242,9 +242,9 @@
   },
   "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr couldn’t find {server} by its name, so this share stays on the system connection.",
   "@fileExplorer.pane.directConnectionHostNotFoundToast": {
-    "description": "Toast shown when connecting a network share directly for faster access didn't work because the server's name didn't lead to any address on the network (the name lookup came back empty), so Cmdr never reached it. The system's own connection may still find it by other means. {server} is the server's friendly name or IP address. Reassures the user that the share still works, just not at the faster speed. \"Cmdr\" is the product name.",
+    "description": "Toast shown when connecting a network share directly for faster access didn't work because the server's name didn't lead to any address on the network (the name lookup came back empty), so Cmdr never reached it. The system's own connection may still find it by other means. {server} is the server's name (never an IP address, since an address needs no lookup). Reassures the user that the share still works, just not at the faster speed. \"Cmdr\" is the product name.",
     "placeholders": {
-      "server": "the server's friendly name or IP address, for example Testnas or 192.168.50.10"
+      "server": "the server's name on the network, for example Testnas or NUC8"
     }
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Something on this Mac is keeping Cmdr from connecting to {server} directly, so this share stays on the system connection. Try switching Cmdr off and on under {localNetwork}, or check your firewall app.} windows {Something on this PC is keeping Cmdr from connecting to {server} directly, so this share stays on the system connection. Check your firewall settings.} other {Something on this computer is keeping Cmdr from connecting to {server} directly, so this share stays on the system connection. Check your firewall settings.}}",

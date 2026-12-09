@@ -141,8 +141,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   the key-scoped `system-drive` notMatch in `docs/i18n/concepts.json` and de's `drive` exception. (all)
 - `updates.pickerRefused.message`: "to use this" leaves "this" without an antecedent in the toast; several locales had
   to write "this feature". Name the thing ("to open this window") or say "to do that". (fr, vi, zh, zh-Hant)
-- `@fileExplorer.pane.directConnectionHostNotFoundToast` says `{server}` may be an IP address, but "couldn't find
-  {server} by its name" only fits a name; say a name-lookup miss never carries an IP. (all)
 
 ## For the next translator pass
 
