@@ -157,7 +157,7 @@ pub(super) fn outcomes_for(events: &CollectorEventSink, path: &Path) -> Vec<Sour
         .source_items_done
         .lock_ignore_poison()
         .iter()
-        .filter(|e| e.source_path == path.display().to_string())
+        .filter(|e| e.source_path == crate::wire_paths::path_text(path))
         .map(|e| e.outcome)
         .collect()
 }
@@ -168,7 +168,7 @@ pub(super) fn removal_flags_for(events: &CollectorEventSink, path: &Path) -> Vec
         .source_items_done
         .lock_ignore_poison()
         .iter()
-        .filter(|e| e.source_path == path.display().to_string())
+        .filter(|e| e.source_path == crate::wire_paths::path_text(path))
         .map(|e| e.source_removed)
         .collect()
 }

@@ -286,7 +286,12 @@ in `classes.pl`.
   `C:\x` where it showed the bridge's `C:/x` (or a walk's mixed `C:/x\sub`); a name param stays `escapeHtml` alone. ❌
   Not `displayPath` there: it drops an S3 key id, which the parity pins show (a product call, not this wave's).
 - **Landed in two PRs** (the lead's call, 2026-12-10): C15 plus `pathHtml` first (no visible change on Windows but
-  `C:\x` in the error copy), then C16.
+  `C:\x` in the error copy), then C16 with its Windows test expectations computed through `path_text` (26 cells, run
+  48450510641) and two re-pins: the app's `a_start_paths_text_reaches_the_engine_byte_for_byte` (the body holds
+  `C:\x\cafe\u{301}`, `os_key`'s plain native spelling, the spec's engine spelling; internal, nothing shown) and
+  `home_folder_tests::a_verbatim_source_meets_its_plain_home_folder` (the refusal names `D:/Users/me`, the wire spelling
+  every text exit carries; the error copy and the delete dialog show it as `D:\Users\me` through `pathHtml`). The
+  technical-details box shows the raw wire text (`D:/Users/me`), by design: it's for a bug report.
 - **C16 flip**: `engine_path` crosses a canonical path this host spells at `os_key` (plain native: `C:\x` on Windows,
   the same bytes on macOS and Linux), anything else through the bridge; `seam_path` reads `from_native` first (so
   `stored_key` and `native_key` follow). macOS: `cmdr-operations` 3,103 green unchanged.

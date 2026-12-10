@@ -196,13 +196,22 @@ fn only_an_app_path_a_route_serves_routes_over_its_parent() {
 /// The production door whole, on this host's flavor: a write start's text through
 /// `start_path`, then the engine's crossing into its bodies (`engine_path`): a name's Unicode
 /// form reaches the body byte for byte, and a trailing `/` goes, so `x/link/` names the link.
+/// On Windows the body holds a local path at its plain native spelling (`C:\x\link`), what a
+/// walk, a watcher, and the mount table report.
 /// (An escape decodes to the byte it stands for: `an_escape_crosses_to_the_native_byte_it_stands_for`.)
 #[test]
 fn a_start_paths_text_reaches_the_engine_byte_for_byte() {
-    let root = if cfg!(windows) { "C:/" } else { "/" };
+    let (root, native_root, sep) = if cfg!(windows) {
+        ("C:/", "C:\\", "\\")
+    } else {
+        ("/", "/", "/")
+    };
     for (sent, body) in [
-        (format!("{root}x/cafe\u{301}/"), format!("{root}x/cafe\u{301}")),
-        (format!("{root}x/link/"), format!("{root}x/link")),
+        (
+            format!("{root}x/cafe\u{301}/"),
+            format!("{native_root}x{sep}cafe\u{301}"),
+        ),
+        (format!("{root}x/link/"), format!("{native_root}x{sep}link")),
     ] {
         let typed = start_path(&sent).expect("a start's path");
         assert_eq!(

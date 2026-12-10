@@ -201,12 +201,15 @@ fn an_answered_overwrite_replaces_a_deep_dest_link_never_its_target() {
             "the prompt is a folder landing on a non-folder, got {:?}",
             prompts[0]
         );
-        assert_eq!(prompts[0].source_path, album.join("link").display().to_string());
+        assert_eq!(
+            prompts[0].source_path,
+            crate::wire_paths::path_text(&album.join("link"))
+        );
         // Joined name by name: the prompt names the native path, and on Windows
         // `join("album/link")` keeps the `/` in its text.
         assert_eq!(
             prompts[0].destination_path,
-            dst.join("album").join("link").display().to_string()
+            crate::wire_paths::path_text(&dst.join("album").join("link"))
         );
     }
     assert_target_untouched(&target, "answered Overwrite");

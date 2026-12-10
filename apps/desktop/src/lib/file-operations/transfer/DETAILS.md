@@ -356,6 +356,9 @@ destinations".
      through `pathHtml` (`path-html.ts`: `shownPath`, then HTML-escaped), so Windows reads `C:\x`; a NAME param takes
      `escapeHtml` alone. The finished sentences read through `withoutEscapes` (U+FFFD). Pinned by
      `transfer-error-messages.escapes.test.ts`.
+   - The technical-details block (`transfer-error-details.ts`) shows paths as raw wire text (`C:/x` on Windows), ON
+     PURPOSE: it's for bug reports, and one spelling on every OS beats a native one there. ❌ Don't route it through
+     `shownPath` / `pathHtml`.
    - `originals_kept_aside` opens with sentences from `kept-aside-sentences.ts`, picked by each original's typed
      `reason` (❌ never the cause's words): `folderTookName` says a folder took the name and to rename it back;
      `replaceInterrupted` (the share dropped mid-replace, the original at its `.cmdr-temp-*` aside) says Cmdr puts it

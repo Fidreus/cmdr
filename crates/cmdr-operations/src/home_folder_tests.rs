@@ -79,13 +79,15 @@ fn the_refusal_names_the_source_with_its_tilde_expanded() {
 }
 
 /// A typed source crosses down in the verbatim spelling (`AppPath::to_native`), the home
-/// folder the host hands over doesn't: the guard must see one folder, and name it plain.
+/// folder the host hands over doesn't: the guard must see one folder, and name it plain, in
+/// the app's wire spelling every native text exit carries (the frontend shows it as
+/// `D:\Users\me`).
 #[cfg(windows)]
 #[test]
 fn a_verbatim_source_meets_its_plain_home_folder() {
     for (home, source, shown) in [
-        (r"D:\Users\me", r"\\?\D:\Users\me", r"D:\Users\me"),
-        (r"\\nas\home\me", r"\\?\UNC\nas\home\me", r"\\nas\home\me"),
+        (r"D:\Users\me", r"\\?\D:\Users\me", "D:/Users/me"),
+        (r"\\nas\home\me", r"\\?\UNC\nas\home\me", "//nas/home/me"),
     ] {
         assert_eq!(
             home_folder_hit(Path::new(home), &[PathBuf::from(source)], false),
@@ -240,7 +242,7 @@ async fn a_delete_preview_over_the_home_folder_refuses_without_walking() {
     assert_eq!(
         refused.err(),
         Some(ScanPreviewRefusal::HomeFolder {
-            path: home.display().to_string(),
+            path: crate::wire_paths::path_text(&home),
             relation: HomeFolderRelation::IsHome,
         })
     );

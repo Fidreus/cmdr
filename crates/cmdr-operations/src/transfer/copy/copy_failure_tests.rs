@@ -340,7 +340,7 @@ fn a_failed_folder_over_file_overwrite_names_the_recovered_path() {
     let named: Vec<&str> = recovered.iter().map(|r| r.kept_at.as_str()).collect();
     assert_eq!(
         named,
-        vec![dst_dir.join("thing (recovered)").display().to_string()],
+        vec![crate::wire_paths::path_text(&dst_dir.join("thing (recovered)"))],
         "the recovered path is what the user needs to find their file"
     );
     assert!(
@@ -351,7 +351,7 @@ fn a_failed_folder_over_file_overwrite_names_the_recovered_path() {
     );
     assert_eq!(
         recovered[0].path,
-        dst_dir.join("thing").display().to_string(),
+        crate::wire_paths::path_text(&dst_dir.join("thing")),
         "alongside the name it used to have"
     );
 }
