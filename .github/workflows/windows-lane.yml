@@ -17,7 +17,9 @@ name: Windows lane
 #
 # Before pushing, `pnpm check clippy-windows` asks question 1 from a Mac (a mingw cross-lint in
 # the Linux container). A branch can also run this lane by hand:
-# `gh workflow run windows-lane.yml --ref <branch>`. Why native, what it costs, and why no Rust
+# `gh workflow run windows-lane.yml --ref <branch>`. The release gate (a `run_all` dispatch)
+# skips it while the release ships no Windows (`ShippedOSes`, via `ci.yml`'s `windows-lanes`);
+# the nightly always runs it. Why native, what it costs, and why no Rust
 # cache: `docs/tooling/ci.md` § Windows lane.
 on:
   workflow_call:

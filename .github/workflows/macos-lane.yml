@@ -20,6 +20,10 @@ on:
         description: 'Compile the Finder extension (its files changed, or a run_all)'
         type: boolean
         default: false
+      release-gate:
+        description: The release gate's full run, which skips the hosted Finder extension job and module cycles
+        type: boolean
+        default: false
       marker-key:
         description: The lane's marker key from `ci.yml`'s lane plan, saved by the last step once every step passed
         type: string
@@ -39,14 +43,18 @@ permissions:
 jobs:
   # Nothing else compiles the extension before a release build, which is where `Logger` (macOS 11)
   # broke the 10.15 x86_64 slice. About a minute on a cold runner (`swiftc` loading the macOS
-  # frameworks), so only when its files changed or on a `run_all`, which the release gate always
-  # is. Hosted runs only: on the M1, `lane` compiles it as a step, so it doesn't wait for a second
-  # free slot.
+  # frameworks), so only when its files changed or on the nightly. Hosted runs only: on the M1,
+  # `lane` compiles it as a step, so it doesn't wait for a second free slot.
+  # Not on the release gate: `release-pipeline.yml`'s compile jobs run "Compile the Finder
+  # extension" on the same `macos-26` image anyway, and this job hung waiting for a runner until
+  # its timeout three times in about 30 runs (2026-12-01, and twice on 2026-12-10: nightly run
+  # 48597850360, release CI run 48629847554), stopping `release-finish.sh`. It normally takes
+  # 1–2 min, so 5 min makes such a hang on the nightly fail fast.
   finder-extension:
     name: Finder extension
-    if: inputs.compile-finder-extension && !inputs.self-hosted
+    if: inputs.compile-finder-extension && !inputs.self-hosted && !inputs.release-gate
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 5
 
     steps:
       - name: Checkout code
@@ -181,11 +189,13 @@ jobs:
 
       # Hosted only: the Linux Rust lane's `module-cycles` job measures the same graph on every PR
       # run (byte-identical DOT for all 33 library crates, ubuntu vs an M1, run 44935394792,
-      # 2026-11-21), so the M1 skips it. A hosted run (the nightly, the release gate, or a land
-      # while the M1 is busy) still measures it on macOS, so a drift between the two hosts shows
-      # there. The check owns the pin and prints it here.
+      # 2026-11-21), so the M1 skips it. A hosted run (the nightly, or a land while the M1 is busy)
+      # still measures it on macOS, so a drift between the two hosts shows there. The release gate
+      # skips it too: it's a drift detector, not a release check, and it cost ~5 min on the
+      # release's critical path (the gate's own Linux `module-cycles` job still runs). The check
+      # owns the pin and prints it here.
       - name: Install cargo-modules (pinned)
-        if: ${{ !inputs.self-hosted }}
+        if: ${{ !inputs.self-hosted && !inputs.release-gate }}
         run: |
           version="$(./scripts/check/check --print-cargo-modules-version)"
           if [ "$(cargo-modules --version 2>/dev/null)" != "cargo-modules $version" ]; then
@@ -193,13 +203,15 @@ jobs:
           fi
 
       - name: Check Rust module cycles
-        if: ${{ !inputs.self-hosted }}
+        if: ${{ !inputs.self-hosted && !inputs.release-gate }}
         run: ./scripts/check/check --check desktop-rust-module-cycles --ci
 
   # The lane's marker, once `lane` passed and `finder-extension` passed or wasn't asked for (not
   # asked, or the M1 compiled it inside `lane`), so one green job can't vouch for the other
-  # (`scripts/lane-markers/DETAILS.md`). A skipped need would skip a plain `needs` job, hence the
-  # explicit `if:`; `!cancelled()` keeps a cancelled run from saving one.
+  # (`scripts/lane-markers/DETAILS.md`). The release gate skips the job though asked, so it saves
+  # no marker: its merge-back skips on the green `CI OK` anyway (`ci.yml`'s `verified` step). A
+  # skipped need would skip a plain `needs` job, hence the explicit `if:`; `!cancelled()` keeps a
+  # cancelled run from saving one.
   marker:
     name: Lane marker
     needs: [finder-extension, lane]

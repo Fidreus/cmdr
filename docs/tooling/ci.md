@@ -500,19 +500,21 @@ verdict is about the code alone.
 
 `ci.yml`'s `schedule` (02:17 UTC daily) runs it in full on `main`: `changes`' `full` output is on for a schedule as for
 a `run_all` dispatch, so every lane runs, lane markers and the Rust test scope are ignored, the paths filter doesn't
-run, and `CI OK` reds any skipped lane. A `main` tree no single run tested (two PRs that each passed alone, then landed
-as `verified` pushes; a scoped PR run that never reached a crate a landed PR broke; a scope rule that missed a read) is
-caught within a day instead of at the next release's gate. Its lanes save fresh markers and Rust caches into `main`'s
-scope, which seeds every PR. It builds the browser demo's engines for wasm unconditionally (`rust-lane.yml`'s `wasm`
-job, `build-wasm`; a PR builds them only when its scope reaches them, § Browser engines for wasm), and saves the
-`website-demo` Rust cache and the wasm toolchain cache that job and the release's `demo` job restore. Likewise the
-website lane's `demo-suite` job (`demo-suite` input) builds the demo from `main` and runs the full demo suite
-(`website-demo-e2e`), which other runs do only when their change touches the demo's own sources (`ci.yml`'s
-`website-demo` filter: `lib/demo/`, `crates/cmdr-demo`, the demo specs and build scripts). The rest smoke-test the
-released demo image only, since its tests can't know features `main` added after that release. It doesn't deploy: the
-deploy jobs run on pushes and dispatches only. A red one reaches David the way a red `main` push does: through the
-digest (§ How a red `main` reaches David). A schedule rather than a dispatch from another workflow: dispatching needs
-`actions: write`, which Scorecard's Token-Permissions flags.
+run, and `CI OK` reds any skipped lane. The nightly keeps three jobs the release gate's `run_all` drops (the hosted
+Finder extension job, the hosted macOS lane's module cycles, and the Windows lanes while no release ships Windows;
+`docs/guides/releasing.md` § The CI gate), so it still catches what they catch. A `main` tree no single run tested (two
+PRs that each passed alone, then landed as `verified` pushes; a scoped PR run that never reached a crate a landed PR
+broke; a scope rule that missed a read) is caught within a day instead of at the next release's gate. Its lanes save
+fresh markers and Rust caches into `main`'s scope, which seeds every PR. It builds the browser demo's engines for wasm
+unconditionally (`rust-lane.yml`'s `wasm` job, `build-wasm`; a PR builds them only when its scope reaches them, §
+Browser engines for wasm), and saves the `website-demo` Rust cache and the wasm toolchain cache that job and the
+release's `demo` job restore. Likewise the website lane's `demo-suite` job (`demo-suite` input) builds the demo from
+`main` and runs the full demo suite (`website-demo-e2e`), which other runs do only when their change touches the demo's
+own sources (`ci.yml`'s `website-demo` filter: `lib/demo/`, `crates/cmdr-demo`, the demo specs and build scripts). The
+rest smoke-test the released demo image only, since its tests can't know features `main` added after that release. It
+doesn't deploy: the deploy jobs run on pushes and dispatches only. A red one reaches David the way a red `main` push
+does: through the digest (§ How a red `main` reaches David). A schedule rather than a dispatch from another workflow:
+dispatching needs `actions: write`, which Scorecard's Token-Permissions flags.
 
 ### How a red `main` reaches David
 
@@ -614,13 +616,16 @@ It also runs `desktop-finder-extension-compile`: both slices of the Swift Finder
 Nothing else compiles it before a release build, which is where `Logger` (macOS 11) broke the 10.15 x86_64 slice
 (`v0.58.1-pipelinetest.1`, 2026-11-03). It took 65 s on a cold runner (mostly `swiftc` loading the macOS frameworks; 4 s
 on a warm Mac, 2026-11-03), so it runs only when the `finder-extension` filter matches (the extension, its check, the
-lane file, `ci.yml`, or `.mise.toml`) or on `run_all`, which the release gate always is. On the M1 it's a step of the
-main job, first, so it never waits for a second free slot; hosted, it's a parallel job of its own (`finder-extension`),
-so its cold minute doesn't lengthen the lane. The x86_64 slice links only against full Xcode's Swift runtime (the
-Command Line Tools lack the x86_64 `swiftCompatibility*` libs), which the M1 has (§ The M1 runner). The lane file's
-`marker` job saves the lane marker once the main job passed and `finder-extension` passed or wasn't asked for, so
-neither can vouch for the other. The `rust` filter carries `apps/desktop/finder-extension/**` too, so a Swift-only
-change starts the lane at all.
+lane file, `ci.yml`, or `.mise.toml`) or on the nightly. On the M1 it's a step of the main job, first, so it never waits
+for a second free slot; hosted, it's a parallel job of its own (`finder-extension`, 5 min timeout against its usual
+1–2), so its cold minute doesn't lengthen the lane. The release gate skips that job (the `release-gate` input): the
+release pipeline's compile jobs build the extension on the same `macos-26` image, and the job hung waiting for a runner
+until its old 15-min timeout three times in about 30 runs (2026-12-01; 2026-12-10, nightly run 48597850360 and release
+CI run 48629847554), stopping `release-finish.sh`. A release gate that skipped it saves no lane marker. The x86_64 slice
+links only against full Xcode's Swift runtime (the Command Line Tools lack the x86_64 `swiftCompatibility*` libs), which
+the M1 has (§ The M1 runner). The lane file's `marker` job saves the lane marker once the main job passed and
+`finder-extension` passed or wasn't asked for, so neither can vouch for the other. The `rust` filter carries
+`apps/desktop/finder-extension/**` too, so a Swift-only change starts the lane at all.
 
 Gotcha for any second run of `ci.yml` on a commit (a dispatched run, a light run, a merge queue): GitHub's ruleset reads
 only the newest run of a workflow on a commit, so a newer run without a green `CI OK` hides an older green one. Separate
@@ -632,11 +637,12 @@ and the check analyzes for `aarch64-apple-darwin` on every host, so the Linux Ru
 every PR run, light or land. Verified equivalent: the DOT cargo-modules printed on ubuntu was byte-identical to an M1's
 for all 33 library crates, the app crate included (run 44935394792 against a local run, cargo-modules 0.27.0,
 2026-11-21); against a Linux target the app crate has 784 modules instead of 884. Decision: the M1 skips it, saving ~3
-min of its time per landing; a hosted macOS run (the nightly, the release gate, a land while the M1 is busy) still runs
-it last, so a host drift shows there. The one way the two could part: a build script that can't run on Linux for the
-macOS target, whose `rustc-cfg` (like `cmdr_host`) would then gate modules out of the Linux graph. It first installs the
-cargo-modules version the check pins; rust-cache carries `~/.cargo/bin`, so that multi-minute build runs only on a cold
-entry or a bump.
+min of its time per landing; a hosted macOS run (the nightly, a land while the M1 is busy) still runs it last, so a host
+drift shows there. The release gate skips it too (~5 min of its critical path; David's call, 2026-12-10): a drift
+detector isn't a release check, and its Linux `module-cycles` job still runs. The one way the two could part: a build
+script that can't run on Linux for the macOS target, whose `rustc-cfg` (like `cmdr_host`) would then gate modules out of
+the Linux graph. It first installs the cargo-modules version the check pins; rust-cache carries `~/.cargo/bin`, so that
+multi-minute build runs only on a cold entry or a bump.
 
 Why one job: a split-out tests job saved ~5 min of wall time, but the account runs at most five macOS jobs at once, and
 with several PRs in flight the second macOS job per run queued for longer than that (§ Build caching, Critical path).
@@ -822,8 +828,10 @@ later PR happened to fix it.
   is Windows Server 2025).
 - **When it runs**: any PR run, light or land (§ Light runs and land runs), whose change matches the `rust-windows`
   filter (the Rust lanes' shared `rust-inputs`, the lane file, and the ratchet tool with its list), and every full run
-  (the nightly, the release gate's `run_all`). A lane marker skips it when its exact inputs already passed, so a land
-  after a green light run on the same tree skips it. By hand on any branch:
+  (the nightly, the release gate's `run_all`). The release gate skips it while the version being released ships no
+  Windows: `changes` asks `ShippedOSes` (`release-assets ships`) and sets `windows-lanes=skip`, the lane's `if:` reads
+  it, and `CI OK`'s `lane-markers verify -full-run-skips` accepts that one skip. A lane marker skips it when its exact
+  inputs already passed, so a land after a green light run on the same tree skips it. By hand on any branch:
   `gh workflow run windows-lane.yml --ref <branch>` (no marker saved).
 - **Cost, and why native over a Linux cross-compile**: measured on the runs of 2026-11-19, the lane takes 7–11 min cold
   (run 44462048164: 10.3 min, clippy over the whole workspace 8.7 of it), while a land run's wall clock was 17–22 min,
@@ -908,7 +916,8 @@ shared `desktop-inputs` plus its lane file). It builds the E2E app for `x86_64-p
 `apps/desktop/test/e2e-playwright/smoke.spec.ts` against it through `apps/desktop/scripts/e2e-windows.sh`: list a
 folder, enter and leave it, copy, rename, delete to the Recycle Bin (read back through the shell's namespace 10), open
 the in-page menu bar, and Quit from it, after which the script requires the process gone with exit code 0. Task 54 of
-`docs/specs/windows-port-plan.md`.
+`docs/specs/windows-port-plan.md`. Like the Windows lane, the release gate skips it while the release ships no Windows
+(`changes`' `windows-lanes`, § Windows lane).
 
 - **Runtime**: ~28 min cold (setup ~2, the `e2e`-profile build 25–26, the seven tests 11 s; run 48163412088,
   2026-12-08), before `main` had a warm `desktop-e2e-windows` entry. The `cmdr` crate itself is about half of the build

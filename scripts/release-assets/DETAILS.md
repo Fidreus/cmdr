@@ -81,7 +81,8 @@ back, and `windows-build` packs the MSIX only when the plan names it. `For(versi
 `-attested` SBOMs must cover the unshipped Windows rows too, so the jobs that build, vet, and attest them stay in place
 while they're skipped. `plan`'s `ships-<os>` gates those jobs (`windows-build`, `windows-publish`, `windows-attest`, and
 the Windows steps of `vet-update-archives` and `attest`), and the dry run reports each skipped step, so a renamed output
-or a broken condition shows in the goldens.
+or a broken condition shows in the goldens. CI's release gate asks the same question through `ships -os windows` (for
+the version in `tauri.conf.json`) and skips the Windows lanes on `ships=false` (`ci.yml`'s `windows-lanes`).
 
 Decision/Why: a code constant, not a repository variable. Every tool, the laptop's `release-finish` included, must agree
 on what a release holds, and a constant is reviewed, versioned, and the same everywhere; a variable would be read by the
