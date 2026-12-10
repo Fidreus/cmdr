@@ -34,6 +34,8 @@ func TestAppPathTextExitBanPassesWhenEveryCopyBansEveryExit(t *testing.T) {
 	// Vendored crates and build output aren't ours.
 	writeClippyToml(t, filepath.Join(root, "vendor", "notify"), "")
 	writeClippyToml(t, filepath.Join(root, "target", "debug"), "")
+	// The Linux Docker lane's cargo registry (gitignored, local only) holds third-party crates' own copies.
+	writeClippyToml(t, filepath.Join(root, ".cargo-docker", "registry", "src", "index", "base64-0.22.1"), "")
 
 	result, err := RunAppPathTextExitBan(&CheckContext{RootDir: root})
 	if err != nil {

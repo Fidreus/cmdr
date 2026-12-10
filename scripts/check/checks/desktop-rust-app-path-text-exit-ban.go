@@ -59,7 +59,8 @@ func missingTextExitBans(toml string) []string {
 }
 
 // findClippyTomls lists the repo's Rust `clippy.toml` files: the root's and each workspace
-// crate's and app's own, skipping vendored crates and build output.
+// crate's and app's own, skipping vendored crates, build output, and the Linux Docker lane's
+// local cargo registry (`.cargo-docker/`, gitignored), whose third-party crates carry their own.
 func findClippyTomls(root string) ([]string, error) {
 	var out []string
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
@@ -68,7 +69,7 @@ func findClippyTomls(root string) ([]string, error) {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case "node_modules", "target", "vendor", ".git", ".claude":
+			case "node_modules", "target", "vendor", ".git", ".claude", ".cargo-docker":
 				return filepath.SkipDir
 			}
 			return nil
