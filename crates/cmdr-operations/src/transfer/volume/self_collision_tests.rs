@@ -444,7 +444,7 @@ async fn resolve(
     )
     .await
     .expect("resolution must succeed")
-    .map(|resolved| crate::testing::engine_path_of(&resolved.write_path))
+    .map(|resolved| crate::testing::start_native_of(&resolved.write_path))
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

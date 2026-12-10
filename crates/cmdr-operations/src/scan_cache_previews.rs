@@ -430,7 +430,7 @@ impl ScanPreviews {
         walked_for: Option<ScanPreviewPurpose>,
         leaving_out: OsJunkFiles,
     ) -> Option<ScanResult> {
-        let keys = stored_keys(requested_sources);
+        let keys = stored_keys(requested_sources)?;
         let typed = self.take_settled(preview_id, &keys, walked_for, leaving_out)?;
         let per_path = typed
             .per_path
@@ -521,17 +521,17 @@ impl ScanPreviews {
 }
 
 /// A path a native engine holds as the store keys it: read back through
-/// `wire_paths::seam_path`, the way back from the start's `engine_path` crossing. The
+/// `wire_paths::engine_app`, the way back from the start's `start_native` crossing. The
 /// store's ONE crossing, for the native doors ([`ScanPreviews::take_cached_scan_result`]
 /// and friends), the local walk's settle (`CachedScanResult::from_local_walk`), and the
-/// test seeds. It goes with the bridge at step 11's close, once the native engines hand
-/// over the typed sources their start held.
-pub(in crate::scan_cache) fn stored_key(path: &Path) -> AppPathBuf {
-    crate::wire_paths::seam_path(path).into_owned()
+/// test seeds. `None` for a path with no app reading (empty, a `..`), which no start
+/// crossed: it keys nothing, so a preview holding one is a miss, and the op walks again.
+pub(in crate::scan_cache) fn stored_key(path: &Path) -> Option<AppPathBuf> {
+    crate::wire_paths::engine_app(path).ok()
 }
 
-/// [`stored_key`] over a list.
-pub(in crate::scan_cache) fn stored_keys(paths: &[PathBuf]) -> Vec<AppPathBuf> {
+/// [`stored_key`] over a list: `None` when any one has no key.
+pub(in crate::scan_cache) fn stored_keys(paths: &[PathBuf]) -> Option<Vec<AppPathBuf>> {
     paths.iter().map(|path| stored_key(path)).collect()
 }
 
@@ -625,7 +625,7 @@ impl ScanPreviews {
     ) {
         let result = CachedScanResult {
             purpose: ScanPreviewPurpose::Transfer,
-            sources: stored_keys(&sources),
+            sources: stored_keys(&sources).expect("a seed's sources are app paths"),
             files: Vec::new(),
             dirs: Vec::new(),
             file_count,
@@ -670,7 +670,7 @@ impl ScanPreviews {
     /// for its old ones, and the store's lock is poisoned.
     #[cfg(test)]
     pub(crate) fn tear_mid_mutation_for_test(&self, preview_id: &str, torn_sources: Vec<PathBuf>) {
-        let torn_sources = stored_keys(&torn_sources);
+        let torn_sources = stored_keys(&torn_sources).expect("a test's sources are app paths");
         let torn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let mut previews = self.entries.write_ignore_poison();
             if let Some(PreviewEntry {

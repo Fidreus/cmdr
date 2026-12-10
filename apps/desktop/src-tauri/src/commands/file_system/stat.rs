@@ -231,7 +231,7 @@ mod tests {
     /// trailing `/` is dropped, so `x/link/` stats the LINK (a non-folder), ❌ never
     /// the target `symlink_metadata` followed it to; and `x/link/../y` is refused
     /// (unknown), ❌ never `real/y`, the link TARGET's sibling the OS's `..` reached.
-    /// Was the OS's answer for both until the edge took `from_wire`. #1225.
+    /// Was the OS's answer for both until the edge took `from_wire`.
     #[cfg(unix)] // POSIX symlinks and the OS's own `..` through one.
     #[test]
     fn a_trailing_slash_names_the_link_and_a_dot_dot_is_refused() {

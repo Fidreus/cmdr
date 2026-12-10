@@ -206,8 +206,6 @@ split (`archive_boundary_candidate_at`).
   form (a scheme path; every path in the browser build, where `native_if_any` is always `None`) is the `NotFound` a
   missing file gets, as `exists()` answered for its text before. The watcher follows `SourceOrigin::Local`'s path, or
   for a file read through a mounted share, the requested path's native form.
-- **What still crosses through the bridge**: `DocumentImages::on_volume` (`volume_source::host_path_of`) and a test
-  double's `app_path_of`; both go when the images seam takes app paths.
 
 ## Raw byte reads
 
@@ -442,8 +440,7 @@ answer is always waiting when the marker comes up (`PendingImage`).
   would decode it as a live escape, another file. Measured against the old `std::path` resolution over 2.4 million
   generated cases (document paths × volume roots × hrefs, 2026-11-21): no other answer differs, but a link through an
   escaped `/` that left an empty name now names its file canonically (`a/b`, where it said `a//b`).
-- The path reaches the host's `DocumentImages::on_volume` as a `std::path` value through `volume_source::host_path_of`
-  (lossless, `as_std_legacy`); the trait goes typed when the app's viewer host converts.
+- The path reaches the host's `DocumentImages::on_volume` as an `AppPathBuf`.
 - `http(s)`, and protocol-relative `//host/…` as `https`: remote.
 - `data:image/…`: inline.
 - Decision: absolute paths (`/img.png`) and `file:` are BLOCKED, as is every other scheme. On GitHub `/img.png` means

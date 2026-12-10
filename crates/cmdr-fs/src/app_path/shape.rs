@@ -23,7 +23,7 @@ pub fn is_scheme_url(text: &str) -> bool {
 
 /// `text`'s kind and the byte length of its root, the root's own trailing `/` included.
 ///
-/// Total, so arithmetic on a bridge value (unvalidated, see `bridge.rs`) never panics: text
+/// Total, so arithmetic on a row-spelled value (unvalidated, see `lenient.rs`) never panics: text
 /// with no root it knows reads as POSIX with an empty root.
 pub(super) fn root_of(text: &str) -> (PathKind, usize) {
     let bytes = text.as_bytes();
@@ -87,7 +87,7 @@ pub(super) enum Component<'a> {
 /// The components `Eq`, `Hash`, and `Ord` compare. The HYBRID reading (decided by the lead
 /// after the type's second review, 2026-11-18): a text this host's OS really opens reads
 /// with this host's `Path::components` rules, so a set keyed on app paths dedups and sorts
-/// as one keyed on `PathBuf` did (unnormalized bridge values included: `/a/`, `/a/./b`, and
+/// as one keyed on `PathBuf` did (unnormalized row-spelled values included: `/a/`, `/a/./b`, and
 /// on Windows `C:\x` beside `C:/x`); every other text reads with the app's own grammar, `/`
 /// the only separator:
 ///
@@ -95,13 +95,13 @@ pub(super) enum Component<'a> {
 ///   would equal `sftp://x/`), then its `/`-separated names.
 /// - On Windows, a POSIX-kind path (`/x`, the in-memory volume's and the fixtures'): Win32
 ///   never opens one as the app means it, so a `\` in it is a name character, and
-///   `/d/a\b` is never `/d/a/b` (review 2's N4: the Windows reading hid exactly the "`\`
+///   `/d/a\b` is never `/d/a/b` (the Windows reading hid exactly the "`\`
 ///   joined into an in-memory path" bugs the type exists to catch). Drive, UNC, verbatim,
 ///   device, `\`-led, and relative text read as std reads it there.
 /// - On macOS and Linux every non-scheme text is one the OS opens, so all of it reads as
 ///   std does: a leading `//` is a plain root, so a UNC value (made only by
 ///   `parse(_, Windows)`, test-only there) compares as the POSIX path with its text, while
-///   a sloppily joined `//Users` bridge value equals `/Users`, as `PathBuf` has it.
+///   a sloppily joined `//Users` row-spelled value equals `/Users`, as `PathBuf` has it.
 ///
 /// Still ONE function of the text, so `Eq` is an equivalence, `Hash` agrees with it, and
 /// `Ord` is total and `Equal` exactly when `Eq` holds (property-tested).
@@ -259,8 +259,8 @@ pub(super) struct Components<'a> {
 }
 
 impl<'a> Components<'a> {
-    /// The next component and its byte range in the text: what the transition bridge's
-    /// release-safe arithmetic (`lenient.rs`) slices with.
+    /// The next component and its byte range in the text: what the row-spelled
+    /// arithmetic (`lenient.rs`) slices with.
     pub(super) fn next_spanned(&mut self) -> Option<(Component<'a>, usize, usize)> {
         for (slot, span) in self.head.iter_mut().zip(self.head_spans) {
             if let Some(component) = slot.take() {

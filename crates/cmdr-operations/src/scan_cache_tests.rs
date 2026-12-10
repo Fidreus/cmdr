@@ -41,7 +41,9 @@ fn cached_for(sources: &[&str]) -> CachedScanResult {
 }
 
 fn paths(list: &[&str]) -> Vec<PathBuf> {
-    list.iter().map(|text| crate::testing::engine_path_text(text)).collect()
+    list.iter()
+        .map(|text| crate::testing::start_native_text(text))
+        .collect()
 }
 
 /// `list` as the store keys a preview's sources: typed.

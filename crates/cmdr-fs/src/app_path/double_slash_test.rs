@@ -12,8 +12,8 @@ fn posix(text: &str) -> AppPathBuf {
     AppPathBuf::parse(text, PathFlavor::Posix).unwrap_or_else(|e| panic!("{text}: {e}"))
 }
 
-fn bridge(text: &str) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(Path::new(text))
+fn spelled(text: &str) -> Cow<'_, AppPath> {
+    AppPath::os_spelling_for_test(Path::new(text))
 }
 
 /// The guard a copy or move asks before it starts: would the destination land at or under a
@@ -25,7 +25,7 @@ fn inside(destination: &AppPath, source: &AppPath) -> bool {
 #[test]
 fn a_leading_double_slash_is_the_posix_root_on_a_posix_host() {
     reading_as(PathFlavor::Posix, || {
-        let sloppy = bridge("//a/b/c");
+        let sloppy = spelled("//a/b/c");
         assert!(!sloppy.is_canonical());
         assert_eq!(sloppy.kind(), PathKind::Posix);
         assert_eq!(sloppy.root().as_str(), "/");
@@ -50,8 +50,8 @@ fn a_leading_double_slash_is_the_posix_root_on_a_posix_host() {
         assert!(sloppy.same_root(&posix("/x")));
         assert!(sloppy.is_on_volume(&posix("/a")));
         // A `//` root with one or two names reads the same way it always did.
-        assert_eq!(bridge("//Users/x").root().as_str(), "/");
-        assert!(bridge("//Users/x").starts_with(&posix("/Users")));
+        assert_eq!(spelled("//Users/x").root().as_str(), "/");
+        assert!(spelled("//Users/x").starts_with(&posix("/Users")));
     });
 }
 
@@ -59,10 +59,13 @@ fn a_leading_double_slash_is_the_posix_root_on_a_posix_host() {
 fn a_destination_under_a_double_slash_spelling_is_inside_the_source_on_a_posix_host() {
     reading_as(PathFlavor::Posix, || {
         let source = posix("/Users/x/Documents");
-        assert!(inside(&bridge("//Users/x/Documents/sub"), &source));
-        assert!(inside(&bridge("//Users/x/Documents"), &source));
-        assert!(inside(&posix("/Users/x/Documents/sub"), &bridge("//Users/x/Documents")));
-        assert!(!inside(&bridge("//Users/x/Desktop/sub"), &source));
+        assert!(inside(&spelled("//Users/x/Documents/sub"), &source));
+        assert!(inside(&spelled("//Users/x/Documents"), &source));
+        assert!(inside(
+            &posix("/Users/x/Documents/sub"),
+            &spelled("//Users/x/Documents")
+        ));
+        assert!(!inside(&spelled("//Users/x/Desktop/sub"), &source));
     });
 }
 
@@ -70,17 +73,17 @@ fn a_destination_under_a_double_slash_spelling_is_inside_the_source_on_a_posix_h
 #[cfg(unix)]
 #[test]
 fn this_posix_host_reads_a_leading_double_slash_as_its_os_does() {
-    let sloppy = bridge("//Users/x/Documents");
+    let sloppy = spelled("//Users/x/Documents");
     assert_eq!(sloppy.root().as_str(), "/");
     assert!(sloppy.starts_with(&posix("/Users")));
     assert_eq!(*sloppy, *posix("/Users/x/Documents"));
-    assert!(inside(&bridge("//Users/x/Documents/sub"), &posix("/Users/x")));
+    assert!(inside(&spelled("//Users/x/Documents/sub"), &posix("/Users/x")));
 }
 
 #[test]
 fn the_same_text_is_a_unc_share_on_a_windows_host() {
     reading_as(PathFlavor::Windows, || {
-        let unc = bridge("//a/b/c");
+        let unc = spelled("//a/b/c");
         assert!(unc.is_canonical());
         assert_eq!(unc.kind(), PathKind::Unc);
         assert_eq!(unc.root().as_str(), "//a/b/");

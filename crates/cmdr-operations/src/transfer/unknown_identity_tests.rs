@@ -154,7 +154,7 @@ fn a_move_overwrite_it_cant_tell_from_its_source_refuses() {
     );
 
     assert!(
-        matches!(result, Err(WriteOperationError::CantTellIfSameFile { ref path }) if *path == crate::wire_paths::path_text(&existing)),
+        matches!(result, Err(WriteOperationError::CantTellIfSameFile { ref path }) if *path == crate::wire_paths::engine_text(&existing)),
         "got {result:?}"
     );
     assert_eq!(fs::read(&incoming).unwrap(), b"a different photo", "the source stays");
@@ -187,7 +187,7 @@ fn a_move_of_a_folder_onto_one_it_cant_tell_from_it_refuses_before_merging() {
     );
 
     assert!(
-        matches!(result, Err(WriteOperationError::CantTellIfSameFile { ref path }) if *path == crate::wire_paths::path_text(&existing)),
+        matches!(result, Err(WriteOperationError::CantTellIfSameFile { ref path }) if *path == crate::wire_paths::engine_text(&existing)),
         "got {result:?}"
     );
     assert!(events.inner.conflicts.lock_ignore_poison().is_empty());

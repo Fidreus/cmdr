@@ -80,10 +80,10 @@ path stays the caller's path.
 - **Odd names** pass through as stored (NFD, double spaces, 255 bytes, `a\b`, `12:00`: one name on every OS, § "App
   paths"). A name crosses into app spelling at `AppNameBuf::from_native_os`. One that would need an escape (a Linux
   machine's backup) lists lossily (`to_string_lossy`): this volume's paths are its repository's text, which holds no
-  escape (the app-path plan's 10f keeps restic out of the escape). The lossy name then finds nothing (`NotFound`), and
-  when a real sibling's stored name IS that lossy spelling, the lookup answers `AmbiguousName` rather than hand over the
-  wrong file. A name a hostile repo stores that isn't one plain name (`a/b`, `..`) keeps the row text `Path::join` gave
-  it, ❌ never a dropped row.
+  escape (restic stays out of the escape). The lossy name then finds nothing (`NotFound`), and when a real sibling's
+  stored name IS that lossy spelling, the lookup answers `AmbiguousName` rather than hand over the wrong file. A name a
+  hostile repo stores that isn't one plain name (`a/b`, `..`) keeps the row text `Path::join` gave it, ❌ never a
+  dropped row.
 
 ### Reads (`read_stream.rs`)
 
@@ -419,12 +419,12 @@ a load's root, and a stream's path are `AppPathBuf`. So a name holding `\` or `:
 tests' `/Volumes/…` fixtures root the same on every OS.
 
 - **Arithmetic**: `classify` is the app path's own `strip_prefix`; a fixed name (a repo folder, an id,
-  `Browse snapshots`) joins through `path::child`, `ListedFolder`'s join. A relative path, which only a bridge value is,
-  reads against the view's root as before.
+  `Browse snapshots`) joins through `path::child`, `ListedFolder`'s join. A relative path, which only a row-spelled
+  value is, reads against the view's root as before.
 - **Text stays main's, byte for byte, on macOS and Linux** (a differential harness over 200,000 routed requests found 0
   differences, 2026-11-21): rows and errors spell through `path::child_text` (the typed join under a canonical folder,
-  else `Path::join`'s POSIX text, so a bridge folder and a hostile repo's `a/b` keep their row) and `path::text_of` (the
-  path's wire text, escapes kept).
+  else `Path::join`'s POSIX text, so a row-spelled folder and a hostile repo's `a/b` keep their row) and `path::text_of`
+  (the path's wire text, escapes kept).
 - **The route, the confirm, the memo, and the view are typed only**: `restic_route` / `restic_route_candidates` take an
   `&AppPath` and answer slices of it, `ResticRepos::{confirm_repo_at, serves_confirmed_at}`, `ResticVolume::new_at`,
   `overlay_row`, and the fixture's `FixtureRepo::{write_into, sync_into}`.

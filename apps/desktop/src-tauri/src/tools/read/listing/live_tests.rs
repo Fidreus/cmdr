@@ -1,7 +1,7 @@
 //! The live read's three layers: the gate over real temp dirs (links included),
 //! and the bounded run with injected reads that are slow, stuck, or stoppable.
 
-#![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, modes, inodes, `libc`, or `std::os::unix` (windows-port plan, task 35 and #1225).
+#![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, modes, inodes, `libc`, or `std::os::unix` (windows-port plan, task 35).
 
 use std::os::unix::fs::symlink;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -362,7 +362,7 @@ async fn a_read_that_answers_in_time_is_the_answer() {
 /// tool was given: it walks the path physically, one link at a time, so both land
 /// where the OS would. Pinned so the app-path type's boundary rules (a trailing `/`
 /// dropped, a `..` resolved by the volume or refused) show up here as deliberate
-/// flips. #1225.
+/// flips.
 #[test]
 fn a_trailing_slash_and_a_dot_dot_through_a_link_land_where_the_os_does_today() {
     let dir = TestDir::new("live-wire-shapes");

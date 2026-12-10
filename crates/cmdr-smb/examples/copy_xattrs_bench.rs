@@ -10,12 +10,11 @@
 //! Guest login (the Docker fixtures). It makes the scratch folder, fills it, and
 //! removes it; it touches nothing else.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::metadata::{CarriedMetadata, MetadataAsk, MetadataClasses, Xattr};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{StreamLength, Volume, VolumeError, VolumeReadStream, WriteMode};
 use cmdr_smb::volume::{MountAnchor, SmbConnectionParams, connect_smb_volume};
-use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::time::{Duration, Instant};
 
@@ -76,15 +75,22 @@ fn say(line: &str) {
     std::io::Write::write_all(&mut std::io::stdout(), format!("{line}\n").as_bytes()).expect("stdout");
 }
 
+/// A share-relative row path for `text`.
+fn row(text: &str) -> AppPathBuf {
+    AppPath::from_listed_row(text)
+        .expect("a share-relative path")
+        .into_owned()
+}
+
 fn median(mut runs: Vec<Duration>) -> Duration {
     runs.sort();
     runs[runs.len() / 2]
 }
 
-async fn write(volume: &dyn Volume, path: &Path, size: usize, tagged: bool) {
+async fn write(volume: &dyn Volume, path: &AppPath, size: usize, tagged: bool) {
     volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(path),
+            path,
             WriteMode::CreateOrReplace,
             StreamLength::Known(size as u64),
             Source::new(size, tagged),
@@ -94,18 +100,10 @@ async fn write(volume: &dyn Volume, path: &Path, size: usize, tagged: bool) {
         .expect("write");
 }
 
-async fn read(volume: &dyn Volume, path: &Path, size: usize, ask: Option<MetadataAsk>) -> usize {
+async fn read(volume: &dyn Volume, path: &AppPath, size: usize, ask: Option<MetadataAsk>) -> usize {
     let mut stream = match ask {
-        Some(ask) => {
-            volume
-                .open_read_stream_for_copy(&AppPath::legacy_unchecked(path), Some(size as u64), ask)
-                .await
-        }
-        None => {
-            volume
-                .open_read_stream_with_hint(&AppPath::legacy_unchecked(path), Some(size as u64))
-                .await
-        }
+        Some(ask) => volume.open_read_stream_for_copy(path, Some(size as u64), ask).await,
+        None => volume.open_read_stream_with_hint(path, Some(size as u64)).await,
     }
     .expect("open");
     let xattrs = stream.metadata(MetadataClasses::XATTRS).xattrs.len();
@@ -133,20 +131,22 @@ async fn main() {
     )
     .await
     .expect("connect");
-    let scratch = PathBuf::from(scratch);
+    let scratch_row = row(scratch);
     volume
-        .create_directory(&AppPath::legacy_unchecked(&scratch))
+        .create_directory(&scratch_row)
         .await
         .expect("a new scratch folder");
     let keeps = MetadataAsk {
         values: MetadataClasses::XATTRS,
         outline: MetadataClasses::NONE,
     };
-    let plain: Vec<PathBuf> = (0..SMALL_FILES).map(|i| scratch.join(format!("p{i:04}.bin"))).collect();
-    let tagged: Vec<PathBuf> = (0..TAGGED_FILES)
-        .map(|i| scratch.join(format!("t{i:04}.bin")))
+    let plain: Vec<AppPathBuf> = (0..SMALL_FILES)
+        .map(|i| row(&format!("{scratch}/p{i:04}.bin")))
         .collect();
-    let large = scratch.join("large.bin");
+    let tagged: Vec<AppPathBuf> = (0..TAGGED_FILES)
+        .map(|i| row(&format!("{scratch}/t{i:04}.bin")))
+        .collect();
+    let large = row(&format!("{scratch}/large.bin"));
     say(&format!("share supports xattrs: {}", volume.supports_xattrs()));
 
     // Writes, one at a time: the per-file cost shows; the copy engine overlaps 10.
@@ -226,7 +226,7 @@ async fn main() {
     ));
 
     for path in plain.iter().chain(&tagged).chain([&large]) {
-        let _ = volume.delete(&AppPath::legacy_unchecked(path)).await;
+        let _ = volume.delete(path).await;
     }
-    let _ = volume.delete(&AppPath::legacy_unchecked(&scratch)).await;
+    let _ = volume.delete(&scratch_row).await;
 }

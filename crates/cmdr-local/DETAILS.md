@@ -534,7 +534,7 @@ junction there (`local_conformance_test::link_to_folder`, `mklink /J`, which nee
 ## App paths in and out
 
 Both volumes take and hand back app paths (`/Users/x`, `C:/Users/x`; `crates/cmdr-fs/DETAILS.md` § "App paths") and
-cross to the OS once per call. Done under #1225.
+cross to the OS once per call.
 
 - **The crossing down**: `LocalPosixVolume::os_path` (`located`, which also hands back the app path when it took the
   typed way) and `LocalWindowsVolume::locate`. Both end at `AppPath::to_native`: the bytes on POSIX, the verbatim `\\?\`
@@ -545,7 +545,7 @@ cross to the OS once per call. Done under #1225.
   no `Result` answers its "can't tell" value for a refused path (`Presence::Unknown`, `WriteAccess::Unknown`, no node,
   no metadata), as Windows always did.
 - **❗ A canonical path is refused, ❌ never anchored as text, on POSIX too** (Gotcha/Why): `os_path` used to fall back
-  to `as_std_legacy` when `to_native` refused, which writes an escape as its own UTF-8. An SMB share's `a<U+D800>.txt`
+  to a text spelling when `to_native` refused, which wrote an escape as its own UTF-8. An SMB share's `a<U+D800>.txt`
   (the unit escape U+10E800) then landed on the Mac as a file literally named `a` + U+10E800, and a cross-volume move
   went on to delete the source's units. Now a canonical path with no POSIX spelling (`ForeignEscape`, a scheme path, a
   drive path) is `VolumeError::InvalidName` / `InvalidInput`, and so is every call on a canonical root that has none.
@@ -566,7 +566,7 @@ cross to the OS once per call. Done under #1225.
 - **Rows** (`reading/row.rs`): a `ListingDir` holds the OS path the reader lists and, when it's canonical, the app path
   its rows join under (`AppPath::join`, so no row ever gains a Windows `\`). The stat goes through the raw OS name. A
   name that isn't Unicode text (a Linux byte, a Windows unpaired surrogate) or holds a literal escape-range code point
-  is spelled losslessly (`AppNameBuf::from_native_os`), and a bridge folder keeps the OS path's own text, each name
+  is spelled losslessly (`AppNameBuf::from_native_os`), and a row-spelled folder keeps the OS path's own text, each name
   spelled losslessly (`AppPathBuf::from_native_row`). `FileEntry.name == file_name(FileEntry.path)` always, so two names
   differing only in invalid bytes list as two rows (pinned by `reading_parity_test.rs`'s non-UTF-8 cells, Linux only).
 - **Decision**: one spelling per file, whichever reader built the row. A named child (a mutation's re-stat, a conflict
@@ -578,8 +578,8 @@ cross to the OS once per call. Done under #1225.
   crosses up through `from_native` (`C:\x`, `C:/x`, `\\?\C:\x`), and the old constructors expand 8.3 short names first
   (`cmdr_fs::app_path::expand_short_names`), since a listing never shows a short name, but only for a root holding a `~`
   (`src/platform/short_names.rs`). Typed forms beside them (`local_folder_at`, `on_mount_at`,
-  `rename_local_exclusive_at`) are what 10a–10d switch their callers to; the native forms go then. `platform/mod.rs`
-  pins each pair to one signature on both OSes.
+  `rename_local_exclusive_at`) take an app path; the native forms take a `PathBuf`. `platform/mod.rs` pins each pair to
+  one signature on both OSes.
 - **Decision**: an old Windows constructor reads the disk for 8.3 names only when its root holds a `~`, ❌ not lazily at
   the first disk call. **Why**: a constructor runs on the registering thread, and `GetLongPathNameW` reads every folder
   on the path, so on an offline share it waits out the SMB timeout there. `Volume::root` is synchronous and must answer

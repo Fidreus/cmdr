@@ -410,20 +410,17 @@ here crosses at `to_native`.
 - **Text in**: a path arg, a write start's sources and destination (`operations_host/commands/mod.rs`' `wire_path`), or
   a `FileEntry.path` becomes an app path through `invoke.rs`'s `demo_path`, which parses as POSIX even where the native
   tests run on Windows (`from_wire` reads only drives there). It normalizes as `Path`'s own compare read the text (`//`,
-  `.`, a trailing `/`), and refuses relative text and a `..` name, which the bridge rooted at `/` or climbed by text:
-  such a question finds nothing (pinned by `operations_host/commands_test.rs`'
+  `.`, a trailing `/`), and refuses relative text and a `..` name, which `Path` would root at `/` or climb by text: such
+  a question finds nothing (pinned by `operations_host/commands_test.rs`'
   `the_path_questions_find_nothing_at_text_that_names_no_app_path`). No pane spells either.
 - **Into the store's own helpers**: the typed doors (`import_folder_at`, `import_file_at`, `with_link_target_at`,
-  `subtree_totals`); `tree.rs` reads the page's paths through `AppPath::from_listed_row` (the bridge's value, so its
-  `file_name` / `parent` checks answer as `Path`'s did).
+  `subtree_totals`); `tree.rs` reads the page's paths through `AppPath::from_listed_row` (so its `file_name` / `parent`
+  checks answer as `Path`'s did).
 - **Asked through `cmdr-fs`**: the archive split (`archive_boundary_candidate_at`), the root echo (`root_echo`), the
   box's anchoring (`anchor_at_root`, the desktop's `resolve_dest_path` with no `~`), and go-to's link walk
   (`InMemoryVolume::canonical_app_path`).
-- **What still speaks `std::path`**: the engines' host seams (`OperationIndex`, `OperationVolumes`, `GoToHost`, the
-  listing engine's `open_listing_paths` and `directory_changed`). `FolderSizes` keys its memo by app path and reads an
-  `OperationIndex` path back as the app text it carries (`engine_key`: the demo's names are all UTF-8); the rest type
-  with those seams (the app-path plan's 10a and 10c). `DemoVolumes::find_by_root` keeps the one bridge call: the seam
-  takes a `&Path` its only caller makes with `as_std_legacy`.
+- **What still speaks `std::path`**: the `OperationIndex` seam. `FolderSizes` keys its memo by app path and reads an
+  `OperationIndex` path back as the app text it carries (`engine_key`: the demo's names are all UTF-8).
 
 ## Where the demo differs from the app
 

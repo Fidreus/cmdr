@@ -232,7 +232,7 @@ impl Harness {
                 .created_dirs
                 .lock_ignore_poison()
                 .iter()
-                .map(|dir| crate::wire_paths::engine_path(dir))
+                .map(|dir| crate::testing::start_native_of(dir))
                 .collect(),
         }
     }
@@ -284,7 +284,7 @@ impl DriverRun {
     fn copied_paths(&self) -> Vec<PathBuf> {
         self.copied
             .iter()
-            .map(|entry| crate::wire_paths::engine_path(&entry.path))
+            .map(|entry| crate::testing::start_native_of(&entry.path))
             .collect()
     }
 }
@@ -789,13 +789,13 @@ async fn misbehaving_batch(misbehave_for: Option<&str>, panics: bool) -> (Arc<Mi
     }
     let source = Arc::new(MisbehaveOnOpenVolume {
         inner,
-        misbehave_for: misbehave_for.map(crate::testing::engine_path_text),
+        misbehave_for: misbehave_for.map(crate::testing::start_native_text),
         panics,
         parked: Arc::new(()),
     });
     let sources = ["/a.txt", "/b.txt", "/c.txt"]
         .into_iter()
-        .map(crate::testing::engine_path_text)
+        .map(crate::testing::start_native_text)
         .collect();
     (source, sources)
 }

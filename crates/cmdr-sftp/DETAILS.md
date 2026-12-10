@@ -554,11 +554,11 @@ alternative, that is the price of the promise rather than an oversight.
 ## A typed `..`
 
 `parent_for_dot_dot` answers a `..` the way the server's own path resolution does: past a symlink, the link TARGET's
-parent (`cmdr_fs::volume::dot_dot::parent_across_links`; the app asks it for text a person or an agent typed, #1225).
-One `LSTAT` per name asked (`read_link_target_impl`'s first step) and one `READLINK` per link followed. A target off
-this volume's root can't be spelled as an app path, so it's refused, ❌ never anchored (the path rule above); so is a
-`..` asked with no session (nobody to ask, so no lexical guess). Pinned by `volume/dot_dot_test.rs` (a Docker cell over
-stock OpenSSH, plus an offline one).
+parent (`cmdr_fs::volume::dot_dot::parent_across_links`; the app asks it for text a person or an agent typed). One
+`LSTAT` per name asked (`read_link_target_impl`'s first step) and one `READLINK` per link followed. A target off this
+volume's root can't be spelled as an app path, so it's refused, ❌ never anchored (the path rule above); so is a `..`
+asked with no session (nobody to ask, so no lexical guess). Pinned by `volume/dot_dot_test.rs` (a Docker cell over stock
+OpenSSH, plus an offline one).
 
 ## Crate hazards
 
@@ -942,18 +942,18 @@ Two ways of guessing that would each send a request somewhere wrong, both pinned
   `…testnas.local:22`'s volume.
 - `..` has to be resolved **before** the containment check, or `photos/../../etc` is the same escape spelled relatively.
 
-**The bodies speak app paths** (`cmdr_fs::app_path`, issue #1225): every `Volume` body and helper takes `&AppPath`,
-translated by `RemoteRoot::to_remote`, and the server side is POSIX text split on `/` alone (`paths.rs`'s
-`remote_file_name`, `join_remote`), so a `\` or `:` a Linux server lists stays part of a name on a Windows host. ❗ Two
-spellings are deliberately NOT the typed canonical one: `Volume::root` and every row's `FileEntry.path` keep
-`RemoteRoot`'s own text (`app_root`, `to_app_path`), byte for byte what the wire carried before, so a root or row never
-changes spelling under a pane that compares by string. The typed `to_app` answers only the listing patcher
-(`display_path_for`), whose matches are component-wise. A server path no app path holds (a NUL) still gets its row, and
-only loses its patch (the pane re-lists). An escape-range code point in a server name spells through the server's own
-alphabet (bytes) both ways (#1310, `crates/cmdr-fs/DETAILS.md` § "App paths"): its row escapes it as literal, and its
-patch and every request name it as listed. Tests name files through the root (`testing::app_at`), since a typed path is
-absolute; what the volume does with relative TEXT a `std::path` caller still sends is `paths_test.rs`'s, through
-`RemoteRoot`'s `std::path` form, the same rules.
+**The bodies speak app paths** (`cmdr_fs::app_path`): every `Volume` body and helper takes `&AppPath`, translated by
+`RemoteRoot::to_remote`, and the server side is POSIX text split on `/` alone (`paths.rs`'s `remote_file_name`,
+`join_remote`), so a `\` or `:` a Linux server lists stays part of a name on a Windows host. ❗ Two spellings are
+deliberately NOT the typed canonical one: `Volume::root` and every row's `FileEntry.path` keep `RemoteRoot`'s own text
+(`app_root`, `to_app_path`), byte for byte what the wire carried before, so a root or row never changes spelling under a
+pane that compares by string. The typed `to_app` answers only the listing patcher (`display_path_for`), whose matches
+are component-wise. A server path no app path holds (a NUL) still gets its row, and only loses its patch (the pane
+re-lists). An escape-range code point in a server name spells through the server's own alphabet (bytes) both ways
+(#1310, `crates/cmdr-fs/DETAILS.md` § "App paths"): its row escapes it as literal, and its patch and every request name
+it as listed. Tests name files through the root (`testing::app_at`), since a typed path is absolute; what the volume
+does with relative TEXT a `std::path` caller still sends is `paths_test.rs`'s, through `RemoteRoot`'s `std::path` form,
+the same rules.
 
 Resolution is lexical — no round trip, no symlink following. The question is "did the caller address something outside
 this volume", which is about the path they wrote rather than about what it resolves to, and asking the server would be

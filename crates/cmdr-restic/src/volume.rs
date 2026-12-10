@@ -92,7 +92,7 @@ impl ResticVolume {
     }
 
     /// `path` as a path under the root, the way rows report it: `path` itself,
-    /// or for a relative one (only a transition-bridge value is one) its names
+    /// or for a relative one (only a row-spelled value is one) its names
     /// joined under the root. One that climbs stays as it is: `classify`
     /// refuses it.
     fn absolute<'p>(&self, path: &'p AppPath) -> Cow<'p, AppPath> {
@@ -360,7 +360,7 @@ pub(crate) fn absolute_under<'p>(root: &AppPath, path: &'p AppPath) -> Cow<'p, A
 }
 
 /// The text a row for `path` itself carries: [`absolute_under`]'s, or for a
-/// relative bridge value the text `Path::join` made under the root (`latest/`
+/// relative row-spelled value the text `Path::join` made under the root (`latest/`
 /// keeps its `/`).
 pub(crate) fn absolute_text_under(root: &AppPath, path: &AppPath) -> String {
     if matches!(path.to_canonical(), Err(NotAnAppPath::Relative)) {

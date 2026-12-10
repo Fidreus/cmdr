@@ -179,32 +179,31 @@ and `Path::file_name` split on one).
   index key that starts from an app path goes through it: a volume's root (`volume_path` meta, the mount-root strip in
   `IndexPathSpace` and `index_read_path`), a scan root (`store::ScanContext::new`), and every row a trait walk writes or
   compares (`network_scanner`'s full, cover, and reconcile walks). It's `wire()`, the canonical escaped text a pane
-  sends (escapes live since 10f). Before the flip it was the lossy spelling for an escaped root; the flip changed one
-  const and migrated no row (an escaped name's row is one remove and one add, then convergence: the index is a cache).
+  sends (escapes are live). It used to be the lossy spelling for an escaped root; the flip changed one const and
+  migrated no row (an escaped name's row is one remove and one add, then convergence: the index is a cache).
   - **Decision/Why one function**: the scan root used to key by its own escaped spelling while rows and strips used the
-    lossy one, so a bridge-escaped subtree root on Linux resolved to a row no walk wrote (pinned by
-    `a_bridge_escaped_scan_root_resolves_to_the_row_its_stored_text_names`, `../scanner/tests.rs`).
+    lossy one, so an escaped subtree root on Linux resolved to a row no walk wrote (pinned by
+    `an_escaped_scan_root_resolves_to_the_row_its_stored_text_names`, `../scanner/tests.rs`).
   - **The read side and a cover root take a pane's WIRE text**, which is the key as is.
 - **Root, app path → native**: `native_root`, once per `IndexManager` (`../lifecycle/manager/root.rs`: `root_text`,
   `local_root`). `None` for a root no OS opens (`mtp://`, `adb://`): those volumes never run the local pipeline, so the
   space and mount questions are skipped where they used to ask `statvfs` about `mtp://…` and log a warning. Byte-exact
-  for every canonical root. A root is the bridge's unnormalized text of what its registration got
-  (`LocalPosixVolume::on_mount`), so a bridge-only shape (a trailing `/`, `//`, `.`) crosses as its canonical twin, the
-  place the OS opens for that text; only a `..` refuses. A `None` there would send a local drive to the SMB gate, never
-  to be indexed. ❗ A `//`-led root of three names reads as UNC on POSIX (#1309) and refuses `WrongFlavor`. On Windows
-  the root crosses PLAIN (`D:\src`, `\\nas\s`), verbatim only past what a plain path can spell: the host's mount answers
-  compare `Path`s, and a verbatim prefix equals no plain one, so with `to_native` a share classified as a local drive
-  and a drive's mount identity went unanswered (verified on Windows 10 22H2, the builder's `cmdr-index` suite,
-  2026-11-21).
+  for every canonical root. A root is the row-spelled text of what its registration got (`LocalPosixVolume::on_mount`),
+  so a row-only shape (a trailing `/`, `//`, `.`) crosses as its canonical twin, the place the OS opens for that text;
+  only a `..` refuses. A `None` there would send a local drive to the SMB gate, never to be indexed. ❗ A `//`-led root
+  of three names reads as UNC on POSIX (#1309) and refuses `WrongFlavor`. On Windows the root crosses PLAIN (`D:\src`,
+  `\\nas\s`), verbatim only past what a plain path can spell: the host's mount answers compare `Path`s, and a verbatim
+  prefix equals no plain one, so with `to_native` a share classified as a local drive and a drive's mount identity went
+  unanswered (verified on Windows 10 22H2, the builder's `cmdr-index` suite, 2026-11-21).
 - **Row, text → app path**: `app_path_of` (`FileEntry.path`, a frontier root on a share). Borrowed when the text is
   canonical, which every backend's row is; else the canonical place it names; `None` for text naming no place, which no
   walk descends into. ❗ The respelling folds separators only: non-canonical text holding an escape-range code point is
   `None`, since canonicalizing escapes respells a name (two byte escapes of `é`'s UTF-8 become `é`) and a walk would
   list a look-alike folder's children under the row (pinned by
   `a_fresh_walk_never_lists_a_look_alike_for_a_folder_spelled_with_escape_code_points`). A cover root came from stored
-  text, so its row lookup reads its `wire()`, the stored text back (the same as `stored_text`). The same text the bridge
-  handed the volume for every canonical row but one class: a name holding a literal escape-range code point, which the
-  bridge re-escaped and the typed path keeps as the row spelled it (#1310, settled with the escape's landing).
+  text, so its row lookup reads its `wire()`, the stored text back (the same as `stored_text`). The same text a
+  `std::path` caller got for every canonical row but one class: a name holding a literal escape-range code point, which
+  the typed path keeps as the row spelled it (#1310).
 - **Child, folder + listed name**: `network_scanner::child_of`, the app path's own join. A name that isn't one plain
   name (`..`, empty, `a/b`) gives `None`, and the folder is indexed as a row, never descended: the reconcile walk used
   to ask the volume to list `dir/..`.
@@ -234,8 +233,8 @@ and `Path::file_name` split on one).
     too.
   - **A name that isn't Unicode text** (or holds a literal escape-range code point) is stored by its lossless app
     spelling (`native_name` through `from_native_os`, `native_text` through `from_native_row`, its shape kept), the text
-    a pane sends, and `local_path` decodes it back to the native bytes. An index built before 10f held the lossy row:
-    the row's name changes once (one remove, one add, then convergence; the index is a cache).
+    a pane sends, and `local_path` decodes it back to the native bytes. An index built before escapes went live held the
+    lossy row: the row's name changes once (one remove, one add, then convergence; the index is a cache).
 - **Text put back together from names**: `path_prefix::rooted`, the one join every helper that rebuilds a path uses
   (`store`'s `reconstruct_path`, `capped_prefix`, `deepest_common_ancestor`), and `compute_parent_path` and
   `self_and_ancestors` stop at the same root. On Windows a first name that is a drive (`D:`) roots the text at `D:/`, so

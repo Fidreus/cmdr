@@ -2,7 +2,7 @@
 //! Unicode text) in a zip, a tar, and a 7z: the row spells it through the archive's own
 //! alphabet (bytes for zip and tar, UTF-16 units for 7z), ❌ never as the app spelling, which
 //! reads the code point as a LIVE escape (byte `E9`, a different name), and the row's path
-//! stats, reads, and extracts that same entry (#1225, #1310).
+//! stats, reads, and extracts that same entry (#1310).
 
 use std::sync::Arc;
 

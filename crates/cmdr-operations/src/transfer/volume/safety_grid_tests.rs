@@ -195,7 +195,7 @@ fn seed_cache(
                 id.clone(),
                 sources
                     .iter()
-                    .map(|text| crate::testing::engine_path_text(text))
+                    .map(|text| crate::testing::start_native_text(text))
                     .collect(),
                 file_count,
                 bytes,

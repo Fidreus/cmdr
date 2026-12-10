@@ -387,7 +387,7 @@ mod platform_case_proptests {
 /// The drive index stores one NAME per row, so a path is whatever the walk back up
 /// spells: every name the walker stores (a space, a `\`, a `:`, a leading dot, NFD)
 /// reads back byte for byte, and resolves from that spelling. The app-path type
-/// keeps every one of these spellings, so no row changes. #1225.
+/// keeps every one of these spellings, so no row changes.
 #[test]
 fn a_stored_name_reads_back_byte_for_byte_and_resolves_from_its_spelling() {
     let (_store, dir) = open_temp_store();
@@ -406,7 +406,7 @@ fn a_stored_name_reads_back_byte_for_byte_and_resolves_from_its_spelling() {
 /// trailing `/` resolve to the plain path (empty names are skipped), while a `.` and
 /// a `..` are looked up as literal NAMES and miss. No caller sends them today (the
 /// index is asked by row paths); the app-path type refuses `..` and drops `.` at
-/// the wire, so these stay unreachable. #1225.
+/// the wire, so these stay unreachable.
 #[test]
 fn a_lookup_skips_empty_names_and_takes_dots_literally_today() {
     let (_store, dir) = open_temp_store();

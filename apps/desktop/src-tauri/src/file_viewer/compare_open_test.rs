@@ -1,8 +1,6 @@
 //! A compare over two entries of one zip, end to end through the app's viewer: both sides
 //! are pulled through the app's materializer, and closing the compare window frees both.
 
-#![cfg(unix)] // The viewer reads a zip's inner path as `std::path` text, which routes to no archive on Windows yet (#1225)
-
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::Arc;

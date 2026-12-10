@@ -518,8 +518,8 @@ async fn the_path_questions_see_every_write() {
 
 /// The path questions read the page's text as the app path it names: a sloppy spelling of a
 /// real path still finds it, and text naming no app path (relative, or holding a `..` whose
-/// meaning is the volume's, not the text's) finds nothing, where the bridge rooted it at `/`
-/// or climbed by text.
+/// meaning is the volume's, not the text's) finds nothing, where `Path` would root it at `/`
+/// or climb by text.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_path_questions_find_nothing_at_text_that_names_no_app_path() {
     let (demo, _events) = demo();

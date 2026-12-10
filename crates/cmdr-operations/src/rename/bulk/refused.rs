@@ -15,8 +15,7 @@ pub(super) async fn refused_rows(host: &EngineHost, volume_id: &str, rows: &[Bul
     let Some(folder) = rows.first().and_then(|row| twin_path::folder_of_app(&row.destination)) else {
         return vec![false; rows.len()];
     };
-    // The name-rules probe's one crossing: it stats a local folder by `std::path`.
-    let rules = crate::name_rules::name_rules_at(host, volume_id, &crate::wire_paths::engine_path(folder)).await;
+    let rules = crate::name_rules::name_rules_in(host, volume_id, folder).await;
     rows.iter()
         .map(|row| {
             // The app path's own last name: on Windows `Path` read a POSIX volume's

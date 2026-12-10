@@ -25,7 +25,7 @@ fn posix(text: &str) -> AppPathBuf {
 }
 
 /// What this volume makes of TEXT a `std::path` caller can still hand it through the
-/// transition bridge (relative, `..`, empty): its own climb refusal, then `RemoteRoot`'s
+/// row door (a relative path): its own climb refusal, then `RemoteRoot`'s
 /// `std::path` form, the same rules the typed [`AdbVolume::to_device_path`] runs, which no
 /// typed app path can spell.
 fn device_of_text(volume: &AdbVolume, text: &str) -> Result<String, VolumeError> {

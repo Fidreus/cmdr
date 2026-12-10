@@ -21,6 +21,7 @@
 //! the user has already been shown.
 
 use crate::rt::Instant;
+#[cfg(any(test, feature = "testing"))]
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Weak};
@@ -78,17 +79,25 @@ impl ScanTarget {
     /// The label is how many sources, the first one, and the volume they live
     /// on: enough to tell two concurrent previews apart and to know which share
     /// went quiet, without printing a whole selection.
+    #[cfg(any(test, feature = "testing"))]
     pub fn of(sources: &[PathBuf], volume_id: &str) -> Self {
-        let first_source = sources
-            .first()
-            .map(|p| crate::wire_paths::path_text(p))
-            .unwrap_or_default();
+        let first_source = sources.first().map(|p| crate::wire_paths::engine_text(p));
+        Self::named(first_source.unwrap_or_default(), sources.len(), volume_id)
+    }
+
+    /// [`Self::of`] for sources held typed, each named by its wire text.
+    pub fn of_app(sources: &[cmdr_fs::app_path::AppPathBuf], volume_id: &str) -> Self {
+        let first_source = sources.first().map(|p| p.wire().into_owned());
+        Self::named(first_source.unwrap_or_default(), sources.len(), volume_id)
+    }
+
+    fn named(first_source: String, count: usize, volume_id: &str) -> Self {
         let (first, first_logged) = if first_source.is_empty() {
             (String::from("nothing"), String::from("nothing"))
         } else {
             (first_source.clone(), format!("path={first_source:?}"))
         };
-        let rest = match sources.len() {
+        let rest = match count {
             0 | 1 => format!("on volume {volume_id}"),
             n => format!("and {} more on volume {volume_id}", n - 1),
         };

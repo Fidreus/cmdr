@@ -45,7 +45,7 @@ async fn local_fs_rename_reserves_the_chosen_name_on_disk() {
     assert_eq!(unique.file_name().unwrap(), "notes (1).txt");
     // The O_EXCL placeholder must already exist on disk after the call.
     assert!(
-        crate::testing::engine_path_of(&unique).exists(),
+        crate::testing::start_native_of(&unique).exists(),
         "reservation must create the placeholder on a local-FS dest"
     );
     // And the caller is TOLD, because it owes taking the placeholder back if its
@@ -88,7 +88,7 @@ async fn local_fs_rename_keeps_extension_in_the_right_place() {
     .path;
     assert_eq!(unique.file_name().unwrap(), "report (1).pdf");
     assert!(
-        crate::testing::engine_path_of(&unique).exists(),
+        crate::testing::start_native_of(&unique).exists(),
         "reservation must create the placeholder"
     );
 }
@@ -196,7 +196,7 @@ async fn a_directory_name_is_never_reserved_with_a_file_placeholder() {
 
     assert_eq!(unique.file_name().unwrap(), "docs (1)");
     assert!(
-        !crate::testing::engine_path_of(&unique).exists(),
+        !crate::testing::start_native_of(&unique).exists(),
         "the picked directory name must be left free for the merge walker to create"
     );
 }

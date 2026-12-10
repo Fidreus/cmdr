@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::Volume;
 
 use super::super::super::scope::OpScope;
 use super::{BulkRenameOutcome, BulkRenameRow};
@@ -34,6 +35,14 @@ impl BulkRenameRecorder {
     pub(super) fn note_write(&self, from: &Path, to: &Path) {
         self.scope.host().announce(from);
         self.scope.host().announce(to);
+    }
+
+    /// [`Self::note_write`] for a hop on `volume`, named by its app paths: the host hears each
+    /// end's local twin when the volume has one (`EngineHost::announce_app_on`), and nothing
+    /// for a path no local watcher sees (MTP, SMB, in-memory).
+    pub(super) fn note_write_on(&self, volume: &dyn Volume, from: &AppPath, to: &AppPath) {
+        self.scope.host().announce_app_on(volume, from);
+        self.scope.host().announce_app_on(volume, to);
     }
 
     /// One completed filesystem hop, recorded the moment it lands, each end split by the

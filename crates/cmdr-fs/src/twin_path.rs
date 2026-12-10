@@ -95,7 +95,7 @@ pub fn unpicked_app(path: &AppPath) -> Cow<'_, AppPath> {
         return Cow::Borrowed(path);
     }
     // The name joins back onto its folder by `ListedFolder`'s rule: typed under a folder with
-    // a canonical twin, as `Path::join` under a bridge folder with none (a relative or `..`
+    // a canonical twin, as `Path::join` under a row-spelled folder with none (a relative or `..`
     // spelling), so the pick goes either way. A name that isn't one plain name leaves the
     // path as it is, as `unpicked` leaves a path it can't split.
     let joined = folder_of_app(path).zip(path.file_name()).and_then(|(folder, name)| {

@@ -82,7 +82,7 @@ fn an_overwrite_with_a_link_the_destination_refuses_keeps_the_file_that_was_ther
     );
     assert_eq!(names_in(&dst), ["note.txt"], "no temp is left beside it");
     assert!(
-        matches!(&result, Err(WriteOperationError::LinksNotSupported { path }) if *path == crate::wire_paths::path_text(&dst.join("note.txt"))),
+        matches!(&result, Err(WriteOperationError::LinksNotSupported { path }) if *path == crate::wire_paths::engine_text(&dst.join("note.txt"))),
         "expected LinksNotSupported naming the destination, got {result:?}"
     );
 }
@@ -119,7 +119,7 @@ fn an_ambiguous_eperm_keeps_the_file_and_reads_as_a_permission_refusal() {
     );
     assert_eq!(names_in(&dst), ["note.txt"], "no temp is left beside it");
     assert!(
-        matches!(&result, Err(WriteOperationError::PermissionDenied { path, .. }) if *path == crate::wire_paths::path_text(&dst.join("note.txt"))),
+        matches!(&result, Err(WriteOperationError::PermissionDenied { path, .. }) if *path == crate::wire_paths::engine_text(&dst.join("note.txt"))),
         "expected a permission refusal naming the destination, got {result:?}"
     );
 }

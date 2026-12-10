@@ -485,10 +485,10 @@ fn held_by_a_person(sides: &Sides) -> Vec<(Side, String, bool)> {
     held
 }
 
-/// `path` as a `std::path` body takes it: the engine's spelling (`wire_paths::engine_path`). A
+/// `path` as a `std::path` body takes it: the start's crossing (`testing::start_native_of`). A
 /// harness name is a POSIX volume path, which `to_native` refuses on Windows.
 fn native(path: &AppPathBuf) -> std::path::PathBuf {
-    crate::wire_paths::engine_path(path)
+    crate::testing::start_native_of(path)
 }
 
 /// Seeds the engine's previews for a transfer of `sources` the way the step's

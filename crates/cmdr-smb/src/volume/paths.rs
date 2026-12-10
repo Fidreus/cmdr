@@ -52,7 +52,7 @@ impl SmbVolume {
     }
 
     /// [`Self::to_smb_path`] over LISTED text (a server path, or an app path's text through
-    /// `native_text_in`), which a transition-bridge value spells as its caller did: relative,
+    /// `native_text_in`), which a row-spelled value spells as its caller did: relative,
     /// `.`, `//`, or with a trailing `/`. Read the way POSIX `Path` reads it, so every
     /// spelling a caller sends today reaches the server as it did.
     pub(super) fn smb_path_of(&self, text: &str) -> Result<String, VolumeError> {
@@ -108,7 +108,7 @@ impl SmbVolume {
     /// For the post-mutation listing-cache patches: the mutation has already
     /// succeeded by the time they run, so a path that doesn't convert must skip
     /// the notification rather than turn a done write into a reported failure.
-    /// That includes a mount-relative `..` a bridge value can spell: it names no
+    /// That includes a mount-relative `..` a row-spelled value can spell: it names no
     /// listing a pane holds.
     pub(super) fn display_path_for(&self, path: &AppPath) -> Option<AppPathBuf> {
         let smb_path = self.to_smb_path(path).ok()?;

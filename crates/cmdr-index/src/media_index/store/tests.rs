@@ -397,7 +397,7 @@ fn read_connections_get_a_smaller_page_cache_than_write_connections() {
 /// `media_file.path` is a full path string, stored as the writer was handed it and
 /// keyed EXACTLY: every shape a row path takes reads back byte for byte, and a
 /// trailing `/` is a different key (no row path carries one; the app-path type
-/// drops it at the wire, so the key never sees it). #1225.
+/// drops it at the wire, so the key never sees it).
 #[test]
 fn a_stored_path_reads_back_byte_for_byte_and_keys_exactly() {
     let dir = tempfile::tempdir().expect("temp dir");

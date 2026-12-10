@@ -35,8 +35,8 @@ pub(crate) fn modified_secs(node: &Node) -> Option<u64> {
 /// The name is read through `Node::name()` (rustic stores names escaped) and
 /// crosses into app spelling at `from_native_os`. A name that would need an
 /// escape (a Linux machine's backup) keeps its lossy row: this volume's paths are
-/// its repository's text, which holds no escape (the app-path plan's 10f keeps
-/// restic out of the escape). A symlink is a row of
+/// its repository's text, which holds no escape (restic stays out of the
+/// escape). A symlink is a row of
 /// its own, ❌ never followed. Devices, fifos, and sockets are plain rows with no
 /// bytes.
 ///

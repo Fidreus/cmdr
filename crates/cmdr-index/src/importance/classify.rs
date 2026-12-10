@@ -78,7 +78,7 @@ impl<'a> From<&'a String> for PathSpace<'a> {
 /// root `/`) folds back to the whole string.
 pub fn leaf_name(path: &str) -> String {
     use cmdr_fs::app_path::{AppPath, PathArithmetic};
-    // The listed-row door keeps the text as the bridge read it, so the arithmetic is
+    // The listed-row door keeps the text as spelled, so the arithmetic is
     // `Path`'s (a trailing `/` or a `.` name drops); a climbing path has no last name.
     AppPath::from_listed_row(path)
         .ok()

@@ -85,7 +85,7 @@ async fn move_into(
     source_rel: &str,
     archive: &Path,
 ) -> WriteCompleteEvent {
-    let source = crate::testing::engine_path_of(&crate::testing::under_root(&*source_volume, source_rel));
+    let source = crate::testing::start_native_of(&crate::testing::under_root(&*source_volume, source_rel));
     engine
         .route_archive_copy_into(
             Arc::clone(events) as Arc<dyn OperationEventSink>,

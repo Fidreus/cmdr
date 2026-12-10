@@ -8,15 +8,15 @@
 //!
 //! - **Typed** (the volume engines): looked up by [`key`] of the path, as is.
 //! - **In the start's `std::path` spelling** (the local engines, which the start
-//!   hands `wire_paths::engine_path` values): looked up through [`native_key`], the
-//!   start's own way back (`wire_paths::seam_path`). Lossless, so it names exactly
+//!   hands `wire_paths::start_native` values): looked up through [`native_key`], the
+//!   start's own way back (`wire_paths::engine_app`). Lossless, so it names exactly
 //!   the key the start's crossing came from.
 //!
 //! [`native_of`] is the other direction, for a check that compares the keys against
 //! sources in that spelling (`leaf_validation.rs`) or re-roots them with the sources
-//! (`TransferLeaves::rebased`). Each goes as the local engines take app paths (#1225).
+//! (`TransferLeaves::rebased`). A key with no native spelling names no native source, so
+//! both answer `None` for it.
 
-use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -27,12 +27,14 @@ pub(crate) fn key(path: &AppPath) -> AppPathBuf {
     crate::wire_paths::start_key(path)
 }
 
-/// The key of a source a body holds in the start's `std::path` spelling.
-pub(crate) fn native_key(source: &Path) -> Cow<'_, AppPath> {
-    crate::wire_paths::seam_path(source)
+/// The key of a source a body holds in the start's `std::path` spelling; `None` for one
+/// with no app reading (empty, a `..`), which no start crossed.
+pub(crate) fn native_key(source: &Path) -> Option<AppPathBuf> {
+    crate::wire_paths::engine_app(source).ok()
 }
 
-/// A key in the start's `std::path` spelling, as the native bodies hold their sources.
-pub(crate) fn native_of(key: &AppPath) -> PathBuf {
-    crate::wire_paths::engine_path(key)
+/// A key in the start's `std::path` spelling, as the native bodies hold their sources;
+/// `None` for one with no native spelling here.
+pub(crate) fn native_of(key: &AppPath) -> Option<PathBuf> {
+    crate::wire_paths::start_native(key).ok()
 }

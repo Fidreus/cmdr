@@ -1572,11 +1572,11 @@ absolute under `TEST_MOUNT_ROOT`; ❌ never a bare `format!("/{name}")`, which r
 else entirely.
 
 **Decision**: every body and helper takes `&AppPath`, and paths are read by their own `/`-separated text, ❌ never
-`std::path` (#1225) **Why**: on Windows `Path` calls `/Volumes/x/a` relative, splits a Finder-saved `a\b` at the `\`,
-and reads a `C:` name as a drive, so a share path went to the wrong place there. What each piece does:
+`std::path`. **Why**: on Windows `Path` calls `/Volumes/x/a` relative, splits a Finder-saved `a\b` at the `\`, and reads
+a `C:` name as a drive, so a share path went to the wrong place there. What each piece does:
 
 - `to_smb_path` is `smb_path_of` over the app path's text: the root aliases (`""`, `.`, `/`), relative text under the
-  anchor as spelled (a transition-bridge value can still be relative), and an absolute path's names below the mount root
+  anchor as spelled (a row-spelled value can still be relative), and an absolute path's names below the mount root
   matched by whole components (`//` and `.` names don't count), the rest trimmed as `Components::as_path` trims it. Byte
   for byte `Path::strip_prefix`'s answer on macOS and Linux (a differential harness compared 5,075,828 cases with none
   differing, 2026-11-21); the relative and alias pins in `paths_test.rs` go through `smb_path_of` directly.

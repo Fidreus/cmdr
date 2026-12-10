@@ -295,7 +295,7 @@ mod win32_tests {
 
     /// Two names differing only in an unpaired surrogate list as two rows, each its own file's
     /// stat (the reader stats through the raw name) and its own lossless spelling (a unit
-    /// escape), flipped on purpose from the lossy `a\u{FFFD}b` both rows shared before 10f.
+    /// escape), flipped on purpose from the lossy `a\u{FFFD}b` both rows shared before escapes went live.
     #[tokio::test]
     async fn names_differing_only_in_an_unpaired_surrogate_list_as_two_rows_with_their_own_spellings() {
         use cmdr_fs::app_path::PathArithmetic as _;

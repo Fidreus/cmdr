@@ -68,12 +68,12 @@ func TestTighteningIsFreeAndLooseningTakesAReason(t *testing.T) {
 	if v := judge(tight, r); v.clean() {
 		t.Fatal("the new failure must still show until it's listed with a reason")
 	}
-	loose := tighten(list, judge(list, r), "#1225 app paths")
+	loose := tighten(list, judge(list, r), "app paths")
 	if v := judge(loose, r); !v.clean() {
 		t.Fatalf("got %+v", v)
 	}
 	for _, e := range loose {
-		if e.ID.Test == "new" && (e.Status != statusFails || e.Reason != "#1225 app paths") {
+		if e.ID.Test == "new" && (e.Status != statusFails || e.Reason != "app paths") {
 			t.Fatalf("new entry: %+v", e)
 		}
 	}

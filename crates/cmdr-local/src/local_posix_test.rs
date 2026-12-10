@@ -1,4 +1,4 @@
-//! `LocalPosixVolume`'s own cells: its `os_path` crossing and the bridge shapes it still
+//! `LocalPosixVolume`'s own cells: its `os_path` crossing and the row shapes it still
 //! takes, Finder's `/.hidden`, POSIX symlinks, modes and the sealed system
 //! volume, a host keyed by native paths, and the no-replace rename's degradation (errnos
 //! injected). The cells every OS shares are in `local_volume_test.rs`.
@@ -14,7 +14,7 @@ use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{MutationEvent, UnwritableReason, Volume, WatchCoverage, WriteAccess};
 use std::path::Path;
 
-// ── The `os_path` crossing, and the bridge shapes it takes ────────────
+// ── The `os_path` crossing, and the row shapes it takes ────────────
 
 /// An empty path is no app path at all: the row door refuses it, so no volume call gets one.
 #[test]

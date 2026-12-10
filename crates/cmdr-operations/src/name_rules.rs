@@ -130,7 +130,7 @@ fn unprobed_local_rules() -> NameRules {
 /// [`name_rules_at`] for a folder the caller holds as an app path. A local disk's folder
 /// is probed at its native spelling (`AppPath::native_if_any`, the one way down to the
 /// OS); a volume serving its own I/O answers by its backend, so its folder needs none. A
-/// local folder with no native spelling (a bridge value, the browser build) gets the
+/// local folder with no native spelling (a row-spelled value, the browser build) gets the
 /// rules a probe that can't answer gets.
 pub(crate) async fn name_rules_in(host: &EngineHost, volume_id: &str, dir: &AppPath) -> NameRules {
     if let Some(native) = dir.native_if_any() {
@@ -257,7 +257,7 @@ pub(crate) async fn check_new_name(
 /// can't say: `Path` reads `/docs/..` as no name and `/docs/.` as `docs`, so a
 /// rename to `dir/..` would otherwise check the PARENT's name.
 ///
-/// A `\` separates only in a Windows drive or UNC spelling (a bridge value such as
+/// A `\` separates only in a Windows drive or UNC spelling (a row-spelled value such as
 /// `C:\docs\..`), where no name can hold one: a POSIX volume's or a scheme path's
 /// `foo\..` is the ONE name `foo\..`, which Windows' separator rule read as `..` and
 /// refused.

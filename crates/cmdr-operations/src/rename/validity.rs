@@ -149,7 +149,7 @@ impl crate::Operations {
         new_name: String,
         volume_id: String,
     ) -> RenameValidityCheck {
-        use cmdr_fs::validation::{validate_filename, validate_path_length};
+        use cmdr_fs::validation::{validate_filename, validate_path_length, validate_path_length_text};
 
         let trimmed = new_name.trim();
 
@@ -194,14 +194,17 @@ impl crate::Operations {
             }
         };
 
-        // The local disk's stats and the length rule still take `std::path` values: the
-        // start's crossing, made once (`wire_paths::engine_paths`).
-        let [new_path, old_path] = crate::wire_paths::engine_paths(&[new_app.clone(), old_app.clone()])
-            .try_into()
-            .expect("two paths in, two out");
-
-        // Validate resulting path length
-        if let Err(error) = validate_path_length(&new_path, rules) {
+        // The local disk's stats and the length rule take the native paths the rename's start
+        // crosses to (`wire_paths::start_native`); a path with none (a remote volume's) measures
+        // its wire text.
+        let natives = crate::wire_paths::start_native(&old_app)
+            .ok()
+            .zip(crate::wire_paths::start_native(&new_app).ok());
+        let too_long = match &natives {
+            Some((_, new_path)) => validate_path_length(new_path, rules),
+            None => validate_path_length_text(&new_app.wire(), rules),
+        };
+        if let Err(error) = too_long {
             return RenameValidityCheck::unpriced(RenameValidityResult {
                 valid: false,
                 error: Some(error),
@@ -237,8 +240,11 @@ impl crate::Operations {
                 move_to_price,
             }
         } else {
-            // Local filesystem: use symlink_metadata with inode comparison
-            let conflict_info = check_sibling_conflict(&old_path, &new_path);
+            // Local filesystem: use symlink_metadata with inode comparison. A path with no native
+            // spelling finds no sibling here; the rename's start refuses it typed.
+            let conflict_info = natives.as_ref().map_or((false, false, None), |(old_path, new_path)| {
+                check_sibling_conflict(old_path, new_path)
+            });
             RenameValidityCheck::unpriced(RenameValidityResult {
                 valid: true,
                 error: None,

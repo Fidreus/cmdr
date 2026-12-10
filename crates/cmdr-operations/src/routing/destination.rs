@@ -90,7 +90,7 @@ pub(super) fn resolve_dest_path_as(
         {
             let native_root = crate::wire_paths::native_root(root).ok_or(AnchorRefusal::NotAppPath(why))?;
             let anchored = cmdr_fs::volume::root_anchored(&native_root, Path::new(expanded.as_ref()));
-            Ok(crate::wire_paths::seam_path(&anchored).into_owned())
+            crate::wire_paths::engine_app(&anchored).map_err(AnchorRefusal::NotAppPath)
         }
         typed => typed,
     }

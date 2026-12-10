@@ -242,7 +242,7 @@ async fn a_delete_preview_over_the_home_folder_refuses_without_walking() {
     assert_eq!(
         refused.err(),
         Some(ScanPreviewRefusal::HomeFolder {
-            path: crate::wire_paths::path_text(&home),
+            path: crate::wire_paths::engine_text(&home),
             relation: HomeFolderRelation::IsHome,
         })
     );

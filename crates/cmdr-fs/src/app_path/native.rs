@@ -41,7 +41,7 @@ pub enum NativeRefusal {
     /// unpaired surrogate a byte.
     #[error("a name the OS can't spell")]
     ForeignEscape,
-    /// The path isn't canonical (a transition-bridge value): it can't be converted
+    /// The path isn't canonical (a row-spelled value): it can't be converted
     /// faithfully, so it isn't converted at all.
     #[error("a path not in canonical form")]
     NotCanonical,
@@ -130,7 +130,7 @@ impl AppPath {
     ///
     /// [`NativeRefusal::NotLocal`] for a scheme path, `WrongFlavor` for a drive or UNC path,
     /// `ForbiddenCharacter` for a NUL (an MTP pick), `ForeignEscape` for a unit escape, and
-    /// `NotCanonical` for a bridge value.
+    /// `NotCanonical` for a row-spelled value.
     pub fn to_native_posix(&self) -> Result<Cow<'_, [u8]>, NativeRefusal> {
         self.check_canonical()?;
         match self.text_kind() {
@@ -271,7 +271,7 @@ impl AppPathBuf {
 
 impl AppPathBuf {
     /// A row path for an OS path, as the local reader spells one it can't spell canonically (a
-    /// transition-bridge value's place: a trailing `/`, a `//`) and as a watcher's native path
+    /// row-spelled value's place: a trailing `/`, a `//`) and as a watcher's native path
     /// is matched against rows: the OS path's text kept AS SPELLED, each name spelled losslessly through
     /// this host's alphabet (a name that isn't Unicode text, or holds an escape-range code
     /// point, escaped), ❌ never lossy. [`AppPath::from_listed_row`]'s reading of that text.

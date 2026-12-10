@@ -21,7 +21,9 @@
 //! next to the create keeps the command a pure pass-through.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(any(test, feature = "testing"))]
+use std::path::PathBuf;
 
 use cmdr_operation_log::types::OperationId;
 
@@ -196,7 +198,7 @@ async fn create_directory_managed_inner(
     if should_emit_synthetic_diff(engine.host(), volume_id_for_diff.as_deref()) {
         created.patch_listings(engine.host(), volume_id_for_diff.as_deref());
     }
-    (Ok(crate::wire_paths::path_text(&created.native)), InstantTarget::Volume)
+    (Ok(created.placed.wire().into_owned()), InstantTarget::Volume)
 }
 
 /// The create itself. Returns where the new entry landed alongside its result, so
@@ -268,7 +270,7 @@ async fn create_file_managed_inner(
     if should_emit_synthetic_diff(engine.host(), volume_id_for_diff.as_deref()) {
         created.patch_listings(engine.host(), volume_id_for_diff.as_deref());
     }
-    (Ok(crate::wire_paths::path_text(&created.native)), InstantTarget::Volume)
+    (Ok(created.placed.wire().into_owned()), InstantTarget::Volume)
 }
 
 /// Routes an in-archive mkdir/mkfile to the managed archive-edit driver. Builds
@@ -435,24 +437,28 @@ pub async fn create_directory_core_on(
 ) -> Result<PathBuf, MutationError> {
     create_entry_core_on(host, volume_id, parent, name, CreatedKind::Folder)
         .await
-        .map(|created| created.native)
+        .map(|created| crate::testing::start_native_of(&created.placed))
 }
 
-/// A new entry where it landed: the `std::path` value the downloads watcher, the
-/// pane patch, and the reply take, and its app path, which the volume call and the
-/// journal take (split by the app path, so a POSIX server's `a\b` is one name on
-/// Windows too, #1381). Made once, from the one place the create resolved.
+/// A new entry where it landed: the place the create resolved (`placed`, which the downloads
+/// watcher hears, the pane patch lands, and the reply names), and the app path the person
+/// asked for, which the volume call and the journal take (split by the app path, so a POSIX
+/// server's `a\b` is one name on Windows too, #1381).
 pub(crate) struct CreatedEntry {
-    pub(crate) native: PathBuf,
+    pub(crate) placed: AppPathBuf,
     pub(crate) app: AppPathBuf,
 }
 
 impl CreatedEntry {
     /// Lands the new entry in the panes on its own volume (`patch_listings_after_create`),
-    /// under its own folder.
+    /// under its own folder. Only a local-FS volume patches (`should_emit_synthetic_diff`), at
+    /// the native spelling its stat takes (`wire_paths::start_native`).
     fn patch_listings(&self, host: &EngineHost, volume_id: Option<&str>) {
-        if let Some(parent) = self.native.parent() {
-            patch_listings_after_create(host, volume_id, &self.native, parent);
+        let Ok(native) = crate::wire_paths::start_native(&self.placed) else {
+            return;
+        };
+        if let Some(parent) = native.parent() {
+            patch_listings_after_create(host, volume_id, &native, parent);
         }
     }
 }
@@ -479,13 +485,13 @@ async fn create_entry_core_on(
     // in-zip parent to the archive-edit driver.
     if let Some(volume) = host.volumes().get(&volume_id) {
         let CreatedEntry {
-            native: new_path,
+            placed,
             app: new_path_app,
         } = new_entry_path(host, volume.as_ref(), &volume_id, parent, name).await?;
 
         // Register the new path with the downloads watcher's ignore set; no-ops for paths
-        // outside ~/Downloads.
-        host.announce(&new_path);
+        // outside ~/Downloads, and for a volume with no local twin.
+        let _announced = host.announce_app_on(volume.as_ref(), &placed);
 
         let created = match kind {
             CreatedKind::Folder => volume.create_directory(&new_path_app).await,
@@ -494,7 +500,7 @@ async fn create_entry_core_on(
         created.map_err(|e| named_conflict_or_volume(e, name))?;
 
         return Ok(CreatedEntry {
-            native: new_path,
+            placed,
             app: new_path_app,
         });
     }
@@ -534,11 +540,8 @@ async fn new_entry_path(
     let asked = crate::wire_paths::typed_child(parent, &volume.spell_new_name(name), volume.namer())
         .map_err(|reason| MutationError::NameNotAllowed { reason })?;
     match place_new_entry(host.listings(), volume, volume_id, &asked, None).await {
-        // The `std::path` value is the placed one crossed once (the name is spelled already).
-        Ok(NewEntry::Free(placed)) => Ok(CreatedEntry {
-            native: crate::wire_paths::engine_path(&placed),
-            app: asked,
-        }),
+        // The name is spelled already.
+        Ok(NewEntry::Free(placed)) => Ok(CreatedEntry { placed, app: asked }),
         Ok(NewEntry::Taken(_) | NewEntry::Ambiguous) => Err(MutationError::AlreadyExists { name: name.to_string() }),
         Err(error) => Err(MutationError::Volume { error }),
     }
@@ -569,7 +572,7 @@ pub(crate) async fn create_file_core_on(
 ) -> Result<PathBuf, MutationError> {
     create_entry_core_on(host, volume_id, parent, name, CreatedKind::EmptyFile)
         .await
-        .map(|created| created.native)
+        .map(|created| crate::testing::start_native_of(&created.placed))
 }
 
 /// Returns true if a synthetic entry diff should be emitted for this volume.

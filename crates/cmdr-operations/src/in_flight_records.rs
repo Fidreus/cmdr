@@ -157,7 +157,7 @@ fn mount_record_path(volume_id: &str, root: &AppPath, path: &AppPath) -> Option<
 /// A local path as the native value a mount's records and the local surface speak, at
 /// the native door (`to_native`): the records' one crossing out. Only this machine's own
 /// paths come here (a mount's root, a path on it); a volume's own namespace stays typed
-/// ([`RecordPath::App`]). A bridge value's trailing `/` or `.` drops first, as the
+/// ([`RecordPath::App`]). A row-spelled value's trailing `/` or `.` drops first, as the
 /// records' `Path::strip_prefix` dropped it. `None` for one this host can't spell (or a
 /// `..`, which no record holds), so no native record names it.
 pub(crate) fn native(path: &AppPath) -> Option<PathBuf> {
@@ -179,7 +179,7 @@ pub(crate) fn native(path: &AppPath) -> Option<PathBuf> {
 /// this machine's own (native, a mount's relative to its root), and a volume's own
 /// namespace holds the app path its producer addressed the volume with. So a POSIX
 /// server's name keeps its exact app spelling in memory on every host: a `std::path`
-/// value read back through the bridge has no spelling for a byte escape on Windows, and
+/// value has no spelling for a byte escape on Windows, and
 /// came back as a different name.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum RecordPath {
@@ -234,14 +234,14 @@ impl RecordPath {
     }
 
     /// The path as a `std::path` value, whichever space it's in: a test's way to
-    /// compare it to the spelling a producer held beside it. A volume path crosses as
-    /// the engine holds it (`engine_path`): a share's `/a` is
+    /// compare it to the spelling a producer held beside it. A volume path reads at
+    /// `testing::std_view` (its plain native spelling, else its wire text): a share's `/a` is
     /// no path this host spells on Windows, so `to_native` would refuse it.
     #[cfg(test)]
     pub(crate) fn to_path_buf(&self) -> PathBuf {
         match self {
             Self::Native(path) => path.clone(),
-            Self::App(path) => crate::wire_paths::engine_path(path),
+            Self::App(path) => crate::testing::std_view(path),
             Self::PreFlip(text) => PathBuf::from(text),
         }
     }

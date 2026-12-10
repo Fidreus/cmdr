@@ -35,8 +35,8 @@ fn create_test_dir(name: &str) -> TestDir {
 
 #[test]
 fn rename_descriptor_marks_only_nonroot_volumes_busy() {
-    let from = Path::new("/parent/old.txt");
-    let to = Path::new("/parent/new.txt");
+    let from = cmdr_fs::app_path!("/parent/old.txt");
+    let to = cmdr_fs::app_path!("/parent/new.txt");
 
     // Root → no busy volume (root is never ejectable), no lane, from→to summary.
     let root = rename_descriptor(from, to, "root", true);

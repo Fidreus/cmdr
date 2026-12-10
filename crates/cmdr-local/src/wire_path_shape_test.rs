@@ -5,7 +5,7 @@
 //! Left to the OS, `lstat("link/")` follows the link, and `link/..` is the TARGET's
 //! parent. The volume crosses a non-canonical spelling at its canonical twin, so a
 //! trailing `/` names the link itself, and the row door refuses a `..` before any call.
-//! These cells pin both flips, ❌ never a silent drift. #1225.
+//! These cells pin both flips, ❌ never a silent drift.
 
 #![cfg(unix)] // POSIX symlinks and the OS's own `..` resolution through one.
 

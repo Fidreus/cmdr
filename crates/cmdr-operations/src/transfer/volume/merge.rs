@@ -237,7 +237,7 @@ struct LevelAt {
 /// plus what the destination already held there.
 struct Level {
     /// The folder every child joins under, its canonical twin looked up ONCE per
-    /// level: a top-level bridge value (`C:\x` on Windows, `/a/./b`) would
+    /// level: a top-level row-spelled value (`C:\x` on Windows, `/a/./b`) would
     /// otherwise be re-read and rebuilt for each child's join. The same place.
     join_dir: AppPathBuf,
     entries: Vec<FileEntry>,

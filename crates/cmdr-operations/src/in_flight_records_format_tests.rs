@@ -2,7 +2,7 @@
 //! matches a path. A local or mount record keeps native `PathBuf`s (the local
 //! engine's own bookkeeping) and a volume-space one the app path its producer
 //! addressed the volume with, so these pin that nothing about the log's format
-//! moves with either. #1225.
+//! moves with either.
 
 use std::path::{Path, PathBuf};
 
@@ -17,7 +17,7 @@ fn volume_path(text: &str) -> AppPathBuf {
 
 /// `text` as the unnormalized value a row door keeps (a trailing `/`, a `//`, a `.`), so
 /// the matching pins below ask exactly what they asked when `names` took `std::path` values.
-fn bridged(text: &str) -> std::borrow::Cow<'_, AppPath> {
+fn row_spelled(text: &str) -> std::borrow::Cow<'_, AppPath> {
     AppPath::from_listed_row(text).expect("a spelling the row door keeps")
 }
 
@@ -214,14 +214,14 @@ fn an_untagged_line_keeps_an_escape_range_code_point_literal() {
     for namer in [Namer::Bytes, Namer::Units] {
         let literal = AppPathBuf::from_native_text(TEXT, namer, PathFlavor::Posix).expect("literal");
         assert_eq!(item.path.in_volume(namer).as_deref(), Some(&*literal), "{namer:?}");
-        assert!(record.names("sftp-testnas", &bridged("/"), &literal), "{namer:?}");
+        assert!(record.names("sftp-testnas", &row_spelled("/"), &literal), "{namer:?}");
     }
     let live = volume_path(TEXT);
     assert!(
-        !record.names("sftp-testnas", &bridged("/"), &live),
+        !record.names("sftp-testnas", &row_spelled("/"), &live),
         "❌ never the live reading"
     );
-    assert!(record.sits_in("sftp-testnas", &bridged("/"), &volume_path("/srv")));
+    assert!(record.sits_in("sftp-testnas", &row_spelled("/"), &volume_path("/srv")));
 
     assert!(!record.is_tagged_live());
     assert_eq!(
@@ -235,7 +235,7 @@ fn an_untagged_line_keeps_an_escape_range_code_point_literal() {
 /// `Path::strip_prefix`, which matches by components, so a trailing `/` (or a `.`)
 /// on the absolute path vanishes from the record, and `names` matches either
 /// spelling. A path off the root is kept whole. Today's answers; the typed path
-/// normalizes the same way, so the record stays the same. #1225.
+/// normalizes the same way, so the record stays the same.
 #[test]
 fn a_mount_record_states_its_path_by_components() {
     let home = RecordHome::mount("usb-1", Path::new("/Volumes/USB"));
@@ -254,15 +254,15 @@ fn a_mount_record_states_its_path_by_components() {
         },
         "a/b",
     );
-    let root = &bridged("/Volumes/USB");
-    assert!(record.names("usb-1", root, &bridged("/Volumes/USB/a/b")));
-    assert!(record.names("usb-1", root, &bridged("/Volumes/USB/a/b/")));
-    assert!(!record.names("usb-1", root, &bridged("/Volumes/USB/a/b/c")));
-    assert!(!record.names("usb-2", root, &bridged("/Volumes/USB/a/b")));
+    let root = &row_spelled("/Volumes/USB");
+    assert!(record.names("usb-1", root, &row_spelled("/Volumes/USB/a/b")));
+    assert!(record.names("usb-1", root, &row_spelled("/Volumes/USB/a/b/")));
+    assert!(!record.names("usb-1", root, &row_spelled("/Volumes/USB/a/b/c")));
+    assert!(!record.names("usb-2", root, &row_spelled("/Volumes/USB/a/b")));
 }
 
 /// A volume-space record keeps the path as given, and matches by the app path's
-/// component equality (`PathBuf`'s, on this host), so `/a/b/` names the `/a/b` record. #1225.
+/// component equality (`PathBuf`'s, on this host), so `/a/b/` names the `/a/b` record.
 #[test]
 fn a_volume_space_record_matches_by_components() {
     let record = item(
@@ -272,10 +272,10 @@ fn a_volume_space_record_matches_by_components() {
         },
         "/srv/a/b",
     );
-    let unused_root = &bridged("/");
-    assert!(record.names("smb-testnas", unused_root, &bridged("/srv/a/b")));
-    assert!(record.names("smb-testnas", unused_root, &bridged("/srv/a/b/")));
-    assert!(record.names("smb-testnas", unused_root, &bridged("/srv//a/./b")));
+    let unused_root = &row_spelled("/");
+    assert!(record.names("smb-testnas", unused_root, &row_spelled("/srv/a/b")));
+    assert!(record.names("smb-testnas", unused_root, &row_spelled("/srv/a/b/")));
+    assert!(record.names("smb-testnas", unused_root, &row_spelled("/srv//a/./b")));
     // A climb names nothing a record can match: no app path holds one (the row door refuses it).
     assert!(AppPath::from_listed_row("/srv/a/../a/b").is_err());
 }

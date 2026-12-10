@@ -38,7 +38,7 @@
 #![allow(clippy::print_stdout, reason = "a measurement harness prints its measurements")]
 
 use bytes::Bytes;
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{ListingPhase, ListingProgress, MountClass, Volume, VolumeError, VolumeRandomReader};
 use cmdr_restic::{ResticRepos, ResticVolume, VIRTUAL_ENTRY_NAME};
@@ -76,7 +76,7 @@ struct Counter {
 /// The same shape as the crate's own adapter, plus the counters.
 struct CountingBackend {
     parent: Arc<dyn Volume>,
-    root: PathBuf,
+    root: AppPathBuf,
     handle: Handle,
     by_type: [Counter; 5],
     all_in_flight: AtomicUsize,
@@ -87,7 +87,7 @@ struct CountingBackend {
 }
 
 /// Pack paths and their open readers, least recently used first.
-type HeldPacks = Vec<(PathBuf, Arc<Box<dyn VolumeRandomReader>>)>;
+type HeldPacks = Vec<(AppPathBuf, Arc<Box<dyn VolumeRandomReader>>)>;
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -101,13 +101,19 @@ fn io_error(err: VolumeError) -> Box<RusticError> {
     RusticError::with_source(ErrorKind::Backend, "The probe's volume read didn't work.", err)
 }
 
+/// `name` (one plain name) in `dir`.
+fn under(dir: &AppPath, name: &str) -> AppPathBuf {
+    dir.join(AppName::from_app_spelling(name).expect("a plain name"))
+        .expect("a name that joins")
+}
+
 impl CountingBackend {
-    fn path_of(&self, tpe: FileType, id: &Id) -> PathBuf {
+    fn path_of(&self, tpe: FileType, id: &Id) -> AppPathBuf {
         let hex = id.to_hex();
         match tpe {
-            FileType::Config => self.root.join("config"),
-            FileType::Pack => self.root.join("data").join(&hex[..2]).join(&*hex),
-            _ => self.root.join(tpe.dirname()).join(&*hex),
+            FileType::Config => under(&self.root, "config"),
+            FileType::Pack => under(&under(&under(&self.root, "data"), &hex[..2]), &hex),
+            _ => under(&under(&self.root, tpe.dirname()), &hex),
         }
     }
 
@@ -127,11 +133,8 @@ impl CountingBackend {
         Ok(Bytes::from(bytes))
     }
 
-    fn list_dir(&self, dir: &Path) -> RusticResult<Vec<(Id, u32)>> {
-        let entries = match self
-            .handle
-            .block_on(self.parent.list_directory(&AppPath::legacy_unchecked(dir), None))
-        {
+    fn list_dir(&self, dir: &AppPath) -> RusticResult<Vec<(Id, u32)>> {
+        let entries = match self.handle.block_on(self.parent.list_directory(dir, None)) {
             Ok(entries) => entries,
             Err(VolumeError::NotFound(_)) => return Ok(Vec::new()),
             Err(err) => return Err(io_error(err)),
@@ -171,25 +174,26 @@ impl CountingBackend {
     /// With `PROBE_HELD_READERS=1`, the pack's reader held open the way the crate's
     /// adapter holds them (up to 8, least recently used let go first); otherwise
     /// `None`, and the read is one `read_range` (open + read + close on SMB).
-    fn held_reader(&self, tpe: FileType, path: &Path) -> Result<Option<Arc<Box<dyn VolumeRandomReader>>>, VolumeError> {
+    fn held_reader(
+        &self,
+        tpe: FileType,
+        path: &AppPath,
+    ) -> Result<Option<Arc<Box<dyn VolumeRandomReader>>>, VolumeError> {
         let Some(held) = self.held.as_ref().filter(|_| tpe == FileType::Pack) else {
             return Ok(None);
         };
         {
             let mut held = lock(held);
-            if let Some(at) = held.iter().position(|(p, _)| p == path) {
+            if let Some(at) = held.iter().position(|(p, _)| **p == *path) {
                 let entry = held.remove(at);
                 let reader = Arc::clone(&entry.1);
                 held.push(entry);
                 return Ok(Some(reader));
             }
         }
-        let reader = Arc::new(
-            self.handle
-                .block_on(self.parent.open_random_reader(&AppPath::legacy_unchecked(path)))?,
-        );
+        let reader = Arc::new(self.handle.block_on(self.parent.open_random_reader(path))?);
         let mut held = lock(held);
-        held.push((path.to_path_buf(), Arc::clone(&reader)));
+        held.push((path.to_owned(), Arc::clone(&reader)));
         if held.len() > 8 {
             held.remove(0);
         }
@@ -208,25 +212,25 @@ impl CountingBackend {
 
 impl ReadBackend for CountingBackend {
     fn location(&self) -> String {
-        self.root.display().to_string()
+        self.root.wire().to_string()
     }
 
     fn list_with_size(&self, tpe: FileType) -> RusticResult<Vec<(Id, u32)>> {
         match tpe {
             FileType::Config => Ok(vec![(Id::default(), 0)]),
             FileType::Pack => {
-                let data = self.root.join("data");
+                let data = under(&self.root, "data");
                 let subdirs = self
                     .handle
-                    .block_on(self.parent.list_directory(&AppPath::legacy_unchecked(&data), None))
+                    .block_on(self.parent.list_directory(&data, None))
                     .map_err(io_error)?;
                 let mut out = Vec::new();
                 for sub in subdirs.into_iter().filter(|e| e.is_directory) {
-                    out.extend(self.list_dir(&data.join(&*sub.name.wire()))?);
+                    out.extend(self.list_dir(&data.join(&sub.name).expect("a name that joins"))?);
                 }
                 Ok(out)
             }
-            _ => self.list_dir(&self.root.join(tpe.dirname())),
+            _ => self.list_dir(&under(&self.root, tpe.dirname())),
         }
     }
 
@@ -234,7 +238,7 @@ impl ReadBackend for CountingBackend {
         let path = self.path_of(tpe, id);
         self.counted(tpe, || {
             self.handle.block_on(async {
-                let mut stream = self.parent.open_read_stream(&AppPath::legacy_unchecked(&path)).await?;
+                let mut stream = self.parent.open_read_stream(&path).await?;
                 let mut out = Vec::new();
                 while let Some(chunk) = stream.next_chunk().await {
                     out.extend_from_slice(&chunk?);
@@ -248,11 +252,9 @@ impl ReadBackend for CountingBackend {
         let path = self.path_of(tpe, id);
         self.counted(tpe, || match self.held_reader(tpe, &path)? {
             Some(reader) => self.handle.block_on(reader.read_at(u64::from(offset), length as usize)),
-            None => self.handle.block_on(self.parent.read_range(
-                &AppPath::legacy_unchecked(&path),
-                u64::from(offset),
-                length as usize,
-            )),
+            None => self
+                .handle
+                .block_on(self.parent.read_range(&path, u64::from(offset), length as usize)),
         })
     }
 
@@ -308,12 +310,15 @@ fn env_or(name: &str, default: usize) -> usize {
     })
 }
 
-fn build_parent(via: &str, rt: &Runtime, host: VolumeHost, repo: &str) -> (Arc<dyn Volume>, PathBuf) {
+fn build_parent(via: &str, rt: &Runtime, host: VolumeHost, repo: &str) -> (Arc<dyn Volume>, AppPathBuf) {
     match via {
         "mount" => {
             // The host's own local volume over the OS mount.
             let volume = cmdr_local::LocalVolume::on_mount("probe", "/", MountClass::SmbShare, host);
-            (Arc::new(volume), PathBuf::from(repo))
+            (
+                Arc::new(volume),
+                AppPathBuf::from_native(Path::new(repo)).expect("a repo path"),
+            )
         }
         "smb" => {
             // A made-up anchor, so nothing can reach the OS mount by accident.
@@ -334,7 +339,10 @@ fn build_parent(via: &str, rt: &Runtime, host: VolumeHost, repo: &str) -> (Arc<d
                 ))
                 .expect("SMB connect");
             println!("smb connect: {}", secs(start));
-            (Arc::new(volume), anchor.join(repo.trim_start_matches('/')))
+            (
+                Arc::new(volume),
+                AppPathBuf::from_native(&anchor.join(repo.trim_start_matches('/'))).expect("a repo path"),
+            )
         }
         other => panic!("unknown via {other:?}: mount or smb"),
     }
@@ -533,14 +541,9 @@ fn main() {
 
 /// The crate's own index load, as a pane entering `latest` runs it: unlock, then
 /// list `<repo>/Browse snapshots/latest`, which waits on the shared load.
-fn crate_load(rt: &Runtime, host: VolumeHost, parent: Arc<dyn Volume>, root: PathBuf) {
+fn crate_load(rt: &Runtime, host: VolumeHost, parent: Arc<dyn Volume>, root: AppPathBuf) {
     let hub = Arc::new(ResticRepos::new(host));
-    let volume = ResticVolume::new_at(
-        Arc::clone(&hub),
-        "probe",
-        parent,
-        AppPathBuf::from_native(&root).expect("a repo path"),
-    );
+    let volume = ResticVolume::new_at(Arc::clone(&hub), "probe", parent, root.clone());
     let password = secret_env("RESTIC_PASSWORD");
     let start = Instant::now();
     assert!(
@@ -560,10 +563,7 @@ fn crate_load(rt: &Runtime, host: VolumeHost, parent: Arc<dyn Volume>, root: Pat
     let sampler = GlobalPoolSampler::start();
     let start = Instant::now();
     let entries = rt
-        .block_on(volume.list_directory(
-            &AppPath::legacy_unchecked(&root.join(VIRTUAL_ENTRY_NAME).join("latest")),
-            Some(&on_progress),
-        ))
+        .block_on(volume.list_directory(&under(&under(&root, VIRTUAL_ENTRY_NAME), "latest"), Some(&on_progress)))
         .expect("lists latest");
     println!("index load + list latest: {} entries in {}", entries.len(), secs(start));
     sampler.stop_and_report();
@@ -590,15 +590,10 @@ const LIFECYCLE_SAMPLES: u32 = 14;
 /// A repo's whole visit, as the app runs it: unlock, enter `latest` (the index
 /// load), browse three levels, close the view, then sit idle past the drop. The
 /// hub stays alive throughout, as the app parks it for good.
-fn lifecycle(rt: &Runtime, host: VolumeHost, parent: Arc<dyn Volume>, root: PathBuf) {
+fn lifecycle(rt: &Runtime, host: VolumeHost, parent: Arc<dyn Volume>, root: AppPathBuf) {
     print_footprint("baseline");
     let hub = Arc::new(ResticRepos::new(host));
-    let volume = ResticVolume::new_at(
-        Arc::clone(&hub),
-        "probe",
-        parent,
-        AppPathBuf::from_native(&root).expect("a repo path"),
-    );
+    let volume = ResticVolume::new_at(Arc::clone(&hub), "probe", parent, root.clone());
     let password = secret_env("RESTIC_PASSWORD");
     let start = Instant::now();
     assert!(
@@ -609,11 +604,9 @@ fn lifecycle(rt: &Runtime, host: VolumeHost, parent: Arc<dyn Volume>, root: Path
     println!("unlock: {}", secs(start));
     print_footprint("after unlock");
 
-    let latest = root.join(VIRTUAL_ENTRY_NAME).join("latest");
+    let latest = under(&under(&root, VIRTUAL_ENTRY_NAME), "latest");
     let start = Instant::now();
-    let entries = rt
-        .block_on(volume.list_directory(&AppPath::legacy_unchecked(&latest), None))
-        .expect("lists latest");
+    let entries = rt.block_on(volume.list_directory(&latest, None)).expect("lists latest");
     println!("index load + list latest: {} entries in {}", entries.len(), secs(start));
     print_footprint("after the index load");
     print_malloc_large();
@@ -625,15 +618,13 @@ fn lifecycle(rt: &Runtime, host: VolumeHost, parent: Arc<dyn Volume>, root: Path
         let mut next = Vec::new();
         for dir in frontier {
             listed += 1;
-            let entries = rt
-                .block_on(volume.list_directory(&AppPath::legacy_unchecked(&dir), None))
-                .expect("lists a folder");
+            let entries = rt.block_on(volume.list_directory(&dir, None)).expect("lists a folder");
             next.extend(
                 entries
                     .iter()
                     .filter(|e| e.is_directory)
                     .take(8)
-                    .map(|e| dir.join(&*e.name.wire())),
+                    .map(|e| dir.join(&e.name).expect("a name that joins")),
             );
         }
         frontier = next;

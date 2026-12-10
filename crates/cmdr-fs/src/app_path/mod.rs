@@ -17,9 +17,8 @@
 //!   volume. [`AppPathBuf::parse`] normalizes into it; [`AppPath::from_normalized`] only
 //!   checks it.
 //! - **❌ No `From`, `AsRef`, or `Deref` to or from `std::path`**, ever: a native path
-//!   becomes an app path only through a named, searchable constructor. The one transition
-//!   bridge ([`AppPath::legacy_unchecked`], [`AppPath::as_std_legacy`]) is counted by the
-//!   `app-path-std-bridge` check and goes away once every crate speaks this type.
+//!   becomes an app path only through a named, searchable constructor, and the OS takes one only
+//!   through [`AppPath::to_native`] and its siblings (`app-path-native-crossing` counts where).
 //! - `Eq`, `Hash`, and `Ord` are component-wise: text the host's OS opens reads as its
 //!   `PathBuf` does, everything else with the app's own grammar, so a hashed collection keyed
 //!   on app paths behaves as one keyed on `PathBuf` for every value the host's `std` meets
@@ -30,10 +29,10 @@
 //! Pure: builds for the browser too, and every conversion runs on every OS as data.
 //! `crates/cmdr-fs/DETAILS.md` § "App paths" holds the design and its decisions.
 
-mod bridge;
 mod edit;
 mod escape;
 mod lenient;
+mod listed_folder;
 mod native;
 mod parse;
 mod platform;
@@ -46,7 +45,6 @@ mod wire;
 
 use std::borrow::Cow;
 
-pub use bridge::{BridgedPath, ListedFolder};
 pub use edit::{edited_address, edited_spelling};
 pub(crate) use escape::literal as literal_in;
 pub use escape::literal as typed_spelling;
@@ -54,6 +52,7 @@ pub use escape::{
     EscapeRefusal, Namer, canonical_name, escape_bytes, escape_units, is_escape, native_name_length, shown_name,
     unescape_bytes, unescape_units,
 };
+pub use listed_folder::ListedFolder;
 pub use native::{NativeRefusal, NotPlainSafe};
 pub use parse::NotAnAppPath;
 pub(crate) use parse::explorer_trimmed;
@@ -70,7 +69,7 @@ pub(crate) use wire::native_text_of;
 use crate::volume::NotAChildName;
 
 /// Whether this build's escape producers are live, so a stored path text may hold a live
-/// escape: `true` since milestone 10f of `docs/specs/app-path-plan.md` (#1236), and one-way.
+/// escape: `true`, and one-way.
 /// A durable store that keeps app paths (the operation log) stamped a mark at its first open
 /// with this `true` and reads every older row through [`AppPathBuf::from_literal_store`].
 pub const ESCAPES_LIVE: bool = true;
@@ -102,8 +101,9 @@ pub enum PathKind {
     Scheme,
 }
 
-/// A borrowed app path, unsized like `Path`. Canonical unless it came through the
-/// transition bridge ([`AppPath::legacy_unchecked`]), whose values keep their text as is.
+/// A borrowed app path, unsized like `Path`. Canonical unless it came through a row door
+/// ([`AppPath::from_listed_row`], [`AppPathBuf::from_native_row`]), whose values keep their text
+/// as spelled (a trailing `/`, a `//`, a relative top).
 #[repr(transparent)]
 pub struct AppPath(str);
 
@@ -116,7 +116,7 @@ pub struct AppPathBuf(String);
 #[repr(transparent)]
 pub struct RelativeAppPath(str);
 
-/// An owned [`RelativeAppPath`]: what [`AppPath::strip_prefix`] answers for a bridge value.
+/// An owned [`RelativeAppPath`]: what [`AppPath::strip_prefix`] answers for a row spelling.
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct RelativeAppPathBuf(String);
 
@@ -131,8 +131,9 @@ pub struct AppName(str);
 pub struct AppNameBuf(String);
 
 impl AppPath {
-    /// `text` as an app path, unchecked: callers have validated it, or it's a bridge value.
-    fn new_unchecked(text: &str) -> &AppPath {
+    /// `text` as an app path, unchecked: callers have validated it, or it's a row spelling. A
+    /// test builds a spelling no public door makes (a `..`) here.
+    pub(crate) fn new_unchecked(text: &str) -> &AppPath {
         // SAFETY: `AppPath` is `#[repr(transparent)]` over `str`, so a `&str` and a `&AppPath`
         // have the same layout and the same pointer metadata (the length); the lifetime is
         // carried over unchanged.
@@ -141,7 +142,7 @@ impl AppPath {
 
     /// The value's own spelling, escapes included: ❌ not the text a row, the wire, or a store
     /// holds for a name holding an escape-range code point (that's [`Self::wire`]). Banned by
-    /// `clippy.toml` (the type-level gate's second half, `docs/specs/app-path-gate.md`); a
+    /// `clippy.toml` (the type-level gate's second half, `crates/cmdr-fs/DETAILS.md` § "Keeping it that way"); a
     /// caller that needs this spelling carries a reasoned `#[expect]`.
     pub fn as_str(&self) -> &str {
         &self.0
@@ -153,8 +154,8 @@ impl AppPath {
         &self.0
     }
 
-    /// Whether this is in canonical form. Every value but a transition-bridge one is; on a
-    /// bridge value (`/a/`, `C:\x`) the arithmetic below answers through `lenient.rs`, right
+    /// Whether this is in canonical form. Every value but a row-spelled one is; on a
+    /// row-spelled value (`/a/`, `C:\x`) the arithmetic below answers through `lenient.rs`, right
     /// in release builds too, ❌ never by reading the text as if it were canonical.
     pub fn is_canonical(&self) -> bool {
         lenient::is_canonical(&self.0)
@@ -164,7 +165,7 @@ impl AppPath {
     ///
     /// # Errors
     ///
-    /// For a bridge value with no canonical twin: no root (`Relative`), `C:x`
+    /// For a row-spelled value with no canonical twin: no root (`Relative`), `C:x`
     /// (`DriveRelative`), a device path, or a `..` (`DotName`: by text it can name a
     /// different file across a symlink).
     pub fn to_canonical(&self) -> Result<Cow<'_, AppPath>, NotAnAppPath> {
@@ -192,7 +193,7 @@ impl AppPath {
         }
     }
 
-    /// The root itself: `/`, `C:/`, `//server/share/`, or `scheme://authority/` (a bridge
+    /// The root itself: `/`, `C:/`, `//server/share/`, or `scheme://authority/` (a row-spelled
     /// value's root as its text spells it: `C:\`).
     pub fn root(&self) -> &AppPath {
         AppPath::new_unchecked(&self.0[..self.root_len()])
@@ -212,7 +213,7 @@ impl AppPath {
         self.file_name().map(AppName::shown)
     }
 
-    /// The names under the root, outermost first (a bridge value's as `Path` lists them, a
+    /// The names under the root, outermost first (a row-spelled value's as `Path` lists them, a
     /// `..` included).
     pub fn names(&self) -> impl DoubleEndedIterator<Item = &str> {
         let (canonical, lenient) = if self.is_canonical() {
@@ -239,7 +240,7 @@ impl AppPath {
 
     fn join_text(&self, tail: &str) -> Result<AppPathBuf, NotAnAppPath> {
         if !self.is_canonical() {
-            // A bridge base joins as the canonical place it names, so the result is canonical.
+            // A row-spelled base joins as the canonical place it names, so the result is canonical.
             return lenient::canonical(&self.0)?.join_text(tail);
         }
         self.join_canonical_text(tail)
@@ -586,13 +587,10 @@ fn simple_fold(c: char) -> char {
 }
 
 /// The app path's own arithmetic for every method `Path` also has (`parent`, `file_name`,
-/// `join`, `starts_with`, `strip_prefix`, …), kept off the inherent `impl` so a value the trait
-/// flip typed can't silently answer with it: while bodies still do `std::path` arithmetic
-/// through the bridge, `x.file_name()` on a typed `x` must fail to compile (the flip's codemod
-/// then drops the receiver to `as_std_legacy()`, `Path`'s answer), ❌ never pick these, which
-/// answer differently on bridge values (`flip_shapes_test.rs`). Import it to adopt them on
-/// purpose: this module and its pins do; each crate's own conversion milestone imports it
-/// where it flips its pins deliberately (`crates/cmdr-fs/DETAILS.md` § "App paths", the `PathArithmetic` bullet).
+/// `join`, `starts_with`, `strip_prefix`, …), kept off the inherent `impl`: a caller adopts it
+/// by importing the trait, so a method named like `Path`'s never answers the app path's way by
+/// accident where a `Path` sits beside it (`crates/cmdr-fs/DETAILS.md` § "App paths", the
+/// `PathArithmetic` bullet).
 pub trait PathArithmetic {
     /// The folder holding this path (a slice, no allocation), or `None` at a root: there is
     /// no parent INSIDE the volume. A row under an MTP pick answers the pick, as `Path` did;
@@ -619,7 +617,7 @@ pub trait PathArithmetic {
     ///
     /// # Errors
     ///
-    /// As [`Self::join`], plus [`NotAnAppPath::DotName`] for a bridge value ending in `..`.
+    /// As [`Self::join`], plus [`NotAnAppPath::DotName`] for a row-spelled value ending in `..`.
     fn with_file_name(&self, name: &AppName) -> Result<AppPathBuf, NotAnAppPath>;
 
     /// `name` inside this folder: THE join, one plain name, so it can neither climb nor
@@ -636,7 +634,7 @@ pub trait PathArithmetic {
     fn starts_with(&self, ancestor: &AppPath) -> bool;
 
     /// The names below `ancestor` (empty for `ancestor` itself), or `None` when this isn't
-    /// `ancestor` or under it. A slice, no allocation, for canonical values. A bridge value
+    /// `ancestor` or under it. A slice, no allocation, for canonical values. A row-spelled value
     /// (either side) is read as the canonical place it names, its tail owned; one with no
     /// canonical twin (a `..`, no root) sits under nothing, since by text a `..` can name a
     /// different file across a symlink.
@@ -687,7 +685,7 @@ impl PathArithmetic for AppPath {
     }
 
     fn with_file_name(&self, name: &AppName) -> Result<AppPathBuf, NotAnAppPath> {
-        // A bridge value ending in `..` has no last name to replace: `Path` would build
+        // A row-spelled value ending in `..` has no last name to replace: `Path` would build
         // `/a/b/../z` (which opens `/a/z`), the lenient parent `/a/b/z`, another folder.
         if !self.is_root() && self.file_name().is_none() {
             return Err(NotAnAppPath::DotName);
@@ -759,16 +757,28 @@ macro_rules! app_name {
 }
 
 #[cfg(test)]
+impl AppPath {
+    /// `path`'s OS text as an app path's spelling, unchecked: each name spelled losslessly (an
+    /// escape where it isn't Unicode text), the text kept as is. Tests only: the property cells
+    /// compare the type's answers with `Path`'s on any OS text, which no public door reads (the
+    /// row doors refuse an empty path and a `..`). [`AppPath::to_native_row`] is its inverse.
+    pub(crate) fn os_spelling_for_test(path: &std::path::Path) -> Cow<'_, AppPath> {
+        match platform::os_name_to_app(path.as_os_str()) {
+            Cow::Borrowed(text) => Cow::Borrowed(AppPath::new_unchecked(text)),
+            Cow::Owned(text) => Cow::Owned(AppPathBuf(text)),
+        }
+    }
+}
+
+#[cfg(test)]
 mod arithmetic_is_opt_in_test;
 #[cfg(test)]
 mod backend_alphabet_test;
-#[cfg(test)]
-mod bridge_test;
 #[cfg(test)]
 mod double_slash_test;
 #[cfg(test)]
 mod edit_test;
 #[cfg(test)]
-mod flip_shapes_test;
+mod lenient_test;
 #[cfg(test)]
 mod tests;

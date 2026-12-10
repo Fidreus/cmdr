@@ -35,7 +35,7 @@ fn key(path: &Path) -> AppPathBuf {
 /// A test's path as a start hands it to its `std::path` bodies: its app path
 /// ([`key`]), crossed as the start crosses it, the spelling the binding's keys meet.
 fn as_started(path: &Path) -> PathBuf {
-    crate::testing::engine_path_of(&key(path))
+    crate::testing::start_native_of(&key(path))
 }
 
 fn expect_current(paths: &[PathBuf]) -> ExpectedSources {
@@ -143,7 +143,7 @@ fn a_source_rewritten_since_review_is_dropped_and_reported() {
     let kept = retain(&expected, &sink, std::slice::from_ref(&file));
 
     assert!(kept.is_none(), "the reviewed bytes are gone, so the source is not ours");
-    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&file)]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::engine_text(&file)]);
     assert!(
         !sink.source_items_done.lock_ignore_poison()[0].source_removed,
         "it changed, it didn't vanish, so no snapshot may drop its row"
@@ -165,7 +165,7 @@ fn a_source_replaced_by_a_different_file_of_the_same_size_is_dropped() {
     let kept = retain(&expected, &sink, std::slice::from_ref(&file));
 
     assert!(kept.is_none(), "a new inode under the old name is a different file");
-    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&file)]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::engine_text(&file)]);
 }
 
 #[test]
@@ -260,7 +260,7 @@ fn a_source_the_binding_does_not_name_is_dropped_rather_than_waved_through() {
     let kept = retain(&expected, &sink, &[named.clone(), unnamed.clone()]);
 
     assert_eq!(kept, Some(vec![named]));
-    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&unnamed)]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::engine_text(&unnamed)]);
 }
 
 #[test]
@@ -331,7 +331,7 @@ async fn a_remote_source_rewritten_since_review_is_dropped_and_reported() {
     .await;
 
     assert!(kept.is_none());
-    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&path)]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::engine_text(&path)]);
     assert!(
         !sink.source_items_done.lock_ignore_poison()[0].source_removed,
         "it changed on the share; it is still there"
@@ -559,7 +559,7 @@ async fn a_changed_local_source_is_dropped_on_a_volume_route_too() {
     )
     .await;
     assert!(kept.is_none());
-    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&file)]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::engine_text(&file)]);
 }
 
 /// The reverse direction fails closed: a `Remote` identity needs the backend that
@@ -582,5 +582,5 @@ fn a_remote_expectation_cannot_be_settled_without_a_volume() {
     let sink = CollectorEventSink::new();
     let kept = retain(&expected, &sink, std::slice::from_ref(&file));
     assert!(kept.is_none(), "unverifiable is not the same as fine");
-    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&file)]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::engine_text(&file)]);
 }

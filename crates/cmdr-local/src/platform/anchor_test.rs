@@ -4,7 +4,7 @@
 use super::anchor_under;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor, reading_as};
 
-// The relative and `..` inputs only a transition-bridge value spells are Windows cells
+// The relative and `..` inputs only a row-spelled value spells are Windows cells
 // (`local_windows_test.rs`): their reading is the host's.
 
 fn windows(text: &str) -> AppPathBuf {

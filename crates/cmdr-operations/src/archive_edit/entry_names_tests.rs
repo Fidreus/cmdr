@@ -2,7 +2,7 @@
 //! its own Unicode text, losslessly, or, for a name with none (a Linux `caf\xE9.txt`), a
 //! counted skip that keeps a move's source. ❌ Never a dropped item reported as a success,
 //! and never a lossy `caf\u{FFFD}.txt` that can land on a real entry of that name
-//! (#1832, loud rule 2 of `docs/specs/app-path-plan.md`). Why such a name can't be written
+//! (#1832; `crates/cmdr-fs/DETAILS.md` § "App paths": never lossy past the OS boundary). Why such a name can't be written
 //! as its raw bytes: `routing::entry_name_text`.
 #![cfg(unix)] // `LocalPosixVolume` / `LocalVolume` sources; the non-UTF-8 cells are Linux-only.
 

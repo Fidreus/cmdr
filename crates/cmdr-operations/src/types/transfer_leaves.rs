@@ -130,7 +130,7 @@ impl TransferLeaves {
             Form::PerSource(names) => Some(
                 names
                     .iter()
-                    .map(|(source, leaf)| (source_keys::native_of(source), leaf.text.as_str()))
+                    .filter_map(|(source, leaf)| Some((source_keys::native_of(source)?, leaf.text.as_str())))
                     .collect(),
             ),
             Form::Own | Form::Single(_) => None,
@@ -157,10 +157,10 @@ impl TransferLeaves {
                     names
                         .into_iter()
                         .map(|(source, leaf)| {
-                            (
-                                source_keys::native_key(&to(&source_keys::native_of(&source))).into_owned(),
-                                leaf,
-                            )
+                            // A key with no native spelling names no native source: it stays as filed.
+                            let rebased = source_keys::native_of(&source)
+                                .and_then(|native| source_keys::native_key(&to(&native)));
+                            (rebased.unwrap_or(source), leaf)
                         })
                         .collect(),
                 ),
@@ -175,7 +175,7 @@ impl TransferLeaves {
         match &self.form {
             Form::Own => None,
             Form::Single(leaf) => Some(leaf),
-            Form::PerSource(names) => names.get(&*source_keys::native_key(source)),
+            Form::PerSource(names) => names.get(&source_keys::native_key(source)?),
         }
     }
 

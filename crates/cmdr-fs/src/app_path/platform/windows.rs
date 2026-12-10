@@ -23,7 +23,7 @@ pub(crate) fn app_to_os(text: &str) -> Cow<'_, OsStr> {
     if !escape::has_escape(text) {
         return Cow::Borrowed(OsStr::new(text));
     }
-    Cow::Owned(OsString::from_wide(&bridge_units(text)))
+    Cow::Owned(OsString::from_wide(&os_units(text)))
 }
 
 impl AppPath {
@@ -35,7 +35,7 @@ impl AppPath {
     ///
     /// As [`AppPath::to_native_windows`]: a scheme path, a POSIX path (❗ Win32 would read
     /// `/x` as the CURRENT drive's root), a name holding `:` or another character Win32
-    /// can't store, a UNC port, a byte escape, a bridge value, or past 32,767 units.
+    /// can't store, a UNC port, a byte escape, a row-spelled value, or past 32,767 units.
     pub fn to_native(&self) -> Result<PathBuf, NativeRefusal> {
         Ok(PathBuf::from(OsString::from_wide(&self.to_native_windows()?)))
     }
@@ -134,9 +134,9 @@ pub fn expand_short_names(path: &Path) -> std::io::Result<PathBuf> {
     }
 }
 
-/// The UTF-16 units the transition bridge hands back for `text`: each unit escape as its
+/// The UTF-16 units the OS gets for `text`: each unit escape as its
 /// surrogate, everything else (a byte escape included) as its UTF-16.
-fn bridge_units(text: &str) -> Vec<u16> {
+fn os_units(text: &str) -> Vec<u16> {
     let mut out = Vec::with_capacity(text.len());
     for c in text.chars() {
         match escape::unit_of(c) {

@@ -3,7 +3,7 @@
  *
  * A tab's `path` is saved as the pane held it and handed back as is when its folder
  * still exists: every spelling below, a trailing `/` included, round-trips byte for
- * byte. The app-path type normalizes at use time, so no stored tab changes (#1225).
+ * byte. The app-path type normalizes at use time, so no stored tab changes.
  * Same fake `@tauri-apps/plugin-store` rig as `app-status-store.snapshot-paths.test.ts`.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'

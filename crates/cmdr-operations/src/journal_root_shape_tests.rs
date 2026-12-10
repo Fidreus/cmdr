@@ -194,7 +194,7 @@ const SHAPES: &[Shape] = &[
 
 /// A shape's path as a pane would hand it over: the app's own text, a drive path on
 /// every host (as a Windows pane names it), and a suite's volume-relative text as the
-/// bridge value the typed starts pass it on as.
+/// row-spelled value the typed starts pass it on as.
 fn typed(text: &str) -> AppPathBuf {
     AppPathBuf::from_wire(text)
         .or_else(|_| AppPathBuf::parse(text, PathFlavor::Windows))

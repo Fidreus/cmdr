@@ -89,7 +89,7 @@ async fn delete(
     let sink = CollectorEventSink::new();
     let sources: Vec<PathBuf> = sources
         .iter()
-        .map(|text| crate::testing::engine_path_text(text))
+        .map(|text| crate::testing::start_native_text(text))
         .collect();
     let _op = engine.register_state(op_id, Arc::clone(state));
     let result = delete_volume_files_with_progress_inner(

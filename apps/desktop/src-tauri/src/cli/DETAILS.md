@@ -40,7 +40,7 @@ Cmdr in other ways anyway. A registered scheme would let any web page fire it (b
 `pane` / `tab` at most once. Unknown parameters are ignored, so an app a version behind a freshly updated script still
 opens the path. The only thing a valid URL can do is move a pane.
 
-**A `..` in a path** (#1225, 10c). The script makes each path absolute by text and keeps symlinks as typed: empty and
+**A `..` in a path**: the script makes each path absolute by text and keeps symlinks as typed: empty and
 `.` names go, a relative path's LEADING `..`s step up from the shell's `pwd` (as `cd ..` does), and every other `..`
 is handed on as typed. The app answers that one at delivery (`reveal::delivery`'s `resolve_dot_dots`, through
 `go_to_path::AppHost::resolve_typed`): past a symlink it's the link TARGET's parent, where `ls` (and the script's own

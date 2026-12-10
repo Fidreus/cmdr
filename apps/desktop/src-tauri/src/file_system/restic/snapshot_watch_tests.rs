@@ -5,7 +5,7 @@
 //! watch's OS stream is scripted in a test binary, so a cell fires it by hand
 //! (`snapshot_watch::fire`) instead of waiting on FSEvents.
 
-// #1225: POSIX snapshot paths (`strip_prefix("/")`) and `std::path` on app paths; un-gates with app-path plan milestone 10c.
+// Windows: a POSIX snapshot path the cells strip by `std::path` (`StripPrefixError`), #1899.
 #![cfg(unix)]
 #![cfg(test)]
 

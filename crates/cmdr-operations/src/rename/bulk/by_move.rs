@@ -59,7 +59,7 @@ impl crate::Operations {
         initiator: Initiator,
     ) -> Result<RenamesStarted, RenameStartError> {
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`): a typed row read
-        // from text has no trailing `/`, and a bridge value's goes here.
+        // from text has no trailing `/`, and a row-spelled value's goes here.
         let rows: Vec<BulkRenameRow> = rows
             .into_iter()
             .map(|row| BulkRenameRow {

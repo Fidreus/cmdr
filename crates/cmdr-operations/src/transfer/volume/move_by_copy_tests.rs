@@ -21,7 +21,6 @@ use crate::testing::TestOperations;
 use crate::types::WriteOperationError;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::InMemoryVolume;
-use std::path::Path;
 
 fn store() -> Arc<InMemoryVolume> {
     Arc::new(
@@ -176,7 +175,9 @@ async fn a_rename_by_move_of_a_source_sent_with_a_trailing_slash_takes_its_new_n
                 events.clone(),
                 id,
                 vec![(
-                    crate::wire_paths::seam_path(Path::new("/a/foo/")).into_owned(),
+                    AppPath::from_listed_row("/a/foo/")
+                        .expect("a row spelling")
+                        .into_owned(),
                     "bar".to_string(),
                 )],
                 "/a".to_string(),

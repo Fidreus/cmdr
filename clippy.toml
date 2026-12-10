@@ -41,16 +41,16 @@ disallowed-methods = [
   { path = "tauri_specta::Event::listen_any", reason = "panics on a malformed payload (webview emits reach it); listen by `NAME` untyped and parse with `serde_json`" },
   { path = "tauri_specta::Event::once", reason = "panics on a malformed payload (webview emits reach it); listen by `NAME` untyped and parse with `serde_json`" },
   { path = "tauri_specta::Event::once_any", reason = "panics on a malformed payload (webview emits reach it); listen by `NAME` untyped and parse with `serde_json`" },
-  # The app path types' exits back to text, the second half of the type-level gate (#1225,
-  # `docs/specs/app-path-gate.md` § "Half 2"). `as_str` / `into_string` are the value's own
+  # The app path types' exits back to text, the second half of the type-level gate
+  # (`crates/cmdr-fs/DETAILS.md` § "App paths"). `as_str` / `into_string` are the value's own
   # (escaped) spelling, which isn't the text a row, the wire, or a store holds; `to_text` is the
   # fallible store and wire door. Text goes out through `wire()`, the one named door; a person
   # reads `shown()`, a log takes `LogPrivate`, the OS takes `to_native`.
-  { path = "cmdr_fs::app_path::AppPath::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
-  { path = "cmdr_fs::app_path::AppName::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
-  { path = "cmdr_fs::app_path::AppPathBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
-  { path = "cmdr_fs::app_path::AppNameBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
-  { path = "cmdr_fs::app_path::RelativeAppPath::as_str", reason = "a relative tail's own escaped spelling: text goes out through `wire()` (#1225)" },
+  { path = "cmdr_fs::app_path::AppPath::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native`" },
+  { path = "cmdr_fs::app_path::AppName::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native`" },
+  { path = "cmdr_fs::app_path::AppPathBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()`" },
+  { path = "cmdr_fs::app_path::AppNameBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()`" },
+  { path = "cmdr_fs::app_path::RelativeAppPath::as_str", reason = "a relative tail's own escaped spelling: text goes out through `wire()`" },
 ]
 disallowed-types = [
   { path = "tauri::menu::IconMenuItem", reason = "macOS 27 hides its image; build a plain item and set the image through `menu::macos_appkit::set_menu_item_image`" },

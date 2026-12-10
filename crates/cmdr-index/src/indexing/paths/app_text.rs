@@ -35,7 +35,7 @@ pub(crate) fn stored_name(name: &AppName) -> Cow<'_, str> {
 /// `None` for a root no OS opens: a phone's `mtp://` or `adb://` root, which the index walks
 /// over the `Volume` trait alone, or one holding a `..`.
 ///
-/// A root is the bridge's unnormalized text of what its registration got
+/// A root is the row-spelled text of what its registration got
 /// (`LocalPosixVolume::on_mount`), which `to_native` refuses as not canonical, so it
 /// crosses as its canonical twin: a trailing `/`, `//`, or `.` folds to the place the OS
 /// opens for that text, where the local walker ran before the root was typed. ❌ Never a
@@ -100,8 +100,8 @@ pub(crate) fn local_path(text: &str) -> Option<Cow<'_, Path>> {
 /// What a discovered entry carries in `CoveredEntry.path` for stored `text` on a volume the
 /// index reaches only through its `Volume` (a share, a phone): the app text itself, held in
 /// a `PathBuf` the way every row of that walk carries it (`network_scanner::cover_scan`).
-/// Text in a carrier, ❌ never opened: no OS path names a trait-scanned row. It goes when
-/// `CoveredEntry.path` turns typed with the listing host seam (`docs/specs/app-path-plan.md`).
+/// Text in a carrier, ❌ never opened: no OS path names a trait-scanned row. It stays while
+/// `CoveredEntry.path` is a `PathBuf`.
 pub(crate) fn carried_path(text: &str) -> PathBuf {
     PathBuf::from(text)
 }
@@ -196,7 +196,7 @@ fn plain_drive_text(text: &str) -> Option<Cow<'_, str>> {
 
 /// Stored `text`'s folder and last name, for a test that builds an index tree from fixture
 /// paths: the app path's own arithmetic through the listed-row door, which keeps the text as
-/// the bridge read it, so the answers are `Path`'s (`/a` sits in `/`, a relative `a` in the
+/// spelled, so the answers are `Path`'s (`/a` sits in `/`, a relative `a` in the
 /// empty folder, and the empty or a climbing text has no folder and an empty name).
 #[cfg(test)]
 pub(crate) fn parent_and_name(text: &str) -> (Option<String>, String) {

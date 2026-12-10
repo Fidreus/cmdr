@@ -64,7 +64,7 @@ pub(super) struct CachedScanResult {
     /// act on a cached preview of `/a`, and on delete that has no rollback.
     /// Typed, as the start that asked for the preview holds them, whichever
     /// walk ran: a volume batch scan's as it walked them, a local walk's read
-    /// back from its `std::path` values (`wire_paths::seam_path`).
+    /// back from its `std::path` values (`wire_paths::engine_app`).
     sources: Vec<AppPathBuf>,
     files: Vec<FileInfo>,
     dirs: Vec<PathBuf>,
@@ -153,7 +153,7 @@ impl CachedScanResult {
     /// `file_count` is derived from `files`: a caller passing it is one more
     /// thing to get wrong. The walk's sources and per-source results come back
     /// typed through the store's one read-back (`previews::stored_key`), the way back from the
-    /// `engine_path` crossing that handed the walk its `std::path` sources.
+    /// `start_native` crossing that handed the walk its `std::path` sources.
     #[allow(
         clippy::too_many_arguments,
         reason = "one argument per field of the walk's shape; a struct for them would be this struct again"
@@ -168,10 +168,11 @@ impl CachedScanResult {
         per_path: Vec<(PathBuf, CopyScanResult)>,
         estimated_compressed_bytes: Option<super::types::CompressedSizeEstimate>,
     ) -> Self {
-        let sources = previews::stored_keys(&sources);
+        // A source with no key (none a start crossed) leaves the entry keyed by nothing, a miss.
+        let sources = previews::stored_keys(&sources).unwrap_or_default();
         let per_path: Vec<(AppPathBuf, CopyScanResult)> = per_path
             .into_iter()
-            .map(|(path, scan)| (previews::stored_key(&path), scan))
+            .filter_map(|(path, scan)| Some((previews::stored_key(&path)?, scan)))
             .collect();
         // Stronger than `insert_scan_result`'s generic canary, because this
         // constructor knows which shape it's building: a local walk that found
@@ -469,8 +470,8 @@ mod tests {
 
     fn make_file_info(path: &str, source_root: &str) -> FileInfo {
         FileInfo {
-            path: crate::testing::engine_path_text(path),
-            source_root: crate::testing::engine_path_text(source_root),
+            path: crate::testing::start_native_text(path),
+            source_root: crate::testing::start_native_text(source_root),
             size: 0,
             progress_bytes: 0,
             is_symlink: false,

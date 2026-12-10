@@ -434,7 +434,7 @@ fn read_connections_get_a_smaller_page_cache_than_write_connections() {
 
 /// Every dir path the writers store reads back byte for byte: names with a space,
 /// a `\`, a `:`, a leading dot, NFD, and a pick segment, local and scheme-rooted.
-/// The app-path type keeps every one of these spellings, so no row changes. #1225.
+/// The app-path type keeps every one of these spellings, so no row changes.
 #[test]
 fn a_stored_dir_reads_back_byte_for_byte() {
     let dir = tempfile::tempdir().expect("temp dir");
@@ -459,7 +459,7 @@ fn a_stored_dir_reads_back_byte_for_byte() {
 /// Interning splits on `/` and drops empty names, so a trailing `/` and a doubled
 /// `/` never reach a row: each is the same dir as its plain spelling and reads back
 /// as it. A `.` and a `..` are NOT resolved: they're stored as names. This is the
-/// normalized form the app-path type writes, so the type changes no row. #1225.
+/// normalized form the app-path type writes, so the type changes no row.
 #[test]
 fn a_trailing_or_doubled_slash_never_reaches_a_row_and_dots_are_names() {
     let dir = tempfile::tempdir().expect("temp dir");

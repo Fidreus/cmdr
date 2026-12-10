@@ -1,6 +1,5 @@
 //! Tests for "Open with" on a file only a route serves (`open_with_extract`).
-
-#![cfg(unix)] // Windows: #1225 milestone 10c, an archive entry path is joined natively (`x.zip\entry`)
+#![cfg(unix)] // Windows: an archive entry joins natively (`x.zip\entry`), and the save-and-trash cells meet `Access is denied`, #1899
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};

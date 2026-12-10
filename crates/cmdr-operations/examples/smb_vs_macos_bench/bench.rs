@@ -52,7 +52,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::settings::{BackendName, BackendSettings};
 use cmdr_fs::volume::{Volume, smb_volume_id};
@@ -394,7 +394,11 @@ async fn measure(
             match scenario {
                 "list-huge-folder" => {
                     let entries = smb
-                        .list_directory_for_pane(&AppPath::legacy_unchecked(&rel("fx/huge")), None, None)
+                        .list_directory_for_pane(
+                            &AppPathBuf::from_native_row(&rel("fx/huge")).expect("a share-relative path"),
+                            None,
+                            None,
+                        )
                         .await
                         .expect("list");
                     assert_eq!(entries.len(), HUGE_FILES);

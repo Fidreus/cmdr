@@ -92,7 +92,7 @@ way — both already speak `dyn ArchiveByteSource`.
 path's own arithmetic (`src/volume_paths.rs`), so `/path/to/foo.zip/inner` renders transparently (the FE splits on `/`),
 a remote `sftp://…/a.zip` keeps its `//`, and a Windows `C:/x/a.zip` never gains a `\`. `inner_path()` maps a
 volume-namespace path back to the index key: it strips the archive-path prefix (the FE sends full absolute paths), and
-for a bridge caller also accepts an already-inner relative path and an empty path / `.` as the root `""`.
+for a row-spelled caller also accepts an already-inner relative path and an empty path / `.` as the root `""`.
 `node_to_entry` builds each `FileEntry`'s full path as `archive_path/inner`; the root node (`""`) carries the archive's
 own filename and path.
 
@@ -105,7 +105,7 @@ own filename and path.
 - **A non-canonical path reads at its canonical twin** (`volume_paths.rs`); one with none (relative text, the root as
   `""`) names no entry, `NotFound` (pinned by `a_relative_inner_path_names_no_entry`). The typed arithmetic, through the
   archive's alphabet, answers every canonical path, escapes included. The archive's own entry and a name the typed join
-  doesn't take join as text with a `/`, so a Windows archive never gains a `\`. The crate holds no `std::path` bridge.
+  doesn't take join as text with a `/`, so a Windows archive never gains a `\`. The crate holds no `std::path` crossing.
 - **The scan recorder takes app paths**: `record_subtree` joins each entry's name typed, and a name no app path joins (a
   `..` or `/` an archive spelled) is left out of the tree with everything below it. `ArchiveNode::modified` is Unix
   seconds, matching `FileEntry` (a negative timestamp is dropped), and it's the only date a member carries

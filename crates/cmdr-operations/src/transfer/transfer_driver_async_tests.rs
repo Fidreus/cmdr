@@ -891,7 +891,7 @@ async fn async_driver_dest_meta_fetcher_polled_exactly_once_per_non_skipped_sour
             let p = Arc::clone(&p);
             let path = path.to_owned();
             Box::pin(async move {
-                p.lock().unwrap().push(crate::testing::engine_path_of(&path));
+                p.lock().unwrap().push(crate::testing::start_native_of(&path));
                 Ok(NameAtDest::Free(path))
             })
         },

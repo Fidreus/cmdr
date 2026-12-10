@@ -277,11 +277,11 @@ async fn a_name_taken_from_another_source_that_moves_on_lands_each_where_asked()
     }
 }
 
-/// A local volume rooted at a folder takes sources relative to its root, and
-/// the both-local facades re-root them before the native engines walk them.
-/// The names are keyed the way the sources were given, so the facade re-keys
-/// them in the same step, or every item would land under its old name. No typed
-/// door makes a relative path, so the sources go in as bridge values.
+/// A local volume rooted at a folder takes sources under its root, and the both-local
+/// facades re-root them before the native engines walk them. The names are keyed the way
+/// the sources were given, so the facade re-keys them in the same step, or every item
+/// would land under its old name. A relative source has no native spelling (the start
+/// refuses it typed), so the sources sit on the volume's root.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn volume_relative_sources_land_named_through_the_both_local_facades() {
     for moves in [false, true] {
@@ -298,15 +298,12 @@ async fn volume_relative_sources_land_named_through_the_both_local_facades() {
                 crate::host::testing::pane_order_host(),
             )),
         );
-        let invoice = PathBuf::from("downloads/Invoice-X.pdf");
+        let invoice = tmp.join("downloads/Invoice-X.pdf");
         let config = VolumeCopyConfig {
             leaves: names(&[(&invoice, "2026-09-27 invoice.pdf")]),
             ..VolumeCopyConfig::default()
         };
-        let sources: Vec<_> = [invoice.as_path(), Path::new("downloads/keep.pdf")]
-            .into_iter()
-            .map(|source| crate::wire_paths::seam_path(source).into_owned())
-            .collect();
+        let sources = crate::testing::app_paths_of(&[invoice.clone(), tmp.join("downloads/keep.pdf")]);
         let dest = tmp.join("filed").display().to_string();
         let events = Arc::new(CollectorEventSink::new());
         let (work, root2) = ("work".to_string(), "root2".to_string());

@@ -724,7 +724,7 @@ impl WriteOperationError {
         if let Some(path) = item_path_of!(&mut self)
             && cmdr_fs::native_text::os_path(path) == from
         {
-            *path = crate::wire_paths::path_text(to);
+            *path = crate::wire_paths::engine_text(to);
         }
         self
     }

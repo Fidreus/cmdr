@@ -17,7 +17,7 @@
 //! the containment check) but silent here, where the root IS `/`:
 //! `adb://R58M1/sdcard/../../etc` would quietly become `/etc`. So the climb is
 //! counted first and refused, ❌ never anchored. A typed app path holds no `..`,
-//! so only a transition-bridge value (text a `std::path` caller still sends) can
+//! so only a row-spelled value (text a `std::path` caller still sends) can
 //! carry one.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};

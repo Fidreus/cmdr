@@ -194,7 +194,7 @@ fn only_an_app_path_a_route_serves_routes_over_its_parent() {
 }
 
 /// The production door whole, on this host's flavor: a write start's text through
-/// `start_path`, then the engine's crossing into its bodies (`engine_path`): a name's Unicode
+/// `start_path`, then the engine's crossing into its bodies (`start_native`): a name's Unicode
 /// form reaches the body byte for byte, and a trailing `/` goes, so `x/link/` names the link.
 /// On Windows the body holds a local path at its plain native spelling (`C:\x\link`), what a
 /// walk, a watcher, and the mount table report.
@@ -215,7 +215,7 @@ fn a_start_paths_text_reaches_the_engine_byte_for_byte() {
     ] {
         let typed = start_path(&sent).expect("a start's path");
         assert_eq!(
-            cmdr_operations::testing::engine_path_of(&typed)
+            cmdr_operations::testing::start_native_of(&typed)
                 .as_os_str()
                 .as_encoded_bytes(),
             body.as_bytes(),

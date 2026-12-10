@@ -137,8 +137,8 @@ fn prompt_archive_conflict(
     let event = state.conflict_slot.arm(tx, |conflict_id| WriteConflictEvent {
         operation_id: operation_id.to_string(),
         conflict_id,
-        source_path: crate::wire_paths::path_text(src_path),
-        destination_path: crate::wire_paths::path_text(&archive_path.join(inner)),
+        source_path: crate::wire_paths::engine_text(src_path),
+        destination_path: crate::wire_paths::engine_text(&archive_path.join(inner)),
         source_size: source_size.map(|bytes| KnownSize::Exact { bytes }),
         destination_size: dest_size.map(|bytes| KnownSize::Exact { bytes }),
         source_modified,

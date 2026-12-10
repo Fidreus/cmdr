@@ -1,6 +1,6 @@
 //! The escape mark: which rows were written before the app path's escapes went live, so
 //! their stored paths read as the literal text they held (`crates/cmdr-fs/DETAILS.md` §
-//! "App paths"; review 2's N7 of the typed app path, #1225).
+//! "App paths").
 //!
 //! A row written before then can hold an escape-range code point as LITERAL text (a file
 //! really named with U+10FEC3). Read live, `[U+10FEC3, U+10FEA9]` spells the bytes of `é`,
@@ -217,7 +217,7 @@ mod tests {
     }
 
     /// A Windows journal's row below a copied folder's top holds `\`: `Path::join` wrote it
-    /// between the bridged `C:/src` and each name, and Win32 read it as a separator. The undo
+    /// between the `C:/src` and each name, and Win32 read it as a separator. The undo
     /// reads it the same way, ❌ never refuses it (a refused row is a partial undo).
     #[test]
     fn a_windows_drive_row_reads_its_backslashes_as_separators() {

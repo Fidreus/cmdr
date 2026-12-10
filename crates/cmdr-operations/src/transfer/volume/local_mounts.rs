@@ -49,7 +49,7 @@ impl LocalMounts {
         };
         let side = self.sides.side(role);
         (watched && side.has_left()).then(|| WriteOperationError::DeviceDisconnected {
-            path: crate::wire_paths::path_text(&side.root),
+            path: crate::wire_paths::engine_text(&side.root),
             side: Some(self.sides.disconnected(role)),
         })
     }

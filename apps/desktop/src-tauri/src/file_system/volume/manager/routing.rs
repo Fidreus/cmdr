@@ -76,7 +76,7 @@ enum Boundary {
 /// its name in `path`'s names (the app path's, every candidate's alike), so the order
 /// counts one set of names. The git portal's (`cmdr_git::portal_route`, the routing
 /// seam's one lexical question to the crate) and the archive's split are typed
-/// (Decision: `crates/cmdr-git/DETAILS.md`, #1225).
+/// (Decision: `crates/cmdr-git/DETAILS.md`).
 fn boundaries(path: &AppPath) -> Vec<Boundary> {
     let mut found: Vec<(usize, Boundary)> = Vec::new();
     if let Some(worktree_root) = cmdr_git::portal_route(path) {

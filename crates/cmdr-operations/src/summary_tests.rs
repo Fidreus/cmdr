@@ -5,7 +5,7 @@ use cmdr_fs::app_path::PathFlavor;
 use super::*;
 
 fn paths(raw: &[&str]) -> Vec<PathBuf> {
-    raw.iter().map(|text| crate::testing::engine_path_text(text)).collect()
+    raw.iter().map(|text| crate::testing::start_native_text(text)).collect()
 }
 
 /// A location test's app path: POSIX on every host (a scheme path too), else as a row spells it

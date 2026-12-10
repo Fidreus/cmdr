@@ -4,8 +4,8 @@
 //!
 //! ❌ Never app text (a row's path, a pane's location, anything the frontend sent): that crosses
 //! typed, through `AppPath::to_native`. One named door per kind keeps every native reading of
-//! text greppable, so `app-path-std-bridge`'s text tripwire (`docs/specs/app-path-plan.md` §
-//! "Keeping it that way") can tell it from app text turned into a `std::path` value. The app has
+//! text greppable, so `app-path-std-bridge`'s ban (`crates/cmdr-fs/DETAILS.md` § "Keeping it that
+//! way") can tell it from app text turned into a `std::path` value. The app has
 //! its own twin for its launch-time text (`apps/desktop/src-tauri/src/native_text.rs`).
 
 use std::ffi::OsString;

@@ -4,7 +4,7 @@
 //! Written as [`AppPath::to_text`] and read back through [`AppPathBuf::from_text`], the pair
 //! every store and the app's literal-reading doors use (#1524), so a path that crosses to the
 //! frontend and back is the path it was, whether a door or this impl reads it. Both directions
-//! are the value's own spelling, escapes and all (live since 10f), so a name that isn't Unicode
+//! are the value's own spelling, escapes and all (live), so a name that isn't Unicode
 //! text crosses losslessly, ❌ never as a U+FFFD look-alike that could name a different, real
 //! file.
 //!

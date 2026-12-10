@@ -186,7 +186,7 @@ func sharedModules(a, b string) int {
 }
 
 // The app modules the app path conversion's file system and listings half owns; the rest of the app is its
-// operations and tools half (the two halves of #1225's app conversion).
+// operations and tools half (the two halves of the app's typed app path conversion).
 var appFileSystemHalf = []string{"file_system::", "listing_host::", "volumes::", "commands::", "go_to_path::", "favorites::", "recents::", "file_viewer::", "native_drag::", "about::", "network::"}
 
 // fixedOwners names the owner of each cluster that has one whatever the crate.

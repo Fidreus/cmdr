@@ -481,7 +481,7 @@ fn ask(
             .locked
             .iter()
             .take(LOCKED_SAMPLE_LEN)
-            .map(|path| crate::wire_paths::path_text(path))
+            .map(|path| crate::wire_paths::engine_text(path))
             .collect(),
     };
     let answer = state.locked_sources.arm(question.clone());

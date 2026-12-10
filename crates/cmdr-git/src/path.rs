@@ -158,7 +158,7 @@ pub fn classify_in(repos: &RepoCache, path: &AppPath) -> Option<(VirtualGitPath,
 /// `None` with no `.git`, and for a path with no canonical twin (no app path a door makes
 /// holds a `..`, so gix is never asked about another folder).
 fn split_app_at_dot_git(path: &AppPath) -> Option<(AppPathBuf, Vec<String>)> {
-    // The root as its canonical twin: a bridge value's root (`//` in `//.git/x`) has no native form.
+    // The root as its canonical twin: a row-spelled value's root (`//` in `//.git/x`) has no native form.
     let mut worktree_root = path.root().to_canonical().ok()?.into_owned();
     let mut names = path.names();
     loop {

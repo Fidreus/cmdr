@@ -1,5 +1,6 @@
-//! The transition bridge's arithmetic (right in release builds, `lenient.rs`) and the type
-//! half of the escape gate (no conversion to `std::path`, held at compile time).
+//! The arithmetic on a spelling that isn't canonical (right in release builds, `lenient.rs`),
+//! the type half of the escape gate (no conversion to `std::path`, held at compile time), and
+//! the listed-folder join.
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
@@ -19,17 +20,18 @@ fn name(text: &str) -> &AppName {
     AppName::from_app_spelling(text).unwrap_or_else(|e| panic!("{text}: {e}"))
 }
 
-// ---- Arithmetic on a transition-bridge value, right in release builds (review 2's N6) ----
+// ---- Arithmetic on a spelling that isn't canonical, right in release builds ----
 
-fn bridge(text: &str) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(Path::new(text))
+/// `text` kept as spelled: what a row door keeps, and the `..` spellings no public door makes.
+fn spelled(text: &str) -> Cow<'_, AppPath> {
+    Cow::Borrowed(AppPath::new_unchecked(text))
 }
 
-/// Unnormalized POSIX bridge text answers what `Path` answers, and the typed tails and joins
+/// Unnormalized POSIX text answers what `Path` answers, and the typed tails and joins
 /// come out canonical: `rebase` never builds `/new//b`.
 #[test]
-fn a_posix_bridge_value_answers_what_path_answers() {
-    let sloppy = bridge("/a//b/");
+fn a_posix_spelling_answers_what_path_answers() {
+    let sloppy = spelled("/a//b/");
     assert!(!sloppy.is_canonical());
     assert_eq!(sloppy.parent().map(AppPath::as_str), Some("/a"));
     assert_eq!(sloppy.file_name().map(AppName::as_str), Some("b"));
@@ -48,26 +50,26 @@ fn a_posix_bridge_value_answers_what_path_answers() {
         sloppy.join(name("c")).map(AppPathBuf::into_string).as_deref(),
         Ok("/a/b/c")
     );
-    assert_eq!(bridge("/a/./b").parent().map(AppPath::as_str), Some("/a"));
-    assert_eq!(bridge("/a/").parent().map(AppPath::as_str), Some("/"));
-    assert!(bridge("/").is_root() && bridge("//").is_root());
+    assert_eq!(spelled("/a/./b").parent().map(AppPath::as_str), Some("/a"));
+    assert_eq!(spelled("/a/").parent().map(AppPath::as_str), Some("/"));
+    assert!(spelled("/").is_root() && spelled("//").is_root());
     // A sloppy root join is the path std opens.
-    assert_eq!(bridge("//Users").parent().map(AppPath::as_str), Some("/"));
+    assert_eq!(spelled("//Users").parent().map(AppPath::as_str), Some("/"));
     // A `..` has no canonical twin: it sits under nothing, and a join is a typed refusal.
-    let climbing = bridge("/a/x/../b");
+    let climbing = spelled("/a/x/../b");
     assert!(!climbing.starts_with(&posix("/a")));
     assert_eq!(climbing.join(name("c")), Err(NotAnAppPath::DotName));
     // Review 3's 1a: a value ending in `..` has no last name to replace. `Path` answers
     // `/a/b/../z` (which opens `/a/z`); the lenient parent `/a/b` would have built `/a/b/z`.
-    let up = bridge("/a/b/..");
+    let up = spelled("/a/b/..");
     assert_eq!(up.with_file_name(name("z")), Err(NotAnAppPath::DotName));
     assert_eq!((up.file_name(), up.extension(), up.file_stem()), (None, None, None));
     assert_eq!(up.join(name("z")), Err(NotAnAppPath::DotName));
-    assert_eq!(bridge("rel/x").to_canonical().err(), Some(NotAnAppPath::Relative));
-    // Review 2's L-a: a bridge ARGUMENT reads the same way, so the exact and the volume-root
+    assert_eq!(spelled("rel/x").to_canonical().err(), Some(NotAnAppPath::Relative));
+    // Review 2's L-a: a spelled ARGUMENT reads the same way, so the exact and the volume-root
     // matches agree on it.
     let path = posix("/Volumes/x/y");
-    let sloppy_root = bridge("/Volumes/x/");
+    let sloppy_root = spelled("/Volumes/x/");
     assert_eq!(
         path.strip_prefix(&sloppy_root).as_deref().map(RelativeAppPath::as_str),
         Some("y")
@@ -80,9 +82,9 @@ fn a_posix_bridge_value_answers_what_path_answers() {
     );
 }
 
-/// Windows bridge text (`std`'s spelling, `C:\x\y`) read with Windows' rules, on every OS.
+/// Windows native text (`std`'s spelling, `C:\x\y`) read with Windows' rules, on every OS.
 #[test]
-fn a_windows_bridge_value_reads_as_windows_reads_it() {
+fn a_windows_spelling_reads_as_windows_reads_it() {
     let windows = PathFlavor::Windows;
     let read = lenient::read_as(r"C:\x\y", windows);
     assert_eq!(read.kind(), PathKind::Drive);
@@ -125,15 +127,15 @@ fn a_windows_bridge_value_reads_as_windows_reads_it() {
 /// On the Windows host itself, the reviewer's inputs through the type.
 #[cfg(windows)]
 #[test]
-fn a_windows_bridge_value_answers_through_the_type() {
-    let bridged = bridge(r"C:\x\y");
-    assert!(bridged.starts_with(&win("C:/x")));
-    assert_eq!(bridged.parent().map(AppPath::as_str), Some(r"C:\x"));
-    assert_eq!(bridged.file_name().map(AppName::as_str), Some("y"));
-    assert_eq!(bridged.kind(), PathKind::Drive);
-    assert!(bridged.same_root(&win("C:/")));
+fn a_windows_spelling_answers_through_the_type() {
+    let spelled_path = spelled(r"C:\x\y");
+    assert!(spelled_path.starts_with(&win("C:/x")));
+    assert_eq!(spelled_path.parent().map(AppPath::as_str), Some(r"C:\x"));
+    assert_eq!(spelled_path.file_name().map(AppName::as_str), Some("y"));
+    assert_eq!(spelled_path.kind(), PathKind::Drive);
+    assert!(spelled_path.same_root(&win("C:/")));
     assert_eq!(
-        bridged
+        spelled_path
             .strip_prefix(&win("C:/"))
             .as_deref()
             .map(RelativeAppPath::as_str),
@@ -161,11 +163,10 @@ macro_rules! implements {
     }};
 }
 
-/// The type half of the escape gate (docs/specs/app-path-plan.md § "Keeping it that way"):
+/// The type half of the escape gate (`crates/cmdr-fs/DETAILS.md` § "Keeping it that way"):
 /// no app-path type converts to a `std::path` value or to the text one is built from, so
 /// `Path::new(&p)`, `PathBuf::from(p)`, `.into()`, and an `impl AsRef<Path>` parameter fed a
-/// typed value don't compile. The only exits are the named ones (`to_native`, `as_std_legacy`,
-/// `wire`, `to_text`, and the banned `as_str` / `into_string`).
+/// typed value don't compile. The only exits are the named ones (`to_native`, `to_native_row`,/// `wire`, `to_text`, and the banned `as_str` / `into_string`).
 #[test]
 fn no_app_path_type_converts_to_std_path_or_its_text() {
     use std::ffi::{OsStr, OsString};
@@ -194,7 +195,7 @@ fn no_app_path_type_converts_to_std_path_or_its_text() {
     assert!(implements!(String: Into<PathBuf>));
 }
 
-/// The exit half of the escape gate (`docs/specs/app-path-gate.md` § "Half 2"): the app path
+/// The exit half of the escape gate (`crates/cmdr-fs/DETAILS.md` § "Keeping it that way"): the app path
 /// and name types have no `Display`, so `format!("{p}")` and `p.to_string()` don't compile, and
 /// text leaves through `wire()` by name. `clippy.toml` bans the other exits (`as_str`,
 /// `into_string`) by type.
@@ -230,7 +231,7 @@ fn a_listed_folder_joins_typed_where_it_can_and_as_the_path_form_where_it_cannot
         ("/a/../b", "/a/../b/x"),
     ];
     for (folder, child) in cases {
-        let dir = bridge(folder);
+        let dir = spelled(folder);
         let listed = ListedFolder::new(&dir);
         assert_eq!(
             listed.join(name("x")).map(AppPathBuf::into_string).as_deref(),
@@ -240,25 +241,25 @@ fn a_listed_folder_joins_typed_where_it_can_and_as_the_path_form_where_it_cannot
     }
 }
 
-/// The bridge join keeps a name's escapes round-tripping: an escape-range code point a
+/// The spelled folder's join keeps a name's escapes round-tripping: an escape-range code point a
 /// backend listed as text comes back out as that same text.
 #[test]
 #[cfg(unix)]
 fn a_listed_folder_with_no_canonical_twin_keeps_an_escaped_name() {
-    let dir = bridge("rel/dir");
+    let dir = spelled("rel/dir");
     let typed = AppNameBuf::from_typed("caf\u{10FEE9}", Namer::Bytes).expect("a name");
     let joined = ListedFolder::new(&dir).join(&typed).expect("joins");
-    assert_eq!(joined.as_std_legacy(), Path::new("rel/dir/caf\u{10FEE9}"));
+    assert_eq!(joined.to_native_row(), Ok(PathBuf::from("rel/dir/caf\u{10FEE9}")));
 }
 
 /// The third caller of the rule: a twin row under a folder with no canonical twin unpicks as
 /// the `Path` form does, ❌ never keeping its pick.
 #[test]
-fn a_twin_row_under_a_bridge_folder_unpicks_as_the_path_form_does() {
+fn a_twin_row_under_a_spelled_folder_unpicks_as_the_path_form_does() {
     use crate::twin_path::{own_pick_app, pick_segment, unpicked_app};
     for folder in ["rel/DCIM", "/a/../DCIM"] {
         let text = format!("{folder}/{}/IMG_1.JPG", pick_segment(5));
-        let twin = bridge(&text);
+        let twin = spelled(&text);
         assert_eq!(own_pick_app(&twin), Some(5), "{folder}");
         assert_eq!(unpicked_app(&twin).as_str(), format!("{folder}/IMG_1.JPG"), "{folder}");
     }
@@ -286,7 +287,7 @@ fn a_listed_name_joins_as_its_row_text_spells_the_child() {
                 format!("{folder}/{listed}")
             };
             let name = AppName::from_listed_text(listed).expect("a plain name");
-            let joined = ListedFolder::new(&bridge(folder)).join(&name).expect("joins");
+            let joined = ListedFolder::new(&spelled(folder)).join(&name).expect("joins");
             assert_eq!(joined.as_str(), row, "{folder:?} {listed:?}");
         }
     }
@@ -347,7 +348,7 @@ fn a_listed_path_spells_through_its_backends_alphabet_and_round_trips_the_wire()
 /// A walker's door for a listing row's own path (`FileEntry.path`): canonical text is its own
 /// value, byte for byte and borrowed, on every host, an escape included, and a POSIX volume's
 /// `/x` stays POSIX on Windows. Any other row (an archive's relative one, a loose spelling, a
-/// Windows archive's native one) is the bridge value it always was; only a climb is refused.
+/// Windows archive's native one) keeps its text as spelled; only a climb is refused.
 #[test]
 fn a_listed_row_reads_as_its_own_text_and_refuses_a_climb() {
     for listed in [
@@ -382,7 +383,7 @@ fn a_backslash_climbs_only_where_the_rows_host_separates_with_it() {
         for one_name in ["/x/foo\\..", "/x/..\\bar", "sftp://u@h:22/srv/foo\\.."] {
             let row = AppPath::from_listed_row_as(one_name, flavor)
                 .unwrap_or_else(|e| panic!("{flavor:?} {one_name:?}: {e}"));
-            assert_eq!(row.as_str(), bridge(one_name).as_str(), "{flavor:?} {one_name:?}");
+            assert_eq!(row.as_str(), spelled(one_name).as_str(), "{flavor:?} {one_name:?}");
         }
         assert!(AppPath::from_listed_row_as("/x/../y", flavor).is_err(), "{flavor:?}");
     }

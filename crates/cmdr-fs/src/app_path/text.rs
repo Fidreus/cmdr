@@ -1,7 +1,7 @@
 //! App-path TEXT: the spelling a path is stored and sent as, and the one door that reads it
 //! back. A pair, so a value written out and read in is the value it was, for any name.
 //!
-//! With escapes live ([`super::ESCAPES_LIVE`], one-way since 10f) both sides are the value's
+//! With escapes live ([`super::ESCAPES_LIVE`], one-way) both sides are the value's
 //! own spelling, so every name round-trips, one that isn't Unicode text included. The pair
 //! stays the named way text leaves and comes back (`as_str` / `into_string` are banned exits).
 //! The operation log still reads the rows it wrote before the flip as literal text
@@ -18,8 +18,8 @@ impl AppPath {
     ///
     /// # Errors
     ///
-    /// Never: every app path has text since escapes went live. The `Result` stays until its
-    /// callers drop their handling of the off state (`docs/specs/app-path-plan.md`, milestone 11).
+    /// Never: every app path has text since escapes went live. The `Result` goes with its
+    /// callers' off-state handling (#1896).
     pub fn to_text(&self) -> Result<Cow<'_, str>, NotAnAppPath> {
         Ok(Cow::Borrowed(self.spelling()))
     }

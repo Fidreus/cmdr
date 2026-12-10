@@ -66,7 +66,7 @@ impl WriteFailure {
 impl From<(VolumeError, PathBuf)> for WriteFailure {
     fn from(ctx: (VolumeError, PathBuf)) -> Self {
         let (volume_error, path) = ctx;
-        let error = map_volume_error(&crate::wire_paths::path_text(&path), PathRole::Source, volume_error);
+        let error = map_volume_error(&crate::wire_paths::engine_text(&path), PathRole::Source, volume_error);
         Self { error }
     }
 }
@@ -238,7 +238,7 @@ impl OutageFailure for PathedVolumeError {
 
 /// A path a failure names: the engine's `std::path` values, or an app path a typed body
 /// holds. [`PathedVolumeError::path`] is an app path; a `std::path` value crosses into it
-/// here, once, through the bridge (lossless: a Linux name that isn't UTF-8 keeps its exact
+/// here, once, through the native row door (lossless: a Linux name that isn't UTF-8 keeps its exact
 /// bytes), so [`failed_path_text`] gives back exactly what `display()` gave.
 pub(crate) trait FailedAt {
     /// The path as the error carries it.
@@ -258,7 +258,7 @@ impl FailedAt for AppPathBuf {
 }
 
 /// The path a failure names, as its error carries it: the app's wire spelling, escapes and
-/// all, as every text exit spells a path (`wire_paths::path_text`). A frontend sink shows an
+/// all, as every text exit spells a path (`wire_paths::engine_text`). A frontend sink shows an
 /// escape as U+FFFD (`withoutEscapes`, `pathHtml`); the technical details keep it raw.
 pub(crate) fn failed_path_text(path: &AppPath) -> String {
     path.wire().into_owned()
@@ -743,7 +743,7 @@ fn leaf_bytes(path: &AppPath) -> usize {
 /// Whether `path`'s last component is longer than any filesystem Cmdr writes
 /// to can store (`cmdr_fs::validation::over_every_name_limit`). `path` is the failure's
 /// context text, a path the walk built, read as a listed row reads
-/// (`AppPath::from_listed_row`): for canonical text the bridge's value byte for byte, so
+/// (`AppPath::from_listed_row`): for canonical text the `std::path` value byte for byte, so
 /// the name measured is the one the volume refused; a climbing text has no name to measure.
 fn over_every_name_limit(path: &str) -> bool {
     AppPath::from_listed_row(path)

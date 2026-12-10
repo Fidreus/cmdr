@@ -363,7 +363,7 @@ one named place:
 - **In**: `classify_in` takes the `&AppPath` a `Volume` method got and splits it at its first `.git` by the app path's
   own names (`path::split_app_at_dot_git`); only the worktree root crosses down (`to_native`) for gix's `discover`. A
   `..` before the `.git` resolves nothing (`None`, so `NotFound`): the `std::path` split dropped it and asked gix about
-  another folder. Only a transition-bridge value can spell one.
+  another folder. Only a row-spelled value can spell one.
 - **Out**: gix answers the canonical worktree root natively, and every row is app-path arithmetic below its `.git`
   (`row_path::RowPath`, crossing once per listing with `from_native`), so on Windows a row reads
   `C:/x/.git/branches/main` where `PathBuf::join` wrote `C:\x\…`. A name that is no name (`..`, an empty one, a `/` in a
@@ -386,9 +386,9 @@ one named place:
   a root holding an escape-range code point, whose commit rows get no counts.
 - **Decision: `portal_route` takes and answers app paths** (`&AppPath` → `AppPathBuf`, the classifier's own split,
   `split_app_at_dot_git`). Why: the app's router and git wiring hold app paths, and a `std::path` signature here kept a
-  bridge on the routing seam (`lexical_spelling`), a `std::path` view of app text in production. The surface's item
-  count is unchanged (the lead's call for David, 2026-12-10, #1225). The host crosses a worktree root to the OS itself
-  (`to_native`), where gix or a canonicalize opens it.
+  `std::path` view of app text on the routing seam (`lexical_spelling`). The surface's item count is unchanged (the
+  lead's call for David, 2026-12-10). The host crosses a worktree root to the OS itself (`to_native`), where gix or a
+  canonicalize opens it.
 
 ### `GitPortal`: the value that owns the mutable state
 

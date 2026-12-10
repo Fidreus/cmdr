@@ -996,17 +996,17 @@ refusal is the typed `VolumeError::InvalidName`, which fails that item the way a
   rename-merge does too, and the native drag-out fulfillment (`apps/desktop/src-tauri/src/native_drag/fulfillment.rs`)
   through `ChildName`. One check under every backend, so a new backend can't forget it.
 - **The typed join is byte-exact with the `Path` join it replaced**, for every canonical folder: a row's name is its app
-  spelling (`AppName::from_listed_text`, escapes live), and `ListedFolder` joins it. A bridge folder folds to its
+  spelling (`AppName::from_listed_text`, escapes live), and `ListedFolder` joins it. A row-spelled folder folds to its
   canonical place (`//`, `/./`, a leading `//` on macOS and Linux), the same file. The walk holds app paths end to end:
   its text exits read `failed_path_text`, its OS calls `AppPath::native_if_any`.
 - **A walk reads a listed child's own path through `listed_name.rs::listed_path`** (`AppPath::from_listed_row`), ❌
-  never `Path::new(&entry.path)` and the bridge back, which re-escapes a live escape as literal text once escapes are
-  live: the merge walk's source side (each level holds its source folder typed too, `LevelAt`), the rename-merge, the
-  move's source sweep and `stamp_source`, `cleanup.rs::remove_tree`, and, outside this module, the volume delete's scan,
-  the scan oracle, and `hidden_links`. A row holding a `..` name (a hostile `../x`; `\` separates only in a Windows
-  host's native rows) is refused as that child; ❗ an absolute row OUTSIDE the listed folder passes, as it always did
-  (#1444) (an archive's relative inner row walks as the bridge passed it), ❌ never walked: the sweep and `remove_tree`
-  keep it (and its folder), the delete scan and the scan stop.
+  never `Path::new(&entry.path)` and back, which re-escapes a live escape as literal text once escapes are live: the
+  merge walk's source side (each level holds its source folder typed too, `LevelAt`), the rename-merge, the move's
+  source sweep and `stamp_source`, `cleanup.rs::remove_tree`, and, outside this module, the volume delete's scan, the
+  scan oracle, and `hidden_links`. A row holding a `..` name (a hostile `../x`; `\` separates only in a Windows host's
+  native rows) is refused as that child; ❗ an absolute row OUTSIDE the listed folder passes, as it always did (#1444)
+  (an archive's relative inner row walks as spelled), ❌ never walked: the sweep and `remove_tree` keep it (and its
+  folder), the delete scan and the scan stop.
 - **`listed_name.rs` is a leaf** (no engine module): the stale-temp reaps in `cleanup.rs` and the remote zip edit join
   through it, and importing it from `landing.rs` closed a module cycle (`landing` → `transfer_driver` → `staged_write` →
   `cleanup`).

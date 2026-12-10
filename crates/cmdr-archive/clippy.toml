@@ -49,11 +49,11 @@ disallowed-methods = [
   { path = "tokio::task::yield_now", reason = "yield through `cmdr_fs::rt::task::yield_now`: tokio's never reaches the page's event loop" },
   { path = "tokio::runtime::Handle::current", reason = "use the host's runtime (`host.runtime()`): an ambient one may not exist" },
   { path = "tokio::runtime::Handle::try_current", reason = "use the host's runtime (`host.runtime()`): an ambient one may not exist" },
-  # The app path types' text exits, as the workspace root's `clippy.toml` bans them (#1225,
-  # `docs/specs/app-path-gate.md` § "Half 2"); `app-path-text-exit-ban` keeps every copy whole.
-  { path = "cmdr_fs::app_path::AppPath::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
-  { path = "cmdr_fs::app_path::AppName::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
-  { path = "cmdr_fs::app_path::AppPathBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
-  { path = "cmdr_fs::app_path::AppNameBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
-  { path = "cmdr_fs::app_path::RelativeAppPath::as_str", reason = "a relative tail's own escaped spelling: text goes out through `wire()` (#1225)" },
+  # The app path types' text exits, as the workspace root's `clippy.toml` bans them
+  # (`crates/cmdr-fs/DETAILS.md` § "App paths"); `app-path-text-exit-ban` keeps every copy whole.
+  { path = "cmdr_fs::app_path::AppPath::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native`" },
+  { path = "cmdr_fs::app_path::AppName::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native`" },
+  { path = "cmdr_fs::app_path::AppPathBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()`" },
+  { path = "cmdr_fs::app_path::AppNameBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()`" },
+  { path = "cmdr_fs::app_path::RelativeAppPath::as_str", reason = "a relative tail's own escaped spelling: text goes out through `wire()`" },
 ]

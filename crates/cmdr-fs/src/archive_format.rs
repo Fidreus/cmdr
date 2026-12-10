@@ -472,7 +472,7 @@ pub fn archive_boundary_candidates(path: &Path) -> impl Iterator<Item = (PathBuf
 /// and including the FIRST name carrying a supported archive extension) and the
 /// names inside it (empty when the archive is the path's last name). No I/O.
 ///
-/// Reads the path's canonical twin (a bridge value with none splits nowhere)
+/// Reads the path's canonical twin (a row-spelled value with none splits nowhere)
 /// and scans its text left to right, root included, as the `std::path` form
 /// scans its components, so the two agree: a scheme authority that looks like
 /// an archive (`sftp://box.zip/…`) is the first match there too, and since it

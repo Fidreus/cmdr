@@ -1,7 +1,7 @@
 //! `LocalWindowsVolume`'s own cells, run on real NTFS: the hostile cases the data-safety rule
 //! asks of a rename that only Windows has (a name another program holds open, a read-only
 //! file, a path past `MAX_PATH`), the hidden attribute, junctions and file vs folder symlinks,
-//! and a relative bridge path spelled with `\`.
+//! and a relative row path spelled with `\`.
 //! The cells every OS shares are in `local_volume_test.rs`.
 
 #![cfg(target_os = "windows")] // Win32 share modes, attributes, `MAX_PATH`, and junctions

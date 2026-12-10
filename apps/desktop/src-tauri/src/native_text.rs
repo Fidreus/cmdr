@@ -6,7 +6,7 @@
 //! through `crate::app_text` (or `commands::wire_path` at the command edge), so a name holding an
 //! escape crosses once, typed. Mount points the mount table hands over have their own door,
 //! `crate::volumes::os_mount_path`. One named crossing per kind keeps every native reading of
-//! text greppable, so the escape gate (`docs/specs/app-path-plan.md` § "Keeping it that way")
+//! text greppable, so the escape gate (`crates/cmdr-fs/DETAILS.md` § "Keeping it that way")
 //! can tell them from app text turned into a `std::path` value.
 
 use std::ffi::OsString;

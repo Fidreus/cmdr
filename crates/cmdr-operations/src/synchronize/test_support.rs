@@ -17,7 +17,6 @@ use crate::source_binding::SourceFingerprint;
 use crate::target_binding::TargetExpectation;
 use crate::testing::{TestOperationLog, TestOperations, app_path_of};
 use crate::types::{SourceItemOutcome, SpaceShortfall};
-use crate::wire_paths::engine_path;
 
 pub(super) const WAIT: Duration = Duration::from_secs(10);
 
@@ -118,9 +117,10 @@ impl Rig {
             .expect("joins")
     }
 
-    /// `rel` on `side` as the engine's `std::path` bodies take it.
+    /// `rel` on `side` as a `std::path` value (`testing::std_view`: its plain native spelling, else
+    /// its wire text, as an in-memory side's POSIX path reads on every host).
     pub(super) fn native(&self, side: SyncSide, rel: &str) -> PathBuf {
-        engine_path(&self.path(side, rel))
+        crate::testing::std_view(&self.path(side, rel))
     }
 
     pub(super) async fn mkdir(&self, side: SyncSide, rel: &str) {

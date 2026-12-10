@@ -452,7 +452,12 @@ fn case_only_staging_recovers_the_source_when_the_destination_is_occupied() {
     let row = local_row("restore", source.clone(), destination.clone());
     let mut outcome = BulkRenameOutcome::Skipped;
 
-    rename_local_case_only(&row, &StdEnds::of(&row), &mut outcome, &test_recorder());
+    rename_local_case_only(
+        &row,
+        &StdEnds::of(&row).expect("a local row"),
+        &mut outcome,
+        &test_recorder(),
+    );
 
     assert_eq!(outcome, BulkRenameOutcome::Skipped);
     assert_eq!(fs::read_to_string(&source).expect("read restored source"), "reviewed");
@@ -745,12 +750,13 @@ async fn the_batch_refuses_the_rows_whose_names_the_folder_refuses() {
     let rows = [
         planning_row("/docs/a.txt", "/docs/CON"),
         planning_row("/docs/b.txt", &long),
-        planning_row("/docs/c.txt", "/docs/.."),
     ];
 
+    assert_eq!(refused_rows(engine.host(), "share", &rows).await, vec![false, true]);
+    // A `..` target has no typed path at all: the row door refuses it, so no row holds one.
     assert_eq!(
-        refused_rows(engine.host(), "share", &rows).await,
-        vec![false, true, true]
+        AppPath::from_listed_row("/docs/.."),
+        Err(cmdr_fs::app_path::NotAnAppPath::DotName)
     );
     // A `.` target can't be a row's destination at all: the typed read drops it, so
     // `/docs/.` names `/docs`, another folder, which `NotInOneFolder` refuses first.

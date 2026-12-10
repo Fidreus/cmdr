@@ -5,11 +5,7 @@
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-#[cfg(not(target_family = "wasm"))]
-use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::app_path::{AppPath, PathArithmetic, PathFlavor, is_scheme_url};
-
-use super::super::wire_paths::engine_path;
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic, PathFlavor, is_scheme_url};
 
 /// Split one end of a row into the (folder text, name) the journal stores: the APP
 /// path's folder and last name, so a Windows drive row reads `C:/Users/x` (the store
@@ -21,7 +17,7 @@ use super::super::wire_paths::engine_path;
 /// The engine's ends are still `std::path` values, so each crosses here once, through
 /// `from_native`, a name that isn't Unicode text (or holds an escape-range code point)
 /// with its escape, so the row names that file losslessly. One it refuses keeps the text it
-/// always had ([`bridge_split`]): a relative or `..` path, and a remote volume's `sftp://…`
+/// always had ([`std_split`]): a relative or `..` path, and a remote volume's `sftp://…`
 /// or, on Windows, POSIX `/device/…` text, which isn't a native path. On macOS and Linux an absolute
 /// Unicode path's app text IS its native text, so those rows keep every byte
 /// (`journal_split_tests.rs`).
@@ -32,15 +28,17 @@ pub(super) fn journal_split(path: &Path) -> (String, String) {
     {
         return split;
     }
-    bridge_split(&separated(path))
+    std_split(&separated(path))
 }
 
 /// [`journal_split`] for an end the volume engine holds as an app path, which it
 /// joined typed, so every `\` in it is a name character. On Windows such an end
 /// splits by the app path's own `/` (a POSIX server's `a\b` is ONE name), where
 /// [`separated`] reads every `\` of a `std::path` end as a separator. Everywhere
-/// else, and for an end holding no `\`, it is `journal_split` of the end's
-/// `std::path` spelling, byte for byte the row it always made.
+/// else, and for an end holding no `\`, it is the row `journal_split` of the end's
+/// native spelling made, byte for byte: a canonical path's app split, and a remote volume's
+/// `scheme://` text (or a non-canonical row spelling) split as `std::path` split it
+/// ([`text_split`]), escapes kept.
 pub(super) fn journal_split_app(path: &AppPath) -> (String, String) {
     journal_split_app_as(path, PathFlavor::HOST)
 }
@@ -48,7 +46,7 @@ pub(super) fn journal_split_app(path: &AppPath) -> (String, String) {
 /// [`journal_split_app`] as a `host` build splits it, whatever this build's host is (so
 /// every OS tests both).
 fn journal_split_app_as(path: &AppPath, host: PathFlavor) -> (String, String) {
-    // Canonical only: a bridge value still spelled natively (`C:\x\f.txt`, a Windows
+    // Canonical only: a row-spelled value still spelled natively (`C:\x\f.txt`, a Windows
     // suite's root) holds its `\` as separators, which `journal_split` reads as such.
     if host == PathFlavor::Windows && path.wire().contains('\\') && path.is_canonical() {
         let name = path
@@ -61,10 +59,34 @@ fn journal_split_app_as(path: &AppPath, host: PathFlavor) -> (String, String) {
             .unwrap_or_default();
         return (dir, name);
     }
-    journal_split(&engine_path(path))
+    if path.is_canonical() && !is_scheme_url(&path.wire()) {
+        return app_split(path.to_owned());
+    }
+    text_split(&crate::wire_paths::text_without_trailing_separators(
+        path.wire().into_owned(),
+    ))
 }
 
-/// A volume engine's bridge path as `/`-separated text. On Windows `std::path` joined its
+/// [`std_split`] of `text` as a POSIX `std::path`, by text: the last name after the last `/`,
+/// and the folder before it with its trailing `/` dropped (`/` for a name under the root, an
+/// empty folder and name for the root itself). A name holding an escape keeps it, where the
+/// lossy `std::path` split spelled U+FFFD.
+fn text_split(text: &str) -> (String, String) {
+    let trimmed = text.trim_end_matches('/');
+    if trimmed.is_empty() {
+        return (String::new(), String::new());
+    }
+    match trimmed.rfind('/') {
+        Some(at) => {
+            let dir = trimmed[..at].trim_end_matches('/');
+            let dir = if dir.is_empty() { &trimmed[..1] } else { dir };
+            (dir.to_owned(), trimmed[at + 1..].to_owned())
+        }
+        None => (String::new(), trimmed.to_owned()),
+    }
+}
+
+/// A volume engine's `std::path` end as `/`-separated text. On Windows `std::path` joined its
 /// names with `\`, and a `std::path` end the engine hands here holds no name with one (the
 /// ends it joins typed, where `\` is a name character, come through [`journal_split_app`]),
 /// so every `\` separates: a cross-volume move's `/photos\sub\b.txt` stores under
@@ -94,7 +116,6 @@ fn native_split(_path: &Path) -> Option<(String, String)> {
 /// [`journal_split`] for an end already typed. The folder text reuses the path's own
 /// buffer (its parent is a prefix of it), so a row costs the two allocations the
 /// `std::path` split always did: this runs once per journaled item.
-#[cfg(not(target_family = "wasm"))]
 fn app_split(path: AppPathBuf) -> (String, String) {
     let name = path
         .file_name()
@@ -114,7 +135,7 @@ fn app_split(path: AppPathBuf) -> (String, String) {
 mod journal_split_tests;
 
 /// The split every row had before ends were typed: `std::path`'s, as lossy text.
-fn bridge_split(path: &Path) -> (String, String) {
+fn std_split(path: &Path) -> (String, String) {
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())

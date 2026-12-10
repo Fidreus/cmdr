@@ -595,13 +595,13 @@ pub(super) async fn validate_aliases(
                     match super::super::validation::file_sameness(source_path, &absolute_dest) {
                         Some(Sameness::Same) => {
                             return Err(WriteOperationError::DestinationInsideSource {
-                                source: crate::wire_paths::path_text(source_path),
-                                destination: crate::wire_paths::path_text(&absolute_dest),
+                                source: crate::wire_paths::engine_text(source_path),
+                                destination: crate::wire_paths::engine_text(&absolute_dest),
                             });
                         }
                         Some(Sameness::Unknown) => {
                             return Err(WriteOperationError::CantTellIfSameFile {
-                                path: crate::wire_paths::path_text(&absolute_dest),
+                                path: crate::wire_paths::engine_text(&absolute_dest),
                             });
                         }
                         Some(Sameness::Different) | None => {}
