@@ -38,7 +38,7 @@ async fn compress_start_packs_local_files_into_a_new_zip() {
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("one.txt"), PathBuf::from("two.txt")],
+            vec![src_root.join("one.txt"), src_root.join("two.txt")],
             dest.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -152,7 +152,7 @@ async fn a_name_taken_after_start_is_not_replaced_or_reported_complete() {
     std::fs::write(src_root.join("new.txt"), b"new archive bytes").expect("write source");
     let source_volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
         "src",
-        src_root,
+        src_root.clone(),
         crate::host::testing::pane_order_host(),
     ));
     let dest = tmp.path().join("bundle.zip");
@@ -163,7 +163,7 @@ async fn a_name_taken_after_start_is_not_replaced_or_reported_complete() {
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("new.txt")],
+            vec![src_root.join("new.txt")],
             dest.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -203,7 +203,7 @@ async fn stop_policy_prompts_for_duplicate_source_names_and_honors_overwrite() {
     std::fs::write(src_root.join("second/report.txt"), b"second").expect("write second");
     let source_volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
         "src",
-        src_root,
+        src_root.clone(),
         crate::host::testing::pane_order_host(),
     ));
     let dest = tmp.path().join("bundle.zip");
@@ -213,7 +213,7 @@ async fn stop_policy_prompts_for_duplicate_source_names_and_honors_overwrite() {
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("first/report.txt"), PathBuf::from("second/report.txt")],
+            vec![src_root.join("first/report.txt"), src_root.join("second/report.txt")],
             dest.clone(),
             unique_lane_id(),
             ConflictResolution::Stop,
@@ -256,7 +256,7 @@ async fn an_existing_local_archive_stays_byte_exact_until_publication() {
     std::fs::write(src_root.join("new.txt"), b"new bytes").expect("write source");
     let source_volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
         "src",
-        src_root,
+        src_root.clone(),
         crate::host::testing::pane_order_host(),
     ));
     let dest = tmp.path().join("bundle.zip");
@@ -268,7 +268,7 @@ async fn an_existing_local_archive_stays_byte_exact_until_publication() {
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("new.txt")],
+            vec![src_root.join("new.txt")],
             dest.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -386,7 +386,7 @@ async fn compress_refuses_a_read_only_destination_without_touching_its_bytes() {
             .compress_start(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
                 source_volume,
-                vec![PathBuf::from("one.txt")],
+                vec![src_root.join("one.txt")],
                 dest.clone(),
                 unique_lane_id(),
                 ConflictResolution::Overwrite,
@@ -451,7 +451,7 @@ async fn compress_journals_subkind_and_net_new_from_the_driver() {
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("one.txt")],
+            vec![src_root.join("one.txt")],
             dest.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -533,7 +533,7 @@ async fn compress_journals_the_source_volume_and_what_it_packed() {
         .compress_start(
             Arc::new(CollectorEventSink::new()) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("one.txt"), PathBuf::from("album")],
+            vec![src_root.join("one.txt"), src_root.join("album")],
             tmp.path().join("bundle.zip"),
             parent_id.clone(),
             ConflictResolution::Overwrite,
@@ -592,7 +592,7 @@ async fn compress_start_packs_a_directory_subtree() {
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("project")],
+            vec![src_root.join("project")],
             dest.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -665,7 +665,7 @@ async fn compress_payload_at(
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("data.txt")],
+            vec![src_root.join("data.txt")],
             dest.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -781,7 +781,7 @@ async fn a_tree_that_fails_to_build_leaves_the_compress_as_it_would_run_without_
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("project")],
+            vec![src_root.join("project")],
             dest.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,

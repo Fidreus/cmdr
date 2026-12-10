@@ -243,7 +243,7 @@ async fn planning_skips_local_symlinks_and_special_files_without_a_stat_each() {
 
     let plan = plan_sources_with_context(
         &source,
-        &[crate::testing::app_path_of(Path::new("tree"))],
+        &[crate::testing::under_root(&*source, "tree")],
         ConflictResolution::Stop,
         &state,
         None,
@@ -273,8 +273,8 @@ async fn duplicate_top_names_honor_rename_and_skip_policies() {
         crate::host::testing::pane_order_host(),
     ));
     let paths = [
-        crate::testing::app_path_of(Path::new("a/report.txt")),
-        crate::testing::app_path_of(Path::new("b/report.txt")),
+        crate::testing::under_root(&*source, "a/report.txt"),
+        crate::testing::under_root(&*source, "b/report.txt"),
     ];
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
 
@@ -319,8 +319,8 @@ async fn a_selected_macosx_folder_is_skipped_and_a_local_folder_is_its_own_sourc
     let plan = plan_sources_with_context(
         &source,
         &[
-            crate::testing::app_path_of(Path::new("__MACOSX")),
-            crate::testing::app_path_of(Path::new("docs")),
+            crate::testing::under_root(&*source, "__MACOSX"),
+            crate::testing::under_root(&*source, "docs"),
         ],
         ConflictResolution::Stop,
         &state,
@@ -368,7 +368,7 @@ async fn a_compress_skipping_os_junk_files_packs_neither_them_nor_sidecars() {
 
     let plan = plan_sources_with_context(
         &source,
-        &[crate::testing::app_path_of(Path::new("docs"))],
+        &[crate::testing::under_root(&*source, "docs")],
         ConflictResolution::Stop,
         &state,
         None,

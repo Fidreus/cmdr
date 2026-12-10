@@ -6,11 +6,12 @@ Milestone 11 of `docs/specs/app-path-plan.md` (§ 11) as work for many agents, i
 
 ## Next decider: start here
 
-- **Where we are**: waves 1–3c landed, then 3e (the volume delete and the rollback executor, § "Wave 3e") and item 6
-  (the local crossing, § "Item 6"). Left in wave 3: (f) (`cmdr-local`'s non-canonical branch), `ArchiveVolume::new`'s
-  test sites, the staged-write layer's volume bridge, and `cmdr-operations`' test-site tail (about 260 `T3`/`T4` sites,
-  mostly fault-injection wrappers keyed by `std::path`).
-- **Next**: (f) in § "Handoff: wave 3 and on", item 7.
+- **Where we are**: waves 1–3c landed, then 3e (the volume delete and the rollback executor, § "Wave 3e"), item 6 (the
+  local crossing, § "Item 6", in two PRs), and (f) (`cmdr-local`'s non-canonical branch and the registry's `..` root
+  refusal, § "Wave 3f"). Left in wave 3: (g) (`ArchiveVolume::new`'s test sites), the staged-write layer's volume
+  bridge, and `cmdr-operations`' test-site tail (about 260 `T3`/`T4` sites, mostly fault-injection wrappers keyed by
+  `std::path`).
+- **Next**: (g) in § "Handoff: wave 3 and on", item 4 and item 8.
 - **How**: decide in your own worktree, cut the table with `cut-decisions.pl` and `classes.pl`, have one Sonnet applier
   replay it byte for byte, land through `pnpm land`. Before each land: `pnpm check pre-land --with-fixtures`, nextest
   over the workspace but the app and the whole app suite, and Windows nextest on mami (§ "Gotchas").
@@ -301,6 +302,29 @@ in `classes.pl`.
   native value lossily, so on Windows a local item's row shows `C:\…`; cosmetic, wave 4 (the summary's callers).
 - **Wave 5 adds**: `path_text` goes with `seam_path`.
 
+## Wave 3f (`cmdr-local`'s non-canonical branch): decided, validated
+
+No table: the production change is `cmdr-local`'s and the app registry's own (a handful of sites), and the test inputs
+were rewritten by script (`root.join("x")` where a native root is in scope), then compile- and test-error-driven.
+
+- **The crossing**: `located` crosses a non-canonical path at its canonical twin (`x/link/` names the link) and refuses
+  one with none (relative, a `..`) as `NativeRefusal::NotCanonical`; `os_of` opens the root's canonical twin; the
+  mutation patch's and the watch coverage's off-root arms read the anchored native path at `from_native`.
+- **The roots** (the lead's option (b), 2026-12-10): `LocalVolume::try_on_mount` (both OSes) reads a root at the native
+  row door and refuses an empty one or one holding a `..`; `on_mount` / `local_folder` panic on it (a test's root). The
+  app's `volumes::local_volume_on_mount`, `smb_mount_gate::{mount_volume, os_mount_volume}` answer `Option`, and every
+  registration site skips a refused root (`volumes::platform::kept_mount` logs why). Windows' `root_app` fallback reads
+  at the row door (no bridge).
+- **Re-pinned by design**: `roots_tests.rs`' `..` cells assert the refusal (`a_dot_dot_root_is_refused_before_the_tie`,
+  the `/Volumes/../X` row of `same_root_is_paths_equality`), plus `the_registry_survives_a_dot_dot_mount_root`;
+  `cmdr-local`'s `wire_path_shape_test.rs` and `local_posix_test.rs` as worked out in wave 2; `local_windows_test.rs`'
+  relative cells read at `from_listed_row` (a `..` refused there);
+  `delete::wire_path_shape_tests::a_delete_through_a_dot_dot_across_a_folder_link_lands_beside_the_target_today`'s
+  volume arm now refuses `x/link/../y` and deletes nothing (the boot disk's engine still lands beside the target).
+- **Test inputs**: about 150 `cmdr-operations` cells moved a relative input onto its volume's root
+  (`testing::under_root(volume, "x")`, `testing::local_sources`, or the cell's own `root.join`); no expectation changed.
+  The bridge allowlist tightened.
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.
@@ -346,17 +370,7 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
    - **Then the flip**, with `wire_paths.rs`' two functions and the native doors' read-back (`stored_key`,
      `source_keys::native_key`) going `from_native`; watch the Windows known-failures list (ratchet any cell that starts
      passing).
-7. **(f) The WAIT that flips right after (c)**: `cmdr-local`'s non-canonical branch (`local_posix.rs`' `located`,
-   `os_of`, the mutation patch's `Ok((_, None))` arm) and its old constructors' root (`on_mount`, Windows' `root_app`
-   fallback). The roots can't take `from_native_row` before then: the app's `volume/manager/roots_tests.rs` builds local
-   volumes on `/Volumes/..` and pins that a root keeps its spelling, `..` and all (wave 2 tried it; CI caught the
-   panic), so that pin flips with the rest. The lead's call: cross a non-canonical path at its canonical twin
-   (`to_canonical`) and refuse one with none (relative, a `..`) as `NativeRefusal::NotCanonical`. The pin flips, already
-   worked out in wave 2's attempt: `wire_path_shape_test.rs` (the slashed stat now names the link, its path
-   `wire("x/link")`; the `..` cells pin `AppPath::from_listed_row` refusing), `local_posix_test.rs` (`""` and `.` and a
-   relative path refused, the off-root `/subdir/file.txt` still anchors, the batch scan records under `at(&volume, …)`),
-   and `local_windows_test.rs` (relative paths via `from_listed_row`). Validate with the whole `cmdr-operations` suite:
-   the engine sending relative values is what failed 142 cells when this went in early.
+7. **(f) `cmdr-local`'s non-canonical branch**: done (§ "Wave 3f").
 8. **(g) Its tests** (about 270 sites, mostly `T3` / `T4`).
 
 **Wave 4 (the app)**: production sites; then `operations_host/backend_suites/` (its harness `run_copy` and friends take

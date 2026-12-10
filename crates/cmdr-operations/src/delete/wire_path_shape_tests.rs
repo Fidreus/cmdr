@@ -156,10 +156,12 @@ async fn a_delete_of_a_folder_link_with_a_trailing_slash_removes_only_the_link()
     }
 }
 
-/// The OS reads `link/..` as the target's parent, so `x/link/../y` deletes
-/// `real/y`, ❌ not the `x/y` its text suggests. Today's answer; the volume-aware
-/// `..` resolver keeps it for a POSIX disk on purpose, and `from_wire` refuses
-/// a `..` that reaches it unresolved.
+/// The OS reads `link/..` as the target's parent, so on the boot disk's engine
+/// `x/link/../y` deletes `real/y`, ❌ not the `x/y` its text suggests. Today's answer; the
+/// volume-aware `..` resolver keeps it for a POSIX disk on purpose, and `from_wire` refuses
+/// a `..` that reaches it unresolved. Through a local volume the same text is refused typed
+/// (`NativeRefusal::NotCanonical`: a `..` has no canonical twin) and nothing is deleted:
+/// re-pinned by design (#1225, wave 3 (f)), where it deleted `real/y` too.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_delete_through_a_dot_dot_across_a_folder_link_lands_beside_the_target_today() {
     for through_a_volume in [false, true] {
@@ -171,8 +173,8 @@ async fn a_delete_through_a_dot_dot_across_a_folder_link_lands_beside_the_target
                 target_folder: true,
                 target_child: true,
                 lexical_y: true,
-                physical_y: false,
-                errors: 0,
+                physical_y: through_a_volume,
+                errors: usize::from(through_a_volume),
             },
             "through a volume: {through_a_volume}"
         );

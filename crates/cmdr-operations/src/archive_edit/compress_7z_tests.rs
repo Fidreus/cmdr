@@ -43,7 +43,7 @@ async fn compress(src_root: &Path, dest: &Path, settings: CompressSettings) -> R
         .compress_start_leaving_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![crate::testing::app_path_of(Path::new("project"))],
+            vec![crate::testing::app_path_of(&src_root.join("project"))],
             crate::testing::app_path_of(dest),
             unique_lane_id(),
             ConflictResolution::Overwrite,

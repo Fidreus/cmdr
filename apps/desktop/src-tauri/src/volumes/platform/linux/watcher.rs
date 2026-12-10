@@ -451,7 +451,11 @@ fn register_volume_with_manager(volume_path: &str) {
     };
 
     let mount = crate::file_system::index_provider::mount_class_at(crate::volumes::os_mount_path(volume_path));
-    let volume = crate::network::smb_mount_gate::mount_volume(&name, crate::volumes::os_mount_path(volume_path), mount);
+    let Some(volume) =
+        crate::network::smb_mount_gate::mount_volume(&name, crate::volumes::os_mount_path(volume_path), mount)
+    else {
+        return;
+    };
     get_volume_manager().register(&volume_id, volume);
     debug!(
         "Registered mounted volume: {} -> {}",

@@ -38,7 +38,7 @@ async fn start_interactive_copy_into(
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from(src_rel)],
+            vec![src_root.join(src_rel)],
             archive.to_path_buf(),
             unique_lane_id(),
             ConflictResolution::Stop,
@@ -274,7 +274,7 @@ async fn interactive_move_into_with_a_skipped_collision_keeps_the_source() {
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("d")],
+            vec![src_root.join("d")],
             archive.clone(),
             unique_lane_id(),
             ConflictResolution::Stop,

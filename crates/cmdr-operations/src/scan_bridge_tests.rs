@@ -703,8 +703,8 @@ async fn a_compress_confirmed_mid_scan_awaits_its_preview() {
     let start = engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source_volume,
-            vec![PathBuf::from("one.txt")],
+            Arc::clone(&source_volume),
+            crate::testing::local_sources(&source_volume, &["one.txt"]),
             dest.clone(),
             unique("lane"),
             super::types::ConflictResolution::Overwrite,

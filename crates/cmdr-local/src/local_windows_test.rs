@@ -418,31 +418,27 @@ async fn a_symlink_is_a_folder_link_exactly_when_its_target_is_a_folder() {
     );
 }
 
-/// A relative transition-bridge path (what a caller's crate still hands in, built with `/` or
-/// with `Path::join`'s `\`) lands under the root; a `..` is refused typed, ❌ never resolved by
-/// text, and creates nothing. Goes with the bridge (plan milestone 11).
+/// A relative row path (spelled with `/` or with `Path::join`'s `\`) lands under the root; a
+/// `..` is refused typed at the row door, ❌ never resolved by text, and creates nothing.
 #[tokio::test]
-async fn a_relative_bridge_path_lands_under_the_root_and_a_dot_dot_is_refused() {
+async fn a_relative_row_path_lands_under_the_root_and_a_dot_dot_is_refused() {
     use cmdr_fs::app_path::AppPath;
-    use std::path::Path;
 
     let test_dir = AppTestDir::new("win_relative");
     let volume = volume_at(&test_dir);
     std::fs::create_dir(test_dir.native().join("a")).expect("a");
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new("a/one.txt")), b"1")
+        .create_file(&AppPath::from_listed_row("a/one.txt").expect("a row path"), b"1")
         .await
         .expect("a slashed relative path");
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new(r"a\two.txt")), b"2")
+        .create_file(&AppPath::from_listed_row(r"a\two.txt").expect("a row path"), b"2")
         .await
         .expect("a backslashed relative path");
     assert_eq!(std::fs::read(test_dir.native().join("a/one.txt")).expect("read"), b"1");
     assert_eq!(std::fs::read(test_dir.native().join("a/two.txt")).expect("read"), b"2");
 
-    let refused = volume
-        .create_file(&AppPath::legacy_unchecked(Path::new("a/../three.txt")), b"3")
-        .await;
+    let refused = AppPath::from_listed_row("a/../three.txt");
     assert!(refused.is_err(), "{refused:?}");
     assert!(!test_dir.native().join("three.txt").exists());
 }

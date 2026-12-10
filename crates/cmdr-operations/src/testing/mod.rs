@@ -86,6 +86,35 @@ pub fn app_paths_of<P: AsRef<std::path::Path>>(
     paths
 }
 
+/// `rel` (a cell's `"src/album"`) under `volume`'s root, typed: the volume-rooted path a
+/// local volume takes, as it refuses a relative path (`NativeRefusal::NotCanonical`).
+/// Panics on a name no app path holds (`..`, an empty one between `/`s).
+#[track_caller]
+pub fn under_root(volume: &dyn Volume, rel: &str) -> cmdr_fs::app_path::AppPathBuf {
+    use cmdr_fs::app_path::{AppName, PathArithmetic};
+    let mut path = volume
+        .root()
+        .to_canonical()
+        .unwrap_or_else(|why| panic!("a volume root with a canonical twin: {why}"))
+        .into_owned();
+    for name in rel.split('/').filter(|name| !name.is_empty()) {
+        let name = AppName::from_app_spelling(name).unwrap_or_else(|why| panic!("{rel:?} holds no plain name: {why}"));
+        path = path
+            .join(name)
+            .unwrap_or_else(|why| panic!("{rel:?} joins under the root: {why}"));
+    }
+    path
+}
+
+/// [`under_root`] over a start's `std::path` sources (`compress_start`, the archive routes):
+/// each relative name under `volume`'s root, as the start's bodies hold it.
+#[track_caller]
+pub fn local_sources(volume: &Arc<dyn Volume>, rels: &[&str]) -> Vec<PathBuf> {
+    rels.iter()
+        .map(|rel| engine_path_of(&under_root(&**volume, rel)))
+        .collect()
+}
+
 /// A test's app path TEXT (a volume's `/a.txt`, a scheme path), typed, for a cell that holds
 /// its paths as strings: canonical text only, so a cell can't silently test another path.
 /// `app_path!` for a literal; this for text a cell builds or takes as a parameter.

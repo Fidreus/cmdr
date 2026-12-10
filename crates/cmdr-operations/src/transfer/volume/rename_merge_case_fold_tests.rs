@@ -185,8 +185,8 @@ async fn case_folded_file_collision_prompts_exactly_once() {
         "op-casefold-file",
         &state,
         Arc::clone(&volume),
-        &crate::testing::app_paths_of(&[PathBuf::from("src/album")]),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &crate::testing::app_paths_of(&[root.join("src/album")]),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config,
     )
     .await;
@@ -235,8 +235,8 @@ async fn case_folded_overwrite_does_not_prompt_twice() {
         "op-casefold-overwrite",
         &state,
         Arc::clone(&volume),
-        &crate::testing::app_paths_of(&[PathBuf::from("src/album")]),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &crate::testing::app_paths_of(&[root.join("src/album")]),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config,
     )
     .await;
@@ -250,7 +250,7 @@ async fn case_folded_overwrite_does_not_prompt_twice() {
     // The overwrite landed: exactly one file under the dest album, holding the
     // new bytes (the dest's case-folded name is replaced in place).
     let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("dst/album")), None)
+        .list_directory(&crate::testing::app_path_of(&root.join("dst/album")), None)
         .await
         .unwrap();
     let jpgs: Vec<_> = entries

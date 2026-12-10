@@ -161,11 +161,13 @@ fn register_discovered_volumes() {
         log::debug!("Registering {} attached volume(s)", attached.len());
         for location in attached {
             let mount = index_provider::mount_class_at(crate::volumes::os_mount_path(&location.path));
-            let volume = crate::network::smb_mount_gate::mount_volume(
+            let Some(volume) = crate::network::smb_mount_gate::mount_volume(
                 &location.name,
                 crate::volumes::os_mount_path(&location.path),
                 mount,
-            );
+            ) else {
+                continue;
+            };
             get_volume_manager().register(&location.id, volume);
             log::debug!(
                 "  Registered attached volume: {} -> {}",
@@ -177,11 +179,13 @@ fn register_discovered_volumes() {
         let cloud = crate::volumes::get_cloud_drives();
         log::debug!("Registering {} cloud drive(s)", cloud.len());
         for location in cloud {
-            let volume = crate::volumes::local_volume_on_mount(
+            let Some(volume) = crate::volumes::local_volume_on_mount(
                 &location.name,
                 crate::volumes::os_mount_path(&location.path),
                 cmdr_fs::volume::MountClass::LocalDisk,
-            );
+            ) else {
+                continue;
+            };
             get_volume_manager().register(&location.id, volume);
             log::debug!(
                 "  Registered cloud drive: {} -> {}",
@@ -204,11 +208,13 @@ fn register_discovered_volumes() {
         log::debug!("Registering {} volume(s)", non_fav.len());
         for location in non_fav {
             let mount = index_provider::mount_class_at(crate::volumes::os_mount_path(&location.path));
-            let volume = crate::network::smb_mount_gate::mount_volume(
+            let Some(volume) = crate::network::smb_mount_gate::mount_volume(
                 &location.name,
                 crate::volumes::os_mount_path(&location.path),
                 mount,
-            );
+            ) else {
+                continue;
+            };
             get_volume_manager().register(&location.id, volume);
             log::debug!(
                 "  Registered volume: {} -> {}",

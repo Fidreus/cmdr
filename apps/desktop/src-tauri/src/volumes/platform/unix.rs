@@ -11,8 +11,11 @@ pub(crate) fn root_volume_named(name: &str) -> Arc<dyn Volume> {
     Arc::new(LocalVolume::local_folder(name, "/", crate::volume_host::host()))
 }
 
-pub(crate) fn local_volume_on_mount(name: &str, root: &Path, mount: MountClass) -> Arc<dyn Volume> {
-    Arc::new(LocalVolume::on_mount(name, root, mount, crate::volume_host::host()))
+pub(crate) fn local_volume_on_mount(name: &str, root: &Path, mount: MountClass) -> Option<Arc<dyn Volume>> {
+    super::kept_mount(
+        LocalVolume::try_on_mount(name, root, mount, crate::volume_host::host()),
+        root,
+    )
 }
 
 pub(crate) fn is_local_volume(volume: &dyn Volume) -> bool {

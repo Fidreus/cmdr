@@ -465,8 +465,8 @@ impl GatedRun {
         let start = engine
             .compress_start(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                source,
-                vec![PathBuf::from("big.bin")],
+                Arc::clone(&source),
+                crate::testing::local_sources(&source, &["big.bin"]),
                 PathBuf::from("/share/archive.zip"),
                 id.clone(),
                 ConflictResolution::Overwrite,
@@ -660,8 +660,8 @@ async fn a_file_whose_name_holds_a_backslash_compresses_and_validates() {
     engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source,
-            vec![PathBuf::from("a\\b.txt")],
+            Arc::clone(&source),
+            crate::testing::local_sources(&source, &["a\\b.txt"]),
             archive.clone(),
             super::super::test_support::unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -706,7 +706,7 @@ async fn compress_local_selection(
             source,
             selected
                 .iter()
-                .map(|name| cmdr_fs::native_text::os_path_buf(*name))
+                .map(|name| source_dir.join(cmdr_fs::native_text::os_path_buf(*name)))
                 .collect(),
             archive.clone(),
             super::super::test_support::unique_lane_id(),

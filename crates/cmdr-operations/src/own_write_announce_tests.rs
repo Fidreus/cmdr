@@ -482,8 +482,8 @@ async fn a_fresh_compress_announces_its_zip_and_temp_before_they_exist() {
     rig.engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source,
-            vec![PathBuf::from("a.txt")],
+            Arc::clone(&source),
+            crate::testing::local_sources(&source, &["a.txt"]),
             rig.join("dst/a.zip"),
             // A unique parent keeps the op off every shared lane.
             format!("announce-compress-{}", uuid::Uuid::new_v4()),

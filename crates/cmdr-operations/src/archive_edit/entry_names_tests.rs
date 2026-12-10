@@ -144,7 +144,7 @@ async fn a_literal_escape_range_name_copied_into_a_zip_lists_and_reads_back_as_i
         &engine,
         &archive,
         &src_root,
-        vec![PathBuf::from(LITERAL_NAME)],
+        vec![src_root.join(LITERAL_NAME)],
         ConflictResolution::Stop,
         false,
     )
@@ -184,7 +184,7 @@ async fn a_compress_writes_a_literal_escape_range_name_as_its_own_text() {
     let events = compress(
         &engine,
         &src_root,
-        vec![PathBuf::from("project"), PathBuf::from(LITERAL_NAME)],
+        vec![src_root.join("project"), src_root.join(LITERAL_NAME)],
         &dest,
     )
     .await;
@@ -243,7 +243,7 @@ mod not_utf8 {
             &engine,
             &archive,
             &src_root,
-            vec![PathBuf::from(raw()), PathBuf::from("plain.txt")],
+            vec![src_root.join(raw()), src_root.join("plain.txt")],
             ConflictResolution::Stop,
             true,
         )
@@ -276,7 +276,7 @@ mod not_utf8 {
             &engine,
             &archive,
             &src_root,
-            vec![PathBuf::from("d")],
+            vec![src_root.join("d")],
             ConflictResolution::Overwrite,
             true,
         )
@@ -310,7 +310,7 @@ mod not_utf8 {
         let events = compress(
             &engine,
             &src_root,
-            vec![PathBuf::from("project"), PathBuf::from(raw())],
+            vec![src_root.join("project"), src_root.join(raw())],
             &dest,
         )
         .await;

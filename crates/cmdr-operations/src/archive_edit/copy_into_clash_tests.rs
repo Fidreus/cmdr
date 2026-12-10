@@ -29,7 +29,7 @@ async fn run_into(
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from(src_rel)],
+            vec![src_root.join(src_rel)],
             archive.to_path_buf(),
             unique_lane_id(),
             policy,
@@ -317,7 +317,7 @@ async fn a_folder_meeting_a_file_of_its_name_earlier_in_the_batch_asks_folder_vs
         &engine,
         &archive,
         &src_root,
-        vec![PathBuf::from("f/notes"), PathBuf::from("d/notes")],
+        vec![src_root.join("f/notes"), src_root.join("d/notes")],
         ConflictResolution::Stop,
         true,
     )
@@ -355,7 +355,7 @@ async fn a_file_meeting_a_folder_of_its_name_earlier_in_the_batch_asks_file_vs_f
         &engine,
         &archive,
         &src_root,
-        vec![PathBuf::from("d/notes"), PathBuf::from("f/notes")],
+        vec![src_root.join("d/notes"), src_root.join("f/notes")],
         ConflictResolution::Stop,
         true,
     )
@@ -390,7 +390,7 @@ async fn a_blanket_skip_lands_the_file_and_skips_the_folder_of_its_name() {
         &engine,
         &archive,
         &src_root,
-        vec![PathBuf::from("f/notes"), PathBuf::from("d/notes")],
+        vec![src_root.join("f/notes"), src_root.join("d/notes")],
         ConflictResolution::Skip,
         true,
     )
@@ -428,7 +428,7 @@ async fn two_files_of_one_name_in_one_batch_overwrite_to_the_later_one() {
         &engine,
         &archive,
         &src_root,
-        vec![PathBuf::from("one/notes.txt"), PathBuf::from("two/notes.txt")],
+        vec![src_root.join("one/notes.txt"), src_root.join("two/notes.txt")],
         ConflictResolution::Overwrite,
         true,
     )

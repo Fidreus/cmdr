@@ -45,11 +45,11 @@ async fn test_copy_single_path_local_to_local() {
 
     let bytes = copy_single_path(
         &source,
-        &crate::testing::app_path_of(Path::new("source.txt")),
+        &crate::testing::under_root(&*source, "source.txt"),
         Some(false),
         SourceFileFacts::default(),
         &dest,
-        &crate::testing::app_path_of(Path::new("dest.txt")),
+        &crate::testing::under_root(&*dest, "dest.txt"),
         &state,
         &CreatedPaths::default(),
         &LeafProgressLedger::silent_source(Arc::clone(&state)),
@@ -90,11 +90,11 @@ async fn test_copy_single_path_cancelled() {
 
     let result = copy_single_path(
         &source,
-        &crate::testing::app_path_of(Path::new("source.txt")),
+        &crate::testing::under_root(&*source, "source.txt"),
         Some(false),
         SourceFileFacts::default(),
         &dest,
-        &crate::testing::app_path_of(Path::new("dest.txt")),
+        &crate::testing::under_root(&*dest, "dest.txt"),
         &state,
         &CreatedPaths::default(),
         &LeafProgressLedger::silent_source(Arc::clone(&state)),

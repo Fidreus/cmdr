@@ -140,15 +140,25 @@ async fn copy(
     dest: Arc<dyn Volume>,
     dest_dir: &Path,
 ) -> WriteCompleteEvent {
+    // A relative path names a place under its volume's root (a local volume refuses one).
+    let on = |volume: &Arc<dyn Volume>, path: &Path| {
+        if path.is_absolute() {
+            crate::testing::app_path_of(path)
+        } else {
+            crate::testing::under_root(&**volume, &path.to_string_lossy())
+        }
+    };
+    let sources: Vec<_> = paths.iter().map(|path| on(&source, path)).collect();
+    let target = on(&dest, dest_dir);
     let events = Arc::new(CollectorEventSink::new());
     copy_volumes_with_progress(
         Arc::clone(&events) as _,
         "op-metadata-loss",
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         source,
-        &crate::testing::app_paths_of(paths),
+        &sources,
         dest,
-        &crate::testing::app_path_of(dest_dir),
+        &target,
         &VolumeCopyConfig::default(),
     )
     .await

@@ -20,7 +20,6 @@ use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_local::LocalVolume;
 use std::future::Future;
-use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -142,8 +141,8 @@ async fn rename_merge_cancel_keeps_moved_children_and_preserves_source() {
         op.id().as_str(),
         op.state(),
         Arc::clone(&volume),
-        &crate::testing::app_paths_of(&[PathBuf::from("src/album")]),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &crate::testing::app_paths_of(&[root.join("src/album")]),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config,
     )
     .await;

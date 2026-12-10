@@ -23,7 +23,7 @@ use crate::testing::TestOperations;
 use crate::types::{ConflictResolution, VolumeCopyConfig};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::Volume;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 /// Builds the shared fixture: a target directory holding one file, OUTSIDE both
@@ -60,8 +60,8 @@ async fn run_merge(
         op_id,
         &state,
         Arc::clone(volume),
-        &crate::testing::app_paths_of(&[PathBuf::from("src/album")]),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &[crate::testing::under_root(&**volume, "src/album")],
+        &crate::testing::under_root(&**volume, "dst"),
         &config,
     )
     .await;
@@ -91,8 +91,8 @@ async fn run_merge_answering(
         op_id,
         &state,
         Arc::clone(volume),
-        &crate::testing::app_paths_of(&[PathBuf::from("src/album")]),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &[crate::testing::under_root(&**volume, "src/album")],
+        &crate::testing::under_root(&**volume, "dst"),
         &config,
     )
     .await;
@@ -447,7 +447,7 @@ async fn a_top_level_dir_link_is_not_merged_when_a_preview_scanned_it_as_a_folde
     link(root, "src/album", "outside/target");
     mkdir(root, "dst/album");
 
-    let sources = vec![PathBuf::from("src/album")];
+    let sources = vec![root.join("src/album")];
     let batch = volume
         .scan_for_copy_batch(
             &sources
@@ -491,7 +491,7 @@ async fn a_top_level_dir_link_is_not_merged_when_a_preview_scanned_it_as_a_folde
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&sources),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config,
     )
     .await;

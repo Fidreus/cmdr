@@ -42,7 +42,7 @@ async fn stream_pipe_file_retries_once_on_stale_destination_handle() {
 
     let bytes = copy_single_path(
         &source,
-        &crate::testing::app_path_of(Path::new("a.txt")),
+        &crate::testing::under_root(&*source, "a.txt"),
         Some(false),
         SourceFileFacts::default(),
         &dest,

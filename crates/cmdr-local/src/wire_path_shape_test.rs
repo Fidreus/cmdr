@@ -2,22 +2,20 @@
 //! builds: a trailing `/` on a symlink to a folder, a `..` that crosses a symlink,
 //! and a name addressed in another Unicode form than the disk holds.
 //!
-//! The volume hands the caller's bytes to the OS untouched, so the OS decides:
-//! `lstat("link/")` follows the link, and `link/..` is the TARGET's parent. These
-//! cells pin that, including the two answers the app-path type changes on purpose
-//! (a trailing `/` gets dropped, so the path names the link itself; a `..` gets
-//! resolved by the volume before it reaches a call), so that change is a visible
-//! flip of a pinned answer, ❌ never a silent drift. #1225.
+//! Left to the OS, `lstat("link/")` follows the link, and `link/..` is the TARGET's
+//! parent. The volume crosses a non-canonical spelling at its canonical twin, so a
+//! trailing `/` names the link itself, and the row door refuses a `..` before any call.
+//! These cells pin both flips, ❌ never a silent drift. #1225.
 
 #![cfg(unix)] // POSIX symlinks and the OS's own `..` resolution through one.
 
 use super::*;
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{Volume, VolumeError};
-use std::path::Path;
+use std::borrow::Cow;
 
 /// `x/link -> ../real/inner`, with `real/inner/kept.txt`, plus two files named `y`:
 /// `x/y` (one byte, where a lexical `..` lands) and `real/y` (four bytes, where
@@ -46,16 +44,20 @@ impl LinkTree {
         format!("{}/{rel}", self.dir.to_string_lossy())
     }
 
+    /// `rel` under the tree as the row door reads it: the text kept as spelled (a trailing
+    /// `/` included), refusing a `..`.
+    fn row(&self, rel: &str) -> Result<AppPathBuf, cmdr_fs::app_path::NotAnAppPath> {
+        AppPath::from_listed_row(&self.wire(rel)).map(Cow::into_owned)
+    }
+
     async fn stat(&self, rel: &str) -> Result<FileEntry, VolumeError> {
-        self.volume
-            .get_metadata(&AppPath::legacy_unchecked(Path::new(&self.wire(rel))))
-            .await
+        self.volume.get_metadata(&self.row(rel).expect("a row")).await
     }
 
     async fn listed_paths(&self, rel: &str) -> Vec<String> {
         let mut paths: Vec<String> = self
             .volume
-            .list_directory(&AppPath::legacy_unchecked(Path::new(&self.wire(rel))), None)
+            .list_directory(&self.row(rel).expect("a row"), None)
             .await
             .expect("lists")
             .into_iter()
@@ -66,25 +68,20 @@ impl LinkTree {
     }
 }
 
-/// Without the slash the stat names the link; WITH it, the OS follows the link and
-/// the stat describes the target folder. Today's answer: the app-path type drops
-/// the trailing `/`, so the second stat flips to the first one's.
+/// Without the slash the stat names the link, and WITH it too: the volume crosses a
+/// non-canonical spelling at its canonical twin (`x/link`), so the OS never follows the
+/// link through the slash (`lstat("x/link/")` would describe the target folder).
 #[tokio::test]
-async fn a_stat_of_a_folder_link_with_a_trailing_slash_describes_the_target_today() {
+async fn a_stat_of_a_folder_link_with_a_trailing_slash_names_the_link() {
     let tree = LinkTree::new("wire_shape_stat_slash");
 
     let bare = tree.stat("x/link").await.expect("the link stats");
     assert!(bare.is_symlink, "the bare path names the link itself");
 
     let slashed = tree.stat("x/link/").await.expect("the slashed path stats");
-    assert!(!slashed.is_symlink, "today: the slash follows the link");
-    assert!(slashed.is_directory, "today: and describes the target folder");
+    assert!(slashed.is_symlink, "the slash names the link too");
     assert_eq!(slashed.name, "link", "the name is still the last component");
-    assert_eq!(
-        slashed.path,
-        tree.wire("x/link/"),
-        "and the path echoes the bytes it was given"
-    );
+    assert_eq!(slashed.path.wire(), tree.wire("x/link"), "at its canonical twin");
 }
 
 /// Both spellings list the target's children, and the rows join their names onto
@@ -97,19 +94,18 @@ async fn a_listing_of_a_folder_link_lists_the_target_with_or_without_a_trailing_
     assert_eq!(tree.listed_paths("x/link/").await, expected);
 }
 
-/// A path spelled through `link/..` reaches no row. Re-pinned where the row is built: a
-/// typed `FileEntry.path` can't hold a `..`, so a stat spelled through `link/..` refuses as
-/// `InvalidName`, and a listing of `link/..` skips and counts each row (loud rule 2), ❌ never
-/// a row whose path climbs.
+/// A path spelled through `link/..` reaches no row: the row door refuses a `..` before any
+/// volume call (by text, `link/..` can name another folder across the link), ❌ never a row
+/// whose path climbs.
 #[tokio::test]
 async fn a_dot_dot_through_a_folder_link_is_no_row() {
     let tree = LinkTree::new("wire_shape_dot_dot");
 
-    let through = tree.stat("x/link/../y").await;
-    assert!(matches!(through, Err(VolumeError::InvalidName(_))), "{through:?}");
-
-    let listed = tree.listed_paths("x/link/..").await;
-    assert_eq!(listed, Vec::<String>::new(), "no row holds `x/link/../inner`");
+    assert!(
+        tree.row("x/link/../y").is_err(),
+        "a stat through `link/..` has no path to ask"
+    );
+    assert!(tree.row("x/link/..").is_err(), "nor a listing of `link/..`");
 }
 
 /// A name created in NFD and addressed in NFC: APFS and HFS+ match names
@@ -126,14 +122,16 @@ async fn a_name_made_in_nfd_and_asked_in_nfc_follows_the_filesystem() {
     let volume = LocalVolume::local_folder("Test", dir.to_path_buf(), VolumeHost::detached());
 
     let listed = volume
-        .list_directory(&AppPath::legacy_unchecked(&dir), None)
+        .list_directory(&cmdr_fs::testing::app_path_of_native(&dir), None)
         .await
         .expect("lists");
     let names: Vec<String> = listed.iter().map(|e| e.name.wire().into_owned()).collect();
     assert_eq!(names, [nfd], "the listing keeps the stored NFD bytes");
 
     let nfc_path = dir.join(nfc);
-    let asked = volume.get_metadata(&AppPath::legacy_unchecked(&nfc_path)).await;
+    let asked = volume
+        .get_metadata(&cmdr_fs::testing::app_path_of_native(&nfc_path))
+        .await;
     #[cfg(target_os = "macos")]
     {
         let entry = asked.expect("APFS matches the NFC spelling");
@@ -142,7 +140,7 @@ async fn a_name_made_in_nfd_and_asked_in_nfc_follows_the_filesystem() {
             entry.name, nfc,
             "the stat echoes the spelling it was asked, not the stored one"
         );
-        assert!(volume.exists(&AppPath::legacy_unchecked(&nfc_path)).await);
+        assert!(volume.exists(&cmdr_fs::testing::app_path_of_native(&nfc_path)).await);
     }
     #[cfg(target_os = "linux")]
     {
@@ -150,6 +148,6 @@ async fn a_name_made_in_nfd_and_asked_in_nfc_follows_the_filesystem() {
             matches!(asked, Err(VolumeError::NotFound(_))),
             "a byte-comparing filesystem has no NFC name: {asked:?}"
         );
-        assert!(!volume.exists(&AppPath::legacy_unchecked(&nfc_path)).await);
+        assert!(!volume.exists(&cmdr_fs::testing::app_path_of_native(&nfc_path)).await);
     }
 }

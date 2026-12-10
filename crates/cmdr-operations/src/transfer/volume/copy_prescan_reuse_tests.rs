@@ -609,15 +609,9 @@ async fn test_pre_known_conflicts_bulk_skip_on_real_local_volumes() {
         "test-op-bulk-skip-real-fs",
         &state,
         Arc::clone(&source),
-        &crate::testing::app_paths_of(&[
-            PathBuf::from("a.txt"),
-            PathBuf::from("b.txt"),
-            PathBuf::from("c.txt"),
-            PathBuf::from("d.txt"),
-            PathBuf::from("e.txt"),
-        ]),
+        &["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"].map(|name| crate::testing::under_root(&*source, name)),
         Arc::clone(&dest),
-        &crate::testing::app_path_of(Path::new("")),
+        &crate::testing::under_root(&*dest, ""),
         &config,
     )
     .await;

@@ -774,8 +774,8 @@ async fn a_rollback_removes_a_locked_copy_and_a_locked_folder_it_made() {
     roll_back(
         &engine,
         &volume,
-        &[PathBuf::from("loose.txt"), PathBuf::from("album/photo.jpg")],
-        &[PathBuf::from("album")],
+        &[fixture.join("loose.txt"), fixture.join("album/photo.jpg")],
+        &[fixture.join("album")],
     )
     .await;
 

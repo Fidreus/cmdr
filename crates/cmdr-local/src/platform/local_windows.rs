@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath};
 use cmdr_fs::durable::DeviceBarriers;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::file_identity::{FileId, Follow};
@@ -42,7 +42,7 @@ use crate::reading::{
 };
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
 pub use links::{LocalLink, remove_leaf};
-use paths::{app_of, native_of, not_an_app_path};
+use paths::{native_of, not_an_app_path};
 use rename::rename_native_exclusive;
 pub use rename::{rename_local_exclusive, rename_local_exclusive_at};
 
@@ -91,9 +91,31 @@ impl LocalWindowsVolume {
     /// A volume rooted at a mount, with the [`MountClass`] its registration found. A root
     /// holding an 8.3 short name is spelled long, since a listing never shows one; only such
     /// a root reads the disk here (`super::short_names`).
+    ///
+    /// # Panics
+    ///
+    /// On a root the native row door refuses: empty, or holding a `..`. For a test's root; a
+    /// root the mount table reported goes through [`Self::try_on_mount`], which refuses instead.
     pub fn on_mount(name: impl Into<String>, root: impl Into<PathBuf>, mount: MountClass, host: VolumeHost) -> Self {
-        let root = super::short_names::long_root(root.into(), cmdr_fs::app_path::expand_short_names);
-        Self::on_mount_at(name, root_app(&root), mount, host)
+        let root_os: PathBuf = root.into();
+        Self::try_on_mount(name, &root_os, mount, host)
+            .unwrap_or_else(|why| panic!("a volume root is empty or holds a `..` ({why:?}): {root_os:?}"))
+    }
+
+    /// [`Self::on_mount`] for a root the mount table reported: the registry's door.
+    ///
+    /// # Errors
+    ///
+    /// The native row door's refusal of an empty root or one holding a `..`: the registry
+    /// drops such a volume and logs why, ❌ never a panic from a mount-table root.
+    pub fn try_on_mount(
+        name: impl Into<String>,
+        root: &Path,
+        mount: MountClass,
+        host: VolumeHost,
+    ) -> Result<Self, NotAnAppPath> {
+        let root = super::short_names::long_root(root.to_path_buf(), cmdr_fs::app_path::expand_short_names);
+        Ok(Self::on_mount_at(name, root_app(&root)?, mount, host))
     }
 
     /// [`Self::local_folder`] at an app path.
@@ -162,10 +184,14 @@ fn node_identity_of(id: Option<FileId>, born: Option<std::time::SystemTime>) -> 
     NodeIdentity::from_parts(id?, born?)
 }
 
-/// The app path of an old-form constructor's native root; a root that isn't one keeps its
-/// text through the bridge, so every call refuses it typed, as before.
-fn root_app(root: &Path) -> AppPathBuf {
-    app_of(root).unwrap_or_else(|_| AppPath::legacy_unchecked(root).into_owned())
+/// The app path of an old-form constructor's native root; a root that isn't one (a POSIX `/`)
+/// keeps its text at the native row door, so every call refuses it typed.
+///
+/// # Errors
+///
+/// An empty root or one holding a `..`, which the row door refuses.
+fn root_app(root: &Path) -> Result<AppPathBuf, NotAnAppPath> {
+    AppPathBuf::from_native(root).or_else(|_| AppPathBuf::from_native_row(root))
 }
 
 /// The app path `app` as the `std::path` the listing host still takes for a folder (until it

@@ -237,13 +237,35 @@ impl LocalPosixVolume {
     }
 
     /// A volume rooted at a mount, with the [`MountClass`] its registration found
-    /// (`index_provider::mount_class_at`).
+    /// (`index_provider::mount_class_at`). The root keeps the spelling it was given
+    /// (`AppPathBuf::from_native_row`: `/Volumes/X/` stays as written), and the OS opens
+    /// its canonical twin.
+    ///
+    /// # Panics
+    ///
+    /// On a root the native row door refuses: empty, or holding a `..` (no lexical fold, which
+    /// could retarget across a link). For a test's root; a root the mount table reported goes
+    /// through [`Self::try_on_mount`], which refuses instead.
     pub fn on_mount(name: impl Into<String>, root: impl Into<PathBuf>, mount: MountClass, host: VolumeHost) -> Self {
-        let root_os = root.into();
-        // The root's own text, unnormalized, as `Volume::root` answered before app paths: its
-        // callers move to `on_mount_at` with their crates (plan milestones 10a–10d).
-        let root = AppPath::legacy_unchecked(&root_os).into_owned();
-        Self::with_roots(name.into(), root, Ok(root_os), mount, host)
+        let root_os: PathBuf = root.into();
+        Self::try_on_mount(name, &root_os, mount, host)
+            .unwrap_or_else(|why| panic!("a volume root is empty or holds a `..` ({why:?}): {root_os:?}"))
+    }
+
+    /// [`Self::on_mount`] for a root the mount table reported: the registry's door.
+    ///
+    /// # Errors
+    ///
+    /// The native row door's refusal of an empty root or one holding a `..`: the registry
+    /// drops such a volume and logs why, ❌ never a panic from a mount-table root.
+    pub fn try_on_mount(
+        name: impl Into<String>,
+        root: &Path,
+        mount: MountClass,
+        host: VolumeHost,
+    ) -> Result<Self, cmdr_fs::app_path::NotAnAppPath> {
+        let root = AppPathBuf::from_native_row(root)?;
+        Ok(Self::on_mount_at(name, root, mount, host))
     }
 
     /// [`Self::local_folder`] at an app path.
@@ -331,30 +353,27 @@ impl LocalPosixVolume {
     /// drive path) is refused with its typed [`NativeRefusal`] (`super::native_refusal`), ❌
     /// never written as the escape's own UTF-8: that would land `a` + U+10E800 for an SMB
     /// `a<U+D800>`, a different file, and a cross-volume move would then delete the source.
-    /// Only a transition-bridge value a caller's crate still sends (a relative path, a
-    /// trailing `/`, a `..`) reaches the OS as its raw text, `cmdr_fs::volume::root_anchored`
-    /// over its unnormalized text, so `lstat("link/")` still follows the link until the wire
-    /// normalizes (plan milestones 10c/10d, the pins in `wire_path_shape_test.rs`). It goes
-    /// with the bridge (milestone 11).
+    /// A non-canonical spelling crosses at its canonical twin, so `x/link/` names the link
+    /// itself (`lstat("x/link")`), ❌ never its target; one with no twin (a relative path, a
+    /// `..`, which by text can name another file across a link) is refused as
+    /// `NativeRefusal::NotCanonical` (the pins in `wire_path_shape_test.rs`).
     pub(crate) fn os_path(&self, path: &AppPath) -> Result<PathBuf, VolumeError> {
         self.located(path).map(|(os, _)| os)
     }
 
-    /// [`Self::os_path`], plus the app path itself when it's a canonical one under this
-    /// volume's canonical root: the spelling rows and entries built under it carry.
-    pub(crate) fn located<'p>(&self, path: &'p AppPath) -> Result<(PathBuf, Option<&'p AppPath>), VolumeError> {
-        let refused = |why| refusal_at(path, why);
-        if !path.is_canonical() {
-            let root_os = self.root_os.as_ref().map_err(|why| refused(*why))?;
-            return Ok((cmdr_fs::volume::root_anchored(root_os, &path.as_std_legacy()), None));
+    /// [`Self::os_path`], plus the canonical app path when it sits under this volume's root:
+    /// the spelling rows and entries built under it carry.
+    pub(crate) fn located<'p>(&self, path: &'p AppPath) -> Result<(PathBuf, Option<Cow<'p, AppPath>>), VolumeError> {
+        let canonical = path
+            .to_canonical()
+            .map_err(|_| refusal_at(path, NativeRefusal::NotCanonical))?;
+        let os = canonical.to_native().map_err(|why| refusal_at(path, why))?;
+        if self.root.to_canonical().is_ok_and(|root| canonical.starts_with(&root)) {
+            return Ok((os, Some(canonical)));
         }
-        let os = path.to_native().map_err(refused)?;
-        if self.root.is_canonical() && path.starts_with(&self.root) {
-            return Ok((os, Some(path)));
-        }
-        // A canonical path off a bridge root (`local_folder("/tmp")` handed `/x`) anchors
-        // under it, as before app paths, by its native bytes.
-        let root_os = self.root_os.as_ref().map_err(|why| refused(*why))?;
+        // A path off the root (`local_folder("/tmp")` handed `/x`) anchors under it, as
+        // before app paths, by its native bytes.
+        let root_os = self.root_os.as_ref().map_err(|why| refusal_at(path, *why))?;
         Ok((cmdr_fs::volume::root_anchored(root_os, &os), None))
     }
 
@@ -368,7 +387,7 @@ impl LocalPosixVolume {
         let (os, app) = self.located(path)?;
         Ok(ListingDir::new(
             Cow::Owned(os),
-            app.map(|app| Cow::Owned(app.to_owned())),
+            app.map(|app| Cow::Owned(app.into_owned())),
         ))
     }
 }
@@ -379,15 +398,13 @@ fn refusal_at(path: &AppPath, why: NativeRefusal) -> VolumeError {
     Named::new(path.wire().into_owned()).error(&super::native_refusal(why))
 }
 
-/// The path the OS opens for `root`, the volume's root: a canonical root's bytes, each escape
-/// decoded, or its typed refusal; a bridge value's own text (an unnormalized root a caller's
-/// crate still hands in).
+/// The path the OS opens for `root`, the volume's root: its canonical twin's bytes (a root
+/// spelled `/Volumes/X/` opens `/Volumes/X`), each escape decoded, or its typed refusal; a
+/// root with no canonical twin (a relative one) is `NotCanonical`.
 fn os_of(root: &AppPath) -> Result<PathBuf, NativeRefusal> {
-    if root.is_canonical() {
-        root.to_native()
-    } else {
-        Ok(root.as_std_legacy().into_owned())
-    }
+    root.to_canonical()
+        .map_err(|_| NativeRefusal::NotCanonical)?
+        .to_native()
 }
 
 impl LocalPosixVolume {
@@ -538,7 +555,7 @@ impl Volume for LocalPosixVolume {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         let located = self
             .located(path)
-            .map(|(abs_path, app)| (abs_path, app.map(AppPath::to_owned)));
+            .map(|(abs_path, app)| (abs_path, app.map(Cow::into_owned)));
         Box::pin(async move {
             let (abs_path, app) = located?;
             spawn_blocking(move || {
@@ -654,22 +671,20 @@ impl Volume for LocalPosixVolume {
         mutation: cmdr_fs::volume::MutationEvent,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         Box::pin(async move {
-            // The listing host is told the folder as the caller named it: its app path, a
-            // bridge value's own text unresolved, until its crate sends typed ones.
+            // The listing host is told the folder by its canonical app path; a folder off the
+            // root (anchored under it) by the app path of where it landed on disk.
             let listings = self.host.listings();
-            match self.located(parent_path) {
-                Ok((os, Some(app))) => {
-                    let parent = ListingDir::new(Cow::Borrowed(os.as_path()), Some(Cow::Borrowed(app)));
-                    crate::mutation::patch_after_local_mutation(listings, volume_id, app, &parent, mutation);
-                }
+            let (os, app) = match self.located(parent_path) {
+                Ok((os, Some(app))) => (os, app.into_owned()),
+                Ok((os, None)) => match AppPathBuf::from_native(&os) {
+                    Ok(app) => (os, app),
+                    Err(_) => return,
+                },
                 // A folder this volume can't place holds no row a pane shows.
-                Err(_) => {}
-                Ok((_, None)) => {
-                    let given = parent_path.as_std_legacy();
-                    let parent = ListingDir::new(Cow::Borrowed(&*given), None);
-                    crate::mutation::patch_after_local_mutation(listings, volume_id, parent_path, &parent, mutation);
-                }
-            }
+                Err(_) => return,
+            };
+            let parent = ListingDir::new(Cow::Borrowed(os.as_path()), Some(Cow::Borrowed(app.as_app_path())));
+            crate::mutation::patch_after_local_mutation(listings, volume_id, &app, &parent, mutation);
         })
     }
 
@@ -682,10 +697,10 @@ impl Volume for LocalPosixVolume {
         // against the listing cache (which stores absolute app paths) lines up. By path:
         // this volume doesn't know its own id (the registry assigns it).
         match self.located(path) {
-            Ok((_, Some(app))) => self.host.listings().local_watch_coverage(app),
+            Ok((_, Some(app))) => self.host.listings().local_watch_coverage(&app),
             Err(_) => WatchCoverage::None,
-            // A bridge value, anchored at the root: its OS path crosses as its app path (a name
-            // that isn't Unicode text with its escape). One `from_native` refuses keys no
+            // A path off the root, anchored under it: its OS path crosses as its app path (a
+            // name that isn't Unicode text with its escape). One `from_native` refuses keys no
             // listing, so no watch.
             Ok((abs_path, None)) => match AppPathBuf::from_native(&abs_path) {
                 Ok(app) => self.host.listings().local_watch_coverage(&app),

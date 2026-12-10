@@ -551,13 +551,15 @@ cross to the OS once per call. Done under #1225.
   drive path) is `VolumeError::InvalidName` / `InvalidInput`, and so is every call on a canonical root that has none.
   Pinned by `local_posix_test::a_canonical_path_with_no_native_spelling_is_refused_typed_and_writes_nothing` and
   `cmdr-operations`' `foreign_escape_move_tests.rs`.
-- **Decision**: on POSIX a transition-bridge value (not canonical: relative, a trailing `/`, a `..`) still reaches the
-  OS as its own unnormalized text through `root_anchored`, and a canonical path off a bridge root anchors under it by
-  its native bytes. **Why**: the OS reads that text differently from its canonical twin (`lstat("link/")` follows the
-  link, `link/..` is the target's parent), and `wire_path_shape_test.rs` pins today's answers until the wire normalizes
-  them deliberately (plan milestones 10c/10d). The fallback, the old constructors' root, and the bridged parent
-  `notify_mutation` reports are the crate's last bridge calls; each goes with its callers' crate (10a–10d) or the bridge
-  itself (11).
+- **Decision**: on POSIX a non-canonical path crosses at its canonical twin (`x/link/` names the link itself,
+  `lstat("x/link")`, ❌ never its target), and one with no twin (relative, a `..`) is refused as
+  `NativeRefusal::NotCanonical`. **Why**: the OS reads such text differently from what it spells (`lstat("link/")`
+  follows the link, `link/..` is the target's parent), so a `..` can name another file across a link. A canonical path
+  off the root (`local_folder("/tmp")` handed `/x`) still anchors under it by its native bytes. Pinned by
+  `wire_path_shape_test.rs` and `local_posix_test.rs`.
+- **Decision**: a root reads at the native row door (kept as spelled, `/Volumes/X/` stays), and the OS opens its
+  canonical twin. `try_on_mount` refuses an empty root or one holding a `..`, and the app's registry drops that volume
+  and logs why (`volumes::platform::kept_mount`); `on_mount` and `local_folder` panic on one, for a test's root.
 - **Where a Windows caller's path lands** (`platform/anchor.rs`, table-tested on every OS): a drive or UNC path names
   its own place, a POSIX `/a` and a relative `a/b` (or `a\b` from `Path::join`) hang under the root, a scheme path is
   kept so the crossing refuses it, and a `..` is refused typed, ❌ never resolved by text.
@@ -622,15 +624,15 @@ app-path plan's review round 3).
 - `local_names_test.rs`: the conflict scan's per-item refusal (every OS); `posix_tests`, a name whose app spelling holds
   an escape answering one row text whichever reader built it (listing, `get_metadata`, a mutation patch); `win32_tests`,
   the names Win32's plain paths misread (`dup.`, `con.txt`, `a:b`, unpaired surrogates; § "App paths in and out").
-- `local_posix_test.rs` (macOS, Linux): the POSIX volume's own cells (`os_path` and the bridge shapes, `/.hidden`,
-  symlinks, modes, the host keyed by native paths, the rename's degradation). `local_windows_test.rs` (Windows): the
-  Windows volume's hostile cells (§ "The Windows sibling"). `local_posix_durability_test.rs`,
+- `local_posix_test.rs` (macOS, Linux): the POSIX volume's own cells (`os_path` and the non-canonical shapes,
+  `/.hidden`, symlinks, modes, the host keyed by native paths, the rename's degradation). `local_windows_test.rs`
+  (Windows): the Windows volume's hostile cells (§ "The Windows sibling"). `local_posix_durability_test.rs`,
   `local_posix_link_test.rs`, and `local_posix_resume_test.rs` (macOS, Linux): barriers, links and `..`, and resumes
   keyed by inode.
 - `src/platform/anchor_test.rs` and `src/platform/short_names_test.rs` (every OS): the Windows anchoring table and the
   short-name gate, as pure logic.
-- `test_support::at(volume, "a/b")`: a cell's typed path under its volume's root, the same on every OS. A cell that
-  hands in a bridge value on purpose (a relative path, a root alias) pins a caller's shape that goes with the bridge.
+- `test_support::at(volume, "a/b")`: a cell's typed path under its volume's root, the same on every OS. A cell that pins
+  a non-canonical spelling builds it at `AppPath::from_listed_row` (the row door; a `..` refused there).
 - `reading_test.rs` (every OS): the reader on its own; the inline `tests` modules in `space.rs` (every OS, plus macOS's
   `nsurl_tests`), `live_space.rs`, `mount_table.rs`, and `linux_mounts.rs` pin the probes.
 - `reading_parity_test.rs`: what the listers yield, field for field, each listed entry equal to its `get_single_entry`

@@ -240,8 +240,8 @@ async fn compress(direct: bool, atomic: bool, replace: bool, cut: Cut, meanwhile
     let result = tokio::time::timeout(
         Duration::from_secs(30),
         run(
-            source,
-            vec![crate::testing::app_path_of(Path::new("photo.jpg"))],
+            Arc::clone(&source),
+            vec![crate::testing::under_root(&*source, "photo.jpg")],
             dest,
             crate::testing::app_path_buf(ARCHIVE),
             replace,
@@ -423,8 +423,8 @@ async fn a_refused_upload_fails_at_once() {
         Duration::ZERO,
     ));
     let result = run(
-        source,
-        vec![crate::testing::app_path_of(Path::new("photo.jpg"))],
+        Arc::clone(&source),
+        vec![crate::testing::under_root(&*source, "photo.jpg")],
         Arc::clone(&faulty) as Arc<dyn Volume>,
         crate::testing::app_path_buf(ARCHIVE),
         false,

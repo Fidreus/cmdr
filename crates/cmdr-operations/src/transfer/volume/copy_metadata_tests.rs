@@ -42,8 +42,8 @@ async fn copy_onto_local(
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         source as Arc<dyn Volume>,
         &crate::testing::app_paths_of(paths),
-        dest,
-        &crate::testing::app_path_of(Path::new("")),
+        Arc::clone(&dest),
+        &crate::testing::under_root(&*dest, ""),
         &VolumeCopyConfig::default(),
     )
     .await

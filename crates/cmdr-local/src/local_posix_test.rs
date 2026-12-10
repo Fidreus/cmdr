@@ -16,47 +16,39 @@ use std::path::Path;
 
 // ── The `os_path` crossing, and the bridge shapes it takes ────────────
 
+/// An empty path is no app path at all: the row door refuses it, so no volume call gets one.
 #[test]
-fn test_resolve_empty_path_returns_root() {
+fn test_resolve_empty_path_is_refused_at_the_row_door() {
+    assert!(AppPath::from_listed_row("").is_err());
+}
+
+/// A path with no canonical twin (`.`, a relative path) is refused typed, ❌ never anchored
+/// under the root by its text.
+#[test]
+fn test_resolve_dot_is_refused() {
     let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    assert_eq!(
-        volume
-            .os_path(&AppPath::legacy_unchecked(Path::new("")))
-            .expect("a bridge value"),
-        Path::new("/tmp")
-    );
+    let dot = AppPath::from_listed_row(".").expect("the row door keeps `.` as spelled");
+    assert!(volume.os_path(&dot).is_err(), "`.` has no canonical twin");
 }
 
 #[test]
-fn test_resolve_dot_returns_root() {
+fn test_resolve_relative_path_is_refused() {
     let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    assert_eq!(
-        volume
-            .os_path(&AppPath::legacy_unchecked(Path::new(".")))
-            .expect("a bridge value"),
-        Path::new("/tmp")
-    );
-}
-
-#[test]
-fn test_resolve_relative_path_joins_with_root() {
-    let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    assert_eq!(
-        volume
-            .os_path(&AppPath::legacy_unchecked(Path::new("subdir/file.txt")))
-            .expect("a bridge value"),
-        Path::new("/tmp/subdir/file.txt")
+    let relative = AppPath::from_listed_row("subdir/file.txt").expect("the row door keeps a relative row");
+    assert!(
+        volume.os_path(&relative).is_err(),
+        "a relative path has no canonical twin"
     );
 }
 
 #[test]
 fn test_resolve_absolute_path_treats_as_relative() {
     let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    // Absolute paths should be treated as relative to volume root
+    // A canonical path off the root anchors under it.
     assert_eq!(
         volume
-            .os_path(&AppPath::legacy_unchecked(Path::new("/subdir/file.txt")))
-            .expect("a canonical path off a bridge root"),
+            .os_path(app_path!("/subdir/file.txt"))
+            .expect("a canonical path off the root"),
         Path::new("/tmp/subdir/file.txt")
     );
 }
@@ -104,8 +96,10 @@ async fn a_canonical_path_with_no_native_spelling_is_refused_typed_and_writes_no
 #[tokio::test]
 async fn test_exists_returns_true_for_root() {
     let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    assert!(volume.exists(&AppPath::legacy_unchecked(Path::new(""))).await);
-    assert!(volume.exists(&AppPath::legacy_unchecked(Path::new("."))).await);
+    assert!(volume.exists(volume.root()).await);
+    // `.` names no place: no canonical twin, so nothing exists there.
+    let dot = AppPath::from_listed_row(".").expect("the row door keeps `.` as spelled");
+    assert!(!volume.exists(&dot).await);
 }
 
 /// Finder's legacy `/.hidden` file only means anything at a volume's root: the

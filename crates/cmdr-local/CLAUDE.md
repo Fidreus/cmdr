@@ -23,7 +23,9 @@ alias `LocalVolume`; only OS-dependent code names a sibling (`platform/mod.rs`).
 - **❗ On Windows, `std::fs::rename` REPLACES**: forced path only.
 - **One crossing per OS**: a body turns its `&AppPath` into the OS path once (`os_path`, `locate`: `to_native`), and
   rows join by `AppPath::join`; ❌ no `Path::join` on an app path. A canonical path `to_native` refuses is refused
-  typed, ❌ never written as its text; only a bridge value reaches the POSIX OS raw. DETAILS § "App paths in and out".
+  typed, ❌ never written as its text; a non-canonical one crosses at its canonical twin, and one with none (relative, a
+  `..`) is refused as `NotCanonical`. A mount-table root goes through `try_on_mount` (refuses an empty or `..` root), ❌
+  never `on_mount` (panics on one). DETAILS § "App paths in and out".
 - **`rename_local_exclusive` is the ONE no-replace rename**, and it degrades on a filesystem with no kernel flag (smbfs
   answers `ENOTSUP`). ❌ Never write a second `renamex_np` call: while `overwrite::rename_no_replace` was a separate
   copy, only it degraded, and every rename on a mounted SMB share failed (ERR-8RFN4). DETAILS § "Local renames are

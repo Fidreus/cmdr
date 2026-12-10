@@ -162,8 +162,8 @@ async fn move_album_within(engine: &TestOperations, volume: &Arc<dyn Volume>, op
         op_id,
         &make_state(engine),
         Arc::clone(volume),
-        &crate::testing::app_paths_of(&[PathBuf::from("src/album")]),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &[crate::testing::under_root(&**volume, "src/album")],
+        &crate::testing::under_root(&**volume, "dst"),
         &config(ConflictResolution::Skip),
     )
     .await;
@@ -276,7 +276,7 @@ async fn a_copy_never_merges_into_a_hidden_destination_link() {
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
         Arc::clone(&dest),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config(ConflictResolution::Skip),
     )
     .await;
@@ -309,7 +309,7 @@ async fn a_cross_volume_move_of_a_folder_holding_a_hidden_link_spares_the_target
         "op-hidden-cross-move",
         &make_state(&engine),
         Arc::clone(&source),
-        &crate::testing::app_paths_of(&[PathBuf::from("src/album")]),
+        &crate::testing::app_paths_of(&[root.join("src/album")]),
         Arc::clone(&dest),
         &crate::testing::app_path_of(Path::new("/")),
         &config(ConflictResolution::Skip),

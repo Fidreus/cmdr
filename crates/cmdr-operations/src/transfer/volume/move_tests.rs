@@ -490,9 +490,12 @@ async fn cross_volume_move_on_real_local_volumes() {
         "op-move-real-fs",
         &state,
         Arc::clone(&source),
-        &crate::testing::app_paths_of(&[PathBuf::from("doc.txt"), PathBuf::from("note.txt")]),
+        &[
+            crate::testing::under_root(&*source, "doc.txt"),
+            crate::testing::under_root(&*source, "note.txt"),
+        ],
         Arc::clone(&dest),
-        &crate::testing::app_path_of(Path::new("")),
+        &crate::testing::under_root(&*dest, ""),
         &VolumeCopyConfig::default(),
     )
     .await;
@@ -549,9 +552,12 @@ async fn a_cross_volume_move_carries_the_executable_bit() {
         "op-move-exec-bit",
         &make_state(&engine),
         Arc::clone(&source),
-        &crate::testing::app_paths_of(&[PathBuf::from("run.sh"), PathBuf::from("scripts")]),
+        &[
+            crate::testing::under_root(&*source, "run.sh"),
+            crate::testing::under_root(&*source, "scripts"),
+        ],
         Arc::clone(&dest),
-        &crate::testing::app_path_of(Path::new("")),
+        &crate::testing::under_root(&*dest, ""),
         &VolumeCopyConfig::default(),
     )
     .await;

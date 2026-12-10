@@ -586,7 +586,9 @@ pub(crate) async fn return_to_os_mount(volume_id: &str) -> bool {
     }
     // Behind the encryption gate while "Always require SMB encryption" is on.
     let mount_root = current.root().as_std_legacy();
-    let os_mount = crate::network::smb_mount_gate::os_mount_volume(current.name(), &mount_root);
+    let Some(os_mount) = crate::network::smb_mount_gate::os_mount_volume(current.name(), &mount_root) else {
+        return false;
+    };
     register_replacing_predecessor(volume_id, os_mount).await;
     log::info!(
         "Handed {volume_id} back to the macOS mount at {}",
