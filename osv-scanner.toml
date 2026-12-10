@@ -58,18 +58,6 @@ reason = "paste is unmaintained: a proc macro, so it runs at compile time and le
 # --- npm (all dev/build-time; nothing here ships in the app or on the website) ---
 
 [[IgnoredVulns]]
-id = "GHSA-2xp8-p559-r942"
-reason = "css-what 7.0.0 (deeply nested selectors overflow the parser's stack). Build-time only: via css-select 6 under svgo 4.1.0, which astro and the root's dev tooling run to optimize our own checked-in SVGs; nothing here ships in the app or on the website, and every selector it parses comes from those SVGs. The fix is css-what 8.1.0, a major that css-select 6 (pinned by svgo 4.1.0, the latest) doesn't accept. Drop this once svgo moves to css-select 7. Verified with `pnpm why -r css-what`, 2026-12-10."
-
-[[IgnoredVulns]]
-id = "GHSA-4x64-245j-54h4"
-reason = "css-what 7.0.0 (raw CSS delimiters re-emitted from selectors, a CSS injection for consumers that serialize untrusted selectors). Same build-time-only svgo path as GHSA-2xp8-p559-r942: svgo only parses the selectors in our own SVGs, so no outside input reaches it."
-
-[[IgnoredVulns]]
-id = "GHSA-9j36-46c5-8qff"
-reason = "css-what 7.0.0 (serializing deeply nested selector ASTs exhausts the stack). Same build-time-only svgo path as GHSA-2xp8-p559-r942."
-
-[[IgnoredVulns]]
 id = "GHSA-gcqx-w48m-w2h4"
 reason = "deepmerge 4.3.1 (prototype poisoning of mergeObject's result), via @sveltejs/vite-plugin-svelte under SvelteKit, devDependencies of desktop and the dashboard. It runs only at build time, merging the plugin's options with our own Svelte config (`src/utils/options.js`); nothing it merges is bundled into the app or the dashboard. No fixed version exists. Verified with `pnpm why -r deepmerge`, 2026-10-27."
 

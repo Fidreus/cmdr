@@ -118,6 +118,19 @@ overrides:
   glob@14: ^14.0.6
   minimatch@11: ^11.0.10
   ws@8: ^8.23.0
+  # Cross-major, only under `svgo` 4.1.0 (still its latest, under `astro` and our
+  # `pnpm icons`), which holds `css-select` 6 and `css-what` 7 for its Node 16
+  # floor. `css-what` <8.1.0 has GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, and
+  # GHSA-9j36-46c5-8qff. svgo imports `is`/`selectAll`/`selectOne` (own adapter)
+  # and `parse`/`isTraversal`, which css-select 7 and css-what 8 keep; their
+  # breaks are ESM-only (svgo is ESM), Node >=20.19, and dropped deprecated
+  # exports. Verified 2026-12-10: svgo's own tests (517) pass, its output is
+  # byte-identical on every repo SVG and on 5,124 of its 5,125-file regression
+  # corpus; the one diff is css-select 7's new `:lang()` support letting
+  # `inlineStyles` inline `:lang` rules. Drop once svgo ships css-select 7
+  # (github.com/svg/svgo/issues/2349).
+  svgo@4>css-select: ^7.0.0
+  svgo@4>css-what: ^8.1.0
 
 # pnpm 11 requires explicit per-package build-script approval. The legacy
 # `pnpm.onlyBuiltDependencies` field in package.json is ignored.
