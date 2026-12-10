@@ -178,7 +178,7 @@ test.describe('Custom themes', () => {
             ),
           { timeout: waitBudget(10000) },
         )
-        .toContain('Line 3, column 1: Sizes and dates reach a contrast of 1.3:1')
+        .toContain('Line 3, column 1: Contrast for sizes and dates is 1.3:1')
     } finally {
       await closeScopedWindow(main, settings, 'settings')
     }
