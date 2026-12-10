@@ -28,9 +28,9 @@ fn batch() -> (TestDir, Arc<SequentialBatch>, Vec<AppPathBuf>) {
     let dir = TestDir::new("seq-batch-unit");
     let archive = dir.join("set.tar.gz");
     std::fs::write(&archive, gz.finish().expect("gzip")).expect("write");
-    let volume: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+    let volume: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
         Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
-        archive.clone(),
+        crate::testing::app_path_of(&archive),
         ArchiveFormat::Tar(TarCodec::Gzip),
         VolumeHost::detached(),
     ));
@@ -189,9 +189,9 @@ async fn a_cancel_during_a_solid_drain_stops_within_a_chunk() {
     let state = state();
     let steps_after_stop = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let volume: Arc<dyn Volume> = Arc::new(StopsMidDrain {
-        inner: Arc::new(ArchiveVolume::new(
+        inner: Arc::new(ArchiveVolume::new_at(
             Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
-            archive.clone(),
+            crate::testing::app_path_of(&archive),
             ArchiveFormat::Rar,
             VolumeHost::detached(),
         )),

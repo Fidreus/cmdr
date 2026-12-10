@@ -24,9 +24,9 @@ fn local_archive_volume(archive: &Path, format: ArchiveFormat) -> Arc<dyn Volume
             .with_local_fs_access()
             .with_lane_key(format!("m8-apple-double-{}", uuid::Uuid::new_v4())),
     );
-    Arc::new(ArchiveVolume::new(
+    Arc::new(ArchiveVolume::new_at(
         parent,
-        archive.to_path_buf(),
+        crate::testing::app_path_of(archive),
         format,
         VolumeHost::detached(),
     ))

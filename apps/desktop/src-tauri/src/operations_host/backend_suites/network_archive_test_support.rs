@@ -96,6 +96,28 @@ async fn seed_zip_at(remote: &dyn Volume, dir: &Path) -> (PathBuf, cmdr_fs::app_
     (zip_path, zip)
 }
 
+/// `path` on `remote`: a scratch dir the fixture spelled as app text (WebDAV's
+/// `webdav://…`) reads as itself; a suite-relative one (SMB's `cmdr-test-…`) sits under
+/// the volume's root, where the volume anchors it.
+fn on_server(remote: &dyn Volume, path: &Path) -> cmdr_fs::app_path::AppPathBuf {
+    let text = path.to_string_lossy();
+    match AppPath::from_normalized(&text) {
+        Ok(app) => app.to_owned(),
+        Err(_) => cmdr_operations::testing::under_root(remote, &text),
+    }
+}
+
+/// `inner` under `archive`'s root, spelled as the transfer harness reads a start's
+/// path (wire text): the archive reads app paths, so a relative inner path names no
+/// entry.
+fn in_archive(archive: &Arc<dyn Volume>, inner: &str) -> PathBuf {
+    PathBuf::from(
+        cmdr_operations::testing::under_root(archive.as_ref(), inner)
+            .wire()
+            .as_ref(),
+    )
+}
+
 /// Waits for an archive op's terminal event and fails loudly on an error one.
 async fn await_archive_op(events: &CollectorEventSink, what: &str) {
     crate::test_support::wait_until_async(ARCHIVE_BUDGET, what, || {
@@ -115,15 +137,15 @@ pub(super) async fn a_zip_on_the_server_browses_and_extracts(remote: Arc<dyn Vol
         !remote.supports_local_fs_access(),
         "this scenario is about a zip with no local path, read through the volume"
     );
-    let archive: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+    let archive: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
         Arc::clone(&remote),
-        zip_path.clone(),
+        on_server(remote.as_ref(), &zip_path),
         ArchiveFormat::Zip,
         VolumeHost::detached(),
     ));
 
     let root: Vec<String> = archive
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
+        .list_directory(archive.root(), None)
         .await
         .expect("listing the zip's root")
         .into_iter()
@@ -136,7 +158,7 @@ pub(super) async fn a_zip_on_the_server_browses_and_extracts(remote: Arc<dyn Vol
         "zip-extract",
         Transfer::Copy,
         &archive,
-        &[PathBuf::from("keep.txt"), PathBuf::from("dir")],
+        &[in_archive(&archive, "keep.txt"), in_archive(&archive, "dir")],
         &local,
         Path::new(""),
         ConflictResolution::Stop,

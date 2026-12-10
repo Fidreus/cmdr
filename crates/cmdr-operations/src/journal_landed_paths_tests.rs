@@ -30,9 +30,9 @@ use cmdr_fs::volume::{MountClass, VolumeError};
 /// parent the way the app opens one on a local disk.
 fn archive_at(path: &Path, format: ArchiveFormat) -> Arc<dyn Volume> {
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Parent").with_local_fs_access());
-    Arc::new(ArchiveVolume::new(
+    Arc::new(ArchiveVolume::new_at(
         parent,
-        path.to_path_buf(),
+        crate::testing::app_path_of(path),
         format,
         VolumeHost::detached(),
     ))

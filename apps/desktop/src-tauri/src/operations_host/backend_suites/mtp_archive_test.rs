@@ -11,7 +11,6 @@
 //! `virtual-mtp` feature, gated on it in `operations_host/backend_suites/mod.rs`.
 
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::AppPath;
 use std::path::Path;
 
 use cmdr_fs::volume::Volume;
@@ -85,7 +84,7 @@ async fn virtual_mtp_archive_browses_and_extracts_via_read_range() {
 
     async fn drain(archive: &ArchiveVolume, inner: &str) -> Vec<u8> {
         let mut stream = archive
-            .open_read_stream(&cmdr_operations::testing::app_path_of(Path::new(inner)))
+            .open_read_stream(&cmdr_operations::testing::app_path_buf(&format!("/bundle.zip/{inner}")))
             .await
             .expect("open inner entry");
         let mut out = Vec::new();
@@ -100,16 +99,16 @@ async fn virtual_mtp_archive_browses_and_extracts_via_read_range() {
     let vol = Arc::new(volume_for(&device, None).await);
     assert!(!vol.supports_local_fs_access(), "MTP is not local-FS-backed");
 
-    let archive = ArchiveVolume::new(
+    let archive = ArchiveVolume::new_at(
         Arc::clone(&vol) as Arc<dyn Volume>,
-        std::path::PathBuf::from("/bundle.zip"),
+        cmdr_fs::app_path!("/bundle.zip").to_owned(),
         ArchiveFormat::Zip,
         VolumeHost::detached(),
     );
 
     // Browse: synthetic `dir` first, then the root file.
     let root_listing = archive
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
+        .list_directory(archive.root(), None)
         .await
         .expect("browse archive root");
     let names: Vec<String> = root_listing.iter().map(|e| e.name.wire().into_owned()).collect();

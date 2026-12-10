@@ -62,9 +62,9 @@ async fn extract_out_copies_a_file_and_a_directory_subtree_out_of_a_zip() {
 
     // Source = the read-only ArchiveVolume over the zip; dest = in-memory.
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Parent").with_local_fs_access());
-    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
         parent,
-        zip_path.clone(),
+        crate::testing::app_path_of(&zip_path),
         ArchiveFormat::Zip,
         VolumeHost::detached(),
     ));
@@ -108,18 +108,18 @@ async fn extract_out_copies_a_file_and_a_directory_subtree_out_of_a_zip() {
     assert_eq!(complete[0].bytes_processed, 5 + 3 + 3, "all inner-file bytes copied");
 }
 
-/// An archive volume reached by its inner paths lists RELATIVE rows (`docs/a.txt`): the
-/// walk reads each through its typed door and walks it as the bridge passed it, ❌ never
-/// refusing it as a row that names no place (it failed every SFTP and SMB zip extract
-/// with "not a single filename").
+/// An extract out of a zip on a volume with no local path (a server) walks the folder's
+/// rows through their typed door, ❌ never refusing one as a row that names no place (it
+/// failed every SFTP and SMB zip extract with "not a single filename", when a share suite
+/// named the zip volume-relative; the archive reads app paths now, so the zip sits at the
+/// server volume's root).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn extract_out_walks_a_folder_whose_rows_are_relative_to_the_archive() {
     use cmdr_archive::{ArchiveFormat, ArchiveVolume};
     use cmdr_fs::volume::host::VolumeHost;
 
     let engine = TestOperations::new();
-    // The zip on a volume with no local path (a server), at a volume-relative path as a
-    // share suite names it, so its rows are relative too.
+    // The zip on a volume with no local path (a server).
     let (_tmp, zip_on_disk) = build_extract_out_fixture();
     let parent = Arc::new(InMemoryVolume::new("Server"));
     parent
@@ -129,9 +129,9 @@ async fn extract_out_walks_a_folder_whose_rows_are_relative_to_the_archive() {
         )
         .await
         .expect("seeding the zip");
-    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
         parent as Arc<dyn Volume>,
-        PathBuf::from("bundle.zip"),
+        cmdr_fs::app_path!("/bundle.zip").to_owned(),
         ArchiveFormat::Zip,
         VolumeHost::detached(),
     ));
@@ -147,7 +147,7 @@ async fn extract_out_walks_a_folder_whose_rows_are_relative_to_the_archive() {
         "extract-out-relative-op",
         &state,
         Arc::clone(&source),
-        &crate::testing::app_paths_of(&[PathBuf::from("docs")]),
+        &[cmdr_fs::app_path!("/bundle.zip/docs").to_owned()],
         Arc::clone(&dest),
         &crate::testing::app_path_of(Path::new("/")),
         &config,
@@ -193,9 +193,9 @@ async fn the_executable_bit_survives_an_extract_out_of_a_zip() {
 
     let dest_dir = tempfile::tempdir().expect("dest tempdir");
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Parent").with_local_fs_access());
-    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
         parent,
-        zip_path.clone(),
+        crate::testing::app_path_of(&zip_path),
         ArchiveFormat::Zip,
         VolumeHost::detached(),
     ));
@@ -274,9 +274,9 @@ async fn extracting_a_symlink_entry_writes_a_regular_file_never_a_symlink() {
     }
 
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Parent").with_local_fs_access());
-    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
         parent,
-        zip_path.clone(),
+        crate::testing::app_path_of(&zip_path),
         ArchiveFormat::Zip,
         VolumeHost::detached(),
     ));
@@ -357,9 +357,9 @@ mod quarantine {
                 .with_local_fs_access()
                 .with_lane_key(format!("m2-quarantine-{}", uuid::Uuid::new_v4())),
         );
-        Arc::new(ArchiveVolume::new(
+        Arc::new(ArchiveVolume::new_at(
             parent,
-            archive.to_path_buf(),
+            crate::testing::app_path_of(archive),
             format,
             VolumeHost::detached(),
         ))

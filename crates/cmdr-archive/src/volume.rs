@@ -131,31 +131,15 @@ pub struct ArchiveVolume {
 }
 
 impl ArchiveVolume {
-    /// Builds a read-only archive volume over `archive_path` (a `format` archive),
-    /// backed by `parent`, asking `host` for whatever it can't answer itself.
+    /// Builds a read-only archive volume over `archive_path` (a `format` archive
+    /// on `parent`), asking `host` for whatever it can't answer itself.
     ///
     /// Cheap and infallible: the directory is parsed lazily on first use (and
     /// cached). The routing layer confirms the file is a real, supported archive
     /// (extension + magic) and picks the `format` before constructing one. A
     /// caller that only reads bytes (a test, a bench, a tool) passes
-    /// [`VolumeHost::detached`], which answers everything with a no-op.
-    ///
-    /// `archive_path` is the `std::path` spelling today's callers hold: it stays
-    /// the native path the local fast path opens, exactly as given, and its app
-    /// spelling is the bridge's, so `root()` keeps its text. [`Self::new_at`] is
-    /// the typed form.
-    pub fn new(parent: Arc<dyn Volume>, archive_path: PathBuf, format: ArchiveFormat, host: VolumeHost) -> Self {
-        let name = archive_path
-            .file_name()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let app = AppPath::legacy_unchecked(&archive_path).into_owned();
-        Self::assemble(parent, app, Ok(archive_path), name, format, host)
-    }
-
-    /// [`Self::new`] for an app path: the archive at `archive_path` on `parent`.
-    /// A local parent's backing file crosses to the OS at
-    /// [`AppPath::to_native`].
+    /// [`VolumeHost::detached`], which answers everything with a no-op. A local
+    /// parent's backing file crosses to the OS at [`AppPath::to_native`].
     pub fn new_at(parent: Arc<dyn Volume>, archive_path: AppPathBuf, format: ArchiveFormat, host: VolumeHost) -> Self {
         let name = archive_path
             .file_name()
@@ -821,20 +805,6 @@ impl Volume for ArchiveVolume {
             .as_ref()
             .map_or(WatchCoverage::None, |live| live.coverage)
     }
-}
-
-/// `path`'s `std::path` spelling, for what still speaks it: the shapes the typed
-/// arithmetic doesn't take (`volume_paths.rs`). The transition bridge, one
-/// crossing for the whole volume; it goes once callers hand typed, canonical
-/// paths and escapes join as themselves.
-fn std_view(path: &AppPath) -> std::borrow::Cow<'_, std::path::Path> {
-    path.as_std_legacy()
-}
-
-/// [`std_view`]'s way back: an entry path spelled by `Path::join`, as the app
-/// path a transfer keys on (what the listing row reads as). Goes with it.
-fn from_std_view(path: &std::path::Path) -> AppPathBuf {
-    AppPath::legacy_unchecked(path).into_owned()
 }
 
 /// Runs a blocking archive-parse closure on `runtime`'s blocking pool (the

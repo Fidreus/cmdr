@@ -308,34 +308,18 @@ async fn accepts_absolute_paths_carrying_the_archive_prefix() {
     );
 }
 
-/// The `std::path` constructor the host still calls keeps today's spelling:
-/// `root()` and every row carry the native path's own text, and a bridge
-/// caller's relative inner spelling (`dir`, the root as `""`) still reaches the
-/// node, read by `Path`'s rules. Unix only: it pins the POSIX text those callers
-/// hand in, where a Windows caller's native `C:\…` is what `new_at` replaces.
-#[cfg(unix)]
+/// A path with no canonical twin (relative text, as a caller once handed the
+/// archive's own inner spelling) names no entry: the volume reads app paths, and
+/// relative text has no place to answer.
 #[tokio::test]
-async fn the_std_path_constructor_keeps_its_spelling_and_takes_relative_inner_paths() {
+async fn a_relative_inner_path_names_no_entry() {
     let archive = TestArchive::from_entries(&[deflated("dir/b.txt", "world")]);
-    let volume = ArchiveVolume::new(
-        Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
-        archive.dir.native().join("fixture.zip"),
-        ArchiveFormat::Zip,
-        VolumeHost::detached(),
-    );
-    let native = archive.dir.native().join("fixture.zip");
-    let native = native.to_string_lossy();
-    assert_eq!(volume.root().as_str(), native);
-    let root = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
-    assert_eq!(root[0].path, format!("{native}/dir"));
-    let listed = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("dir")), None)
-        .await
-        .unwrap();
-    assert_eq!(listed[0].path, format!("{native}/dir/b.txt"));
+    let volume = archive.volume();
+    let relative = AppPath::from_listed_row("dir").expect("relative text reads at the row door");
+    assert!(matches!(
+        volume.list_directory(&relative, None).await,
+        Err(VolumeError::NotFound(_))
+    ));
 }
 
 #[tokio::test]
@@ -1009,23 +993,6 @@ async fn entry_paths_keep_a_url_rooted_archive_path_spelled_exactly() {
             "sftp://test_user_1@testnas.local:22/srv/data/archive.zip/dir",
             "sftp://test_user_1@testnas.local:22/srv/data/archive.zip/a.txt"
         ]
-    );
-
-    // The `std::path` constructor the host still calls answers the same rows.
-    let bridged = ArchiveVolume::new(
-        Arc::clone(&parent) as Arc<dyn Volume>,
-        PathBuf::from("sftp://test_user_1@testnas.local:22/srv/data/archive.zip"),
-        ArchiveFormat::Zip,
-        VolumeHost::detached(),
-    );
-    assert_eq!(bridged.root().as_str(), pane_path.as_str());
-    let bridged_root = bridged.list_directory(pane_path, None).await.unwrap();
-    assert_eq!(
-        bridged_root
-            .iter()
-            .map(|e| e.path.wire().into_owned())
-            .collect::<Vec<_>>(),
-        paths
     );
 
     // And one level in, reached by the path the pane just got handed.

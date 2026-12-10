@@ -8,6 +8,9 @@ use warnings;
 our $classify = sub {
     my ($before, $after) = @_;
     my @rules = (
+        # Wave 3g, the archive volume's one constructor.
+        [qr/ArchiveVolume::new_at|std_view|EntryPath|into_app\(\)|inner_path\(archive|a_relative_inner_path_names_no_entry|in_archive\(|bundle\.zip/,
+            'C17-archive-new-typed', '`ArchiveVolume::new_at` is the one constructor: a cell hands it a typed archive path (`app_path_of` for a native one, `app_path!` for a literal, `under_root` for a suite\'s relative one) and names inner paths under its root'],
         # Item 6, the local crossing: the flip, then the text exits.
         [qr/match os_key\(path\)|AppPathBuf::from_native\(path\)|A start's typed path as the engine|a path this host reported reads/,
             'C16-local-flip', '`engine_path` crosses a canonical path this host spells at `os_key`, `seam_path` reads `from_native` first'],

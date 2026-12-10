@@ -92,9 +92,9 @@ fn archive_source_volume(archive_path: &Path) -> Arc<dyn Volume> {
             .with_local_fs_access()
             .with_lane_key(unique_lane_id()),
     );
-    Arc::new(ArchiveVolume::new(
+    Arc::new(ArchiveVolume::new_at(
         parent,
-        archive_path.to_path_buf(),
+        crate::testing::app_path_of(archive_path),
         ArchiveFormat::Zip,
         VolumeHost::detached(),
     ))

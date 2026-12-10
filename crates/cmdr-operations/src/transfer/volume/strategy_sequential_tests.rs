@@ -128,9 +128,9 @@ impl TarGzFixture {
         // A local-backed parent, so the archive reads its real temp file via the
         // `LocalFileSource` fast path.
         let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
-        Arc::new(ArchiveVolume::new(
+        Arc::new(ArchiveVolume::new_at(
             parent,
-            self.path.clone(),
+            crate::testing::app_path_of(&self.path),
             ArchiveFormat::Tar(TarCodec::Gzip),
             VolumeHost::detached(),
         ))
@@ -327,9 +327,9 @@ async fn compressed_tar_is_sequential_but_zip_is_random() {
 
     // A zip archive volume over the same-shaped path reports random-access.
     let zip_parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("p").with_local_fs_access());
-    let zip_vol = ArchiveVolume::new(
+    let zip_vol = ArchiveVolume::new_at(
         zip_parent,
-        PathBuf::from("/tmp/whatever.zip"),
+        cmdr_fs::app_path!("/tmp/whatever.zip").to_owned(),
         ArchiveFormat::Zip,
         VolumeHost::detached(),
     );
@@ -782,9 +782,9 @@ async fn a_late_corrupt_rar_member_lands_no_partial_file() {
     let source_dir = TestDir::new("seq-extract-rar-corrupt-src");
     let archive = source_dir.join("damaged.rar");
     std::fs::write(&archive, bytes).expect("write the archive");
-    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
         Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
-        archive.clone(),
+        crate::testing::app_path_of(&archive),
         ArchiveFormat::Rar,
         VolumeHost::detached(),
     ));

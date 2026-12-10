@@ -72,9 +72,9 @@ fn destinations() -> Vec<(&'static str, MetadataCaps)> {
 /// public const (`cmdr-archive` sits at its public-surface ceiling).
 fn archive_caps() -> MetadataCaps {
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Parent"));
-    cmdr_archive::ArchiveVolume::new(
+    cmdr_archive::ArchiveVolume::new_at(
         parent,
-        "/a.zip".into(),
+        cmdr_fs::app_path!("/a.zip").to_owned(),
         cmdr_archive::ArchiveFormat::Zip,
         cmdr_fs::volume::host::VolumeHost::detached(),
     )

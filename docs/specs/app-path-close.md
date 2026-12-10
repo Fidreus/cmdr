@@ -325,6 +325,20 @@ were rewritten by script (`root.join("x")` where a native root is in scope), the
   (`testing::under_root(volume, "x")`, `testing::local_sources`, or the cell's own `root.join`); no expectation changed.
   The bridge allowlist tightened.
 
+## Wave 3g (`ArchiveVolume::new`'s test sites): decided, validated
+
+`app-path-close/wave3g-decisions.tsv`, 87 rows cut and replayed byte for byte against `93bf34b967`. Class C17.
+
+- **C17 archive-new-typed**: `ArchiveVolume::new(PathBuf)`, `std_view`, and `from_std_view` go; `new_at` is the one
+  constructor. `volume_paths.rs` reads a path at its canonical twin and answers `None` (`NotFound`) for one with none;
+  the archive's own entry (`inner` empty) and a name the typed join refuses join as text with a `/` (`EntryPath::Text`,
+  read back at the row door). Test sites hand `new_at` `testing::app_path_of(&native)` or `app_path!` for a literal; the
+  app's network archive scenario roots its suite-relative zip with `under_root` and names inner paths under the
+  archive's root.
+- **Re-pinned by design** (the relative-text form): `volume_test.rs`' `std::path`-constructor cell becomes
+  `a_relative_inner_path_names_no_entry` (`NotFound`); `copy_extract_out_tests`' relative-zip cell moves its zip to the
+  server root (`/bundle.zip`, sources `/bundle.zip/docs`), its expectations unchanged.
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.

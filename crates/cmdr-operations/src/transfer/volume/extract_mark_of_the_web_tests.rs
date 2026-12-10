@@ -78,9 +78,9 @@ fn build_targz(dir: &Path) -> PathBuf {
 
 fn archive_volume(archive: &Path, format: ArchiveFormat) -> Arc<dyn Volume> {
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Parent").with_local_fs_access());
-    Arc::new(ArchiveVolume::new(
+    Arc::new(ArchiveVolume::new_at(
         parent,
-        archive.to_path_buf(),
+        crate::testing::app_path_of(archive),
         format,
         VolumeHost::detached(),
     ))

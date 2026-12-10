@@ -108,9 +108,9 @@ fn files_skipped(events: &CollectorEventSink) -> usize {
 /// The archive's root rows, through the app's own reader.
 async fn listed_root(archive: &Path) -> (ArchiveVolume, Vec<cmdr_fs::entry::FileEntry>) {
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Parent").with_local_fs_access());
-    let volume = ArchiveVolume::new(
+    let volume = ArchiveVolume::new_at(
         parent,
-        archive.to_path_buf(),
+        crate::testing::app_path_of(archive),
         ArchiveFormat::Zip,
         VolumeHost::detached(),
     );

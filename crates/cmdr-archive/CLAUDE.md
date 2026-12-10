@@ -21,8 +21,8 @@ browses, extracts, **writes**; every other format (tar, 7z, LZH, cab, RAR, OOXML
 - **`cargo check -p cmdr-archive` is the whole verification loop**, and nothing here may name the app:
   `index-crate-isolation` keeps `tauri` / `cmdr` out and caps the public surface, so ❌ don't reach for `pub` as a
   compile fix. `#![deny(missing_docs)]` holds too.
-- **Everything the app answers arrives through the `VolumeHost` given to `ArchiveVolume::new`**: `host.listings()` for
-  the watch, `host.runtime()` for every spawn. ❌ No ambient runtime, clock, or timer (`clippy.toml` bans them), and
+- **Everything the app answers arrives through the `VolumeHost` given to `ArchiveVolume::new_at`**: `host.listings()`
+  for the watch, `host.runtime()` for every spawn. ❌ No ambient runtime, clock, or timer (`clippy.toml` bans them), and
   never a static of your own. `crates/cmdr-fs/src/volume/host/CLAUDE.md`.
 - **❌ Never gate behavior on `cfg(test)`; use `any(test, feature = "testing")`.** `cfg(test)` is set only while THIS
   crate builds its own test target, so a consumer's test build silently gets the production arm.
@@ -48,7 +48,7 @@ browses, extracts, **writes**; every other format (tar, 7z, LZH, cab, RAR, OOXML
 - **`lane_key()`, `get_space_info()`, and `get_space_info_at()` delegate to the PARENT volume, never the archive** — the
   parent owns the serialization lane and the real disk cost (asked at the `.zip`'s own path, so an SD card answers for
   itself), and this dodges a false `available = 0` disk-full block.
-- **App-path arithmetic only; the `.zip` crosses to the OS once** (`native`). ❌ No `std::path` outside `std_view`.
+- **App-path arithmetic only; the `.zip` crosses to the OS once** (`native`). ❌ No `std::path` arithmetic.
 - **Local vs remote byte source is picked by `parent.supports_local_fs_access()`, NOT by whether the path opens
   locally** — a direct-SMB parent must read through the parent, never its possibly-hung OS mount.
 

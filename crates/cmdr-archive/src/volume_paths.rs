@@ -13,59 +13,42 @@
 //! [`AppName::native_text_in`]; a name with no text in that alphabet (a raw byte, an unpaired
 //! surrogate) names no entry, ❌ never a lossy look-alike that could name another one.
 //!
-//! A bridge value that isn't canonical (only `ArchiveVolume::new`'s `PathBuf` or a caller's
-//! raw text makes one) keeps the `std::path` answer it had, so its wire stays
-//! byte-identical; every caller hands a typed, canonical path once the app converts.
-
-use std::path::{Path, PathBuf};
+//! A non-canonical path (a row door's spelling: a trailing `/`, a `/./`) reads at its
+//! canonical twin; one with none (relative text, the root as `""`) names no entry.
 
 use cmdr_fs::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, Namer, PathArithmetic};
-
-use super::{from_std_view, std_view};
+use cmdr_fs::volume::VolumeError;
 
 /// The archive-inner path the index keys on for `path` (`/`-separated, no
 /// surrounding slashes, root is `""`): `path` below `archive`, or `path`'s own
 /// names when it isn't under it, each name decoded through `namer`. `None` for a path
-/// holding a name with no text in that alphabet: it names no entry. The index re-trims
-/// slashes, so a rough result is fine. A bridge caller may also hand the root itself (empty,
-/// `.`) or an already-inner relative path, which `Path`'s rules read as before.
+/// holding a name with no text in that alphabet, or with no canonical twin (relative
+/// text): it names no entry.
 pub(super) fn inner_path(archive: &AppPath, path: &AppPath, namer: Namer) -> Option<String> {
-    if archive.is_canonical() && path.is_canonical() {
-        let relative = path.strip_prefix(archive);
-        let names: Vec<&str> = match relative.as_deref() {
-            Some(relative) => relative.names().collect(),
-            None => path.names().collect(),
-        };
-        let mut inner = Vec::with_capacity(names.len());
-        for name in names {
-            inner.push(AppName::from_app_spelling(name).ok()?.native_text_in(namer)?);
-        }
-        return Some(inner.join("/"));
+    let archive = archive.to_canonical().ok()?;
+    let path = path.to_canonical().ok()?;
+    let relative = path.strip_prefix(&archive);
+    let names: Vec<&str> = match relative.as_deref() {
+        Some(relative) => relative.names().collect(),
+        None => path.names().collect(),
+    };
+    let mut inner = Vec::with_capacity(names.len());
+    for name in names {
+        inner.push(AppName::from_app_spelling(name).ok()?.native_text_in(namer)?);
     }
-    let path = std_view(path);
-    if path.as_os_str().is_empty() || path.as_ref() == Path::new(".") {
-        return Some(String::new());
-    }
-    let archive = std_view(archive);
-    let relative = path.strip_prefix(archive.as_ref()).unwrap_or(&path);
-    Some(trimmed(&relative.to_string_lossy()))
-}
-
-/// The index's spelling of a relative path: `/` separators, no surrounding `/`.
-fn trimmed(text: &str) -> String {
-    text.replace('\\', "/").trim_matches('/').to_string()
+    Some(inner.join("/"))
 }
 
 /// The path of the entry at the inner path `inner` (as the index spells it)
 /// under `archive`, each name spelled through `namer`.
 pub(super) fn entry_path(archive: &AppPath, inner: &str, namer: Namer) -> EntryPath {
-    if archive.is_canonical()
-        && !inner.is_empty()
-        && let Some(joined) = joined_native(archive, inner, namer)
+    if !inner.is_empty()
+        && let Ok(canonical) = archive.to_canonical()
+        && let Some(joined) = joined_native(&canonical, inner, namer)
     {
         return EntryPath::Typed(joined);
     }
-    EntryPath::Native(std_view(archive).join(inner))
+    EntryPath::Text(format!("{}/{inner}", archive.wire().trim_end_matches('/')))
 }
 
 /// `inner`'s names joined under `archive`, each through `namer`'s door, or `None` for a name
@@ -80,17 +63,14 @@ fn joined_native(archive: &AppPath, inner: &str, namer: Namer) -> Option<AppPath
 
 /// The text a row carries for the archive itself (`root()`'s, as a row).
 pub(super) fn root_row_text(archive: &AppPath) -> String {
-    if archive.is_canonical() {
-        return archive.wire().into_owned();
-    }
-    std_view(archive).to_string_lossy().into_owned()
+    archive.wire().into_owned()
 }
 
-/// An entry's path, typed, or as `Path::join` spelled it for a shape the type
-/// doesn't take (see the module docs).
+/// An entry's path, typed, or as text joined by `/` for a shape the typed join
+/// doesn't take (the archive's own entry, `inner` empty; a name that is no name).
 pub(super) enum EntryPath {
     Typed(AppPathBuf),
-    Native(PathBuf),
+    Text(String),
 }
 
 impl EntryPath {
@@ -98,16 +78,25 @@ impl EntryPath {
     pub(super) fn row_text(self) -> String {
         match self {
             Self::Typed(path) => path.wire().into_owned(),
-            Self::Native(path) => path.to_string_lossy().into_owned(),
+            Self::Text(text) => text,
         }
     }
 
     /// The typed path, for what a transfer keys on (a sequential extract's
-    /// `source_path`), matching what the listing reports.
-    pub(super) fn into_app(self) -> AppPathBuf {
+    /// `source_path`), matching what the listing reports. A text entry reads at
+    /// the row door, which keeps its spelling.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` for text the row door refuses (a `..`), which the reading core's
+    /// name sanitizing never lets through.
+    pub(super) fn into_app(self) -> Result<AppPathBuf, VolumeError> {
         match self {
-            Self::Typed(path) => path,
-            Self::Native(path) => from_std_view(&path),
+            Self::Typed(path) => Ok(path),
+            Self::Text(text) => match AppPath::from_listed_row(&text) {
+                Ok(path) => Ok(path.into_owned()),
+                Err(_) => Err(VolumeError::NotFound(text)),
+            },
         }
     }
 }

@@ -172,7 +172,7 @@ impl SequentialExtract for ArchiveSequentialExtract {
                     self.current_mode = member.mode;
                     self.current_xattrs = member.xattrs;
                     Ok(ExtractStep::File(ExtractedFile {
-                        source_path: entry_path(&self.archive_path, &member.inner_path, self.namer).into_app(),
+                        source_path: entry_path(&self.archive_path, &member.inner_path, self.namer).into_app()?,
                         size: member.size,
                     }))
                 }

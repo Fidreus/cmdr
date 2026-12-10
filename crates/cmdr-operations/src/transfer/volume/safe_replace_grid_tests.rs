@@ -499,9 +499,9 @@ impl TarGzFixture {
 
     pub(super) fn volume(&self) -> Arc<dyn Volume> {
         let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
-        Arc::new(ArchiveVolume::new(
+        Arc::new(ArchiveVolume::new_at(
             parent,
-            self.path.clone(),
+            crate::testing::app_path_of(&self.path),
             ArchiveFormat::Tar(TarCodec::Gzip),
             VolumeHost::detached(),
         ))

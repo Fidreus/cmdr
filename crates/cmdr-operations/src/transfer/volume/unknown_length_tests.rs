@@ -238,7 +238,12 @@ fn compressed_source(outer_name: &str, fixture: &str) -> (TestDir, PathBuf, Arc<
     std::fs::write(&path, compressed_fixture(fixture)).expect("write the fixture");
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
     let format = cmdr_archive::format_for_name(outer_name).expect("a compressed suffix");
-    let volume: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(parent, path.clone(), format, VolumeHost::detached()));
+    let volume: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
+        parent,
+        crate::testing::app_path_of(&path),
+        format,
+        VolumeHost::detached(),
+    ));
     (dir, path, volume)
 }
 

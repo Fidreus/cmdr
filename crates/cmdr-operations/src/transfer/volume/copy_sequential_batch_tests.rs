@@ -114,9 +114,9 @@ fn fixture() -> Fixture {
 
 fn fixture_over(dir: TestDir, archive: PathBuf, format: ArchiveFormat) -> Fixture {
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
-    let inner: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+    let inner: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
         parent,
-        archive.clone(),
+        crate::testing::app_path_of(&archive),
         format,
         VolumeHost::detached(),
     ));
@@ -420,9 +420,9 @@ async fn a_file_skipped_on_a_conflict_is_seeked_past_not_decoded() {
         .create_file(app_path!("/set.rar"), &rar)
         .await
         .expect("seed the archive");
-    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
         Arc::clone(&parent) as Arc<dyn Volume>,
-        PathBuf::from("/set.rar"),
+        cmdr_fs::app_path!("/set.rar").to_owned(),
         ArchiveFormat::Rar,
         VolumeHost::detached(),
     ));
