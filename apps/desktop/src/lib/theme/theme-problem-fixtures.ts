@@ -65,8 +65,8 @@ export const PROBLEM_SAMPLES = {
     text: 'The theme file is empty, so Cmdr keeps your last good theme.',
   },
   tooLarge: {
-    problem: { at: null, kind: { type: 'tooLarge', maxBytes: 262_144 } },
-    text: 'The theme file is bigger than 262.14 kB, so Cmdr keeps your last good theme.',
+    problem: { at: null, kind: { type: 'tooLarge', maxBytes: 256_000 } },
+    text: 'The theme file is bigger than 256 kB, so Cmdr keeps your last good theme.',
   },
   notText: {
     problem: { at: null, kind: { type: 'notText' } },

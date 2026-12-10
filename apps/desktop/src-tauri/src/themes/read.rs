@@ -12,8 +12,9 @@ use cmdr_fs::os_error::OsErrorClass;
 use cmdr_theme::{ParsedTheme, ThemeProblemKind, parse_theme};
 
 /// The largest theme file read. The biggest real theme (every key, both modes, comments) is a few
-/// KB; this is far past that and still small enough to read on any thread.
-pub const MAX_BYTES: u32 = 256 * 1024;
+/// KB; this is far past that and still small enough to read on any thread. A round decimal
+/// amount, so the too-large problem reads "256 kB" (the frontend names it in its own SI base).
+pub const MAX_BYTES: u32 = 256_000;
 
 /// How long to wait before the one retry of a read that looked caught mid-save: the watcher's
 /// debounce, the time an editor's save burst takes to land.
