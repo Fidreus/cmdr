@@ -25,5 +25,4 @@ cmdr-operations	in_flight_temps::records_format_tests::a_mount_record_states_its
 cmdr-operations	in_flight_temps::sweep::tests::an_aside_whose_name_a_case_insensitive_server_holds_in_another_case_is_kept_beside_it	fails	the case-insensitive server double answers `Restored` where `Recovered` is pinned, on Windows only (run 48150434906); cause unread
 cmdr-operations	scan_preview_tree_tests::a_transfer_preview_of_a_local_selection_carries_its_tree_and_each_files_node	fails	#1225: std::path arithmetic on an app path (cluster S) (windows-test-failures.md)
 cmdr-operations	scan_preview_tree_tests::an_operation_without_a_preview_tree_builds_one_from_the_walk	fails	#1225: std::path arithmetic on an app path (cluster S) (windows-test-failures.md)
-cmdr-operations	transfer::conflict_prompt_sides_tests::a_nested_copied_folder_meeting_a_file_is_described_as_that_folder	fails	#1225: a native home path where an app path belongs (cluster H) (windows-test-failures.md)
 cmdr-operations	transfer::copy::refused_class_tests::a_stop_ends_the_copy_with_the_refusal	fails	#1225: a native home path where an app path belongs (cluster H) (windows-test-failures.md)
