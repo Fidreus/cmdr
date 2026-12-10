@@ -157,8 +157,7 @@
       "commands.appCheckForUpdates.description": "zjistit, jestli … is the natural verb for checking availability",
       "settings.updates.autoCheck.label": "update concept: Automaticky vyhledávat aktualizace, pairs with menu.app.checkForUpdates (Vyhledat aktualizace…)",
       "settings.updates.checkForUpdates": "update concept: Vyhledat aktualizace, the menu.app.checkForUpdates label without the ellipsis",
-      "updates.failure.check": "Check for updates is the update concept: Vyhledat aktualizace (menu.app.checkForUpdates), so the failure says Cmdru se nepodařilo vyhledat aktualizace.",
-      "commands.handler.themeReloaded": "“Everything checks out” is the idiom for “all is fine”: Všechno je v pořádku, not a verification verb"
+      "updates.failure.check": "Check for updates is the update concept: Vyhledat aktualizace (menu.app.checkForUpdates), so the failure says Cmdru se nepodařilo vyhledat aktualizace."
     }
   },
   "choose": {
@@ -1670,10 +1669,7 @@
     "accept": ["zobraz", "ukáž", "ukáz"],
     "forms": "command → Zobrazit; Show all → Zobrazit vše; shown → zobrazeno",
     "confidence": "high",
-    "sources": "macOS SystemSettings/Dock (Zobrazit), AppKit (Zobrazit boční panel, Zobrazit vše); DC; MS (zobrazit)",
-    "exceptions": {
-      "settings.theme.status.clean": "“Each save shows up here” means each save takes effect live: se tu hned projeví, not a show-command verb"
-    }
+    "sources": "macOS SystemSettings/Dock (Zobrazit), AppKit (Zobrazit boční panel, Zobrazit vše); DC; MS (zobrazit)"
   },
   "show-in-finder": {
     "chosen": "Zobrazit ve Finderu",

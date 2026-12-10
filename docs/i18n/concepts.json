@@ -64,7 +64,15 @@
     "distinct": ["create"],
     "en": "add",
     "match": ["add", "adds", "adding", "added"],
-    "notMatch": ["add up", "adds up", "adding up", "added up", "adds a row", "add iso date prefix"],
+    "notMatch": [
+      "add up",
+      "adds up",
+      "adding up",
+      "added up",
+      "adds a row",
+      "add iso date prefix",
+      "a later version adds"
+    ],
     "sense": "Putting something into an existing list or report (a folder, a server, a favorite, a note)."
   },
   "administrator": {
@@ -693,6 +701,7 @@
     "note": "\"Check for updates\" is the update concept's phrase, not this one.",
     "notMatch": [
       "check out",
+      "checks out",
       "check with",
       "checked out",
       "check the details",
@@ -827,6 +836,12 @@
     "distinct": ["row", "brief-view"],
     "en": "column",
     "match": ["column", "columns", "column width"],
+    "notMatch": [
+      {
+        "key": "settings.theme.status.position",
+        "why": "a character position in a line of a text file, as an editor shows it beside the line number"
+      }
+    ],
     "sense": "A column of the file list (Name, Size, Ext), a table, or Brief view's multi-column layout."
   },
   "coming-soon": {
@@ -3736,7 +3751,15 @@
     "distinct": ["see", "open", "hide"],
     "en": "Show",
     "match": ["show", "shows", "showing", "shown", "show all", "show details"],
-    "notMatch": ["is shown in the list", "it shows what", "showing whether", "show up", "shows as", "shows how"],
+    "notMatch": [
+      "is shown in the list",
+      "it shows what",
+      "showing whether",
+      "show up",
+      "shows up",
+      "shows as",
+      "shows how"
+    ],
     "sense": "Making something visible (Show hidden files, Show favorites, Show all)."
   },
   "show-in-finder": {

@@ -85,8 +85,7 @@
     "decision": "Amending a sent error report",
     "exceptions": {
       "commands.queueToggleSelected.label": "Adding to or removing from the selection is the select pair markera / avmarkera (catalog: Markera allt / Avmarkera allt); lägg till … eller ta bort den would leave den pointing at markeringen as much as at åtgärden.",
-      "search.walkHandoff.superseded": "Stopped adding to the results is the idiom slutade fylla på resultaten; lägga till would read as adding a result by hand.",
-      "settings.theme.problem.reservedKey": "“which a later version adds” means a future version brings the feature: som kommer i en senare version, nothing is put into a list."
+      "search.walkHandoff.superseded": "Stopped adding to the results is the idiom slutade fylla på resultaten; lägga till would read as adding a result by hand."
     },
     "forms": "button Lägg till i … (Lägg till i favoriter, Lägg till i rapporten); progress Lägger till…; past Lade till",
     "sources": "macOS AppKit/Finder (Lägg till i Dock, Lägg till i sidofältet); the date label Tilläggsdatum is Finder's Date Added (LocalizableMerged N169.38 / N230)"
@@ -578,10 +577,7 @@
     "confidence": "high",
     "decision": "Boundaries: both forms are right",
     "forms": "verifying → Kontrollerar / kontrollera; a casual look → kolla / titta (Kolla de tekniska detaljerna nedan, Titta på din telefon); looking for something → Söker efter (Checking for X → Söker efter X); a license or download → verifiera; Re-check → Leta igen; the drive index's full check → genomsökning; run-kind header Kontroll av ändringar",
-    "sources": "macOS Finder (Kontrollerar); catalog (Sök efter uppdateringar)",
-    "exceptions": {
-      "commands.handler.themeReloaded": "“Everything checks out” is an idiom for “all good”, not a verification step: Allt ser bra ut."
-    }
+    "sources": "macOS Finder (Kontrollerar); catalog (Sök efter uppdateringar)"
   },
   "checklist": {
     "chosen": "checklista",

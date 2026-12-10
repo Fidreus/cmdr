@@ -80,7 +80,7 @@
   },
   "settings.theme.createStarter": "Create starter theme",
   "@settings.theme.createStarter": {
-    "description": "A link-style button under the “Theme” dropdown. It writes a new theme file at the current colors, opens it in the person’s text editor, and switches to it, so they can start customizing. Verb phrase, short."
+    "description": "A link-style button under the “Theme” dropdown. It writes a new theme file at the current colors, opens it in the person’s text editor, and switches to it, so they can start customizing. “Starter” means a starting point to edit: a complete theme file holding today’s colors, ready to change. Not a beginner or minimal theme, and not a template gallery. Verb phrase, short."
   },
   "settings.theme.checking": "Checking…",
   "@settings.theme.checking": {
@@ -88,15 +88,15 @@
   },
   "settings.theme.unsupported": "{platform, select, macos {Themes need Safari 16.4 or later. Update macOS to use them.} other {Themes need a newer system web view. Update your system to use them.}}",
   "@settings.theme.unsupported": {
-    "description": "A note under the disabled “Theme” dropdown on a computer too old for custom themes. The macos branch: the Mac’s Safari is too old (16.4 is the minimum; keep the version number), and updating macOS updates Safari. The other branch (Linux): the system’s web engine is too old. Friendly and practical, no blame."
+    "description": "A note under the disabled “Theme” dropdown on a computer too old for custom themes. The macos branch: the Mac’s Safari is too old (16.4 is the minimum; keep the version number), and updating macOS updates Safari. The other branch covers Windows and Linux, but only Linux reaches it in practice: Windows’ web view (WebView2) updates itself and always has what themes need. On Linux the web view is WebKitGTK, which comes with the system, so updating the system updates it; “system web view” names it the plain way (main.oldWebkit.title names it WebKitGTK). Friendly and practical, no blame."
   },
   "settings.theme.setByTheme": "Set by your theme. Pick another theme to change it.",
   "@settings.theme.setByTheme": {
-    "description": "A note under a setting (the Light/Dark/System switch, or the App color picker) the person can’t change right now because the active color theme sets it. Shown with an info icon under the greyed-out control. “Theme” means the color theme picked in the same card."
+    "description": "A note under a setting (the Light/Dark/System switch, or the App color picker) the person can’t change right now because the active color theme sets it. Shown with an info icon under the greyed-out control. “Theme” means the color theme picked in the same card. The same note sits under either control, so its subject varies: avoid a participle or adjective that must agree with it in gender or number (“Your theme sets this” works everywhere)."
   },
   "settings.theme.accentFromTheme": "Your theme’s color",
   "@settings.theme.accentFromTheme": {
-    "description": "A third, read-only option in the App color picker, shown (selected, with a color swatch) while the active color theme sets the app’s accent color. The other two options (the system’s color and Cmdr gold) are greyed out then. Short noun phrase."
+    "description": "A third, read-only option in the App color picker, shown (selected, with a color swatch) while the active color theme sets the app’s accent color: it names the theme’s accent color, so keep it apart from the system’s accent-color label beside it. The other two options (the system’s color and Cmdr gold) are greyed out then. Short noun phrase."
   },
   "settings.theme.folderProblem.unwritable": "Cmdr couldn’t create the themes folder. Check that Cmdr’s app data folder isn’t read-only.",
   "@settings.theme.folderProblem.unwritable": {
@@ -116,11 +116,11 @@
   },
   "settings.theme.status.oneMode": "{missing, select, light {This theme only has dark colors, so in light mode Cmdr shows its own look.} other {This theme only has light colors, so in dark mode Cmdr shows its own look.}}",
   "@settings.theme.status.oneMode": {
-    "description": "A note under the “Theme” picker for a theme that has colors for only one of light and dark mode. {missing} is the mode it has no colors for; in that mode Cmdr shows its built-in look. Each branch is complete as written."
+    "description": "A note under the “Theme” picker for a theme that has colors for only one of light and dark mode. {missing} is the mode it has no colors for; in that mode Cmdr shows its built-in look. “Its own look” is Cmdr’s default theme, the “Cmdr” row of the Theme dropdown (settings.theme.option.house), not the Appearance settings section: keep the two apart in languages where “look” and “Appearance” share a word. Each branch is complete as written."
   },
   "settings.theme.status.position": "Line {lineText}, column {columnText}:",
   "@settings.theme.status.position": {
-    "description": "A prefix before one problem in a theme file, saying where it is: the line and column, counted from 1. {lineText} and {columnText} are numbers, already formatted. The problem’s description follows after a space."
+    "description": "A prefix before one problem in a theme file, saying where it is: the line and column, counted from 1, as a text editor shows a position (a column is a character position in the line, not a column of the file list). {lineText} and {columnText} are numbers, already formatted. The problem’s description follows after a space."
   },
   "settings.theme.toast.title": "{count, plural, =1 {<code>{fileName}</code> has a problem} one {<code>{fileName}</code> has {countText} problem} other {<code>{fileName}</code> has {countText} problems}}",
   "@settings.theme.toast.title": {
@@ -180,7 +180,7 @@
   },
   "settings.theme.problem.reservedKey": "<code>{key}</code> is reserved for per-type colors, which a later version adds. Cmdr checks it but doesn’t use it yet.",
   "@settings.theme.problem.reservedKey": {
-    "description": "An informational note about a theme file: the key is reserved for a future feature (coloring files by type), so it’s accepted but has no effect yet. {key} is the setting name, in monospace via <code>; never translate it."
+    "description": "An informational note about a theme file: the key is reserved for a future feature: per-type colors, which color each file-list row by its file type (images, archives, documents, and so on). “Per-type” means per file type. The key is accepted but has no effect yet. “Which a later version adds” means a future release brings the feature, not adding something to a list. {key} is the setting name, in monospace via <code>; never translate it."
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, =1 {One more problem isn’t listed. Fix these first.} one {{countText} more problem isn’t listed. Fix these first.} other {{countText} more problems aren’t listed. Fix these first.}}",
   "@settings.theme.problem.tooManyProblems": {
@@ -192,7 +192,7 @@
   },
   "settings.theme.problem.tooLarge": "The theme file is bigger than {sizeText}, so Cmdr keeps your last good theme.",
   "@settings.theme.problem.tooLarge": {
-    "description": "A problem with the selected theme file: it’s too large to be a theme. {sizeText} is the size limit, already formatted (like 256 KB). Cmdr keeps showing the colors from the last time the file worked."
+    "description": "A problem with the selected theme file: it’s too large to be a theme. {sizeText} is the size limit, already formatted (256 kB). Cmdr keeps showing the colors from the last time the file worked."
   },
   "settings.theme.problem.notText": "The theme file isn’t plain text, so Cmdr keeps your last good theme. Save it as UTF-8 text.",
   "@settings.theme.problem.notText": {
@@ -216,7 +216,7 @@
   },
   "settings.theme.problem.missingAtStartup": "The theme file wasn’t there when Cmdr started. Put it in the themes folder or pick another theme.",
   "@settings.theme.problem.missingAtStartup": {
-    "description": "A note about the selected theme file: it didn’t exist when the app started (the settings may have come from another computer). Cmdr shows the theme’s last good colors if it has them, else its own look."
+    "description": "A note about the selected theme file: it didn’t exist when the app started (the settings may have come from another computer). Cmdr shows the theme’s last good colors if it has them, else its own look (the default theme, the “Cmdr” row of the Theme dropdown)."
   },
   "settings.theme.problem.folderMissing": "There’s no themes folder yet. Choose “Open themes folder”, add your file, then run “Reload theme”.",
   "@settings.theme.problem.folderMissing": {
@@ -224,7 +224,7 @@
   },
   "settings.theme.problem.tooManyFiles": "The themes folder holds more theme files than the list can show, so the list shows the first {maxText}.",
   "@settings.theme.problem.tooManyFiles": {
-    "description": "A note under the Theme picker: the themes folder has too many files, so the dropdown lists only some of them. {maxText} is how many it lists, already formatted."
+    "description": "A note under the Theme picker: the themes folder has too many files, so the dropdown lists only some of them. {maxText} is how many it lists, already formatted. Rephrase freely around it (“so it stops at {maxText}”)."
   },
   "settings.theme.problem.fontNotInstalled": "<code>{key}</code> names fonts that aren’t installed (<code>{stack}</code>), so Cmdr uses a fallback font.",
   "@settings.theme.problem.fontNotInstalled": {
@@ -232,7 +232,7 @@
   },
   "settings.theme.problem.lowContrast": "{pair, select, paneText {Contrast for item names is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} mutedText {Contrast for sizes and dates is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} cursorText {Contrast for the item under the cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionText {Contrast for selected items is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionCursorText {Contrast for a selected item under the cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionUnfocusedCursorText {Contrast for a selected item under the other pane’s cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} errorText {Contrast for problem messages is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} other {Contrast for the outlines of fields and buttons is {ratioText}:1, and {minimumText}:1 or more is easy to see. Adjust <code>{keys}</code>.}}",
   "@settings.theme.problem.lowContrast": {
-    "description": "A warning about a person’s own theme: some text (or a border) is too faint against its background to read comfortably. Each branch is a complete message naming what’s affected, as it looks on screen (an item is a file or a folder in the file list; problem messages are the notices the app shows in its danger color; the last branch is the outline of text fields, checkboxes, and buttons). {ratioText} and {minimumText} are contrast ratios, already formatted (like 3.2 and 4.5); keep the “:1” after each. {keys} is a list of setting names to change, in monospace via <code>; never translate it. The theme still applies; this is advice."
+    "description": "A warning about a person’s own theme: some text (or a border) is too faint against its background to read comfortably. Each branch is a complete message naming what’s affected, as it looks on screen (an item is a file or a folder in the file list; problem messages are the notices the app shows in its danger color; the last branch is the outline of text fields, checkboxes, and buttons). {ratioText} and {minimumText} are contrast ratios, already formatted (like 3.2 and 4.5); keep the “:1” after each. {keys} names one setting or several, joined with your language’s “and” (like pane-text and pane-background), in monospace via <code>; never translate it. Write the sentence so it reads for one name or several, without a counted noun before it. The theme still applies; this is advice."
   },
   "settings.appearance.appColor.label": "App color",
   "@settings.appearance.appColor.label": {

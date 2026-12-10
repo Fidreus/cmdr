@@ -602,8 +602,7 @@
       "errors.write.writeError.suggestion": "English-sense: check the technical details means read them (consultez).",
       "fileExplorer.navigation.driveIndex.tooltipCoalescedCheckRunning": "The drive-index check is the catalog's analyse (a full pass), as in the rest of the driveIndex family.",
       "errors.listing.storageFull.suggestion": "English-sense: check Settings to see how much space is left means look it up (consultez).",
-      "fileExplorer.navigation.driveIndex.tooltipCoalescedNoNextCheck": "The full check is the index’s scheduled scan, named analyse complète like its siblings tooltipCoalesced and its macOS branch.",
-      "commands.handler.themeReloaded": "English-sense: everything checks out means it's all fine (Tout est en ordre), not an inspection verb."
+      "fileExplorer.navigation.driveIndex.tooltipCoalescedNoNextCheck": "The full check is the index’s scheduled scan, named analyse complète like its siblings tooltipCoalesced and its macOS branch."
     },
     "forms": "Check that … → Vérifiez que …; Check for updates → Rechercher les mises à jour; Re-check (adb) → Rechercher à nouveau; checking (update check) → Recherche / vérification",
     "sources": "macOS AppKit (Review Changes… → Vérifier les modifications…); macOS Software Update (Check for Updates → Rechercher les mises à jour, macOS 26.6.2 build 25G83, 2026-08-30)"
