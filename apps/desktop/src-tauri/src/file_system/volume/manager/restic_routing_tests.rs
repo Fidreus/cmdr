@@ -1,5 +1,6 @@
 //! The restic route: what it routes, what it leaves on the parent, what a
 //! confirmation costs, and how it orders against the git and archive routes.
+#![cfg(unix)] // Windows: POSIX fixture paths read in the host flavor (`WrongFlavor`), #1899
 
 use super::*;
 use crate::file_system::volume::{InMemoryVolume, VolumeError};

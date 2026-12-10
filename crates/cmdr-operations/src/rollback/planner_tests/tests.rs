@@ -752,6 +752,7 @@ async fn a_canceled_original_op_rolls_back_exactly_its_completed_items() {
     assert!(!exists(&dst, "/done.txt").await, "the one completed copy is undone");
 }
 
+#[cfg(unix)] // Windows: a POSIX fixture path read in the host flavor (`DriveRelative`), #1899
 #[tokio::test]
 async fn a_restore_recreates_the_folder_the_move_emptied() {
     // A move of a FOLDER empties the source tree and removes it, so putting one of

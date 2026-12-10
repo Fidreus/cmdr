@@ -1,5 +1,6 @@
 //! A Markdown file through the viewer's public open path: it opens as a Markdown
 //! session, renders, and serves its images from wherever the document lives.
+#![cfg(unix)] // Windows: the cells spell a relative wire path, and an archive entry joins natively, #1899
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::testing::{app_path_of_native, app_path_of_wire};

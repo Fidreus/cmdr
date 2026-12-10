@@ -941,6 +941,7 @@ fn assert_locked_entry_prompts_then_opens(zip_bytes: Vec<u8>, archive_name: &str
     viewer().close_session(&opened.session_id).expect("close");
 }
 
+#[cfg(unix)] // Windows: the cell spells a relative wire path, #1899
 #[test]
 fn an_aes_zip_entry_asks_for_its_password_and_opens_once_given() {
     use cmdr_archive::test_fixtures::{CryptoFixtureFile, build_aes_zip};
@@ -960,6 +961,7 @@ fn an_aes_zip_entry_asks_for_its_password_and_opens_once_given() {
 
 /// ZipCrypto's one-byte check can let a wrong password through to the stream, where the
 /// CRC catches it mid-pull: that still reads as a wrong attempt, not a damaged archive.
+#[cfg(unix)] // Windows: the cell spells a relative wire path, #1899
 #[test]
 fn a_zipcrypto_entry_asks_for_its_password_and_opens_once_given() {
     use cmdr_archive::test_fixtures::{CryptoFixtureFile, build_zipcrypto_zip};
